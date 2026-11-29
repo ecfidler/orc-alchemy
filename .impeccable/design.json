@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T16:55:00Z",
+  "generatedAt": "2026-11-29T12:00:00Z",
   "title": "Design System: Alchemy 5e",
   "extensions": {
     "colorMeta": {
@@ -716,6 +716,14 @@
       "css": ".ds-btn-icon { font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--paper); background: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 12px; cursor: pointer; } .ds-btn-icon svg { margin-inline-end: 6px; vertical-align: -3px; } .ds-btn-icon:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }"
     },
     {
+      "name": "Busy button",
+      "kind": "button",
+      "refersTo": "button-busy",
+      "description": "A button whose action is on its way (aria-busy): the pressed look, solid and 1px lower, until the app shows the result. It moves no other part of the page.",
+      "html": "<button class=\"ds-btn-busy\" aria-busy=\"true\">Choose Fighter</button>",
+      "css": ".ds-btn-busy { font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--paper); background: var(--ink); border: 1.5px solid var(--ink); border-radius: 6px; padding: 5px 12px; transform: translateY(1px); cursor: progress; } .ds-btn-busy:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }"
+    },
+    {
       "name": "Split button",
       "kind": "button",
       "refersTo": "button-solid",
@@ -807,9 +815,9 @@
       "name": "Toast",
       "kind": "custom",
       "refersTo": "",
-      "description": "A status text and a note at the bottom centre of the screen. It takes no space in the page. The status text hides after 6 seconds; the note stays until its action.",
-      "html": "<div class=\"ds-toast\"><div class=\"ds-toast-note\"><div class=\"ds-toast-note-paper\"><p class=\"ds-toast-note-text\">Concentration on Bless can end.</p><button class=\"ds-toast-action\">Dismiss</button></div></div><p class=\"ds-toast-status\">Hit points: 12 to 7.</p></div>",
-      "css": ".ds-toast { display: grid; justify-items: center; width: max-content; max-width: min(36rem, 100%); font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); } .ds-toast-note { margin-bottom: 8px; filter: drop-shadow(0 3px 3px var(--note-shadow)) drop-shadow(0 1px 0 var(--note-edge)); } .ds-toast-note-paper { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; padding: 8px 14px 10px; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--note-ink); background: var(--note); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); } .ds-toast-note-paper::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; background: linear-gradient(135deg, var(--note-edge) 50%, transparent 50%); } .ds-toast-note-text { flex: 1 1 20ch; min-width: 0; margin: 0; } .ds-toast-action { font: inherit; font-size: 13px; font-weight: 600; color: var(--note-ink); background: transparent; border: 1.5px solid var(--note-ink); border-radius: 4px; padding: 0 5px; cursor: pointer; } .ds-toast-action:focus-visible { outline: 2px solid var(--note-ink); outline-offset: 2px; } .ds-toast-status { margin: 0; padding: 8px 14px; font-size: 13.5px; line-height: 1.4; text-align: center; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--ink); box-shadow: 4px 4px 0 var(--note-shadow); }"
+      "description": "A status text and a note at the bottom centre of the screen. It takes no space in the page. The status text is 320px wide or more, starts at the left, has a Dismiss X at its right end, and hides after 6 seconds; a refusal shows on the danger red. The note stays until its action.",
+      "html": "<div class=\"ds-toast\"><div class=\"ds-toast-note\"><div class=\"ds-toast-note-paper\"><p class=\"ds-toast-note-text\">Concentration on Bless can end.</p><button class=\"ds-toast-action\">Dismiss</button></div></div><div class=\"ds-toast-line\"><p class=\"ds-toast-status\">Hit points: 12 to 7.</p><button class=\"ds-toast-x\" aria-label=\"Dismiss the message\"></button></div><div class=\"ds-toast-line\" data-tone=\"error\"><p class=\"ds-toast-status\">You cannot take this spell.</p><button class=\"ds-toast-x\" aria-label=\"Dismiss the message\"></button></div></div>",
+      "css": ".ds-toast { display: grid; justify-items: center; width: max-content; max-width: min(36rem, 100%); font-family: var(--font-sans, 'Inter Variable', system-ui, sans-serif); } .ds-toast-note { margin-bottom: 8px; filter: drop-shadow(0 3px 3px var(--note-shadow)) drop-shadow(0 1px 0 var(--note-edge)); } .ds-toast-note-paper { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; padding: 8px 14px 10px; font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--note-ink); background: var(--note); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); } .ds-toast-note-paper::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; background: linear-gradient(135deg, var(--note-edge) 50%, transparent 50%); } .ds-toast-note-text { flex: 1 1 20ch; min-width: 0; margin: 0; } .ds-toast-action { font: inherit; font-size: 13px; font-weight: 600; color: var(--note-ink); background: transparent; border: 1.5px solid var(--note-ink); border-radius: 4px; padding: 0 5px; cursor: pointer; } .ds-toast-action:focus-visible { outline: 2px solid var(--note-ink); outline-offset: 2px; } .ds-toast-line { position: relative; display: grid; justify-items: center; } .ds-toast-line + .ds-toast-line { margin-top: 8px; } .ds-toast-status { box-sizing: border-box; min-width: 320px; max-width: 100%; margin: 0; padding: 8px 40px 8px 14px; font-size: 13.5px; line-height: 1.4; text-align: start; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--ink); box-shadow: 4px 4px 0 var(--note-shadow); } .ds-toast-x { position: absolute; top: 5px; right: 6px; width: 24px; height: 24px; padding: 0; color: var(--ink); background: transparent; border: 1.5px solid transparent; border-radius: 4px; cursor: pointer; } .ds-toast-x::before, .ds-toast-x::after { content: ''; position: absolute; top: 50%; left: 50%; width: 12px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); } .ds-toast-x::after { transform: translate(-50%, -50%) rotate(-45deg); } .ds-toast-x:hover { color: var(--danger); border-color: currentColor; } .ds-toast-x:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; } .ds-toast-line[data-tone=\"error\"] .ds-toast-status { color: var(--paper); background: var(--danger); border-color: var(--danger); } .ds-toast-line[data-tone=\"error\"] .ds-toast-x:not(:hover) { color: var(--paper); } .ds-toast-line[data-tone=\"error\"] .ds-toast-x:focus-visible { outline-color: var(--paper); }"
     }
   ],
   "narrative": {
@@ -872,7 +880,8 @@
       "Do show a current / max pair as the current value at full size, then `/ max` in Muted Ink.",
       "Do obey `prefers-reduced-motion: reduce` for each motion.",
       "Do keep the space for a mark, a caption or a tag before it shows, so that a change to the play state or a pick in the builder moves nothing.",
-      "Do set the columns of a part from the width of the part (a container query), not from the width of the page."
+      "Do set the columns of a part from the width of the part (a container query), not from the width of the page.",
+      "Do give the control that the user clicked the busy look (`aria-busy`) at once when its action can take more than one paint."
     ],
     "donts": [
       "Don't let a stuck note cover the content of the box that it marks.",

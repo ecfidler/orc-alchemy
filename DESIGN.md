@@ -109,6 +109,9 @@ components:
   button-large:
     rounded: "{rounded.md}"
     padding: "10px 18px"
+  button-busy:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
   input:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.ink}"
@@ -137,6 +140,13 @@ components:
   flag-tab:
     backgroundColor: "{colors.flag-yellow}"
     textColor: "{colors.flag-ink}"
+  toast-status:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    padding: "8px 40px 8px 14px"
+  toast-status-error:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.paper}"
 ---
 
 # Design System: Alchemy 5e
@@ -184,8 +194,8 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 
 ### Tertiary
 
-- **Danger Red** (#c2271d, Dark #ff5c52): errors and "failed". The margin rule of the shell has the same values. On the sheet, the caption under the speed and the caption under the hit points are small Danger Red caps. They give the cause of a penalty.
-- **Success Green** (#1f7a3a, Dark #4ed07a): "Saved" and death-save successes.
+- **Danger Red** (#c2271d, Dark #ff5c52): errors and "failed". The margin rule of the shell has the same values. On the sheet, the caption under the speed and the caption under the hit points are small Danger Red caps. They give the cause of a penalty. An error in the status toast (a refusal) has Paper text on a Danger Red fill and border: 5.6 : 1 in the Light theme and 6.9 : 1 in the Dark theme.
+- **Success Green** (#1f7a3a, Dark #4ed07a): "Saved", death-save successes, and the "Done" mark of a selection that the user completes in a popup.
 - **Warning Yellow** (#7f6200, Dark #ffd93d): warning text that needs no action.
 - **Caution Orange** (#b85a00, Dark #ff9a3d): a bad mark that is not an error, for example death-save failures.
 - **Red Note** (#ffb3a8, Dark #ff9c8f) and **Blue Note** (#a9ccff, Dark #9cc4ff): the fills of the "failed" and information alert notes.
@@ -287,14 +297,15 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 - **Disabled:** Muted Ink text and a Strong Rule border.
 - **Wide:** the full width of its column, with the text on the left. The AddButton is a wide button with the plus icon before the text and a count on the right.
 - **Icon:** `icon` puts one pixel icon before the text, 16px, in the color of the text. The Icons section gives the use of each icon.
-- **X button:** a 30px square with an X of two lines and no text. Hover makes it Danger Red with a border. A wide Dialog with no footer closes with an X in its header, 44px at 600px and less.
+- **X button:** a 30px square with an X of two lines and no text. Hover makes it Danger Red with a border. A wide Dialog with no footer closes with an X in its header, 44px at 600px and less. The small X of a token is 24px.
+- **Busy:** a Button, a Toggle or an X button whose action is on its way (`aria-busy`) has the pressed look at once. A Button or a Toggle is solid and 1px lower, as a key that is held down. An X button is Danger Red with a border and 1px lower. The cursor is `progress`, and the move changes no other part of the page. The look stays until the app shows the result. A pick in the builder must show in less than 100 ms on a desktop, and the busy look covers a slow device.
 
 ### Chips
 
 - **Token:** one pick on a form, as a small box with its name and an X. Its label has one of three modes: a plain text, a button that opens a list for a new value, or a button that opens a small popup under the token. The popup can also open when a mouse is over the token, with no focus move. A token can have a short muted note after its name. It can have a dashed border, for a token that the app adds by itself, or the Bubble fill with an Info Blue border. A small token has Inter 600, 13px text, for a row of status tokens in a box. Slot circles that change in a token are 15px, with a 24px tap area.
 - **Chips:** number chips with an X, and a dashed "+ Add" button.
 - **Source tag:** a small box that only says where a value comes from, for example "+2 Race" in an ability box of the builder: Inter 11.5px Ink text on Raised Paper, with a 1px Strong Rule border. It has no X and no action. The lighter border keeps it apart from a Token, which is a pick.
-- **Picker:** the picks of a selection as tokens, with an add button that opens a ListModal. The token line can keep the height of a number of lines (28px each, 6px apart) before the first pick, so a pick does not move the add button.
+- **Picker:** the picks of a selection as tokens, with an add button that opens a ListModal. The token line can keep the height of a number of lines (28px each, 6px apart) before the first pick, so a pick does not move what comes after the token line. With `addFirst`, the add button is above the token line, right under the heading, and the kept space is below it. The builder uses this order. A picker at its maximum is blocked: the add button is disabled but keeps the focus, and it shows the reason in place of the count, for example "Remove a choice first.", also as its description and tooltip. Each option in its list that is not picked is locked with the same reason. While a pick from the list is on its way, its row and the add button have the busy look.
 
 ### Cards / Containers
 
@@ -317,7 +328,7 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 - **Flag tabs:** Inter 600, 13.5px, uppercase, in Flag Ink. A tab has a pale body (55% of its color on white) and a solid end at the rule. The current tab sticks out further, is solid and has a small shadow. Hover moves a tab out a little, but not under `prefers-reduced-motion: reduce`.
 - **Home** has no tab. The logo in the rail links to it.
 - **Step rail:** the steps of the builder, as one row of buttons on a rule, in a `<nav>` named "Steps" with a list. A button shows the step number in 11px, then the name, in Inter 500, 13.5px, Muted Ink, at least 40px high. The current step has Ink text, a 3px Ink underline on the rule and `aria-current="step"`. The weight does not change, so the row does not move. A step with picks left shows the count as a yellow inline note after its name, and a step with picks to remove a red "Remove 1". The name of the button has the mark in words: "Class, 2 picks left". A step with nothing to pick is faded, and it still opens. The row does not wrap: it scrolls sideways, and the current step scrolls into view.
-- **Left mark:** the mark at the right of a selection heading, in one box 22px high and 92px wide or more: "2 left" as a yellow inline note, "Remove 1" as a red one, or the check icon and "Done" in Muted Ink Inter 12.5px. The mark is a part of the heading text for a screen reader: "Languages, 2 left".
+- **Left mark:** the mark at the right of a selection heading, in one box 22px high and 92px wide or more: "2 left" as a yellow inline note, "Remove 1" as a red one, or the check icon and "Done" in Muted Ink Inter 12.5px. In a popup where the user completes the selection, for example "Add spells", "Done" is Success Green and semibold. The mark is a part of the heading text for a screen reader: "Languages, 2 left".
 
 ### Menu and small popup
 
@@ -329,24 +340,34 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 ### Toast
 
 - **Toast:** a region fixed at the bottom centre of the screen, 16px above the bottom edge and the safe area. It takes no space in the page, so a text that comes and goes moves nothing. It is 36rem wide at most, and on a phone it keeps a 16px gutter. It is above a modal dialog and under a small popup or a menu.
-- **Status text:** one text that says what the last action did, in Inter 13.5px, centred, with 8px 14px padding. It has the surface of the small popup. A long text wraps. It hides after 6 seconds, but not while the pointer or the focus is on the toast. A new status text replaces it.
-- **Note:** one note above the status text, 8px from it, in Note Yellow with Note Ink (Inter 500, 13.5px), a 12px folded corner and one small action button, for example "Dismiss". It is not tilted. It stays until its action, and it stays yellow in the Dark theme.
+- **Status text:** one text that says what the last action did, in Inter 13.5px, from the left, with 8px 40px 8px 14px padding. It has the surface of the small popup. It is 320px wide or more, or the width of the screen less the gutters when that is less. A long text wraps. It hides after 6 seconds, but not while the pointer or the focus is on the toast. A new status text replaces it.
+- **Dismiss X:** a small X button ("Dismiss the message") on the first line of the status text, at its right end. It hides the text at once. It is out of the live region.
+- **Error:** a refusal has Paper text on a Danger Red fill and border. Its X and the focus ring of the X are Paper. The sheet and the builder use the same toast for their refusals.
+- **Note:** one note above the status text, 8px from it, 320px wide or more, in Note Yellow with Note Ink (Inter 500, 13.5px), a 12px folded corner and one small action button, for example "Dismiss". It is not tilted. It stays until its action, and it stays yellow in the Dark theme.
 - **Motion:** a text fades in from 8px below in 0.16s, and the status text fades out in 0.2s. Under `prefers-reduced-motion: reduce`, the toast does not fade or move.
 - **Live regions:** the status text and the note are polite status regions.
 
 ### Dialogs and the side panel
 
 - **AlertDialog:** a question with Cancel and an action button. Cancel has the focus at the open. A body below the question, for example the list of the picks that a change removes, describes the dialog and scrolls when it is long, so the buttons stay in view. At the close the focus goes back to where it was, or to a control that the owner names when that place is gone.
-- **Dialog with no footer:** content to read, such as the About modal of the builder.
+- **Dialog with no footer:** content to read, such as the About modal of the builder. A normal or narrow Dialog with no footer can still have a row with only the owner's actions and no Cancel, for example "Choose Fighter" in the class modal. The row does not scroll with the body, so the action stays in view.
 - **Side panel:** a modal panel at the right side of the window with a title row, a Close button and a body that scrolls. It has the Paper fill and a 1.5px Ink border on its left, over the 40% Ink wash. Close has the focus at the open. Close, Escape and a click outside close it, and the focus goes back to its opener. The full sheet panel of the builder uses it.
 
 ### List rows
 
-A ListRow is a row of a list as a button: the full width, flat, with a Rule hairline under it, and an optional part at its end. Hover and focus give it the Panel fill. The current row (`aria-current`) has an Ink fill and Paper text, and its focus ring is Paper, inside the row, as a current ghost button turns solid. The rows of the ListModal are ListRows. A row that cannot be picked is locked: the lock icon, a dimmed Muted Ink name, and the reason in 12.5px Muted Ink Inter at its right. It keeps the focus and the arrow keys, and a click picks nothing.
+A ListRow is a row of a list as a button: the full width, flat, with a Rule hairline under it, and an optional part at its end. Hover and focus give it the Panel fill. The current row (`aria-current`) has an Ink fill and Paper text, and its focus ring is Paper, inside the row, as a current ghost button turns solid. The rows of the ListModal are ListRows. A row that cannot be picked is locked: the lock icon, a dimmed Muted Ink name, and the reason in 12.5px Muted Ink Inter at its right. It keeps the focus and the arrow keys, and a click picks nothing. A row whose pick is on its way has the Panel fill and the busy look on its add mark.
 
 ### List with a detail panel
 
 The main pick of the Background and Race steps. The list is 250px wide at the left and the panel is at the right, both 440px high, on Raised Paper with a Strong Rule border. A row has a 16px place for the check of the picked row or the lock, the name in Inter 14px, and a short aside in Inter 11px Muted Ink, for example the pack. The current row has the Ink fill of a ListRow. The panel content scrolls, and its action row stays at the bottom on a Strong Rule line. A part narrower than 560px has the list at the full width, 400px high, and the detail opens in a Dialog.
+
+### Inventory tables
+
+Each inventory list of the Equipment step is a `<table>` under its heading, named by the heading. The header row is Inter 12.5px bold, with the columns Carried, Name, Attuned (magic lists only), Weight, Quantity and an X column with no visible header. A body row is 15px Newsreader, with a Rule hairline above it and 4px padding. The Carried and Attuned cells have a centred box, and the Weight is at the right in tabular digits, or a dash. Under the table is the line "Total weight: 66 lb." in Inter 13.5px. An empty list shows one Muted Ink line in its place, for example "No magic armor yet.". One "Add items" AddButton above the first list opens one ListModal for all the lists. At 390px the tables fit the page, and a table that is wider than the step scrolls in its own box.
+
+### Add spells popup
+
+A spell selection on the Spells step shows the names of its picks as a comma-separated list by level, then an "Add spells" button with the `sparkles` icon. The button opens a wide Dialog with the parts of the Spells panel: the search, the list by level and the spell view. Each row has a box at its left that adds or removes the spell at once. The title has the left mark at its right. The footer has one "Done" button. The full rules are in `docs/design/character-builder.md`, "The Spells and Equipment steps".
 
 ### Stuck note, alert note and note line
 
@@ -413,6 +434,7 @@ The potion bottle, 16 × 16 pixel art. Show it only at a whole power-of-two scal
 - **Do** obey `prefers-reduced-motion: reduce` for each motion.
 - **Do** keep the space for a mark, a caption or a tag before it shows, so that a change to the play state or a pick in the builder moves nothing.
 - **Do** set the columns of a part from the width of the part (a container query), not from the width of the page.
+- **Do** give the control that the user clicked the busy look (`aria-busy`) at once when its action can take more than one paint.
 
 ### Don't:
 
