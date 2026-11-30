@@ -3,19 +3,21 @@
 // uses and whose text gives suggested uses or a hint, each in a row with
 // the uses control of the forms. Save writes the checked rows to the stored
 // pack, as the forms write them, and skips the unchecked rows that have a
-// suggestion. Nothing is stored before Save. The rows have no preview, so a
-// pack with hundreds of rows stays quick.
+// suggestion. Nothing is stored before Save, so a changed page asks before
+// the user leaves it (ORC-214). The rows have no preview, so a pack with
+// hundreds of rows stays quick.
 import { Button, Checkbox, PixelIcon } from "@orc-alchemy/ui";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Choice } from "../engine/builder-choices.ts";
-import { itemAt } from "../engine/content.ts";
+import { itemAt, sameRecord } from "../engine/content.ts";
 import { type ItemChange, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { setSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { Card, SelectField, WithChoices } from "./builders/fields.tsx";
 import { levelName, type RowChoice, reviewUsesPath, startChoice, type UsesRow, usesCountText, usesRows, withChoices } from "./builders/review-uses.ts";
 import type { Span, TextMatch } from "./builders/suggested-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
+import { useLeaveGuard } from "./leave-guard.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -169,6 +171,9 @@ function Rows({
   // A checked row with no uses stores nothing, as an unchecked row.
   const savedRows = checkedRows.filter((row) => draftOf(row).choice.frequency !== undefined);
   const allChecked = rows.length > 0 && checkedRows.length === rows.length;
+  // Changed when a shown row is not as it started. Show skipped is not a change, and a Save starts the rows again.
+  const changed = rows.some((row) => drafts[row.id] !== undefined && !sameRecord(drafts[row.id], starts.get(row.id)));
+  const guard = useLeaveGuard(changed, "The uses on this page have changes that are not saved. Leave anyway?");
 
   const change = useCallback((id: string, next: (draft: Draft) => Draft) => setDrafts((all) => ({ ...all, [id]: next(all[id] ?? starts.get(id)!) })), [starts]);
   const checkAll = (checked: boolean) =>
@@ -215,6 +220,7 @@ function Rows({
 
   return (
     <>
+      {guard.dialog}
       <div className="sticky top-0 z-10 mt-4 flex max-w-[720px] flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule-strong bg-paper py-2">
         <Checkbox label="All rows" checked={allChecked} onCheckedChange={checkAll} disabled={rows.length === 0} />
         <Checkbox label={`Show skipped (${skippedCount})`} name="Show skipped" checked={showSkipped} onCheckedChange={onShowSkipped} />
