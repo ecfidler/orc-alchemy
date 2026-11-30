@@ -74,6 +74,7 @@ async function exportEverything(): Promise<string | null> {
   return notices.join(" ") || null;
 }
 
+/** The Export everything button with its note on the .orcbrew file. exportEverything says what it writes. */
 export function ExportEverything() {
   return (
     <div>
@@ -88,7 +89,7 @@ export function ExportEverything() {
  * Why the export failed, or its notice, goes to the caller, which shows it in the note.
  */
 export function ExportEverythingAction({ label, onMessage }: { label: ReactNode; onMessage: (message: string | null) => void }) {
-  return <ExportButton label={label} icon={null} onExport={exportEverything} onMessage={onMessage} />;
+  return <ExportButton label={label} icon={false} onExport={exportEverything} onMessage={onMessage} />;
 }
 
 /** Why an export failed, or the notice of a partial export, as an alert line in its own block. Nothing without a message. */
@@ -105,14 +106,14 @@ export function ExportMessageLine({ message, className = "" }: { message: string
 function ExportButton({
   label,
   variant = "link",
-  icon = "download",
+  icon = true,
   onExport,
   onMessage,
 }: {
   label: ReactNode;
   variant?: ButtonVariant;
-  /** The icon before the label; null for none. */
-  icon?: "download" | null;
+  /** False for no download icon before the label. */
+  icon?: boolean;
   onExport: () => Promise<string | null | void>;
   onMessage?: (message: string | null) => void;
 }) {
@@ -128,14 +129,14 @@ function ExportButton({
   }
   if (onMessage) {
     return (
-      <Button icon={icon ?? undefined} onClick={onClick} variant={variant}>
+      <Button icon={icon ? "download" : undefined} onClick={onClick} variant={variant}>
         {label}
       </Button>
     );
   }
   return (
     <div className="space-y-1">
-      <Button icon={icon ?? undefined} onClick={onClick} variant={variant}>
+      <Button icon={icon ? "download" : undefined} onClick={onClick} variant={variant}>
         {label}
       </Button>
       <ExportMessageLine message={message} />

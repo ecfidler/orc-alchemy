@@ -1,7 +1,6 @@
 import { AlertNote, AlertNotes, Button, type FlagColor, FlagTab, FlagTabs, Shell } from "@orc-alchemy/ui";
 import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
-import { flushAutosave } from "../state/character.ts";
 import { useStorage } from "../storage/characters.ts";
 import { ExportEverythingAction } from "./Export.tsx";
 import { FeedbackLink } from "./FeedbackLink.tsx";
@@ -65,7 +64,7 @@ export function AppShell() {
             </Button>
           </AlertNote>
         )}
-        {saveFailed && <SaveFailedNote onRetry={() => flushAutosave().catch(console.error)} />}
+        {saveFailed && <SaveFailedNote />}
       </AlertNotes>
       <Outlet />
     </Shell>

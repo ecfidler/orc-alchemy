@@ -16,6 +16,7 @@ beforeAll(() => loadEngine());
 
 afterEach(async () => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await flushAutosave();
   useCharacter.setState({ id: null, entity: null, dirty: false });
@@ -211,7 +212,6 @@ test("Export them now on the note of a browser that does not save starts Export 
   expect(within(note).getByRole("button", { name: "Export them now" }).querySelector("svg")).toBeNull();
   fireEvent.click(within(note).getByRole("button", { name: "Export them now" }));
   await waitFor(() => expect(downloads).toEqual(["dmv-export.json"]));
-  vi.unstubAllGlobals();
 });
 
 test("leaving the character after a failed save asks first", async () => {
