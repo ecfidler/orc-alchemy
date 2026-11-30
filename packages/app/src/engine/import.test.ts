@@ -4,8 +4,9 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { addCharacter } from "../state/character.ts";
 import { getCharacter } from "../storage/characters.ts";
+import { magicItemKey } from "./content.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { type CharacterFileEntry, characterFile, exportBundle, magicItemKey, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "./import.ts";
+import { type CharacterFileEntry, characterFile, exportBundle, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "./import.ts";
 import { toSheet } from "./sheet.ts";
 
 const fixturesDir = join(import.meta.dirname, "../../../../fixtures");

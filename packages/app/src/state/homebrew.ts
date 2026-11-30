@@ -12,6 +12,7 @@ import {
   disabledInFile,
   isMap,
   itemAt,
+  magicItemKey,
   withDisabledFlag,
   withItem,
   withoutDisabledFlag,
@@ -19,7 +20,7 @@ import {
 } from "../engine/content.ts";
 import { CUSTOM_PACK, reservedPackMessage } from "../engine/custom.ts";
 import { buildTemplate, type Content, engine, loadEngine, type ParsedOrcbrew } from "../engine/engine.ts";
-import { type BundleHomebrew, magicItemKey } from "../engine/import.ts";
+import type { BundleHomebrew } from "../engine/import.ts";
 import { homebrewWithoutUnknownWeapons, knownWeapons, withoutUnknownWeapons } from "../engine/unknown-weapons.ts";
 import { deleteMagicItem, deletePack, listMagicItems, listPacks, type MagicItemRecord, type PackRecord, saveMagicItems, savePacks } from "../storage/packs.ts";
 import { forgetSkipped } from "./skipped-uses.ts";

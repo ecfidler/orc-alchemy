@@ -14,6 +14,7 @@ const IMPORTS = {
   "magic-items": () => import("@pubdoor/dmv/content/magic-items.json"),
   races: () => import("@pubdoor/dmv/content/races.json"),
   spells: () => import("@pubdoor/dmv/content/spells.json"),
+  treasure: () => import("@pubdoor/dmv/content/treasure.json"),
   weapons: () => import("@pubdoor/dmv/content/weapons.json"),
 } satisfies Record<string, () => Promise<{ default: unknown }>>;
 

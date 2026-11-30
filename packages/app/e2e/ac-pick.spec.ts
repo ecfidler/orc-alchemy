@@ -55,7 +55,7 @@ async function pick(page: Page, from: number, text: string, ac: number) {
   await expect(menu(page)).toHaveCount(0);
 }
 
-const WORN = ["Chain Mail + Shield 18", "Chain Mail 16", "E Plate + Shield worn 20 bold", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"];
+const WORN = ["Chain mail + Shield 18", "Chain mail 16", "E Plate + Shield worn 20 bold", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"];
 
 test("the box opens the menu Armor class shows: Worn armor, then each row of the table with its AC", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -64,8 +64,8 @@ test("the box opens the menu Armor class shows: Worn armor, then each row of the
   await expect(menu(page)).toBeVisible();
   await expect(menu(page).getByRole("menuitemradio")).toHaveText([
     "Worn armor 20",
-    "Chain Mail + Shield 18",
-    "Chain Mail 16",
+    "Chain mail + Shield 18",
+    "Chain mail 16",
     "Plate + Shield 20",
     "Plate 18",
     "Unarmored + Shield 15",
@@ -87,20 +87,20 @@ test("a pick changes only the number and the marks of the table; the record chan
   const before = await storedValues(page);
   expect(before[AC_PICK]).toBeUndefined();
 
-  await pick(page, 20, "Chain Mail", 16);
+  await pick(page, 20, "Chain mail", 16);
   await expect(acBox(page, 16)).toBeVisible();
   await expect(acBox(page, 16)).toHaveText("16Armor Class");
   await expect(statusLine(page)).toHaveText("");
   await expect
     .poll(() => tableRows(page))
-    .toEqual(["Chain Mail + Shield 18", "E Chain Mail 16 bold", "Plate + Shield worn 20", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"]);
+    .toEqual(["Chain mail + Shield 18", "E Chain mail 16 bold", "Plate + Shield worn 20", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"]);
   // The whole record: only the pick is new. The worn armor and the shield stay.
   await expect.poll(() => storedValues(page)).toEqual({ ...before, [AC_PICK]: { "~:armor": "~:chain-mail", "~:shield": null } });
 
   await page.reload();
   await expect(acBox(page, 16)).toBeVisible();
   await acBox(page, 16).click();
-  await expect(entry(page, "Chain Mail", 16)).toHaveAttribute("aria-checked", "true");
+  await expect(entry(page, "Chain mail", 16)).toHaveAttribute("aria-checked", "true");
   await expect(menu(page).getByRole("menuitemradio", { checked: true })).toHaveCount(1);
   await entry(page, "Unarmored + Shield", 15).click();
   await expect(acBox(page, 15)).toBeVisible();
@@ -121,7 +121,7 @@ test("a pick takes the status text away: after Damage, the status toast says the
   await popup.getByRole("button", { name: "Damage", exact: true }).click();
   await expect(popup).toHaveCount(0);
   await expect(statusLine(page)).toHaveText("5 damage.");
-  await pick(page, 20, "Chain Mail", 16);
+  await pick(page, 20, "Chain mail", 16);
   await expect(acBox(page, 16)).toBeVisible();
   await expect(statusLine(page)).toHaveText("");
   // Worn armor is a pick too.
@@ -165,8 +165,8 @@ test("the table marks: the mark E is an image with a name, the worn tag, and the
   await expect(table(page).getByRole("row", { name: "Shows in the Armor Class box Plate 18" })).toBeVisible();
   await expect(table(page).getByRole("row", { name: "Plate + Shield worn 20", exact: true })).toBeVisible();
   expect(await tableRows(page)).toEqual([
-    "Chain Mail + Shield 18",
-    "Chain Mail 16",
+    "Chain mail + Shield 18",
+    "Chain mail 16",
     "Plate + Shield worn 20",
     "E Plate 18 bold",
     "Unarmored + Shield 15",
@@ -198,9 +198,9 @@ test("the keyboard: Enter opens the menu, the arrow keys move, Enter picks, and 
   await page.keyboard.press("Enter");
   await expect(entry(page, "Worn armor", 20)).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(entry(page, "Chain Mail + Shield", 18)).toBeFocused();
+  await expect(entry(page, "Chain mail + Shield", 18)).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(entry(page, "Chain Mail", 16)).toBeFocused();
+  await expect(entry(page, "Chain mail", 16)).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(menu(page)).toHaveCount(0);
   await expect(acBox(page, 16)).toBeFocused();

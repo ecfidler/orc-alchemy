@@ -80,9 +80,11 @@ test("a bundle's custom magic items load, and the sheet shows the ones the chara
 
   await expect(page.getByRole("heading", { level: 1, name: "Durga Anvilmar" })).toBeVisible();
   await expect(page.getByRole("list", { name: /^Unresolved content/ })).toHaveCount(0);
-  // Emberbrand adds 1 to hit and 2 damage, and fire resistance. The sheet names armor from its key.
-  await expect(page.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: "Emberbrand Longsword Yes +8 to hit +8" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Armor class options" }).getByRole("row", { name: "Wardens Plate 20" })).toBeVisible();
+  // Emberbrand adds 1 to hit and 2 damage, and fire resistance. The names and the dice are from the sheet content (ORC-105).
+  await expect(
+    page.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: "Emberbrand, Longsword Yes +8 to hit 1d8+8 Slashing (1d10+8 two-handed)" }),
+  ).toBeVisible();
+  await expect(page.getByRole("table", { name: "Armor class options" }).getByRole("row", { name: "Warden's Plate 20" })).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "Fire" })).toBeVisible();
 });
 

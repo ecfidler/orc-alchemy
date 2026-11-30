@@ -1,13 +1,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Amount, Built2014 } from "@pubdoor/dmv";
+import type { Amount, Built2014, TemplateSelection } from "@pubdoor/dmv";
+import * as dmv from "@pubdoor/dmv";
 import { expect, test } from "vitest";
 import { conditionMenu } from "./conditions.ts";
 import { toSheet } from "./sheet.ts";
+import { loadSheetContent, weaponDamage } from "./sheet-content.ts";
 import { usesDisplay } from "./sheet-features.ts";
 import { UNNAMED_FEATURE } from "./sheet-text.ts";
 
-// expected.json is evaluate(strict).built, so these tests need no engine.
+// expected.json is evaluate(strict).built, so the toSheet tests need no engine.
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readFixture = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
 const builtOf = (name: string): Built2014 => readFixture(`${name}.expected.json`);
@@ -445,4 +447,143 @@ test("conditionImmune holds the condition immunities with no qualifier; a qualif
   expect([notes.poisoned, notes.frightened, notes.charmed]).toEqual(["immune", "immune", ""]);
   // The defenses part of the sheet keeps the qualified immunity.
   expect(sheet.conditionImmunities).toContain("Charmed (by elementals or fey)");
+});
+
+// The sheet content (ORC-105): the names and the weapon dice from the content lists. These tests use the engine, for
+// the template and the custom magic items.
+const customItems = () => dmv.readServerEdn(readFileSync(join(charactersDir, "../magic-items/custom-items.edn"), "utf8")) as object[];
+
+/** The name of each option of the template's equipment selections, by key: the names that the old app shows. */
+const templateNames = (shape: TemplateSelection[]) =>
+  new Map(shape.filter((s) => s.tags?.includes("equipment")).flatMap((s) => s.options.map((o): [string, string] => [o.key, o.name])));
+
+test("the sheet content has the old app's names and the weapon dice of the SRD", async () => {
+  const content = await loadSheetContent(builtOf("fighter-20"));
+  expect(["crossbow-light", "gp", "rations-1-day-", "longsword-1", "smiths-tools"].map((key) => content.itemNames.get(key))).toEqual([
+    "Crossbow, light",
+    "Gold Pieces (GP)",
+    "Rations (1 day)",
+    "Longsword +1",
+    "Smith's Tools",
+  ]);
+  expect(content.languageNames.get("deep-speech")).toBe("Deep Speech");
+  expect(content.weaponDice.get("longsword")).toEqual({ count: 1, die: 8, type: "slashing", versatile: { count: 1, die: 10 } });
+  expect(content.weaponDice.get("greatsword")).toEqual({ count: 2, die: 6, type: "slashing", versatile: null });
+  // The Net has no damage die.
+  expect(content.weaponDice.has("net")).toBe(false);
+  // A magical damage type shows in the place of the type of the weapon.
+  expect([...content.weaponDice].filter(([key]) => key.startsWith("sun-blade")).map(([, dice]) => dice.type)).toContain("radiant");
+});
+
+test("each item name of the sheet content is the name of its option in the template", async () => {
+  const names = templateNames(dmv.buildTemplate().shape);
+  const { itemNames } = await loadSheetContent(builtOf("fighter-20"));
+  const different = [...names].filter(([key, name]) => itemNames.get(key) !== name);
+  expect(different).toEqual([]);
+});
+
+test("a character with no magic item gets the content without the magic item list", async () => {
+  const content = await loadSheetContent(builtOf("fighter-1"));
+  expect(content.itemNames.get("longsword")).toBe("Longsword");
+  expect(content.itemNames.has("longsword-1")).toBe(false);
+});
+
+test("the custom magic items give their names, and a custom weapon has the dice of its base weapon", async () => {
+  const magicItems = customItems();
+  const built = builtOf("fighter-5-custom-magic-items");
+  const content = await loadSheetContent(built, { homebrew: undefined, magicItems });
+  const names = templateNames(dmv.buildTemplate(undefined, { magicItems }).shape);
+  const carried = Object.keys({ ...built["magic-weapons"], ...built["magic-armor"], ...built["magic-items"] });
+  expect(carried.length).toBeGreaterThan(3);
+  expect(carried.map((key) => content.itemNames.get(key))).toEqual(carried.map((key) => names.get(key)));
+  expect(content.weaponDice.get("emberbrand-greatsword")).toEqual({ count: 2, die: 6, type: "slashing", versatile: null });
+  // The same content object gives the same result, so each component of a page shares it.
+  expect(await loadSheetContent(built, { homebrew: undefined, magicItems })).toBe(content);
+});
+
+test("a custom weapon of its own kind has the dice of its own fields", async () => {
+  const W = "~:orcpub.dnd.e5.weapons/";
+  const item = {
+    "~:orcpub.dnd.e5.magic-items/name": "Thunder Maul",
+    "~:orcpub.dnd.e5.magic-items/type": "~:weapon",
+    "~:orcpub.dnd.e5.magic-items/subtypes": ["~:other"],
+    [`${W}damage-die-count`]: 2,
+    [`${W}damage-die`]: 6,
+    [`${W}damage-type`]: "~:bludgeoning",
+    [`${W}versatile`]: { [`${W}damage-die-count`]: 2, [`${W}damage-die`]: 8 },
+  };
+  const content = await loadSheetContent(builtOf("fighter-1"), { homebrew: undefined, magicItems: [item] });
+  expect(content.itemNames.get("thunder-maul")).toBe("Thunder Maul");
+  expect(content.weaponDice.get("thunder-maul")).toEqual({ count: 2, die: 6, type: "bludgeoning", versatile: { count: 2, die: 8 } });
+});
+
+test("a custom weapon with one base weapon keeps its key and has the dice of that base, with its magical damage type", async () => {
+  const MI = "~:orcpub.dnd.e5.magic-items/";
+  const weapon = (name: string, subtypes: string[], more: object = {}) => ({
+    [`${MI}name`]: name,
+    [`${MI}type`]: "~:weapon",
+    [`${MI}subtypes`]: subtypes,
+    ...more,
+  });
+  const magicItems = [weapon("Frost Fang", ["~:longsword"], { [`${MI}magical-damage-type`]: "~:cold" }), weapon("Twin Edge", ["~:longsword", "~:dagger"])];
+  const content = await loadSheetContent(builtOf("fighter-1"), { homebrew: undefined, magicItems });
+  const names = templateNames(dmv.buildTemplate(undefined, { magicItems }).shape);
+  expect(content.weaponDice.get("frost-fang")).toEqual({ count: 1, die: 8, type: "cold", versatile: { count: 1, die: 10 } });
+  expect(content.weaponDice.get("twin-edge-dagger")).toMatchObject({ die: 4, type: "piercing" });
+  // Only the two bases of Twin Edge have dice, and each name is the engine's.
+  expect([...content.weaponDice.keys()].filter((key) => key.startsWith("twin-edge"))).toEqual(["twin-edge-dagger", "twin-edge-longsword"]);
+  for (const key of ["frost-fang", "twin-edge-longsword", "twin-edge-dagger"]) expect(content.itemNames.get(key)).toBe(names.get(key));
+});
+
+test("the languages of a loaded pack give their names", async () => {
+  const homebrew = { "My Pack": { "~:orcpub.dnd.e5/languages": { "~:old-tongue": { "~:name": "The Old Tongue", "~:key": "~:old-tongue" } } } };
+  const content = await loadSheetContent(builtOf("fighter-1"), { homebrew });
+  expect(content.languageNames.get("old-tongue")).toBe("The Old Tongue");
+  expect(content.languageNames.get("common")).toBe("Common");
+});
+
+test("weaponDamage writes the dice with the modifier and the damage type", () => {
+  const longsword = { count: 1, die: 8, type: "slashing", versatile: { count: 1, die: 10 } };
+  expect(weaponDamage(longsword, 3)).toEqual({ damage: "1d8+3 Slashing", versatileDamage: "1d10+3" });
+  expect(weaponDamage({ ...longsword, versatile: null }, -1)).toEqual({ damage: "1d8-1 Slashing", versatileDamage: null });
+  expect(weaponDamage({ count: 2, die: 6, type: null, versatile: null }, 0)).toEqual({ damage: "2d6", versatileDamage: null });
+  expect(weaponDamage(undefined, 3)).toBeNull();
+});
+
+test("toSheet with the sheet content shows the names and the weapon damage of fighter-20", async () => {
+  const built = builtOf("fighter-20");
+  const sheet = toSheet(built, {}, await loadSheetContent(built));
+  expect(sheet.weaponAttacks).toEqual([
+    { key: "handaxe", name: "Handaxe", attackBonus: 11, damageModifier: 5, offHandDamageModifier: 0, proficient: true, damage: "1d6+5 Slashing" },
+    {
+      key: "longsword",
+      name: "Longsword",
+      attackBonus: 11,
+      damageModifier: 5,
+      offHandDamageModifier: null,
+      proficient: true,
+      damage: "1d8+5 Slashing",
+      versatileDamage: "1d10+5",
+    },
+    {
+      key: "longsword-1",
+      name: "Longsword +1",
+      attackBonus: 12,
+      damageModifier: 6,
+      offHandDamageModifier: null,
+      proficient: true,
+      damage: "1d8+6 Slashing",
+      versatileDamage: "1d10+6",
+    },
+  ]);
+  expect(sheet.equipment.magicItems.map((item) => item.name)).toEqual(["Amulet of Health", "Longsword +1"]);
+  expect(sheet.equipment.treasure.map((item) => item.name)).toContain("Gold Pieces (GP)");
+  expect(sheet.armorClassOptions.map((option) => option.armor?.name ?? null)).toContain("Chain mail");
+});
+
+test.each(["barbarian-5", "fighter-5", "warlock-10-drow", "wizard-5"])("each weapon attack of %s has its damage dice and type", async (name) => {
+  const built = builtOf(name);
+  const sheet = toSheet(built, {}, await loadSheetContent(built));
+  expect(sheet.weaponAttacks.length).toBeGreaterThan(0);
+  for (const weapon of sheet.weaponAttacks) expect(weapon.damage).toMatch(/^\d+d\d+([+-]\d+)? (Slashing|Piercing|Bludgeoning)$/);
 });

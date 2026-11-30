@@ -27,6 +27,21 @@ test("renders the key values of a sheet", () => {
   expect(screen.getByText("Hates boats")).toBeTruthy();
 });
 
+test("a weapon attack shows its damage dice, or the damage modifier for a weapon with no dice (ORC-105)", () => {
+  const longsword = { ...sheet.weaponAttacks[0], damage: "1d8+3 Slashing", versatileDamage: "1d10+3" };
+  const net = { ...sheet.weaponAttacks[0], key: "net", name: "Net" };
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [longsword, net] }} />);
+  const table = screen.getByRole("table", { name: "Weapon attacks" });
+  expect(within(table).getByRole("columnheader", { name: "Damage" })).toBeTruthy();
+  expect(within(within(table).getByRole("row", { name: /^Longsword / })).getAllByRole("cell")[3].textContent).toBe("1d8+3 Slashing (1d10+3 two-handed)");
+  expect(within(within(table).getByRole("row", { name: /^Net / })).getAllByRole("cell")[3].textContent).toBe("+3");
+  cleanup();
+
+  // With no dice, as before the sheet content loads, the column is the damage modifier.
+  render(<CharacterSheet sheet={sheet} />);
+  expect(within(screen.getByRole("table", { name: "Weapon attacks" })).getByRole("columnheader", { name: "Damage modifier" })).toBeTruthy();
+});
+
 test("omits empty sections", () => {
   render(<CharacterSheet sheet={{ ...sheet, name: null, spellcasting: null, darkvision: 0 }} />);
   expect(screen.getByRole("heading", { level: 1, name: "Unnamed character" })).toBeTruthy();

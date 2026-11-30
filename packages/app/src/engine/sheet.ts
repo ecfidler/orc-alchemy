@@ -23,9 +23,10 @@ import {
   inspiration,
   tempHitPoints,
 } from "./play.ts";
+import { type SheetContent, weaponDamage } from "./sheet-content.ts";
 import { toFeatureSections, toSpecialAttack } from "./sheet-features.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
-import { ABILITIES, blankToNull, byName, keyToName, named, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, blankToNull, byName, keyToName, SKILLS } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -78,8 +79,10 @@ export interface WeaponAttack extends Named {
   damageModifier: number;
   offHandDamageModifier: number | null;
   proficient: boolean;
-  /** 2024: the damage dice with the modifier and the damage type, such as "2d6+3 Slashing". */
+  /** The damage dice with the modifier and the damage type, such as "2d6+3 Slashing". 2014: only for a weapon whose dice the sheet content has. */
   damage?: string;
+  /** 2014: the damage of a versatile weapon in two hands, such as "1d10+3". */
+  versatileDamage?: string;
   /** 2024: the name of the mastery property when the character has the mastery of the weapon, such as "Graze". */
   mastery?: string;
 }
@@ -330,11 +333,15 @@ export interface Sheet {
 
 const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
 
-const toItems = (...inventories: Inventory[]): SheetItem[] =>
+/** The name of a content key: from the sheet content, or else the old app's name from the key. */
+type NameOf = (key: string) => string;
+
+const toItems = (nameOf: NameOf, ...inventories: Inventory[]): SheetItem[] =>
   byName(
     inventories.flatMap((inventory) =>
       Object.entries(inventory ?? {}).map(([key, item]) => ({
-        ...named(key),
+        key,
+        name: nameOf(key),
         quantity: item[`${EQUIPMENT_NS}quantity`],
         equipped: item[`${EQUIPMENT_NS}equipped?`] === true,
       })),
@@ -347,11 +354,18 @@ export interface Resistance {
   qualifier?: string | null;
 }
 
+/** The damage fields of a 2014 weapon attack: none for a weapon whose dice the sheet content does not have. */
+function weaponDamageOf(content: SheetContent | null | undefined, key: string, modifier: number): Pick<WeaponAttack, "damage" | "versatileDamage"> {
+  const texts = weaponDamage(content?.weaponDice.get(key), modifier);
+  if (texts === null) return {};
+  return { damage: texts.damage, ...(texts.versatileDamage !== null && { versatileDamage: texts.versatileDamage }) };
+}
+
 /** Resistance-like accessors hold { value, qualifier } entries: "fire", "magical-sleep (qualifier)". */
 const toResistances = (...lists: unknown[]) =>
   lists.flatMap((list) => ((list as Resistance[] | null) ?? []).map(({ value, qualifier }) => keyToName(value) + (qualifier ? ` (${qualifier})` : "")));
 
-function toSpeeds(built: Built2014): Speed[] {
+function toSpeeds(built: Built2014, itemName: NameOf): Speed[] {
   const withArmor = built["speed-with-armor"];
   const bonus = built["unarmored-speed-bonus"];
   const base = built["base-land-speed"];
@@ -359,7 +373,7 @@ function toSpeeds(built: Built2014): Speed[] {
   const speeds: Speed[] = [{ feet: unarmored + (bonus ?? 0), label: withArmor !== null || bonus !== null ? "unarmored" : null }];
   if (withArmor !== null) {
     for (const { armor, speed } of withArmor) {
-      if (armor !== null) speeds.push({ feet: speed, label: `${keyToName(armor)} armor` });
+      if (armor !== null) speeds.push({ feet: speed, label: `${itemName(armor)} armor` });
     }
   } else if (bonus !== null) {
     speeds.push({ feet: base, label: "armored" });
@@ -371,9 +385,15 @@ function toSpeeds(built: Built2014): Speed[] {
 
 /**
  * The built character as a Sheet. The entity it was built from gives what
- * built lacks: the prepared spells, the spent slots and the play state.
+ * built lacks: the prepared spells, the spent slots and the play state. The
+ * sheet content gives the names of the items and languages and the damage
+ * dice of the weapons (ORC-105); without it, a name is made from its key, as
+ * the old app's kw-to-name does, and a weapon attack has no dice.
  */
-export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
+export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetContent | null): Sheet {
+  const itemName: NameOf = (key) => content?.itemNames.get(key) ?? keyToName(key);
+  const languageName: NameOf = (key) => content?.languageNames.get(key) ?? keyToName(key);
+  const namedItem = (key: string): Named => ({ key, name: itemName(key) });
   const abilityKey = (ability: Ability) => `orcpub.dnd.e5.character/${ability}` as const;
   const skillProfs = built["skill-profs"] ?? {};
   const expertise = built["skill-expertise"] ?? [];
@@ -409,7 +429,7 @@ export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
     deathSaves: deathSaves(entity),
     exhaustion: level,
   };
-  const speeds = shownSpeeds(toSpeeds(built), play);
+  const speeds = shownSpeeds(toSpeeds(built, itemName), play);
   const immunities = (built["condition-immunities"] as Resistance[] | null | undefined) ?? [];
 
   return {
@@ -449,8 +469,8 @@ export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
     wornArmorClass: ac.wornAc,
     acPick: ac.pick,
     armorClassOptions: acOptions.map(({ armor, shield, ac: value }, i) => ({
-      armor: armor === null ? null : named(armor),
-      shield: shield === null ? null : named(shield),
+      armor: armor === null ? null : namedItem(armor),
+      shield: shield === null ? null : namedItem(shield),
       ac: value,
       worn: i === ac.wornRow,
       shown: i === ac.shownRow,
@@ -477,11 +497,12 @@ export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
           ? []
           : [
               {
-                ...named(key),
+                ...namedItem(key),
                 attackBonus: modifiers["best-attack"],
                 damageModifier: modifiers["best-damage"],
                 offHandDamageModifier: modifiers["dual-wield?"] ? modifiers["best-damage-off-hand"] : null,
                 proficient: modifiers["has-prof?"],
+                ...weaponDamageOf(content, key, modifiers["best-damage"]),
               },
             ],
       ),
@@ -493,9 +514,9 @@ export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
     conditionImmunities: toResistances(built["condition-immunities"]),
     vulnerabilities: toResistances(built["damage-vulnerabilities"]),
 
-    languages: (built.languages ?? []).map(keyToName),
-    tools: byName(Object.keys(built["tool-profs"] ?? {}).map((key) => ({ ...named(key), bonus: built["tool-bonus"]?.[key] ?? 0 }))),
-    weaponProficiencies: (built["weapon-profs"] ?? []).map(keyToName),
+    languages: (built.languages ?? []).map(languageName),
+    tools: byName(Object.keys(built["tool-profs"] ?? {}).map((key) => ({ ...namedItem(key), bonus: built["tool-bonus"]?.[key] ?? 0 }))),
+    weaponProficiencies: (built["weapon-profs"] ?? []).map(itemName),
     armorProficiencies: (built["armor-profs"] ?? []).map(keyToName),
 
     spellcasting: toSpellcasting(built, entity),
@@ -503,11 +524,11 @@ export function toSheet(built: Built2014, entity: StrictEntity): Sheet {
     features: toFeatureSections(built, entity),
 
     equipment: {
-      weapons: toItems(built.weapons),
-      armor: toItems(built.armor),
-      magicItems: toItems(built["magic-weapons"], built["magic-armor"], built["magic-items"]),
-      other: toItems(built.equipment),
-      treasure: toItems(built.treasure),
+      weapons: toItems(itemName, built.weapons),
+      armor: toItems(itemName, built.armor),
+      magicItems: toItems(itemName, built["magic-weapons"], built["magic-armor"], built["magic-items"]),
+      other: toItems(itemName, built.equipment),
+      treasure: toItems(itemName, built.treasure),
     },
 
     details: {

@@ -15,8 +15,7 @@
 import { Checkbox, Field, FieldErrors, FieldLabel, Fieldset, NumberField, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { tag, untag } from "../../engine/content.ts";
-import { magicItemKey } from "../../engine/import.ts";
+import { MAGIC_ITEM_NS, magicItemKey, tag, untag, WEAPON_NS } from "../../engine/content.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import {
   type BuilderType,
@@ -38,8 +37,8 @@ import { type Modifier, Modifiers, type ModifierValues } from "./modifiers.tsx";
 import type { PickItem } from "./picker-fields.tsx";
 import { TogglePicker } from "./picker-fields.tsx";
 
-const MI = "orcpub.dnd.e5.magic-items/";
-const W = "orcpub.dnd.e5.weapons/";
+const MI = MAGIC_ITEM_NS;
+const W = WEAPON_NS;
 
 /** The old builder's types and rarities (subs.cljs ::mi/item-types, ::mi/rarities). */
 const TYPES = ["wondrous-item", "weapon", "armor", "ring", "wand", "rod", "scroll", "potion", "other"];

@@ -5,9 +5,8 @@
 import { Button, Checkbox, PixelIcon, useConfirm } from "@orc-alchemy/ui";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { CONTENT_TYPES, packItems, tag } from "../engine/content.ts";
+import { CONTENT_TYPES, magicItemName, packItems, tag } from "../engine/content.ts";
 import { loadEngine } from "../engine/engine.ts";
-import { magicItemName } from "../engine/import.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
 import { itemOn, orcbrewHomebrew, packOn, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";

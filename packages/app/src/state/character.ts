@@ -7,6 +7,7 @@ import { type Content, engine, loadEngine, type Rules, type StrictEntity, useEva
 import { FILE_VERSION } from "../engine/import.ts";
 import { missingContent, remapOption, type UnresolvedKey } from "../engine/reconcile.ts";
 import { toSheet } from "../engine/sheet.ts";
+import { useSheetContent } from "../engine/sheet-content.ts";
 import {
   type CharacterRecord,
   type CharacterSummary,
@@ -106,7 +107,8 @@ export function useOpenCharacter() {
   const content = useCharacterContent();
   const evaluation = useEvaluation(entity, content);
   const built = evaluation?.built ?? null;
-  const sheet = useMemo(() => (built === null ? null : toSheet(built, entity!)), [built, entity]);
+  const sheetContent = useSheetContent(built, content);
+  const sheet = useMemo(() => (built === null ? null : toSheet(built, entity!, sheetContent)), [built, entity, sheetContent]);
   return { entity, built, sheet, selections: evaluation?.selections ?? null, dirty, unsaved, content };
 }
 

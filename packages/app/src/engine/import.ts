@@ -5,7 +5,7 @@
 // through the engine's importCharacter, and each one written through its
 // exportCharacter. An envelope's custom content (ORC-137) is checked as
 // untrusted input before it is kept.
-import { BACKGROUND_TYPE, CONTENT_TYPES, OPTION_PACK, tag, untag } from "./content.ts";
+import { BACKGROUND_TYPE, CONTENT_TYPES, magicItemKey, magicItemName, OPTION_PACK, tag, untag } from "./content.ts";
 import { CUSTOM_PACK, characterContent, hasCustomItems, pruneCustom } from "./custom.ts";
 import { type Content, engine, type Rules, type StrictEntity, type ValidationProblem } from "./engine.ts";
 import { importOldUsesSpent } from "./play.ts";
@@ -319,12 +319,6 @@ export interface BundleMagicItems {
   failures: string[];
 }
 
-/** A custom magic item's name, or "" without one. */
-export const magicItemName = (item: object): string => {
-  const name = (item as Record<string, unknown>)["~:orcpub.dnd.e5.magic-items/name"];
-  return typeof name === "string" ? name : "";
-};
-
 /**
  * The custom magic items of a dmv-export bundle's text, or null for any
  * other file or a bundle with no items, valid or not. A string entry is the raw text of the
@@ -367,15 +361,6 @@ export function readBundleMagicItems(text: string): BundleMagicItems | null {
     }
   });
   return items.size === 0 && failures.length === 0 ? null : { items: [...items.values()], failures };
-}
-
-/**
- * A custom magic item's key, from its name, as the old app's name-to-kw made
- * it: "Warden's Plate" is "wardens-plate". A weapon or armor with subtypes
- * gives options keyed "<key>-<base>".
- */
-export function magicItemKey(item: object): string {
-  return magicItemName(item).toLowerCase().replace(/'/g, "").replace(/\W/g, "-").replace(/-+/g, "-");
 }
 
 function bundlePacks(data: Record<string, unknown>): Record<string, object> | null {

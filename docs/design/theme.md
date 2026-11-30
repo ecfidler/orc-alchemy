@@ -825,10 +825,23 @@ the ability highlight, inspiration and the AC pick.
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for
   each control of this panel and for the toast.
 * **Attacks**, as a table. Attack cantrips such as Sacred Flame stay in it.
-  The numbers do not wrap. A 2024 attack shows its damage dice and damage
-  type ("2d6+5 Slashing") in a "Damage" column, and its mastery property
-  as a tag after the weapon name. The note on damage dice then does not
-  show (ORC-238).
+  The numbers do not wrap. An attack shows its damage dice and damage
+  type ("2d6+5 Slashing") in a "Damage" column. A 2024 attack also shows
+  its mastery property as a tag after the weapon name (ORC-238). A 2014
+  attack takes its dice from the content lists (ORC-105). A versatile
+  weapon shows its damage in two hands after that: "(1d10+5 two-handed)".
+  A magic weapon with a magical damage type, such as the radiant of the
+  Sun Blade, shows that type in the place of the type of the weapon.
+  A weapon with no dice, such as the Net, shows its damage modifier in
+  the column. When no attack has dice, the column is "Damage modifier".
+* **Names.** The 2014 sheet takes the name of an item and of a language
+  from the content lists of the engine, from the custom magic items and
+  from the languages of the loaded packs (ORC-105): "Crossbow, light",
+  not "Crossbow Light". A key that none of them has shows the name made
+  from the key. The small lists load with the engine. The magic item
+  list loads only for a character that carries a magic item, and until
+  it loads the magic items show the names made from their keys. The
+  [Spells panel spec](spells-panel.md) has the rule for spell names.
 * **Spellcasting** (see below).
 * **Features & traits.** Each feature's name is on its own line above its
   text. Limited-use features sit in a use bubble. A pack feature goes to
@@ -958,7 +971,8 @@ The phone layout of the character sheet is ORC-173. These rules apply:
 * When the sheet is narrower than 720px, the attacks table has no
   "Proficient?" column. A weapon that is not proficient gets a "not
   proficient" tag after its name. The attack column is "To hit" and shows
-  "+11". The off-hand modifier is a small line under the damage modifier.
+  "+11". The off-hand modifier and the two-handed damage are small lines
+  under the damage.
 * These narrow rules (attacks, spell slots, the "Ability" label) apply in
   the builder preview too. The preview does not use tabs.
 * At 680px and below, the shell rail becomes a top strip with the margin

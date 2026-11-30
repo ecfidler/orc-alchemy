@@ -1,11 +1,11 @@
 // The base weapon or armor section of the magic item form, and the details of a New weapon.
 import { FieldLabel, Fieldset, NumberField, Select } from "@orc-alchemy/ui";
 import type { Choice } from "../../engine/builder-choices.ts";
-import { tag, untag } from "../../engine/content.ts";
+import { tag, untag, WEAPON_NS } from "../../engine/content.ts";
 import { Checks, DAMAGE_TYPES, editor, FieldRow, type FormProps, numberOrNull, numbers, type Options, range, SelectField, title } from "./fields.tsx";
 import { type PickItem, TogglePicker } from "./picker-fields.tsx";
 
-const W = "orcpub.dnd.e5.weapons/";
+const W = WEAPON_NS;
 
 /** The SRD armor of the engine's content (content/armor.json), as key and name. */
 const ARMOR: [string, string][] = [
