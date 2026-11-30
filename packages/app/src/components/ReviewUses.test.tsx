@@ -3,7 +3,7 @@
 // rows and their checkboxes, Save, which writes the checked rows as the form
 // does, and the skipped rows, which stay in this browser only.
 import "fake-indexeddb/auto";
-import { optionNames } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, confirmDialogOpen, optionNames, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
@@ -430,6 +430,45 @@ test("a pack with no rows says so with a link back; a pack that is not stored sa
   renderAt("/content/review-uses/Nope");
   expect(await screen.findByRole("heading", { name: "There is no pack Nope" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
+});
+
+const LEAVE = "The uses on this page have changes that are not saved. Leave anyway?";
+const back = () => fireEvent.click(screen.getByRole("link", { name: "Back to My Content" }));
+
+test("a changed row asks before the user leaves; Stay keeps it, and a row set back as it started is not a change", async () => {
+  await importPack();
+  const router = await openPage();
+  expect(warnsBeforeUnload()).toBe(false);
+  fireEvent.click(box("Sea Hag Tidal Surge"));
+  expect(warnsBeforeUnload()).toBe(true);
+  back();
+  expect(await answerConfirmDialog("Stay")).toBe(LEAVE);
+  expect(router.state.location.pathname).toBe(PAGE);
+  expect(box("Sea Hag Tidal Surge")).not.toBeChecked();
+  fireEvent.click(box("Sea Hag Tidal Surge"));
+  expect(warnsBeforeUnload()).toBe(false);
+  back();
+  expect(await confirmDialogOpen()).toBe(false);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
+});
+
+test("Leave goes on; after Save and after Show skipped the page leaves without a dialog", async () => {
+  await importPack();
+  let router = await openPage();
+  fireEvent.click(box("Sea Hag Tidal Surge"));
+  back();
+  expect(await answerConfirmDialog("Leave")).toBe(LEAVE);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
+  cleanup();
+  router = await openPage();
+  fireEvent.click(box("Sea Hag Tidal Surge"));
+  await save();
+  expect(warnsBeforeUnload()).toBe(false);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Show skipped" }));
+  expect(warnsBeforeUnload()).toBe(false);
+  back();
+  expect(await confirmDialogOpen()).toBe(false);
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
 });
 
 test("a pack of 1,104 features shows its 224 rows", { timeout: 60_000 }, async () => {
