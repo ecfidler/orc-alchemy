@@ -7,6 +7,7 @@ import { unqualify } from "./content.ts";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
 import { type Ability } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
+import { KEY, MAP_VALUE, OPTION, rootOf, type StrictNode, selectionsOf, unkeyword } from "./strict.ts";
 
 export type Scores = Record<Ability, number>;
 
@@ -35,15 +36,10 @@ const scoreKey = (ability: Ability) => `~:orcpub.dnd.e5.character/${ability}`;
  * and the standard scores otherwise. method is null without the selection.
  */
 export function baseScores(entity: StrictEntity): { method: Method | null; scores: Scores } {
-  const strict = (typeof entity === "string" ? JSON.parse(entity) : entity) as {
-    "~:orcpub.entity.strict/selections"?: Record<string, unknown>[];
-  };
-  const option = strict["~:orcpub.entity.strict/selections"]?.find((s) => s["~:orcpub.entity.strict/key"] === "~:ability-scores")?.[
-    "~:orcpub.entity.strict/option"
-  ] as Record<string, unknown> | undefined;
-  const key = option?.["~:orcpub.entity.strict/key"] as string | undefined;
-  const method = key === undefined ? null : (key.replace(/^~:/, "") as Method);
-  const values = (option?.["~:orcpub.entity.strict/map-value"] ?? {}) as Record<string, number>;
+  const option = selectionsOf(rootOf(entity)).find((s) => s[KEY] === "~:ability-scores")?.[OPTION] as StrictNode | undefined;
+  const key = option?.[KEY] as string | undefined;
+  const method = key === undefined ? null : (unkeyword(key) as Method);
+  const values = (option?.[MAP_VALUE] ?? {}) as Record<string, number>;
   const fallback = method === "point-buy" ? POINT_BUY_START : STANDARD_SCORES;
   return { method, scores: scoresOf((a) => values[scoreKey(a)] ?? fallback[a]) };
 }

@@ -3,6 +3,7 @@
 // setValue writes it. Text is stored as typed, so "" stays "". XP is an
 // int, and a blank XP removes the value. (The import rule R5 differs: there
 // a blank XP becomes 0.)
+import { strictValues } from "./content.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
 
 export interface DescriptionField {
@@ -41,12 +42,9 @@ export const DESCRIPTION_FIELDS: DescriptionField[] = [
   { key: "description", label: "Description/Backstory", kind: "textarea" },
 ];
 
-type Strict = { "~:orcpub.entity.strict/values"?: Record<string, unknown> };
-
 /** A value as text: "" when it is not set, and XP as its number. */
 export function storedValue(entity: StrictEntity, key: string): string {
-  const strict = (typeof entity === "string" ? JSON.parse(entity) : entity) as Strict;
-  const stored = strict["~:orcpub.entity.strict/values"]?.[`~:orcpub.dnd.e5.character/${key}`];
+  const stored = strictValues(entity)[`~:orcpub.dnd.e5.character/${key}`];
   return typeof stored === "string" || typeof stored === "number" ? String(stored) : "";
 }
 

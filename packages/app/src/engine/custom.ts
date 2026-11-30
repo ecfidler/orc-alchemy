@@ -22,6 +22,7 @@ import {
 import type { Content, ContentType, StrictEntity } from "./engine.ts";
 import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
 import { capitalized } from "./sheet-text.ts";
+import { rootOf } from "./strict.ts";
 
 /** The reserved pack name of a character's custom content. An imported or saved pack cannot have it. */
 export const CUSTOM_PACK = "Custom (this character)";
@@ -70,7 +71,7 @@ function optionKeys(entity: StrictEntity): Set<string> {
       Object.values(node).forEach(walk);
     }
   };
-  walk(typeof entity === "string" ? JSON.parse(entity) : entity);
+  walk(rootOf(entity));
   return keys;
 }
 

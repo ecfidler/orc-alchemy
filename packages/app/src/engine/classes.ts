@@ -9,6 +9,7 @@
 // level.
 import type { BuilderOption, BuilderSelection } from "./builder.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
+import { rootOf, unkeyword } from "./strict.ts";
 
 /** The hit-points option keys: how a level's hit points were set. */
 export type HitPointsMethod = "average" | "roll" | "manual-entry";
@@ -33,7 +34,7 @@ type StrictOption = {
  * The path alternates selection and option keys.
  */
 export function storedHitPoints(entity: StrictEntity, actualPath: string[]): { method: HitPointsMethod; value: number } | null {
-  let selections = ((typeof entity === "string" ? JSON.parse(entity) : entity) as StrictOption)["~:orcpub.entity.strict/selections"];
+  let selections = (rootOf(entity) as StrictOption)["~:orcpub.entity.strict/selections"];
   let option: StrictOption | undefined;
   for (let i = 0; i < actualPath.length; i += 2) {
     const selection = selections?.find((s) => s["~:orcpub.entity.strict/key"] === `~:${actualPath[i]}`);
@@ -44,7 +45,7 @@ export function storedHitPoints(entity: StrictEntity, actualPath: string[]): { m
   }
   const value = option?.["~:orcpub.entity.strict/int-value"];
   if (option === undefined || value === undefined) return null;
-  return { method: option["~:orcpub.entity.strict/key"].replace(/^~:/, "") as HitPointsMethod, value };
+  return { method: unkeyword(option["~:orcpub.entity.strict/key"]) as HitPointsMethod, value };
 }
 
 /** The old builder's average for a hit die: half the die, plus 1. The engine's "average" counts the same. */
