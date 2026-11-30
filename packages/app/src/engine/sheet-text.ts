@@ -61,6 +61,9 @@ export const sentence = (text: string) => {
 
 export const byName = <T extends { name: string }>(items: T[]) => items.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
+/** The name that a custom item with a blank name shows (ORC-121). */
+export const UNNAMED_ITEM = "Unnamed item";
+
 /** The name a feature or special attack shows when the engine gives it none. */
 export const UNNAMED_FEATURE = "Unnamed feature";
 // The engine's types say every feature has a name, but homebrew can leave a

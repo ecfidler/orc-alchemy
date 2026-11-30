@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { addCustomItem, changeCustomItem, customItems, itemWeights, setAttuned, setCarried, setQuantity, storedItems, wield } from "./equipment.ts";
-import { toSheet, UNNAMED_ITEM } from "./sheet.ts";
+import { toSheet } from "./sheet.ts";
+import { UNNAMED_ITEM } from "./sheet-text.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));

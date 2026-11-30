@@ -27,7 +27,7 @@ import {
 import { type SheetContent, weaponDamage } from "./sheet-content.ts";
 import { toFeatureSections, toSpecialAttack } from "./sheet-features.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
-import { ABILITIES, blankToNull, byName, keyToName, SKILLS } from "./sheet-text.ts";
+import { ABILITIES, blankToNull, byName, keyToName, SKILLS, UNNAMED_ITEM } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -349,9 +349,6 @@ const toItems = (nameOf: NameOf, ...inventories: Inventory[]): SheetItem[] =>
     ),
   );
 
-/** The name that a custom item with a blank name shows. */
-export const UNNAMED_ITEM = "Unnamed item";
-
 /**
  * The custom items of an inventory list, "equipment" or "treasure", which the Equipment step of the builder adds
  * (ORC-121). The built character does not list them with the items of the content, so they come from the entity.
@@ -411,6 +408,8 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
   const itemName: NameOf = (key) => content?.itemNames.get(key) ?? keyToName(key);
   const languageName: NameOf = (key) => content?.languageNames.get(key) ?? keyToName(key);
   const namedItem = (key: string): Named => ({ key, name: itemName(key) });
+  // The items of an inventory list with its custom items, in the order of the names.
+  const withCustomItems = (list: "equipment" | "treasure", inventory: Inventory) => byName([...toItems(itemName, inventory), ...toCustomItems(entity, list)]);
   const abilityKey = (ability: Ability) => `orcpub.dnd.e5.character/${ability}` as const;
   const skillProfs = built["skill-profs"] ?? {};
   const expertise = built["skill-expertise"] ?? [];
@@ -544,8 +543,8 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
       weapons: toItems(itemName, built.weapons),
       armor: toItems(itemName, built.armor),
       magicItems: toItems(itemName, built["magic-weapons"], built["magic-armor"], built["magic-items"]),
-      other: byName([...toItems(itemName, built.equipment), ...toCustomItems(entity, "equipment")]),
-      treasure: byName([...toItems(itemName, built.treasure), ...toCustomItems(entity, "treasure")]),
+      other: withCustomItems("equipment", built.equipment),
+      treasure: withCustomItems("treasure", built.treasure),
     },
 
     details: {
