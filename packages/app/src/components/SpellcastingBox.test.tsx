@@ -453,7 +453,8 @@ test("warlock-10-drow shows the cast notes from built, and record names", () => 
 });
 
 test("a Life cleric's domain spells show with no note", async () => {
-  const e = (await loadEngine(), engine());
+  await loadEngine();
+  const e = engine();
   const entity = e.select(e.setClass(e.emptyCharacter(), 0, "cleric"), ["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain");
   const built = e.evaluate(entity).built;
   // built has the qualifier "Domain" on each domain spell.

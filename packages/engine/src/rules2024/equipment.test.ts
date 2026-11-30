@@ -145,7 +145,11 @@ describe("Weapon Mastery", () => {
 
   it("offers the weapons of the records, with the mastery of docs/kb/srd-5.2-rules-delta.md §B9", () => {
     const byMastery: Record<string, string[]> = {};
-    for (const { record } of recordsOf(BUILT_IN, "equipment")) if (record.weapon) (byMastery[record.weapon.mastery] ??= []).push(record.name);
+    for (const { record } of recordsOf(BUILT_IN, "equipment")) {
+      if (!record.weapon) continue;
+      byMastery[record.weapon.mastery] ??= [];
+      byMastery[record.weapon.mastery].push(record.name);
+    }
     for (const names of Object.values(byMastery)) names.sort();
     expect(byMastery).toEqual({
       cleave: ["Greataxe", "Halberd"],

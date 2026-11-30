@@ -94,7 +94,8 @@ export function preparedSpells(entity: StrictEntity): Record<string, Set<string>
  */
 export function setPrepared(e: Engine, entity: StrictEntity, className: string, spellKey: string, prepared: boolean) {
   const byClass = preparedSpells(entity);
-  const spells = (byClass[className] ??= new Set());
+  byClass[className] ??= new Set();
+  const spells = byClass[className];
   if (prepared) spells.add(spellKey);
   else spells.delete(spellKey);
   const value = Object.fromEntries(Object.entries(byClass).map(([name, keys]) => [name, asSet([...keys].map(tag))]));

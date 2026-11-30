@@ -41,6 +41,7 @@ interface Ref {
   note?: string;
 }
 /** An upstream record: the script reads only the fields that it needs. */
+// biome-ignore lint/suspicious/noExplicitAny: the upstream JSON has no types, and each read names its field.
 type UpstreamRecord = Record<string, any>;
 
 const ref = (key: string) => referenceTo(SRD_PACK, key);
@@ -272,7 +273,7 @@ const inCategory = (equipment: Map<string, UpstreamRecord>, category: string) =>
 /** The equipment record that a tool proficiency names. */
 function toolReference(proficiency: string, proficiencies: Map<string, UpstreamRecord>): string {
   const target = proficiencies.get(proficiency)?.reference as Ref & { url: string };
-  if (!target || !target.url.includes("/equipment/")) throw new Error(`Not a tool: ${proficiency}`);
+  if (!target?.url.includes("/equipment/")) throw new Error(`Not a tool: ${proficiency}`);
   return ref(target.index);
 }
 
@@ -371,7 +372,7 @@ function classRecords(up: Upstream, corrections: Corrections) {
       savingThrows: (c.saving_throws as Ref[]).map((a) => a.index) as [string, string],
       skills: { choose: skillChoice.choose as number, from: (skillChoice.from.options as UpstreamRecord[]).map((o) => skillKey(o.item.index)) },
       weaponProficiencies: profs.flatMap(
-        (p) => WEAPON_TRAINING[p] ?? (proficiencies.get(p)?.type === "Weapons" ? [(proficiencies.get(p)?.reference as Ref).index] : []),
+        (p) => WEAPON_TRAINING[p] ?? (proficiencies.get(p)?.type === "Weapons" ? [(proficiencies.get(p)!.reference as Ref).index] : []),
       ),
       armorTraining: profs.flatMap((p) => ARMOR_TRAINING[p] ?? []),
       tools: toolChoices.length

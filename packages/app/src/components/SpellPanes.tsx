@@ -168,6 +168,7 @@ export function SpellPanes<S extends ListSpell>({
   const say = (text: string) => setAnnounce((last) => ({ text, count: last.count + 1 }));
   // A change of a message of the owner goes in the live region.
   const lastMessages = useRef(messages);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs when the text of a message changes, not on each new array.
   useEffect(() => {
     const changed = messages.find((text, i) => text !== lastMessages.current[i]);
     lastMessages.current = messages;
@@ -181,6 +182,7 @@ export function SpellPanes<S extends ListSpell>({
   // The scroll padding of the list is the height of its tallest level heading, so that a row that gets the focus is
   // never under the heading that sticks at the top. A heading with slots can take two lines in a narrow list.
   const headingsKey = groups.map((group) => group.level).join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the headings change with these values; the effect reads them from the DOM.
   useLayoutEffect(() => {
     const pane = list.current;
     if (!pane || typeof ResizeObserver === "undefined") return;
@@ -242,6 +244,7 @@ export function SpellPanes<S extends ListSpell>({
   // The selected row scrolls into view at the open, when the spells load, after a search, and after a change of
   // `scrollKey`, if it is in the list. jsdom has no scrollIntoView.
   const rowOf = (id: string | null) => (id === null ? null : (list.current?.querySelector<HTMLElement>(`[${ROW}="${CSS.escape(id)}"]`) ?? null));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only these changes scroll (see the comment in the effect).
   useLayoutEffect(() => {
     if (!spellView) rowOf(selectedId)?.scrollIntoView?.({ block: "nearest" });
     // Only these changes scroll: an arrow key or a click scrolls by itself.
@@ -249,6 +252,7 @@ export function SpellPanes<S extends ListSpell>({
   // While the spells load, the dialog gives the focus to its fallback (or the popup on a touch screen). When the
   // spells show, the selected row gets the focus, but only while the user has not moved it, for example to the X.
   const waitsForRows = useRef(!loaded);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs once, when the spells show.
   useLayoutEffect(() => {
     if (!loaded || !waitsForRows.current) return;
     waitsForRows.current = false;
@@ -264,6 +268,7 @@ export function SpellPanes<S extends ListSpell>({
   // the focus. After an open in the spell view there is no position, so the row scrolls into view. This runs before
   // the paint, so the focus does not go to the dialog when the focused button goes.
   const wasSpellView = useRef<boolean | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs when the view changes between the list and the spell view.
   useLayoutEffect(() => {
     const opened = wasSpellView.current === null;
     if (spellView === wasSpellView.current) return;

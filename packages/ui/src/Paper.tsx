@@ -238,7 +238,9 @@ export function SlotCircles({
   };
   if (copy) {
     return (
-      // A mouse down does not move the focus: it stays where it was, for example on a row.
+      // A mouse down does not move the focus: it stays where it was, for example on a row. The copy is hidden from
+      // assistive technology, and its keys are on the slots of the box itself.
+      // biome-ignore lint/a11y/useKeyWithClickEvents: the copy is aria-hidden; the box itself has the keys.
       <span aria-hidden data-changes="" {...common} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>
         {circles}
       </span>

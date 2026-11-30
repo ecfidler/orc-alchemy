@@ -190,7 +190,9 @@ test("spent uses: recharge group to feature name to count, with the features of 
     "10": names.length,
   });
 
-  const check = (x: StrictEntity) => names.forEach(([units, name], i) => expect([name, featureUsesSpent(x, units, name)]).toEqual([name, i + 1]));
+  const check = (x: StrictEntity) => {
+    for (const [i, [units, name]] of names.entries()) expect([name, featureUsesSpent(x, units, name)]).toEqual([name, i + 1]);
+  };
   check(entity);
   e.evaluate(entity);
   entity = e.addLevel(entity, "warlock");

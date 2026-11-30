@@ -87,7 +87,7 @@ const modArgs = (mod: Mod) =>
       : untag(arg[tag("orcpub.modifiers/keyword-arg")] ?? arg[tag("orcpub.modifiers/string-arg")]),
   );
 
-const MODS = tag(MI + "modifiers");
+const MODS = tag(`${MI}modifiers`);
 const modsOf = (record: ItemRecord) => (record[MODS] ?? []) as Mod[];
 /** The record with the mods; with none, without the key, as setMod stores it. */
 function withMods(record: ItemRecord, mods: Mod[]): ItemRecord {
@@ -176,7 +176,7 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
   /** Specific with no picks, as the old app stores a base weapon picked and then removed: no subtypes, and no details of a New weapon. */
   function specific() {
     const next = { ...record };
-    delete next[tag(MI + "subtypes")];
+    delete next[tag(`${MI}subtypes`)];
     for (const field of WEAPON_FIELDS) delete next[tag(W + field)];
     onChange(next);
   }
@@ -192,17 +192,17 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
     const newWeapon = type === "weapon" && key === "other";
     const clean = subtypes.filter((s) => s !== tag("all") && (type !== "weapon" || s !== tag("other")));
     const nextSubtypes = newWeapon || key === "all" ? [tag(key)] : clean.includes(tag(key)) ? clean.filter((s) => s !== tag(key)) : [...clean, tag(key)];
-    const next = { ...record, [tag(MI + "subtypes")]: nextSubtypes };
-    if (nextSubtypes.length === 0) delete next[tag(MI + "subtypes")];
+    const next = { ...record, [tag(`${MI}subtypes`)]: nextSubtypes };
+    if (nextSubtypes.length === 0) delete next[tag(`${MI}subtypes`)];
     for (const field of WEAPON_FIELDS) delete next[tag(W + field)];
     if (newWeapon) {
       Object.assign(next, {
-        [tag(W + "damage-die-count")]: 1,
-        [tag(W + "damage-die")]: 4,
-        [tag(W + "type")]: tag("simple"),
-        [tag(W + "damage-type")]: tag("bludgeoning"),
-        [tag(W + "melee?")]: true,
-        [tag(W + "ranged?")]: false,
+        [tag(`${W}damage-die-count`)]: 1,
+        [tag(`${W}damage-die`)]: 4,
+        [tag(`${W}type`)]: tag("simple"),
+        [tag(`${W}damage-type`)]: tag("bludgeoning"),
+        [tag(`${W}melee?`)]: true,
+        [tag(`${W}ranged?`)]: false,
       });
     }
     onChange(next);
@@ -373,13 +373,13 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
               subtypes={subtypes}
               weapons={weapons}
               legend={baseLegend}
-              errors={fieldErrors(problems, MI + "subtypes", baseLegend)}
+              errors={fieldErrors(problems, `${MI}subtypes`, baseLegend)}
               onToggle={toggleSubtype}
               onSpecific={specific}
             />
           )}
           {type === "weapon" && subtypes.includes(tag("other")) && <NewWeaponDetails record={record} onChange={onChange} />}
-          <Fieldset legend="Attunement" look="section" errors={fieldErrors(problems, MI + "attunement", "Attunement")}>
+          <Fieldset legend="Attunement" look="section" errors={fieldErrors(problems, `${MI}attunement`, "Attunement")}>
             <Checkbox
               label="Requires attunement"
               checked={attunement.length > 0}
@@ -395,7 +395,7 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
             </FieldRow>
           </Fieldset>
           <Modifiers record={record} onChange={onChange} modifiers={modifiers} />
-          <FieldErrors label="Modifiers" errors={fieldErrors(problems, MI + "modifiers", "Modifiers")} />
+          <FieldErrors label="Modifiers" errors={fieldErrors(problems, `${MI}modifiers`, "Modifiers")} />
         </FormColumn>
       )}
     </WithChoices>
@@ -406,7 +406,7 @@ export const magicItemBuilder: BuilderType = {
   validator: "magicItem",
   one: "magic item",
   // The old builder's new item (events.cljs ::mi/reset-item).
-  empty: { [tag(MI + "type")]: tag("wondrous-item"), [tag(MI + "rarity")]: tag("common") },
+  empty: { [tag(`${MI}type`)]: tag("wondrous-item"), [tag(`${MI}rarity`)]: tag("common") },
   fields: [
     "name",
     "type",
@@ -445,7 +445,7 @@ export const magicItemBuilder: BuilderType = {
   check(item, storedKey) {
     const key = magicItemKey(item);
     if (key === storedKey || !useHomebrew.getState().magicItems.some((r) => r.id === key)) return [];
-    const name = String((item as ItemRecord)[tag(MI + "name")] ?? key);
-    return [{ path: [MI + "name"], text: `A magic item named ${name} already exists. Change the name.` }];
+    const name = String((item as ItemRecord)[tag(`${MI}name`)] ?? key);
+    return [{ path: [`${MI}name`], text: `A magic item named ${name} already exists. Change the name.` }];
   },
 };

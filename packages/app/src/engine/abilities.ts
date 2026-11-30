@@ -5,7 +5,7 @@ import type { AvailableSelection, Built2014 } from "@pubdoor/dmv";
 import { levelOfKey, sourcedHeading } from "./builder.ts";
 import { unqualify } from "./content.ts";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
-import { type Ability } from "./sheet.ts";
+import type { Ability } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
 import { KEY, MAP_VALUE, OPTION, rootOf, type StrictNode, selectionsOf, unkeyword } from "./strict.ts";
 

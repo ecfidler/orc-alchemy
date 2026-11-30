@@ -32,7 +32,13 @@ vi.mock("../engine/sheet.ts", async (importOriginal) => {
 const noLookup = vi.hoisted(() => ({ on: false }));
 vi.mock("../state/spell-records.ts", async (importOriginal) => {
   const records = await importOriginal<typeof import("../state/spell-records.ts")>();
-  return { ...records, useSpellLookup: () => (noLookup.on ? null : records.useSpellLookup()) };
+  return {
+    ...records,
+    useSpellLookup: () => {
+      const lookup = records.useSpellLookup();
+      return noLookup.on ? null : lookup;
+    },
+  };
 });
 
 beforeAll(async () => {

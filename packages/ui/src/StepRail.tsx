@@ -42,6 +42,7 @@ export function StepRail({
   const list = useRef<HTMLOListElement>(null);
 
   // The current step scrolls into view in the row only: the page does not scroll.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new current step is the trigger; the effect finds it in the DOM.
   useEffect(() => {
     const row = list.current;
     const button = row?.querySelector<HTMLElement>('[aria-current="step"]');

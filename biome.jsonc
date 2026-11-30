@@ -1,0 +1,123 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.7/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "*.json",
+      "packages/**",
+      "tools/**",
+      "scripts/**",
+      "!**/*.html",
+      "!**/*.strict.json",
+      "!**/.impeccable",
+      "!packages/engine/content",
+      "!packages/engine/src/srd52/fixtures"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 160
+  },
+  "linter": {
+    "enabled": true,
+    // ORC-215: the recommended rules are on. Each rule that is off or changed below has its reason.
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "noUnusedFunctionParameters": "error"
+      },
+      "suspicious": {
+        "noFocusedTests": "error",
+        "noSkippedTests": "error",
+        // Off: the lists with an index key are text that does not change order (paragraphs, problems, log lines,
+        // menu items), or rows of a controlled form whose fields read their values from props. A key from the
+        // content is not unique there (two equal lines), so the index is the honest key.
+        "noArrayIndexKey": "off"
+      },
+      "style": {
+        // Off: the code uses `!` where the value is known to be there, such as a Map lookup just after a `has`, a
+        // test query, or an index in range. About 1,000 places; TypeScript strict mode checks the rest.
+        "noNonNullAssertion": "off",
+        // Off: the rule compares a selector with the other selectors of a list, which match other elements. The
+        // five hits in packages/ui were checked: none of them changes what applies.
+        "noDescendingSpecificity": "off"
+      },
+      "a11y": {
+        // Off: a div with role="group" and aria-labelledby is valid ARIA. A fieldset brings browser styles, and its
+        // `disabled` turns off every control in it, which the boxes on the sheet must not do.
+        "useSemanticElements": "off",
+        // Off: role="list" on a ul is not redundant here. Safari drops the list role of a ul with list-style: none,
+        // which the Tailwind reset sets, so the role is kept on purpose.
+        "noRedundantRoles": "off",
+        // Off: the labels wrap the controls of packages/ui (Select, TextInput, NumberField, Checkbox), which the rule
+        // cannot see into. The tests find each control by its label, so a label without a control fails a test.
+        "noLabelWithoutControl": "off",
+        // Off: the handlers are on containers on purpose: an arrow-key handler for the rows of a list, a mouse
+        // down that keeps the focus where it is, and the pointer hold of a toast. Each control in them is a button.
+        "noStaticElementInteractions": "off",
+        // Off: the rule does not see a role that is set only on some renders (BoxTag, FramedBox, Token), and it
+        // reports aria-labelledby on dd, which ARIA allows. The eight hits were checked.
+        "useAriaPropsSupportedByRole": "off"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": {
+            "maxAllowedComplexity": 25
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The tests and the e2e demo pages are fixtures, not shipped UI: they define components inside a test,
+      // render bare buttons and pass children as a prop to check the types.
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "packages/app/e2e/**"],
+      "linter": {
+        "rules": {
+          "correctness": { "noComponentHookFactories": "off", "noChildrenProp": "off" },
+          "a11y": { "useButtonType": "off", "useKeyWithClickEvents": "off", "useAnchorContent": "off" }
+        }
+      }
+    },
+    {
+      // The bookmarklet is plain browser JavaScript in an older style (var, function, +), kept so it reads as one
+      // small script that a user pastes into a bookmark.
+      "includes": ["tools/exporter-bookmarklet/**"],
+      "linter": {
+        "rules": {
+          "style": { "useTemplate": "off" },
+          "complexity": { "useArrowFunction": "off" }
+        }
+      }
+    }
+  ],
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  }
+}

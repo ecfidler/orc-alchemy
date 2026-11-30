@@ -129,68 +129,68 @@ export function BaseItem({
 /** The details of a New weapon: its properties, its damage, its kind and its range, in :orcpub.dnd.e5.weapons/ fields. */
 export function NewWeaponDetails({ record, onChange }: Pick<FormProps, "record" | "onChange">) {
   const edit = editor(record, onChange);
-  const versatile = edit.get(W + "versatile");
-  const ranged = edit.get(W + "melee?") !== true && edit.get(W + "ranged?") === true;
+  const versatile = edit.get(`${W}versatile`);
+  const ranged = edit.get(`${W}melee?`) !== true && edit.get(`${W}ranged?`) === true;
   return (
     <Checks
       legend="Base weapon details"
       items={WEAPON_PROPERTIES}
       // As the old toggles: Versatile is a map of its damage dice or absent, and each other property is true or false.
       checked={(key) => (key === "versatile?" ? versatile !== undefined : edit.get(W + key) === true)}
-      onToggle={(key) => (key === "versatile?" ? edit.set([W + "versatile"], versatile === undefined ? {} : undefined) : edit.toggle([W + key]))}
+      onToggle={(key) => (key === "versatile?" ? edit.set([`${W}versatile`], versatile === undefined ? {} : undefined) : edit.toggle([W + key]))}
     >
       <div className="mt-[10px]">
         <FieldRow>
           <SelectField
             label="Damage die number"
-            value={edit.get(W + "damage-die-count")}
+            value={edit.get(`${W}damage-die-count`)}
             options={numbers(range(1, 10))}
-            onSelect={(n) => edit.set([W + "damage-die-count"], n)}
+            onSelect={(n) => edit.set([`${W}damage-die-count`], n)}
           />
-          <SelectField label="Damage die" value={edit.get(W + "damage-die")} options={DICE} onSelect={(die) => edit.set([W + "damage-die"], die)} />
+          <SelectField label="Damage die" value={edit.get(`${W}damage-die`)} options={DICE} onSelect={(die) => edit.set([`${W}damage-die`], die)} />
           {versatile !== undefined && (
             <>
               <SelectField
                 label="Versatile damage die number"
-                value={edit.get(W + "versatile", W + "damage-die-count")}
+                value={edit.get(`${W}versatile`, `${W}damage-die-count`)}
                 options={numbers(range(1, 10))}
-                onSelect={(n) => edit.set([W + "versatile", W + "damage-die-count"], n)}
+                onSelect={(n) => edit.set([`${W}versatile`, `${W}damage-die-count`], n)}
               />
               <SelectField
                 label="Versatile damage die"
-                value={edit.get(W + "versatile", W + "damage-die")}
+                value={edit.get(`${W}versatile`, `${W}damage-die`)}
                 options={DICE}
-                onSelect={(die) => edit.set([W + "versatile", W + "damage-die"], die)}
+                onSelect={(die) => edit.set([`${W}versatile`, `${W}damage-die`], die)}
               />
             </>
           )}
           <SelectField
             label="Simple / martial"
-            value={edit.get(W + "type")}
+            value={edit.get(`${W}type`)}
             options={["simple", "martial"].map((v) => [tag(v), title(v)])}
-            onSelect={(v) => edit.set([W + "type"], v)}
+            onSelect={(v) => edit.set([`${W}type`], v)}
           />
           <SelectField
             label="Melee / ranged"
-            value={edit.get(W + "melee?") === true ? "melee" : ranged ? "ranged" : undefined}
+            value={edit.get(`${W}melee?`) === true ? "melee" : ranged ? "ranged" : undefined}
             options={["melee", "ranged"].map((v) => [v, title(v)])}
-            onSelect={(v) => onChange({ ...record, [tag(W + "melee?")]: v === "melee", [tag(W + "ranged?")]: v === "ranged" })}
+            onSelect={(v) => onChange({ ...record, [tag(`${W}melee?`)]: v === "melee", [tag(`${W}ranged?`)]: v === "ranged" })}
           />
           {ranged &&
             ["min", "max"].map((end) => (
               <FieldLabel key={end} label={`Range ${end}`}>
                 {/* Only a whole number of 0 or more is a value. */}
                 <NumberField
-                  value={numberOrNull(edit.get(W + "range", W + end))}
-                  onValueChange={(n) => edit.set([W + "range", W + end], n !== null && n >= 0 ? n : undefined)}
+                  value={numberOrNull(edit.get(`${W}range`, W + end))}
+                  onValueChange={(n) => edit.set([`${W}range`, W + end], n !== null && n >= 0 ? n : undefined)}
                 />
               </FieldLabel>
             ))}
           <SelectField
             label="Damage type"
-            value={edit.get(W + "damage-type")}
+            value={edit.get(`${W}damage-type`)}
             options={DAMAGE_TYPES.map((v) => [tag(v), v])}
-            onSelect={(v) => edit.set([W + "damage-type"], v)}
+            onSelect={(v) => edit.set([`${W}damage-type`], v)}
           />
         </FieldRow>
       </div>

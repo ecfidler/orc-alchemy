@@ -373,7 +373,7 @@ test.each(readdirSync(charactersDir).filter((f) => f.endsWith(".strict.json")))(
     shown.add(JSON.stringify(s.actualPath));
     for (const o of s.options) o.selections.forEach(walk);
   };
-  builderSteps(selections, buildTemplate().shape).forEach((step) => step.selections.forEach(walk));
+  for (const step of builderSteps(selections, buildTemplate().shape)) step.selections.forEach(walk);
   const expected = selections.map((s) => JSON.stringify(s.actualPath));
   expect([...shown].sort()).toEqual([...new Set(expected)].sort());
 });

@@ -14,7 +14,7 @@
     document.body.appendChild(overlay);
   }
   function show(text) {
-    overlay.textContent = "Alchemy 5e exporter: " + text;
+    overlay.textContent = `Alchemy 5e exporter: ${text}`;
   }
 
   // The old app keeps the logged-in user as EDN in localStorage; the JWT is its :token.
@@ -23,12 +23,12 @@
     show("Log in to Dungeon Master's Vault first, then run the exporter again.");
     return;
   }
-  var headers = { Authorization: "Token " + match[1] };
+  var headers = { Authorization: `Token ${match[1]}` };
 
   function get(path) {
     return fetch(path, { headers: headers, credentials: "same-origin" }).then(function (response) {
       if (response.status === 401) throw new Error("Your login has expired. Log in again, then run the exporter again.");
-      if (!response.ok) throw new Error("The server answered " + path + " with status " + response.status + ".");
+      if (!response.ok) throw new Error(`The server answered ${path} with status ${response.status}.`);
       return response.text();
     });
   }
@@ -53,6 +53,6 @@
       show("Downloaded dmv-export.json. Import it in Alchemy 5e.");
     })
     .catch(function (e) {
-      show("Export failed. " + e.message);
+      show(`Export failed. ${e.message}`);
     });
 })();

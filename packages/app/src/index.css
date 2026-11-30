@@ -3,6 +3,7 @@
 @theme {
   --color-*: initial;
 }
+/* biome-ignore lint/correctness/noInvalidPositionAtImportRule: Tailwind reads the file as a whole; the color reset above must come before the theme tokens. */
 @import "@orc-alchemy/ui/theme.css";
 
 /* Base UI popups portal to the body; isolating the app root keeps them above it. */

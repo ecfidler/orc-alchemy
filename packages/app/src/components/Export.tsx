@@ -35,6 +35,7 @@ export function ExportCharacter({
         const record = await getCharacter(id);
         if (record === undefined) throw new Error("The character is no longer stored");
         download(`${fileName(record.name)}.json`, characterFile(record));
+        return null;
       }}
     />
   );
@@ -114,7 +115,7 @@ function ExportButton({
   variant?: ButtonVariant;
   /** False for no download icon before the label. */
   icon?: boolean;
-  onExport: () => Promise<string | null | void>;
+  onExport: () => Promise<string | null>;
   onMessage?: (message: string | null) => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
@@ -122,7 +123,7 @@ function ExportButton({
   async function onClick() {
     show(null);
     try {
-      show((await onExport()) ?? null);
+      show(await onExport());
     } catch (e) {
       show(e instanceof Error ? e.message : String(e));
     }

@@ -46,7 +46,7 @@ package.json             private root; workspaces: packages/*, tools/*
 tsconfig.base.json       shared compiler options; each package extends it
 docs/                    OKF bundle: plan, reports, kb, conventions
 docs/plan/               the plan
-biome.json               formatter and linter config (ORC-213)
+biome.jsonc              formatter and linter config (ORC-213, rules ORC-215)
 knip.json                the check for unused files, exports and dependencies (ORC-364)
 PRODUCT.md               product record that the Impeccable skill reads (ORC-260)
 DESIGN.md                design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260)
