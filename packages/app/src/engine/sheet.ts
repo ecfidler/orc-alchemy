@@ -6,6 +6,7 @@
 import type { Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
 import { acShown } from "./ac-pick.ts";
 import { type ConcentrationNote, type ConditionAction, conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
+import { CUSTOM_VALUES, customItems } from "./equipment.ts";
 import { type HitDiceAction, type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import {
@@ -348,6 +349,22 @@ const toItems = (nameOf: NameOf, ...inventories: Inventory[]): SheetItem[] =>
     ),
   );
 
+/** The name that a custom item with a blank name shows. */
+export const UNNAMED_ITEM = "Unnamed item";
+
+/**
+ * The custom items of an inventory list, "equipment" or "treasure", which the Equipment step of the builder adds
+ * (ORC-121). The built character does not list them with the items of the content, so they come from the entity.
+ * A custom item has no content key: its key is its place in the list.
+ */
+const toCustomItems = (entity: StrictEntity, list: "equipment" | "treasure"): SheetItem[] =>
+  customItems(entity, CUSTOM_VALUES[list]).map((item, i) => ({
+    key: `${CUSTOM_VALUES[list]}:${i}`,
+    name: item.name.trim() || UNNAMED_ITEM,
+    quantity: item.quantity,
+    equipped: item.equipped,
+  }));
+
 /** An entry of a resistance-like accessor of the built character, such as resistances: the value, and a qualifier or null. */
 export interface Resistance {
   value: string;
@@ -527,8 +544,8 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
       weapons: toItems(itemName, built.weapons),
       armor: toItems(itemName, built.armor),
       magicItems: toItems(itemName, built["magic-weapons"], built["magic-armor"], built["magic-items"]),
-      other: toItems(itemName, built.equipment),
-      treasure: toItems(itemName, built.treasure),
+      other: byName([...toItems(itemName, built.equipment), ...toCustomItems(entity, "equipment")]),
+      treasure: byName([...toItems(itemName, built.treasure), ...toCustomItems(entity, "treasure")]),
     },
 
     details: {

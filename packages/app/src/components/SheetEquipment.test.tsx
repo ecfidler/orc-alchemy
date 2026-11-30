@@ -16,3 +16,12 @@ test("the Gold box adds up the coins as gold pieces, and the coins leave the equ
   expect(equipment.getByText("Ruby")).toBeTruthy();
   expect(equipment.queryByText("GP")).toBeNull();
 });
+
+test("a custom item is a gear line with its quantity, its name and its carried state (ORC-121)", () => {
+  const other = [...sheet.equipment.other, { key: "custom-equipment:0", name: "Lucky Coin", quantity: 2, equipped: true }];
+  const treasure = [...sheet.equipment.treasure, { key: "custom-treasure:0", name: "Ruby", quantity: 1, equipped: false }];
+  render(<CharacterSheet sheet={{ ...sheet, equipment: { ...sheet.equipment, other, treasure } }} />);
+  const equipment = within(screen.getByRole("group", { name: "Equipment" }));
+  expect(equipment.getByText("Lucky Coin").closest("p")?.textContent).toBe("2 Lucky Coin (equipped)");
+  expect(equipment.getByText("Ruby").closest("p")?.textContent).toBe("Ruby");
+});

@@ -778,7 +778,10 @@ The left column is at least 320px wide.
 * **Equipment**, with one **Gold** box floated in its top-right corner. The
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
   converted to gold pieces. The gear lines wrap beside it, then run the full
-  width under it. Other treasure stays in the list.
+  width under it. Other treasure stays in the list. A custom item of the
+  Equipment step is a gear line as the other items, in the order of the
+  names (ORC-121). A custom item with a blank name shows as "Unnamed
+  item".
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
