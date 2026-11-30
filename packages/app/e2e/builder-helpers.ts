@@ -74,13 +74,13 @@ export async function changeClass(page: Page, from: string, to: string) {
   await page.getByRole("button", { name: `Change to ${to}`, exact: true }).click();
 }
 
-const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The section of the builder whose heading starts with `name`, such as "Race" or "Skill Proficiency: Fighter". */
 export const section = (page: Page, name: string) =>
   page
     .getByRole("region", { name: "Builder" })
-    .getByRole("region", { name: new RegExp(`^${escape(name)}`) })
+    .getByRole("region", { name: new RegExp(`^${escapeRegExp(name)}`) })
     .first();
 
 /** The button that opens the list of a selection (ORC-343): Choose or Change of a list, or the add button of a picker. */

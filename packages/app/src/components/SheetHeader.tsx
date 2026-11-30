@@ -31,6 +31,7 @@ export function SheetHeader({ sheet }: { sheet: Sheet }) {
 function Name({ children }: { children: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const nameText = useRef<HTMLSpanElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new name must be fitted again; the effect reads it from the DOM.
   useLayoutEffect(() => {
     const box = heading.current?.parentElement;
     if (!heading.current || !nameText.current || !box) return;

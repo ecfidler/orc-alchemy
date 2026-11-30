@@ -73,6 +73,7 @@ export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, pi
   const shown = q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
 
   // The current row has the focus at the mount, for example when the list opens again on the picked option.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only at the mount (see the comment in the effect).
   useEffect(() => {
     if (defaultCurrent === null) return;
     root.current?.querySelector<HTMLElement>(`${ROW}[aria-current]`)?.focus();
@@ -80,6 +81,7 @@ export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, pi
   }, []);
 
   // A new item starts at the top of the panel.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new current item is the trigger; the effect does not read it.
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0;
   }, [current]);

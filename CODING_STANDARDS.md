@@ -62,6 +62,17 @@ not an accident.
 - **A new entry in `fileKB.exceptions` is for vendored or generated data
   only.**
 
+## Lint rules
+
+The Biome recommended rules are on (ORC-215). `biome.jsonc` turns some of
+them off, and each of those rules has a comment that gives the reason.
+
+- **A new `biome-ignore` names the rule and gives the reason.** Use it only
+  where the rule is wrong for that line, for example an effect that runs
+  on purpose only on some changes.
+- **To turn a rule off, change `biome.jsonc` in the PR.** Write the reason
+  in a comment above the rule, and say why in the PR body.
+
 ## Complexity and unused code
 
 Biome and Knip check these in CI (ORC-364). The limits are loose. New code

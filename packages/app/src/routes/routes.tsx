@@ -33,7 +33,7 @@ import type { FeatureUsesKey } from "../engine/play.ts";
 import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setFeatureUsesSpent, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
-import { type Sheet, type SpellRef } from "../engine/sheet.ts";
+import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";

@@ -44,6 +44,7 @@ export function useSummaries() {
   const [summaries, setSummaries] = useState<CharacterSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each of these values asks for a new read of the list.
   useEffect(() => {
     // A slow read must not replace a later one.
     let current = true;

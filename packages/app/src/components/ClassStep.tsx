@@ -68,6 +68,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   // The Change button of each block, by the class key, and the class whose Change gets the focus after the next render.
   const changeButtons = useRef(new Map<string, HTMLButtonElement>());
   const [focusClass, setFocusClass] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new selection can render the Change button, so the effect tries again after it.
   useEffect(() => {
     if (focusClass === null) return;
     const button = changeButtons.current.get(focusClass);

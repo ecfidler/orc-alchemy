@@ -48,5 +48,10 @@ export function useLeaveGuard(changed: boolean, question: string): { dialog: Rea
   const blocker = useBlocker(useCallback(() => changed && !passed.current, [changed]));
   useAskOnBlock(blocker, confirm, question, "Leave", "Stay");
   useUnloadWarning(changed);
-  return { dialog, pass: useCallback(() => void (passed.current = true), []) };
+  return {
+    dialog,
+    pass: useCallback(() => {
+      passed.current = true;
+    }, []),
+  };
 }

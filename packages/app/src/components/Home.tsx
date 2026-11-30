@@ -14,6 +14,7 @@ export function Home() {
         data-testid="mug-stain"
         aria-hidden="true"
         className="pointer-events-none absolute top-[250px] left-[min(470px,calc(100%-160px))] z-0 size-[240px] opacity-(--stain-op) [&>svg]:block [&>svg]:size-full [&>svg]:overflow-visible"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: mugStain is an SVG file of the app, imported as text, not user content.
         dangerouslySetInnerHTML={{ __html: mugStain }}
       />
       <section className="relative z-1 grid max-w-[640px] justify-items-start gap-[22px] pt-[18px]">

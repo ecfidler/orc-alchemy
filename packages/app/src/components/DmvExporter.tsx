@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 /** The exporter bookmarklet as a javascript: URL. */
-const bookmarkletHref = "javascript:" + encodeURIComponent(source);
+const bookmarkletHref = `javascript:${encodeURIComponent(source)}`;
 
 /**
  * The guide to moving from Dungeon Master's Vault (ORC-68), with the
@@ -44,6 +44,7 @@ export function DmvExporter() {
 
       <h2 className="mt-4 text-lg">2. Export your characters and magic items</h2>
       <p className="mt-2">
+        {/* biome-ignore lint/a11y/useValidAnchor: React refuses a javascript: href, so the effect above sets it on the element. */}
         <a ref={link} className="border border-ink px-3 py-1">
           Export from Dungeon Master's Vault
         </a>

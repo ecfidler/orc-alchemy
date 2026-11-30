@@ -5,8 +5,8 @@
 import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
-import { type OpenSpells, type Sheet, type SheetFeature, type SheetPlay, type SpendSlots } from "../engine/sheet.ts";
-import { type FeatureSection } from "../engine/sheet-features.ts";
+import type { OpenSpells, Sheet, SheetFeature, SheetPlay, SpendSlots } from "../engine/sheet.ts";
+import type { FeatureSection } from "../engine/sheet-features.ts";
 import { bonusStr, modStr } from "../engine/sheet-text.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { FEATURE_SECTIONS, FeatureGroup, Features } from "./FeatureGroup.tsx";
@@ -157,7 +157,16 @@ export function CharacterSheet({
     <FramedBox label="AC by armor">
       {/* The row whose AC the Armor Class box shows has an "E" in a box and bold text, and the worn pair has the tag "worn" (ORC-325).
           The column of the mark and the width of the bold text are kept, so a pick moves no text. */}
-      <Table caption="Armor class options" headers={[<span className="sr-only">Shows</span>, "Armor", "AC"]}>
+      <Table
+        caption="Armor class options"
+        headers={[
+          <span key="shows" className="sr-only">
+            Shows
+          </span>,
+          "Armor",
+          "AC",
+        ]}
+      >
         {sheet.armorClassOptions.map((option, i) => (
           <tr key={i} data-ac-shown={option.shown ? "" : undefined} className={option.shown ? "font-semibold" : undefined}>
             <Td className="w-6 text-center">

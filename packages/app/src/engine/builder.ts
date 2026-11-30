@@ -334,12 +334,14 @@ export function pickName(selection: BuilderSelection, path: string[]): string {
  */
 export function remainingByStep(steps: BuilderStep[]): { toDo: number; tooMany: number }[] {
   const seen = new Set<BuilderSelection>();
-  return steps.map((step) =>
-    nodes(step.selections, seen).reduce(
-      (count, { remaining }) => (remaining > 0 ? { ...count, toDo: count.toDo + remaining } : { ...count, tooMany: count.tooMany - remaining }),
-      { toDo: 0, tooMany: 0 },
-    ),
-  );
+  return steps.map((step) => {
+    const count = { toDo: 0, tooMany: 0 };
+    for (const { remaining } of nodes(step.selections, seen)) {
+      if (remaining > 0) count.toDo += remaining;
+      else count.tooMany -= remaining;
+    }
+    return count;
+  });
 }
 
 /**

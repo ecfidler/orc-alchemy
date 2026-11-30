@@ -8,7 +8,7 @@ import { shownMaxHitPoints } from "./conditions.ts";
 import { unqualify } from "./content.ts";
 import { dieName, type HitDie, hitDieHealing, validRoll } from "./hit-dice.ts";
 import { type FeatureUsesKey, rechargeGroup } from "./play.ts";
-import { type Sheet } from "./sheet.ts";
+import type { Sheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
 import { ordinal } from "./sheet-text.ts";
 
@@ -239,7 +239,7 @@ export interface RestRow {
 export const nothingChanges = (rows: readonly RestRow[]) => rows.every((row) => row.change === null);
 
 /** The row of a use that comes back: its key holds the group, so two features with the same name in two groups have two keys. */
-const useRow = (use: RestUse): RestRow => ({ key: `use ${use.key}`, label: use.name, change: signed(use.spent) });
+const featureUseRow = (use: RestUse): RestRow => ({ key: `use ${use.key}`, label: use.name, change: signed(use.spent) });
 
 /** The name of the slots of a level in the list: "1st-level slots". */
 export const slotsName = (level: number) => `${ordinal(level)}-level slots`;
@@ -266,7 +266,7 @@ export function shortRestRows(rest: ShortRest, action: Pick<Extract<RestAction, 
     }
   }
   if (rest.pactSpent > 0) rows.push(pactRow(rest.pactSpent));
-  for (const use of rest.uses) rows.push(useRow(use));
+  for (const use of rest.uses) rows.push(featureUseRow(use));
   const recovery = rest.arcaneRecovery;
   if (recovery) {
     const picks = validSlotPicks(recovery, action.arcaneRecovery);
@@ -434,7 +434,7 @@ export function longRestRows(rest: LongRest, action: Pick<Extract<RestAction, { 
   if (rest.temp > 0) rows.push({ key: "temp hit points", label: "Temporary hit points", change: arrow(rest.temp, 0) });
   for (const { level, spent } of rest.slots) rows.push(slotsRow(level, signed(spent)));
   if (rest.pactSpent > 0) rows.push(pactRow(rest.pactSpent));
-  for (const use of rest.uses) rows.push(useRow(use));
+  for (const use of rest.uses) rows.push(featureUseRow(use));
   for (const { die, back } of rest.dice) rows.push(hitDiceRow(die, signed(back)));
   if (rest.deathSaves) rows.push({ key: "death saves", label: "Death saves", change: "cleared" });
   if (rest.concentration) rows.push({ key: "concentration", label: "Concentration", change: "cleared" });

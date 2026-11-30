@@ -177,7 +177,7 @@ test("spellLevelOf reads the SRD level, else the name's prefix", async () => {
 const SLOTS_USED = "orcpub.dnd.e5.spells/slots-used";
 const slotKey = (level: number) => `~:orcpub.dnd.e5.spells/slots-${level}`;
 const valuesOf = (entity: StrictEntity) => JSON.parse(JSON.stringify(entity))["~:orcpub.entity.strict/values"] as Record<string, unknown>;
-const storedSlots = (entity: StrictEntity) => (valuesOf(entity) ?? {})[`~:${SLOTS_USED}`];
+const storedSlots = (entity: StrictEntity) => valuesOf(entity)?.[`~:${SLOTS_USED}`];
 const legacyDir = join(import.meta.dirname, "../../../../fixtures/legacy");
 /** The spent slots of each level, as the sheet gives them. */
 const spentOf = (entity: StrictEntity) =>

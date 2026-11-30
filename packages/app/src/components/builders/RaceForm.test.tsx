@@ -116,7 +116,7 @@ test("the form recreates the Mezzoloth race of the community fixture, and Edit l
   // My Content's .orcbrew export of the pack reads back as the fixture's pack, without the old pack flag the fixture carries.
   const exported = exportOrcbrew(orcbrewHomebrew(), { pack: "me" });
   if (!("text" in exported)) throw new Error("The pack did not export");
-  expect(engine().parseOrcbrew(exported.text, { name: "me" }).data!["me"]).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
+  expect(engine().parseOrcbrew(exported.text, { name: "me" }).data!.me).toEqual(withoutDisabledFlag(parsed["Imported Content"]));
 
   cleanup();
   renderAt("/content/edit/race/me/mezzoloth");
