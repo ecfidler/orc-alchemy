@@ -76,9 +76,9 @@ test("fighter-20 without armor or magic items is equipped on the Equipment step"
   await expect(ac).toHaveText("20");
   await expect(preview.getByLabel("Hit points", { exact: true })).toHaveText("204");
   const panel = await openSheetPanel(page);
-  const longsword = panel.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: /^Longsword 1 / });
+  const longsword = panel.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: /^Longsword \+1 / });
   // The panel is narrower than 720px, so it has no Proficient? column (ORC-176).
-  await expect(longsword.getByRole("cell")).toHaveText(["Longsword 1", "+12 to hit", "+6"]);
+  await expect(longsword.getByRole("cell")).toHaveText(["Longsword +1", "+12 to hit", "1d8+6 Slashing (1d10+6 two-handed)"]);
 });
 
 test("fighter-1 built from New character through the steps matches its expected values", async ({ page }) => {
@@ -146,5 +146,9 @@ test("fighter-1 built from New character through the steps matches its expected 
   const panel = await openSheetPanel(page);
   const row = panel.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: /^Longsword / });
   // The panel is narrower than 720px, so it has no Proficient? column (ORC-176).
-  await expect(row.getByRole("cell")).toHaveText(["Longsword", `+${longsword["best-attack"]} to hit`, `+${longsword["best-damage"]}`]);
+  await expect(row.getByRole("cell")).toHaveText([
+    "Longsword",
+    `+${longsword["best-attack"]} to hit`,
+    `1d8+${longsword["best-damage"]} Slashing (1d10+${longsword["best-damage"]} two-handed)`,
+  ]);
 });

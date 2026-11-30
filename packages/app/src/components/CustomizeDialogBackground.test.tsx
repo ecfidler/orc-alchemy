@@ -90,10 +90,10 @@ test("Customize on a pack background makes '<Name> (Custom)', selects it by the 
     for (const text of [
       "+7 Arcana",
       "+7 History",
-      "Smiths Tools (+6), Thieves Tools (+6)",
+      "Smith's Tools (+6), Thieves' Tools (+6)",
       "Common, Draconic, Elvish",
       "Ink (equipped)",
-      "Ink Pen (equipped)",
+      "Ink pen (equipped)",
       "Researcher",
     ])
       expect(sheet).toHaveTextContent(text);

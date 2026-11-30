@@ -17,6 +17,9 @@ import { StatusToast } from "./StatusToast.tsx";
 import { ShortWhenNarrow, Tag } from "./sheet-parts.tsx";
 import { VitalsPanel } from "./VitalsPanel.tsx";
 
+/** A note after the damage of a weapon attack: on its own line and muted under 720px. */
+const ATTACK_NOTE = "@max-[719px]:block @max-[719px]:text-xs @max-[719px]:text-ink-muted";
+
 const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i}>{line}</p>);
 
 /**
@@ -83,8 +86,9 @@ export function CharacterSheet({
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
   const abilitiesSection = <AbilitiesBlock sheet={sheet} play={play} highlight={highlight} />;
   const vitalsSection = <VitalsPanel sheet={sheet} preview={preview} narrow={narrow} play={play} />;
-  // A 2024 attack has its damage dice; a 2014 attack has only the modifier.
-  const withDice = sheet.weaponAttacks.length > 0 && sheet.weaponAttacks.every((weapon) => weapon.damage !== undefined);
+  // A 2024 attack has its damage dice. A 2014 attack has them when the sheet content has the weapon (ORC-105); until
+  // the content loads, and for a weapon with no dice, the cell shows the damage modifier.
+  const withDice = sheet.weaponAttacks.some((weapon) => weapon.damage !== undefined);
   const attacksSection = (sheet.weaponAttacks.length > 0 || sheet.specialAttacks.length > 0) && (
     <FramedBox label="Attacks">
       {sheet.weaponAttacks.length > 0 && (
@@ -120,17 +124,12 @@ export function CharacterSheet({
                 </Td>
                 <Td className="whitespace-nowrap">
                   {weapon.damage ?? modStr(weapon.damageModifier)}
-                  {weapon.offHandDamageModifier !== null && (
-                    <span className="@max-[719px]:block @max-[719px]:text-xs @max-[719px]:text-ink-muted">
-                      {" "}
-                      (off-hand {modStr(weapon.offHandDamageModifier)})
-                    </span>
-                  )}
+                  {weapon.versatileDamage !== undefined && <span className={ATTACK_NOTE}> ({weapon.versatileDamage} two-handed)</span>}
+                  {weapon.offHandDamageModifier !== null && <span className={ATTACK_NOTE}> (off-hand {modStr(weapon.offHandDamageModifier)})</span>}
                 </Td>
               </tr>
             ))}
           </Table>
-          {!withDice && <p className="text-sm text-ink-muted">Damage dice need content data, which is not available yet.</p>}
         </>
       )}
       {sheet.numberOfAttacks > 1 && <FieldList fields={[["Number of Attacks", [String(sheet.numberOfAttacks)]]]} />}
