@@ -4,6 +4,7 @@ import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { addCustomItem, changeCustomItem, customItems, itemWeights, setAttuned, setCarried, setQuantity, storedItems, wield } from "./equipment.ts";
 import { toSheet } from "./sheet.ts";
+import { UNNAMED_ITEM } from "./sheet-text.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
@@ -106,4 +107,30 @@ test("item weights read each weight text of the content as pounds (ORC-374)", as
     bolt: weights.get("crossbow-bolt"),
     dash: weights.has("sprig-of-mistletoe"),
   }).toEqual({ half: 0.5, quarter: 0.25, full: 5, bolt: 1.5 / 20, dash: false });
+});
+
+test("the sheet lists the custom equipment and the custom treasure with the items of the content (ORC-121)", () => {
+  const e = engine();
+  let entity: StrictEntity = readJson("fighter-1.strict.json");
+  const before = toSheet(e.evaluate(entity).built, entity).equipment;
+  entity = addCustomItem(e, entity, "custom-equipment");
+  entity = changeCustomItem(e, entity, "custom-equipment", 0, { name: "Lucky Coin" });
+  entity = changeCustomItem(e, entity, "custom-equipment", 0, { quantity: 2 });
+  entity = addCustomItem(e, entity, "custom-equipment");
+  entity = changeCustomItem(e, entity, "custom-equipment", 1, { name: "  " });
+  entity = addCustomItem(e, entity, "custom-treasure");
+  entity = changeCustomItem(e, entity, "custom-treasure", 0, { name: "Ruby" });
+  entity = changeCustomItem(e, entity, "custom-treasure", 0, { equipped: false });
+
+  const { other, treasure } = toSheet(e.evaluate(entity).built, entity).equipment;
+  const custom = (items: typeof other) => items.filter((item) => item.key.startsWith("custom-"));
+  expect(custom(other)).toEqual([
+    { key: "custom-equipment:0", name: "Lucky Coin", quantity: 2, equipped: true },
+    { key: "custom-equipment:1", name: UNNAMED_ITEM, quantity: 1, equipped: true },
+  ]);
+  expect(custom(treasure)).toEqual([{ key: "custom-treasure:0", name: "Ruby", quantity: 1, equipped: false }]);
+  // The items of the content stay, and each list is in the order of the names.
+  expect(other.filter((item) => !item.key.startsWith("custom-"))).toEqual(before.other);
+  expect(other.map((item) => item.name.toLowerCase())).toEqual(other.map((item) => item.name.toLowerCase()).sort((a, b) => a.localeCompare(b)));
+  expect(treasure).toHaveLength(before.treasure.length + 1);
 });
