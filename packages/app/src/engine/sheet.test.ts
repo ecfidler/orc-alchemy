@@ -471,6 +471,8 @@ test("the sheet content has the old app's names and the weapon dice of the SRD",
   expect(content.weaponDice.get("greatsword")).toEqual({ count: 2, die: 6, type: "slashing", versatile: null });
   // The Net has no damage die.
   expect(content.weaponDice.has("net")).toBe(false);
+  // A magical damage type shows in the place of the type of the weapon.
+  expect([...content.weaponDice].filter(([key]) => key.startsWith("sun-blade")).map(([, dice]) => dice.type)).toContain("radiant");
 });
 
 test("each item name of the sheet content is the name of its option in the template", async () => {
@@ -513,6 +515,24 @@ test("a custom weapon of its own kind has the dice of its own fields", async () 
   const content = await loadSheetContent(builtOf("fighter-1"), { homebrew: undefined, magicItems: [item] });
   expect(content.itemNames.get("thunder-maul")).toBe("Thunder Maul");
   expect(content.weaponDice.get("thunder-maul")).toEqual({ count: 2, die: 6, type: "bludgeoning", versatile: { count: 2, die: 8 } });
+});
+
+test("a custom weapon with one base weapon keeps its key and has the dice of that base, with its magical damage type", async () => {
+  const MI = "~:orcpub.dnd.e5.magic-items/";
+  const weapon = (name: string, subtypes: string[], more: object = {}) => ({
+    [`${MI}name`]: name,
+    [`${MI}type`]: "~:weapon",
+    [`${MI}subtypes`]: subtypes,
+    ...more,
+  });
+  const magicItems = [weapon("Frost Fang", ["~:longsword"], { [`${MI}magical-damage-type`]: "~:cold" }), weapon("Twin Edge", ["~:longsword", "~:dagger"])];
+  const content = await loadSheetContent(builtOf("fighter-1"), { homebrew: undefined, magicItems });
+  const names = templateNames(dmv.buildTemplate(undefined, { magicItems }).shape);
+  expect(content.weaponDice.get("frost-fang")).toEqual({ count: 1, die: 8, type: "cold", versatile: { count: 1, die: 10 } });
+  expect(content.weaponDice.get("twin-edge-dagger")).toMatchObject({ die: 4, type: "piercing" });
+  // Only the two bases of Twin Edge have dice, and each name is the engine's.
+  expect([...content.weaponDice.keys()].filter((key) => key.startsWith("twin-edge"))).toEqual(["twin-edge-dagger", "twin-edge-longsword"]);
+  for (const key of ["frost-fang", "twin-edge-longsword", "twin-edge-dagger"]) expect(content.itemNames.get(key)).toBe(names.get(key));
 });
 
 test("the languages of a loaded pack give their names", async () => {

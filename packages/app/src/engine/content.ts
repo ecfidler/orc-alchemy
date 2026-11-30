@@ -144,6 +144,29 @@ export const nameToKw = (name: string) => name.toLowerCase().replace(/'/g, "").r
 /** The content type of the backgrounds, whose option key comes from the name (optionKeyOf). */
 export const BACKGROUND_TYPE: ContentType = "orcpub.dnd.e5/backgrounds";
 
+export const LANGUAGE_TYPE: ContentType = "orcpub.dnd.e5/languages";
+
+/** The namespace of the weapon fields of a weapon and of a magic weapon, such as "orcpub.dnd.e5.weapons/damage-die". */
+export const WEAPON_NS = "orcpub.dnd.e5.weapons/";
+
+/** The namespace of the fields of a magic item. */
+export const MAGIC_ITEM_NS = "orcpub.dnd.e5.magic-items/";
+
+/** A custom magic item's name, or "" without one. */
+export const magicItemName = (item: object): string => {
+  const name = (item as Record<string, unknown>)[`~:${MAGIC_ITEM_NS}name`];
+  return typeof name === "string" ? name : "";
+};
+
+/**
+ * A custom magic item's key, from its name, as the old app's name-to-kw made
+ * it: "Warden's Plate" is "wardens-plate". A weapon or armor with subtypes
+ * gives options keyed "<key>-<base>".
+ */
+export function magicItemKey(item: object): string {
+  return magicItemName(item).toLowerCase().replace(/'/g, "").replace(/\W/g, "-").replace(/-+/g, "-");
+}
+
 /** The content type of the subraces. */
 export const SUBRACE_TYPE: ContentType = "orcpub.dnd.e5/subraces";
 

@@ -3,7 +3,7 @@
 // The custom magic items and the languages of the loaded packs give the rest.
 import type { Built2014, ContentItem } from "@pubdoor/dmv";
 import { useEffect, useState } from "react";
-import { isMap, nameToKw, packItems, untag } from "./content.ts";
+import { isMap, LANGUAGE_TYPE, MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, packItems, untag, WEAPON_NS } from "./content.ts";
 import type { Content } from "./engine.ts";
 import { capitalized, modStr } from "./sheet-text.ts";
 import { type SrdListName, srdList } from "./srd-lists.ts";
@@ -28,26 +28,27 @@ export interface SheetContent {
   weaponDice: ReadonlyMap<string, WeaponDice>;
 }
 
-/** The SRD part of the sheet content, with the base weapons and armor that a custom magic item can name. */
+/** The SRD part of the sheet content, with the base items that a custom magic item can name. */
 interface SrdContent extends SheetContent {
+  /** The weapons and the ammunition: the bases of a custom magic weapon. */
   baseWeapons: ContentItem[];
   baseArmor: ContentItem[];
 }
 
-const W = "orcpub.dnd.e5.weapons/";
-const MI = "orcpub.dnd.e5.magic-items/";
+const W = WEAPON_NS;
 
 const positive = (value: unknown): value is number => typeof value === "number" && value > 0;
 
 /**
  * The damage dice in the weapon fields of an item, or null for an item with no damage die, such as the Net or a ring.
- * `field` reads a weapon field by its name, such as "damage-die".
+ * `field` reads a weapon field by its name, such as "damage-die". `magicalType` is the magical damage type of a magic
+ * weapon, such as the radiant of the Sun Blade; as in the old app, it shows in the place of the type of the weapon.
  */
-function diceOf(field: (name: string) => unknown): WeaponDice | null {
+function diceOf(field: (name: string) => unknown, magicalType?: unknown): WeaponDice | null {
   const die = field("damage-die");
   if (!positive(die)) return null;
   const count = field("damage-die-count");
-  const type = untag(field("damage-type"));
+  const type = untag(magicalType) || untag(field("damage-type"));
   const versatile = field("versatile");
   const versatileDie = isMap(versatile) ? (versatile[`${W}damage-die`] ?? versatile[`~:${W}damage-die`]) : undefined;
   const versatileCount = isMap(versatile) ? (versatile[`${W}damage-die-count`] ?? versatile[`~:${W}damage-die-count`]) : undefined;
@@ -66,71 +67,93 @@ function srdContent(lists: Record<(typeof BASE_LISTS)[number], ContentItem[]>, m
   const items = [...lists.weapons, ...lists.armor, ...lists.equipment, ...lists.treasure, ...magicItems];
   const weaponDice = new Map<string, WeaponDice>();
   for (const item of [...lists.weapons, ...magicItems]) {
-    const dice = diceOf((name) => item[W + name]);
+    const dice = diceOf((name) => item[W + name], item[`${MAGIC_ITEM_NS}magical-damage-type`]);
     if (dice !== null) weaponDice.set(item.key, dice);
   }
   return {
     itemNames: new Map(items.map((item) => [item.key, item.name])),
     languageNames: new Map(lists.languages.map((item) => [item.key, item.name])),
     weaponDice,
-    baseWeapons: lists.weapons,
+    baseWeapons: [...lists.weapons, ...lists.equipment.filter((item) => item[`${W}type`] === "ammunition")],
     baseArmor: lists.armor,
   };
 }
 
-const loads = new Map<boolean, Promise<SrdContent>>();
-const loaded = new Map<boolean, SrdContent>();
+// The SRD content, without and with the magic item list: the loads that run or are done, and their results.
+type SrdKind = "base" | "withMagicItems";
+const pendingLoads = new Map<SrdKind, Promise<SrdContent>>();
+const loadedContent = new Map<SrdKind, SrdContent>();
 
 /**
- * Loads the SRD part of the sheet content, one time for each value of `withMagicItems`. The magic item list is
+ * Loads the SRD part of the sheet content, one time for each kind. The magic item list is
  * 734 KB, so it loads only for a character that carries a magic item. A load that fails is not kept, so the next
  * call tries again.
  */
-function loadSrdContent(withMagicItems: boolean): Promise<SrdContent> {
-  let load = loads.get(withMagicItems);
+function loadSrdContent(kind: SrdKind): Promise<SrdContent> {
+  let load = pendingLoads.get(kind);
   if (load === undefined) {
-    load = Promise.all([Promise.all(BASE_LISTS.map((name) => srdList(name))), withMagicItems ? srdList("magic-items") : []]).then(
+    load = Promise.all([Promise.all(BASE_LISTS.map((name) => srdList(name))), kind === "withMagicItems" ? srdList("magic-items") : []]).then(
       ([lists, magicItems]) => {
         const content = srdContent(Object.fromEntries(BASE_LISTS.map((name, i) => [name, lists[i]])) as Parameters<typeof srdContent>[0], magicItems);
-        loaded.set(withMagicItems, content);
+        loadedContent.set(kind, content);
         return content;
       },
       (error) => {
-        loads.delete(withMagicItems);
+        pendingLoads.delete(kind);
         throw error;
       },
     );
-    loads.set(withMagicItems, load);
+    pendingLoads.set(kind, load);
   }
   return load;
 }
 
+/** The weapon subtypes that a custom magic weapon can name for a group of base weapons; another subtype is the key of one base. */
+const WEAPON_SUBTYPES = ["axe", "sword", "staff"];
+
 /**
- * The names and the dice of the custom magic items, added to the maps. The engine keys an item by its name. It makes
- * a weapon or an armor with more than one base item into one item for each base, keyed "<item>-<base>" and named
- * "<item>, <base>", such as "emberbrand-longsword" and "Emberbrand, Longsword"; that item has the dice of its base. A
- * custom weapon of its own kind has its dice in its own weapon fields.
+ * The base weapons of a custom magic weapon, as the engine's expand-weapon finds them from its subtypes: all of
+ * them for "all", the weapons of a subtype such as "sword", and the weapons whose key is a subtype. None for a
+ * weapon of its own kind ("other") and for one with no subtype.
  */
-function addCustomItems(magicItems: Content["magicItems"], srd: SrdContent, itemNames: Map<string, string>, weaponDice: Map<string, WeaponDice>) {
-  if (!Array.isArray(magicItems)) return;
-  for (const item of magicItems) {
-    if (!isMap(item)) continue;
-    const name = item[`~:${MI}name`];
-    if (typeof name !== "string" || name === "") continue;
-    const key = nameToKw(name);
-    itemNames.set(key, name);
-    const ownDice = diceOf((field) => item[`~:${W}${field}`]);
-    if (ownDice !== null) weaponDice.set(key, ownDice);
-    const type = untag(item[`~:${MI}type`]);
-    for (const base of type === "weapon" ? srd.baseWeapons : type === "armor" ? srd.baseArmor : []) {
-      itemNames.set(`${key}-${base.key}`, `${name}, ${base.name}`);
-      const baseDice = srd.weaponDice.get(base.key);
-      if (baseDice !== undefined) weaponDice.set(`${key}-${base.key}`, baseDice);
-    }
-  }
+function baseWeaponsOf(item: Record<string, unknown>, srd: SrdContent): ContentItem[] {
+  const raw = item[`~:${MAGIC_ITEM_NS}subtypes`];
+  const subtypes = (Array.isArray(raw) ? raw : []).map(untag);
+  if (subtypes.length === 0 || subtypes.includes("other")) return [];
+  if (subtypes.includes("all")) return srd.baseWeapons;
+  return srd.baseWeapons.filter((base) => {
+    const subtype = String(base[`${W}subtype`] ?? "");
+    return (WEAPON_SUBTYPES.includes(subtype) && subtypes.includes(subtype)) || subtypes.includes(base.key);
+  });
 }
 
-const LANGUAGES = "orcpub.dnd.e5/languages";
+/**
+ * The name and the dice of a custom magic item, added to the maps. The engine keys an item by its name. It makes
+ * a weapon or an armor with more than one base item into one item for each base, named "<item>, <base>" and keyed by
+ * that name, such as "Emberbrand, Longsword" and "emberbrand-longsword"; a weapon with one base keeps its own name
+ * and key. A custom weapon has the dice of its base, with its own magical damage type. A custom weapon of its own
+ * kind has its dice in its own weapon fields.
+ */
+function addCustomItem(item: Record<string, unknown>, srd: SrdContent, itemNames: Map<string, string>, weaponDice: Map<string, WeaponDice>) {
+  const name = magicItemName(item);
+  if (name === "") return;
+  const key = magicItemKey(item);
+  const magicalType = untag(item[`~:${MAGIC_ITEM_NS}magical-damage-type`]);
+  itemNames.set(key, name);
+  const ownDice = diceOf((field) => item[`~:${W}${field}`], magicalType);
+  if (ownDice !== null) weaponDice.set(key, ownDice);
+  const type = untag(item[`~:${MAGIC_ITEM_NS}type`]);
+  // For armor, a name for each base is enough: a name that the engine does not make is not read.
+  const bases = type === "weapon" ? baseWeaponsOf(item, srd) : type === "armor" ? srd.baseArmor : [];
+  const oneWeapon = type === "weapon" && bases.length === 1;
+  for (const base of bases) {
+    const baseName = `${name}, ${base.name}`;
+    const baseKey = oneWeapon ? key : nameToKw(baseName);
+    if (!oneWeapon) itemNames.set(baseKey, baseName);
+    const baseDice = srd.weaponDice.get(base.key);
+    if (baseDice !== undefined) weaponDice.set(baseKey, magicalType === "" ? baseDice : { ...baseDice, type: magicalType });
+  }
+}
 
 /** The SRD sheet content with the custom magic items and the pack languages of the content. Content that has neither gives the SRD content itself. */
 function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetContent {
@@ -139,9 +162,11 @@ function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetCo
   const itemNames = new Map(srd.itemNames);
   const languageNames = new Map(srd.languageNames);
   const weaponDice = new Map(srd.weaponDice);
-  addCustomItems(magicItems, srd, itemNames, weaponDice);
+  for (const item of Array.isArray(magicItems) ? magicItems : []) {
+    if (isMap(item)) addCustomItem(item, srd, itemNames, weaponDice);
+  }
   for (const [pack, plugin] of packs) {
-    if (isMap(plugin)) for (const language of packItems(pack, plugin, LANGUAGES)) languageNames.set(language.key, language.name);
+    if (isMap(plugin)) for (const language of packItems(pack, plugin, LANGUAGE_TYPE)) languageNames.set(language.key, language.name);
   }
   return { itemNames, languageNames, weaponDice };
 }
@@ -161,18 +186,18 @@ function sheetContent(srd: SrdContent, content: Content): SheetContent {
  * made from the keys, and useSheetContent tries the load again.
  */
 export const preloadSheetContent = (): Promise<void> =>
-  loadSrdContent(false).then(
+  loadSrdContent("base").then(
     () => undefined,
     (error) => console.error(error),
   );
 
-/** True when the character carries a magic weapon, magic armor or another magic item. */
-const carriesMagicItems = (built: Built2014) =>
-  [built["magic-weapons"], built["magic-armor"], built["magic-items"]].some((inventory) => Object.keys(inventory ?? {}).length > 0);
+/** The SRD content that the character needs: with the magic item list when it carries a magic weapon, magic armor or another magic item. */
+const srdKindOf = (built: Built2014): SrdKind =>
+  [built["magic-weapons"], built["magic-armor"], built["magic-items"]].some((inventory) => Object.keys(inventory ?? {}).length > 0) ? "withMagicItems" : "base";
 
 /** Loads the sheet content of a built character and its content. Rejects when a content list does not load. */
 export async function loadSheetContent(built: Built2014, content: Content = { homebrew: undefined }): Promise<SheetContent> {
-  return sheetContent(await loadSrdContent(carriesMagicItems(built)), content);
+  return sheetContent(await loadSrdContent(srdKindOf(built)), content);
 }
 
 /**
@@ -182,20 +207,20 @@ export async function loadSheetContent(built: Built2014, content: Content = { ho
  * and the next mount tries the load again.
  */
 export function useSheetContent(built: Built2014 | null, content: Content): SheetContent | null {
-  const withMagicItems = built === null ? null : carriesMagicItems(built);
+  const kind = built === null ? null : srdKindOf(built);
   const [, setLoads] = useState(0);
   useEffect(() => {
-    if (withMagicItems === null || loaded.has(withMagicItems)) return;
+    if (kind === null || loadedContent.has(kind)) return;
     let live = true;
-    loadSrdContent(withMagicItems).then(
+    loadSrdContent(kind).then(
       () => live && setLoads((n) => n + 1),
       (error) => console.error(error),
     );
     return () => {
       live = false;
     };
-  }, [withMagicItems]);
-  const srd = withMagicItems === null ? undefined : (loaded.get(withMagicItems) ?? loaded.get(false));
+  }, [kind]);
+  const srd = kind === null ? undefined : (loadedContent.get(kind) ?? loadedContent.get("base"));
   return srd === undefined ? null : sheetContent(srd, content);
 }
 
