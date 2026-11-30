@@ -108,7 +108,10 @@ function loadSrdContent(kind: SrdKind): Promise<SrdContent> {
   return load;
 }
 
-/** The weapon subtypes that a custom magic weapon can name for a group of base weapons; another subtype is the key of one base. */
+/**
+ * The weapon subtypes that a custom magic weapon can name for a group of base weapons, as the engine's weapon-subtypes
+ * has them; another subtype is the key of one base. The magic item form offers only two of them.
+ */
 const WEAPON_SUBTYPES = ["axe", "sword", "staff"];
 
 /**

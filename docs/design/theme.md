@@ -830,6 +830,8 @@ the ability highlight, inspiration and the AC pick.
   its mastery property as a tag after the weapon name (ORC-238). A 2014
   attack takes its dice from the content lists (ORC-105). A versatile
   weapon shows its damage in two hands after that: "(1d10+5 two-handed)".
+  A magic weapon with a magical damage type, such as the radiant of the
+  Sun Blade, shows that type in the place of the type of the weapon.
   A weapon with no dice, such as the Net, shows its damage modifier in
   the column. When no attack has dice, the column is "Damage modifier".
 * **Names.** The 2014 sheet takes the name of an item and of a language
