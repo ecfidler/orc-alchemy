@@ -51,37 +51,44 @@ export function ExportCharacter({
  * character goes in with its custom content. The .orcbrew file has packs
  * only, never custom content. Loads the engine on demand.
  */
+async function exportEverything(): Promise<string | null> {
+  await Promise.all([loadEngine(), flushAutosave(), restorePacks()]);
+  const records = await listCharacters();
+  const packs = bundleHomebrew();
+  const hasPacks = Object.keys(packs.homebrew).length > 0;
+  const magicItems = useHomebrew.getState().magicItems.map((r) => r.item);
+  if (records.length === 0 && !hasPacks && magicItems.length === 0) throw new Error("There are no characters or homebrew to export");
+  download("dmv-export.json", exportBundle(records, window.location.origin, packs, magicItems));
+  const notices: string[] = [];
+  const { quarantined } = useHomebrew.getState();
+  if (quarantined.length > 0) {
+    notices.push(`These stored packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
+  }
+  if (hasPacks) {
+    const orcbrew = exportOrcbrew(orcbrewHomebrew(), { pretty: true });
+    if ("invalid" in orcbrew) {
+      const names = orcbrew.invalid.map((p) => p.pack).join(", ");
+      notices.push(`all-content.orcbrew was not written: the old app would refuse ${names}. To see why, or to export anyway, use My Content.`);
+    } else downloadText(orcbrew.fileName, orcbrew.text, "application/edn");
+  }
+  return notices.join(" ") || null;
+}
+
 export function ExportEverything() {
   return (
     <div>
-      <ExportButton
-        label="Export everything"
-        onExport={async () => {
-          await Promise.all([loadEngine(), flushAutosave(), restorePacks()]);
-          const records = await listCharacters();
-          const packs = bundleHomebrew();
-          const hasPacks = Object.keys(packs.homebrew).length > 0;
-          const magicItems = useHomebrew.getState().magicItems.map((r) => r.item);
-          if (records.length === 0 && !hasPacks && magicItems.length === 0) throw new Error("There are no characters or homebrew to export");
-          download("dmv-export.json", exportBundle(records, window.location.origin, packs, magicItems));
-          const notices: string[] = [];
-          const { quarantined } = useHomebrew.getState();
-          if (quarantined.length > 0) {
-            notices.push(`These stored packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
-          }
-          if (hasPacks) {
-            const orcbrew = exportOrcbrew(orcbrewHomebrew(), { pretty: true });
-            if ("invalid" in orcbrew) {
-              const names = orcbrew.invalid.map((p) => p.pack).join(", ");
-              notices.push(`all-content.orcbrew was not written: the old app would refuse ${names}. To see why, or to export anyway, use My Content.`);
-            } else downloadText(orcbrew.fileName, orcbrew.text, "application/edn");
-          }
-          return notices.join(" ") || null;
-        }}
-      />
+      <ExportButton label="Export everything" onExport={exportEverything} />
       <p>With homebrew, it also writes all-content.orcbrew for the old app. That file has no magic items, because the old app has no magic-item homebrew.</p>
     </div>
   );
+}
+
+/**
+ * Export everything as the action of an alert note: a link button with no icon, as the other actions of the notes.
+ * Why the export failed, or its notice, goes to the caller, which shows it in the note.
+ */
+export function ExportEverythingAction({ label, onMessage }: { label: ReactNode; onMessage: (message: string | null) => void }) {
+  return <ExportButton label={label} icon={null} onExport={exportEverything} onMessage={onMessage} />;
 }
 
 /** Why an export failed, or the notice of a partial export, as an alert line in its own block. Nothing without a message. */
@@ -98,11 +105,14 @@ export function ExportMessageLine({ message, className = "" }: { message: string
 function ExportButton({
   label,
   variant = "link",
+  icon = "download",
   onExport,
   onMessage,
 }: {
   label: ReactNode;
   variant?: ButtonVariant;
+  /** The icon before the label; null for none. */
+  icon?: "download" | null;
   onExport: () => Promise<string | null | void>;
   onMessage?: (message: string | null) => void;
 }) {
@@ -118,14 +128,14 @@ function ExportButton({
   }
   if (onMessage) {
     return (
-      <Button icon="download" onClick={onClick} variant={variant}>
+      <Button icon={icon ?? undefined} onClick={onClick} variant={variant}>
         {label}
       </Button>
     );
   }
   return (
     <div className="space-y-1">
-      <Button icon="download" onClick={onClick} variant={variant}>
+      <Button icon={icon ?? undefined} onClick={onClick} variant={variant}>
         {label}
       </Button>
       <ExportMessageLine message={message} />
