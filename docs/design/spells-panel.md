@@ -630,7 +630,8 @@ slots to `wizard-5` or `warlock-10-drow` with `setValue`.
 * "Try again" has the action look of the alert note, a link button, as
   "Reload this page" has, as the other alert-note actions of the app
   have. This wins over the small bordered button of the prototype.
-* The sheet has no "Try again". Its Save button saves again.
+* The note at the top of the app has "Try again" too (ORC-172). The Save
+  button of the sheet also saves again.
 * When a save that works removes the note while "Try again" has the focus,
   the focus goes back to the control that made the change. If that control
   is gone, the focus goes to the selected row (on a phone in the spell

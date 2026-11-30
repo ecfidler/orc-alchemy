@@ -16,6 +16,7 @@ beforeAll(() => loadEngine());
 
 afterEach(async () => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await flushAutosave();
   useCharacter.setState({ id: null, entity: null, dirty: false });
@@ -174,6 +175,43 @@ test("a sheet change leaves the status at Saved with no Save button, and a faile
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved"));
   expect((await getCharacter(useCharacter.getState().id!))?.name).toBe("Pike");
+});
+
+test("Try again on the note of a failed save at the top of the app saves again, and the note goes away (ORC-172)", async () => {
+  renderAt("/");
+  fireEvent.click(screen.getByRole("button", { name: "New character" }));
+  await screen.findByRole("region", { name: "Summary" });
+  act(() => useCharacter.getState().sheetChange((entity) => engine().setValue(entity, "character-name", "Pike")));
+  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementationOnce(() => {
+    throw new DOMException("Read failed", "UnknownError");
+  });
+  await act(() => flushAutosave().catch(() => {}));
+  vi.restoreAllMocks();
+
+  const note = screen.getByRole("alert");
+  expect(note.textContent).toBe("FailedSaving to this browser failed. Recent changes may not be kept. Try again");
+  fireEvent.click(within(note).getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
+  expect((await getCharacter(useCharacter.getState().id!))?.name).toBe("Pike");
+});
+
+test("Export them now on the note of a browser that does not save starts Export everything (ORC-172)", async () => {
+  const downloads: string[] = [];
+  vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:test", revokeObjectURL: () => {} });
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    downloads.push(this.download);
+  });
+  await addCharacter(engine().emptyCharacter(), "2014", null);
+  useStorage.setState({ inMemory: true });
+  renderAt("/");
+
+  const note = screen.getByRole("alert");
+  expect(note.textContent).toBe("ActThis browser is not letting Alchemy 5e save. Your characters are kept only until you close this tab. Export them now");
+  // A link button with no icon, as the other actions of the notes.
+  expect(within(note).getByRole("button", { name: "Export them now" }).querySelector("svg")).toBeNull();
+  fireEvent.click(within(note).getByRole("button", { name: "Export them now" }));
+  await waitFor(() => expect(downloads).toEqual(["dmv-export.json"]));
 });
 
 test("leaving the character after a failed save asks first", async () => {
@@ -416,7 +454,7 @@ test("a slot change in the Spells panel that fails to save shows the note with T
   expect(useCharacter.getState()).toMatchObject({ dirty: true, unsaved: true });
   // The sheet behind the panel shows the same note, the status Unsaved changes and the Save button.
   const sheetNotes = screen.getAllByRole("alert", { hidden: true }).filter((alert) => !dialog.contains(alert));
-  expect(sheetNotes.map((alert) => alert.textContent)).toEqual(["FailedSaving to this browser failed. Recent changes may not be kept."]);
+  expect(sheetNotes.map((alert) => alert.textContent)).toEqual(["FailedSaving to this browser failed. Recent changes may not be kept. Try again"]);
   expect(screen.getByRole("status", { name: "Save status", hidden: true }).textContent).toBe("Unsaved changes");
   expect(screen.getByRole("button", { name: "Save", hidden: true })).toBeTruthy();
   const onSheet = screen.getAllByRole("slider", { name: "1st-level slots", hidden: true }).filter((slider) => !dialog.contains(slider));

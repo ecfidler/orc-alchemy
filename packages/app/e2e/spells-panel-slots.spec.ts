@@ -84,7 +84,7 @@ test("a slot change that fails to save shows the note with Try again under the h
   await expect(first.locator("[data-marked]")).toHaveCount(1);
   await expect(first).toBeFocused();
   // The sheet behind the panel: the same note, Unsaved changes and Save.
-  await expect(sheetNote(page)).toHaveText(`Failed${FAILED}`);
+  await expect(sheetNote(page)).toHaveText(`Failed${FAILED} Try again`);
   await expect(page.getByRole("status", { name: "Save status", includeHidden: true })).toHaveText("Unsaved changes");
   await expect(page.getByRole("button", { name: "Save", exact: true, includeHidden: true })).toHaveCount(1);
 

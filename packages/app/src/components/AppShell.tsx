@@ -1,6 +1,8 @@
 import { AlertNote, AlertNotes, Button, type FlagColor, FlagTab, FlagTabs, Shell } from "@orc-alchemy/ui";
+import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router";
 import { useStorage } from "../storage/characters.ts";
+import { ExportEverythingAction } from "./Export.tsx";
 import { FeedbackLink } from "./FeedbackLink.tsx";
 import { Potion } from "./Potion.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
@@ -19,6 +21,8 @@ export function AppShell() {
   const { inMemory, outdated } = useStorage();
   const saveFailed = useSaveFailed();
   const { pathname } = useLocation();
+  // Why the export from the "not saving" note failed, or its notice.
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
   return (
     <Shell
       logo={
@@ -47,7 +51,9 @@ export function AppShell() {
       <AlertNotes>
         {inMemory && (
           <AlertNote tone="act">
-            <b>This browser is not letting Alchemy 5e save.</b> Your characters are kept only until you close this tab.
+            <b>This browser is not letting Alchemy 5e save.</b> Your characters are kept only until you close this tab.{" "}
+            <ExportEverythingAction label="Export them now" onMessage={setExportMessage} />
+            {exportMessage && <> {exportMessage}</>}
           </AlertNote>
         )}
         {outdated && (

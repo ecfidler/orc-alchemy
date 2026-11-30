@@ -616,7 +616,13 @@ for the logo, the navigation and the content. The app fills the slots.
 * **Tab colors:** Characters `--flag-yellow`, Import `--flag-blue`, My
   Content `--flag-green`, Preferences `--flag-orange`.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
-* **Storage alerts** become alert notes at the top of the page column.
+* **Storage alerts** become alert notes at the top of the page column. Each
+  one has a link button as its action (ORC-172):
+  * "Not saving" has "Export them now", which starts Export everything. A
+    message of the export shows at the end of the note.
+  * "Updated in another tab" has "Reload this page".
+  * "Save failed" has "Try again", which saves the pending changes of the
+    open character again. A save that works removes the note.
 * **Feedback link (beta only):** a build with a feedback form shows "Send
   feedback" after the logo (ORC-293). It is an Inter link, 12px, weight 600,
   in `--ink-muted` with an underline. It opens the form in a new tab. In the

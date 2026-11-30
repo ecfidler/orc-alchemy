@@ -33,7 +33,6 @@ import { bonusStr, keyToName } from "../engine/sheet-text.ts";
 import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, spellGroups, spellId, spellSources } from "../engine/spell-list.ts";
 import { hasPrepareBox, type PrepareCount, type PrepareKind, prepareCounts, prepareCountText, prepareKind } from "../engine/spell-prepare.ts";
 import { spellName } from "../engine/spell-records.ts";
-import { flushAutosave } from "../state/character.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
 import { CastControl } from "./CastControl.tsx";
@@ -361,7 +360,7 @@ function PanelBody({
     <>
       {saveFailed && (
         <div ref={note} className="flex-none bg-panel px-[18px] pt-2.5 max-[600px]:px-4">
-          <SaveFailedNote onRetry={() => flushAutosave().catch(console.error)} />
+          <SaveFailedNote />
         </div>
       )}
       {/* The prepare bar: the count of each class that prepares and the button on the left, the builder link on the right. */}
