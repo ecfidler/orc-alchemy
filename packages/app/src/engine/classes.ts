@@ -9,6 +9,7 @@
 // level.
 import type { BuilderOption, BuilderSelection } from "./builder.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
+import { KEY, keyOf, optionsOf, rootOf, type StrictNode, selectionsOf } from "./strict.ts";
 
 /** The hit-points option keys: how a level's hit points were set. */
 export type HitPointsMethod = "average" | "roll" | "manual-entry";
@@ -16,16 +17,7 @@ export type HitPointsMethod = "average" | "roll" | "manual-entry";
 /** The method of the hit points of a class: the average at each level, or a number for each level. */
 export type ClassHitPointsMethod = "average" | "by-level";
 
-type StrictSelection = {
-  "~:orcpub.entity.strict/key": string;
-  "~:orcpub.entity.strict/option"?: StrictOption;
-  "~:orcpub.entity.strict/options"?: StrictOption[];
-};
-type StrictOption = {
-  "~:orcpub.entity.strict/key": string;
-  "~:orcpub.entity.strict/int-value"?: number;
-  "~:orcpub.entity.strict/selections"?: StrictSelection[];
-};
+const INT_VALUE = "~:orcpub.entity.strict/int-value";
 
 /**
  * The hit points stored at a hit-points selection's actualPath, such as
@@ -33,18 +25,16 @@ type StrictOption = {
  * The path alternates selection and option keys.
  */
 export function storedHitPoints(entity: StrictEntity, actualPath: string[]): { method: HitPointsMethod; value: number } | null {
-  let selections = ((typeof entity === "string" ? JSON.parse(entity) : entity) as StrictOption)["~:orcpub.entity.strict/selections"];
-  let option: StrictOption | undefined;
-  for (let i = 0; i < actualPath.length; i += 2) {
-    const selection = selections?.find((s) => s["~:orcpub.entity.strict/key"] === `~:${actualPath[i]}`);
-    const options = selection?.["~:orcpub.entity.strict/options"] ?? [selection?.["~:orcpub.entity.strict/option"]];
+  let node: StrictNode | undefined = rootOf(entity);
+  for (let i = 0; i < actualPath.length && node !== undefined; i += 2) {
+    const selection: StrictNode | undefined = selectionsOf(node).find((s) => s[KEY] === `~:${actualPath[i]}`);
+    const options: StrictNode[] = selection === undefined ? [] : optionsOf(selection);
     // The last selection's option is the method, whatever its key.
-    option = i + 1 < actualPath.length ? options.find((o) => o?.["~:orcpub.entity.strict/key"] === `~:${actualPath[i + 1]}`) : options[0];
-    selections = option?.["~:orcpub.entity.strict/selections"];
+    node = i + 1 < actualPath.length ? options.find((o) => o[KEY] === `~:${actualPath[i + 1]}`) : options[0];
   }
-  const value = option?.["~:orcpub.entity.strict/int-value"];
-  if (option === undefined || value === undefined) return null;
-  return { method: option["~:orcpub.entity.strict/key"].replace(/^~:/, "") as HitPointsMethod, value };
+  const value = node?.[INT_VALUE];
+  if (node === undefined || typeof value !== "number") return null;
+  return { method: keyOf(node) as HitPointsMethod, value };
 }
 
 /** The old builder's average for a hit die: half the die, plus 1. The engine's "average" counts the same. */

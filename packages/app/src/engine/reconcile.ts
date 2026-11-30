@@ -3,7 +3,7 @@
 // the engine's suggestions, and a remap of one key to a suggestion.
 import type { ContentSuggestion } from "@pubdoor/dmv";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
-import { KEY, OPTION, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode } from "./strict.ts";
+import { KEY, keyOf, OPTION, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode } from "./strict.ts";
 
 export type { ContentSuggestion };
 
@@ -144,7 +144,7 @@ export function picksUnder(entity: StrictEntity, path: string[]): string[][] {
     if (!Array.isArray(selections)) return [];
     return (selections as Node[]).flatMap((selection) =>
       optionsOf(selection).flatMap((o) => {
-        const next = [...at, String(selection[KEY]).slice(2), String(o[KEY]).slice(2)];
+        const next = [...at, keyOf(selection), keyOf(o)];
         return [next, ...walk(o, next)];
       }),
     );

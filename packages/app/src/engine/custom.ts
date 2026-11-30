@@ -4,24 +4,11 @@
 // with `custom` added as one more pack, named CUSTOM_PACK. Other characters
 // never see it.
 import type { Built2014 } from "@pubdoor/dmv";
-import {
-  BACKGROUND_TYPE,
-  disabledInFile,
-  isMap,
-  itemAt,
-  itemsAt,
-  nameToKw,
-  OPTION_KEY,
-  OPTION_PACK,
-  optionKeyOf,
-  tag,
-  untag,
-  withItem,
-  withoutItem,
-} from "./content.ts";
+import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, untag, withItem, withoutItem } from "./content.ts";
 import type { Content, ContentType, StrictEntity } from "./engine.ts";
 import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
 import { capitalized } from "./sheet-text.ts";
+import { KEY as OPTION_KEY, rootOf } from "./strict.ts";
 
 /** The reserved pack name of a character's custom content. An imported or saved pack cannot have it. */
 export const CUSTOM_PACK = "Custom (this character)";
@@ -70,7 +57,7 @@ function optionKeys(entity: StrictEntity): Set<string> {
       Object.values(node).forEach(walk);
     }
   };
-  walk(typeof entity === "string" ? JSON.parse(entity) : entity);
+  walk(rootOf(entity));
   return keys;
 }
 

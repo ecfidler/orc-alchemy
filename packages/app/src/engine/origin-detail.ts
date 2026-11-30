@@ -14,6 +14,7 @@ import { SUBRACE_KEY, soleSubrace, subraceOptions } from "./race-step.ts";
 import { listText } from "./selection-control.ts";
 import { ABILITIES, ABILITY_NAMES, abilityOfKey, capitalized, keyToName } from "./sheet-text.ts";
 import { srdList } from "./srd-lists.ts";
+import { unkeyword } from "./strict.ts";
 
 /** One fact of the panel, a row of its definition list: "Skills", "Insight, Religion". */
 export interface DetailFact {
@@ -43,8 +44,8 @@ export type NameOf = (kind: "skill" | "tool" | "language" | "item", key: string)
  */
 export function plainRecord(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(plainRecord);
-  if (isMap(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k.replace(/^~:/, ""), plainRecord(v)]));
-  return typeof value === "string" ? value.replace(/^~:/, "") : value;
+  if (isMap(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [unkeyword(k), plainRecord(v)]));
+  return typeof value === "string" ? unkeyword(value) : value;
 }
 
 const WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];

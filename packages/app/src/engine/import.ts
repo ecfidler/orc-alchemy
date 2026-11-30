@@ -12,6 +12,7 @@ import { importOldUsesSpent } from "./play.ts";
 import { missingContent, type UnresolvedKey } from "./reconcile.ts";
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
+import { SELECTIONS } from "./strict.ts";
 
 /**
  * The version of the dmv-character envelope and the dmv-export bundle that
@@ -390,7 +391,7 @@ export const CUSTOM_BUILD_FAILURE = "The custom options were left out: the app c
 function importWithCustom(entity: unknown, content: Content | undefined, checked?: object): { character: CharacterFileEntry; customLeftOut: boolean } {
   // importCharacter accepts any object, and gives an empty character for one
   // that is not verbose Transit-JSON, so check for a strict entity first.
-  if (!isObject(entity) || !("~:orcpub.entity.strict/selections" in entity)) {
+  if (!isObject(entity) || !(SELECTIONS in entity)) {
     throw new Error("This is not a character file");
   }
   const imported = engine().importCharacter(entity);

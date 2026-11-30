@@ -2,6 +2,7 @@
 // (views.cljs my-content-item): one list per content type, in its order.
 import type { ContentType } from "@pubdoor/dmv";
 import type { Engine, StrictEntity } from "./engine.ts";
+import { rootOf, unkeyword, VALUES } from "./strict.ts";
 
 /** The old page's lists, in its order, with the name for one item and for more, and the validator of an item. */
 export const CONTENT_TYPES: { type: ContentType; one: string; many: string; validator: keyof Engine["validate"] }[] = [
@@ -41,7 +42,7 @@ export const DEFAULT_PACK = "Default Option Source";
 export const tag = (name: string) => `~:${name}`;
 
 /** The name of a tagged keyword, without its "~:": the reverse of tag. A value that is not a string gives its text, or "" for none. */
-export const untag = (value: unknown) => String(value ?? "").replace(/^~:/, "");
+export const untag = (value: unknown) => unkeyword(String(value ?? ""));
 
 /** The name part of a keyword string: "orcpub.dnd.e5.units/long-rest" → "long-rest". */
 export const unqualify = (key: string) => key.slice(key.lastIndexOf("/") + 1);
@@ -66,9 +67,6 @@ export const classDisplayName = (name: string, pack: string) => (pack === DEFAUL
 
 /** The field of an item that names its pack, its option source, Transit-encoded. */
 export const OPTION_PACK = "~:option-pack";
-
-/** The key of an option in a strict entity, Transit-encoded. */
-export const OPTION_KEY = "~:orcpub.entity.strict/key";
 
 /** Whether the value is a map: an object that is not null and not an array. */
 export const isMap = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -241,6 +239,5 @@ export function sameRecord(a: unknown, b: unknown): boolean {
 
 /** The values map of a strict entity, from its object or its JSON text; {} without one. */
 export function strictValues(entity: StrictEntity): Record<string, unknown> {
-  const strict = (typeof entity === "string" ? JSON.parse(entity) : entity) as { "~:orcpub.entity.strict/values"?: Record<string, unknown> };
-  return strict["~:orcpub.entity.strict/values"] ?? {};
+  return (rootOf(entity)[VALUES] ?? {}) as Record<string, unknown>;
 }
