@@ -3,7 +3,7 @@
 // rows and their checkboxes, Save, which writes the checked rows as the form
 // does, and the skipped rows, which stay in this browser only.
 import "fake-indexeddb/auto";
-import { answerConfirmDialog, optionNames } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, confirmDialogOpen, optionNames, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, beforeEach, expect, test } from "vitest";
@@ -433,29 +433,22 @@ test("a pack with no rows says so with a link back; a pack that is not stored sa
 });
 
 const LEAVE = "The uses on this page have changes that are not saved. Leave anyway?";
-/** Whether the browser would warn before a reload or a close of the tab. */
-const warns = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
 const back = () => fireEvent.click(screen.getByRole("link", { name: "Back to My Content" }));
-/** Waits one turn of the router, then says whether a dialog is open. */
-async function asked() {
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  return screen.queryByRole("alertdialog") !== null;
-}
 
 test("a changed row asks before the user leaves; Stay keeps it, and a row set back as it started is not a change", async () => {
   await importPack();
   const router = await openPage();
-  expect(warns()).toBe(false);
+  expect(warnsBeforeUnload()).toBe(false);
   fireEvent.click(box("Sea Hag Tidal Surge"));
-  expect(warns()).toBe(true);
+  expect(warnsBeforeUnload()).toBe(true);
   back();
   expect(await answerConfirmDialog("Stay")).toBe(LEAVE);
   expect(router.state.location.pathname).toBe(PAGE);
   expect(box("Sea Hag Tidal Surge")).not.toBeChecked();
   fireEvent.click(box("Sea Hag Tidal Surge"));
-  expect(warns()).toBe(false);
+  expect(warnsBeforeUnload()).toBe(false);
   back();
-  expect(await asked()).toBe(false);
+  expect(await confirmDialogOpen()).toBe(false);
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
 });
 
@@ -470,11 +463,11 @@ test("Leave goes on; after Save and after Show skipped the page leaves without a
   router = await openPage();
   fireEvent.click(box("Sea Hag Tidal Surge"));
   await save();
-  expect(warns()).toBe(false);
+  expect(warnsBeforeUnload()).toBe(false);
   fireEvent.click(screen.getByRole("checkbox", { name: "Show skipped" }));
-  expect(warns()).toBe(false);
+  expect(warnsBeforeUnload()).toBe(false);
   back();
-  expect(await asked()).toBe(false);
+  expect(await confirmDialogOpen()).toBe(false);
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
 });
 

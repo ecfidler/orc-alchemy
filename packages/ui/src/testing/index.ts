@@ -19,6 +19,18 @@ export async function answerConfirmDialog(answer: string): Promise<string> {
 }
 
 /**
+ * Waits one turn of the router, then says whether the confirm dialog of
+ * `useConfirm()` is open: false when a navigation went on without asking.
+ */
+export async function confirmDialogOpen(): Promise<boolean> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return screen.queryByRole("alertdialog") !== null;
+}
+
+/** Whether the browser would warn before a reload or a close of the tab: a `beforeunload` listener cancelled the event. */
+export const warnsBeforeUnload = (): boolean => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+/**
  * Waits until no element of the page is `aria-busy`: the work that a click
  * started, such as a pick that the app makes after the next paint, has
  * shown. pickFromPicker and removeToken wait for it at their end.

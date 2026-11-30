@@ -670,13 +670,15 @@ state:
 * The count "N features may have uses" is of the rows that are not
   skipped, so the hint rows stay in it. In the import log, each pack of the
   file that has rows gets its own line.
-* Nothing is stored before Save. When a row is not as it started (its
-  checkbox, its type or its uses), a link, Back or "Back to My Content"
-  asks "The uses on this page have changes that are not saved. Leave
-  anyway?" with Stay and Leave, and a reload shows the warning of the
-  browser (ORC-214). "Show skipped" is not a change. Save does not leave
-  the page, and after a Save the rows start again, so the page is not
-  changed.
+* Nothing is stored before Save. When a shown row is not as it started
+  (its checkbox, its type or its uses), a link, Back or "Back to My
+  Content" asks "The uses on this page have changes that are not saved.
+  Leave anyway?" with Stay and Leave. A reload then shows the warning of
+  the browser (ORC-214).
+* "Show skipped" is not a change. A change to a row that "Show skipped"
+  hides does not count, because Save does not store it. Save does not
+  leave the page, and after a Save the rows start again, so the page is
+  not changed.
 
 # Engine 0.4.0
 
