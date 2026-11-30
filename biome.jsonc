@@ -27,7 +27,10 @@
   },
   "linter": {
     "enabled": true,
-    // ORC-215: the recommended rules are on. Each rule that is off or changed below has its reason.
+    // ORC-215: the recommended rules are on, and the code is fixed for them. Among them are useImportType,
+    // useTemplate, useExhaustiveDependencies (with a biome-ignore and its reason on each deliberate dependency
+    // list), useHookAtTopLevel, useJsxKeyInIterable, noAssignInExpressions and the a11y rules not named below.
+    // Each rule that is off or changed below has its reason.
     "rules": {
       "preset": "recommended",
       "correctness": {
@@ -39,8 +42,10 @@
         "noFocusedTests": "error",
         "noSkippedTests": "error",
         // Off: the lists with an index key are text that does not change order (paragraphs, problems, log lines,
-        // menu items), or rows of a controlled form whose fields read their values from props. A key from the
-        // content is not unique there (two equal lines), so the index is the honest key.
+        // menu items), or rows of a form whose fields read their values from props. A key from the content is not
+        // unique there (two equal lines). One known effect: the uses preview of a feature card keeps its example
+        // level and spent uses in local state, so after a delete of a middle feature the next card shows them.
+        // That state is never saved.
         "noArrayIndexKey": "off"
       },
       "style": {
@@ -58,11 +63,12 @@
         // Off: role="list" on a ul is not redundant here. Safari drops the list role of a ul with list-style: none,
         // which the Tailwind reset sets, so the role is kept on purpose.
         "noRedundantRoles": "off",
-        // Off: the labels wrap the controls of packages/ui (Select, TextInput, NumberField, Checkbox), which the rule
-        // cannot see into. The tests find each control by its label, so a label without a control fails a test.
+        // Off: the labels wrap the controls of packages/ui (Select, TextInput, NumberField, Checkbox) and, in
+        // packages/ui, the parts of Base UI or `children`. The rule cannot see into them. The tests find each control by its label, so a label without a control fails a test.
         "noLabelWithoutControl": "off",
-        // Off: the handlers are on containers on purpose: an arrow-key handler for the rows of a list, a mouse
-        // down that keeps the focus where it is, and the pointer hold of a toast. Each control in them is a button.
+        // Off: the handlers are on containers on purpose: an arrow-key handler for the rows of a list, an Enter key
+        // that sets the value of the field inside, a mouse down that keeps the focus where it is, and the pointer
+        // hold of a toast. The controls inside them have their own roles.
         "noStaticElementInteractions": "off",
         // Off: the rule does not see a role that is set only on some renders (BoxTag, FramedBox, Token), and it
         // reports aria-labelledby on dd, which ARIA allows. The eight hits were checked.
