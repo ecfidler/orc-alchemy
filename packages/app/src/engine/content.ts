@@ -68,9 +68,6 @@ export const classDisplayName = (name: string, pack: string) => (pack === DEFAUL
 /** The field of an item that names its pack, its option source, Transit-encoded. */
 export const OPTION_PACK = "~:option-pack";
 
-/** The key of an option in a strict entity, Transit-encoded. */
-export const OPTION_KEY = "~:orcpub.entity.strict/key";
-
 /** Whether the value is a map: an object that is not null and not an array. */
 export const isMap = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
