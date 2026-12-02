@@ -205,3 +205,15 @@ _Avoid_: Class card (a class card is the button that picks a class), class row
 One choice of a class level on the Class step. It opens to show its
 options, and it shows its pick when it is closed.
 _Avoid_: Accordion, selection row
+
+**Compendium**:
+The set of reference pages for the SRD content and the homebrew content, and
+its menu item. It has a list for each type of content and an entry for each
+item. It only reads content.
+_Avoid_: Browse pages, wiki, library, reference (as the name of the feature)
+
+**Entry**:
+The page of the Compendium about one item, for example one spell or one
+class. An SRD item and a pack item with the same key each have an entry.
+A row of a list is not an entry.
+_Avoid_: Detail page, article, record (a record is the stored data)
