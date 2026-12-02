@@ -333,7 +333,7 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 
 ### Menu and small popup
 
-- **Menu:** a ghost button or a bare button opens a list of actions. An optional bold title (Inter 700, 13px) is over the items and names the list. An item can have a short note in small Muted Ink type at the end of its line, for example "immune". A menu that picks one of its items has radio items, and the checked item is bold.
+- **Menu:** a ghost button or a bare button opens a list of actions. An optional bold title (Inter 700, 13px) is over the items and names the list. An item can have a short note in small Muted Ink type at the end of its line, for example "immune". A menu that picks one of its items has radio items, and the checked item is bold. A menu that picks some of its items, for example a filter, has checkbox items with the square mark, and it stays open after a pick.
 - **Menu of a split button:** a bold title, then items in up to three columns that line up: the label, a bold value, and a Muted Ink note at the end. A Rule hairline separates the items. A disabled item is Muted Ink. An optional note in small Muted Ink text is at the bottom. The menu opens under the control, at its end, or with the width of another part, for example the full width of the panel on a phone.
 - **Small popup:** a small panel under the box that opens it, with a title (600, 19px) and its controls, and no close button. It is 320px wide, or it has the width of another part. It is not modal. A second click on its trigger, Escape and a click outside close it. Hit points, hit dice and a pool use it.
 - **Surface:** the small popup and the menu of a split button have a Raised Paper fill, a 1px Ink border and a shadow in the `--note-shadow` color.
@@ -370,16 +370,16 @@ Each inventory list of the Equipment step is a `<table>` under its heading, name
 
 The Table of `@orc-alchemy/ui` is a real `<table>` with the look of the inventory tables. It has no game words. The column headings are Inter 12.5px bold, at the bottom of the heading rows. A body row is 15px Newsreader, with a Rule hairline above it and 4px padding. The first cell of each row is the row heading, in the body weight. A number column is at the right, in tabular digits.
 
-- **A heading that sorts:** a plain button, with `aria-sort` on its column. The sort mark is the `up` icon (ascending) or the `down` icon (descending), after the text, or before it in a number column. The mark has a 16px place in each heading that sorts, so a heading does not move when the mark comes or goes. The table does not sort the rows: the app sorts them.
+- **A heading that sorts:** a plain button, with `aria-sort` on its column. The sort mark is the `up` icon (ascending) or the `down` icon (descending), after the text, or before it in a number column. Each icon is a small triangle, 10px wide and 7px high, not an arrow. The mark has a 16px place in each heading that sorts, so a heading does not move when the mark comes or goes. The table does not sort the rows: the app sorts them.
 - **A group heading:** centred above its columns, with a Strong Rule hairline under it. The heading of a column with no group is over the two heading rows.
 - **A narrow column:** it does not show while the box of the table is narrower than 560px (a container query). At 390px only the other columns show.
-- **The scroll box:** the table scrolls sideways in its box, and the page does not. The cells do not wrap. The first column stays in place, on the Paper fill, with a Rule hairline at its right. The box takes the focus, so the arrow keys scroll it, and it is a region with the name of the table.
+- **The scroll box:** the table scrolls sideways in its box, and the page does not. The cells do not wrap while the box is narrower than 560px, and a long text cell wraps in a wider box. The first column stays in place, on the Paper fill, with a Rule hairline at its right. The box takes the focus, so the arrow keys scroll it, and it is a region with the name of the table.
 
 ### Compendium lists
 
-The frame of a list of the Compendium, from the top: the row of types, the heading row, the count line, then the items in a Table.
+The frame of a list of the Compendium, from the top: the Back button, the heading row, the filter row of the spells table, the count line, then the items in a Table, or the cards of the classes.
 
-- **Row of types:** the nine types as links, in one row on a Strong Rule line, in a `<nav>` named "Compendium types". A link is Inter 500, 13.5px, Muted Ink, with no underline. Hover gives it the Panel fill and Ink text. The current type has Ink text, a 3px Ink underline on the rule and `aria-current="page"`. The row does not wrap: at 390px it scrolls sideways.
+- **Back button:** a link with the look of a ghost button, with the `left` icon and the text "Back to Compendium", which opens the first page. A list has no row of links to the other types. The list of the eldritch invocations reads "Back to Warlock".
 - **Heading row:** the name of the type as the heading at the left, and a Name box and a Source select at the right, each under its label. The row wraps when it is narrow.
 - **Count line:** the count of the items in 15px Muted Ink, for example "12 feats", as a polite live region. While a filter is on, a "Clear the filters" link button is after it. The line is 32px high, so the button comes and goes and nothing below moves.
 - **Items:** the Table of the items, with a name link in each row heading. When no item agrees with the filters, one line shows in its place, for example "No feats agree with the filters.".

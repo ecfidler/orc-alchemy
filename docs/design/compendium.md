@@ -480,6 +480,10 @@ The Edit button of a homebrew entry opens the homebrew form of the item,
 
 * Save and Cancel of the form return to the entry. When the save changes
   the key of the item, the form returns to the entry at the new address.
+  The form of a pack boon returns to the Pact Boon feature of the Warlock
+  entry that it opened from.[^orc-400]
+* When the save moves the item into a pack that is off, the new address
+  shows the page of an entry that is not there.[^orc-400]
 * When the form opens from My Content, it returns to My Content as today.
 * An SRD entry has no Edit button and no Customize button.
 
@@ -927,6 +931,12 @@ These tests need many builds of the engine. They count against
 `unitTestFileSeconds` of `budgets.json`, so the table test builds each
 class one time.
 
+One end-to-end pass, `packages/app/e2e/compendium-pass.spec.ts`, opens
+each page with the SRD and four packs: a public pack, a pack with the
+keys of SRD items, a pack that is off, and a pack with missing fields.
+It goes through the pages at the desktop width, and it opens each page
+at 390.[^orc-401]
+
 # Links between entries
 
 A link is the text color with an underline, as all links in the
@@ -968,6 +978,9 @@ A relation and a marked link hold a type and a key, and no source.
   entry shows the pack boons.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
+* The link is in the label of the checkbox of the item. A click on the
+  link opens the entry and does not turn the item off. The checkbox keeps
+  the name as its accessible name.[^orc-400]
 * My Content keeps its lists and its pack controls.
 * The magic items and the other types that are not in the Compendium
   have no link.
@@ -1108,4 +1121,6 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-397]: The class list, the class entry and the subclass entry, <https://linear.app/orc-alchemy/issue/ORC-397>
 [^orc-398]: The SRD text of the eldritch invocations and the pact boons, the invocation entries, and the pact boons of the Warlock entry, <https://linear.app/orc-alchemy/issue/ORC-398>
 [^orc-399]: The spell entry and the spells of a class, <https://linear.app/orc-alchemy/issue/ORC-399>
+[^orc-400]: The links from My Content, and the return from the Edit button, <https://linear.app/orc-alchemy/issue/ORC-400>
+[^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
