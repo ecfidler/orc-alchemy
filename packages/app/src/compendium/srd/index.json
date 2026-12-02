@@ -1,0 +1,363 @@
+{
+  "classes": [
+    {
+      "key": "barbarian",
+      "name": "Barbarian"
+    },
+    {
+      "key": "bard",
+      "name": "Bard"
+    },
+    {
+      "key": "cleric",
+      "name": "Cleric"
+    },
+    {
+      "key": "druid",
+      "name": "Druid"
+    },
+    {
+      "key": "fighter",
+      "name": "Fighter"
+    },
+    {
+      "key": "monk",
+      "name": "Monk"
+    },
+    {
+      "key": "paladin",
+      "name": "Paladin"
+    },
+    {
+      "key": "ranger",
+      "name": "Ranger"
+    },
+    {
+      "key": "rogue",
+      "name": "Rogue"
+    },
+    {
+      "key": "sorcerer",
+      "name": "Sorcerer"
+    },
+    {
+      "key": "warlock",
+      "name": "Warlock"
+    },
+    {
+      "key": "wizard",
+      "name": "Wizard"
+    }
+  ],
+  "subclasses": [
+    {
+      "key": "path-of-the-berserker",
+      "name": "Path of the Berserker",
+      "class": "barbarian"
+    },
+    {
+      "key": "college-of-lore",
+      "name": "College of Lore",
+      "class": "bard"
+    },
+    {
+      "key": "life-domain",
+      "name": "Life Domain",
+      "class": "cleric"
+    },
+    {
+      "key": "circle-of-the-land",
+      "name": "Circle of the Land",
+      "class": "druid"
+    },
+    {
+      "key": "champion",
+      "name": "Champion",
+      "class": "fighter"
+    },
+    {
+      "key": "way-of-the-open-hand",
+      "name": "Way of the Open Hand",
+      "class": "monk"
+    },
+    {
+      "key": "oath-of-devotion",
+      "name": "Oath of Devotion",
+      "class": "paladin"
+    },
+    {
+      "key": "hunter",
+      "name": "Hunter",
+      "class": "ranger"
+    },
+    {
+      "key": "thief",
+      "name": "Thief",
+      "class": "rogue"
+    },
+    {
+      "key": "draconic-bloodline",
+      "name": "Draconic Bloodline",
+      "class": "sorcerer"
+    },
+    {
+      "key": "the-fiend",
+      "name": "The Fiend",
+      "class": "warlock"
+    },
+    {
+      "key": "school-of-evocation",
+      "name": "School of Evocation",
+      "class": "wizard"
+    }
+  ],
+  "races": [
+    {
+      "key": "dragonborn",
+      "name": "Dragonborn",
+      "abilityScores": "Str +2, Cha +1",
+      "size": "Medium",
+      "speed": "30 ft."
+    },
+    {
+      "key": "dwarf",
+      "name": "Dwarf",
+      "abilityScores": "Con +2",
+      "size": "Medium",
+      "speed": "25 ft."
+    },
+    {
+      "key": "elf",
+      "name": "Elf",
+      "abilityScores": "Dex +2",
+      "size": "Medium",
+      "speed": "30 ft."
+    },
+    {
+      "key": "gnome",
+      "name": "Gnome",
+      "abilityScores": "Int +2",
+      "size": "Small",
+      "speed": "25 ft."
+    },
+    {
+      "key": "half-elf",
+      "name": "Half-Elf",
+      "abilityScores": "Cha +2, two others +1",
+      "size": "Medium",
+      "speed": "30 ft."
+    },
+    {
+      "key": "half-orc",
+      "name": "Half-Orc",
+      "abilityScores": "Str +2, Con +1",
+      "size": "Medium",
+      "speed": "30 ft."
+    },
+    {
+      "key": "halfling",
+      "name": "Halfling",
+      "abilityScores": "Dex +2",
+      "size": "Small",
+      "speed": "25 ft."
+    },
+    {
+      "key": "human",
+      "name": "Human",
+      "abilityScores": "All +1",
+      "size": "Medium",
+      "speed": "30 ft."
+    },
+    {
+      "key": "tiefling",
+      "name": "Tiefling",
+      "abilityScores": "Int +1, Cha +2",
+      "size": "Medium",
+      "speed": "30 ft."
+    }
+  ],
+  "subraces": [
+    {
+      "key": "hill-dwarf",
+      "name": "Hill Dwarf",
+      "race": "dwarf",
+      "abilityScores": "Wis +1"
+    },
+    {
+      "key": "high-elf",
+      "name": "High Elf",
+      "race": "elf",
+      "abilityScores": "Int +1"
+    },
+    {
+      "key": "rock-gnome",
+      "name": "Rock Gnome",
+      "race": "gnome",
+      "abilityScores": "Con +1"
+    },
+    {
+      "key": "lightfoot",
+      "name": "Lightfoot",
+      "race": "halfling",
+      "abilityScores": "Cha +1"
+    }
+  ],
+  "backgrounds": [
+    {
+      "key": "acolyte",
+      "name": "Acolyte",
+      "skills": "Insight, Religion"
+    }
+  ],
+  "feats": [
+    {
+      "key": "grappler",
+      "name": "Grappler",
+      "prerequisite": "Strength 13 or higher"
+    }
+  ],
+  "invocations": [
+    {
+      "key": "agonizing-blast",
+      "name": "Agonizing Blast"
+    },
+    {
+      "key": "armor-of-shadows",
+      "name": "Armor of Shadows"
+    },
+    {
+      "key": "ascendant-step",
+      "name": "Ascendant Step"
+    },
+    {
+      "key": "beast-speech",
+      "name": "Beast Speech"
+    },
+    {
+      "key": "beguiling-influence",
+      "name": "Beguiling Influence"
+    },
+    {
+      "key": "bewitching-whispers",
+      "name": "Bewitching Whispers"
+    },
+    {
+      "key": "book-of-ancient-secrets",
+      "name": "Book of Ancient Secrets"
+    },
+    {
+      "key": "chains-of-carceri",
+      "name": "Chains of Carceri"
+    },
+    {
+      "key": "devils-sight",
+      "name": "Devil's Sight"
+    },
+    {
+      "key": "dreadful-word",
+      "name": "Dreadful Word"
+    },
+    {
+      "key": "eldritch-sight",
+      "name": "Eldritch Sight"
+    },
+    {
+      "key": "eldritch-spear",
+      "name": "Eldritch Spear"
+    },
+    {
+      "key": "eyes-of-the-rune-keeper",
+      "name": "Eyes of the Rune Keeper"
+    },
+    {
+      "key": "fiendish-vigor",
+      "name": "Fiendish Vigor"
+    },
+    {
+      "key": "gaze-of-two-minds",
+      "name": "Gaze of Two Minds"
+    },
+    {
+      "key": "lifedrinker",
+      "name": "Lifedrinker"
+    },
+    {
+      "key": "mask-of-many-faces",
+      "name": "Mask of Many Faces"
+    },
+    {
+      "key": "master-of-myriad-forms",
+      "name": "Master of Myriad Forms"
+    },
+    {
+      "key": "minions-of-chaos",
+      "name": "Minions of Chaos"
+    },
+    {
+      "key": "mire-the-mind",
+      "name": "Mire the Mind"
+    },
+    {
+      "key": "misty-visions",
+      "name": "Misty Visions"
+    },
+    {
+      "key": "one-with-shadows",
+      "name": "One with Shadows"
+    },
+    {
+      "key": "otherworldly-leap",
+      "name": "Otherworldly Leap"
+    },
+    {
+      "key": "repelling-blast",
+      "name": "Repelling Blast"
+    },
+    {
+      "key": "sculptor-of-flesh",
+      "name": "Sculptor of Flesh"
+    },
+    {
+      "key": "sign-of-ill-omen",
+      "name": "Sign of Ill Omen"
+    },
+    {
+      "key": "thief-of-five-fates",
+      "name": "Thief of Five Fates"
+    },
+    {
+      "key": "thirsting-blade",
+      "name": "Thirsting Blade"
+    },
+    {
+      "key": "visions-of-distant-realms",
+      "name": "Visions of Distant Realms"
+    },
+    {
+      "key": "voice-of-the-chain-master",
+      "name": "Voice of the Chain Master"
+    },
+    {
+      "key": "whispers-of-the-grave",
+      "name": "Whispers of the Grave"
+    },
+    {
+      "key": "witch-sight",
+      "name": "Witch Sight"
+    }
+  ],
+  "boons": [
+    {
+      "key": "pact-of-the-chain",
+      "name": "Pact of the Chain"
+    },
+    {
+      "key": "pact-of-the-blade",
+      "name": "Pact of the Blade"
+    },
+    {
+      "key": "pact-of-the-tome",
+      "name": "Pact of the Tome"
+    }
+  ]
+}
