@@ -637,7 +637,8 @@ Where the parts come from:
 
 | Part | SRD class | Pack class |
 |---|---|---|
-| Description, features | The file | `help`; the `traits` that have a level, in the order of the levels, then the traits with no level |
+| Description | The sentence of the class card. SRD 5.1 has no description of a class[^orc-396] | `help` |
+| Features | The file | The `traits` that have a level, in the order of the levels, then the traits with no level |
 | Hit die | The file | `hit-die` |
 | Hit points at level 1 | The file, for example "12 + your Constitution modifier" | The number of the hit die, plus "your Constitution modifier" |
 | Saving throws, Armor and weapons, Skills | The file | `classFacts` of `packages/app/src/engine/class-detail.ts`, which builds a trial character |
@@ -779,9 +780,8 @@ the type does not need is absent.
 {
   "key": "barbarian",
   "name": "Barbarian",
-  "description": [],
   "facts": { "hitDie": "d12", "hitPointsAtLevel1": "12 + your Constitution modifier" },
-  "proficiencies": { "savingThrows": "", "armorAndWeapons": "", "skills": "", "startingEquipment": [] },
+  "proficiencies": { "savingThrows": "", "armorAndWeapons": [], "skills": "", "startingEquipment": [] },
   "table": { "columns": [], "rows": [] },
   "features": [{ "name": "Rage", "level": 1, "text": [] }],
   "subclassTitle": "Primal Path",
@@ -791,6 +791,14 @@ the type does not need is absent.
 
 * `description`, a feature `text` and each other text field is a list of
   blocks.
+* SRD 5.1 has no description of a class, so a class has no
+  `description`.[^orc-396] A subclass has one.
+* `armorAndWeapons` is a list of blocks: the SRD lines Armor, Weapons and
+  Tools, each as a paragraph with a lead.
+* A class can have `subclassesText`: the SRD text about the subclass
+  choice, which comes before the subclass in the SRD.
+* A sidebar of the SRD, for example "Your Spellbook", is at the end of
+  the feature that it is about, after a small heading with its name.
 * `table.columns` is a list of headings. A heading can have a `group`,
   which is the heading above it ("Spell slots per spell level").
   `table.rows` has 20 rows, and each row has one string for each column.
@@ -816,7 +824,7 @@ A block is one of these:
 | Block | Shape |
 |---|---|
 | Paragraph | A string |
-| Paragraph with a lead | `{ "lead": "Hit Dice", "text": "1d12 per barbarian level" }`. The lead is bold, and the text follows on the same line. The reader puts a period after a lead that has no end mark, so a lead can be `"Hit Dice:"` |
+| Paragraph with a lead | `{ "lead": "Hit Dice", "text": "1d12 per barbarian level" }`. The lead is bold, and the text follows on the same line. The reader puts a period after a lead that has no end mark, so a lead can be `"Hit Dice:"`. The end marks are `.`, `:`, `!`, `?` and `=`: the lead of "**Spell save DC =** 8 + …" has the equals sign |
 | List | `{ "list": ["...", "..."] }` |
 | Table | `{ "table": { "columns": ["..."], "rows": [["...", "..."]] } }` |
 | Small heading | `{ "heading": "..." }` |
@@ -842,6 +850,8 @@ The SRD text files mark each name that is a link.[^orc-385]
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
 * A name is not marked in the text of its own entry.
+* The text of a subclass does not mark the name of its class. The link
+  back of the subclass entry is that link.[^orc-396]
 * The marks are made by hand, with the help of a script. The script
   reads a file, finds the names of the items of the nine types, and
   proposes the marks. A person or an agent accepts each mark. The script
@@ -1066,4 +1076,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>
+[^orc-396]: The SRD text of the classes and the subclasses, with the level tables, <https://linear.app/orc-alchemy/issue/ORC-396>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>

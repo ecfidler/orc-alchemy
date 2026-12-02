@@ -63,8 +63,8 @@ function Marked({ text, index }: { text: string; index: CompendiumIndex }) {
   return <>{parts}</>;
 }
 
-/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:". */
-const leadText = (lead: string) => (/[.:!?]$/.test(lead) ? lead : `${lead}.`);
+/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:" or "Spell save DC =". */
+const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
 function BlockView({ block, index, headingId, labelId }: { block: Block; index: CompendiumIndex; headingId: string; labelId?: string }) {

@@ -64,6 +64,44 @@ export interface SrdFeat {
   description: Block[];
 }
 
+/** A feature of a class or a subclass. `level` is the level at which the class gets it. */
+export interface SrdFeature {
+  name: string;
+  level?: number;
+  text: Block[];
+}
+
+/** A subclass, in the file of its class. `class` is the key of the class. */
+export interface SrdSubclass {
+  key: string;
+  name: string;
+  class: string;
+  description: Block[];
+  features: SrdFeature[];
+}
+
+/** A heading of a level table. A `group` is the heading above it, such as "Spell slots per spell level". */
+export type SrdColumn = string | { heading: string; group: string };
+
+/**
+ * A class and its subclass (ORC-396). SRD 5.1 has no description of a class, so the item has none. The level table has
+ * the columns of the SRD table in the SRD order and 20 rows; a cell with no value is a dash. `subclassTitle` is the
+ * name of the subclass choice, such as "Primal Path", and `subclassesText` is the SRD text about the choice, when the
+ * SRD has one.
+ */
+export interface SrdClass {
+  key: string;
+  name: string;
+  facts: { hitDie: string; hitPointsAtLevel1: string };
+  /** `armorAndWeapons` holds the SRD lines Armor, Weapons and Tools, each as a paragraph with a lead. */
+  proficiencies: { savingThrows: string; armorAndWeapons: Block[]; skills: string; startingEquipment: Block[] };
+  table: { columns: SrdColumn[]; rows: string[][] };
+  features: SrdFeature[];
+  subclassTitle: string;
+  subclassesText?: Block[];
+  subclasses: SrdSubclass[];
+}
+
 /** The content of each text file. */
 export interface SrdTextFiles {
   races: SrdRace[];
@@ -78,20 +116,46 @@ const IMPORTS: Record<keyof SrdTextFiles, () => Promise<{ default: unknown }>> =
   feats: () => import("./srd/feats.json"),
 };
 
-const loads = new Map<keyof SrdTextFiles, Promise<unknown>>();
+// One import for each class, for the same reason. A class entry loads only the file of its class.
+const CLASS_IMPORTS: Record<string, () => Promise<{ default: unknown }>> = {
+  barbarian: () => import("./srd/classes/barbarian.json"),
+  bard: () => import("./srd/classes/bard.json"),
+  cleric: () => import("./srd/classes/cleric.json"),
+  druid: () => import("./srd/classes/druid.json"),
+  fighter: () => import("./srd/classes/fighter.json"),
+  monk: () => import("./srd/classes/monk.json"),
+  paladin: () => import("./srd/classes/paladin.json"),
+  ranger: () => import("./srd/classes/ranger.json"),
+  rogue: () => import("./srd/classes/rogue.json"),
+  sorcerer: () => import("./srd/classes/sorcerer.json"),
+  warlock: () => import("./srd/classes/warlock.json"),
+  wizard: () => import("./srd/classes/wizard.json"),
+};
 
-/** The items of an SRD text file. The file loads once, as a chunk of its own. After a load that fails, the next call tries again. */
-export function loadSrdText<F extends keyof SrdTextFiles>(file: F): Promise<SrdTextFiles[F]> {
-  let load = loads.get(file);
-  if (load === undefined) {
-    load = IMPORTS[file]().then(
+/** The keys of the SRD classes that have a text file. */
+export const SRD_CLASS_KEYS = Object.keys(CLASS_IMPORTS);
+
+const loads = new Map<string, Promise<unknown>>();
+
+/** The content of a file. It loads once, as a chunk of its own. After a load that fails, the next call tries again. */
+function load(id: string, importer: () => Promise<{ default: unknown }>): Promise<unknown> {
+  let loading = loads.get(id);
+  if (loading === undefined) {
+    loading = importer().then(
       (mod) => mod.default,
       (error) => {
-        loads.delete(file);
+        loads.delete(id);
         throw error;
       },
     );
-    loads.set(file, load);
+    loads.set(id, loading);
   }
-  return load as Promise<SrdTextFiles[F]>;
+  return loading;
 }
+
+/** The items of an SRD text file. */
+export const loadSrdText = <F extends keyof SrdTextFiles>(file: F): Promise<SrdTextFiles[F]> => load(file, IMPORTS[file]) as Promise<SrdTextFiles[F]>;
+
+/** The SRD class with the key, with its subclass, or undefined when the SRD has no such class. */
+export const loadSrdClass = (key: string): Promise<SrdClass | undefined> =>
+  Object.hasOwn(CLASS_IMPORTS, key) ? (load(`classes/${key}`, CLASS_IMPORTS[key]) as Promise<SrdClass>) : Promise.resolve(undefined);
