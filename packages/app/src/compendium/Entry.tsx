@@ -1,24 +1,34 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
-// "The entry frame", "The text of an entry" and "The parts of each type"). The text of an SRD item comes from its SRD
-// text file, which loads when the entry opens; the text of a pack item comes from its record. The entries of the
-// classes and the subclasses are in ClassEntry.tsx. The entries of the other types are the frame only, until their
-// tickets.
+// "The entry frame", "The text of an entry" and "The parts of each type"), and of the eldritch invocations (ORC-398).
+// The text of an SRD item comes from its SRD text file, which loads when the entry opens; the text of a pack item comes
+// from its record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
+// SpellEntry.tsx.
 
 import { ButtonLink, Label, PixelIcon, Table } from "@orc-alchemy/ui";
-import { type MouseEvent, type ReactNode, useLayoutEffect } from "react";
-import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
+import type { MouseEvent, ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
-import { editPath } from "../components/HomebrewBuilder.tsx";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { ABILITY_NAMES, abilityOfKey, capitalized } from "../engine/sheet-text.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
-import { FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
-import { type CompendiumIndex, type CompendiumItem, type CompendiumType, feetText, LIST_TYPES, sizeText, TYPES, type TypeWord } from "./index.ts";
+import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
+import {
+  type CompendiumIndex,
+  type CompendiumItem,
+  type CompendiumType,
+  feetText,
+  INVOCATIONS_CLASS,
+  LIST_TYPES,
+  sizeText,
+  TYPES,
+  type TypeWord,
+} from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
-import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
+import { SpellParts } from "./SpellEntry.tsx";
+import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdInvocation, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
 
 /** The state that a link from a list gives to the entry: the address of the list, with its filters. */
 export interface FromList {
@@ -59,17 +69,6 @@ function BackLink({ item, index }: { item: CompendiumItem; index: CompendiumInde
 /** The words of a source in a sentence: "the SRD" or "the pack Tome of Tricks". */
 const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : `the pack ${item.source.pack}`);
 
-/** The Edit button of a pack item: it opens the homebrew form of the item. */
-function EditButton({ item }: { item: CompendiumItem }) {
-  if (item.source === "SRD" || item.packKey === undefined) return null;
-  const to = editPath(TYPES.find((t) => t.word === item.type)!.contentType, item.source.pack, item.packKey);
-  return to === undefined ? null : (
-    <ButtonLink icon="pencil" render={<Link to={to} />}>
-      Edit
-    </ButtonLink>
-  );
-}
-
 /**
  * The page of an entry: the link back, the name, the source with the Edit button of a pack item, the line about the
  * other source when a character does not get this item, and the parts of the type. The text has the measure of a text
@@ -79,13 +78,6 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   const used = index.itemFor(item.type, item.key);
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
-  const { key } = useLocation();
-  const navigation = useNavigationType();
-  // A link opens the entry at its top; Back and Forward keep the place that the browser gives back.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs again for each new location, by its key.
-  useLayoutEffect(() => {
-    if (navigation !== "POP") document.documentElement.scrollTop = 0;
-  }, [key, navigation]);
   return (
     <article className="[&_:is(p,dl,ul,h1,h2,h3,h4)]:max-w-[44rem]">
       <BackLink item={item} index={index} />
@@ -122,13 +114,15 @@ function useSrdFile<F extends keyof SrdTextFiles>(file: F | undefined): { items?
   return { items, failed };
 }
 
-/** The parts of the types that this ticket builds. The text waits for its file; nothing shows in its place until then. */
+/** The parts of the type. The text of an SRD item waits for its file; nothing shows in its place until then. */
 function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   if (item.type === "races" || item.type === "subraces") return <RaceParts item={item} index={index} />;
   if (item.type === "backgrounds") return <FileParts item={item} index={index} file="backgrounds" srdView={srdBackgroundView} />;
   if (item.type === "feats") return <FileParts item={item} index={index} file="feats" srdView={srdFeatView} />;
+  if (item.type === "invocations") return <FileParts item={item} index={index} file="invocations" srdView={srdInvocationView} />;
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
+  if (item.type === "spells") return <SpellParts item={item} index={index} />;
   return null;
 }
 
@@ -145,8 +139,8 @@ function RaceParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
   return <Parts view={view} type={item.type} index={index} subraces={item.type === "races" && <Subraces race={item} index={index} races={races ?? []} />} />;
 }
 
-/** The parts of a background or a feat. Only an SRD item needs its file, and `srdView` reads it. */
-function FileParts<F extends "backgrounds" | "feats">({
+/** The parts of a background, a feat or an eldritch invocation. Only an SRD item needs its file, and `srdView` reads it. */
+function FileParts<F extends "backgrounds" | "feats" | "invocations">({
   item,
   index,
   file,
@@ -242,6 +236,16 @@ function srdFeatView(item: CompendiumItem, feats: SrdFeat[], index: CompendiumIn
   if (srd === undefined) return NO_VIEW;
   const { blocks, sentence } = srdText(index);
   return { before: [["Prerequisite", sentence(srd.prerequisite)]], text: blocks(srd.description), facts: [], traits: [], spells: [] };
+}
+
+/** The link to the Warlock of an eldritch invocation: the class with the key `warlock` that a character gets. */
+const warlockFact = (index: CompendiumIndex): FactRow[] => [["Class", <Relation key="class" index={index} type="classes" itemKey={INVOCATIONS_CLASS.key} />]];
+
+function srdInvocationView(item: CompendiumItem, invocations: SrdInvocation[], index: CompendiumIndex): View {
+  const srd = invocations.find((invocation) => invocation.key === item.key);
+  if (srd === undefined) return NO_VIEW;
+  const { blocks, sentence } = srdText(index);
+  return { before: given([["Prerequisite", sentence(srd.prerequisite)]]), text: blocks(srd.description), facts: warlockFact(index), traits: [], spells: [] };
 }
 
 /** The names of the maps of an array, such as the names of the traits. A map with no name is left out. */
@@ -359,6 +363,7 @@ function packView(item: CompendiumItem, index: CompendiumIndex, races: SrdRace[]
       ["Equipment", equipmentText(record)],
     ]);
   }
+  if (item.type === "invocations") view.facts = warlockFact(index);
   if (item.type === "feats") {
     view.before = given([["Prerequisite", item.prerequisite]]);
     view.facts = given([["Ability score increase", increaseText(record)]]);

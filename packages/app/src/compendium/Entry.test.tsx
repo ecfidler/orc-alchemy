@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
@@ -215,6 +215,103 @@ test("the SRD feat and a pack feat with its key: the line about the other source
   // A feature with no text has its name only, and the feat has text, so there is no line about it.
   expect(traits()).toEqual(["Pin"]);
   expect(screen.queryByText(/The pack gives no text/)).toBeNull();
+});
+
+test("an SRD invocation: the prerequisite and the text with their links, and the link to the Warlock", async () => {
+  renderAt("/compendium/invocations/srd/chains-of-carceri");
+  await heading("Chains of Carceri");
+  expect(href("Eldritch invocations")).toBe("/compendium/invocations");
+  expect(await screen.findByText(/targeting a celestial, fiend, or elemental/)).toBeTruthy();
+  expect(facts()).toEqual(["Prerequisite: 15th level, Pact of the Chain feature", "Class: Warlock"]);
+  expect(href("Pact of the Chain")).toBe("/compendium/classes/srd/warlock#pact-boon");
+  expect(href("hold monster")).toBe("/compendium/spells/srd/hold-monster");
+  expect(href("Warlock")).toBe("/compendium/classes/srd/warlock");
+  cleanup();
+  // An invocation with no prerequisite has no line for it.
+  renderAt("/compendium/invocations/srd/devils-sight");
+  expect(await screen.findByText(/You can see normally in darkness/)).toBeTruthy();
+  expect(facts()).toEqual(["Class: Warlock"]);
+});
+
+test("a pack invocation: the name and the text, and the link to the Warlock opens a pack class with the key warlock", async () => {
+  await useHomebrew
+    .getState()
+    .saveItem("Reef", "~:orcpub.dnd.e5/invocations", packItem("tide-stored", "Tide Sense", { "~:description": "You feel the tide." }));
+  // The engine keys a pack invocation by its name.
+  renderAt("/compendium/invocations/pack/Reef/tide-sense");
+  await heading("Tide Sense");
+  expect(screen.getByText("You feel the tide.")).toBeTruthy();
+  expect(facts()).toEqual(["Class: Warlock"]);
+  expect(href("Warlock")).toBe("/compendium/classes/srd/warlock");
+  await act(() => useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock")));
+  await waitFor(() => expect(href("Warlock")).toBe("/compendium/classes/pack/Reef/warlock"));
+  await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/classes", "~:warlock"));
+});
+
+test("SRD spells: the level line, the facts, the text and the classes as links; a ritual and a cantrip (ORC-399)", async () => {
+  renderAt("/compendium/spells/srd/fireball");
+  await heading("Fireball");
+  expect(href("Spells")).toBe("/compendium/spells");
+  expect(screen.getByText("3rd-level evocation")).toBeTruthy();
+  expect(facts()).toEqual([
+    "Casting time: 1 action",
+    "Range: 150 feet",
+    "Duration: Instantaneous",
+    "Components: V, S, M (a tiny ball of bat guano and sulfur)",
+  ]);
+  expect(screen.getByText(/A bright streak flashes from your pointing finger/)).toBeTruthy();
+  expect(screen.getByText("At Higher Levels.")).toBeTruthy();
+  expect(parts()).toEqual(["Classes"]);
+  expect(href("Sorcerer")).toBe("/compendium/classes/srd/sorcerer");
+  expect(href("Wizard")).toBe("/compendium/classes/srd/wizard");
+  cleanup();
+  renderAt("/compendium/spells/srd/alarm");
+  await heading("Alarm");
+  expect(screen.getByText("1st-level abjuration (ritual)")).toBeTruthy();
+  cleanup();
+  renderAt("/compendium/spells/srd/fire-bolt");
+  await heading("Fire Bolt");
+  expect(screen.getByText("Evocation cantrip")).toBeTruthy();
+});
+
+test("pack spells: one with only a name, a level and a school; one on the list of a pack class; and a class link to an item that is not there (ORC-399)", async () => {
+  const { saveItem, removeItem } = useHomebrew.getState();
+  await saveItem("Reef", "~:orcpub.dnd.e5/spells", packItem("brine", "Brine Bolt", { "~:level": 2, "~:school": "~:evocation" }));
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/spells",
+    packItem("tide", "Tide Call", {
+      "~:level": 1,
+      "~:school": "~:conjuration",
+      "~:description": "The sea comes.",
+      "~:spell-lists": { "~:wizard": true, "~:no-class": true },
+    }),
+  );
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/classes",
+    packItem("tidecaller", "Tidecaller", { "~:spellcasting": { "~:spell-list": { "~i1": { "~#set": ["~:tide"] } } } }),
+  );
+  renderAt("/compendium/spells/pack/Reef/brine");
+  await heading("Brine Bolt");
+  expect(screen.getByText("2nd-level evocation")).toBeTruthy();
+  expect(facts()).toEqual([]);
+  expect(screen.getByText("The pack gives no text for this spell.")).toBeTruthy();
+  expect(parts()).toEqual([]);
+  expect(href("Edit")).toBe("/content/edit/spell/Reef/brine");
+  cleanup();
+  renderAt("/compendium/spells/pack/Reef/tide");
+  await heading("Tide Call");
+  expect(screen.getByText("The sea comes.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "Classes" }).nextElementSibling?.textContent).toBe("Wizard, no-class, Tidecaller");
+  expect(href("Wizard")).toBe("/compendium/classes/srd/wizard");
+  expect(href("Tidecaller")).toBe("/compendium/classes/pack/Reef/tidecaller");
+  expect(screen.queryByRole("link", { name: "no-class" })).toBeNull();
+  await act(async () => {
+    await removeItem("Reef", "~:orcpub.dnd.e5/classes", "~:tidecaller");
+    await removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:tide");
+    await removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:brine");
+  });
 });
 
 test("two items of one pack with one engine key are two rows with their own React keys, and both open the last item", async () => {

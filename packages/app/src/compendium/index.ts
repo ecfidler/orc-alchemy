@@ -9,6 +9,7 @@
 import { CONTENT_TYPES, disabledInFile, isMap, itemsAt, optionKeyOf, setItems, tag, untag } from "../engine/content.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { abilityOfKey, capitalized, FEAT_PREREQS, racePrereq, SKILLS } from "../engine/sheet-text.ts";
+import { packSpellRecord, type SpellRecord } from "../engine/spell-records.ts";
 import { srdList } from "../engine/srd-lists.ts";
 
 /** The nine types, by the word of each in an address, in the order of the Scope table of the spec. */
@@ -96,6 +97,8 @@ export interface CompendiumItem extends ListFields {
   packKey?: string;
   /** A pack item only: its record, as the pack stores it (Transit-encoded). */
   record?: Record<string, unknown>;
+  /** A spell only: its record, as the spell view reads it. A pack spell has the fields that the pack gives. */
+  spell?: SpellRecord;
 }
 
 /** The SRD content of the index, which loadSrd gives. */
@@ -105,7 +108,7 @@ export interface SrdContent {
   /** The class keys of each SRD spell. */
   spellClasses: Record<string, string[]>;
   /** The SRD spells, as the engine's spells.json has them. */
-  spells: { key: string; name: string }[];
+  spells: SpellRecord[];
 }
 
 let loading: Promise<SrdContent> | undefined;
@@ -119,7 +122,7 @@ export function loadSrd(): Promise<SrdContent> {
     ([index, spellClasses, spells]) => ({
       index: index.default as SrdContent["index"],
       spellClasses: spellClasses.default as SrdContent["spellClasses"],
-      spells,
+      spells: spells as unknown as SpellRecord[],
     }),
     (error) => {
       loading = undefined;
@@ -214,7 +217,8 @@ function packTypeItems(type: TypeWord, pack: string, plugin: object, raceName: (
     const named = typeof stored === "string" && stored !== "";
     const name = named ? stored : storedKey;
     const key = optionKeyOf(`orcpub.dnd.e5/${type}`, record, tagged);
-    return [{ type, source: { pack }, key, name, ...packFields(type, record, raceName), packKey, record }];
+    const spell = type === "spells" ? (packSpellRecord(packKey, record) ?? undefined) : undefined;
+    return [{ type, source: { pack }, key, name, ...packFields(type, record, raceName), packKey, record, ...(spell && { spell }) }];
   });
 }
 
@@ -253,7 +257,7 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
   // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
   const raceName = (key: string) => all.get("races")?.findLast((race) => race.key === key)?.name ?? key;
   for (const type of TYPE_WORDS) {
-    const srdItems = type === "spells" ? srd.spells.map(({ key, name }) => ({ key, name })) : srd.index[type];
+    const srdItems = type === "spells" ? srd.spells.map((spell) => ({ key: spell.key, name: spell.name, spell })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
       ...packs.flatMap(([pack, plugin]) => packTypeItems(type, pack, plugin, raceName)),

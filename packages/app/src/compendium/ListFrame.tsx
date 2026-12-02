@@ -23,13 +23,13 @@ import {
 
 /**
  * The parts of a list in the query string, and a setter of some of them. A change replaces the current history item,
- * so Back leaves the list. A part at its default goes out of the address, and a value that a part does not know reads
- * as its default. The parts that the hook does not name stay as they are.
+ * so Back leaves the list, and keeps the scroll place. A part at its default goes out of the address, and a value that
+ * a part does not know reads as its default. The parts that the hook does not name stay as they are.
  */
 function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (change: Partial<AddressValues<P>>) => void] {
   const [params, setParams] = useSearchParams();
   const values = useMemo(() => readAddress(parts, params), [parts, params]);
-  const set = (change: Partial<AddressValues<P>>) => setParams((current) => writeAddress(parts, current, change), { replace: true });
+  const set = (change: Partial<AddressValues<P>>) => setParams((current) => writeAddress(parts, current, change), { replace: true, preventScrollReset: true });
   return [values, set];
 }
 
@@ -55,17 +55,7 @@ function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIn
   );
 }
 
-/** The heading of a list and the Back button, with no filters: the classes list and the spells list until their tickets. */
-export function ListHeading({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
-  return (
-    <>
-      <BackButton type={type} index={index} />
-      <h1 className="mt-5 text-xl">{type.name}</h1>
-    </>
-  );
-}
-
-type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
+export type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
 
 export interface ListFrameProps<P extends AddressParts> {
   type: CompendiumType;

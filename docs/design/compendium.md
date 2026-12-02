@@ -441,8 +441,10 @@ it can use the full width of the page area.
 
 The look of the frame:
 
-* A link opens an entry at its top. Back and Forward of the browser keep
-  the place that the browser gives back.
+* A link opens an entry at its top. Back and Forward give back the place
+  of the page after the page renders. The router does this
+  (`ScrollRestoration`), because the browser gives back the place before
+  a long table renders.[^orc-399]
 * The link back has the look of the Back button of a list: a ghost
   button with the `left` icon. When the entry opened from its list, the
   link goes back in the history, so the list keeps its filters and its
@@ -513,7 +515,7 @@ the numbers are those of the real character.
 | Subrace | The race, as a link. The facts that differ from the race: Ability scores, Size, Speed, Darkvision. The traits. The spells, as links |
 | Background | The description. The facts: Skills, Tools, Languages, Equipment. The feature and each other trait, with name and text. For the SRD background, the tables of suggested characteristics |
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
-| Eldritch invocation | The prerequisite. The text. The link to the Warlock |
+| Eldritch invocation | The prerequisite. The text. The link to the Warlock, as the fact "Class"[^orc-398] |
 | Pact boon | No entry. The Pact Boon feature of the Warlock entry shows the text |
 
 * A fact is a small heading with its value below it.
@@ -548,15 +550,23 @@ spells that agree with the filters. It has no pages.
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.
 * A pack spell and an SRD spell with the same key are two rows.
+* The Casting time cell shows the time without the trigger of a
+  reaction, for example "1 reaction".[^orc-393] An empty cell comes
+  first in the order of a column. A casting time that is not in the
+  order of the times, for example "Special", comes after the others.
+* A pack spell whose pack gives no level has an empty Level cell. The
+  importer gives it the level 0, but it is not a cantrip, so no level
+  chip finds it.[^orc-393]
 
 ## The filters
 
-* **Level** is a row of chips, Cantrip and 1 to 9, in the filter row. The
-  user can pick more than one.
+* **Level** is a row of chips, Cantrip and 1st to 9th, in the filter row. The
+  user can pick more than one.[^orc-393]
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack
   class with a spell list of its own. The button of the menu shows the
-  count of the picked classes.
+  count of the picked classes, for example "Class (2)". The menu has
+  checkbox items and stays open after a pick.
 * **More filters** is a button in the filter row that opens a popup. The
   popup holds School (checkboxes), and Material component, Concentration
   and Ritual. Each of the last three has the values Any, Yes and No. The
@@ -575,15 +585,21 @@ A page of its own, in the entry frame.[^orc-383]
 1. The level line, for example "3rd-level evocation" or "Evocation
    cantrip", with "(ritual)" when it applies. `levelLine` of
    `spell-text.ts` gives it.
-2. The facts: Casting time, Range, Components, Duration. The material
-   component is in the Components fact.
-3. The text.
+2. The facts: Casting time, Range, Duration, Components, in the order of
+   the spell view of the sheet. The material component is in the
+   Components fact.[^orc-399]
+3. The text. A pack spell with no text has the line "The pack gives no
+   text for this spell."[^orc-399]
 4. Classes: the classes of the spell, as links to their entries. See
    [The spells of a class](#the-spells-of-a-class).
 
 The entry does not link to the subclasses or the races that give the
 spell.[^orc-385] The text of a spell has no marked links, because the text
 of the SRD spells is in the engine package.
+
+A pack spell whose pack gives no level has only its school in the level
+line, as in its Level cell. A field that the pack does not give has no
+line.[^orc-399]
 
 Use the functions of `spell-text.ts` and the parts of `SpellView.tsx`
 that fit. `SpellView` was written for other pages also.
@@ -661,7 +677,8 @@ They are inside the class table and its features:
   A pack boon has the Edit button after its source.
 * A pack class with the key `warlock` shows the pack boons in the same
   way, after the trait of its level 3 that the engine names Pact Boon,
-  or else after its last feature.
+  or else after its last feature. When it has no Pact Boon trait, the
+  first pack boon has the id `pact-boon`.[^orc-398]
 
 The subclasses of a class are each SRD subclass and each pack subclass
 that names the key of the class. A pack subclass of an SRD class shows on
@@ -818,7 +835,10 @@ the type does not need is absent.
   `feature` (a trait with `name` and `text`) and `characteristics` (the
   blocks of "Suggested Characteristics"). The Acolyte has no `tools`.
 * A feat and an invocation have `prerequisite`, as text. The text of a
-  feat is its `description`.
+  feat or an invocation is its `description`. An invocation with no
+  prerequisite has no `prerequisite`. The SRD paragraph before the
+  invocations, on their prerequisites, is the last paragraph of the
+  Eldritch Invocations feature in the file of the Warlock.[^orc-398]
 
 ## A block
 
@@ -845,10 +865,13 @@ The SRD text files mark each name that is a link.[^orc-385]
   `[[spells:mage-armor|mage armor]]`. The text is what the page shows.
 * The type word is a word of the table in [Scope](#scope).
 * A mark has no source. The link opens the item that a character gets.
-* A mark of a pact boon opens the entry of the Warlock, at the Pact
-  Boon feature. The address ends with `#pact-boon`, so the Pact Boon
-  feature of that entry has the id `pact-boon` (`PACT_BOON_ID` of
-  `EntryText.tsx`).
+* A mark of a pact boon opens a Warlock entry that shows the boon, at
+  the Pact Boon feature.[^orc-398] Only the SRD Warlock shows an SRD
+  boon, so the mark of an SRD boon opens the SRD Warlock, also when a
+  character gets a pack Warlock. Each Warlock entry shows the pack boons,
+  so the mark of a pack boon opens the Warlock that a character gets.
+  The address ends with `#pact-boon`, so the Pact Boon feature of that
+  entry has the id `pact-boon` (`PACT_BOON_ID` of `EntryText.tsx`).
 * A name is marked each time it is the name of an item of the nine types
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
@@ -941,7 +964,8 @@ A relation and a marked link hold a type and a key, and no source.
 * The name of an item in My Content is a link to its entry. The Edit and
   Delete controls of the row stay.[^orc-385]
 * The name of a pact boon in My Content is a link to the entry of the
-  Warlock, at the Pact Boon feature.
+  Warlock that a character gets, at the Pact Boon feature. Each Warlock
+  entry shows the pack boons.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
 * My Content keeps its lists and its pack controls.
@@ -1079,6 +1103,9 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>
+[^orc-393]: The spells table, <https://linear.app/orc-alchemy/issue/ORC-393>
 [^orc-396]: The SRD text of the classes and the subclasses, with the level tables, <https://linear.app/orc-alchemy/issue/ORC-396>
 [^orc-397]: The class list, the class entry and the subclass entry, <https://linear.app/orc-alchemy/issue/ORC-397>
+[^orc-398]: The SRD text of the eldritch invocations and the pact boons, the invocation entries, and the pact boons of the Warlock entry, <https://linear.app/orc-alchemy/issue/ORC-398>
+[^orc-399]: The spell entry and the spells of a class, <https://linear.app/orc-alchemy/issue/ORC-399>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>

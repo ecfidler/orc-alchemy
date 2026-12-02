@@ -5,7 +5,7 @@
 import { Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useId } from "react";
 import { Link } from "react-router";
-import { type CompendiumIndex, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
+import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 import { type Block, MARKED_LINK } from "./srd-text.ts";
 
@@ -18,14 +18,21 @@ const MARK = new RegExp(`${MARKED_LINK.source}|_(.+?)_`, "g");
 const isTypeWord = (word: string): word is TypeWord => TYPES.some((type) => type.word === word);
 
 /**
- * The address that a marked link opens, or undefined when no item has the key. A pact boon has no entry: its mark opens
- * the entry of the Warlock that a character gets, at the Pact Boon feature.
+ * The address of a pact boon, which has no entry: the Pact Boon feature of a Warlock entry that shows it (ORC-398). Only
+ * the SRD Warlock shows an SRD boon. Each Warlock entry shows the pack boons, so a pack boon opens the Warlock that a
+ * character gets. Undefined when that Warlock is not there.
  */
+function boonPath(index: CompendiumIndex, boon: CompendiumItem): string | undefined {
+  const warlock = boon.source === "SRD" ? index.item("classes", "SRD", INVOCATIONS_CLASS.key) : index.itemFor("classes", INVOCATIONS_CLASS.key);
+  return warlock && `${entryPath(warlock)}#${PACT_BOON_ID}`;
+}
+
+/** The address that a marked link opens, or undefined when no item has the key. A mark of a pact boon opens boonPath. */
 function linkTo(index: CompendiumIndex, word: string, key: string): string | undefined {
   if (!isTypeWord(word)) return undefined;
   if (word === "boons") {
-    const warlock = index.itemFor("classes", INVOCATIONS_CLASS.key);
-    return index.itemFor("boons", key) && warlock ? `${entryPath(warlock)}#${PACT_BOON_ID}` : undefined;
+    const boon = index.itemFor("boons", key);
+    return boon && boonPath(index, boon);
   }
   const item = index.itemFor(word, key);
   return item && entryPath(item);

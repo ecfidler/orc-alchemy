@@ -274,7 +274,10 @@ bun run test       # vitest
     text and the note in the name, for example "Chain Mail 16". `title`
     shows a bold title over the items and names the list. With `checked`
     (the value of one item), the items are radio items (`menuitemradio`):
-    the checked item is bold and has `aria-checked`. `variant="bare"`
+    the checked item is bold and has `aria-checked`. With `checkedValues`
+    (the values of some items), the items are checkbox items
+    (`menuitemcheckbox`) with a check box, and a pick does not close the
+    menu. Do not give `checked` and `checkedValues` together. `variant="bare"`
     gives a button with no look of its own: its `className` draws it all,
     and `children` is its content, for example a box of the page that
     opens the menu. Then `label` is its name only. The props are a union:

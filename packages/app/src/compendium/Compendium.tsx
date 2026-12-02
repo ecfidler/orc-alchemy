@@ -4,13 +4,13 @@
 
 import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
-import { Outlet, useOutletContext, useParams } from "react-router";
+import { Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { ClassList } from "./ClassList.tsx";
 import { EntryPage, listOf } from "./Entry.tsx";
 import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
-import { ListHeading } from "./ListFrame.tsx";
+import { SpellTable } from "./SpellTable.tsx";
 import { TypeTable } from "./TypeTable.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -49,6 +49,9 @@ export function CompendiumLayout() {
   return (
     <>
       <Outlet context={index} />
+      {/* Back and Forward give the place of the page after the page renders; the place that the browser gives is too
+          early for a long table, which the router renders after the browser scrolls (ORC-399). */}
+      <ScrollRestoration />
       <Toast
         status=""
         statusKey={0}
@@ -69,16 +72,15 @@ const listTypeOf = (word: string | undefined) => LIST_TYPES.find((type) => type.
 const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word === word && type.pages !== "none");
 
 /**
- * A list (`/compendium/<type>`): a table in the list frame, or the cards of the classes. The spells list (ORC-393) shows
- * the Back button and the heading until its ticket. A type word that the app does not know, or the word of a type
- * with no list, is the not-found page.
+ * A list (`/compendium/<type>`): a table in the list frame, the spells table, or the cards of the classes. A type word
+ * that the app does not know, or the word of a type with no list, is the not-found page.
  */
 export function TypeList() {
   const type = listTypeOf(useParams().type);
   const index = useIndex();
   if (type === undefined) return <NotFound />;
   if (type.word === "classes") return <ClassList type={type} index={index} />;
-  if (type.word === "spells") return <ListHeading type={type} index={index} />;
+  if (type.word === "spells") return <SpellTable type={type} index={index} />;
   // A new type is a new list, with its own name box.
   return <TypeTable key={type.word} type={type} index={index} />;
 }

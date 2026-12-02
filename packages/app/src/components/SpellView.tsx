@@ -1,12 +1,13 @@
 // The spell view (ORC-284, docs/design/spells-panel.md "The spell view"):
 // the text of one spell from its record. It knows nothing of the Spells
-// panel, so the Browse pages (ORC-87) can use it too. The owner gives a line
+// panel, so the Compendium can use its facts and its text too (the spell
+// entry, ORC-399). The owner gives a line
 // under the name block, for example the prepare line of the panel, and can
 // give a control beside the spell name, for example the Cast control of the
 // panel (ORC-320).
 import { Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
-import type { SpellRecordResult } from "../engine/spell-records.ts";
+import type { SpellRecord, SpellRecordResult } from "../engine/spell-records.ts";
 import { castNoteLine, componentsLine, descriptionParts, durationParts, levelLine } from "../engine/spell-text.ts";
 import { BoxTag } from "./BoxTag.tsx";
 
@@ -51,10 +52,7 @@ const smallLine = "mt-1.5 font-sans text-[12.5px] text-ink-muted";
 export function SpellView({ name, spell, castNote, children, control }: SpellViewProps) {
   const headingId = useId();
   const record = spell?.record;
-  const components = componentsLine(record?.components);
-  const duration = record?.duration ? durationParts(record.duration) : null;
-  const text = record?.description ? descriptionParts(record.description) : null;
-  const hasFacts = Boolean(record?.["casting-time"] || record?.range || duration || components);
+  const hasFacts = hasSpellFacts(record);
   const note = castNoteLine(castNote);
   const nameBlock = (
     <>
@@ -85,42 +83,64 @@ export function SpellView({ name, spell, castNote, children, control }: SpellVie
       )}
       {children && <div className="mt-2.5">{children}</div>}
       {record === undefined && <p className="mt-3">The app has no text for this spell.</p>}
-      {hasFacts && (
-        <dl className="my-3 grid grid-cols-2 gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5">
-          {record?.["casting-time"] && <Fact label="Casting time">{record["casting-time"]}</Fact>}
-          {record?.range && <Fact label="Range">{record.range}</Fact>}
-          {duration && (
-            <Fact label="Duration">
-              {duration.concentration && <BoxTag>Concentration</BoxTag>}
-              {duration.concentration && duration.rest && " "}
-              {duration.rest}
-            </Fact>
-          )}
-          {components && (
-            <Fact label="Components" wide={components.wide}>
-              {components.text}
-            </Fact>
-          )}
-        </dl>
+      <SpellFacts record={record} />
+      <SpellText record={record} className={hasFacts ? "" : "mt-3"} />
+    </section>
+  );
+}
+
+/** Whether the record has a fact: a casting time, a range, a duration or a component. */
+const hasSpellFacts = (record: SpellRecord | undefined) =>
+  Boolean(record?.["casting-time"] || record?.range || record?.duration || componentsLine(record?.components));
+
+/**
+ * The facts of a spell in a grid between two rules: Casting time, Range, Duration with its Concentration tag, and
+ * Components with the material text. A field with no value has no fact, and a spell with none has no grid.
+ */
+export function SpellFacts({ record }: { record: SpellRecord | undefined }) {
+  if (!hasSpellFacts(record)) return null;
+  const components = componentsLine(record?.components);
+  const duration = record?.duration ? durationParts(record.duration) : null;
+  return (
+    <dl className="my-3 grid grid-cols-2 gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5">
+      {record?.["casting-time"] && <Fact label="Casting time">{record["casting-time"]}</Fact>}
+      {record?.range && <Fact label="Range">{record.range}</Fact>}
+      {duration && (
+        <Fact label="Duration">
+          {duration.concentration && <BoxTag>Concentration</BoxTag>}
+          {duration.concentration && duration.rest && " "}
+          {duration.rest}
+        </Fact>
       )}
-      {text && (
-        <div className={`max-w-[56ch] ${hasFacts ? "" : "mt-3"}`}>
-          {text.paragraphs.map((paragraph, i) => (
-            <Paragraph key={i} first={i === 0} text={paragraph} />
+      {components && (
+        <Fact label="Components" wide={components.wide}>
+          {components.text}
+        </Fact>
+      )}
+    </dl>
+  );
+}
+
+/** The description of a spell as paragraphs, with its "At Higher Levels" part apart. Nothing when the record has no description. */
+export function SpellText({ record, className = "" }: { record: SpellRecord | undefined; className?: string }) {
+  const text = record?.description ? descriptionParts(record.description) : null;
+  if (text === null) return null;
+  return (
+    <div className={`max-w-[56ch] ${className}`}>
+      {text.paragraphs.map((paragraph, i) => (
+        <Paragraph key={i} first={i === 0} text={paragraph} />
+      ))}
+      {text.higherLevels && (
+        <div className="mt-[0.8em] border-t border-rule pt-[0.7em]">
+          <p>
+            <b className="font-semibold">At Higher Levels.</b> {text.higherLevels[0]}
+          </p>
+          {text.higherLevels.slice(1).map((paragraph, i) => (
+            <Paragraph key={i} first={false} text={paragraph} />
           ))}
-          {text.higherLevels && (
-            <div className="mt-[0.8em] border-t border-rule pt-[0.7em]">
-              <p>
-                <b className="font-semibold">At Higher Levels.</b> {text.higherLevels[0]}
-              </p>
-              {text.higherLevels.slice(1).map((paragraph, i) => (
-                <Paragraph key={i} first={false} text={paragraph} />
-              ))}
-            </div>
-          )}
         </div>
       )}
-    </section>
+    </div>
   );
 }
 

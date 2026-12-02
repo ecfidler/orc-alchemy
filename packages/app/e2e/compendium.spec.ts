@@ -144,3 +144,82 @@ test("a pack class entry moves no part while the level table is made, and at 390
   await box.getByRole("link", { name: "Arcane Recovery" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Arcane Recovery" })).toBeInViewport();
 });
+
+test("a filter change moves no part of the filter row or the count line of the spells table, and the 319 spells open and filter with no wait (ORC-393)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const start = Date.now();
+  await page.goto("/compendium/spells");
+  const count = page.locator("span[aria-live=polite]");
+  await expect(count).toHaveText("319 spells");
+  const opened = Date.now() - start;
+  const levels = page.getByRole("group", { name: "Level" });
+  const parts = {
+    row: levels.locator("xpath=../.."),
+    levels,
+    class: page.getByRole("button", { name: /^Class/ }),
+    more: page.getByRole("button", { name: /^More filters/ }),
+    countLine: count.locator(".."),
+  };
+  const boxes = async () => {
+    const all: Record<string, unknown> = {};
+    for (const [part, locator] of Object.entries(parts)) all[part] = await locator.boundingBox();
+    return all;
+  };
+  const before = await boxes();
+  const time = Date.now();
+  await page.getByRole("button", { name: "3rd" }).click();
+  await expect(count).toHaveText("42 spells");
+  const filtered = Date.now() - time;
+  expect(await boxes()).toEqual(before);
+  await parts.class.click();
+  await page.getByRole("menuitemcheckbox", { name: "Wizard" }).click();
+  await page.keyboard.press("Escape");
+  await expect(parts.class).toHaveText("Class (1)");
+  await parts.more.click();
+  await page.getByRole("dialog", { name: "More filters" }).getByRole("checkbox", { name: "Evocation" }).click();
+  await page.keyboard.press("Escape");
+  await expect(parts.more).toHaveText("More filters (1)");
+  await expect(count).toHaveText("4 spells");
+  expect(await boxes()).toEqual(before);
+  await page.getByRole("button", { name: "Clear the filters" }).click();
+  await expect(count).toHaveText("319 spells");
+  expect(await boxes()).toEqual(before);
+  // The time for the pull request: the open of the list, and one filter change, in ms.
+  console.log(`The spells table: opened in ${opened} ms, filtered in ${filtered} ms`);
+  expect(filtered).toBeLessThan(500);
+});
+
+test("a spell far down the filtered table opens its entry, and the link back returns to the same filters and the same place (ORC-399)", async ({ page }) => {
+  await page.goto("/compendium/spells");
+  const count = page.locator("span[aria-live=polite]");
+  await expect(count).toHaveText("319 spells");
+  await page.getByRole("button", { name: "1st" }).click();
+  await page.getByRole("button", { name: "2nd" }).click();
+  await page.getByRole("button", { name: /^Class/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Wizard" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/compendium/spells?level=1%2C2&class=wizard");
+  await expect(count).toHaveText("58 spells");
+  const last = page.getByRole("table", { name: "Spells" }).getByRole("rowheader").last().getByRole("link");
+  const name = (await last.textContent()) ?? "";
+  await last.scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => window.scrollY);
+  expect(place).toBeGreaterThan(500);
+  await last.click();
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Classes" })).toBeVisible();
+  await page.getByRole("link", { name: "Spells" }).click();
+  await expect(page).toHaveURL("/compendium/spells?level=1%2C2&class=wizard");
+  await expect(count).toHaveText("58 spells");
+  await expect(page.getByRole("button", { name: "2nd" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Class (1)" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
+  // A filter change keeps the place: the event goes to the chip with no scroll to it.
+  await page.getByRole("button", { name: "3rd" }).dispatchEvent("click");
+  await expect(page).toHaveURL("/compendium/spells?level=1%2C2%2C3&class=wizard");
+  await expect(count).not.toHaveText("58 spells");
+  expect(await page.evaluate(() => window.scrollY)).toBe(place);
+});

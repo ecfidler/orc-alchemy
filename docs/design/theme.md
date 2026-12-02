@@ -359,7 +359,9 @@ homebrew forms. They have no game words: the app gives the lists.
 * **Menu:** an item can have a short note in small muted type at the end
   of its line, for example "immune" (ORC-322). An optional title in bold
   goes over the items and names the list. A menu that picks one of its
-  items has radio items, and the checked item is bold. The trigger is a
+  items has radio items, and the checked item is bold. A menu that picks
+  some of its items, for example a filter, has checkbox items with the
+  square mark, and it stays open after a pick (ORC-393). The trigger is a
   ghost button, or a bare button that has no look of its own, for
   example the Armor Class box of the sheet (ORC-325).
 * **SplitButton** (ORC-320): a Button and an arrow part that touch, in a

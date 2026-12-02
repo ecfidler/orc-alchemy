@@ -198,7 +198,8 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
   expect(await heads("/compendium/feats", "2 feats")).toEqual(["Name", "Prerequisite", "Source"]);
   expect(rows()).toEqual(["Grappler|Strength 13 or higher|SRD", "Salt Heart|The ability to cast at least one spell, Sylvar race|Reef"]);
   expect(await heads("/compendium/invocations", "32 eldritch invocations")).toEqual(["Name", "Prerequisite", "Source"]);
-  expect(rows()[0]).toBe("Agonizing Blast||SRD");
+  expect(rows()[0]).toBe("Agonizing Blast|eldritch blast cantrip|SRD");
+  expect(rows()[1]).toBe("Armor of Shadows||SRD");
   // The columns that do not show at 390.
   const narrow = [...table().querySelectorAll("thead th")].map((h) => [h.textContent, h.hasAttribute("data-hide-narrow")]);
   expect(narrow).toEqual([
@@ -234,10 +235,94 @@ test("the subclasses and the subraces have no list, and the pact boons have no l
   }
 });
 
-test("the spells list shows the Back button and the heading only, until its ticket", async () => {
-  renderAt("/compendium/spells");
-  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Spells");
+test("the spells table: the columns, the marks, a pack spell with only a name, and the order by level (ORC-393)", async () => {
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/spells", packItem("hush", "Hush"));
+  renderAt("/compendium/spells?q=fireball&level=3");
+  await count("1 spell");
   expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
-  expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
-  expect(screen.queryByRole("table")).toBeNull();
+  expect(
+    within(table())
+      .getAllByRole("columnheader")
+      .map((h) => [h.textContent, h.hasAttribute("data-hide-narrow"), h.querySelector("button") !== null]),
+  ).toEqual([
+    ["Name", false, true],
+    ["Level", false, true],
+    ["School", false, true],
+    ["Casting time", true, true],
+    ["Range", true, false],
+    ["Duration", true, false],
+    ["Components", true, false],
+    ["Source", true, true],
+  ]);
+  expect(rows()).toEqual(["Fireball|3|Evocation|1 action|150 feet|Instantaneous|V, S, M|SRD"]);
+  expect(screen.getByRole("link", { name: "Fireball" }).getAttribute("href")).toBe("/compendium/spells/srd/fireball");
+  cleanup();
+  renderAt("/compendium/spells?q=detect+magic");
+  await count("1 spell");
+  // The marks C and R have a text for a screen reader.
+  expect(within(table()).getByRole("img", { name: "Concentration" }).textContent).toBe("C");
+  expect(within(table()).getByRole("img", { name: "Ritual" }).textContent).toBe("R");
+  // A field that the pack does not give is an empty cell.
+  cleanup();
+  renderAt("/compendium/spells?q=hush");
+  await count("1 spell");
+  expect(rows()).toEqual(["Hush|||||||Reef"]);
+  cleanup();
+  renderAt("/compendium/spells");
+  await count("320 spells");
+  expect(within(table()).getByRole("columnheader", { name: "Level" }).getAttribute("aria-sort")).toBe("ascending");
+  expect(rows().slice(0, 2)).toEqual(["Hush|||||||Reef", "Acid Splash|Cantrip|Conjuration|1 action|60 feet|Instantaneous|V, S|SRD"]);
+  await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:hush"));
+});
+
+test("the level chips, the class menu and More filters set the address, the counts and the rows; Clear the filters clears them (ORC-393)", async () => {
+  const router = renderAt("/compendium/spells");
+  await count("319 spells");
+  const chip = screen.getByRole("button", { name: "Cantrip" });
+  expect(chip.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(chip);
+  fireEvent.click(screen.getByRole("button", { name: "9th" }));
+  await count("39 spells");
+  expect(chip.getAttribute("aria-pressed")).toBe("true");
+  expect(address(router)).toBe("/compendium/spells?level=0%2C9");
+  // The class menu: a checkbox for each class with a list, and the count of the picked classes on its button.
+  const classButton = screen.getByRole("button", { name: "Class" });
+  fireEvent.click(classButton);
+  const items = await screen.findAllByRole("menuitemcheckbox");
+  expect(items.map((item) => item.textContent)).toEqual(["Bard", "Cleric", "Druid", "Paladin", "Ranger", "Sorcerer", "Warlock", "Wizard"]);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Warlock" }));
+  await count("12 spells");
+  expect(screen.getByRole("menuitemcheckbox", { name: "Warlock" }).getAttribute("aria-checked")).toBe("true");
+  expect(classButton.textContent).toBe("Class (1)");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  // More filters: the school, and the three filters of Any, Yes and No, with the count on its button.
+  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
+  const popup = await screen.findByRole("dialog", { name: "More filters" });
+  fireEvent.click(within(popup).getByRole("checkbox", { name: "Evocation" }));
+  await count("1 spell");
+  fireEvent.click(within(within(popup).getByRole("radiogroup", { name: "Concentration" })).getByRole("radio", { name: "No" }));
+  await count("1 spell");
+  expect(rows()[0]).toMatch(/^Eldritch Blast\|Cantrip/);
+  expect(screen.getByRole("button", { name: "More filters (2)" })).toBeTruthy();
+  expect(address(router)).toBe("/compendium/spells?level=0%2C9&class=warlock&school=evocation&concentration=no");
+  fireEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
+  await count("319 spells");
+  expect(address(router)).toBe("/compendium/spells");
+  expect(chip.getAttribute("aria-pressed")).toBe("false");
+});
+
+test("the address opens the spells table with its filters and sort; a click on Casting time sorts by the order of the times (ORC-393)", async () => {
+  const router = renderAt("/compendium/spells?level=1&school=abjuration&sort=-time&class=nope");
+  await count("6 spells");
+  expect(screen.getByRole("button", { name: "1st" }).getAttribute("aria-pressed")).toBe("true");
+  expect(within(table()).getByRole("columnheader", { name: "Casting time" }).getAttribute("aria-sort")).toBe("descending");
+  expect(
+    rows()
+      .slice(-2)
+      .map((row) => row.split("|")[0]),
+  ).toEqual(["Sanctuary", "Shield of FaithC"]);
+  fireEvent.click(within(table()).getByRole("button", { name: "Casting time" }));
+  expect(address(router)).toBe("/compendium/spells?level=1&school=abjuration&sort=time&class=nope");
+  // Bonus action, reaction, then action.
+  expect(rows().map((row) => row.split("|")[3])).toEqual(["1 bonus action", "1 bonus action", "1 reaction", "1 action", "1 action", "1 minute"]);
 });

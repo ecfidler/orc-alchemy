@@ -66,6 +66,14 @@ export interface SrdFeat {
   description: Block[];
 }
 
+/** An eldritch invocation (ORC-398). An invocation with no prerequisite has no `prerequisite`. */
+export interface SrdInvocation {
+  key: string;
+  name: string;
+  prerequisite?: string;
+  description: Block[];
+}
+
 /** A feature of a class or a subclass. `level` is the level at which the class gets it. */
 export interface SrdFeature {
   name: string;
@@ -106,6 +114,7 @@ export interface SrdTextFiles {
   races: SrdRace[];
   backgrounds: SrdBackground[];
   feats: SrdFeat[];
+  invocations: SrdInvocation[];
 }
 
 // One import for each file, with its literal path, so that the bundler makes a chunk for each.
@@ -113,6 +122,7 @@ const IMPORTS: Record<keyof SrdTextFiles, () => Promise<{ default: unknown }>> =
   races: () => import("./srd/races.json"),
   backgrounds: () => import("./srd/backgrounds.json"),
   feats: () => import("./srd/feats.json"),
+  invocations: () => import("./srd/invocations.json"),
 };
 
 // One import for each class, for the same reason. A class entry loads only the file of its class.
