@@ -2,7 +2,7 @@
 name: "linear-issue-workflow"
 description: "Take a Linear issue from Todo to a reviewed, PR-ready branch. Use when asked to work on, implement, or complete a Linear issue (e.g. ORC-44)."
 disable-model-invocation: false
-version: "1.4.1"
+version: "1.4.2"
 ---
 
 ## Orchestrator Introduction
@@ -17,7 +17,7 @@ version: "1.4.1"
 ### Subagents
 
 - Implementation goes to the `worker` agent; review goes to the `standards-reviewer` and `spec-reviewer` agents. Their definitions in `.claude/agents/` set the model, the effort, and the fixed part of each brief.
-- Each brief carries the task-specific part: the goal, the relevant files, constraints, what not to touch, and the shape of the summary to return.
+- Each brief carries the task-specific part: the goal, the path of each relevant file, the spec section by its file and line range, constraints, what not to touch, and the shape of the summary to return. A subagent reads its full context again on each call, so a brief that makes it search costs many times the tokens of the search (ORC-406).
 - More specific instructions for what to return are better. (ex. ask for a list of changed files, one-line rationale each, and any open questions.)
 
 ### When to Stop
