@@ -46,6 +46,15 @@ export const BUILDERS: Record<string, BuilderType> = {
   selection: selectionBuilder,
 };
 
+/**
+ * The address of the homebrew form of a pack item of the content type, with the pack and the key of the item in the
+ * pack, or undefined for a type with no form.
+ */
+export function editPath(contentType: string, pack: string, key: string): string | undefined {
+  const builder = Object.keys(BUILDERS).find((name) => BUILDERS[name].contentType === contentType);
+  return builder && `/content/edit/${builder}/${encodeURIComponent(pack)}/${encodeURIComponent(key)}`;
+}
+
 /** The page: a new item of the route's type, or the stored item at its pack and key. */
 export function HomebrewBuilder() {
   const { type = "", pack, key } = useParams();

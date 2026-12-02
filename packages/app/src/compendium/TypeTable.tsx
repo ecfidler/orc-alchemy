@@ -4,21 +4,27 @@
 
 import { Label, Table, type TableColumn } from "@orc-alchemy/ui";
 import { useMemo } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType, ListFields, TypeWord } from "./index.ts";
 import { ListFrame } from "./ListFrame.tsx";
-import { entryPath, type Families, type ListSort, plural, sortFamilies, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
+import { entryPath, type Families, itemId, type ListSort, plural, sortFamilies, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
 
 /** The types that this module draws. */
 type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subraces" | "boons">;
 
 type Column = TableColumn<CompendiumItem>;
 
-const link = (item: CompendiumItem) => (
-  <Link to={entryPath(item)} className="underline">
-    {item.name}
-  </Link>
-);
+/** The link to the entry of an item. It gives the entry the address of the list, so that the link back returns to it. */
+function EntryLink({ item }: { item: CompendiumItem }) {
+  const { pathname, search } = useLocation();
+  return (
+    <Link to={entryPath(item)} state={{ list: pathname + search } satisfies FromList} className="underline">
+      {item.name}
+    </Link>
+  );
+}
+const link = (item: CompendiumItem) => <EntryLink item={item} />;
 const name: Column = { key: "name", heading: "Name", sortable: true, cell: link };
 /**
  * The name of a row of the races list: a subrace has the label "Subrace" after its name, and an indent when its race
@@ -81,7 +87,7 @@ export function TypeTable({ type, index }: { type: CompendiumType; index: Compen
           aria-label={type.name}
           columns={family?.columns ?? COLUMNS[word]}
           rows={family ? sortFamilies(rows, sort, sortValue(sort.column), family.frame.families) : sortItems(rows, sort, sortValue(sort.column))}
-          rowKey={entryPath}
+          rowKey={itemId}
           sort={tableSort(sort)}
           onSort={({ column, direction }) => set({ sort: { column, reverse: direction === "descending" } })}
         />

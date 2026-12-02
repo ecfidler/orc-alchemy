@@ -8,6 +8,7 @@ import { fighter20 } from "../engine/test-feats.ts";
 import { wizard1 } from "../engine/test-races.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CARD_TYPES, type CompendiumItem, LIST_TYPES, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
+import { loadSrdText, MARKED_LINK } from "./srd-text.ts";
 
 let srd: SrdContent;
 beforeAll(async () => {
@@ -418,6 +419,92 @@ describe("the SRD files agree with the engine", () => {
       );
       const fromFile = Object.keys(srd.spellClasses).filter((key) => srd.spellClasses[key].includes(cls));
       expect([...fromTemplate].sort(), cls).toEqual(fromFile.sort());
+    }
+  });
+});
+
+describe("the SRD text files agree with the engine and the index", () => {
+  type Option = { key: string; name: string; selections?: { key: string; options: Option[] }[] };
+  const options = (key: string) =>
+    (buildTemplate().shape as unknown as { key: string; options: Option[] }[]).find((s) => s.key === key)!.options.filter((o) => o.key !== "custom");
+  const keyName = (items: readonly { key: string; name: string }[]) => items.map(({ key, name }) => [key, name]).sort();
+  /** The names of the traits of a build, with the SRD apostrophe in the engine's form. */
+  const traitNames = (entity: unknown) =>
+    (engine().evaluate(entity as StrictEntity).built as unknown as { traits: { name: string }[] }).traits.map((t) => t.name);
+  const plain = (name: string) => name.replace("’", "'");
+
+  /**
+   * The known differences of the traits. The engine has no trait for Age and Alignment, which have no rules, and it
+   * gives the other traits here as data (a proficiency, an attack, a resistance, a spell choice), not as a trait.
+   */
+  const NOT_ENGINE_TRAITS = new Set(["Age", "Alignment"]);
+  const AS_DATA: Record<string, string[]> = {
+    dwarf: ["Dwarven Combat Training", "Tool Proficiency"],
+    "hill-dwarf": ["Dwarven Toughness"],
+    elf: ["Keen Senses"],
+    "high-elf": ["Elf Weapon Training", "Cantrip", "Extra Language"],
+    dragonborn: ["Draconic Ancestry", "Breath Weapon", "Damage Resistance"],
+    "half-elf": ["Skill Versatility"],
+    "half-orc": ["Menacing"],
+  };
+  /** The engine names the feature of the Acolyte "Shelter the Faithful", and the SRD "Shelter of the Faithful". */
+  const ENGINE_NAMES: Record<string, string> = { "Shelter of the Faithful": "Shelter the Faithful" };
+  /** The names of the traits of an item that the engine has as traits, in the order of the names: the order of the SRD and the engine differ. */
+  const fileTraits = (key: string, traits: { name: string }[]) =>
+    traits
+      .map((t) => plain(t.name))
+      .filter((name) => !NOT_ENGINE_TRAITS.has(name) && !AS_DATA[key]?.includes(name))
+      .sort();
+
+  test("the races and the subraces, without the Human ethnic groups, with their traits", async () => {
+    const races = await loadSrdText("races");
+    const template = options("race");
+    expect(keyName(races)).toEqual(keyName(template));
+    const subraces = races.flatMap((race) => race.subraces);
+    expect(subraces.map((s) => [s.key, s.name, s.race]).sort()).toEqual(
+      template
+        .filter((r) => r.key !== "human")
+        .flatMap((r) => (r.selections?.find((s) => s.key === "subrace")?.options ?? []).filter((o) => o.key !== "custom").map((o) => [o.key, o.name, r.key]))
+        .sort(),
+    );
+    const e = engine();
+    for (const race of races) {
+      const withRace = e.select(e.emptyCharacter(), ["race"], race.key);
+      expect(fileTraits(race.key, race.traits), race.key).toEqual(traitNames(withRace).sort());
+      for (const subrace of race.subraces) {
+        const withSubrace = e.select(withRace, ["race", race.key, "subrace"], subrace.key);
+        const own = traitNames(withSubrace).filter((name) => !traitNames(withRace).includes(name));
+        expect(fileTraits(subrace.key, subrace.traits), subrace.key).toEqual(own.sort());
+      }
+    }
+  });
+
+  test("the backgrounds with their feature, and the feats with their prerequisite", async () => {
+    const [backgrounds, feats] = await Promise.all([loadSrdText("backgrounds"), loadSrdText("feats")]);
+    expect(keyName(backgrounds)).toEqual(keyName(options("background")));
+    const e = engine();
+    for (const background of backgrounds) {
+      const name = background.feature.name;
+      expect(traitNames(e.select(e.emptyCharacter(), ["background"], background.key))).toEqual([ENGINE_NAMES[name] ?? name]);
+    }
+    expect(keyName(feats)).toEqual(keyName(options("feats")));
+    for (const feat of feats) expect(feat.prerequisite).toBe(makeIndex(srd, undefined).item("feats", "SRD", feat.key)?.prerequisite);
+  });
+
+  test("each marked link has a type word of the nine and a key that is in the index, and not the key of its own item", async () => {
+    const index = makeIndex(srd, undefined);
+    const [races, backgrounds, feats] = await Promise.all([loadSrdText("races"), loadSrdText("backgrounds"), loadSrdText("feats")]);
+    // Each item on its own, so that a subrace is not in the text of its race.
+    const items: { key: string }[] = [...races.flatMap((race) => [{ ...race, subraces: [] }, ...race.subraces]), ...backgrounds, ...feats];
+    const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
+    expect(marks.length).toBeGreaterThan(0);
+    for (const { word, key, own } of marks) {
+      expect(
+        TYPES.map((t) => t.word),
+        `${word}:${key}`,
+      ).toContain(word);
+      expect(index.item(word as TypeWord, "SRD", key), `${word}:${key}`).toBeDefined();
+      expect(key, `${word}:${key}`).not.toBe(own);
     }
   });
 });

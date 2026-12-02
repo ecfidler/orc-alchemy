@@ -1,0 +1,130 @@
+// The entry text reader (ORC-392, docs/design/compendium.md "A block" and "A marked link"): it draws a list of blocks
+// of the SRD text files. It is the only code that draws the marks. A marked link opens the entry of the item that a
+// character gets for its key. A mark with no such item shows its text as plain text.
+
+import { Table } from "@orc-alchemy/ui";
+import { Fragment, type ReactNode, useId } from "react";
+import { Link } from "react-router";
+import { type CompendiumIndex, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
+import { entryPath } from "./list.ts";
+import { type Block, MARKED_LINK } from "./srd-text.ts";
+
+/** The id of the Pact Boon feature on the entry of the Warlock. A mark of a pact boon opens the entry at it. */
+export const PACT_BOON_ID = "pact-boon";
+
+/** A marked link, `[[<type word>:<key>|<text>]]`, or italic text, `_<text>_`. */
+const MARK = new RegExp(`${MARKED_LINK.source}|_(.+?)_`, "g");
+
+const isTypeWord = (word: string): word is TypeWord => TYPES.some((type) => type.word === word);
+
+/**
+ * The address that a marked link opens, or undefined when no item has the key. A pact boon has no entry: its mark opens
+ * the entry of the Warlock that a character gets, at the Pact Boon feature.
+ */
+function linkTo(index: CompendiumIndex, word: string, key: string): string | undefined {
+  if (!isTypeWord(word)) return undefined;
+  if (word === "boons") {
+    const warlock = index.itemFor("classes", INVOCATIONS_CLASS.key);
+    return index.itemFor("boons", key) && warlock ? `${entryPath(warlock)}#${PACT_BOON_ID}` : undefined;
+  }
+  const item = index.itemFor(word, key);
+  return item && entryPath(item);
+}
+
+/** A string with its marks: italic text, and each marked link as a link or as plain text. */
+function Marked({ text, index }: { text: string; index: CompendiumIndex }) {
+  const parts: ReactNode[] = [];
+  let at = 0;
+  for (const match of text.matchAll(MARK)) {
+    const [whole, word, key, linkText, italic] = match;
+    parts.push(text.slice(at, match.index));
+    if (italic !== undefined) {
+      parts.push(
+        <i key={match.index}>
+          <Marked text={italic} index={index} />
+        </i>,
+      );
+    } else {
+      const to = linkTo(index, word, key);
+      const shown = <Marked text={linkText} index={index} />;
+      parts.push(
+        to === undefined ? (
+          <Fragment key={match.index}>{shown}</Fragment>
+        ) : (
+          <Link key={match.index} to={to} className="underline">
+            {shown}
+          </Link>
+        ),
+      );
+    }
+    at = match.index + whole.length;
+  }
+  parts.push(text.slice(at));
+  return <>{parts}</>;
+}
+
+/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:". */
+const leadText = (lead: string) => (/[.:!?]$/.test(lead) ? lead : `${lead}.`);
+
+/** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
+function BlockView({ block, index, headingId, labelId }: { block: Block; index: CompendiumIndex; headingId: string; labelId?: string }) {
+  if (typeof block === "string") {
+    return (
+      <p>
+        <Marked text={block} index={index} />
+      </p>
+    );
+  }
+  if ("lead" in block) {
+    return (
+      <p>
+        <b className="font-semibold">{leadText(block.lead)}</b> <Marked text={block.text} index={index} />
+      </p>
+    );
+  }
+  if ("list" in block) {
+    return (
+      <ul className="list-disc pl-[1.1em]">
+        {block.list.map((item, i) => (
+          <li key={i}>
+            <Marked text={item} index={index} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if ("heading" in block) {
+    return (
+      <h4 id={headingId} className="font-semibold">
+        <Marked text={block.heading} index={index} />
+      </h4>
+    );
+  }
+  const { columns, rows } = block.table;
+  const name = labelId === undefined ? { "aria-label": columns.join(", ") } : { "aria-labelledby": labelId };
+  return (
+    <Table
+      {...name}
+      columns={columns.map((heading, i) => ({ key: String(i), heading, cell: (row: { cells: string[] }) => <Marked text={row.cells[i]} index={index} /> }))}
+      rows={rows.map((cells, i) => ({ cells, key: String(i) }))}
+      rowKey={(row) => row.key}
+    />
+  );
+}
+
+/**
+ * The blocks of a text of an SRD item, in order. A table after a small heading has the heading as its name; another
+ * table has the names of its columns.
+ */
+export function EntryText({ blocks, index }: { blocks: readonly Block[]; index: CompendiumIndex }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-[0.55em]">
+      {blocks.map((block, i) => {
+        const before = blocks[i - 1];
+        const labelId = typeof before === "object" && "heading" in before ? `${id}-${i - 1}` : undefined;
+        return <BlockView key={i} block={block} index={index} headingId={`${id}-${i}`} labelId={labelId} />;
+      })}
+    </div>
+  );
+}

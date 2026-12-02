@@ -13,7 +13,7 @@ import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import type { MagicItemRecord, PackRecord } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
 import { downloadText } from "./Export.tsx";
-import { BUILDERS } from "./HomebrewBuilder.tsx";
+import { BUILDERS, editPath } from "./HomebrewBuilder.tsx";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -174,7 +174,6 @@ function Pack({ pack, pretty, report, askDelete }: { pack: PackRecord; pretty: b
       {CONTENT_TYPES.map(({ type, one, many }) => {
         const items = packItems(id, plugin, type);
         const taggedType = tag(type);
-        const builder = Object.keys(BUILDERS).find((name) => BUILDERS[name].contentType === type);
         return (
           <details key={type} className="ml-4">
             <summary>
@@ -183,6 +182,7 @@ function Pack({ pack, pretty, report, askDelete }: { pack: PackRecord; pretty: b
             <ul aria-label={`${id} ${many}`} className="ml-4">
               {items.map(({ key, tagged, name }) => {
                 const on = itemOn(pack, taggedType, tagged);
+                const edit = editPath(type, id, key);
                 return (
                   <li key={key} className="flex flex-wrap items-center gap-2">
                     <Checkbox
@@ -190,12 +190,8 @@ function Pack({ pack, pretty, report, askDelete }: { pack: PackRecord; pretty: b
                       checked={on}
                       onCheckedChange={(next) => report(useHomebrew.getState().setItemEnabled(id, taggedType, tagged, next))}
                     />
-                    {builder && (
-                      <Link
-                        to={`/content/edit/${builder}/${encodeURIComponent(id)}/${encodeURIComponent(key)}`}
-                        aria-label={`Edit ${name}`}
-                        className="underline"
-                      >
+                    {edit && (
+                      <Link to={edit} aria-label={`Edit ${name}`} className="underline">
                         <PixelIcon name="pencil" />
                         Edit
                       </Link>

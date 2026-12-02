@@ -173,6 +173,15 @@ function prereqText(record: Record<string, unknown>, raceName: (key: string) => 
   return words.length === 0 ? undefined : words.join(", ");
 }
 
+/** A distance of a pack record, such as "30 ft.", or undefined for a value that is not a number above 0. */
+export const feetText = (value: unknown) => (typeof value === "number" && value > 0 ? `${value} ft.` : undefined);
+
+/** The size of a pack race or subrace, such as "Medium", or undefined. */
+export function sizeText(record: Record<string, unknown>): string | undefined {
+  const size = record[tag("size")];
+  return typeof size === "string" && size !== "" ? capitalized(untag(size)) : undefined;
+}
+
 /** The list fields of a pack item of the type. Each field that the record does not give is absent. */
 function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (key: string) => string): ListFields {
   const field = (name: string) => record[tag(name)];
@@ -182,9 +191,8 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
   if (type === "subraces") fields.race = keyword("race");
   if (type === "races" || type === "subraces") fields.abilityScores = abilityText(field("abilities"));
   if (type === "races") {
-    const size = keyword("size");
-    fields.size = size === undefined ? undefined : capitalized(size);
-    fields.speed = typeof field("speed") === "number" ? `${field("speed")} ft.` : undefined;
+    fields.size = sizeText(record);
+    fields.speed = feetText(field("speed"));
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
   if (type === "feats") fields.prerequisite = prereqText(record, raceName);

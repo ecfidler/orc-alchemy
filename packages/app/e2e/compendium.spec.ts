@@ -67,3 +67,35 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
     await expect(page.getByRole("columnheader")).toHaveText(["Name", "Source"]);
   }
 });
+
+test("a race opens from its list at its top, its subrace opens from the race, and the link back returns to the same place in the list with its filter (ORC-395)", async ({
+  page,
+}) => {
+  // A low page, so that the frame of the entry alone is higher than the page and a scroll place could stay.
+  await page.setViewportSize({ width: 390, height: 250 });
+  await page.goto("/compendium/races?source=srd");
+  const count = page.locator("span[aria-live=polite]");
+  await expect(count).toHaveText("9 races, 4 subraces");
+  const halfling = page.getByRole("table", { name: "Races" }).getByRole("link", { name: "Halfling", exact: true });
+  await halfling.scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => window.scrollY);
+  expect(place).toBeGreaterThan(0);
+  await halfling.click();
+  await expect(page).toHaveURL("/compendium/races/srd/halfling");
+  await expect(page.getByRole("heading", { level: 3, name: "Lucky" })).toBeVisible();
+  // The entry opens at its top, not at the place of the list.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // At 390 the entry and its subraces table do not scroll the page sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  await page.getByRole("table", { name: "Subraces" }).getByRole("link", { name: "Lightfoot" }).click();
+  await expect(page).toHaveURL("/compendium/subraces/srd/lightfoot");
+  await expect(page.getByRole("heading", { level: 1, name: "Lightfoot" })).toBeVisible();
+  // The subrace did not open from the list, so its link back opens the list with no filters.
+  await expect(page.getByRole("link", { name: "Races" })).toHaveAttribute("href", "/compendium/races");
+  await page.goBack();
+  await page.getByRole("link", { name: "Races" }).click();
+  await expect(page).toHaveURL("/compendium/races?source=srd");
+  await expect(page.getByRole("combobox", { name: "Source" })).toHaveText("SRD");
+  await expect(count).toHaveText("9 races, 4 subraces");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
+});
