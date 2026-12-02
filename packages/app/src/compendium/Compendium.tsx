@@ -1,0 +1,84 @@
+// The frame of the Compendium pages (ORC-391, docs/design/compendium.md "The pages and their addresses"): the index
+// for the pages, a list and an entry as a plain heading, and the page of an entry that is not there. The router loads
+// this module, with the index and the SRD files, only when a Compendium page opens.
+
+import { Toast } from "@orc-alchemy/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Outlet, useOutletContext, useParams } from "react-router";
+import { NotFound } from "../components/NotFound.tsx";
+import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * The index of the SRD and the packs that are on, or undefined until the SRD files load and the stored packs are back.
+ * A change in My Content makes a new index. A load that fails gives the problem, and `retry` tries again.
+ */
+function useCompendium() {
+  const homebrew = useHomebrew((state) => state.homebrew);
+  const [srd, setSrd] = useState<SrdContent>();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt runs the load again.
+  useEffect(() => {
+    let current = true;
+    setProblem(null);
+    const restored = restorePacks().catch((e) => {
+      if (current) setProblem(`The stored homebrew could not be read from this browser: ${message(e)}`);
+    });
+    Promise.all([loadSrd(), restored]).then(
+      ([content]) => current && setSrd(content),
+      (e) => current && setProblem(`The Compendium could not load: ${message(e)}`),
+    );
+    return () => {
+      current = false;
+    };
+  }, [attempt]);
+  const index = useMemo(() => srd && makeIndex(srd, homebrew), [srd, homebrew]);
+  return { index, problem, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** The route of all Compendium pages: it gives them the index, and a load that fails shows in the toast. */
+export function CompendiumLayout() {
+  const { index, problem, retry } = useCompendium();
+  return (
+    <>
+      <Outlet context={index} />
+      <Toast
+        status=""
+        statusKey={0}
+        noteName="Compendium problem"
+        note={problem === null ? null : { text: problem, action: { label: "Try again", onClick: retry } }}
+      />
+    </>
+  );
+}
+
+/** The index for a Compendium page, or undefined while it loads. */
+export const useIndex = () => useOutletContext<CompendiumIndex | undefined>();
+
+const typeOf = (word: string | undefined) => TYPES.find((type) => type.word === word);
+
+/** A list (`/compendium/<type>`). ORC-394 builds it; here it is the heading. A type word that the app does not know is the not-found page. */
+export function TypeList() {
+  const type = typeOf(useParams().type);
+  if (type === undefined) return <NotFound />;
+  return <h1 className="text-xl">{type.name}</h1>;
+}
+
+/**
+ * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`). ORC-395
+ * builds it; here it is the heading. An item that the index does not have shows "This entry is not in the Compendium"
+ * once the index is there.
+ */
+export function Entry() {
+  const { type: word, pack, key = "" } = useParams();
+  const index = useIndex();
+  const type = typeOf(word);
+  if (type === undefined) return <NotFound />;
+  if (index === undefined) return null;
+  const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
+  if (item === undefined) return <NotFound heading="This entry is not in the Compendium" to={`/compendium/${type.word}`} back={`Back to ${type.many}`} />;
+  return <h1 className="text-xl">{item.name}</h1>;
+}

@@ -352,6 +352,10 @@ function BuildPage() {
   );
 }
 
+/** The lazy route of a page of Compendium.tsx. */
+const compendium = (page: "CompendiumLayout" | "TypeList" | "Entry") => () =>
+  import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[page] }));
+
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
@@ -411,6 +415,18 @@ export const routes: RouteObject[] = [
             <BuildPage />
           </EngineGate>
         ),
+      },
+      // The Compendium (ORC-391): its code, the index and the SRD files are chunks of their own, which load only when a
+      // Compendium page opens.
+      {
+        path: "compendium",
+        lazy: compendium("CompendiumLayout"),
+        children: [
+          { index: true, lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })) },
+          { path: ":type", lazy: compendium("TypeList") },
+          { path: ":type/srd/:key", lazy: compendium("Entry") },
+          { path: ":type/pack/:pack/:key", lazy: compendium("Entry") },
+        ],
       },
       // The 2024 rules preview (ORC-238, ORC-308). Its own chunk; the page checks the flag of the preview.
       { path: "dev/2024", lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })) },

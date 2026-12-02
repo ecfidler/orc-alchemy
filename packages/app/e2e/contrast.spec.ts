@@ -93,6 +93,7 @@ const pages: [string, (page: Page) => Promise<void>][] = [
     },
   ],
   ["My Content", async (page) => void (await page.goto("/content"))],
+  ["Compendium", async (page) => void (await page.goto("/compendium"))],
   ["Homebrew monster form", async (page) => void (await page.goto("/content/new/monster"))],
   ["Homebrew spell form", async (page) => void (await page.goto("/content/new/spell"))],
   ["DM's Vault exporter", async (page) => void (await page.goto("/import/dmv"))],

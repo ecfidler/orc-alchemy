@@ -65,6 +65,9 @@
   .ui-flag-tab[data-flag="orange"] {
     --flag: var(--flag-orange);
   }
+  .ui-flag-tab[data-flag="purple"] {
+    --flag: var(--flag-purple);
+  }
   .ui-flag-tab:hover {
     width: calc(100% - 6px);
   }
@@ -110,7 +113,11 @@
     }
     .ui-flag-tabs {
       grid-auto-flow: column;
-      grid-auto-columns: minmax(0, 1fr);
+      /* Each tab gets the width of its label, and the tabs share the rest, so five labels fit at 390px. Below that
+         width the row scrolls sideways in its place, and the page does not. */
+      grid-auto-columns: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
       justify-items: stretch;
       align-items: end;
       gap: 6px;

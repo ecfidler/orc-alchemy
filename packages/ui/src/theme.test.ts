@@ -77,7 +77,7 @@ const pairs: [string, string, number][] = [
   ["--note-ink-muted", "--note", TEXT],
   ["--note-ink", "--note-red", TEXT],
   ["--note-ink", "--note-blue", TEXT],
-  ...["--flag-yellow", "--flag-blue", "--flag-green", "--flag-orange"].map((flag): [string, string, number] => ["--flag-ink", flag, TEXT]),
+  ...["--flag-yellow", "--flag-blue", "--flag-green", "--flag-orange", "--flag-purple"].map((flag): [string, string, number] => ["--flag-ink", flag, TEXT]),
 ];
 
 describe.each([

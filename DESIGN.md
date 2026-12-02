@@ -22,6 +22,7 @@ colors:
   flag-blue: "#7fb6ff"
   flag-green: "#7ee08f"
   flag-orange: "#ffae5c"
+  flag-purple: "#c9a6ff"
   flag-ink: "#222222"
   stain: "#8c5a2b"
   stain-wash: "#a87442"
@@ -199,7 +200,7 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 - **Warning Yellow** (#7f6200, Dark #ffd93d): warning text that needs no action.
 - **Caution Orange** (#b85a00, Dark #ff9a3d): a bad mark that is not an error, for example death-save failures.
 - **Red Note** (#ffb3a8, Dark #ff9c8f) and **Blue Note** (#a9ccff, Dark #9cc4ff): the fills of the "failed" and information alert notes.
-- **Flag Yellow** (#ffe45c), **Flag Blue** (#7fb6ff), **Flag Green** (#7ee08f), **Flag Orange** (#ffae5c): the tabs for Characters, Import, My Content and Preferences. They are the same in the two themes.
+- **Flag Yellow** (#ffe45c), **Flag Purple** (#c9a6ff), **Flag Blue** (#7fb6ff), **Flag Green** (#7ee08f), **Flag Orange** (#ffae5c): the tabs for Characters, Compendium, Import, My Content and Preferences, in that order. They are the same in the two themes.
 - **Stain** (#8c5a2b, Dark #c8915a) and **Stain Wash** (#a87442, Dark #c8915a): the mug stain on Home.
 
 ### Neutral
@@ -249,7 +250,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 ## Layout
 
-- **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link.
+- **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. Each tab is as wide as its label, and the tabs share the remaining width, so that the five labels fit at 390px. Below that width the row of tabs scrolls sideways in its place, and the page does not. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link.
 - **Character sheet:** two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, More) and the tab row sticks to the top. The action row above the sheet has the save status, Save, a Rest button with the moon icon, a solid Edit and a ghost Export. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px.
 - **Character builder:** the action row, the step rail across the top, then two columns: the open step at the left and the summary card, 250px wide, at the right, 28px apart. The card sticks to the top when the step scrolls, and the button "Open the full sheet" under it opens the sheet in a side panel. Under 860px the card does not show, and a Sheet button between Back and Next opens the panel: beside the shell rail and the card, the step would be narrower than 338px, and its controls need 323px. A part of a step sets its own columns from its own width, not from the page: six ability boxes in a row from 728px and three from 323px, six class cards in a row from 560px and three below, and the list with a detail panel side by side from 560px.
 - **Home:** one column: the title row, the tagline, the buttons, three facts, the beta note, then Recent characters.

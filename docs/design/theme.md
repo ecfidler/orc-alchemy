@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-27T05:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-01T22:10:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -89,6 +89,7 @@ borders and marks. Every text pair passes in both modes.
 | `--flag-blue` | Import tab | #7FB6FF | #7FB6FF | — |
 | `--flag-green` | My Content tab | #7EE08F | #7EE08F | — |
 | `--flag-orange` | Preferences tab | #FFAE5C | #FFAE5C | — |
+| `--flag-purple` | Compendium tab (ORC-391) | #C9A6FF | #C9A6FF | — |
 | `--flag-ink` | Text on a flag tab | #222222 | #000000 | — |
 | `--stain` | Mug stain ring | #8C5A2B | #C8915A | — |
 | `--stain-wash` | Mug stain fill | #A87442 | #C8915A | — |
@@ -613,8 +614,10 @@ for the logo, the navigation and the content. The app fills the slots.
   tab sticks out further, is solid all over and has a small shadow. Hover
   moves a tab out a little. The shape is a flat flag. Labels are Inter caps,
   13.5px, weight 600, in `--flag-ink`.
-* **Tab colors:** Characters `--flag-yellow`, Import `--flag-blue`, My
-  Content `--flag-green`, Preferences `--flag-orange`.
+* **Tabs, in order:** Characters `--flag-yellow`, Compendium
+  `--flag-purple`, Import `--flag-blue`, My Content `--flag-green`,
+  Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
+  `/compendium` and on each address below it.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
 * **Storage alerts** become alert notes at the top of the page column. Each
   one has a link button as its action (ORC-172):
@@ -986,7 +989,10 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   the builder preview too. The preview does not use tabs.
 * At 680px and below, the shell rail becomes a top strip with the margin
   rule along its bottom. The tabs stand in a row on the rule, and the
-  current tab is taller.
+  current tab is taller. Each tab is as wide as its label, and the tabs
+  share the remaining width, so the five labels fit at 390px. Below that
+  width the row of tabs scrolls sideways in its place, and the page does
+  not scroll sideways.
 * Under `prefers-reduced-motion: reduce`, the flag tabs do not move on hover.
 * Under `prefers-reduced-motion: reduce`, the potion does not swirl (see
   Logo).

@@ -69,6 +69,7 @@
   --flag-blue: #7fb6ff;
   --flag-green: #7ee08f;
   --flag-orange: #ffae5c;
+  --flag-purple: #c9a6ff;
   --flag-ink: #222222;
   --stain: #8c5a2b;
   --stain-wash: #a87442;
@@ -161,6 +162,7 @@
   --color-flag-blue: var(--flag-blue);
   --color-flag-green: var(--flag-green);
   --color-flag-orange: var(--flag-orange);
+  --color-flag-purple: var(--flag-purple);
   --color-flag-ink: var(--flag-ink);
   --color-stain: var(--stain);
   --color-stain-wash: var(--stain-wash);
