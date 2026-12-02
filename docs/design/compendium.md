@@ -172,9 +172,13 @@ A test compares the keys of the SRD text files with the options of the
 engine template. Thus each engine item has a text, and each text has an
 engine item. See [The tests](#the-tests).
 
-Where the index gets the pack items: `packItems` and the helpers beside
-it in `packages/app/src/engine/content.ts`. The key of a pack background
-is the key of its name (`optionKeyOf`).
+Where the index gets the pack items: the helpers of
+`packages/app/src/engine/content.ts`, with `optionKeyOf` for the key. The
+items of a pack keep the order of the pack. The engine keys a pack
+subclass, subrace, background, eldritch invocation and pact boon by the
+key of its name, and not by its stored key. The index uses the key of the
+engine, because a character stores that key. It keeps the stored key
+also, for the address of the homebrew form.
 
 The index needs no build of a character. Only the entry of a pack class
 needs one, for its proficiencies and its level table. Each other page of
@@ -192,12 +196,11 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   | Type | A character gets |
   |---|---|
   | Class, subclass, race, subrace, spell, background | The item of the last pack that is on which has the key, or else the SRD item |
-  | Feat | The SRD item, or else the item of the last pack that is on |
-  | Eldritch invocation, pact boon | As a class, until the test below says that the engine does not agree |
+  | Feat, eldritch invocation, pact boon | The SRD item, or else the item of the last pack that is on |
 
-  The build ticket of the index tests the rule of each type against the
-  engine. If the engine does not agree for invocations or boons, that
-  ticket corrects this table.
+  The last pack is the last in the order in which the engine reads the
+  packs: the order of the `homebrew` view. A test of the index compares
+  the rule of each type with the engine.
 
 * The entry of an item that a character does not get shows one line
   under its source. The line names the source that characters use, and

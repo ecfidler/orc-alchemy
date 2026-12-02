@@ -9,6 +9,7 @@ import { pickIn, picksIn, section } from "../components/test-pick.ts";
 import { openSheetPanel } from "../components/test-sheet-panel.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { getCharacter, getDraft, saveDraft, useStorage } from "../storage/characters.ts";
 import { routes } from "./routes.tsx";
 
@@ -43,7 +44,7 @@ test("the characters route shows the list, inside the shell", () => {
   expect(screen.getByRole("link", { name: "Import homebrew and characters" }).getAttribute("href")).toBe("/import");
 });
 
-test("the flag tab of the page's section is current", () => {
+test("the flag tab of the page's section is current", async () => {
   const current = () =>
     within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("link")
@@ -58,12 +59,25 @@ test("the flag tab of the page's section is current", () => {
     within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("link")
       .map((link) => link.textContent),
-  ).toEqual(["Characters", "Import", "My Content", "Preferences"]);
+  ).toEqual(["Characters", "Compendium", "Import", "My Content", "Preferences"]);
   expect(current()).toEqual(["Characters"]);
   cleanup();
   renderAt("/sheet/no-such-id");
   expect(current()).toEqual(["Characters"]);
   cleanup();
+  for (const path of [
+    "/compendium",
+    "/compendium/spells",
+    "/compendium/spells/srd/fireball",
+    "/compendium/feats/pack/Reef/x",
+    "/compendium/no-such-type/x/y",
+  ]) {
+    renderAt(path);
+    // A Compendium page is a lazy route, so the shell shows once its chunk is there.
+    await screen.findByRole("navigation", { name: "Main" });
+    expect(current()).toEqual(["Compendium"]);
+    cleanup();
+  }
   renderAt("/import/dmv");
   expect(current()).toEqual(["Import"]);
   cleanup();
@@ -520,4 +534,59 @@ test("a slot change in the Spells panel that saves shows no note", async () => {
 test("unknown paths render the not-found page", () => {
   renderAt("/no-such-page");
   expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
+});
+
+test("the first page of the Compendium shows the nine types as links, with their counts, and the credit line (ORC-391)", async () => {
+  const feat = { "~:key": "~:tide-touched", "~:name": "Tide-Touched", "~:option-pack": "Reef" };
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/feats", feat);
+  renderAt("/compendium");
+  expect(await screen.findByRole("heading", { level: 1, name: "Compendium" })).toBeTruthy();
+  const cards = within(screen.getByRole("list", { name: "Types" })).getAllByRole("listitem");
+  const link = (card: HTMLElement) => within(card).getByRole("link");
+  expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
+    ["Classes", "Subclasses", "Spells", "Races", "Subraces", "Backgrounds", "Feats", "Eldritch invocations", "Pact boons"].map((name, i) => [
+      name,
+      `/compendium/${["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"][i]}`,
+    ]),
+  );
+  await waitFor(() => expect(cards[2].textContent).toBe("Spells319 SRD0 homebrew"));
+  expect(cards[6].textContent).toBe("Feats1 SRD1 homebrew");
+  expect(cards[8].textContent).toBe("Pact boons3 SRD0 homebrew");
+  const credit = screen.getByText(/^This work includes material taken from the System Reference Document 5\.1/);
+  expect(credit.textContent).toBe(
+    'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Alchemy 5e modified this material: it changed the form of the text.',
+  );
+  expect(
+    within(credit)
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href")),
+  ).toEqual(["https://dnd.wizards.com/resources/systems-reference-document", "https://creativecommons.org/licenses/by/4.0/legalcode"]);
+  await useHomebrew.getState().remove("Reef");
+});
+
+test("a list and an entry of the Compendium show their headings, and an address with no item says so (ORC-391)", async () => {
+  await useHomebrew.getState().saveItem("Tome of Tricks", "~:orcpub.dnd.e5/feats", { "~:key": "~:bookish", "~:name": "Bookish", "~:option-pack": "x" });
+  const heading = () => screen.findByRole("heading", { level: 1 });
+  const at = async (path: string) => {
+    cleanup();
+    renderAt(path);
+    return (await heading()).textContent;
+  };
+  expect(await at("/compendium/invocations")).toBe("Eldritch invocations");
+  expect(await at("/compendium/spells/srd/fireball")).toBe("Fireball");
+  expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("Bookish");
+  // An unknown key, a source without the item, and a pack that is not stored.
+  for (const path of ["/compendium/spells/srd/no-such-spell", "/compendium/feats/srd/bookish", "/compendium/feats/pack/Reef/bookish"]) {
+    expect(await at(path)).toBe("This entry is not in the Compendium");
+    expect(screen.getByRole("link", { name: /^Back to / }).getAttribute("href")).toBe(`/compendium/${path.split("/")[2]}`);
+  }
+  // A pack that is off, and a deleted item.
+  await useHomebrew.getState().setPackEnabled("Tome of Tricks", false);
+  expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("This entry is not in the Compendium");
+  expect(screen.getByRole("link", { name: "Back to feats" })).toBeTruthy();
+  await useHomebrew.getState().remove("Tome of Tricks");
+  expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("This entry is not in the Compendium");
+  // A type word that the app does not know.
+  expect(await at("/compendium/potions")).toBe("Page not found");
+  expect(await at("/compendium/potions/srd/x")).toBe("Page not found");
 });

@@ -10,6 +10,7 @@ import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 /** The flag tabs. A tab is current on its sections: each section is a path and the paths under it. Home has no tab. */
 const TABS: { label: string; to: string; color: FlagColor; sections: string[] }[] = [
   { label: "Characters", to: "/characters", color: "yellow", sections: ["/characters", "/sheet", "/build"] },
+  { label: "Compendium", to: "/compendium", color: "purple", sections: ["/compendium"] },
   { label: "Import", to: "/import", color: "blue", sections: ["/import"] },
   { label: "My Content", to: "/content", color: "green", sections: ["/content"] },
   { label: "Preferences", to: "/preferences", color: "orange", sections: ["/preferences"] },

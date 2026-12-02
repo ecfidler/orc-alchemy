@@ -24,7 +24,7 @@ export function FlagTabs({ label, children }: { label: string; children: ReactNo
   );
 }
 
-export type FlagColor = "yellow" | "blue" | "green" | "orange";
+export type FlagColor = "yellow" | "blue" | "green" | "orange" | "purple";
 
 type FlagTabProps = { className?: string; "data-flag"?: FlagColor; "aria-current"?: "page" };
 

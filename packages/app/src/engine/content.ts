@@ -168,16 +168,24 @@ export const magicItemKey = (item: object): string => nameToKw(magicItemName(ite
 export const SUBRACE_TYPE: ContentType = "orcpub.dnd.e5/subraces";
 
 /**
+ * The content types whose option key the engine makes from the name of the
+ * item, and not from its stored key. The index test of the Compendium
+ * proves each one against the engine (ORC-389).
+ */
+const KEYED_BY_NAME = new Set<ContentType>([BACKGROUND_TYPE, SUBRACE_TYPE, "orcpub.dnd.e5/subclasses", "orcpub.dnd.e5/invocations", "orcpub.dnd.e5/boons"]);
+
+/**
  * The key of the option that the engine makes from a pack item of the
- * content type. The engine keys a background by the nameToKw key of its
- * name and ignores the stored key (doc 01 §Known quirks, ORC-130), with each
- * "-" kept: "Sage (Custom)" is sage-custom-. Each other item, and a
- * background without a name, has its stored key, else `tagged`, its key in
- * the plugin map.
+ * content type. The engine keys a background, a subclass, a subrace, an
+ * eldritch invocation and a pact boon by the nameToKw key of its name and
+ * ignores the stored key (doc 01 §Known quirks, ORC-130), with each "-"
+ * kept: "Sage (Custom)" is sage-custom-. Each other item, and an item
+ * without a name, has its stored key, else `tagged`, its key in the plugin
+ * map.
  */
 export function optionKeyOf(contentType: ContentType, item: Record<string, unknown>, tagged = ""): string {
   const name = item["~:name"];
-  if (contentType === BACKGROUND_TYPE && typeof name === "string" && name !== "") return nameToKw(name);
+  if (KEYED_BY_NAME.has(contentType) && typeof name === "string" && name !== "") return nameToKw(name);
   return untag(item["~:key"] ?? tagged);
 }
 

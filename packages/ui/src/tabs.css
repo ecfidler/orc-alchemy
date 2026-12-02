@@ -48,6 +48,9 @@
   .ui-tab[data-flag="orange"] {
     --flag: var(--flag-orange);
   }
+  .ui-tab[data-flag="purple"] {
+    --flag: var(--flag-purple);
+  }
   .ui-tab[data-active] {
     height: 48px;
     background: var(--flag);
