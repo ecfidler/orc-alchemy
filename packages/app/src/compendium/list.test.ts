@@ -1,6 +1,20 @@
 import { beforeAll, expect, test } from "vitest";
 import { type CompendiumItem, loadSrd, makeIndex, type SrdContent } from "./index.ts";
-import { entryPath, matches, readAddress, sortItems, sortPart, sortValue, sourceOptions, textPart, wordPart, writeAddress } from "./list.ts";
+import {
+  entryPath,
+  type Families,
+  matches,
+  readAddress,
+  sortFamilies,
+  sortItems,
+  sortPart,
+  sortValue,
+  sourceOptions,
+  textPart,
+  withParents,
+  wordPart,
+  writeAddress,
+} from "./list.ts";
 
 let srd: SrdContent;
 beforeAll(async () => {
@@ -49,9 +63,9 @@ test("the source filter: all sources, the SRD, all packs, or one pack; its optio
   expect(pick("elf", "pack:Tome")).toEqual([]);
 });
 
-test("the sort: by name A to Z first, the reverse, by source, and by what the Race cell shows; equal values keep the order by name, the SRD item first", () => {
+test("the sort: by name A to Z first, the reverse, and by source; equal values keep the order by name, the SRD item first", () => {
   const races = index().items("races");
-  const sorted = (column: string, reverse = false) => sortItems(races, { column, reverse }, sortValue(index(), column)).map(label);
+  const sorted = (column: string, reverse = false) => sortItems(races, { column, reverse }, sortValue(column)).map(label);
   expect(sorted("name")).toEqual([
     "Dragonborn SRD",
     "Dwarf SRD",
@@ -72,23 +86,48 @@ test("the sort: by name A to Z first, the reverse, by source, and by what the Ra
   expect(sorted("name", true).slice(8)).toEqual(["Elf SRD", "Elf Reef", "Dwarf SRD", "Dragonborn SRD"]);
   expect(sorted("source")).toEqual([...sorted("name").filter((r) => r.endsWith("Reef")), ...sorted("name").filter((r) => r.endsWith("SRD")), "Gnoll Tome"]);
   expect(sorted("source", true).slice(0, 2)).toEqual(["Gnoll Tome", "Dragonborn SRD"]);
-  // Elf is the race of Reef, and a character gets it, so "High Elf" sorts as "Elf"; "sylvar" is the race of "Deep Sylvar".
-  const subraces = index().items("subraces");
-  expect(sortItems(subraces, { column: "race", reverse: false }, sortValue(index(), "race")).map(label)).toEqual([
+});
+
+test("the families: a subrace is under the race that a character gets, in each sort, and a subrace that agrees with the filters brings its race", () => {
+  const all = index();
+  const items = [...all.items("races"), ...all.items("subraces")];
+  const families: Families = {
+    isChild: (item) => item.type === "subraces",
+    parentOf: (subrace) => (subrace.race === undefined ? undefined : all.itemFor("races", subrace.race)),
+  };
+  const sorted = (rows: CompendiumItem[], column: string, reverse = false) => sortFamilies(rows, { column, reverse }, sortValue(column), families).map(label);
+  // Elf is the race of Reef, and a character gets it, so "High Elf" is under the Elf of Reef.
+  expect(sorted(items, "name").slice(1, 9)).toEqual([
+    "Dwarf SRD",
     "Hill Dwarf SRD",
+    "Elf SRD",
+    "Elf Reef",
     "High Elf SRD",
+    "Gnoll Tome",
     "Ash Gnoll Tome",
-    "Rock Gnome SRD",
-    "Lightfoot SRD",
-    "Deep Sylvar Reef",
+    "Gnome SRD",
   ]);
+  expect(sorted(items, "name", true).slice(0, 4)).toEqual(["Tiefling SRD", "Sylvar Reef", "Deep Sylvar Reef", "Human SRD"]);
+  expect(sorted(items, "source").slice(0, 5)).toEqual(["Elf Reef", "High Elf SRD", "Sylvar Reef", "Deep Sylvar Reef", "Dragonborn SRD"]);
+  const agreed = (q: string, source: string) =>
+    withParents(
+      items,
+      items.filter((item) => matches(item, q, source)),
+      families,
+    );
+  expect(sorted(agreed("hill", ""), "name")).toEqual(["Dwarf SRD", "Hill Dwarf SRD"]);
+  // The race of "High Elf" is a pack item, and the filter SRD does not hide it.
+  expect(sorted(agreed("elf", "srd"), "name")).toEqual(["Elf SRD", "Elf Reef", "High Elf SRD", "Half-Elf SRD"]);
+  // A subrace whose race is not in the rows comes last.
+  const noGnoll = items.filter((item) => item.name !== "Gnoll");
+  expect(sorted(noGnoll, "name").slice(-2)).toEqual(["Tiefling SRD", "Ash Gnoll Tome"]);
 });
 
 test("the address: a part at its default is not in it, a value that the list does not know reads as the default, and other parts stay", () => {
-  const parts = { q: textPart, source: wordPart(["", "srd", "homebrew", "pack:Reef"]), sort: sortPart(["name", "race", "source"]) };
+  const parts = { q: textPart, source: wordPart(["", "srd", "homebrew", "pack:Reef"]), sort: sortPart(["name", "prerequisite", "source"]) };
   const read = (query: string) => readAddress(parts, new URLSearchParams(query));
   expect(read("")).toEqual({ q: "", source: "", sort: { column: "name", reverse: false } });
-  expect(read("q=fire&source=pack%3AReef&sort=-race")).toEqual({ q: "fire", source: "pack:Reef", sort: { column: "race", reverse: true } });
+  expect(read("q=fire&source=pack%3AReef&sort=-prerequisite")).toEqual({ q: "fire", source: "pack:Reef", sort: { column: "prerequisite", reverse: true } });
   expect(read("source=pack%3ATome&sort=level")).toEqual(read(""));
   const write = (query: string, change: Parameters<typeof writeAddress<typeof parts>>[2]) => writeAddress(parts, new URLSearchParams(query), change).toString();
   expect(write("level=3", { q: "elf", source: "srd", sort: { column: "name", reverse: true } })).toBe("level=3&q=elf&source=srd&sort=-name");

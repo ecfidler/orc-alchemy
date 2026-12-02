@@ -2,13 +2,13 @@
 
 import { Link } from "react-router";
 import { useIndex } from "./Compendium.tsx";
-import { LIST_TYPES } from "./index.ts";
+import { CARD_TYPES } from "./index.ts";
 
 const SRD_URL = "https://dnd.wizards.com/resources/systems-reference-document";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/legalcode";
 
 /**
- * `/compendium`: the types that have a list as cards, in the order of LIST_TYPES, with the counts of each, then the credit line of the
+ * `/compendium`: the types that have a card, in the order of CARD_TYPES, with the counts of each, then the credit line of the
  * SRD. A card is one link with the name of the type as its text. The counts have their place before the index is there,
  * so the page does not move when they come.
  */
@@ -19,7 +19,7 @@ export function CompendiumHome() {
       <h1 className="text-xl">Compendium</h1>
       <div className="mt-4 @container">
         <ul aria-label="Types" className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3">
-          {LIST_TYPES.map((type) => {
+          {CARD_TYPES.map((type) => {
             const counts = index?.counts(type.word);
             return (
               <li

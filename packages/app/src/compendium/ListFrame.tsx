@@ -5,8 +5,21 @@
 import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
-import { type AddressParts, type AddressValues, matches, readAddress, sourceOptions, textPart, wordPart, writeAddress } from "./list.ts";
+import { type CompendiumIndex, type CompendiumItem, type CompendiumType, INVOCATIONS_CLASS } from "./index.ts";
+import {
+  type AddressParts,
+  type AddressValues,
+  entryPath,
+  type Families,
+  matches,
+  plural,
+  readAddress,
+  sourceOptions,
+  textPart,
+  withParents,
+  wordPart,
+  writeAddress,
+} from "./list.ts";
 
 /**
  * The parts of a list in the query string, and a setter of some of them. A change replaces the current history item,
@@ -20,20 +33,33 @@ function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (chang
   return [values, set];
 }
 
-/** The Back button of a list, which opens the first page of the Compendium (ORC-404). */
-function BackButton() {
+/**
+ * The Back button of a list (ORC-404). It opens the first page of the Compendium. A list with no card there opens
+ * from the entry of the Warlock, so its button opens that entry: the entry of the class that a character gets, or the
+ * SRD entry while the index loads. Its text does not change when the index comes.
+ */
+function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
+  if (type.word !== "invocations") {
+    return (
+      <ButtonLink icon="left" render={<Link to="/compendium" />}>
+        Back to Compendium
+      </ButtonLink>
+    );
+  }
+  const { key, name } = INVOCATIONS_CLASS;
+  const to = entryPath(index?.itemFor("classes", key) ?? { type: "classes", source: "SRD", key, name });
   return (
-    <ButtonLink icon="left" render={<Link to="/compendium" />}>
-      Back to Compendium
+    <ButtonLink icon="left" render={<Link to={to} />}>
+      Back to {name}
     </ButtonLink>
   );
 }
 
 /** The heading of a list and the Back button, with no filters: the classes list and the spells list until their tickets. */
-export function ListHeading({ type }: { type: CompendiumType }) {
+export function ListHeading({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
   return (
     <>
-      <BackButton />
+      <BackButton type={type} index={index} />
       <h1 className="mt-5 text-xl">{type.name}</h1>
     </>
   );
@@ -52,6 +78,15 @@ export interface ListFrameProps<P extends AddressParts> {
   parts?: P;
   /** Whether an item agrees with the filters of `parts`. The name box and the source filter apply before it. */
   filter?: (item: CompendiumItem, address: AddressValues<P>) => boolean;
+  /**
+   * The items of the list, when they are not only the items of the type: the races list has the subraces also. Keep
+   * the array the same between renders. The default is the items of the type in the index.
+   */
+  items?: readonly CompendiumItem[];
+  /** The families of the items. The parent of a child that agrees with the filters shows also. */
+  families?: Families;
+  /** The text of the count line for the rows. The default is the count and the word of the type, such as "12 feats". */
+  count?: (rows: readonly CompendiumItem[]) => string;
   /** The filter row, under the heading row. Only the spells list has one. */
   filterRow?: (address: AddressValues<P>, set: Setter<P>) => ReactNode;
   /** The items that agree with the filters, in the order of the index. There is at least one. */
@@ -60,8 +95,20 @@ export interface ListFrameProps<P extends AddressParts> {
 
 const NO_PARTS = {};
 
-export function ListFrame<P extends AddressParts = Record<never, never>>({ type, index, parts, filter, filterRow, children }: ListFrameProps<P>) {
-  const items = useMemo(() => index?.items(type.word) ?? [], [index, type]);
+const NO_ITEMS: readonly CompendiumItem[] = [];
+
+export function ListFrame<P extends AddressParts = Record<never, never>>({
+  type,
+  index,
+  parts,
+  filter,
+  items: given,
+  families,
+  count,
+  filterRow,
+  children,
+}: ListFrameProps<P>) {
+  const items = useMemo(() => given ?? index?.items(type.word) ?? NO_ITEMS, [given, index, type]);
   const options = useMemo(() => sourceOptions(items), [items]);
   const all = useMemo(
     () => ({ ...(parts ?? NO_PARTS), q: textPart, source: wordPart(options.map(([value]) => value)) }) as P & { q: typeof textPart; source: typeof textPart },
@@ -91,10 +138,11 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({ type,
     setAddress({ q: next } as Partial<AddressValues<typeof all>>);
   };
 
-  const rows = items.filter((item) => matches(item, address.q, address.source) && (filter?.(item, address) ?? true));
+  const agreed = items.filter((item) => matches(item, address.q, address.source) && (filter?.(item, address) ?? true));
+  const rows = families ? withParents(items, agreed, families) : agreed;
   return (
     <>
-      <BackButton />
+      <BackButton type={type} index={index} />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="text-xl">{type.name}</h1>
         <div className="flex flex-wrap items-end gap-3">
@@ -115,7 +163,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({ type,
       {/* The line keeps its height, so the button can come and go and nothing below moves. */}
       <div className="mt-4 flex h-8 items-center gap-4">
         <span aria-live="polite" className="text-[15px] text-ink-muted">
-          {index && `${rows.length} ${rows.length === 1 ? type.one : type.many}`}
+          {index && (count?.(rows) ?? plural(rows.length, type.one, type.many))}
         </span>
         {filtered && (
           <Button variant="link" onClick={clear}>

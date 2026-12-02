@@ -1,7 +1,7 @@
 // The filters, the sort and the address of a list (ORC-394, docs/design/compendium.md "A list" and "The filters of a
 // list are in its address"), with no React: the list frame and its tests read this module.
 
-import type { CompendiumIndex, CompendiumItem, Source, TypeWord } from "./index.ts";
+import type { CompendiumItem, Source } from "./index.ts";
 
 /**
  * One part of the query string of a list, such as `q`. A list reads each part that it knows and ignores the others.
@@ -71,6 +71,9 @@ export const sortPart = (columns: readonly string[], first = "name"): AddressPar
   write: ({ column, reverse }) => `${reverse ? "-" : ""}${column}`,
 });
 
+/** A count with its word, such as "1 race" or "4 subraces". */
+export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 /** The text of a source in a row: "SRD", or the name of the pack. */
 export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : source.pack);
 
@@ -107,12 +110,47 @@ export function sortItems(items: readonly CompendiumItem[], sort: ListSort, valu
   return [...items].sort((a, b) => direction * compare(value(a), value(b)) || compare(a.name, b.name));
 }
 
-/** The text of a column that sorts, for the tables of TypeTable: the name, the source, or the name of the race that a character gets for the key. */
-export function sortValue(index: CompendiumIndex, column: string): (item: CompendiumItem) => string {
-  if (column === "source") return (item) => sourceName(item.source);
-  if (column === "race") return (item) => relationName(index, "races", item.race);
-  return (item) => item.name;
+/** The text of a column that sorts, for the tables of TypeTable: the name or the source. */
+export const sortValue = (column: string) => (column === "source" ? (item: CompendiumItem) => sourceName(item.source) : (item: CompendiumItem) => item.name);
+
+/**
+ * The families of a list (ORC-404): the races list shows each subrace under its race. `isChild` says whether an item
+ * is a child, and `parentOf` gives the parent of a child, or undefined when the list does not have it.
+ */
+export interface Families {
+  isChild(item: CompendiumItem): boolean;
+  parentOf(child: CompendiumItem): CompendiumItem | undefined;
 }
 
-/** The name of the item that a character gets for the key, or the key when the Compendium has none. Empty with no key. */
-const relationName = (index: CompendiumIndex, type: TypeWord, key: string | undefined) => (key === undefined ? "" : (index.itemFor(type, key)?.name ?? key));
+/**
+ * The rows of a list of families: the items that agree with the filters, and the parent of each child that agrees, so
+ * that a child is never away from its parent. The rows keep the order of `items`.
+ */
+export function withParents(items: readonly CompendiumItem[], agreed: readonly CompendiumItem[], families: Families): CompendiumItem[] {
+  const shown = new Set(agreed);
+  for (const item of agreed) {
+    const parent = families.isChild(item) ? families.parentOf(item) : undefined;
+    if (parent !== undefined) shown.add(parent);
+  }
+  return items.filter((item) => shown.has(item));
+}
+
+/**
+ * The rows of a list of families in the order of the sort: the parents as sortItems orders them, and under each parent
+ * its children by name, A to Z. A child whose parent is not in the rows comes after all families, by name.
+ */
+export function sortFamilies(rows: readonly CompendiumItem[], sort: ListSort, value: (item: CompendiumItem) => string, families: Families): CompendiumItem[] {
+  const children = new Map<CompendiumItem | undefined, CompendiumItem[]>();
+  for (const row of rows.filter(families.isChild)) {
+    const parent = families.parentOf(row);
+    const under = parent !== undefined && rows.includes(parent) ? parent : undefined;
+    children.set(under, [...(children.get(under) ?? []), row]);
+  }
+  const byName = (items: CompendiumItem[] = []) => sortItems(items, { column: "name", reverse: false }, (item) => item.name);
+  const parents = sortItems(
+    rows.filter((row) => !families.isChild(row)),
+    sort,
+    value,
+  );
+  return [...parents.flatMap((parent) => [parent, ...byName(children.get(parent))]), ...byName(children.get(undefined))];
+}

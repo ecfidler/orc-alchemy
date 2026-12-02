@@ -40,19 +40,19 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
     }
     return all;
   };
-  await expect(count).toHaveText("9 races");
+  await expect(count).toHaveText("9 races, 4 subraces");
   const before = await boxes();
   await name.fill("dw");
-  await expect(count).toHaveText("1 race");
+  await expect(count).toHaveText("1 race, 1 subrace");
   expect(await boxes()).toEqual(before);
   await name.fill("zz");
-  await expect(count).toHaveText("0 races");
+  await expect(count).toHaveText("0 races, 0 subraces");
   await expect(page.getByText("No races agree with the filters.")).toBeVisible();
   expect(await boxes()).toEqual(before);
   await name.fill("");
   await pickOption(source, "SRD");
   await expect(page).toHaveURL("/compendium/races?source=srd");
-  await expect(count).toHaveText("9 races");
+  await expect(count).toHaveText("9 races, 4 subraces");
   expect(await boxes()).toEqual(before);
   await page.goBack();
   await expect(page).toHaveURL("/");
@@ -61,7 +61,7 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/compendium/races");
-    await expect(page.locator("span[aria-live=polite]")).toHaveText("9 races");
+    await expect(page.locator("span[aria-live=polite]")).toHaveText("9 races, 4 subraces");
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     // At 390 the races table shows Name and Source.
     await expect(page.getByRole("columnheader")).toHaveText(["Name", "Source"]);
