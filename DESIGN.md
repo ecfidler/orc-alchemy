@@ -366,6 +366,24 @@ The main pick of the Background and Race steps. The list is 250px wide at the le
 
 Each inventory list of the Equipment step is a `<table>` under its heading, named by the heading. The header row is Inter 12.5px bold, with the columns Carried, Name, Attuned (magic lists only), Weight, Quantity and an X column with no visible header. A body row is 15px Newsreader, with a Rule hairline above it and 4px padding. The Carried and Attuned cells have a centred box, and the Weight is at the right in tabular digits, or a dash. Under the table is the line "Total weight: 66 lb." in Inter 13.5px. An empty list shows one Muted Ink line in its place, for example "No magic armor yet.". One "Add items" AddButton above the first list opens one ListModal for all the lists. At 390px the tables fit the page, and a table that is wider than the step scrolls in its own box.
 
+### Table
+
+The Table of `@orc-alchemy/ui` is a real `<table>` with the look of the inventory tables. It has no game words. The column headings are Inter 12.5px bold, at the bottom of the heading rows. A body row is 15px Newsreader, with a Rule hairline above it and 4px padding. The first cell of each row is the row heading, in the body weight. A number column is at the right, in tabular digits.
+
+- **A heading that sorts:** a plain button, with `aria-sort` on its column. The sort mark is the `up` icon (ascending) or the `down` icon (descending), after the text, or before it in a number column. The mark has a 16px place in each heading that sorts, so a heading does not move when the mark comes or goes. The table does not sort the rows: the app sorts them.
+- **A group heading:** centred above its columns, with a Strong Rule hairline under it. The heading of a column with no group is over the two heading rows.
+- **A narrow column:** it does not show while the box of the table is narrower than 560px (a container query). At 390px only the other columns show.
+- **The scroll box:** the table scrolls sideways in its box, and the page does not. The cells do not wrap. The first column stays in place, on the Paper fill, with a Rule hairline at its right. The box takes the focus, so the arrow keys scroll it, and it is a region with the name of the table.
+
+### Compendium lists
+
+The frame of a list of the Compendium, from the top: the row of types, the heading row, the count line, then the items in a Table.
+
+- **Row of types:** the nine types as links, in one row on a Strong Rule line, in a `<nav>` named "Compendium types". A link is Inter 500, 13.5px, Muted Ink, with no underline. Hover gives it the Panel fill and Ink text. The current type has Ink text, a 3px Ink underline on the rule and `aria-current="page"`. The row does not wrap: at 390px it scrolls sideways.
+- **Heading row:** the name of the type as the heading at the left, and a Name box and a Source select at the right, each under its label. The row wraps when it is narrow.
+- **Count line:** the count of the items in 15px Muted Ink, for example "12 feats", as a polite live region. While a filter is on, a "Clear the filters" link button is after it. The line is 32px high, so the button comes and goes and nothing below moves.
+- **Items:** the Table of the items, with a name link in each row heading. When no item agrees with the filters, one line shows in its place, for example "No feats agree with the filters.".
+
 ### Add spells popup
 
 A spell selection on the Spells step shows the names of its picks as a comma-separated list by level, then an "Add spells" button with the `sparkles` icon. The button opens a wide Dialog with the parts of the Spells panel: the search, the list by level and the spell view. Each row has a box at its left that adds or removes the spell at once. The title has the left mark at its right. The footer has one "Done" button. The full rules are in `docs/design/character-builder.md`, "The Spells and Equipment steps".
@@ -414,7 +432,7 @@ Each icon has one use:
 - **dice:** a control that makes a random result: Random character, Re-roll, and the roll buttons and "Roll all" of the hit points of a class in the builder.
 - **save:** the Save button of the action row, which writes the character and closes nothing.
 - **lock:** a value that cannot change, for example an always-prepared spell. `LockIcon` draws it with no space after it.
-- **up** and **down:** no use at this time. They are for a control that moves or sorts.
+- **up** and **down:** the sort mark of a table heading that sorts: up for the ascending order, down for the descending order.
 - **Class icons:** each SRD class has one icon, with the name of its drawing: `anger` (Barbarian), `note` (Bard), `sun` (Cleric), `leaf` (Druid), `helmet` (Fighter), `figure` (Monk), `shield` (Paladin), `arrow` (Ranger), `dagger` (Rogue), `spiral` (Sorcerer), `chain` (Warlock) and `book` (Wizard). A class icon goes only with the name of its class, in the Class step of the builder: in a class card (32px), in the modal of a class and in the header of a class block.
 
 A confirm dialog shows the check and the x only when its cancel text is "Cancel". A control with no entry in this list has no icon. The full rules are in `docs/design/theme.md`, "Icons".

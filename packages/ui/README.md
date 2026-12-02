@@ -40,7 +40,8 @@ bun run test       # vitest
   (`src/picker.css`),
   the list with a detail panel (`src/list-panel.css`),
   the paper pattern, stuck note, note line and use bubble styles
-  (`src/paper.css`), the tabs styles (`src/tabs.css`), the step rail and
+  (`src/paper.css`), the tabs styles (`src/tabs.css`), the table styles
+  (`src/table.css`), the step rail and
   left mark styles (`src/rail.css`), and the toast styles
   (`src/toast.css`).
 - `.`: the components and hooks.
@@ -516,6 +517,29 @@ bun run test       # vitest
     stuck, the page scrolls back so the new panel starts under the row.
     Left and Right, Home and End move between the tabs. Styles:
     `src/tabs.css`.
+  - `Table`: a real table of `rows` (any type) with column headings, and
+    the first cell of each row as the row heading. Name it with
+    `aria-label` or `aria-labelledby`. Each of its `columns`
+    (`TableColumn`) has a `key`, a `heading` and `cell(row)`, which can
+    give any element, for example a link or a mark with a text for a
+    screen reader. `rowKey(row)` gives each row a key. A column with
+    `sortable` has a plain button as its heading. The table does not sort:
+    the owner gives the rows in their order and the current `sort`
+    (`TableSort`: `column` and `direction`, "ascending" or "descending").
+    The sorted column has `aria-sort` and the `up` or `down` icon; each
+    heading that sorts keeps a place for the icon, so it does not move. A
+    click calls `onSort` with the next sort: the reverse direction for the
+    sorted column, else ascending. `align="end"` puts a column at the
+    right, with tabular digits. `group` is a heading above the column and
+    the columns next to it with the same group; a column with no group has
+    its heading over the two heading rows. `hideNarrow` hides a column
+    while the box of the table is narrower than 560px (a container query);
+    do not hide the first column or a column in a group. With `scroll`, the
+    table scrolls sideways in its box and the page does not, the cells do
+    not wrap, and the first column stays in place. The box is then a
+    region with the name of the table, and takes the focus, so the arrow
+    keys scroll it. The box takes the width of its column, not of the
+    table. `className` is for layout. Styles: `src/table.css`.
   - `StepRail`: the steps of a free stepper, as one row across the top: a
     `<nav>` named `label` ("Steps" by default) with a list of buttons. Each
     of its `steps` (`RailStep`: `value`, `label`, `left`, `over`,

@@ -8,7 +8,7 @@
 
 import { CONTENT_TYPES, disabledInFile, isMap, itemsAt, optionKeyOf, setItems, tag, untag } from "../engine/content.ts";
 import type { ContentType } from "../engine/engine.ts";
-import { abilityOfKey, capitalized, SKILLS } from "../engine/sheet-text.ts";
+import { abilityOfKey, capitalized, FEAT_PREREQS, racePrereq, SKILLS } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
 
 /** The nine types, by the word of each in an address, in the order of the Scope table of the spec. */
@@ -39,7 +39,7 @@ export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
 export type Source = "SRD" | { pack: string };
 
 /** The fields that the lists show. A type has only its own fields, and a field that a pack does not give is absent. */
-interface ListFields {
+export interface ListFields {
   /** A subclass: the key of its class. */
   class?: string;
   /** A subrace: the key of its race. */
@@ -133,8 +133,25 @@ function skillText(profs: unknown): string | undefined {
   return names.length === 0 ? undefined : names.join(", ");
 }
 
+/**
+ * The prerequisite of a pack feat as text, in the words of the feat form: each of its :prereqs in the order of the form,
+ * then each race of :path-prereqs, by the name of the race that a character gets. Absent without any.
+ */
+function prereqText(record: Record<string, unknown>, raceName: (key: string) => string): string | undefined {
+  const keys = setItems(record[tag("prereqs")]).map(untag);
+  const paths = record[tag("path-prereqs")];
+  const raceMap = isMap(paths) ? paths[tag("race")] : undefined;
+  const races = isMap(raceMap) ? raceMap : {};
+  const words = [
+    ...FEAT_PREREQS.filter((prereq) => keys.includes(prereq.key)).map((prereq) => prereq.name),
+    ...keys.filter((key) => !FEAT_PREREQS.some((prereq) => prereq.key === key)),
+    ...Object.entries(races).flatMap(([key, on]) => (on === true ? [racePrereq(raceName(untag(key)))] : [])),
+  ];
+  return words.length === 0 ? undefined : words.join(", ");
+}
+
 /** The list fields of a pack item of the type. Each field that the record does not give is absent. */
-function packFields(type: TypeWord, record: Record<string, unknown>): ListFields {
+function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (key: string) => string): ListFields {
   const field = (name: string) => record[tag(name)];
   const keyword = (name: string) => (typeof field(name) === "string" && field(name) !== "" ? untag(field(name)) : undefined);
   const fields: ListFields = {};
@@ -147,11 +164,15 @@ function packFields(type: TypeWord, record: Record<string, unknown>): ListFields
     fields.speed = typeof field("speed") === "number" ? `${field("speed")} ft.` : undefined;
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
+  if (type === "feats") fields.prerequisite = prereqText(record, raceName);
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 }
 
-/** The items of one type in one pack, in the order of the pack. An item that the old app's flag turns off is left out, as the engine leaves it out. */
-function packTypeItems(type: TypeWord, pack: string, plugin: object): CompendiumItem[] {
+/**
+ * The items of one type in one pack, in the order of the pack. An item that the old app's flag turns off is left out, as
+ * the engine leaves it out. `raceName` gives the name of the race that a character gets for a key.
+ */
+function packTypeItems(type: TypeWord, pack: string, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
   const items = itemsAt(plugin, tag(`orcpub.dnd.e5/${type}`)) ?? {};
   return Object.entries(items).flatMap(([tagged, value]) => {
     if (!isMap(value) || disabledInFile(value)) return [];
@@ -162,7 +183,7 @@ function packTypeItems(type: TypeWord, pack: string, plugin: object): Compendium
     const named = typeof stored === "string" && stored !== "";
     const name = named ? stored : storedKey;
     const key = optionKeyOf(`orcpub.dnd.e5/${type}`, record, tagged);
-    return [{ type, source: { pack }, key, name, ...packFields(type, record), packKey, record }];
+    return [{ type, source: { pack }, key, name, ...packFields(type, record, raceName), packKey, record }];
   });
 }
 
@@ -198,11 +219,13 @@ const sourceId = (source: Source) => (source === "SRD" ? "" : `pack:${source.pac
 export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | undefined): CompendiumIndex {
   const packs = Object.entries(homebrew ?? {}).filter(([, plugin]) => !disabledInFile(plugin));
   const all = new Map<TypeWord, CompendiumItem[]>();
+  // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
+  const raceName = (key: string) => all.get("races")?.findLast((race) => race.key === key)?.name ?? key;
   for (const type of TYPE_WORDS) {
     const srdItems = type === "spells" ? srd.spells.map(({ key, name }) => ({ key, name })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
-      ...packs.flatMap(([pack, plugin]) => packTypeItems(type, pack, plugin)),
+      ...packs.flatMap(([pack, plugin]) => packTypeItems(type, pack, plugin, raceName)),
     ]);
   }
   // Later items replace earlier ones, so a key in one source gives the last item, as the engine reads it.

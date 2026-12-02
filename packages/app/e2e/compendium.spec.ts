@@ -1,3 +1,4 @@
+import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, test } from "@playwright/test";
 
 test("the Compendium tab opens the first page, and a card opens its list (ORC-391)", async ({ page }) => {
@@ -14,4 +15,57 @@ test("the Compendium tab opens the first page, and a card opens its list (ORC-39
   await expect(page).toHaveURL("/compendium/spells");
   await expect(page.getByRole("heading", { level: 1, name: "Spells" })).toBeVisible();
   await expect(tab).toHaveAttribute("aria-current", "page");
+});
+
+test("a filter change moves no part of the list frame, Back leaves the list, and a narrow page does not scroll sideways (ORC-394)", async ({ page }) => {
+  await page.goto("/");
+  await page.goto("/compendium/races");
+  const name = page.getByRole("textbox", { name: "Name" });
+  const source = page.getByRole("combobox", { name: "Source" });
+  const count = page.locator("span[aria-live=polite]");
+  const parts = {
+    types: page.getByRole("navigation", { name: "Compendium types" }),
+    heading: page.getByRole("heading", { level: 1 }),
+    name,
+    source,
+    countLine: count.locator(".."),
+    items: count.locator("xpath=../following-sibling::div[1]"),
+  };
+  const boxes = async () => {
+    const all: Record<string, unknown> = {};
+    for (const [part, locator] of Object.entries(parts)) {
+      const box = await locator.boundingBox();
+      // The place of the items: only its top, as its height follows the rows.
+      all[part] = part === "items" ? box?.y : box;
+    }
+    return all;
+  };
+  await expect(count).toHaveText("9 races");
+  const before = await boxes();
+  await name.fill("dw");
+  await expect(count).toHaveText("1 race");
+  expect(await boxes()).toEqual(before);
+  await name.fill("zz");
+  await expect(count).toHaveText("0 races");
+  await expect(page.getByText("No races agree with the filters.")).toBeVisible();
+  expect(await boxes()).toEqual(before);
+  await name.fill("");
+  await pickOption(source, "SRD");
+  await expect(page).toHaveURL("/compendium/races?source=srd");
+  await expect(count).toHaveText("9 races");
+  expect(await boxes()).toEqual(before);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+
+  // At 390, 360 and 320 the page does not scroll sideways, and the row of types scrolls in its place.
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/compendium/races");
+    await expect(page.locator("span[aria-live=polite]")).toHaveText("9 races");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    const types = page.getByRole("navigation", { name: "Compendium types" }).getByRole("list");
+    expect(await types.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+    // At 390 the races table shows Name and Source.
+    await expect(page.getByRole("columnheader")).toHaveText(["Name", "Source"]);
+  }
 });
