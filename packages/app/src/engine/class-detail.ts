@@ -19,8 +19,8 @@ import { ABILITIES, ABILITY_NAMES, abilityOfKey, capitalized, keyToName, SKILLS 
 /** The content type of the classes. */
 export const CLASS_TYPE: ContentType = "orcpub.dnd.e5/classes";
 
-/** One sentence about each SRD class, for the modal: the engine has no description of an SRD class. */
-const SRD_CLASS_DESCRIPTIONS: Record<string, string> = {
+/** One sentence about each SRD class, for the modal and the Compendium: the engine has no description of an SRD class. */
+export const SRD_CLASS_DESCRIPTIONS: Record<string, string> = {
   barbarian: "A fierce warrior who can enter a battle rage.",
   bard: "A performer whose music holds magic and gives heart to allies.",
   cleric: "A priest who uses divine magic in the service of a god.",
@@ -170,7 +170,24 @@ const partOfFeature = (features: Set<string>) => (name: string) =>
   [...features].some((feature) => name !== feature && (name.startsWith(`${feature} `) || name.startsWith(`${feature}:`)));
 
 /** The features of a built character, in the order traits, actions, bonus actions, reactions. */
-const featureNames = (built: Built2014) => [...built.traits, ...built.actions, ...built["bonus-actions"], ...built.reactions].map((f) => f.name);
+const builtFeatures = (built: Built2014) => [...built.traits, ...built.actions, ...built["bonus-actions"], ...built.reactions];
+const featureNames = (built: Built2014) => builtFeatures(built).map((f) => f.name);
+
+/** The trial character of the class, built at each level from 1 to 20. It ends at a level that the engine refuses. */
+function* trialLevels(input: ClassInput, key: string): Generator<Built2014> {
+  const { engine: e, content } = input;
+  let entity: StrictEntity | null = null;
+  for (let level = 1; level <= 20; level++) {
+    let built: Built2014;
+    try {
+      entity = entity === null ? trial(input, key) : (e.addLevel(entity, key, content) as StrictEntity);
+      built = e.evaluate(entity, content).built as Built2014;
+    } catch {
+      return;
+    }
+    yield built;
+  }
+}
 
 /**
  * The features table of the class with the key, one step for each level from 1 to 20; each step builds the trial
@@ -184,26 +201,20 @@ const featureNames = (built: Built2014) => [...built.traits, ...built.actions, .
  * * "Extra Attack" at each level where the number of attacks goes up, "Extra Attack (2)" for the third attack, when the
  *   level has no feature of that name.
  *
- * A name is once in a level. A trial character that the engine refuses gives the rows up to that level.
+ * A name is once in a level. A trial character that the engine refuses gives the rows up to that level. `each` gets
+ * the built character of each level, for the level table.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
-export function* classFeatureSteps(input: ClassInput, key: string): Generator<void, ClassFeatureRow[]> {
-  const { engine: e, content } = input;
+export function* classFeatureSteps(input: ClassInput, key: string, each?: (built: Built2014) => void): Generator<void, ClassFeatureRow[]> {
+  const { content } = input;
   const option = templateClass(key, content);
   const levels = levelOptions(option);
   const rows: { level: number; choices: string[]; features: string[] }[] = [];
   const seen = new Set<string>();
   let attacks = 1;
   let casts = false;
-  let entity: StrictEntity | null = null;
-  for (let level = 1; level <= 20; level++) {
-    let built: Built2014;
-    try {
-      entity = entity === null ? trial(input, key) : (e.addLevel(entity, key, content) as StrictEntity);
-      built = e.evaluate(entity, content).built as Built2014;
-    } catch {
-      break;
-    }
+  for (const built of trialLevels(input, key)) {
+    const level = rows.length + 1;
+    each?.(built);
     const choices = [...(level === 1 ? (option?.selections ?? []) : []), ...(levels[level - 1]?.selections ?? [])].filter(isFeatureChoice).map((s) => s.name);
     const features = featureNames(built).filter((name) => !seen.has(name));
     for (const name of features) seen.add(name);
@@ -236,6 +247,111 @@ export const knownClassFeatures = (content: Content, key: string): ClassFeatureR
 export function subclassChoice(classKey: string, content: Content): { key: string; level: number } | null {
   const subclass = subclassOf(templateClass(classKey, content));
   return subclass && { key: subclass.selection.key, level: subclass.level };
+}
+
+/** A heading of a level table. A `group` is the heading above some columns, such as "Spell slots per spell level". */
+export type LevelColumn = string | { heading: string; group: string };
+
+/** A level table: the columns, and a row for each level from 1 to 20 with a text for each column. A cell with no value is a dash. */
+export interface LevelTable {
+  columns: LevelColumn[];
+  rows: string[][];
+}
+
+/** A level selection of a pack class (`:level-selections`): the key of the selection, the level that gives it, and the count. */
+export interface LevelSelection {
+  key: string;
+  level: number;
+  num: number;
+}
+
+/** The group heading of the spell slot columns. */
+export const SLOTS_GROUP = "Spell slots per spell level";
+
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n > 3 ? 0 : n]}`;
+const countCell = (n: number | undefined) => (n ? String(n) : "—");
+
+/**
+ * The level table of a pack class (ORC-397, docs/design/compendium.md "The level table"), one step for each level: the
+ * steps of classFeatureSteps, with no other build. Null when the engine refuses a level. The columns, in order:
+ *
+ * * Level and Proficiency bonus;
+ * * Features: the row of the features table;
+ * * Cantrips known and Spells known, when the class has these choices: the sum up to the level;
+ * * a column for each level selection, with the name of the selection: the sum up to the level;
+ * * a column for each feature whose uses change between the levels. Uses that come from an ability score are the same
+ *   at each level of the trial character, so they have no column;
+ * * a column for each spell level that the class gets, under one group heading.
+ */
+function* classTableSteps(input: ClassInput, key: string, selections: LevelSelection[]): Generator<void, LevelTable | null> {
+  const builds: Built2014[] = [];
+  const features = yield* classFeatureSteps(input, key, (built) => builds.push(built));
+  if (builds.length < 20) return null;
+  const choices = (level: number) =>
+    levelOptions(templateClass(key, input.content))
+      .slice(0, level)
+      .flatMap((option) => option.selections ?? []);
+  const columns: { column: LevelColumn; cell: (level: number) => string }[] = [
+    { column: "Level", cell: ordinal },
+    { column: "Proficiency bonus", cell: (level) => `+${builds[level - 1]["proficiency-bonus"]}` },
+    { column: "Features", cell: (level) => features.find((row) => row.level === level)?.names.join(", ") ?? "—" },
+  ];
+  const add = (column: LevelColumn, value: (level: number) => number | undefined) => columns.push({ column, cell: (level) => countCell(value(level)) });
+  for (const word of ["Cantrips", "Spells"]) {
+    const known = (level: number) =>
+      choices(level)
+        .filter((s) => s.name.endsWith(`${word} Known`))
+        .reduce((sum, s) => sum + (s.max ?? 0), 0);
+    if (known(20) > 0) add(`${word} known`, known);
+  }
+  for (const type of new Set(selections.map((s) => s.key))) {
+    const name = choices(20).find((s) => s.key === type)?.name ?? keyToName(type);
+    add(name, (level) => selections.filter((s) => s.key === type && s.level <= level).reduce((sum, s) => sum + s.num, 0));
+  }
+  const uses = (level: number, name: string) => builtFeatures(builds[level - 1]).find((f) => f.name === name)?.frequency?.amount;
+  for (const name of new Set(builds.flatMap((built) => builtFeatures(built).flatMap((f) => (f.frequency ? [f.name] : []))))) {
+    const amounts = new Set(builds.flatMap((_, i) => uses(i + 1, name) ?? []));
+    if (amounts.size > 1) add(name, (level) => uses(level, name));
+  }
+  const top = Math.max(0, ...builds.flatMap((built) => Object.keys(built["spell-slots"] ?? {}).map(Number)));
+  for (let slot = 1; slot <= top; slot++) add({ heading: ordinal(slot), group: SLOTS_GROUP }, (level) => builds[level - 1]["spell-slots"]?.[slot]);
+  return { columns: columns.map((c) => c.column), rows: builds.map((_, i) => columns.map((c) => c.cell(i + 1))) };
+}
+
+/** What the Compendium entry of a pack class takes from the engine: the proficiencies, and the level table. */
+export interface ClassEntryParts {
+  /** Saving throws, Armor and weapons, and Skills, each only when the class gives it. */
+  proficiencies: DetailFact[];
+  table: LevelTable | null;
+}
+
+/** The proficiencies of the Compendium entry, by the labels of classFacts. */
+const PROFICIENCY_LABELS: Record<string, string> = { "Saving throws": "Saving throws", "Armor, weapons": "Armor and weapons", Skills: "Skills" };
+
+const madeEntries = new WeakMap<Content, Map<string, ClassEntryParts>>();
+
+/** The parts that classEntrySteps made already for the content and the class key; else undefined. */
+export const knownClassEntry = (content: Content, key: string): ClassEntryParts | undefined => madeEntries.get(content)?.get(key);
+
+/**
+ * The parts of the Compendium entry of a pack class that need the engine, in steps: the proficiencies from one trial
+ * character, then the level table. A class that the engine cannot build has no proficiencies and no table. The parts are kept
+ * for the content, so a second visit has no wait.
+ */
+export function* classEntrySteps(input: ClassInput, key: string, selections: LevelSelection[]): Generator<void, ClassEntryParts> {
+  let proficiencies: DetailFact[] = [];
+  try {
+    proficiencies = classFacts(input, key).facts.flatMap(({ label, value }) =>
+      label in PROFICIENCY_LABELS && value !== "No armor" ? [{ label: PROFICIENCY_LABELS[label], value }] : [],
+    );
+  } catch {
+    // No proficiencies.
+  }
+  yield;
+  const parts = { proficiencies, table: yield* classTableSteps(input, key, selections) };
+  const known = madeEntries.get(input.content) ?? new Map<string, ClassEntryParts>();
+  madeEntries.set(input.content, known.set(key, parts));
+  return parts;
 }
 
 /** The features tables that subclassFeatureSteps made, by the content and "{class}/{subclass}". */

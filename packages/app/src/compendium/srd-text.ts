@@ -1,6 +1,8 @@
 // The SRD text of the Compendium entries (ORC-392, docs/design/compendium.md "The SRD text in the app"): the shape of
 // the items in the text files of srd/, and the loader of each file. A file loads only when an entry needs it.
 
+import type { LevelTable } from "../engine/class-detail.ts";
+
 /**
  * A marked link, `[[<type word>:<key>|<text>]]`, with the three as its groups. The entry text reader draws the marks;
  * the test of the marks and the script that proposes them find them with this pattern also.
@@ -80,9 +82,6 @@ export interface SrdSubclass {
   features: SrdFeature[];
 }
 
-/** A heading of a level table. A `group` is the heading above it, such as "Spell slots per spell level". */
-export type SrdColumn = string | { heading: string; group: string };
-
 /**
  * A class and its subclass (ORC-396). SRD 5.1 has no description of a class, so the item has none. The level table has
  * the columns of the SRD table in the SRD order and 20 rows; a cell with no value is a dash. `subclassTitle` is the
@@ -95,7 +94,7 @@ export interface SrdClass {
   facts: { hitDie: string; hitPointsAtLevel1: string };
   /** `armorAndWeapons` holds the SRD lines Armor, Weapons and Tools, each as a paragraph with a lead. */
   proficiencies: { savingThrows: string; armorAndWeapons: Block[]; skills: string; startingEquipment: Block[] };
-  table: { columns: SrdColumn[]; rows: string[][] };
+  table: LevelTable;
   features: SrdFeature[];
   subclassTitle: string;
   subclassesText?: Block[];

@@ -49,7 +49,7 @@ function useClassFacts(key: string): OptionDetail | null {
  * make: a new content or a new id starts new steps. The steps keep what they make for the content (class-detail.ts),
  * and `known` reads it.
  */
-function useMadeInParts<T>(content: Content, id: string, known: T | undefined, steps: () => Generator<void, T>): T | null {
+export function useMadeInParts<T>(content: Content, id: string, known: T | undefined, steps: () => Generator<void, T>): T | null {
   const [made, setMade] = useState<{ content: Content; id: string; value: T } | null>(null);
   const start = useRef(steps);
   start.current = steps;

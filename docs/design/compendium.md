@@ -708,8 +708,11 @@ Compendium does not make one from the text.
 **At 390.** The table scrolls sideways in its box, and the Level column
 stays in place. The page does not scroll sideways.
 
-**The feature names** in the Features column of an SRD class are links to
-the feature on the same page, when the feature has a text there.
+**The feature names** in the Features column are links to the feature on
+the same page, when the page has a feature of that name. This applies to
+an SRD class and to a pack class. A name with words in parentheses after
+it, for example "Channel Divinity (1/rest)", is a link to the feature
+with the name before the parentheses.[^orc-397]
 
 ## The wait for the table of a pack class
 
@@ -1077,4 +1080,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>
 [^orc-396]: The SRD text of the classes and the subclasses, with the level tables, <https://linear.app/orc-alchemy/issue/ORC-396>
+[^orc-397]: The class list, the class entry and the subclass entry, <https://linear.app/orc-alchemy/issue/ORC-397>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>

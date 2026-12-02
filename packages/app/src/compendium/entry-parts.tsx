@@ -1,0 +1,106 @@
+// The parts that the entries of more than one type use (docs/design/compendium.md "The entry frame" and "The text of
+// an entry"): a part with a heading, the text of a pack, a relation of the data, and the load of an SRD text file.
+
+import { SectionRule } from "@orc-alchemy/ui";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { Fact } from "../components/SpellView.tsx";
+import { isMap } from "../engine/content.ts";
+import { descriptionParts } from "../engine/spell-text.ts";
+import type { CompendiumIndex, TypeWord } from "./index.ts";
+import { entryPath } from "./list.ts";
+
+/**
+ * What `load` gives once it resolves, or nothing while it loads, after a load that fails, or with no id. `id` names
+ * what loads: a new id starts a new load.
+ */
+export function useLoaded<T>(id: string | undefined, load: () => Promise<T>): { value?: T; failed?: boolean } {
+  const [state, setState] = useState<{ id?: string; value?: T; failed?: boolean }>({});
+  const loader = useRef(load);
+  loader.current = load;
+  useEffect(() => {
+    if (id === undefined) return;
+    let current = true;
+    loader.current().then(
+      (value) => current && setState({ id, value }),
+      () => current && setState({ id, failed: true }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [id]);
+  return state.id === id ? state : {};
+}
+
+export const LOAD_PROBLEM = <p>The text of this entry could not load. Reload the page to try again.</p>;
+
+/** A relation of the data: a link to the entry of the item that a character gets for the key, or the key as plain text. */
+export function Relation({ index, type, itemKey }: { index: CompendiumIndex; type: TypeWord; itemKey: string }) {
+  const item = index.itemFor(type, itemKey);
+  return item ? (
+    <Link to={entryPath(item)} className="underline">
+      {item.name}
+    </Link>
+  ) : (
+    itemKey
+  );
+}
+
+export type Rec = Record<string, unknown>;
+
+/** A string that is not empty, or undefined. */
+export const textOf = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
+
+/** The maps of a record field that is an array, such as `traits`. */
+export const mapsOf = (value: unknown): Rec[] => (Array.isArray(value) ? value.filter(isMap) : []);
+
+/**
+ * The paragraphs of a pack text, as the reader of spell text makes them. A pack text has no marks and no links.
+ * descriptionParts puts the text after "At Higher Levels" apart, without those words, so they come back here and no
+ * text is lost.
+ */
+export function PlainText({ text }: { text: string }) {
+  const { paragraphs, higherLevels } = descriptionParts(text);
+  return (
+    <div className="flex flex-col gap-[0.55em]">
+      {paragraphs.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      {higherLevels?.map((p, i) => (
+        <p key={`h${i}`}>
+          {i === 0 && <b className="font-semibold">At Higher Levels. </b>}
+          {p}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export const plain = (text: string | undefined) => (text === undefined ? undefined : <PlainText text={text} />);
+
+/** A part of an entry, with its name as a heading. */
+export function Part({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <SectionRule>{heading}</SectionRule>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/** A fact: its label, and its value. */
+export type FactRow = [label: string, value: ReactNode];
+
+/** The facts, each as a small heading with its value below it. */
+export function FactList({ rows }: { rows: FactRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <dl className="my-4 flex flex-col gap-3">
+      {rows.map(([label, value]) => (
+        <Fact key={label} label={label}>
+          {value}
+        </Fact>
+      ))}
+    </dl>
+  );
+}

@@ -3,11 +3,11 @@
 
 import type { Built2014 } from "@pubdoor/dmv";
 import { beforeAll, describe, expect, test } from "vitest";
-import { subclassChoice } from "../engine/class-detail.ts";
+import { type LevelColumn, subclassChoice } from "../engine/class-detail.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
 import { loadSrd, makeIndex, TYPES, type TypeWord } from "./index.ts";
-import { loadSrdClass, MARKED_LINK, SRD_CLASS_KEYS, type SrdClass, type SrdColumn } from "./srd-text.ts";
+import { loadSrdClass, MARKED_LINK, SRD_CLASS_KEYS, type SrdClass } from "./srd-text.ts";
 
 type Option = { key: string; name: string; selections?: { key: string; name: string; max?: number; tags?: string[]; options: Option[] }[] };
 
@@ -105,7 +105,7 @@ describe("the features agree in two directions", () => {
 });
 
 describe("each cell of a level table that the engine gives as data agrees with the engine", () => {
-  const heading = (column: SrdColumn) => (typeof column === "string" ? column : column.heading);
+  const heading = (column: LevelColumn) => (typeof column === "string" ? column : column.heading);
   const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n > 3 ? 0 : n]}`;
   const count = (n: number | undefined) => (n ? String(n) : "—");
   const usesOf = (built: Built2014, name: string) => featuresOf(built).find((f) => f.name === name)?.frequency?.amount;

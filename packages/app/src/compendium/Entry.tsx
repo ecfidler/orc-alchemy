@@ -1,19 +1,21 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
 // "The entry frame", "The text of an entry" and "The parts of each type"). The text of an SRD item comes from its SRD
-// text file, which loads when the entry opens; the text of a pack item comes from its record. The entries of the other
-// types are the frame only, until their tickets.
+// text file, which loads when the entry opens; the text of a pack item comes from its record. The entries of the
+// classes and the subclasses are in ClassEntry.tsx. The entries of the other types are the frame only, until their
+// tickets.
 
-import { ButtonLink, Label, SectionRule, Table } from "@orc-alchemy/ui";
-import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useState } from "react";
+import { ButtonLink, Label, PixelIcon, Table } from "@orc-alchemy/ui";
+import { type MouseEvent, type ReactNode, useLayoutEffect } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
+import { classIcon } from "../components/class-icons.ts";
 import { editPath } from "../components/HomebrewBuilder.tsx";
-import { Fact } from "../components/SpellView.tsx";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { ABILITY_NAMES, abilityOfKey, capitalized } from "../engine/sheet-text.ts";
-import { descriptionParts } from "../engine/spell-text.ts";
+import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
+import { FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, type CompendiumType, feetText, LIST_TYPES, sizeText, TYPES, type TypeWord } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
@@ -75,6 +77,8 @@ function EditButton({ item }: { item: CompendiumItem }) {
  */
 export function EntryPage({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   const used = index.itemFor(item.type, item.key);
+  // The class icon, before the name of an SRD class.
+  const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
   const { key } = useLocation();
   const navigation = useNavigationType();
   // A link opens the entry at its top; Back and Forward keep the place that the browser gives back.
@@ -85,7 +89,10 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   return (
     <article className="[&_:is(p,dl,ul,h1,h2,h3,h4)]:max-w-[44rem]">
       <BackLink item={item} index={index} />
-      <h1 className="mt-5 text-xl">{item.name}</h1>
+      <h1 className="mt-5 flex items-center gap-2.5 text-xl">
+        {icon && <PixelIcon name={icon} className="me-0 size-8" />}
+        {item.name}
+      </h1>
       <div className="mt-1 flex min-h-9 max-w-[44rem] flex-wrap items-center justify-between gap-x-4">
         <p className="flex items-baseline gap-2">
           <Label>Source</Label>
@@ -111,28 +118,17 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
 
 /** The items of an SRD text file once it loads, or undefined while it loads, after a load that fails, or with no file. */
 function useSrdFile<F extends keyof SrdTextFiles>(file: F | undefined): { items?: SrdTextFiles[F]; failed?: boolean } {
-  const [state, setState] = useState<{ file?: F; items?: SrdTextFiles[F]; failed?: boolean }>({});
-  useEffect(() => {
-    if (file === undefined) return;
-    let current = true;
-    loadSrdText(file).then(
-      (items) => current && setState({ file, items }),
-      () => current && setState({ file, failed: true }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [file]);
-  return state.file === file ? state : {};
+  const { value: items, failed } = useLoaded(file, () => loadSrdText(file as F));
+  return { items, failed };
 }
-
-const LOAD_PROBLEM = <p>The text of this entry could not load. Reload the page to try again.</p>;
 
 /** The parts of the types that this ticket builds. The text waits for its file; nothing shows in its place until then. */
 function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   if (item.type === "races" || item.type === "subraces") return <RaceParts item={item} index={index} />;
   if (item.type === "backgrounds") return <FileParts item={item} index={index} file="backgrounds" srdView={srdBackgroundView} />;
   if (item.type === "feats") return <FileParts item={item} index={index} file="feats" srdView={srdFeatView} />;
+  if (item.type === "classes") return <ClassParts item={item} index={index} />;
+  if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
   return null;
 }
 
@@ -169,8 +165,6 @@ function FileParts<F extends "backgrounds" | "feats">({
   return <Parts view={srdView(item, items, index)} type={item.type} index={index} />;
 }
 
-type FactRow = [label: string, value: ReactNode];
-
 /** What an entry shows, from an SRD item or from a pack record. A field that the source does not give is absent. */
 interface View {
   /** The facts before the text: the race of a subrace, the prerequisite of a feat. */
@@ -187,18 +181,6 @@ interface View {
 }
 
 const NO_VIEW: View = { before: [], facts: [], traits: [], spells: [] };
-
-/** A relation of the data: a link to the entry of the item that a character gets for the key, or the key as plain text. */
-function Relation({ index, type, itemKey }: { index: CompendiumIndex; type: TypeWord; itemKey: string }) {
-  const item = index.itemFor(type, itemKey);
-  return item ? (
-    <Link to={entryPath(item)} className="underline">
-      {item.name}
-    </Link>
-  ) : (
-    itemKey
-  );
-}
 
 /** The race of a subrace as a fact, or none for a race. */
 const raceFact = (item: CompendiumItem, index: CompendiumIndex): FactRow[] =>
@@ -262,40 +244,9 @@ function srdFeatView(item: CompendiumItem, feats: SrdFeat[], index: CompendiumIn
   return { before: [["Prerequisite", sentence(srd.prerequisite)]], text: blocks(srd.description), facts: [], traits: [], spells: [] };
 }
 
-type Rec = Record<string, unknown>;
-
-/** A string that is not empty, or undefined. */
-const textOf = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value : undefined);
-
-/** The maps of a record field that is an array, such as `traits`. */
-const mapsOf = (value: unknown): Rec[] => (Array.isArray(value) ? value.filter(isMap) : []);
-
 /** The names of the maps of an array, such as the names of the traits. A map with no name is left out. */
 const namesOf = (value: unknown) => mapsOf(value).flatMap((map) => textOf(map[tag("name")]) ?? []);
 
-/**
- * The paragraphs of a pack text, as the reader of spell text makes them. A pack text has no marks and no links.
- * descriptionParts puts the text after "At Higher Levels" apart, without those words, so they come back here and no
- * text is lost.
- */
-function PlainText({ text }: { text: string }) {
-  const { paragraphs, higherLevels } = descriptionParts(text);
-  return (
-    <div className="flex flex-col gap-[0.55em]">
-      {paragraphs.map((p, i) => (
-        <p key={i}>{p}</p>
-      ))}
-      {higherLevels?.map((p, i) => (
-        <p key={`h${i}`}>
-          {i === 0 && <b className="font-semibold">At Higher Levels. </b>}
-          {p}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-const plain = (text: string | undefined) => (text === undefined ? undefined : <PlainText text={text} />);
 const joined = (list: string[]) => (list.length === 0 ? undefined : list.join(", "));
 const TOOL_NAMES = new Map(TOOLS.map(({ key, name }) => [key, name]));
 const EQUIPMENT_NAMES = new Map(EQUIPMENT_GROUPS.flatMap(([, items]) => items.map(({ key, name }): [string, string] => [key, name])));
@@ -413,29 +364,6 @@ function packView(item: CompendiumItem, index: CompendiumIndex, races: SrdRace[]
     view.facts = given([["Ability score increase", increaseText(record)]]);
   }
   return view;
-}
-
-/** A part of an entry, with its name as a heading. */
-function Part({ heading, children }: { heading: string; children: ReactNode }) {
-  return (
-    <section className="mt-6">
-      <SectionRule>{heading}</SectionRule>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
-}
-
-function FactList({ rows }: { rows: FactRow[] }) {
-  if (rows.length === 0) return null;
-  return (
-    <dl className="my-4 flex flex-col gap-3">
-      {rows.map(([label, value]) => (
-        <Fact key={label} label={label}>
-          {value}
-        </Fact>
-      ))}
-    </dl>
-  );
 }
 
 /**
