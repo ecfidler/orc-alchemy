@@ -7,7 +7,7 @@ import { srdList } from "../engine/srd-lists.ts";
 import { fighter20 } from "../engine/test-feats.ts";
 import { wizard1 } from "../engine/test-races.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { type CompendiumItem, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
+import { type CompendiumItem, LIST_TYPES, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
 
 let srd: SrdContent;
 beforeAll(async () => {
@@ -38,6 +38,9 @@ test("the nine types, in the order of the spec, with their words and content typ
     ["boons", "Pact boons", "pact boon", "pact boons"],
   ]);
   expect(TYPES.find((t) => t.word === "boons")?.contentType).toBe("orcpub.dnd.e5/boons");
+  // The pact boons are in the index and have no page (ORC-404).
+  expect(TYPES.filter((t) => t.pages !== "all").map((t) => [t.word, t.pages])).toEqual([["boons", "none"]]);
+  expect(LIST_TYPES.map((t) => t.word)).toEqual(["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations"]);
 });
 
 test("with no homebrew, each type has the SRD items of the spec and no homebrew items", () => {

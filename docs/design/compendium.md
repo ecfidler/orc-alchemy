@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: Compendium spec
-description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, a list for each of nine types, an entry for each item, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
+description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
 generated: { by: claude-code/agent, at: 2026-12-02T02:00:00Z }
@@ -67,23 +67,28 @@ on** is an item of such a pack that is not turned off in My Content.
 # Scope
 
 The first Compendium shows the 2014 content: SRD 5.1 and the packs.[^orc-380]
-It has nine types:
+It has nine types. The word of a type is its word in an address and in a
+marked link.
 
-| Type | Word in an address | SRD items |
-|---|---|---|
-| Classes | `classes` | 12 |
-| Subclasses | `subclasses` | 12 |
-| Spells | `spells` | 319 |
-| Races | `races` | 9 |
-| Subraces | `subraces` | 4 |
-| Backgrounds | `backgrounds` | 1 |
-| Feats | `feats` | 1 |
-| Eldritch invocations | `invocations` | 32 |
-| Pact boons | `boons` | 3 |
+| Type | Word | SRD items | Pages |
+|---|---|---|---|
+| Classes | `classes` | 12 | A list and entries |
+| Subclasses | `subclasses` | 12 | A list and entries |
+| Spells | `spells` | 319 | A list and entries |
+| Races | `races` | 9 | A list and entries |
+| Subraces | `subraces` | 4 | A list and entries |
+| Backgrounds | `backgrounds` | 1 | A list and entries |
+| Feats | `feats` | 1 | A list and entries |
+| Eldritch invocations | `invocations` | 32 | A list and entries |
+| Pact boons | `boons` | 3 | None |
 
-The Compendium shows all nine types always, also when a type has one SRD
-item.[^orc-388] The nine ethnic groups of the SRD Human are not subrace
-entries. The engine options `custom` of a subrace selection and of a
+The pact boons have no card on the first page, no list and no
+entry.[^orc-404] The entry of the Warlock shows them. See
+[The class entry](#the-class-entry). The index holds them for that entry.
+
+The Compendium shows each type that has a list always, also when the
+type has one SRD item.[^orc-388] The nine ethnic groups of the SRD Human
+are not subrace entries. The engine options `custom` of a subrace selection and of a
 subclass selection are not entries.
 
 The Compendium only reads. It has no control that changes content. A
@@ -189,7 +194,8 @@ the Compendium opens without the engine.
 A pack item can have the key of an SRD item, and two packs that are on can
 hold the same key.[^orc-381] The Compendium does not hide one of them.
 
-* Each source has its row and its entry, for all types.[^orc-384]
+* Each source has its row and its entry, for all types that have
+  them.[^orc-384] On the Warlock entry, each source has its pact boon.
 * The index says which of the items a character gets. The rule follows
   the engine:
 
@@ -239,7 +245,8 @@ The Compendium has these pages.[^orc-384]
 | An SRD entry | `/compendium/<type>/srd/<key>` | `/compendium/spells/srd/fireball` |
 | A pack entry | `/compendium/<type>/pack/<pack name>/<key>` | `/compendium/classes/pack/Tome%20of%20Tricks/artificer` |
 
-* The type word is the word of the table in [Scope](#scope).
+* The type word is the word of the table in [Scope](#scope). A type with
+  no page has no address: `/compendium/boons` is the not-found page.
 * The pack name is the id of the stored pack, encoded as the address of
   the homebrew form encodes it (`content/edit/:type/:pack/:key`).
 * The address has no edition word. See
@@ -292,8 +299,8 @@ The app shell gets a fifth flag tab, Compendium.[^orc-384]
 
 # The first page
 
-`/compendium` shows the nine types as a grid of cards, in the order of the
-table in [Scope](#scope).
+`/compendium` shows the types that have a list as a grid of cards, in the
+order of the table in [Scope](#scope).
 
 * A card shows the name of the type and two counts: the SRD items and the
   homebrew items, for example "319 SRD" and "4 homebrew". A count of zero
@@ -306,7 +313,7 @@ table in [Scope](#scope).
 
 # A list
 
-Each type has one list. SRD items and pack items are in the same list.
+Each type that has a list has one list. SRD items and pack items are in the same list.
 
 ## The frame of a list
 
@@ -342,8 +349,7 @@ items shows, for example, "No spells agree with the filters." The count
 line shows 0.
 
 The words of the types in a sentence are: class, subclass, spell, race,
-subrace, background, feat, eldritch invocation and pact boon, and their
-plurals.
+subrace, background, feat and eldritch invocation, and their plurals.
 
 ## The lists of the types
 
@@ -359,7 +365,6 @@ The class list is a grid of cards. Each other list is a table.
 | Backgrounds | Name, Skills, Source | Name, Source |
 | Feats | Name, Prerequisite, Source | Name, Source |
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
-| Pact boons | Name, Source | Name, Source |
 
 * The name is a link to the entry. No other cell is a link.
 * The Class cell and the Race cell show the name of the item that a
@@ -437,7 +442,7 @@ the numbers are those of the real character.
 | Background | The description. The facts: Skills, Tools, Languages, Equipment. The feature and each other trait, with name and text. For the SRD background, the tables of suggested characteristics |
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
 | Eldritch invocation | The prerequisite. The text. The link to the Warlock |
-| Pact boon | The text. The link to the Warlock |
+| Pact boon | No entry. The Warlock entry shows the text |
 
 * A fact is a small heading with its value below it.
 * An SRD subclass, race or subrace has no list of spells. The spells that
@@ -546,8 +551,13 @@ One column, in the entry frame.[^orc-386] From the top:
    list.[^orc-385]
 7. **Subclasses:** the name of the subclass choice as the heading, for
    example "Primal Path", and the subclasses of the class as links.
-8. **Eldritch invocations and pact boons,** only for the class with the
-   key `warlock`: one link to each of the two lists.
+8. **Pact boons,** only for the class with the key `warlock`: each pact
+   boon of the index, the SRD boons first, then the boons of each pack
+   in the order of the packs.[^orc-404] A boon shows its name as a small
+   heading, its source, and its text. A pack boon has the Edit button
+   beside its source. Two boons with the same key both show.
+9. **Eldritch invocations,** only for the class with the key `warlock`:
+   one link to the list.
 
 The entry does not show the name of the subclass choice or its level as a
 fact. The level table shows them.
@@ -563,6 +573,11 @@ Where the parts come from:
 | Starting equipment | The file | No line. A pack class has no such field |
 | Level table | The file | The engine. See below |
 | Subclasses | Each subclass in the Compendium whose class is this key | The same |
+| Pact boons | `boons.json` and the pack records, for an SRD Warlock and for a pack class with the key `warlock` | The same |
+
+The Pact Boon feature of the SRD Warlock keeps its first paragraph in the
+features. The text of the three boons is only in the Pact boons part, so
+the page does not show it two times.
 
 The subclasses of a class are each SRD subclass and each pack subclass
 that names the key of the class. A pack subclass of an SRD class shows on
@@ -653,7 +668,7 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
 | `backgrounds.json` | The Acolyte |
 | `feats.json` | The Grappler |
 | `invocations.json` | The 32 invocations |
-| `boons.json` | The 3 boons |
+| `boons.json` | The 3 boons, for the Warlock entry |
 | `spell-classes.json` | The class keys of each SRD spell |
 | `index.json` | The key, the name and the list fields of each SRD item of the eight types |
 
@@ -727,6 +742,8 @@ The SRD text files mark each name that is a link.[^orc-385]
   `[[spells:mage-armor|mage armor]]`. The text is what the page shows.
 * The type word is a word of the table in [Scope](#scope).
 * A mark has no source. The link opens the item that a character gets.
+* A mark of a pact boon opens the entry of the Warlock, at the Pact
+  boons part.
 * A name is marked each time it is the name of an item of the nine types
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
@@ -793,8 +810,8 @@ app.[^orc-385]
 | A subclass | Its class. The spells that it gives |
 | A race | Its subraces. The spells that it gives |
 | A subrace | Its race. The spells that it gives |
-| The Warlock | The lists of eldritch invocations and of pact boons |
-| An invocation, a boon | The Warlock |
+| The Warlock | The list of eldritch invocations |
+| An invocation | The Warlock |
 | A spell | Its classes |
 
 For a pack item, the relation is a key in the record (`class`, `race`,
@@ -816,6 +833,8 @@ A relation and a marked link hold a type and a key, and no source.
 
 * The name of an item in My Content is a link to its entry. The Edit and
   Delete controls of the row stay.[^orc-385]
+* The name of a pact boon in My Content is a link to the entry of the
+  Warlock, at the Pact boons part.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
 * My Content keeps its lists and its pack controls.
@@ -914,8 +933,9 @@ disagree, Linear wins.
 7. The SRD text of the classes and the subclasses, with the level
    tables (ORC-396).
 8. The class list, the class entry and the subclass entry (ORC-397).
-9. The SRD text and the entries of the eldritch invocations and the pact
-   boons (ORC-398).
+9. The SRD text of the eldritch invocations and the pact boons, the
+   entries of the invocations, and the pact boons of the Warlock entry
+   (ORC-398).
 10. The spells table (ORC-393).
 11. The spell entry and the spells of a class (ORC-399).
 12. The links from My Content, and the return from the Edit button

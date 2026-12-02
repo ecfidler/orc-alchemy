@@ -1,6 +1,6 @@
 // The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of the nine types, the items
 // of the SRD and of each pack that is on, and for a type and a key, the item that a character gets. It has no UI. The
-// pages read only this module.
+// pages read only this module. Not each type has pages (ORC-404): see `pages` of CompendiumType.
 //
 // The SRD items of eight types come from srd/index.json, and the SRD spells from the engine's spells.json. The pack
 // items come from the store's `homebrew` view, which holds only the packs that are on, without their items that are
@@ -26,14 +26,25 @@ export interface CompendiumType {
   many: string;
   /** The content type of a pack item of the type. */
   contentType: ContentType;
+  /**
+   * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "none": no
+   * page. A pact boon has none: the index holds the boons for the entry of the Warlock, which shows them.
+   */
+  pages: "all" | "none";
 }
 
-/** The nine types, in the order of the first page. */
+/** The types that do not have all pages. */
+const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { boons: "none" };
+
+/** The nine types of the index, in the order of the Scope table of the spec. */
 export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
   const contentType = `orcpub.dnd.e5/${word}` as ContentType;
   const { one, many } = CONTENT_TYPES.find((t) => t.type === contentType)!;
-  return { word, name: capitalized(many), one, many, contentType };
+  return { word, name: capitalized(many), one, many, contentType, pages: PAGES[word] ?? "all" };
 });
+
+/** The types that have a card on the first page and a list, in the order of the first page. */
+export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all");
 
 /** The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`). */
 export type Source = "SRD" | { pack: string };

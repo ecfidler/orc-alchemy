@@ -1,5 +1,5 @@
-// The lists of the seven types that are tables (ORC-394, docs/design/compendium.md "The lists of the types"), in the
-// list frame. The spells table is ORC-393.
+// The lists of the six types that are tables (ORC-394, docs/design/compendium.md "The lists of the types"), in the
+// list frame. The spells table is ORC-393. The pact boons have no list (ORC-404).
 
 import { Table, type TableColumn } from "@orc-alchemy/ui";
 import { Link } from "react-router";
@@ -8,7 +8,7 @@ import { ListFrame } from "./ListFrame.tsx";
 import { entryPath, type ListSort, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
 
 /** The types that this module draws. */
-type TableType = Exclude<TypeWord, "classes" | "spells">;
+type TableType = Exclude<TypeWord, "classes" | "spells" | "boons">;
 
 type Column = TableColumn<CompendiumItem>;
 
@@ -46,14 +46,12 @@ function columns(type: TableType, index: CompendiumIndex): Column[] {
     case "feats":
     case "invocations":
       return [name, text("prerequisite", "Prerequisite", true), source()];
-    case "boons":
-      return [name, source()];
   }
 }
 
 /** The `sort` part of each table: the words of its columns that sort. Each object stays the same, as the frame asks. */
 const PARTS = Object.fromEntries(
-  (["subclasses", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const).map((type) => [
+  (["subclasses", "races", "subraces", "backgrounds", "feats", "invocations"] as const).map((type) => [
     type,
     { sort: sortPart(["name", ...(type === "subclasses" ? ["class"] : type === "subraces" ? ["race"] : []), "source"]) },
   ]),

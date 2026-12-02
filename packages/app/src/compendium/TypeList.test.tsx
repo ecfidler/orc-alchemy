@@ -186,13 +186,21 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
   expect(rows()).toEqual(["Grappler|Strength 13 or higher|SRD", "Salt Heart|The ability to cast at least one spell, Sylvar race|Reef"]);
   expect(await heads("/compendium/invocations", "32 eldritch invocations")).toEqual(["Name", "Prerequisite", "Source"]);
   expect(rows()[0]).toBe("Agonizing Blast||SRD");
-  expect(await heads("/compendium/boons", "3 pact boons")).toEqual(["Name", "Source"]);
   // The columns that do not show at 390.
   const narrow = [...table().querySelectorAll("thead th")].map((h) => [h.textContent, h.hasAttribute("data-hide-narrow")]);
   expect(narrow).toEqual([
     ["Name", false],
+    ["Prerequisite", true],
     ["Source", false],
   ]);
+});
+
+test("the pact boons have no list and no entry: the Warlock entry shows them (ORC-404)", async () => {
+  for (const path of ["/compendium/boons", "/compendium/boons/srd/pact-of-the-chain"]) {
+    cleanup();
+    renderAt(path);
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Page not found");
+  }
 });
 
 test("the classes list and the spells list show the Back button and the heading only, until their tickets", async () => {

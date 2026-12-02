@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
-import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
+import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 import { ListHeading } from "./ListFrame.tsx";
 import { TypeTable } from "./TypeTable.tsx";
 
@@ -60,7 +60,8 @@ export function CompendiumLayout() {
 /** The index for a Compendium page, or undefined while it loads. */
 export const useIndex = () => useOutletContext<CompendiumIndex | undefined>();
 
-const typeOf = (word: string | undefined) => TYPES.find((type) => type.word === word);
+/** The type of a page by the word in its address. A type with no page (ORC-404), as an unknown word, has none. */
+const typeOf = (word: string | undefined) => LIST_TYPES.find((type) => type.word === word);
 
 /**
  * A list (`/compendium/<type>`): a table in the list frame. The classes list (ORC-397) and the spells list (ORC-393) show
