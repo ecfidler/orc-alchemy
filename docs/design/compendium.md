@@ -229,6 +229,12 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   use the Wizard of the pack Tome of Tricks."
 * A link opens the entry of the item that a character gets. See
   [Which entry a link opens](#which-entry-a-link-opens).
+* One pack can hold two items of a type whose names give the same
+  engine key, for example two backgrounds "Sage" with the stored keys
+  `sage` and `sage-2`. The list shows two rows. The two rows have the
+  same address. The decision is that both open the entry of the last of
+  the two items, because the index keeps only the last item for an
+  address.
 
 ## The spells of a class
 
@@ -430,8 +436,40 @@ Each entry is a page of its own. From the top:
    [Two items with the same key](#two-items-with-the-same-key).
 5. **The parts of the type.**
 
-An entry is one column, with the measure of a text page. A table inside
+An entry is one column, with the measure of a text page: 44rem. A table inside
 it can use the full width of the page area.
+
+The look of the frame:
+
+* A link opens an entry at its top. Back and Forward of the browser keep
+  the place that the browser gives back.
+* The link back has the look of the Back button of a list: a ghost
+  button with the `left` icon. When the entry opened from its list, the
+  link goes back in the history, so the list keeps its filters and its
+  scroll place. Its address is the address of that list.
+* The source row has the label "Source" in the label style, then the
+  source. The Edit button is a ghost button with the `pencil` icon and
+  the text "Edit".
+* In the line about the other source, the link text is the name and the
+  source, for example "the Grappler of the SRD".
+* A fact has its name in the label style, and its value below it. The
+  value of an SRD fact is the full SRD sentence.
+* Each part after the facts has its name as a section title on a rule:
+  "Traits" for a race or a subrace, "Feature" or "Features" for a
+  background or a feat, "Subraces", "Spells" and "Suggested
+  Characteristics". The name of a trait or a feature is a bold heading
+  below it.
+* The text of an SRD entry loads after the frame. Until it loads, the
+  place of the parts is empty. Nothing is below that place, so nothing
+  moves. A race and a subrace also wait for the file of the SRD races,
+  for the traits of the SRD subraces and the darkvision of an SRD race.
+  When that file does not load, a pack item shows its parts, and the
+  Traits cell of an SRD subrace is empty.
+* A pack subrace shows its Size, Speed and Darkvision only when they
+  differ from the race that a character gets for its key. When no such
+  race is there, it shows them all.
+* The SRD text of a subrace has a description. It shows after the link
+  to the race.
 
 ## The Edit button
 

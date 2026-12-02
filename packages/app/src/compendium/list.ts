@@ -83,6 +83,12 @@ export const entryPath = (item: CompendiumItem) =>
     ? `/compendium/${item.type}/srd/${encodeURIComponent(item.key)}`
     : `/compendium/${item.type}/pack/${encodeURIComponent(item.source.pack)}/${encodeURIComponent(item.key)}`;
 
+/**
+ * The key of an item in a table. One pack can hold two items of a type whose names give one engine key, so the two have
+ * one entry address: the stored key of the pack keeps them apart.
+ */
+export const itemId = (item: CompendiumItem) => `${entryPath(item)} ${item.packKey ?? ""}`;
+
 /** The options of the source filter: All sources (""), SRD, Homebrew, and each pack that is on and has an item of the type, in the order of the packs. */
 export function sourceOptions(items: readonly CompendiumItem[]): [value: string, label: string][] {
   const packs = [...new Set(items.flatMap((item) => (item.source === "SRD" ? [] : [item.source.pack])))];

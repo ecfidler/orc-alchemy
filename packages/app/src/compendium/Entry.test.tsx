@@ -1,0 +1,233 @@
+import "fake-indexeddb/auto";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
+import { loadEngine } from "../engine/engine.ts";
+import { routes } from "../routes/routes.tsx";
+import { useHomebrew } from "../state/homebrew.ts";
+
+type Rec = Record<string, unknown>;
+const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
+const trait = (name: string, description?: string) => ({ "~:name": name, ...(description && { "~:description": description }) });
+
+beforeAll(async () => {
+  await loadEngine();
+  const { saveItem } = useHomebrew.getState();
+  // A pack race with the key of the SRD Dwarf: a character gets it.
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/races",
+    packItem("dwarf", "Dwarf", {
+      "~:help": "Reef dwarves live under the sea.\nThey dive deep.",
+      "~:abilities": { "~:orcpub.dnd.e5.character/con": 2 },
+      "~:size": "~:medium",
+      "~:speed": 25,
+      "~:darkvision": 120,
+      "~:languages": { "~#set": ["Common", "Aquan"] },
+      "~:traits": [trait("Gills", "You breathe water.")],
+      "~:spells": [{ "~:value": { "~:key": "~:light", "~:level": 0 } }, { "~:value": { "~:key": "~:no-such-spell" } }],
+    }),
+  );
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/subraces",
+    packItem("deep", "Deep Kin", {
+      "~:race": "~:dwarf",
+      "~:speed": 25,
+      "~:darkvision": 60,
+      "~:abilities": { "~:orcpub.dnd.e5.character/wis": 1 },
+      "~:traits": [trait("Pressure", "You resist the deep.")],
+    }),
+  );
+  // A subrace of the SRD Elf with the darkvision of the Elf.
+  await saveItem("Reef", "~:orcpub.dnd.e5/subraces", packItem("night", "Night Elf", { "~:race": "~:elf", "~:darkvision": 60, "~:speed": 35 }));
+  await saveItem("Reef", "~:orcpub.dnd.e5/subraces", packItem("odd", "Odd Kin", { "~:race": "~:tinker", "~:speed": 25 }));
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/backgrounds",
+    packItem("diver", "Diver", {
+      "~:help": "You dove for pearls.",
+      "~:profs": {
+        "~:skill": { "~:athletics": true },
+        "~:tool": { "~:navigators-tools": true },
+        "~:tool-options": { "~:artisans-tool": 1 },
+        "~:language-options": { "~:choose": 1 },
+      },
+      "~:equipment": { "~:rope-hempen": 1 },
+      "~:treasure": { "~:gp": 10 },
+      "~:traits": [trait("Pearl Sense", "You find pearls.")],
+    }),
+  );
+  await saveItem("Reef", "~:orcpub.dnd.e5/backgrounds", packItem("blank", "Blank"));
+  // A pack feat with the key of the SRD Grappler: a character gets the SRD feat.
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/feats",
+    packItem("grappler", "Grappler", {
+      "~:description": "Hold on tight.",
+      "~:prereqs": { "~#set": ["~:orcpub.dnd.e5.character/str"] },
+      "~:ability-increases": { "~#set": ["~:orcpub.dnd.e5.character/str", "~:orcpub.dnd.e5.character/dex"] },
+      "~:traits": [trait("Pin")],
+    }),
+  );
+});
+
+afterEach(cleanup);
+
+afterAll(async () => {
+  await useHomebrew.getState().remove("Reef");
+});
+
+function renderAt(path: string) {
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+}
+const heading = async (name: string) => expect(await screen.findByRole("heading", { level: 1, name })).toBeTruthy();
+/** The facts as "Label: value". */
+const facts = () =>
+  [...document.querySelectorAll("dl > div")].map((fact) => `${fact.querySelector("dt")?.textContent}: ${fact.querySelector("dd")?.textContent}`);
+const parts = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+const traits = () => screen.queryAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+
+test("an SRD race: the frame, the facts from the file, the traits and the subraces of the SRD and of the packs", async () => {
+  renderAt("/compendium/races/srd/dwarf");
+  await heading("Dwarf");
+  expect(href("Races")).toBe("/compendium/races");
+  expect(screen.getAllByText("Source")[0].parentElement?.textContent).toBe("SourceSRD");
+  expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
+  // The pack race with the key wins, so the SRD entry names it.
+  expect(await screen.findByText(/Dwarven Resilience/)).toBeTruthy();
+  expect(screen.getByText(/Characters use the/).textContent).toBe("Characters use the Dwarf of the pack Reef.");
+  expect(href("Dwarf of the pack Reef")).toBe("/compendium/races/pack/Reef/dwarf");
+  expect(facts().map((fact) => fact.split(":")[0])).toEqual(["Ability scores", "Size", "Speed", "Darkvision", "Languages"]);
+  expect(facts()[0]).toBe("Ability scores: Your Constitution score increases by 2.");
+  expect(parts()).toEqual(["Traits", "Subraces"]);
+  expect(traits()).toContain("Stonecunning");
+  const rows = within(screen.getByRole("table", { name: "Subraces" }))
+    .getAllByRole("row")
+    .map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent).join("|"));
+  expect(rows).toEqual(["Name|Ability scores|Traits|Source", "Hill Dwarf|Wis +1|Dwarven Toughness|SRD", "Deep Kin|Wis +1|Pressure|Reef"]);
+  expect(href("Deep Kin")).toBe("/compendium/subraces/pack/Reef/deep-kin");
+});
+
+test("an SRD subrace: its race as a link, the facts that differ, and its traits", async () => {
+  renderAt("/compendium/subraces/srd/hill-dwarf");
+  await heading("Hill Dwarf");
+  expect(href("Races")).toBe("/compendium/races");
+  expect(await screen.findByText(/Dwarven Toughness/)).toBeTruthy();
+  // The link opens the race that a character gets for the key.
+  expect(facts()).toEqual(["Race: Dwarf", "Ability scores: Your Wisdom score increases by 1."]);
+  expect(href("Dwarf")).toBe("/compendium/races/pack/Reef/dwarf");
+  expect(parts()).toEqual(["Traits"]);
+});
+
+test("a pack race over an SRD race: the text of the record, its facts, its traits, its spells, and the Edit button", async () => {
+  renderAt("/compendium/races/pack/Reef/dwarf");
+  await heading("Dwarf");
+  expect(await screen.findByText("Reef dwarves live under the sea.")).toBeTruthy();
+  expect(screen.getByText("They dive deep.").tagName).toBe("P");
+  expect(screen.getAllByText("Source")[0].parentElement?.textContent).toBe("SourceReef");
+  expect(href("Edit")).toBe("/content/edit/race/Reef/dwarf");
+  expect(screen.queryByText(/Characters use the/)).toBeNull();
+  expect(facts()).toEqual(["Ability scores: Con +2", "Size: Medium", "Speed: 25 ft.", "Darkvision: 120 ft.", "Languages: Common, Aquan"]);
+  expect(parts()).toEqual(["Traits", "Subraces", "Spells"]);
+  expect(traits()).toEqual(["Gills"]);
+  // A spell that the Compendium has is a link; a key with no item is plain text.
+  const spells = within(screen.getByRole("heading", { level: 2, name: "Spells" }).closest("section")!).getAllByRole("listitem");
+  expect(spells.map((li) => [li.textContent, li.querySelector("a")?.getAttribute("href")])).toEqual([
+    ["Light", "/compendium/spells/srd/light"],
+    ["no-such-spell", undefined],
+  ]);
+});
+
+test("a pack subrace whose race is not in the Compendium shows the key as plain text, with no text line for a pack with no text", async () => {
+  renderAt("/compendium/subraces/pack/Reef/odd-kin");
+  await heading("Odd Kin");
+  // With no race to compare, each fact of the subrace shows.
+  expect(facts()).toEqual(["Race: tinker", "Speed: 25 ft."]);
+  expect(screen.queryByRole("link", { name: "tinker" })).toBeNull();
+  expect(screen.getByText("The pack gives no text for this subrace.")).toBeTruthy();
+  expect(href("Edit")).toBe("/content/edit/subrace/Reef/odd");
+});
+
+test("a pack subrace shows only the facts that differ from the race that a character gets", async () => {
+  renderAt("/compendium/subraces/pack/Reef/deep-kin");
+  await heading("Deep Kin");
+  // The pack Dwarf has a speed of 25 ft. and darkvision of 120 ft.
+  expect(await screen.findByText("Pressure")).toBeTruthy();
+  expect(facts()).toEqual(["Race: Dwarf", "Ability scores: Wis +1", "Darkvision: 60 ft."]);
+  cleanup();
+  // The SRD Elf has darkvision of 60 feet in its file and a speed of 30 ft.
+  renderAt("/compendium/subraces/pack/Reef/night-elf");
+  await heading("Night Elf");
+  expect(await screen.findByText("Race")).toBeTruthy();
+  expect(facts()).toEqual(["Race: Elf", "Speed: 35 ft."]);
+});
+
+test("the SRD background: the facts of the file with no Tools line, the feature and the suggested characteristics", async () => {
+  renderAt("/compendium/backgrounds/srd/acolyte");
+  await heading("Acolyte");
+  expect(href("Backgrounds")).toBe("/compendium/backgrounds");
+  expect(await screen.findByText(/Shelter of the Faithful/)).toBeTruthy();
+  expect(facts().map((fact) => fact.split(":")[0])).toEqual(["Skills", "Languages", "Equipment"]);
+  expect(parts()).toEqual(["Feature", "Suggested Characteristics"]);
+  expect(traits()).toEqual(["Shelter of the Faithful"]);
+  expect(screen.getByRole("table", { name: "d8, Personality Trait" })).toBeTruthy();
+  // The marked link of the file opens the class entry.
+  expect(href("cleric")).toBe("/compendium/classes/srd/cleric");
+});
+
+test("a pack background, and a pack item with only a name", async () => {
+  renderAt("/compendium/backgrounds/pack/Reef/diver");
+  await heading("Diver");
+  expect(screen.getByText("You dove for pearls.")).toBeTruthy();
+  expect(facts()).toEqual([
+    "Skills: Athletics",
+    "Tools: Navigator's Tools, 1 artisan's tool of your choice",
+    "Languages: 1 of your choice",
+    "Equipment: Rope, hempen, 10 gp",
+  ]);
+  expect(parts()).toEqual(["Feature"]);
+  expect(traits()).toEqual(["Pearl Sense"]);
+  cleanup();
+  renderAt("/compendium/backgrounds/pack/Reef/blank");
+  await heading("Blank");
+  expect(screen.getByText("The pack gives no text for this background.")).toBeTruthy();
+  expect(facts()).toEqual([]);
+  expect(parts()).toEqual([]);
+  expect(href("Edit")).toBe("/content/edit/background/Reef/blank");
+});
+
+test("the SRD feat and a pack feat with its key: the line about the other source is on the pack entry", async () => {
+  renderAt("/compendium/feats/srd/grappler");
+  await heading("Grappler");
+  expect(href("Feats")).toBe("/compendium/feats");
+  expect(await screen.findByText(/You have advantage on attack rolls/)).toBeTruthy();
+  expect(facts()).toEqual(["Prerequisite: Strength 13 or higher"]);
+  expect(screen.queryByText(/Characters use the/)).toBeNull();
+  cleanup();
+  renderAt("/compendium/feats/pack/Reef/grappler");
+  await heading("Grappler");
+  expect(screen.getByText(/Characters use the/).textContent).toBe("Characters use the Grappler of the SRD.");
+  expect(href("Grappler of the SRD")).toBe("/compendium/feats/srd/grappler");
+  expect(screen.getByText("Hold on tight.")).toBeTruthy();
+  expect(facts()).toEqual(["Prerequisite: Strength 13 or higher", "Ability score increase: +1 to Strength or Dexterity"]);
+  // A feature with no text has its name only, and the feat has text, so there is no line about it.
+  expect(traits()).toEqual(["Pin"]);
+  expect(screen.queryByText(/The pack gives no text/)).toBeNull();
+});
+
+test("two items of one pack with one engine key are two rows with their own React keys, and both open the last item", async () => {
+  const errors = vi.spyOn(console, "error");
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/backgrounds", packItem("sage", "Sage"));
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/backgrounds", packItem("sage-2", "Sage", { "~:help": "The second sage." }));
+  renderAt("/compendium/backgrounds?q=sage");
+  const links = await screen.findAllByRole("link", { name: "Sage" });
+  expect(links.map((a) => a.getAttribute("href"))).toEqual(["/compendium/backgrounds/pack/Reef/sage", "/compendium/backgrounds/pack/Reef/sage"]);
+  expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+  errors.mockRestore();
+  cleanup();
+  renderAt("/compendium/backgrounds/pack/Reef/sage");
+  expect(await screen.findByText("The second sage.")).toBeTruthy();
+  expect(href("Edit")).toBe("/content/edit/background/Reef/sage-2");
+});

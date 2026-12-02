@@ -279,7 +279,8 @@ const EQUIPMENT_CHOICES = [
   { name: "Artisan's Tools", label: "Any 1 artisan's tool", items: ARTISANS_TOOLS },
   { name: "Musical Instruments", label: "Any 1 musical instrument", items: MUSICAL_INSTRUMENTS },
 ];
-const EQUIPMENT_GROUPS: [string, Choice[]][] = [
+/** The equipment options by group. The Compendium entry of a pack background names its equipment by them. */
+export const EQUIPMENT_GROUPS: [string, Choice[]][] = [
   ["Clothing", CLOTHES],
   ["Artisan's tools", ARTISANS_TOOLS],
   ["Other tools", MISC_TOOLS],

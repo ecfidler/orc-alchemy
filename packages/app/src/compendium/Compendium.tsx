@@ -1,5 +1,5 @@
 // The frame of the Compendium pages (ORC-391, docs/design/compendium.md "The pages and their addresses"): the index
-// for the pages, a list and an entry as a plain heading, and the page of an entry that is not there. The router loads
+// for the pages, a list, an entry, and the page of an entry that is not there. The router loads
 // this module, with the index and the SRD files, only when a Compendium page opens.
 
 import { Toast } from "@orc-alchemy/ui";
@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { EntryPage, listOf } from "./Entry.tsx";
 import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
 import { ListHeading } from "./ListFrame.tsx";
 import { TypeTable } from "./TypeTable.tsx";
@@ -81,8 +82,8 @@ export function TypeList() {
 }
 
 /**
- * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`). ORC-395
- * builds it; here it is the heading. An item that the index does not have shows "This entry is not in the Compendium"
+ * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), in the
+ * entry frame (Entry.tsx). An item that the index does not have shows "This entry is not in the Compendium"
  * once the index is there, with a link to the list of the type, or to the first page for a type with no list.
  */
 export function Entry() {
@@ -93,10 +94,10 @@ export function Entry() {
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
-    // The list that shows the items of the type: its own list, the races list for a subrace, or else the first page.
-    const list = type.word === "subraces" ? listTypeOf("races") : LIST_TYPES.find((listed) => listed === type);
+    // The list that shows the items of the type, or else the first page.
+    const list = listOf(type.word);
     const [to, back] = list ? [`/compendium/${list.word}`, `Back to ${list.many}`] : ["/compendium", "Back to Compendium"];
     return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
   }
-  return <h1 className="text-xl">{item.name}</h1>;
+  return <EntryPage item={item} index={index} />;
 }

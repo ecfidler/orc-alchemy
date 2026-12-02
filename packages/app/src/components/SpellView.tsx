@@ -26,8 +26,8 @@ export type SpellViewProps = {
   control?: ReactNode;
 };
 
-/** A fact of the grid: its label in Inter caps above its value. */
-function Fact({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+/** A fact in a `dl`: its label in Inter caps above its value. `wide` makes it take the full width of a grid. */
+export function Fact({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-full" : ""}`}>
       <dt>
