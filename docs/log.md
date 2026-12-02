@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-02
+
+* **Creation**: Added the [Compendium spec](design/compendium.md), the settled design of the reference pages for the SRD content and the homebrew content (ORC-387).
+
 ## 2026-11-26
 
 * **Creation**: Added the [Character builder spec](design/character-builder.md) with its four prototypes, and pointed the [Theme spec](design/theme.md) and the [Homebrew forms spec](design/homebrew-forms.md) to it (ORC-334).

@@ -2,7 +2,7 @@
 type: Reference
 title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, a list for each of nine types, an entry for each item, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
-tags: [design, compendium, content]
+tags: [design, compendium, homebrew]
 status: stable
 generated: { by: claude-code/agent, at: 2026-12-02T02:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
@@ -152,8 +152,8 @@ One module makes the index of the Compendium. For each type it gives the
 items of each source, and for a type, a source and a key it gives one
 item. The pages read only the index.
 
-The existing lookups keep one record for each key, so they are not
-sufficient: `spellLookup` lets the last pack win, and `useBuilderChoices`
+The lookups of today keep one record for each key, so they are not
+sufficient. `spellLookup` lets the last pack win. `useBuilderChoices`
 drops the SRD item when a pack has the key.[^orc-381] The index keeps each
 source.
 
@@ -169,15 +169,16 @@ Where the index gets the SRD items:
 | Subclasses, feats, invocations, boons | The SRD text files | The SRD text files |
 
 A test compares the keys of the SRD text files with the options of the
-engine template, so that each engine item has a text and each text has an
+engine template. Thus each engine item has a text, and each text has an
 engine item. See [The tests](#the-tests).
 
 Where the index gets the pack items: `packItems` and the helpers beside
 it in `packages/app/src/engine/content.ts`. The key of a pack background
 is the key of its name (`optionKeyOf`).
 
-The index needs the engine only for the level table of a pack class. Each
-other page of the Compendium opens without a build of a character.
+The index needs no build of a character. Only the entry of a pack class
+needs one, for its proficiencies and its level table. Each other page of
+the Compendium opens without the engine.
 
 ## Two items with the same key
 
@@ -192,7 +193,11 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   |---|---|
   | Class, subclass, race, subrace, spell, background | The item of the last pack that is on which has the key, or else the SRD item |
   | Feat | The SRD item, or else the item of the last pack that is on |
-  | Eldritch invocation, pact boon | The build ticket tests the engine and records the rule here |
+  | Eldritch invocation, pact boon | As a class, until the test below says that the engine does not agree |
+
+  The build ticket of the index tests the rule of each type against the
+  engine. If the engine does not agree for invocations or boons, that
+  ticket corrects this table.
 
 * The entry of an item that a character does not get shows one line
   under its source. The line names the source that characters use, and
@@ -222,7 +227,7 @@ spells of the class that it names.
 
 # The pages and their addresses
 
-The Compendium has three kinds of page.[^orc-384]
+The Compendium has these pages.[^orc-384]
 
 | Page | Address | Example |
 |---|---|---|
@@ -255,6 +260,8 @@ reload opens the same list.
 | `school` | Spells | School keys, with commas | `school=evocation` |
 | `material`, `concentration`, `ritual` | Spells | `yes` or `no` | `ritual=yes` |
 
+* The column words for `sort` are `name`, `class`, `race`, `source`,
+  `level`, `school` and `time` (the casting time).
 * A part that has its default value is not in the address.
 * A change to a filter replaces the current history item. It does not add
   one, so that Back leaves the list.
@@ -322,7 +329,12 @@ Homebrew, and each pack that is on and has an item of the type. Homebrew
 shows the items of all packs.
 
 **No items.** When no item agrees with the filters, the place of the
-items shows "No <type> agrees with the filters." The count line shows 0.
+items shows, for example, "No spells agree with the filters." The count
+line shows 0.
+
+The words of the types in a sentence are: class, subclass, spell, race,
+subrace, background, feat, eldritch invocation and pact boon, and their
+plurals.
 
 ## The lists of the types
 
@@ -397,7 +409,7 @@ the numbers are those of the real character.
   (`descriptionParts` in `packages/app/src/engine/spell-text.ts`) makes
   the paragraphs.
 * A pack item with no text shows one line in the place of the text: "The
-  pack gives no text for this <type>."
+  pack gives no text for this spell.", with the word of the type.
 * A modifier of a pack item is data and not text. The entry shows the
   facts that the tables below name, and it does not make sentences from
   the other modifiers.
@@ -409,7 +421,7 @@ the numbers are those of the real character.
 | Type | Parts, in order |
 |---|---|
 | Class | See [The class entry](#the-class-entry) |
-| Subclass | The class, as a link. The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and level modifiers of the type `spell`). In an SRD file the spells are in the text, as marked links |
+| Subclass | The class, as a link. The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers) |
 | Spell | See [The spell entry](#the-spell-entry) |
 | Race | The description. The facts: Ability scores, Size, Speed, Darkvision, Languages. The traits, each with its name and text. The subraces, as links. The spells that the race gives, as links (the record field `spells`) |
 | Subrace | The race, as a link. The facts that differ from the race: Ability scores, Size, Speed, Darkvision. The traits. The spells, as links |
@@ -419,6 +431,8 @@ the numbers are those of the real character.
 | Pact boon | The text. The link to the Warlock |
 
 * A fact is a small heading with its value below it.
+* An SRD subclass, race or subrace has no list of spells. The spells that
+  it gives are in its text, as marked links.
 * The prerequisite of an SRD feat or invocation comes from the file. The
   prerequisite of a pack feat comes from `prereqs` and `path-prereqs`,
   in the words of the feat form.
@@ -536,7 +550,7 @@ Where the parts come from:
 | Description, features | The file | `help`; the `traits` that have a level, in the order of the levels, then the traits with no level |
 | Hit die | The file | `hit-die` |
 | Hit points at level 1 | The file, for example "12 + your Constitution modifier" | The number of the hit die, plus "your Constitution modifier" |
-| Saving throws, Armor and weapons, Skills | The file | `classFacts` of `packages/app/src/engine/class-detail.ts` |
+| Saving throws, Armor and weapons, Skills | The file | `classFacts` of `packages/app/src/engine/class-detail.ts`, which builds a trial character |
 | Starting equipment | The file | No line. A pack class has no such field |
 | Level table | The file | The engine. See below |
 | Subclasses | Each subclass in the Compendium whose class is this key | The same |
@@ -556,10 +570,10 @@ Rages and Rage Damage for the Barbarian, and Martial Arts, Ki Points and
 Unarmored Movement for the Monk. A cell with no value is a dash. The
 Rages cell at level 20 is "Unlimited".
 
-The file holds the table because three SRD columns are in the engine only
-as text (Rage Damage, Sneak Attack, Ki Points), and the engine has 6
-Rages at level 20. A test compares each cell that the engine gives as
-data with the engine. See [The tests](#the-tests).
+The file holds the table for two reasons. Three SRD columns are in the
+engine only as text: Rage Damage, Sneak Attack and Ki Points. And the
+engine has 6 Rages at level 20. A test compares each cell that the engine
+gives as data with the engine. See [The tests](#the-tests).
 
 **A caster.** A caster table has one column for each spell level that the
 class gets, under one heading, "Spell slots per spell level". The
@@ -572,9 +586,9 @@ Slots and Slot Level, as the SRD has them.
 1. Level and Proficiency bonus.
 2. Features: the names of the features of the level, with commas.
 3. Cantrips known and Spells known, when the class has these selections.
-   The cell is the running sum.
-4. One column for each type of level selection of the class, with the
-   name of the selection as the heading. The cell is the running sum.
+   The cell is the sum up to the level.
+4. One column for each level selection of the class, with the name of
+   the selection as the heading. The cell is the sum up to the level.
 5. One column for each feature whose uses change between level 1 and
    level 20 and do not depend on an ability score. The heading is the
    name of the feature.
@@ -591,21 +605,24 @@ the feature on the same page, when the feature has a text there.
 
 ## The wait for the table of a pack class
 
-The table of a pack class takes about 1 second, because the engine builds
-a character at each level.[^orc-381] An SRD class has no wait.
+The entry of a pack class needs the engine for its proficiencies and its
+level table. The proficiencies come from one trial character. The table
+takes about 1 second, because the engine builds a character at each
+level.[^orc-381] An SRD class has no wait.
 
-* The parts above the table show at once.
-* The place where the table starts shows the line "Making the level
-  table". Nothing is below the line until the table is ready.
-* When the table is ready, the table and each part below it show
-  together. The line goes.
+* The description and the facts boxes show at once. They come from the
+  record.
+* The place where the proficiencies start shows the line "Making the
+  level table". Nothing is below the line until the table is ready.
+* When the table is ready, the proficiencies, the table and each part
+  below it show together. The line goes.
 * The engine work runs in parts, as `useMadeInParts` does today, so that
   the page stays usable.
 * The app keeps the table for the content, as `class-detail.ts` does
   today. A second visit in the same session has no wait. The app does not
   store the table.
 * When the engine cannot make the table, the place of the table shows
-  "The level table could not be made." and the parts below it show.
+  "The level table could not be made." and the other parts show.
 
 The Compendium needs hooks that take the content of the store. The hooks
 of `ClassDetail.tsx` read the open character.[^orc-381]
@@ -631,13 +648,18 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
 | `spell-classes.json` | The class keys of each SRD spell |
 | `index.json` | The key, the name and the list fields of each SRD item of the eight types |
 
+* The decision was one file for each type.[^orc-388] This document
+  changes two points. Each class has a file of its own, with its
+  subclass, so that a class entry loads only its class. The subraces are
+  in the file of the races.
 * `index.json` is small. The first page and the lists load it. The other
   files load only when an entry needs them.
-* Each file obeys the size limit and the line limit of `budgets.json`.
-  A paragraph is one string on one line.
+* Each file obeys `fileKB` of `budgets.json`. The chunks that hold the
+  text count against `bundleJsKB`. If the text does not fit, the build
+  ticket changes `budgets.json` and says why.
 * The text is the text of the CC BY 4.0 release of SRD 5.1. The file in
   the project files is the OGL release, so the build ticket compares the
-  wording with the CC BY 4.0 release before it copies text. The full SRD
+  words with the CC BY 4.0 release before it copies text. The full SRD
   files stay out of the repository.
 
 ## The shape of an item
@@ -722,20 +744,24 @@ sentence says that the app changed the form of the text, as the
 
 ## The tests
 
-* Each class, subclass, feat, invocation and boon option of the engine
-  template with no homebrew has an item in the files, and each item of
-  the files has such an option. The same for the races and the
-  backgrounds of the engine lists, and for the subraces without the
-  Human ethnic groups.
-* Each feature name of an SRD class in the engine has a feature in the
-  file of the class, or it is in a short list of known differences in
-  the test.
+* The items agree in two directions. Each class, subclass, feat,
+  invocation and boon option of the engine template with no homebrew has
+  an item in the files. Each item of the files has such an option.
+* The same applies to the races and the backgrounds of the engine lists.
+  It applies to the subraces also, without the Human ethnic groups.
+* The features agree in two directions. Each feature of an SRD class or
+  subclass in the engine, and each trait of an SRD race or subrace, has
+  a feature in the files. Each feature of the files has one in the
+  engine. A short list in the test holds the known differences.
 * Each cell of an SRD level table that the engine gives as data agrees
-  with the engine: proficiency bonus, spell slots, the Warlock columns,
-  cantrips known, spells known, invocations known, Rages for levels 1 to
-  19, Sorcery Points, the Martial Arts die and Unarmored
-  Movement.[^orc-382] The Bard column Spells Known is the sum of two
-  engine selections, and the Wizard has no such column.
+  with the engine.[^orc-382] These are the cells:
+  * the proficiency bonus
+  * the spell slots, and the two Warlock columns
+  * cantrips known, spells known and invocations known
+  * Rages, for levels 1 to 19
+  * Sorcery Points, the Martial Arts die and Unarmored Movement
+* The Bard column Spells Known is the sum of two engine selections. The
+  Wizard has no such column.
 * Each marked link has a type word of the nine and a key that is in the
   index.
 * `spell-classes.json` agrees with the engine template for the five
@@ -819,7 +845,7 @@ these:
 * **Another set of types.** Species replace races, and there are no
   subraces. Backgrounds and feats have many items. The spec of that
   project decides the types.
-* **Another source of the items.** The 2024 engine, `packages/engine`,
+* **Another reader of the items.** The 2024 engine, `packages/engine`,
   holds full records with their text
   ([2024 content format](2024-content-format.md)), so the section needs
   no text files in the app and no trial character. The index needs a
@@ -847,11 +873,13 @@ The build tickets make these changes with the code.
 **`packages/ui`**
 
 * `FlagColor` gets `purple`.
-* A table part, with no 5e word in its name or its code: column
-  headings, headings that sort, a group heading above some columns, and
-  a scroll box with a first column that stays in place. The lists, the
-  spells table and the level table use it. The build ticket moves the
-  inventory tables of the builder to it only when the move is small.
+* A table part, with no 5e word in its name or its code. The lists, the
+  spells table and the level table use it. It has:
+  * column headings, and headings that sort
+  * a group heading above some columns
+  * a scroll box with a first column that stays in place
+* The build ticket moves the inventory tables of the builder to the
+  table part only when the move is small.
 
 **`GLOSSARY.md`:** the terms Compendium and Entry are in the same pull
 request as this document.

@@ -215,4 +215,5 @@ _Avoid_: Browse pages, wiki, library, reference (as the name of the feature)
 **Entry**:
 The page of the Compendium about one item, for example one spell or one
 class. An SRD item and a pack item with the same key each have an entry.
+A row of a list is not an entry.
 _Avoid_: Detail page, article, record (a record is the stored data)
