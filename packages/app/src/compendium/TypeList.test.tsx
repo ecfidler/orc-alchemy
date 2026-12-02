@@ -196,6 +196,15 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
   ]);
 });
 
+test("the invocations list has no card: its Back button opens the entry of the Warlock that a character gets (ORC-404)", async () => {
+  renderAt("/compendium/invocations");
+  await count("32 eldritch invocations");
+  expect(screen.getByRole("link", { name: "Back to Warlock" }).getAttribute("href")).toBe("/compendium/classes/srd/warlock");
+  expect(screen.queryByRole("link", { name: "Back to Compendium" })).toBeNull();
+  await act(() => useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock")));
+  await waitFor(() => expect(screen.getByRole("link", { name: "Back to Warlock" }).getAttribute("href")).toBe("/compendium/classes/pack/Reef/warlock"));
+});
+
 test("the subclasses have no list, and the pact boons have no list and no entry (ORC-404)", async () => {
   for (const path of ["/compendium/subclasses", "/compendium/boons", "/compendium/boons/srd/pact-of-the-chain"]) {
     cleanup();

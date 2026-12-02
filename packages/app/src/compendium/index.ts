@@ -27,15 +27,19 @@ export interface CompendiumType {
   /** The content type of a pack item of the type. */
   contentType: ContentType;
   /**
-   * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "entries":
-   * only the entries. A subclass has no list: the entry of its class links to it. "none": no page. A pact boon has
-   * none: the index holds the boons for the entry of the Warlock, which shows them.
+   * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "list": a
+   * list and the entries, with no card. The eldritch invocations have no card: the entry of the Warlock links to their
+   * list. "entries": only the entries. A subclass has no list: the entry of its class links to it. "none": no page. A
+   * pact boon has none: the index holds the boons for the entry of the Warlock, which shows them.
    */
-  pages: "all" | "entries" | "none";
+  pages: "all" | "list" | "entries" | "none";
 }
 
 /** The types that do not have all pages. */
-const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { subclasses: "entries", boons: "none" };
+const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { subclasses: "entries", invocations: "list", boons: "none" };
+
+/** The key of the class whose entry links to the list of the eldritch invocations, and its SRD name. */
+export const INVOCATIONS_CLASS = { key: "warlock", name: "Warlock" };
 
 /** The nine types of the index, in the order of the Scope table of the spec. */
 export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
@@ -44,8 +48,11 @@ export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
   return { word, name: capitalized(many), one, many, contentType, pages: PAGES[word] ?? "all" };
 });
 
-/** The types that have a card on the first page and a list, in the order of the first page. */
-export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all");
+/** The types that have a card on the first page, in the order of the first page. */
+export const CARD_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all");
+
+/** The types that have a list. */
+export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all" || type.pages === "list");
 
 /** The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`). */
 export type Source = "SRD" | { pack: string };

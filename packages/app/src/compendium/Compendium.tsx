@@ -75,7 +75,7 @@ export function TypeList() {
   const type = listTypeOf(useParams().type);
   const index = useIndex();
   if (type === undefined) return <NotFound />;
-  if (type.word === "classes" || type.word === "spells") return <ListHeading type={type} />;
+  if (type.word === "classes" || type.word === "spells") return <ListHeading type={type} index={index} />;
   // A new type is a new list, with its own name box.
   return <TypeTable key={type.word} type={type} index={index} />;
 }

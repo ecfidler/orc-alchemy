@@ -544,9 +544,9 @@ test("the first page of the Compendium shows the types that have a list as links
   const cards = within(screen.getByRole("list", { name: "Types" })).getAllByRole("listitem");
   const link = (card: HTMLElement) => within(card).getByRole("link");
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
-    ["Classes", "Spells", "Races", "Subraces", "Backgrounds", "Feats", "Eldritch invocations"].map((name, i) => [
+    ["Classes", "Spells", "Races", "Subraces", "Backgrounds", "Feats"].map((name, i) => [
       name,
-      `/compendium/${["classes", "spells", "races", "subraces", "backgrounds", "feats", "invocations"][i]}`,
+      `/compendium/${["classes", "spells", "races", "subraces", "backgrounds", "feats"][i]}`,
     ]),
   );
   await waitFor(() => expect(cards[1].textContent).toBe("Spells319 SRD0 homebrew"));

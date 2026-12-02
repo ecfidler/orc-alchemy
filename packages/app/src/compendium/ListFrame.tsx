@@ -5,8 +5,8 @@
 import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
-import { type AddressParts, type AddressValues, matches, readAddress, sourceOptions, textPart, wordPart, writeAddress } from "./list.ts";
+import { type CompendiumIndex, type CompendiumItem, type CompendiumType, INVOCATIONS_CLASS } from "./index.ts";
+import { type AddressParts, type AddressValues, entryPath, matches, readAddress, sourceOptions, textPart, wordPart, writeAddress } from "./list.ts";
 
 /**
  * The parts of a list in the query string, and a setter of some of them. A change replaces the current history item,
@@ -20,20 +20,33 @@ function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (chang
   return [values, set];
 }
 
-/** The Back button of a list, which opens the first page of the Compendium (ORC-404). */
-function BackButton() {
+/**
+ * The Back button of a list (ORC-404). It opens the first page of the Compendium. A list with no card there opens
+ * from the entry of the Warlock, so its button opens that entry: the entry of the class that a character gets, or the
+ * SRD entry while the index loads. Its text does not change when the index comes.
+ */
+function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
+  if (type.pages === "all") {
+    return (
+      <ButtonLink icon="left" render={<Link to="/compendium" />}>
+        Back to Compendium
+      </ButtonLink>
+    );
+  }
+  const { key, name } = INVOCATIONS_CLASS;
+  const to = entryPath(index?.itemFor("classes", key) ?? { type: "classes", source: "SRD", key, name });
   return (
-    <ButtonLink icon="left" render={<Link to="/compendium" />}>
-      Back to Compendium
+    <ButtonLink icon="left" render={<Link to={to} />}>
+      Back to {name}
     </ButtonLink>
   );
 }
 
 /** The heading of a list and the Back button, with no filters: the classes list and the spells list until their tickets. */
-export function ListHeading({ type }: { type: CompendiumType }) {
+export function ListHeading({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
   return (
     <>
-      <BackButton />
+      <BackButton type={type} index={index} />
       <h1 className="mt-5 text-xl">{type.name}</h1>
     </>
   );
@@ -94,7 +107,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({ type,
   const rows = items.filter((item) => matches(item, address.q, address.source) && (filter?.(item, address) ?? true));
   return (
     <>
-      <BackButton />
+      <BackButton type={type} index={index} />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="text-xl">{type.name}</h1>
         <div className="flex flex-wrap items-end gap-3">

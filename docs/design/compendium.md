@@ -79,12 +79,16 @@ marked link.
 | Subraces | `subraces` | 4 | A list and entries |
 | Backgrounds | `backgrounds` | 1 | A list and entries |
 | Feats | `feats` | 1 | A list and entries |
-| Eldritch invocations | `invocations` | 32 | A list and entries |
+| Eldritch invocations | `invocations` | 32 | A list and entries, with no card |
 | Pact boons | `boons` | 3 | None |
 
 The subclasses have no card on the first page and no list.[^orc-404] A
 subclass has its entry, and the entry of its class links to it. That
 link is the only way to a subclass from the pages of the Compendium.
+
+The eldritch invocations have no card on the first page.[^orc-404] They
+keep their list and their entries, and the entry of the Warlock links to
+the list. See [The class entry](#the-class-entry).
 
 The pact boons have no card on the first page, no list and no
 entry.[^orc-404] The entry of the Warlock shows them. See
@@ -306,7 +310,7 @@ The app shell gets a fifth flag tab, Compendium.[^orc-384]
 
 # The first page
 
-`/compendium` shows the types that have a list as a grid of cards, in the
+`/compendium` shows the types that have a card as a grid of cards, in the
 order of the table in [Scope](#scope).
 
 * A card shows the name of the type and two counts: the SRD items and the
@@ -330,7 +334,10 @@ From the top:
 1. **The Back button.** A link with the look of a ghost button, with
    the `left` icon and the text "Back to Compendium". It opens the first
    page. A list has no row of links to the other types: the first page
-   is the place to change the type.[^orc-404]
+   is the place to change the type.[^orc-404] The list of the eldritch
+   invocations has no card on the first page, so its button reads "Back
+   to Warlock" and opens the entry of the class with the key `warlock`
+   that a character gets.
 2. **The heading row.** The name of the type as the heading. Beside it,
    the name box and the source filter.
    The two controls are at the right end of the row, each under a
@@ -568,7 +575,8 @@ One column, in the entry frame.[^orc-386] From the top:
    heading, its source, and its text. A pack boon has the Edit button
    beside its source. Two boons with the same key both show.
 9. **Eldritch invocations,** only for the class with the key `warlock`:
-   one link to the list.
+   one link to the list. The list has no card on the first page, so this
+   link is the way to it.[^orc-404]
 
 The entry does not show the name of the subclass choice or its level as a
 fact. The level table shows them.
