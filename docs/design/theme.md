@@ -430,8 +430,10 @@ game words. The lists, the spells table and the level table use it.
     narrower than 560px (a container query). At 390 only the other
     columns show.
   * **The scroll box:** the table scrolls sideways in its box, and the
-    page does not. The cells do not wrap. The first column stays in
-    place, on the `--paper` fill, with a `--rule` hairline at its right.
+    page does not. The cells do not wrap while the box is narrower than
+    560px, and a long text cell wraps in a wider box (ORC-397). The first
+    column stays in place, on the `--paper` fill, with a `--rule`
+    hairline at its right.
     The box takes the focus, so the arrow keys scroll it, and it is a
     region with the name of the table.
 

@@ -1,0 +1,251 @@
+{
+  "key": "warlock",
+  "name": "Warlock",
+  "facts": {
+    "hitDie": "d8",
+    "hitPointsAtLevel1": "8 + your Constitution modifier"
+  },
+  "proficiencies": {
+    "savingThrows": "Wisdom, Charisma",
+    "armorAndWeapons": [
+      {
+        "lead": "Armor:",
+        "text": "Light armor"
+      },
+      {
+        "lead": "Weapons:",
+        "text": "Simple weapons"
+      },
+      {
+        "lead": "Tools:",
+        "text": "None"
+      }
+    ],
+    "skills": "Choose two skills from Arcana, Deception, History, Intimidation, Investigation, Nature, and Religion",
+    "startingEquipment": [
+      "You start with the following equipment, in addition to the equipment granted by your background:",
+      {
+        "list": [
+          "(a) a light crossbow and 20 bolts or (b) any simple weapon",
+          "(a) a component pouch or (b) an arcane focus",
+          "(a) a scholar’s pack or (b) a dungeoneer’s pack",
+          "Leather armor, any simple weapon, and two daggers"
+        ]
+      }
+    ]
+  },
+  "table": {
+    "columns": ["Level", "Proficiency Bonus", "Features", "Cantrips Known", "Spells Known", "Spell Slots", "Slot Level", "Invocations Known"],
+    "rows": [
+      ["1st", "+2", "Otherworldly Patron, Pact Magic", "2", "2", "1", "1st", "—"],
+      ["2nd", "+2", "Eldritch Invocations", "2", "3", "2", "1st", "2"],
+      ["3rd", "+2", "Pact Boon", "2", "4", "2", "2nd", "2"],
+      ["4th", "+2", "Ability Score Improvement", "3", "5", "2", "2nd", "2"],
+      ["5th", "+3", "—", "3", "6", "2", "3rd", "3"],
+      ["6th", "+3", "Otherworldly Patron feature", "3", "7", "2", "3rd", "3"],
+      ["7th", "+3", "—", "3", "8", "2", "4th", "4"],
+      ["8th", "+3", "Ability Score Improvement", "3", "9", "2", "4th", "4"],
+      ["9th", "+4", "—", "3", "10", "2", "5th", "5"],
+      ["10th", "+4", "Otherworldly Patron feature", "4", "10", "2", "5th", "5"],
+      ["11th", "+4", "Mystic Arcanum (6th level)", "4", "11", "3", "5th", "5"],
+      ["12th", "+4", "Ability Score Improvement", "4", "11", "3", "5th", "6"],
+      ["13th", "+5", "Mystic Arcanum (7th level)", "4", "12", "3", "5th", "6"],
+      ["14th", "+5", "Otherworldly Patron feature", "4", "12", "3", "5th", "6"],
+      ["15th", "+5", "Mystic Arcanum (8th level)", "4", "13", "3", "5th", "7"],
+      ["16th", "+5", "Ability Score Improvement", "4", "13", "3", "5th", "7"],
+      ["17th", "+6", "Mystic Arcanum (9th level)", "4", "14", "4", "5th", "7"],
+      ["18th", "+6", "—", "4", "14", "4", "5th", "8"],
+      ["19th", "+6", "Ability Score Improvement", "4", "15", "4", "5th", "8"],
+      ["20th", "+6", "Eldritch Master", "4", "15", "4", "5th", "8"]
+    ]
+  },
+  "features": [
+    {
+      "name": "Otherworldly Patron",
+      "level": 1,
+      "text": [
+        "At 1st level, you have struck a bargain with an otherworldly being of your choice: the Archfey, [[subclasses:the-fiend|the Fiend]], or the Great Old One, each of which is detailed at the end of the class description. Your choice grants you features at 1st level and again at 6th, 10th, and 14th level."
+      ]
+    },
+    {
+      "name": "Pact Magic",
+      "level": 1,
+      "text": [
+        "Your arcane research and the magic bestowed on you by your patron have given you facility with spells.",
+        {
+          "heading": "Cantrips"
+        },
+        "You know two cantrips of your choice from the warlock spell list. You learn additional warlock cantrips of your choice at higher levels, as shown in the Cantrips Known column of the Warlock table.",
+        {
+          "heading": "Spell Slots"
+        },
+        "The Warlock table shows how many spell slots you have. The table also shows what the level of those slots is; all of your spell slots are the same level. To cast one of your warlock spells of 1st level or higher, you must expend a spell slot. You regain all expended spell slots when you finish a short or long rest.",
+        "For example, when you are 5th level, you have two 3rd-level spell slots. To cast the 1st-level spell _[[spells:thunderwave|thunderwave]]_, you must spend one of those slots, and you cast it as a 3rd-level spell.",
+        {
+          "heading": "Spells Known of 1st Level and Higher"
+        },
+        "At 1st level, you know two 1st-level spells of your choice from the warlock spell list.",
+        "The Spells Known column of the Warlock table shows when you learn more warlock spells of your choice of 1st level and higher. A spell you choose must be of a level no higher than what’s shown in the table’s Slot Level column for your level. When you reach 6th level, for example, you learn a new warlock spell, which can be 1st, 2nd, or 3rd level.",
+        "Additionally, when you gain a level in this class, you can choose one of the warlock spells you know and replace it with another spell from the warlock spell list, which also must be of a level for which you have spell slots.",
+        {
+          "heading": "Spellcasting Ability"
+        },
+        "Charisma is your spellcasting ability for your warlock spells, so you use your Charisma whenever a spell refers to your spellcasting ability. In addition, you use your Charisma modifier when setting the saving throw DC for a warlock spell you cast and when making an attack roll with one.",
+        {
+          "lead": "Spell save DC =",
+          "text": "8 + your proficiency bonus + your Charisma modifier"
+        },
+        {
+          "lead": "Spell attack modifier =",
+          "text": "your proficiency bonus + your Charisma modifier"
+        },
+        {
+          "heading": "Spellcasting Focus"
+        },
+        "You can use an arcane focus as a spellcasting focus for your warlock spells."
+      ]
+    },
+    {
+      "name": "Eldritch Invocations",
+      "level": 2,
+      "text": [
+        "In your study of occult lore, you have unearthed eldritch invocations, fragments of forbidden knowledge that imbue you with an abiding magical ability.",
+        "At 2nd level, you gain two eldritch invocations of your choice. Your invocation options are detailed at the end of the class description. When you gain certain warlock levels, you gain additional invocations of your choice, as shown in the Invocations Known column of the Warlock table.",
+        "Additionally, when you gain a level in this class, you can choose one of the invocations you know and replace it with another invocation that you could learn at that level."
+      ]
+    },
+    {
+      "name": "Pact Boon",
+      "level": 3,
+      "text": [
+        "At 3rd level, your otherworldly patron bestows a gift upon you for your loyal service. You gain one of the following features of your choice.",
+        {
+          "lead": "Pact of the Chain",
+          "text": "You learn the _[[spells:find-familiar|find familiar]]_ spell and can cast it as a ritual. The spell doesn’t count against your number of spells known."
+        },
+        "When you cast the spell, you can choose one of the normal forms for your familiar or one of the following special forms: imp, pseudodragon, quasit, or sprite.",
+        "Additionally, when you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack of its own with its reaction.",
+        {
+          "lead": "Pact of the Blade",
+          "text": "You can use your action to create a pact weapon in your empty hand. You can choose the form that this melee weapon takes each time you create it. You are proficient with it while you wield it. This weapon counts as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage."
+        },
+        "Your pact weapon disappears if it is more than 5 feet away from you for 1 minute or more. It also disappears if you use this feature again, if you dismiss the weapon (no action required), or if you die.",
+        "You can transform one magic weapon into your pact weapon by performing a special ritual while you hold the weapon. You perform the ritual over the course of 1 hour, which can be done during a short rest. You can then dismiss the weapon, shunting it into an extradimensional space, and it appears whenever you create your pact weapon thereafter. You can’t affect an artifact or a sentient weapon in this way. The weapon ceases being your pact weapon if you die, if you perform the 1-hour ritual on a different weapon, or if you use a 1-hour ritual to break your bond to it. The weapon appears at your feet if it is in the extradimensional space when the bond breaks.",
+        {
+          "lead": "Pact of the Tome",
+          "text": "Your patron gives you a grimoire called a Book of Shadows. When you gain this feature, choose three cantrips from any class’s spell list (the three needn’t be from the same list). While the book is on your person, you can cast those cantrips at will. They don’t count against your number of cantrips known. If they don’t appear on the warlock spell list, they are nonetheless warlock spells for you."
+        },
+        "If you lose your Book of Shadows, you can perform a 1-hour ceremony to receive a replacement from your patron. This ceremony can be performed during a short or long rest, and it destroys the previous book. The book turns to ash when you die.",
+        {
+          "heading": "Your Pact Boon"
+        },
+        "Each Pact Boon option produces a special creature or an object that reflects your patron’s nature.",
+        {
+          "lead": "Pact of the Chain.",
+          "text": "Your familiar is more cunning than a typical familiar. Its default form can be a reflection of your patron, with imps and quasits tied to [[subclasses:the-fiend|the Fiend]]."
+        },
+        {
+          "lead": "Pact of the Blade.",
+          "text": "If you serve [[subclasses:the-fiend|the Fiend]], your weapon could be an axe made of black metal and adorned with decorative flames."
+        },
+        {
+          "lead": "Pact of the Tome.",
+          "text": "Your Book of Shadows could be a weighty tome bound in demon hide studded with iron, holding spells of conjuration and a wealth of forbidden lore about the sinister regions of the cosmos, a gift of [[subclasses:the-fiend|the Fiend]]."
+        }
+      ]
+    },
+    {
+      "name": "Ability Score Improvement",
+      "level": 4,
+      "text": [
+        "When you reach 4th level, and again at 8th, 12th, 16th, and 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can’t increase an ability score above 20 using this feature."
+      ]
+    },
+    {
+      "name": "Mystic Arcanum",
+      "level": 11,
+      "text": [
+        "At 11th level, your patron bestows upon you a magical secret called an arcanum. Choose one 6th-level spell from the warlock spell list as this arcanum.",
+        "You can cast your arcanum spell once without expending a spell slot. You must finish a long rest before you can do so again.",
+        "At higher levels, you gain more warlock spells of your choice that can be cast in this way: one 7th-level spell at 13th level, one 8th-level spell at 15th level, and one 9th-level spell at 17th level. You regain all uses of your Mystic Arcanum when you finish a long rest."
+      ]
+    },
+    {
+      "name": "Eldritch Master",
+      "level": 20,
+      "text": [
+        "At 20th level, you can draw on your inner reserve of mystical power while entreating your patron to regain expended spell slots. You can spend 1 minute entreating your patron for aid to regain all your expended spell slots from your Pact Magic feature. Once you regain spell slots with this feature, you must finish a long rest before you can do so again."
+      ]
+    }
+  ],
+  "subclassTitle": "Otherworldly Patron",
+  "subclassesText": [
+    "The beings that serve as patrons for warlocks are mighty inhabitants of other planes of existence—not gods, but almost godlike in their power. Various patrons give their warlocks access to different powers and invocations, and expect significant favors in return.",
+    "Some patrons collect warlocks, doling out mystic knowledge relatively freely or boasting of their ability to bind mortals to their will. Other patrons bestow their power only grudgingly, and might make a pact with only one warlock. Warlocks who serve the same patron might view each other as allies, siblings, or rivals."
+  ],
+  "subclasses": [
+    {
+      "key": "the-fiend",
+      "name": "The Fiend",
+      "class": "warlock",
+      "description": [
+        "You have made a pact with a fiend from the lower planes of existence, a being whose aims are evil, even if you strive against those aims. Such beings desire the corruption or destruction of all things, ultimately including you. Fiends powerful enough to forge a pact include demon lords such as Demogorgon, Orcus, Fraz’Urb-luu, and Baphomet; archdevils such as Asmodeus, Dispater, Mephistopheles, and Belial; pit fiends and balors that are especially mighty; and ultroloths and other lords of the yugoloths."
+      ],
+      "features": [
+        {
+          "name": "Expanded Spell List",
+          "level": 1,
+          "text": [
+            "The Fiend lets you choose from an expanded list of spells when you learn a warlock spell. The following spells are added to the warlock spell list for you.",
+            {
+              "heading": "Fiend Expanded Spells"
+            },
+            {
+              "table": {
+                "columns": ["Spell Level", "Spells"],
+                "rows": [
+                  ["1st", "_[[spells:burning-hands|burning hands]]_, _[[spells:command|command]]_"],
+                  ["2nd", "_[[spells:blindness-deafness|blindness/deafness]]_, _[[spells:scorching-ray|scorching ray]]_"],
+                  ["3rd", "_[[spells:fireball|fireball]]_, _[[spells:stinking-cloud|stinking cloud]]_"],
+                  ["4th", "_[[spells:fire-shield|fire shield]]_, _[[spells:wall-of-fire|wall of fire]]_"],
+                  ["5th", "_[[spells:flame-strike|flame strike]]_, _[[spells:hallow|hallow]]_"]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dark One’s Blessing",
+          "level": 1,
+          "text": [
+            "Starting at 1st level, when you reduce a hostile creature to 0 hit points, you gain temporary hit points equal to your Charisma modifier + your warlock level (minimum of 1)."
+          ]
+        },
+        {
+          "name": "Dark One’s Own Luck",
+          "level": 6,
+          "text": [
+            "Starting at 6th level, you can call on your patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add a d10 to your roll. You can do so after seeing the initial roll but before any of the roll’s effects occur.",
+            "Once you use this feature, you can’t use it again until you finish a short or long rest."
+          ]
+        },
+        {
+          "name": "Fiendish Resilience",
+          "level": 10,
+          "text": [
+            "Starting at 10th level, you can choose one damage type when you finish a short or long rest. You gain resistance to that damage type until you choose a different one with this feature. Damage from magical weapons or silver weapons ignores this resistance."
+          ]
+        },
+        {
+          "name": "Hurl Through Hell",
+          "level": 14,
+          "text": [
+            "Starting at 14th level, when you hit a creature with an attack, you can use this feature to instantly transport the target through the lower planes. The creature disappears and hurtles through a nightmare landscape.",
+            "At the end of your next turn, the target returns to the space it previously occupied, or the nearest unoccupied space. If the target is not a fiend, it takes 10d10 psychic damage as it reels from its horrific experience.",
+            "Once you use this feature, you can’t use it again until you finish a long rest."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,8 @@
+import { join } from "node:path";
 import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, test } from "@playwright/test";
+
+const orcbrewDir = join(import.meta.dirname, "../../../fixtures/orcbrew");
 
 test("the Compendium tab opens the first page, and a card opens its list (ORC-391)", async ({ page }) => {
   await page.goto("/");
@@ -98,4 +101,46 @@ test("a race opens from its list at its top, its subrace opens from the race, an
   await expect(page.getByRole("combobox", { name: "Source" })).toHaveText("SRD");
   await expect(count).toHaveText("9 races, 4 subraces");
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
+});
+
+test("a pack class entry moves no part while the level table is made, and at 390 the Wizard table scrolls in its box with the Level column in place (ORC-397)", async ({
+  page,
+}) => {
+  await page.goto("/import");
+  await page.getByLabel("Load homebrew file").setInputFiles(join(orcbrewDir, "drift-12-ability-key-places.orcbrew"));
+  await expect(page.getByRole("region", { name: "Import log" })).toBeVisible();
+  // A new load of the app, so the table is not kept.
+  await page.goto("/compendium/classes/pack/drift-12-ability-key-places/warden");
+  const parts = [
+    page.getByRole("link", { name: "Classes" }),
+    page.getByRole("heading", { level: 1, name: "Warden" }),
+    page.getByRole("link", { name: "Edit" }),
+    page.getByText("Hit die").locator(".."),
+    page.getByText("Hit points at level 1").locator(".."),
+  ];
+  const boxes = () => Promise.all(parts.map((part) => part.boundingBox()));
+  const wait = page.getByText("Making the level table");
+  await expect(wait).toBeVisible();
+  const before = await boxes();
+  const waitBox = await wait.boundingBox();
+  await expect(page.getByRole("table", { name: "Warden by level" })).toBeVisible();
+  await expect(wait).toHaveCount(0);
+  expect(await boxes()).toEqual(before);
+  // The proficiencies start at the place of the wait line.
+  expect((await page.getByText("Saving throws").locator("xpath=ancestor::dl").boundingBox())?.y).toBe(waitBox?.y);
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/compendium/classes/srd/wizard");
+  const box = page.getByRole("region", { name: "Wizard by level" });
+  await expect(box).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  const level = box.getByRole("rowheader", { name: "1st", exact: true });
+  const place = await level.boundingBox();
+  await box.evaluate((el) => el.scrollTo({ left: 300 }));
+  expect(await box.evaluate((el) => el.scrollLeft)).toBe(300);
+  expect(await level.boundingBox()).toEqual(place);
+  // A name of the Features column opens the feature on the page.
+  await box.evaluate((el) => el.scrollTo({ left: 0 }));
+  await box.getByRole("link", { name: "Arcane Recovery" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "Arcane Recovery" })).toBeInViewport();
 });

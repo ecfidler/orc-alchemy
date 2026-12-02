@@ -44,7 +44,7 @@ function walk(value: unknown, own: string, path: string) {
   else if (value !== null && typeof value === "object") {
     const record = value as Record<string, unknown>;
     const item = typeof record.key === "string" ? record.key : own;
-    for (const [field, inner] of Object.entries(record)) if (field !== "key" && field !== "race") walk(inner, item, `${path}.${field}`);
+    for (const [field, inner] of Object.entries(record)) if (field !== "key" && field !== "race" && field !== "class") walk(inner, item, `${path}.${field}`);
   }
 }
 

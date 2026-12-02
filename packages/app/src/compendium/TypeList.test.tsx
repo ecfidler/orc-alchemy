@@ -234,16 +234,10 @@ test("the subclasses and the subraces have no list, and the pact boons have no l
   }
 });
 
-test("the classes list and the spells list show the Back button and the heading only, until their tickets", async () => {
-  for (const [path, name] of [
-    ["/compendium/classes", "Classes"],
-    ["/compendium/spells", "Spells"],
-  ]) {
-    cleanup();
-    renderAt(path);
-    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(name);
-    expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
-    expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
-    expect(screen.queryByRole("table")).toBeNull();
-  }
+test("the spells list shows the Back button and the heading only, until its ticket", async () => {
+  renderAt("/compendium/spells");
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Spells");
+  expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
+  expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
+  expect(screen.queryByRole("table")).toBeNull();
 });

@@ -88,18 +88,20 @@
     background: var(--paper);
     box-shadow: inset -1px 0 var(--rule);
   }
-  /* No cell wraps, so a narrow box scrolls and does not make a column one word wide. */
-  .ui-table-box:where([data-scroll]) :where(th, td) {
-    white-space: nowrap;
-  }
   .ui-table-box:where([data-scroll]) :where(thead tr:first-child, tbody tr) > :first-child + * {
     padding-left: 8px;
   }
 
-  /* A narrow box: the columns with hideNarrow do not show. */
+  /*
+   * A narrow box: the columns with hideNarrow do not show. In a narrow box that scrolls, no cell wraps, so the box
+   * scrolls and does not make a column one word wide. In a wide box a long text cell wraps (ORC-397).
+   */
   @container ui-table (max-width: 559.98px) {
     .ui-table [data-hide-narrow] {
       display: none;
+    }
+    .ui-table-box:where([data-scroll]) :where(th, td) {
+      white-space: nowrap;
     }
   }
 }
