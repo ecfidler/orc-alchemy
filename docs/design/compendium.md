@@ -895,23 +895,24 @@ Linear project "Compendium", milestone "Build". Linear holds the tickets,
 their blocking relations and their status. When this list and Linear
 disagree, Linear wins.
 
-1. The index of the Compendium.
-2. The Compendium tab, the addresses and the first page.
-3. The table part in `packages/ui`.
-4. The list frame and the lists of seven types.
+1. The index of the Compendium (ORC-389).
+2. The Compendium tab, the addresses and the first page (ORC-391).
+3. The table part in `packages/ui` (ORC-390).
+4. The list frame and the lists of seven types (ORC-394).
 5. The format of the SRD text, the entry text reader, and the text of
-   the races, the subraces, the background and the feat.
+   the races, the subraces, the background and the feat (ORC-392).
 6. The entry frame and the entries of the races, subraces, backgrounds
-   and feats.
+   and feats (ORC-395).
 7. The SRD text of the classes and the subclasses, with the level
-   tables.
-8. The class list, the class entry and the subclass entry.
+   tables (ORC-396).
+8. The class list, the class entry and the subclass entry (ORC-397).
 9. The SRD text and the entries of the eldritch invocations and the pact
-   boons.
-10. The spells table.
-11. The spell entry and the spells of a class.
-12. The links from My Content, and the return from the Edit button.
-13. The end-to-end pass, the narrow page and the docs.
+   boons (ORC-398).
+10. The spells table (ORC-393).
+11. The spell entry and the spells of a class (ORC-399).
+12. The links from My Content, and the return from the Edit button
+    (ORC-400).
+13. The end-to-end pass, the narrow page and the docs (ORC-401).
 
 Tickets 1 to 3 are the frame. The other tickets depend on parts of the
 frame, and the text tickets (5, 7 and 9) are the long ones.
