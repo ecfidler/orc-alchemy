@@ -548,15 +548,23 @@ spells that agree with the filters. It has no pages.
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.
 * A pack spell and an SRD spell with the same key are two rows.
+* The Casting time cell shows the time without the trigger of a
+  reaction, for example "1 reaction".[^orc-393] An empty cell comes
+  first in the order of a column. A casting time that is not in the
+  order of the times, for example "Special", comes after the others.
+* A pack spell whose pack gives no level has an empty Level cell. The
+  importer gives it the level 0, but it is not a cantrip, so no level
+  chip finds it.[^orc-393]
 
 ## The filters
 
-* **Level** is a row of chips, Cantrip and 1 to 9, in the filter row. The
-  user can pick more than one.
+* **Level** is a row of chips, Cantrip and 1st to 9th, in the filter row. The
+  user can pick more than one.[^orc-393]
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack
   class with a spell list of its own. The button of the menu shows the
-  count of the picked classes.
+  count of the picked classes, for example "Class (2)". The menu has
+  checkbox items and stays open after a pick.
 * **More filters** is a button in the filter row that opens a popup. The
   popup holds School (checkboxes), and Material component, Concentration
   and Ritual. Each of the last three has the values Any, Yes and No. The
@@ -1087,6 +1095,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>
+[^orc-393]: The spells table, <https://linear.app/orc-alchemy/issue/ORC-393>
 [^orc-396]: The SRD text of the classes and the subclasses, with the level tables, <https://linear.app/orc-alchemy/issue/ORC-396>
 [^orc-397]: The class list, the class entry and the subclass entry, <https://linear.app/orc-alchemy/issue/ORC-397>
 [^orc-398]: The SRD text of the eldritch invocations and the pact boons, the invocation entries, and the pact boons of the Warlock entry, <https://linear.app/orc-alchemy/issue/ORC-398>

@@ -8,7 +8,7 @@ import { Link, useLocation } from "react-router";
 import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType, ListFields, TypeWord } from "./index.ts";
 import { ListFrame } from "./ListFrame.tsx";
-import { entryPath, type Families, itemId, type ListSort, plural, sortFamilies, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
+import { entryPath, type Families, itemId, plural, sortFamilies, sortItems, sortPart, sortValue, sourceName, tableSort } from "./list.ts";
 
 /** The types that this module draws. */
 type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subraces" | "boons">;
@@ -16,7 +16,7 @@ type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subrac
 type Column = TableColumn<CompendiumItem>;
 
 /** The link to the entry of an item. It gives the entry the address of the list, so that the link back returns to it. */
-function EntryLink({ item }: { item: CompendiumItem }) {
+export function EntryLink({ item }: { item: CompendiumItem }) {
   const { pathname, search } = useLocation();
   return (
     <Link to={entryPath(item)} state={{ list: pathname + search } satisfies FromList} className="underline">
@@ -55,8 +55,6 @@ const COLUMNS: Record<TableType, Column[]> = {
 
 /** The `sort` part of the tables: the words of the columns that sort. The object stays the same, as the frame asks. */
 const PARTS = { sort: sortPart(["name", "source"]) };
-
-const tableSort = ({ column, reverse }: ListSort) => ({ column, direction: reverse ? ("descending" as const) : ("ascending" as const) });
 
 /** The count line of the races list: the races, then the subraces, such as "9 races, 4 subraces". */
 function raceCount(rows: readonly CompendiumItem[]) {

@@ -55,17 +55,7 @@ function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIn
   );
 }
 
-/** The heading of a list and the Back button, with no filters: the classes list and the spells list until their tickets. */
-export function ListHeading({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
-  return (
-    <>
-      <BackButton type={type} index={index} />
-      <h1 className="mt-5 text-xl">{type.name}</h1>
-    </>
-  );
-}
-
-type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
+export type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
 
 export interface ListFrameProps<P extends AddressParts> {
   type: CompendiumType;

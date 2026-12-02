@@ -136,3 +136,29 @@ test("the props of the two variants do not mix: a prop of the other variant is a
   ];
   expect(wrong).toHaveLength(4);
 });
+
+test("checkedValues makes the items checkbox items with a square mark; a pick calls onPick and the menu stays open", async () => {
+  const pick = vi.fn();
+  render(
+    <Menu
+      label="Class"
+      items={[
+        ["bard", "Bard"],
+        ["wizard", "Wizard"],
+      ]}
+      checkedValues={["wizard"]}
+      onPick={pick}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Class" }));
+  const items = await screen.findAllByRole("menuitemcheckbox");
+  expect(items.map((i) => [i.textContent, i.getAttribute("aria-checked")])).toEqual([
+    ["Bard", "false"],
+    ["Wizard", "true"],
+  ]);
+  expect(items[1]?.querySelector(".ui-check .ui-check-mark")).not.toBeNull();
+  expect(items[0]?.querySelector(".ui-check-mark")).toBeNull();
+  fireEvent.click(items[0]!);
+  expect(pick).toHaveBeenCalledWith("bard");
+  expect(screen.getByRole("menu")).toBeTruthy();
+});

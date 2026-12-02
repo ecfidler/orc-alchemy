@@ -54,6 +54,20 @@ export const wordPart = (words: readonly string[]): AddressPart<string> => ({
   write: (value) => value,
 });
 
+/**
+ * A part with some values of a list of words, with commas, such as `level=0,3`. The default is none. A word that the
+ * list does not know is ignored, and a text with no known word is the default. The address has the words in the order
+ * of `words`, so the same filters give the same address.
+ */
+export const wordsPart = (words: readonly string[]): AddressPart<readonly string[]> => ({
+  default: [],
+  read: (text) => {
+    const known = text.split(",").filter((word) => words.includes(word));
+    return known.length === 0 ? undefined : known;
+  },
+  write: (values) => words.filter((word) => values.includes(word)).join(","),
+});
+
 /** The order of a table: a column word, and whether the order is reversed. */
 export interface ListSort {
   column: string;
@@ -70,6 +84,9 @@ export const sortPart = (columns: readonly string[], first = "name"): AddressPar
   },
   write: ({ column, reverse }) => `${reverse ? "-" : ""}${column}`,
 });
+
+/** The sort of a list as the table part has it. */
+export const tableSort = ({ column, reverse }: ListSort) => ({ column, direction: reverse ? ("descending" as const) : ("ascending" as const) });
 
 /** A count with its word, such as "1 race" or "4 subraces". */
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

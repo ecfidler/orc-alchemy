@@ -73,6 +73,18 @@
   .ui-select-item:where([role="menuitemradio"][data-checked]) {
     font-weight: 600;
   }
+  /* An item of a menu with checkbox items: its square mark, then its text. */
+  .ui-select-item:where([role="menuitemcheckbox"]) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ui-select-item:where([data-highlighted]) > .ui-check {
+    border-color: currentColor;
+  }
+  .ui-select-item:where([data-highlighted]) .ui-check-mark {
+    background: currentColor;
+  }
   /* The title of a menu, over its items. */
   .ui-menu-title {
     padding: 6px 8px 4px;

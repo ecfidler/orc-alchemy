@@ -1,0 +1,194 @@
+// The spells table (ORC-393, docs/design/compendium.md "The spells table"): the list frame with the filter row (the
+// level chips, the class menu and More filters), and one table of all the spells that agree with the filters.
+
+import { Button, Checkbox, Label, Menu, Radio, RadioGroup, SmallPopup, Table, type TableColumn, Toggle, ToggleGroup } from "@orc-alchemy/ui";
+import { useId, useMemo, useState } from "react";
+import { BoxTag } from "../components/BoxTag.tsx";
+import { capitalized } from "../engine/sheet-text.ts";
+import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
+import { ListFrame, type Setter } from "./ListFrame.tsx";
+import { itemId, sortItems, sourceName, tableSort } from "./list.ts";
+import {
+  classOptions,
+  componentsText,
+  concentrationOf,
+  LEVELS,
+  levelChip,
+  levelText,
+  moreCount,
+  SCHOOLS,
+  type SpellAddress,
+  schoolText,
+  spellFilter,
+  spellParts,
+  spellSortValue,
+  timeText,
+  YES_NO,
+} from "./spell-list.ts";
+import { EntryLink } from "./TypeTable.tsx";
+
+type Column = TableColumn<CompendiumItem>;
+
+/** The columns, in order. A column with hideNarrow does not show at 390. */
+const COLUMNS: Column[] = [
+  {
+    key: "name",
+    heading: "Name",
+    sortable: true,
+    cell: (item) => (
+      <>
+        <EntryLink item={item} />
+        {concentrationOf(item) && (
+          <BoxTag label="Concentration" className="ml-1.5">
+            C
+          </BoxTag>
+        )}
+        {item.spell?.ritual && (
+          <BoxTag label="Ritual" className="ml-1.5">
+            R
+          </BoxTag>
+        )}
+      </>
+    ),
+  },
+  { key: "level", heading: "Level", sortable: true, cell: levelText },
+  { key: "school", heading: "School", sortable: true, cell: schoolText },
+  { key: "time", heading: "Casting time", sortable: true, hideNarrow: true, cell: timeText },
+  { key: "range", heading: "Range", hideNarrow: true, cell: (item) => item.spell?.range },
+  { key: "duration", heading: "Duration", hideNarrow: true, cell: (item) => item.spell?.duration },
+  { key: "components", heading: "Components", hideNarrow: true, cell: componentsText },
+  { key: "source", heading: "Source", sortable: true, hideNarrow: true, cell: (item) => sourceName(item.source) },
+];
+
+type SetAddress = Setter<ReturnType<typeof spellParts>>;
+
+/** A value added to a list of values, or taken out of it. */
+const toggled = (values: readonly string[], value: string) => (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
+
+/** The words of the three filters of More filters that have the values Any, Yes and No. */
+const YES_NO_NAMES: Record<(typeof YES_NO)[number], string> = { material: "Material component", concentration: "Concentration", ritual: "Ritual" };
+
+/** More filters: a button with the count of its filters that are set, and a small popup with School and the three Yes and No filters. */
+function MoreFilters({ address, set }: { address: SpellAddress; set: SetAddress }) {
+  const [open, setOpen] = useState(false);
+  const schoolId = useId();
+  const count = moreCount(address);
+  return (
+    <SmallPopup
+      open={open}
+      onOpenChange={setOpen}
+      title="More filters"
+      trigger={
+        <Button variant="ghost" className="min-w-36">
+          {count === 0 ? "More filters" : `More filters (${count})`}
+        </Button>
+      }
+    >
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        <div role="group" aria-labelledby={schoolId} className="flex flex-col gap-1">
+          <span id={schoolId}>
+            <Label>School</Label>
+          </span>
+          {SCHOOLS.map((school) => (
+            <Checkbox
+              key={school}
+              label={capitalized(school)}
+              checked={address.school.includes(school)}
+              onCheckedChange={() => set({ school: toggled(address.school, school) })}
+            />
+          ))}
+        </div>
+        <div className="flex flex-col gap-3">
+          {YES_NO.map((name) => (
+            <YesNo key={name} name={YES_NO_NAMES[name]} value={address[name]} onValueChange={(value) => set({ [name]: value })} />
+          ))}
+        </div>
+      </div>
+    </SmallPopup>
+  );
+}
+
+/** A filter with the values Any (""), Yes and No, as a group of radios under its name. */
+function YesNo({ name, value, onValueChange }: { name: string; value: string; onValueChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <span id={id}>
+        <Label>{name}</Label>
+      </span>
+      <RadioGroup
+        aria-labelledby={id}
+        value={value === "" ? "any" : value}
+        onValueChange={(next) => onValueChange(next === "any" ? "" : next)}
+        className="flex gap-4"
+      >
+        <Radio value="any" label="Any" />
+        <Radio value="yes" label="Yes" />
+        <Radio value="no" label="No" />
+      </RadioGroup>
+    </div>
+  );
+}
+
+/**
+ * The filter row: the level chips, the class menu and More filters. The buttons have a width that their counts do not
+ * change, so the row keeps its height and its place when a filter changes.
+ */
+function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetAddress; classes: [string, string][] }) {
+  const levelsId = useId();
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span id={levelsId}>
+          <Label>Level</Label>
+        </span>
+        <ToggleGroup aria-labelledby={levelsId} multiple value={address.level} className="flex flex-wrap gap-1">
+          {LEVELS.map((level) => (
+            <Toggle key={level} value={level} onPressedChange={() => set({ level: toggled(address.level, level) })} className="min-w-11">
+              {levelChip(level)}
+            </Toggle>
+          ))}
+        </ToggleGroup>
+      </div>
+      <div className="flex items-center gap-2">
+        <Menu
+          label={address.class.length === 0 ? "Class" : `Class (${address.class.length})`}
+          title="Class"
+          items={classes}
+          checkedValues={address.class}
+          onPick={(key) => set({ class: toggled(address.class, key) })}
+          size="normal"
+          className="min-w-24"
+        />
+        <MoreFilters address={address} set={set} />
+      </div>
+    </div>
+  );
+}
+
+/** The spells list: the list frame with its filter row, and the table of the spells that agree, in the order of the sort. */
+export function SpellTable({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
+  const classes = useMemo(() => (index === undefined ? [] : classOptions(index)), [index]);
+  const parts = useMemo(() => spellParts(classes.map(([key]) => key)), [classes]);
+  const filter = useMemo(() => index && spellFilter(index), [index]);
+  return (
+    <ListFrame
+      type={type}
+      index={index}
+      parts={parts}
+      filter={filter}
+      filterRow={(address, set) => <FilterRow address={address} set={set} classes={classes} />}
+    >
+      {(rows, { sort }, set) => (
+        <Table
+          aria-label={type.name}
+          columns={COLUMNS}
+          rows={sortItems(rows, sort, spellSortValue(sort.column))}
+          rowKey={itemId}
+          sort={tableSort(sort)}
+          onSort={({ column, direction }) => set({ sort: { column, reverse: direction === "descending" } })}
+        />
+      )}
+    </ListFrame>
+  );
+}

@@ -1,5 +1,5 @@
-import { beforeAll, expect, test } from "vitest";
-import { type CompendiumItem, loadSrd, makeIndex, type SrdContent } from "./index.ts";
+import { beforeAll, describe, expect, test } from "vitest";
+import { type CompendiumIndex, type CompendiumItem, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 import {
   entryPath,
   type Families,
@@ -15,6 +15,19 @@ import {
   wordPart,
   writeAddress,
 } from "./list.ts";
+import {
+  classOptions,
+  componentsText,
+  concentrationOf,
+  levelText,
+  moreCount,
+  schoolText,
+  spellFilter,
+  spellParts,
+  spellSortValue,
+  timeRank,
+  timeText,
+} from "./spell-list.ts";
 
 let srd: SrdContent;
 beforeAll(async () => {
@@ -143,4 +156,141 @@ test("the address of an entry: the SRD, or the encoded pack name", () => {
   expect(entryPath({ type: "feats", source: { pack: "Tome of Tricks" }, key: "bookish", name: "Bookish" })).toBe(
     "/compendium/feats/pack/Tome%20of%20Tricks/bookish",
   );
+});
+
+describe("the spells table (ORC-393)", () => {
+  /** The SRD spells, and the spells of a pack: one with all fields, one with the key of an SRD spell, and one with only a name. */
+  const spells = () =>
+    makeIndex(srd, {
+      Reef: {
+        ...plugin("spells", [
+          packItem("tide", "Tide Call", {
+            "~:level": 2,
+            "~:school": "~:conjuration",
+            "~:ritual": true,
+            "~:casting-time": "1 bonus action",
+            "~:duration": "Concentration, up to 1 minute",
+            "~:components": { "~:verbal": true, "~:material": true },
+            "~:spell-lists": { "~:druid": true },
+          }),
+          packItem("fireball", "Fireball", { "~:level": 3, "~:school": "~:evocation", "~:casting-time": "1 action" }),
+          packItem("hush", "Hush"),
+        ]),
+        ...plugin("classes", [
+          packItem("tidecaller", "Tidecaller", { "~:spellcasting": { "~:spell-list": { "~i1": { "~#set": ["~:hush"] } } } }),
+          packItem("mimic", "Mimic", { "~:spellcasting": { "~:spell-list-kw": "~:wizard" } }),
+        ]),
+      },
+    });
+  const parts = (index: CompendiumIndex) => spellParts(classOptions(index).map(([key]) => key));
+  /** The names of the spells that agree with the query string, in the order of the index. */
+  const agreeing = (query: string) => {
+    const index = spells();
+    const address = readAddress(parts(index), new URLSearchParams(query));
+    return index.items("spells").filter((item) => spellFilter(index)(item, address));
+  };
+  const names = (items: CompendiumItem[]) => items.map((item) => `${item.name} ${item.source === "SRD" ? "SRD" : item.source.pack}`);
+
+  test("the class filter lists the SRD casters and each pack class with a list of its own", () => {
+    expect(classOptions(spells())).toEqual([
+      ["bard", "Bard"],
+      ["cleric", "Cleric"],
+      ["druid", "Druid"],
+      ["paladin", "Paladin"],
+      ["ranger", "Ranger"],
+      ["sorcerer", "Sorcerer"],
+      ["tidecaller", "Tidecaller"],
+      ["warlock", "Warlock"],
+      ["wizard", "Wizard"],
+    ]);
+  });
+
+  test("each filter, and two filters together; in one filter one of the values is sufficient", () => {
+    expect(agreeing("").length).toBe(322);
+    expect(agreeing("level=0").length).toBe(srd.spells.filter((s) => s.level === 0).length);
+    expect(agreeing("level=0,9").length).toBe(srd.spells.filter((s) => s.level === 0 || s.level === 9).length);
+    expect(names(agreeing("class=tidecaller"))).toEqual(["Hush Reef"]);
+    expect(names(agreeing("class=druid&level=2&school=conjuration"))).toEqual(["Flaming Sphere SRD", "Tide Call Reef"]);
+    expect(agreeing("school=evocation").every((item) => item.spell?.school === "evocation")).toBe(true);
+    expect(agreeing("ritual=yes").length).toBe(29 + 1);
+    expect(agreeing("ritual=no").length).toBe(322 - 30);
+    expect(agreeing("concentration=yes").length).toBe(126 + 1);
+    expect(agreeing("material=yes").every((item) => item.spell?.components?.material)).toBe(true);
+    // Two filters together: a spell agrees with each.
+    expect(names(agreeing("ritual=yes&concentration=yes"))).toEqual(["Detect Magic SRD", "Detect Poison and Disease SRD", "Silence SRD", "Tide Call Reef"]);
+    expect(names(agreeing("level=3&school=evocation&class=wizard"))).toContain("Fireball SRD");
+    // A spell with no level, school or flags agrees with no such filter that is set, and the pack spell with the key of an SRD spell is a row of its own.
+    expect(names(agreeing("level=0")).includes("Hush Reef")).toBe(false);
+    expect(names(agreeing("level=3&school=evocation")).filter((n) => n.startsWith("Fireball"))).toEqual(["Fireball SRD", "Fireball Reef"]);
+  });
+
+  test("the address: lists with commas in a fixed order, unknown words ignored, and the defaults out of it", () => {
+    const index = spells();
+    const p = parts(index);
+    const address = readAddress(p, new URLSearchParams("level=9,0,x&class=wizard,nope&school=zzz&ritual=maybe&sort=-time"));
+    expect(address).toEqual({
+      sort: { column: "time", reverse: true },
+      level: ["9", "0"],
+      class: ["wizard"],
+      school: [],
+      material: "",
+      concentration: "",
+      ritual: "",
+    });
+    expect(writeAddress(p, new URLSearchParams(), { level: ["9", "0"], class: ["wizard", "bard"], ritual: "yes" }).toString()).toBe(
+      "level=0%2C9&class=bard%2Cwizard&ritual=yes",
+    );
+    expect(writeAddress(p, new URLSearchParams("level=3&sort=name"), { level: [], sort: { column: "level", reverse: false } }).toString()).toBe("");
+    expect(moreCount({ ...address, school: ["evocation", "illusion"], ritual: "no" })).toBe(3);
+  });
+
+  test("the sort of each column; the first order is by level, then by name; the casting time in the order of the times", () => {
+    const index = spells();
+    const items = index.items("spells");
+    const sorted = (column: string, reverse = false) => names(sortItems(items, { column, reverse }, spellSortValue(column)));
+    const p = parts(index);
+    expect(readAddress(p, new URLSearchParams()).sort).toEqual({ column: "level", reverse: false });
+    expect(sorted("level").slice(0, 3)).toEqual(["Hush Reef", "Acid Splash SRD", "Chill Touch SRD"]);
+    expect(sorted("level", true)[0]).toBe("Astral Projection SRD");
+    expect(sorted("name").slice(0, 2)).toEqual(["Acid Arrow SRD", "Acid Splash SRD"]);
+    expect(sorted("school").slice(0, 2)).toEqual(["Hush Reef", "Aid SRD"]);
+    expect(sorted("source").slice(0, 4)).toEqual(["Fireball Reef", "Hush Reef", "Tide Call Reef", "Acid Arrow SRD"]);
+    // The times: bonus action, reaction, action, then the longer times. A spell with no time first.
+    const times = [...new Set(sortItems(items, { column: "time", reverse: false }, spellSortValue("time")).map(timeText))];
+    expect(times).toEqual([
+      "",
+      "1 bonus action",
+      "1 reaction",
+      "1 action",
+      "1 action or 8 hours",
+      "1 minute",
+      "10 minutes",
+      "1 hour",
+      "8 hours",
+      "12 hours",
+      "24 hours",
+    ]);
+    expect(timeRank(items.find((item) => item.key === "shield")!)).toBe(2);
+    // A time that the order does not know comes after all the others.
+    const special = makeIndex(srd, { Reef: plugin("spells", [packItem("odd", "Odd", { "~:casting-time": "Special" })]) }).item(
+      "spells",
+      { pack: "Reef" },
+      "odd",
+    )!;
+    expect(timeRank(special)).toBeGreaterThan(timeRank(items.find((item) => item.key === "wish")!) ?? 0);
+    expect(timeRank(index.item("spells", { pack: "Reef" }, "hush")!)).toBeUndefined();
+  });
+
+  test("the cells: the level, the school, the casting time without a trigger, and the components; empty for a field that the pack does not give", () => {
+    const index = spells();
+    const cells = (source: "SRD" | { pack: string }, key: string) => {
+      const item = index.item("spells", source, key)!;
+      return [levelText(item), schoolText(item), timeText(item), componentsText(item), concentrationOf(item)];
+    };
+    expect(cells("SRD", "fireball")).toEqual(["3", "Evocation", "1 action", "V, S, M", false]);
+    expect(cells("SRD", "shield")).toEqual(["1", "Abjuration", "1 reaction", "V, S", false]);
+    expect(cells("SRD", "light")).toEqual(["Cantrip", "Evocation", "1 action", "V, M", false]);
+    expect(cells({ pack: "Reef" }, "tide")).toEqual(["2", "Conjuration", "1 bonus action", "V, M", true]);
+    expect(cells({ pack: "Reef" }, "hush")).toEqual(["", "", "", "", false]);
+  });
 });

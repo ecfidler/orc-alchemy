@@ -72,7 +72,8 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
     size: "Medium",
     speed: "25 ft.",
   });
-  expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", key: "fireball", name: "Fireball" });
+  const fireball = srd.spells.find((spell) => spell.key === "fireball");
+  expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", key: "fireball", name: "Fireball", spell: fireball });
   expect(index.itemFor("subraces", "hill-dwarf")?.race).toBe("dwarf");
   expect(index.item("spells", { pack: "Reef" }, "fireball")).toBeUndefined();
 });

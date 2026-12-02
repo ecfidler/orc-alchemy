@@ -144,3 +144,49 @@ test("a pack class entry moves no part while the level table is made, and at 390
   await box.getByRole("link", { name: "Arcane Recovery" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Arcane Recovery" })).toBeInViewport();
 });
+
+test("a filter change moves no part of the filter row or the count line of the spells table, and the 319 spells open and filter with no wait (ORC-393)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const start = Date.now();
+  await page.goto("/compendium/spells");
+  const count = page.locator("span[aria-live=polite]");
+  await expect(count).toHaveText("319 spells");
+  const opened = Date.now() - start;
+  const levels = page.getByRole("group", { name: "Level" });
+  const parts = {
+    row: levels.locator("xpath=../.."),
+    levels,
+    class: page.getByRole("button", { name: /^Class/ }),
+    more: page.getByRole("button", { name: /^More filters/ }),
+    countLine: count.locator(".."),
+  };
+  const boxes = async () => {
+    const all: Record<string, unknown> = {};
+    for (const [part, locator] of Object.entries(parts)) all[part] = await locator.boundingBox();
+    return all;
+  };
+  const before = await boxes();
+  const time = Date.now();
+  await page.getByRole("button", { name: "3rd" }).click();
+  await expect(count).toHaveText("42 spells");
+  const filtered = Date.now() - time;
+  expect(await boxes()).toEqual(before);
+  await parts.class.click();
+  await page.getByRole("menuitemcheckbox", { name: "Wizard" }).click();
+  await page.keyboard.press("Escape");
+  await expect(parts.class).toHaveText("Class (1)");
+  await parts.more.click();
+  await page.getByRole("dialog", { name: "More filters" }).getByRole("checkbox", { name: "Evocation" }).click();
+  await page.keyboard.press("Escape");
+  await expect(parts.more).toHaveText("More filters (1)");
+  await expect(count).toHaveText("4 spells");
+  expect(await boxes()).toEqual(before);
+  await page.getByRole("button", { name: "Clear the filters" }).click();
+  await expect(count).toHaveText("319 spells");
+  expect(await boxes()).toEqual(before);
+  // The time for the pull request: the open of the list, and one filter change, in ms.
+  console.log(`The spells table: opened in ${opened} ms, filtered in ${filtered} ms`);
+  expect(filtered).toBeLessThan(500);
+});

@@ -26,6 +26,12 @@ type MenuBase<T> = {
    * items: the checked one is bold, and a screen reader reads its state. Compared with ===; undefined is no radio.
    */
   checked?: T;
+  /**
+   * The values of the items that are checked, for a menu that picks some of its items, for example a filter. With it,
+   * the items are checkbox items, each with a square mark: a pick calls `onPick` with the value of the item, and the
+   * menu stays open. The owner adds or removes the value. Do not give it with `checked`.
+   */
+  checkedValues?: readonly T[];
   /** A ref to the button, for example to give the focus back to it after a dialog that an item opens. */
   buttonRef?: Ref<HTMLButtonElement>;
   /** Layout classes for the button, as on Button. A bare button takes all its look from them. */
@@ -59,11 +65,12 @@ export type MenuProps<T> = MenuBase<T> &
  * A button that opens a list of actions, with Base UI Menu inside. The
  * button has the ghost look, or none with `variant="bare"`. A pick calls
  * `onPick` and closes the menu. The third element of an item adds a muted
- * note at the end of its line. `title` shows a title over the items, and
- * `checked` makes the items radio items.
+ * note at the end of its line. `title` shows a title over the items,
+ * `checked` makes the items radio items, and `checkedValues` makes them
+ * checkbox items, which keep the menu open.
  */
 export function Menu<T>(props: MenuProps<T>) {
-  const { label, items, onPick, title, checked, buttonRef, className } = props;
+  const { label, items, onPick, title, checked, checkedValues, buttonRef, className } = props;
   const titleId = useId();
   // The space makes the accessible name "Chain Mail 16", not "Chain Mail16". The item is a flex box, so the space does not show.
   const content = (text: string, note: string | undefined) => (
@@ -97,7 +104,22 @@ export function Menu<T>(props: MenuProps<T>) {
                 {title}
               </div>
             )}
-            {checked === undefined ? (
+            {checkedValues !== undefined ? (
+              items.map(([value, text, note], i) => (
+                <BaseMenu.CheckboxItem
+                  key={i}
+                  checked={checkedValues.includes(value)}
+                  onCheckedChange={() => onPick(value)}
+                  closeOnClick={false}
+                  className="ui-select-item"
+                >
+                  <span aria-hidden className="ui-check">
+                    <BaseMenu.CheckboxItemIndicator className="ui-check-mark" />
+                  </span>
+                  {content(text, note)}
+                </BaseMenu.CheckboxItem>
+              ))
+            ) : checked === undefined ? (
               items.map(([value, text, note], i) => (
                 <BaseMenu.Item key={i} onClick={() => onPick(value)} className="ui-select-item">
                   {content(text, note)}
