@@ -107,6 +107,10 @@ folder also holds the source of the round page, an Artifact.
 
 `.claude/skills/linear-cleanup/` belongs to this project (ORC-292).
 
+Each agent definition in `.claude/agents/` that belongs to this project has a
+`tools:` line (ORC-406). An agent without one loads the definition of each
+tool and connector of the session, about 40K tokens on each call.
+
 ### Issue tracker
 
 Issues live in Linear, team "Orc Alchemy", accessed via the Linear MCP tools. See `docs/agents/issue-tracker.md`.

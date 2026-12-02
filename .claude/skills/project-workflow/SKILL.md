@@ -2,7 +2,7 @@
 name: "project-workflow"
 description: "Run a Linear project to done: order its issues, build them in slices of stacked PRs, take my feedback on the finished feature, then close the project. Use when asked to work on, finish, or pick up a project or one of its milestones (e.g. Spells panel, or an older name such as M9 or E1)."
 disable-model-invocation: false
-version: "0.7.0"
+version: "0.8.0"
 ---
 
 Each issue goes through `linear-issue-workflow`. This skill owns what sits around it: the **run plan**, the **slices**, the **feedback stage**, and closing the project.
@@ -32,7 +32,7 @@ Done when the run plan (order, the slices with the state each ends at, the feedb
 
 The base branch is the project branch (`<kebab-name>`) when one exists, else the repo's default branch.
 
-1. **Branch.** The first slice uses the branch the session assigns, cut from the base branch. Each later slice gets `<session-branch>-<first issue id>` (ex. `claude/project-thread-k15ffd-orc-289`), cut from the branch of the slice before.
+1. **Branch.** The slice uses the branch the session assigns. For the first slice, cut it from the base branch. For a later slice, cut it from the branch of the slice before. When one thread runs more than one slice, each later slice gets `<session-branch>-<first issue id>` (ex. `claude/project-thread-k15ffd-orc-289`).
 2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form.
 3. **Check.** Run lint, typecheck, and the test files that the slice changes. CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
@@ -40,7 +40,18 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
     - the PR;
     - what to know before merging: plan numbers that proved wrong, scope that moved, follow-ups filed, and each issue that waits on a question;
     - when the slice changes the UI, its screenshots (section "Screenshots") and a short list of things to try in the app.
-6. Start the next slice at once. Between PRs, progress goes only on the progress checklist of the thread, or on the to-do list of a session that has no thread.
+6. Start the next slice at once, in a new thread (section "A new thread for each slice"). Under a merge gate, wait for the merge first. Between PRs, progress goes only on the progress checklist of the thread, or on the to-do list of a session that has no thread.
+
+### A new thread for each slice
+
+Each call reads the full context of the thread again, and one thread that runs every slice grows to more than 300K tokens (ORC-406). So each slice gets its own thread.
+
+1. After the hand-over of a slice, write the record of the run: the run state in a project thread (section "Run State"), or the handoff in a session that has no thread (section "Stopping Mid-Project").
+2. In a project thread, ask the project chat for a new thread for the next slice (the `message_coordinator` tool). In a session that has no thread, ask me to start a new session. In each case, give the name of the Linear project, the number of the slice, and the path of the record.
+3. The new thread reads the record and section 1, then starts at section 3 with its slice.
+4. The thread of a slice stays open for that slice only: its CI, its review fixes and my questions about its PR. It does not start the next slice. The thread of the last slice continues with sections 4 to 6.
+
+When I ask for the full run in one thread, do that. Then ask me to compact the context after each hand-over.
 
 ### The merge
 
@@ -52,7 +63,7 @@ I merge the slice PRs one time, as a GitHub stack (ORC-359, ORC-365). PRs that p
 A squash-merge of the top PR without a stack merges it only into the branch of the slice below, and the base branch does not change.
 
 - CI runs on each PR. Drive the CI of each slice green as soon as its PR is open, and again after each push. Do not wait for a merge.
-- A fix to a slice goes on the branch of that slice. Then rebase each slice above it onto the slice below it (`git rebase --onto <slice below> <old tip of the slice below>`), and push each one with `--force-with-lease`.
+- A fix to a slice goes on the branch of that slice. Then rebase each slice above it onto the slice below it (`git rebase --onto <slice below> <old tip of the slice below>`), and push each one with `--force-with-lease`. A thread rebases only its own branch: after the push of a fix, send the old tip and the new tip to the thread of the slice above (the `message_thread` tool, or through me in a session that has no thread), which rebases its branch and does the same for the slice above it.
 - If I merge only a part of the stack, GitHub rebases the PRs that remain and points the lowest at the base branch. Do not rebase them or change a base by hand after a merge. Do these steps:
     1. Run `git fetch`.
     2. Move each local branch to its remote branch.
@@ -119,7 +130,7 @@ Done when the Linear project is Completed.
 
 ## Run State
 
-In a project thread, keep the run state in project memory: one file for the Linear project with the run plan, the branch and PR of each slice, the stage of the run (build, feedback or close), the feedback issue, and the open decisions, under 4 KB. Per-issue detail goes in the PR description and the Linear issue, where it does not fill the file.
+In a project thread, keep the run state in project memory: one file for the Linear project with the run plan, the branch and PR of each slice, the next slice with its issues, the `-wip` branch of each issue that waits on a question, the stage of the run (build, feedback or close), the feedback issue, and the open decisions, under 4 KB. Write it at each hand-over: the thread of the next slice starts from it. Per-issue detail goes in the PR description and the Linear issue, where it does not fill the file.
 
 ## Stopping Mid-Project
 
