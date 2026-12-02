@@ -44,7 +44,6 @@ test("the nine types, in the order of the spec, with their words and content typ
     ["invocations", "list"],
     ["boons", "none"],
   ]);
-  // The eldritch invocations have a list and no card (ORC-404).
   expect(CARD_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "subraces", "backgrounds", "feats"]);
   expect(LIST_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "subraces", "backgrounds", "feats", "invocations"]);
 });

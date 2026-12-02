@@ -536,7 +536,7 @@ test("unknown paths render the not-found page", () => {
   expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
 });
 
-test("the first page of the Compendium shows the types that have a list as links, with their counts, and the credit line (ORC-391)", async () => {
+test("the first page of the Compendium shows the types that have a card as links, with their counts, and the credit line (ORC-391)", async () => {
   const feat = { "~:key": "~:tide-touched", "~:name": "Tide-Touched", "~:option-pack": "Reef" };
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/feats", feat);
   renderAt("/compendium");
@@ -585,6 +585,9 @@ test("a list and an entry of the Compendium show their headings, and an address 
   expect(screen.getByRole("link", { name: "Back to feats" })).toBeTruthy();
   await useHomebrew.getState().remove("Tome of Tricks");
   expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("This entry is not in the Compendium");
+  // The eldritch invocations have a list and no card (ORC-404): an entry that is not there links to the list.
+  expect(await at("/compendium/invocations/srd/no-such-invocation")).toBe("This entry is not in the Compendium");
+  expect(screen.getByRole("link", { name: "Back to eldritch invocations" }).getAttribute("href")).toBe("/compendium/invocations");
   // A subclass has an entry and no list (ORC-404): an entry that is not there links to the first page.
   expect(await at("/compendium/subclasses/srd/champion")).toBe("Champion");
   expect(await at("/compendium/subclasses/srd/no-such-path")).toBe("This entry is not in the Compendium");

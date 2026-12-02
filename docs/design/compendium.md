@@ -588,7 +588,7 @@ Where the parts come from:
 | Starting equipment | The file | No line. A pack class has no such field |
 | Level table | The file | The engine. See below |
 | Subclasses | Each subclass in the Compendium whose class is this key | The same |
-| Pact boons | Inside the Pact Boon feature of the file | The pack records |
+| Pact boons | The Pact Boon feature of the file, then the pack records | The pack records |
 
 **The pact boons** have no part of their own on the Warlock entry.[^orc-404]
 They are inside the class table and its features:
@@ -683,7 +683,8 @@ of `ClassDetail.tsx` read the open character.[^orc-381]
 The app holds the SRD 5.1 text of eight types: classes, subclasses,
 races, subraces, the background, the feat, eldritch invocations and pact
 boons.[^orc-388] The text of the pact boons is in the file of the
-Warlock, inside the Pact Boon feature. The engine package `@pubdoor/dmv` does not change.
+Warlock, inside the Pact Boon feature. The engine package `@pubdoor/dmv`
+does not change.
 
 ## The files
 
@@ -871,7 +872,7 @@ A relation and a marked link hold a type and a key, and no source.
 # Keyboard and screen reader
 
 * The Back button of a list is a link, with "Back to Compendium" as its
-  text.
+  text, or "Back to Warlock" on the list of the eldritch invocations.
 * Each list table and the level table is a real table, with column
   headings, and with the first cell of a row as the row heading.
 * A heading that sorts is a button. The column has `aria-sort`.

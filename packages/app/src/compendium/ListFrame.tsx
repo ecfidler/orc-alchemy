@@ -26,7 +26,7 @@ function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (chang
  * SRD entry while the index loads. Its text does not change when the index comes.
  */
 function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
-  if (type.pages === "all") {
+  if (type.word !== "invocations") {
     return (
       <ButtonLink icon="left" render={<Link to="/compendium" />}>
         Back to Compendium

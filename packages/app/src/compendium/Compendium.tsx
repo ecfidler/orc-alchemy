@@ -93,7 +93,7 @@ export function Entry() {
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
-    const [to, back] = type.pages === "all" ? [`/compendium/${type.word}`, `Back to ${type.many}`] : ["/compendium", "Back to Compendium"];
+    const [to, back] = LIST_TYPES.includes(type) ? [`/compendium/${type.word}`, `Back to ${type.many}`] : ["/compendium", "Back to Compendium"];
     return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
   }
   return <h1 className="text-xl">{item.name}</h1>;
