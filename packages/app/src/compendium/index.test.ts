@@ -140,6 +140,28 @@ describe("a pack item", () => {
     expect(pick("feats", "grappler")).toEqual({ key: "grappler", name: "Grappler" });
   });
 
+  test("a feat gives its prerequisite in the words of the feat form, with the name of the race that a character gets", () => {
+    const feat = (prereqs: string[], races: Rec = {}) =>
+      makeIndex(srd, {
+        Reef: plugin({
+          races: [packItem("sylvar", "Sylvar"), packItem("elf", "Sea Elf")],
+          feats: [packItem("f", "F", { "~:prereqs": { "~#set": prereqs }, "~:path-prereqs": { "~:race": races } })],
+        }),
+      }).item("feats", { pack: "Reef" }, "f")?.prerequisite;
+    expect(
+      feat(["~:heavy", "~:orcpub.dnd.e5.character/dex", "~:spellcasting", "~:odd"], {
+        "~:sylvar": true,
+        "~:elf": true,
+        "~:dwarf": true,
+        "~:gnome": false,
+        "~:hobbit": true,
+      }),
+    ).toBe(
+      "The ability to cast at least one spell, Dexterity 13 or higher, Proficiency with heavy armor, odd, Sylvar race, Sea Elf race, Dwarf race, hobbit race",
+    );
+    expect(feat([])).toBeUndefined();
+  });
+
   test("of a type that the engine keys by name has the key of its name, and keeps its key in the pack", () => {
     const item = index().item("subclasses", { pack: "Reef" }, "path-of-the-deep");
     expect(item?.packKey).toBe("deep-path");

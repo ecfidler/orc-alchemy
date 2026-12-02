@@ -8,6 +8,8 @@ import { Outlet, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
+import { ListHeading } from "./ListFrame.tsx";
+import { TypeTable } from "./TypeTable.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -60,11 +62,17 @@ export const useIndex = () => useOutletContext<CompendiumIndex | undefined>();
 
 const typeOf = (word: string | undefined) => TYPES.find((type) => type.word === word);
 
-/** A list (`/compendium/<type>`). ORC-394 builds it; here it is the heading. A type word that the app does not know is the not-found page. */
+/**
+ * A list (`/compendium/<type>`): a table in the list frame. The classes list (ORC-397) and the spells list (ORC-393) show
+ * the row of types and the heading until their tickets. A type word that the app does not know is the not-found page.
+ */
 export function TypeList() {
   const type = typeOf(useParams().type);
+  const index = useIndex();
   if (type === undefined) return <NotFound />;
-  return <h1 className="text-xl">{type.name}</h1>;
+  if (type.word === "classes" || type.word === "spells") return <ListHeading type={type} />;
+  // A new type is a new list, with its own name box.
+  return <TypeTable key={type.word} type={type} index={index} />;
 }
 
 /**

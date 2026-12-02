@@ -18,6 +18,7 @@
 import { Checkbox, Picker } from "@orc-alchemy/ui";
 import type { BuilderChoices, Choice } from "../../engine/builder-choices.ts";
 import { asSet, packType, setItems, tag, untag } from "../../engine/content.ts";
+import { FEAT_PREREQS, racePrereq } from "../../engine/sheet-text.ts";
 import { FeatureType, FeatureUses, Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
@@ -77,11 +78,6 @@ const sentenceModifier = (edit: Edit, id: string, name: string, example: string,
   ),
 });
 
-const PREREQS: Choice[] = [
-  { key: "spellcasting", name: "The ability to cast at least one spell" },
-  ...ABILITY_CHOICES.map(({ key, name }) => ({ key, name: `${name} 13 or higher` })),
-  ...["light", "medium", "heavy"].map((key) => ({ key, name: `Proficiency with ${key} armor` })),
-];
 /** The start of a race's value in the prerequisite picker. A :prereqs value is a keyword, "~:…", so the two cannot meet. */
 const RACE_PREFIX = "race ";
 
@@ -100,8 +96,8 @@ function Prerequisites({ edit, lists, legend }: { edit: Edit; lists: BuilderChoi
     .filter((key) => races[key] === true)
     .map((key) => RACE_PREFIX + untag(key));
   const options = [
-    ...PREREQS.map(({ key, name }) => ({ value: tag(key), label: name })),
-    ...lists.races.map(({ key, name }) => ({ value: RACE_PREFIX + key, label: `${name} race`, group: "Races" })),
+    ...FEAT_PREREQS.map(({ key, name }) => ({ value: tag(key), label: name })),
+    ...lists.races.map(({ key, name }) => ({ value: RACE_PREFIX + key, label: racePrereq(name), group: "Races" })),
   ];
   const onValueChange = (next: string[]) => {
     const nextSet = next.filter((v) => !v.startsWith(RACE_PREFIX));

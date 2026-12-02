@@ -44,6 +44,16 @@ export const SKILLS: [key: string, name: string, ability: Ability][] = [
   ["survival", "Survival", "wis"],
 ];
 
+/** The prerequisites of a homebrew feat, by the key that its :prereqs set stores, in the words of the feat form. */
+export const FEAT_PREREQS: Named[] = [
+  { key: "spellcasting", name: "The ability to cast at least one spell" },
+  ...ABILITIES.map((ability) => ({ key: `orcpub.dnd.e5.character/${ability}`, name: `${ABILITY_NAMES[ability]} 13 or higher` })),
+  ...["light", "medium", "heavy"].map((key) => ({ key, name: `Proficiency with ${key} armor` })),
+];
+
+/** The words of a race prerequisite of a homebrew feat (:path-prereqs {:race …}), from the name of the race: "Elf race". */
+export const racePrereq = (race: string) => `${race} race`;
+
 /** The text with a capital first letter: "at will" → "At will". */
 export const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 

@@ -316,12 +316,23 @@ From the top:
    the first page. The current type is marked as the current page. The
    row is the same on each list, and at 390 it scrolls sideways in its
    place. A link opens the list of the type with no filters.
+   The row has the look of the step rail of the builder. A link is
+   Inter 13.5px, weight 500, in `--ink-muted`, and it does not wrap. On
+   hover it has the `--panel` fill and the `--ink` color. The current
+   type is in `--ink` with a 3px `--ink` line under it. A `--rule-strong`
+   hairline goes under the full row.
 2. **The heading row.** The name of the type as the heading. Beside it,
    the name box and the source filter.
+   The two controls are at the right end of the row, each under a
+   label in caps, "Name" and "Source". The name box is 14rem wide and
+   the source filter is 12rem wide, so a long pack name does not move
+   the row. In a narrow page the controls go below the heading.
 3. **The filter row.** Only the spells list has one.
 4. **The count line.** The count of the items that show, for example
    "23 spells". When a filter is set, the button "Clear the filters" is
    beside the count. The line is always there.
+   The line is 32px high, the count is in `--ink-muted`, and the button
+   is a link button.
 5. **The items.**
 
 **The name box** filters the rows by name while the user types. It
