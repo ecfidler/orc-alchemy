@@ -10,9 +10,10 @@ import { useMadeInParts } from "../components/ClassDetail.tsx";
 import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable, SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
 import { isMap, tag, untag } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
+import { descriptionParts } from "../engine/spell-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { EntryText } from "./EntryText.tsx";
-import { FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
+import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
+import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { loadSrdClass, type SrdFeature } from "./srd-text.ts";
@@ -33,6 +34,69 @@ const featureId = (name: string) =>
 
 const srdFeatures = (features: SrdFeature[], index: CompendiumIndex): Feature[] =>
   features.map(({ name, level, text }) => ({ name, level, text: <EntryText blocks={text} index={index} /> }));
+
+/**
+ * A pack boon in the Pact Boon feature of a Warlock entry (ORC-398): its name as a lead, its text, and its source with
+ * the Edit button. `id` is PACT_BOON_ID on the first pack boon of a pack Warlock with no Pact Boon feature.
+ */
+function PackBoon({ boon, id }: { boon: CompendiumItem; id?: string }) {
+  const text = textOf(boon.record?.[tag("description")]);
+  const { paragraphs, higherLevels } = text === undefined ? { paragraphs: ["The pack gives no text for this pact boon."] } : descriptionParts(text);
+  const [first, ...rest] = [...paragraphs, ...(higherLevels ?? [])];
+  return (
+    <div id={id} className="flex scroll-mt-4 flex-col gap-[0.55em]">
+      <p>
+        <b className="font-semibold">{boon.name}.</b> {first}
+      </p>
+      {rest.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-4">
+        <p className="flex items-baseline gap-2">
+          <Label>Source</Label>
+          {sourceName(boon.source)}
+        </p>
+        <EditButton item={boon} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The features of a class. For a Warlock, the pack boons of the index are after its Pact Boon feature, in the order of
+ * the packs, or else after its last feature. Each source has its boon, also when an SRD boon has the key. The SRD
+ * Warlock shows its SRD boons in the text of the feature.
+ */
+function withPackBoons(item: CompendiumItem, features: Feature[], index: CompendiumIndex): Feature[] {
+  const boons = item.key === INVOCATIONS_CLASS.key ? index.items("boons").filter((boon) => boon.source !== "SRD") : [];
+  if (boons.length === 0) return features;
+  // The trait of level 3 that the engine names Pact Boon.
+  const feature = features.findIndex((f) => featureId(f.name) === PACT_BOON_ID && f.level === 3);
+  const at = feature === -1 ? features.length - 1 : feature;
+  // A feature named Pact Boon at another level has the id, so the first pack boon has it only when no feature does.
+  const named = features.some((f) => featureId(f.name) === PACT_BOON_ID);
+  const list = (
+    <div className="mt-[0.55em] flex flex-col gap-4">
+      {boons.map((boon, i) => (
+        <PackBoon key={itemId(boon)} boon={boon} id={!named && i === 0 ? PACT_BOON_ID : undefined} />
+      ))}
+    </div>
+  );
+  if (at === -1) return [{ name: "", text: list }];
+  return features.map((f, i) =>
+    i === at
+      ? {
+          ...f,
+          text: (
+            <>
+              {f.text}
+              {list}
+            </>
+          ),
+        }
+      : f,
+  );
+}
 
 /** The features of a pack record: the traits that have a level, in the order of the levels, then the traits with no level. */
 function packFeatures(record: Rec): Feature[] {
@@ -150,8 +214,7 @@ function FactBox({ label, value }: { label: string; value: string }) {
 
 /**
  * The parts of a class entry, in the order of the spec. The subclasses are each subclass of the index whose class is
- * the key of the class, so a pack subclass of an SRD class shows on the SRD entry. The pack boons of the Pact Boon
- * feature come with ORC-398.
+ * the key of the class, so a pack subclass of an SRD class shows on the SRD entry.
  */
 function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: CompendiumIndex; view: ClassView }) {
   useHashPlace(view.made !== undefined);
@@ -236,7 +299,7 @@ function SrdClassParts({ item, index }: { item: CompendiumItem; index: Compendiu
       ],
       table: srd.table,
     },
-    features: srdFeatures(srd.features, index),
+    features: withPackBoons(item, srdFeatures(srd.features, index), index),
     spellsClass: srd.features.some((feature) => feature.name === "Spellcasting" || feature.name === "Pact Magic") ? item.key : undefined,
     subclassTitle: srd.subclassTitle,
     subclassesText: srd.subclassesText && blocks(srd.subclassesText),
@@ -267,7 +330,7 @@ function PackClassParts({ item, index }: { item: CompendiumItem; index: Compendi
   );
   const die = numberOf(record[tag("hit-die")]);
   const help = textOf(record[tag("help")]);
-  const features = packFeatures(record);
+  const features = withPackBoons(item, packFeatures(record), index);
   const spellcasting = record[tag("spellcasting")];
   const listOf = isMap(spellcasting) ? textOf(spellcasting[tag("spell-list-kw")]) : undefined;
   const view: ClassView = {

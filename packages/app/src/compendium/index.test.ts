@@ -491,11 +491,27 @@ describe("the SRD text files agree with the engine and the index", () => {
     for (const feat of feats) expect(feat.prerequisite).toBe(makeIndex(srd, undefined).item("feats", "SRD", feat.key)?.prerequisite);
   });
 
+  test("the invocations, with the prerequisite of the list as the text of the file without its marks", async () => {
+    const invocations = await loadSrdText("invocations");
+    const index = makeIndex(srd, undefined);
+    // The index has the invocations of the template: see "the subclasses, the feats, the invocations and the boons".
+    expect(keyName(invocations)).toEqual(keyName(index.items("invocations")));
+    const unmarked = (text?: string) => text?.replace(MARKED_LINK, "$3").replace(/_(.+?)_/g, "$1");
+    for (const { key, prerequisite } of invocations) expect(unmarked(prerequisite), key).toBe(index.item("invocations", "SRD", key)?.prerequisite);
+    expect(index.item("invocations", "SRD", "lifedrinker")?.prerequisite).toBe("12th level, Pact of the Blade feature");
+    expect(index.item("invocations", "SRD", "devils-sight")?.prerequisite).toBeUndefined();
+  });
+
   test("each marked link has a type word of the nine and a key that is in the index, and not the key of its own item", async () => {
     const index = makeIndex(srd, undefined);
-    const [races, backgrounds, feats] = await Promise.all([loadSrdText("races"), loadSrdText("backgrounds"), loadSrdText("feats")]);
+    const [races, backgrounds, feats, invocations] = await Promise.all([
+      loadSrdText("races"),
+      loadSrdText("backgrounds"),
+      loadSrdText("feats"),
+      loadSrdText("invocations"),
+    ]);
     // Each item on its own, so that a subrace is not in the text of its race.
-    const items: { key: string }[] = [...races.flatMap((race) => [{ ...race, subraces: [] }, ...race.subraces]), ...backgrounds, ...feats];
+    const items: { key: string }[] = [...races.flatMap((race) => [{ ...race, subraces: [] }, ...race.subraces]), ...backgrounds, ...feats, ...invocations];
     const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
     expect(marks.length).toBeGreaterThan(0);
     for (const { word, key, own } of marks) {

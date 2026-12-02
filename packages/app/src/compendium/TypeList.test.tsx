@@ -198,7 +198,8 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
   expect(await heads("/compendium/feats", "2 feats")).toEqual(["Name", "Prerequisite", "Source"]);
   expect(rows()).toEqual(["Grappler|Strength 13 or higher|SRD", "Salt Heart|The ability to cast at least one spell, Sylvar race|Reef"]);
   expect(await heads("/compendium/invocations", "32 eldritch invocations")).toEqual(["Name", "Prerequisite", "Source"]);
-  expect(rows()[0]).toBe("Agonizing Blast||SRD");
+  expect(rows()[0]).toBe("Agonizing Blast|eldritch blast cantrip|SRD");
+  expect(rows()[1]).toBe("Armor of Shadows||SRD");
   // The columns that do not show at 390.
   const narrow = [...table().querySelectorAll("thead th")].map((h) => [h.textContent, h.hasAttribute("data-hide-narrow")]);
   expect(narrow).toEqual([

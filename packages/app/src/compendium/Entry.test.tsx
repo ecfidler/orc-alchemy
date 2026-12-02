@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
@@ -215,6 +215,37 @@ test("the SRD feat and a pack feat with its key: the line about the other source
   // A feature with no text has its name only, and the feat has text, so there is no line about it.
   expect(traits()).toEqual(["Pin"]);
   expect(screen.queryByText(/The pack gives no text/)).toBeNull();
+});
+
+test("an SRD invocation: the prerequisite and the text with their links, and the link to the Warlock", async () => {
+  renderAt("/compendium/invocations/srd/chains-of-carceri");
+  await heading("Chains of Carceri");
+  expect(href("Eldritch invocations")).toBe("/compendium/invocations");
+  expect(await screen.findByText(/targeting a celestial, fiend, or elemental/)).toBeTruthy();
+  expect(facts()).toEqual(["Prerequisite: 15th level, Pact of the Chain feature", "Class: Warlock"]);
+  expect(href("Pact of the Chain")).toBe("/compendium/classes/srd/warlock#pact-boon");
+  expect(href("hold monster")).toBe("/compendium/spells/srd/hold-monster");
+  expect(href("Warlock")).toBe("/compendium/classes/srd/warlock");
+  cleanup();
+  // An invocation with no prerequisite has no line for it.
+  renderAt("/compendium/invocations/srd/devils-sight");
+  expect(await screen.findByText(/You can see normally in darkness/)).toBeTruthy();
+  expect(facts()).toEqual(["Class: Warlock"]);
+});
+
+test("a pack invocation: the name and the text, and the link to the Warlock opens a pack class with the key warlock", async () => {
+  await useHomebrew
+    .getState()
+    .saveItem("Reef", "~:orcpub.dnd.e5/invocations", packItem("tide-stored", "Tide Sense", { "~:description": "You feel the tide." }));
+  // The engine keys a pack invocation by its name.
+  renderAt("/compendium/invocations/pack/Reef/tide-sense");
+  await heading("Tide Sense");
+  expect(screen.getByText("You feel the tide.")).toBeTruthy();
+  expect(facts()).toEqual(["Class: Warlock"]);
+  expect(href("Warlock")).toBe("/compendium/classes/srd/warlock");
+  await act(() => useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock")));
+  await waitFor(() => expect(href("Warlock")).toBe("/compendium/classes/pack/Reef/warlock"));
+  await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/classes", "~:warlock"));
 });
 
 test("two items of one pack with one engine key are two rows with their own React keys, and both open the last item", async () => {

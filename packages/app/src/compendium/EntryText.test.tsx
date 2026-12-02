@@ -2,14 +2,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { EntryText } from "./EntryText.tsx";
-import { type CompendiumIndex, loadSrd, makeIndex } from "./index.ts";
+import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 import type { Block } from "./srd-text.ts";
 
 let index: CompendiumIndex;
+let srd: SrdContent;
 beforeAll(async () => {
   // A pack spell that the SRD does not have, so that a link can open a pack entry.
   const zap = { "~:key": "~:zap", "~:name": "Zap", "~:option-pack": "x", "~:level": 1 };
-  index = makeIndex(await loadSrd(), { Reef: { "~:orcpub.dnd.e5/spells": { "~:zap": zap } } });
+  srd = await loadSrd();
+  index = makeIndex(srd, { Reef: { "~:orcpub.dnd.e5/spells": { "~:zap": zap } } });
 });
 
 afterEach(cleanup);
@@ -87,4 +89,12 @@ test("a mark of a pact boon opens the entry of the Warlock at the Pact Boon feat
   expect(screen.getByRole("link", { name: "Pact of the Tome" }).getAttribute("href")).toBe("/compendium/classes/srd/warlock#pact-boon");
   // No boon has the key.
   expect(screen.queryByRole("link", { name: "Pact of the Tide" })).toBeNull();
+  cleanup();
+  // A pack boon: each Warlock entry shows it, so the mark opens the Warlock that a character gets.
+  const boon = { "~:key": "~:pact-of-the-tide", "~:name": "Pact of the Tide", "~:option-pack": "x" };
+  const warlock = { "~:key": "~:warlock", "~:name": "Warlock", "~:option-pack": "x" };
+  const withPack = makeIndex(srd, { Reef: { "~:orcpub.dnd.e5/boons": { "~:tide": boon }, "~:orcpub.dnd.e5/classes": { "~:warlock": warlock } } });
+  show(["Take the [[boons:pact-of-the-tome|Pact of the Tome]] or the [[boons:pact-of-the-tide|Pact of the Tide]]."], withPack);
+  expect(screen.getByRole("link", { name: "Pact of the Tome" }).getAttribute("href")).toBe("/compendium/classes/srd/warlock#pact-boon");
+  expect(screen.getByRole("link", { name: "Pact of the Tide" }).getAttribute("href")).toBe("/compendium/classes/pack/Reef/warlock#pact-boon");
 });

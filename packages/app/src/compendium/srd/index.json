@@ -219,7 +219,8 @@
   "invocations": [
     {
       "key": "agonizing-blast",
-      "name": "Agonizing Blast"
+      "name": "Agonizing Blast",
+      "prerequisite": "eldritch blast cantrip"
     },
     {
       "key": "armor-of-shadows",
@@ -227,7 +228,8 @@
     },
     {
       "key": "ascendant-step",
-      "name": "Ascendant Step"
+      "name": "Ascendant Step",
+      "prerequisite": "9th level"
     },
     {
       "key": "beast-speech",
@@ -239,15 +241,18 @@
     },
     {
       "key": "bewitching-whispers",
-      "name": "Bewitching Whispers"
+      "name": "Bewitching Whispers",
+      "prerequisite": "7th level"
     },
     {
       "key": "book-of-ancient-secrets",
-      "name": "Book of Ancient Secrets"
+      "name": "Book of Ancient Secrets",
+      "prerequisite": "Pact of the Tome feature"
     },
     {
       "key": "chains-of-carceri",
-      "name": "Chains of Carceri"
+      "name": "Chains of Carceri",
+      "prerequisite": "15th level, Pact of the Chain feature"
     },
     {
       "key": "devils-sight",
@@ -255,7 +260,8 @@
     },
     {
       "key": "dreadful-word",
-      "name": "Dreadful Word"
+      "name": "Dreadful Word",
+      "prerequisite": "7th level"
     },
     {
       "key": "eldritch-sight",
@@ -263,7 +269,8 @@
     },
     {
       "key": "eldritch-spear",
-      "name": "Eldritch Spear"
+      "name": "Eldritch Spear",
+      "prerequisite": "eldritch blast cantrip"
     },
     {
       "key": "eyes-of-the-rune-keeper",
@@ -279,7 +286,8 @@
     },
     {
       "key": "lifedrinker",
-      "name": "Lifedrinker"
+      "name": "Lifedrinker",
+      "prerequisite": "12th level, Pact of the Blade feature"
     },
     {
       "key": "mask-of-many-faces",
@@ -287,15 +295,18 @@
     },
     {
       "key": "master-of-myriad-forms",
-      "name": "Master of Myriad Forms"
+      "name": "Master of Myriad Forms",
+      "prerequisite": "15th level"
     },
     {
       "key": "minions-of-chaos",
-      "name": "Minions of Chaos"
+      "name": "Minions of Chaos",
+      "prerequisite": "9th level"
     },
     {
       "key": "mire-the-mind",
-      "name": "Mire the Mind"
+      "name": "Mire the Mind",
+      "prerequisite": "5th level"
     },
     {
       "key": "misty-visions",
@@ -303,23 +314,28 @@
     },
     {
       "key": "one-with-shadows",
-      "name": "One with Shadows"
+      "name": "One with Shadows",
+      "prerequisite": "5th level"
     },
     {
       "key": "otherworldly-leap",
-      "name": "Otherworldly Leap"
+      "name": "Otherworldly Leap",
+      "prerequisite": "9th level"
     },
     {
       "key": "repelling-blast",
-      "name": "Repelling Blast"
+      "name": "Repelling Blast",
+      "prerequisite": "eldritch blast cantrip"
     },
     {
       "key": "sculptor-of-flesh",
-      "name": "Sculptor of Flesh"
+      "name": "Sculptor of Flesh",
+      "prerequisite": "7th level"
     },
     {
       "key": "sign-of-ill-omen",
-      "name": "Sign of Ill Omen"
+      "name": "Sign of Ill Omen",
+      "prerequisite": "5th level"
     },
     {
       "key": "thief-of-five-fates",
@@ -327,23 +343,28 @@
     },
     {
       "key": "thirsting-blade",
-      "name": "Thirsting Blade"
+      "name": "Thirsting Blade",
+      "prerequisite": "5th level, Pact of the Blade feature"
     },
     {
       "key": "visions-of-distant-realms",
-      "name": "Visions of Distant Realms"
+      "name": "Visions of Distant Realms",
+      "prerequisite": "15th level"
     },
     {
       "key": "voice-of-the-chain-master",
-      "name": "Voice of the Chain Master"
+      "name": "Voice of the Chain Master",
+      "prerequisite": "Pact of the Chain feature"
     },
     {
       "key": "whispers-of-the-grave",
-      "name": "Whispers of the Grave"
+      "name": "Whispers of the Grave",
+      "prerequisite": "9th level"
     },
     {
       "key": "witch-sight",
-      "name": "Witch Sight"
+      "name": "Witch Sight",
+      "prerequisite": "15th level"
     }
   ],
   "boons": [

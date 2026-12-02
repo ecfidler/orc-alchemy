@@ -1,7 +1,7 @@
 // The class list, the class entry and the subclass entry (ORC-397).
 
 import "fake-indexeddb/auto";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { classEntrySteps } from "../engine/class-detail.ts";
@@ -49,6 +49,9 @@ beforeAll(async () => {
     }),
   );
   await saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("blank", "Blank"));
+  // Two pack boons: one with the key of an SRD boon, and one with no text.
+  await saveItem("Forge", "~:orcpub.dnd.e5/boons", packItem("tide", "Pact of the Blade", { "~:description": "Your blade is a wave." }));
+  await saveItem("Forge", "~:orcpub.dnd.e5/boons", packItem("quiet", "Pact of the Hush"));
   await saveItem(
     "Forge",
     "~:orcpub.dnd.e5/subclasses",
@@ -200,9 +203,48 @@ test("the Warlock: its two plain slot columns, the Pact Boon feature with the bo
   const boon = document.getElementById("pact-boon")!.closest("section")!;
   expect(boon.textContent).toContain("Pact of the Chain.");
   expect(boon.textContent).toContain("Your Pact Boon");
+  // The pack boons come after the SRD boons, each with its source and its Edit button, also a pack boon with the key of an SRD boon.
+  expect([...boon.querySelectorAll("b")].map((b) => b.textContent).slice(-2)).toEqual(["Pact of the Blade.", "Pact of the Hush."]);
+  expect(boon.textContent).toMatch(
+    /Book of Shadows.*Pact of the Blade\. Your blade is a wave\.SourceForgeEdit.*Pact of the Hush\. The pack gives no text for this pact boon\.SourceForgeEdit$/s,
+  );
+  expect(
+    within(boon)
+      .getAllByRole("link", { name: "Edit" })
+      .map((a) => a.getAttribute("href")),
+  ).toEqual(["/content/edit/boon/Forge/tide", "/content/edit/boon/Forge/quiet"]);
   expect(parts()).toEqual(["Level table", "Features", "Spells", "Otherworldly Patron", "Eldritch invocations"]);
   expect(href("All eldritch invocations")).toBe("/compendium/invocations");
   expect(href("Warlock spells")).toBe("/compendium/spells?class=warlock");
+});
+
+test("a pack Warlock shows the pack boons after its last feature, with the id of the Pact Boon feature on the first; a mark of a boon opens the Warlock that shows it", async () => {
+  await useHomebrew
+    .getState()
+    .saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock", { "~:traits": [trait("Hex Sense", 1, "You sense hexes.")] }));
+  renderAt("/compendium/classes/pack/Forge/warlock");
+  await heading("Warlock");
+  // The features show once the engine made the level table.
+  const first = await waitFor(() => {
+    const boon = document.getElementById("pact-boon");
+    if (boon === null) throw new Error("No Pact Boon place yet");
+    return boon;
+  });
+  expect(first.textContent).toMatch(/^Pact of the Blade\. Your blade is a wave\./);
+  expect(first.closest("section")!.querySelector("h3")?.textContent).toBe("Hex Sense");
+  // A Pact Boon trait at another level keeps the id, and no pack boon has it too.
+  const traits = [trait("Hex Sense", 1, "You sense hexes."), trait("Pact Boon", 2, "Your own boon.")];
+  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("warlock", "Warlock", { "~:traits": traits })));
+  await waitFor(() => expect(document.querySelector("h3#pact-boon")?.textContent).toBe("Pact Boon"));
+  expect(document.querySelectorAll("#pact-boon")).toHaveLength(1);
+  cleanup();
+  // The SRD text marks an SRD boon: only the SRD Warlock shows it. A character gets the pack Warlock.
+  renderAt("/compendium/invocations/srd/voice-of-the-chain-master");
+  await heading("Voice of the Chain Master");
+  await screen.findByText(/communicate telepathically/);
+  expect(href("Pact of the Chain")).toBe("/compendium/classes/srd/warlock#pact-boon");
+  expect(href("Warlock")).toBe("/compendium/classes/pack/Forge/warlock");
+  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:warlock"));
 });
 
 test("a pack class: the record at once with the wait line, then the proficiencies, the level table of the engine and the parts below it", async () => {
