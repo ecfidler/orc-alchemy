@@ -91,8 +91,9 @@ keep their list and their entries, and the entry of the Warlock links to
 the list. See [The class entry](#the-class-entry).
 
 The pact boons have no card on the first page, no list and no
-entry.[^orc-404] The entry of the Warlock shows them. See
-[The class entry](#the-class-entry). The index holds them for that entry.
+entry.[^orc-404] The entry of the Warlock shows them, inside its Pact
+Boon feature. See [The class entry](#the-class-entry). The index holds
+them for that entry.
 
 The Compendium shows each type that has a list always, also when the
 type has one SRD item.[^orc-388] The nine ethnic groups of the SRD Human
@@ -457,7 +458,7 @@ the numbers are those of the real character.
 | Background | The description. The facts: Skills, Tools, Languages, Equipment. The feature and each other trait, with name and text. For the SRD background, the tables of suggested characteristics |
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
 | Eldritch invocation | The prerequisite. The text. The link to the Warlock |
-| Pact boon | No entry. The Warlock entry shows the text |
+| Pact boon | No entry. The Pact Boon feature of the Warlock entry shows the text |
 
 * A fact is a small heading with its value below it.
 * An SRD subclass, race or subrace has no list of spells. The spells that
@@ -569,12 +570,7 @@ One column, in the entry frame.[^orc-386] From the top:
    link shows the source of a pack subclass after its name. The
    subclasses have no list, so this part is the place to find
    them.[^orc-404]
-8. **Pact boons,** only for the class with the key `warlock`: each pact
-   boon of the index, the SRD boons first, then the boons of each pack
-   in the order of the packs.[^orc-404] A boon shows its name as a small
-   heading, its source, and its text. A pack boon has the Edit button
-   beside its source. Two boons with the same key both show.
-9. **Eldritch invocations,** only for the class with the key `warlock`:
+8. **Eldritch invocations,** only for the class with the key `warlock`:
    one link to the list. The list has no card on the first page, so this
    link is the way to it.[^orc-404]
 
@@ -592,11 +588,23 @@ Where the parts come from:
 | Starting equipment | The file | No line. A pack class has no such field |
 | Level table | The file | The engine. See below |
 | Subclasses | Each subclass in the Compendium whose class is this key | The same |
-| Pact boons | `boons.json` and the pack records, for an SRD Warlock and for a pack class with the key `warlock` | The same |
+| Pact boons | Inside the Pact Boon feature of the file | The pack records |
 
-The Pact Boon feature of the SRD Warlock keeps its first paragraph in the
-features. The text of the three boons is only in the Pact boons part, so
-the page does not show it two times.
+**The pact boons** have no part of their own on the Warlock entry.[^orc-404]
+They are inside the class table and its features:
+
+* The level table of the Warlock names the Pact Boon feature at level 3,
+  as the SRD table does. The name is a link to the feature on the same
+  page.
+* The Pact Boon feature holds the boons. For the SRD Warlock, the text
+  of the feature is the SRD text, which gives the three boons, each with
+  its name as a lead.
+* After the SRD boons, the feature shows each pack boon of the index, in
+  the order of the packs: its name as a lead, its text, and its source.
+  A pack boon has the Edit button after its source.
+* A pack class with the key `warlock` shows the pack boons in the same
+  way, after the trait of its level 3 that the engine names Pact Boon,
+  or else after its last feature.
 
 The subclasses of a class are each SRD subclass and each pack subclass
 that names the key of the class. A pack subclass of an SRD class shows on
@@ -674,7 +682,8 @@ of `ClassDetail.tsx` read the open character.[^orc-381]
 
 The app holds the SRD 5.1 text of eight types: classes, subclasses,
 races, subraces, the background, the feat, eldritch invocations and pact
-boons.[^orc-388] The engine package `@pubdoor/dmv` does not change.
+boons.[^orc-388] The text of the pact boons is in the file of the
+Warlock, inside the Pact Boon feature. The engine package `@pubdoor/dmv` does not change.
 
 ## The files
 
@@ -687,7 +696,6 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
 | `backgrounds.json` | The Acolyte |
 | `feats.json` | The Grappler |
 | `invocations.json` | The 32 invocations |
-| `boons.json` | The 3 boons, for the Warlock entry |
 | `spell-classes.json` | The class keys of each SRD spell |
 | `index.json` | The key, the name and the list fields of each SRD item of the eight types |
 
@@ -762,7 +770,7 @@ The SRD text files mark each name that is a link.[^orc-385]
 * The type word is a word of the table in [Scope](#scope).
 * A mark has no source. The link opens the item that a character gets.
 * A mark of a pact boon opens the entry of the Warlock, at the Pact
-  boons part.
+  Boon feature.
 * A name is marked each time it is the name of an item of the nine types
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
@@ -853,7 +861,7 @@ A relation and a marked link hold a type and a key, and no source.
 * The name of an item in My Content is a link to its entry. The Edit and
   Delete controls of the row stay.[^orc-385]
 * The name of a pact boon in My Content is a link to the entry of the
-  Warlock, at the Pact boons part.
+  Warlock, at the Pact Boon feature.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
 * My Content keeps its lists and its pack controls.
@@ -952,8 +960,8 @@ disagree, Linear wins.
 7. The SRD text of the classes and the subclasses, with the level
    tables (ORC-396).
 8. The class list, the class entry and the subclass entry (ORC-397).
-9. The SRD text of the eldritch invocations and the pact boons, the
-   entries of the invocations, and the pact boons of the Warlock entry
+9. The SRD text and the entries of the eldritch invocations, and the
+   pack boons in the Pact Boon feature of the Warlock entry
    (ORC-398).
 10. The spells table (ORC-393).
 11. The spell entry and the spells of a class (ORC-399).
