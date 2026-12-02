@@ -1,0 +1,105 @@
+/* The table (docs/design/theme.md, "Controls"): the look of the inventory tables of the Equipment step. */
+
+@layer components {
+  /* The box is the container that a narrow column measures. It takes the width of its column, never of the table. */
+  .ui-table-box {
+    container: ui-table / inline-size;
+    min-width: 0;
+  }
+  /* A box that scrolls: the table scrolls in it, and the page does not scroll sideways. */
+  .ui-table-box:where([data-scroll]) {
+    overflow-x: auto;
+  }
+
+  /* Separate borders, so that a cell that stays in place keeps its hairline. */
+  .ui-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+    font-size: 15px;
+  }
+  .ui-table th,
+  .ui-table td {
+    padding: 4px 8px 4px 0;
+    vertical-align: top;
+  }
+  .ui-table :where(th, td):last-child {
+    padding-right: 0;
+  }
+
+  /* The headings: Inter 12.5px bold, at the bottom of the heading rows. */
+  .ui-table thead th {
+    padding-top: 0;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    vertical-align: bottom;
+  }
+  /* A group heading: over its columns, with a hairline under it that shows how far it goes. */
+  .ui-table .ui-table-group {
+    text-align: center;
+    padding-right: 8px;
+    padding-bottom: 2px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .ui-table .ui-table-group + th,
+  .ui-table thead tr + tr th {
+    padding-top: 2px;
+  }
+
+  /* A body row: a Rule hairline above it. The row heading has the body weight. */
+  .ui-table tbody :where(th, td) {
+    border-top: 1px solid var(--rule);
+  }
+  .ui-table tbody th {
+    font-weight: inherit;
+  }
+  .ui-table :where([data-align="end"]) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* A heading that sorts. The mark has a place that is always there, so the heading does not move when it comes or goes. */
+  .ui-table .ui-table-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    vertical-align: bottom;
+    font-weight: 700;
+  }
+  .ui-table-sort-mark {
+    display: inline-block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  .ui-table-sort-mark .ui-icon {
+    display: block;
+  }
+
+  /* In a box that scrolls, the first column stays in place, on the paper, with a hairline at its right. */
+  .ui-table-box:where([data-scroll]) :where(thead tr:first-child, tbody tr) > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    padding-left: 0;
+    background: var(--paper);
+    box-shadow: inset -1px 0 var(--rule);
+  }
+  /* No cell wraps, so a narrow box scrolls and does not make a column one word wide. */
+  .ui-table-box:where([data-scroll]) :where(th, td) {
+    white-space: nowrap;
+  }
+  .ui-table-box:where([data-scroll]) :where(thead tr:first-child, tbody tr) > :first-child + * {
+    padding-left: 8px;
+  }
+
+  /* A narrow box: the columns with hideNarrow do not show. */
+  @container ui-table (max-width: 559.98px) {
+    .ui-table [data-hide-narrow] {
+      display: none;
+    }
+  }
+}

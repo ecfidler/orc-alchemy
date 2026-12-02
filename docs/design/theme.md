@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-01T22:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-02T03:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -407,6 +407,33 @@ words.
   its size. The mark is a part of the heading text for a screen
   reader.
 
+The [Compendium spec](compendium.md) adds one part (ORC-390). It has no
+game words. The lists, the spells table and the level table use it.
+
+* **Table:** a real `<table>` with the look of the inventory tables of
+  the Equipment step. The column headings are Inter 12.5px bold, at the
+  bottom of the heading rows. A body row is 15px Newsreader, with a
+  `--rule` hairline above it and 4px padding. The first cell of each row
+  is the row heading, in the body weight. A number column is at the
+  right, in tabular digits.
+  * **A heading that sorts** is a plain button, with `aria-sort` on its
+    column. The sort mark is the `up` icon (ascending) or the `down`
+    icon (descending), after the text, or before it in a number column. The mark
+    has a 16px place in each heading that sorts, so a heading does not
+    move when the mark comes or goes. The table does not sort the rows:
+    the app sorts them.
+  * **A group heading** is centred above its columns, with a
+    `--rule-strong` hairline under it. The heading of a column with no
+    group is over the two heading rows.
+  * **A narrow column** does not show while the box of the table is
+    narrower than 560px (a container query). At 390 only the other
+    columns show.
+  * **The scroll box:** the table scrolls sideways in its box, and the
+    page does not. The cells do not wrap. The first column stays in
+    place, on the `--paper` fill, with a `--rule` hairline at its right.
+    The box takes the focus, so the arrow keys scroll it, and it is a
+    region with the name of the table.
+
 **Test helpers** at `@orc-alchemy/ui/testing`: "pick an option" for Vitest,
 "pick an option" for Playwright, and "answer the confirm dialog". The
 `.checked` reads become `toBeChecked()`.
@@ -445,7 +472,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `dice` | A control that makes a random result: Random character and Re-roll, and the roll buttons and "Roll all" of the hit points of a class block in the builder (ORC-351). |
 | `save` | The Save button of the action row, which writes the character and closes nothing. |
 | `lock` | A value that cannot change. `LockIcon` draws it with no space after it. |
-| `up`, `down` | No use at this time. They are for a control that moves or sorts. |
+| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). |
 
 A confirm dialog shows the check and the x only when its cancel text is
 "Cancel". With another text, for example "Stay", the action can be the one

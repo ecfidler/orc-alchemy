@@ -28,6 +28,7 @@ export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./Spli
 export { LeftMark, leftMarkText, type RailStep, StepRail } from "./StepRail.tsx";
 export { StuckNote } from "./StuckNote.tsx";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";
+export { Table, type TableColumn, type TableProps, type TableSort } from "./Table.tsx";
 export { type Tab, Tabs } from "./Tabs.tsx";
 export { TextArea, type TextAreaProps, TextInput, type TextInputProps } from "./TextInput.tsx";
 export { TOAST_DURATION, Toast, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";
