@@ -5,8 +5,10 @@
 // with a form plugs in a BuilderType (builders/fields.tsx).
 import { Autocomplete, Button, FieldLabel, PixelIcon } from "@orc-alchemy/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { DEFAULT_PACK, itemAt, OPTION_PACK, tag } from "../engine/content.ts";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { TYPES } from "../compendium/index.ts";
+import { entryPath } from "../compendium/list.ts";
+import { DEFAULT_PACK, itemAt, OPTION_PACK, optionKeyOf, tag } from "../engine/content.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { boonBuilder } from "./builders/BoonForm.tsx";
@@ -55,6 +57,11 @@ export function editPath(contentType: string, pack: string, key: string): string
   return builder && `/content/edit/${builder}/${encodeURIComponent(pack)}/${encodeURIComponent(key)}`;
 }
 
+/** The router state of a form that opens from the Edit button of a Compendium entry: the address of the entry. */
+export interface FromEntry {
+  entry: string;
+}
+
 /** The page: a new item of the route's type, or the stored item at its pack and key. */
 export function HomebrewBuilder() {
   const { type = "", pack, key } = useParams();
@@ -99,10 +106,15 @@ function NotFound({ text }: { text: string }) {
   );
 }
 
-/** The form of a new item, or, with editing, of the stored item with that key. */
+/**
+ * The form of a new item, or, with editing, of the stored item with that key. Save and Cancel return to My Content, or
+ * to the Compendium entry that the form opened from (ORC-400). Save then opens the entry of the saved item, at a new
+ * address when the save changes its key or its pack.
+ */
 function BuilderForm({ builder, initial, editing }: { builder: BuilderType; initial: ItemRecord; editing?: string }) {
   const { one, fields, Form } = builder;
   const navigate = useNavigate();
+  const from = (useLocation().state as FromEntry | null)?.entry;
   const packIds = useHomebrew((state) => state.packs.map((p) => p.id).join("\n"));
   const packNames = useMemo(() => packIds.split("\n").filter(Boolean), [packIds]);
   const [record, setRecord] = useState(initial);
@@ -124,7 +136,12 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       if (builder.save) await builder.save(item, editing);
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
-      navigate("/content");
+      // From My Content, return there. From an entry, open the entry of the saved item. A pact boon has no entry, so
+      // its form returns to the place that it opened from.
+      const type = TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
+      const key = builder.contentType && optionKeyOf(builder.contentType, item);
+      if (from === undefined) navigate("/content");
+      else navigate(type && key ? entryPath({ type: type.word, source: { pack: optionPack }, key }) : from);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
@@ -162,7 +179,7 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
         <Button type="submit" icon="check" disabled={!ok || saving}>
           Save
         </Button>
-        <Link to="/content" className="underline">
+        <Link to={from ?? "/content"} className="underline">
           <PixelIcon name="x" />
           Cancel
         </Link>

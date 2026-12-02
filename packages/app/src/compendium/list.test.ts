@@ -153,9 +153,7 @@ test("the address of an entry: the SRD, or the encoded pack name", () => {
     .items("races")
     .filter((r) => r.key === "elf");
   expect([entryPath(srdElf), entryPath(packElf)]).toEqual(["/compendium/races/srd/elf", "/compendium/races/pack/Reef/elf"]);
-  expect(entryPath({ type: "feats", source: { pack: "Tome of Tricks" }, key: "bookish", name: "Bookish" })).toBe(
-    "/compendium/feats/pack/Tome%20of%20Tricks/bookish",
-  );
+  expect(entryPath({ type: "feats", source: { pack: "Tome of Tricks" }, key: "bookish" })).toBe("/compendium/feats/pack/Tome%20of%20Tricks/bookish");
 });
 
 describe("the spells table (ORC-393)", () => {

@@ -95,7 +95,7 @@ export const plural = (count: number, one: string, many: string) => `${count} ${
 export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : source.pack);
 
 /** The address of the entry of an item. */
-export const entryPath = (item: CompendiumItem) =>
+export const entryPath = (item: Pick<CompendiumItem, "type" | "source" | "key">) =>
   item.source === "SRD"
     ? `/compendium/${item.type}/srd/${encodeURIComponent(item.key)}`
     : `/compendium/${item.type}/pack/${encodeURIComponent(item.source.pack)}/${encodeURIComponent(item.key)}`;

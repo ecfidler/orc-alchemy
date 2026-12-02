@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
@@ -252,4 +252,56 @@ test("New spell links to the spell form, and only the items of a type with a for
   expect(within(pack.getByRole("list", { name: "warlock-test-content backgrounds" })).getAllByRole("link", { name: /^Edit / })).toHaveLength(1);
   expect(within(pack.getByRole("list", { name: "warlock-test-content feats" })).getAllByRole("link", { name: /^Edit / })).toHaveLength(1);
   expect(within(screen.getByRole("list", { name: "My Spells encounters" })).queryAllByRole("link", { name: /^Edit / })).toHaveLength(0);
+});
+
+test("the name of an item of each of the nine types links to its entry, a boon to the Warlock; not for an item or a pack that is off (ORC-400)", async () => {
+  const item = (key: string, name: string) => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "Reef" });
+  // [type, key, name, entry]. A subclass, a subrace, a background, an invocation and a boon have the key of their name.
+  const nine = [
+    ["classes", "tinker", "Tinker", "/compendium/classes/pack/Reef/tinker"],
+    ["subclasses", "deep", "Deep Path", "/compendium/subclasses/pack/Reef/deep-path"],
+    ["spells", "hush", "Hush", "/compendium/spells/pack/Reef/hush"],
+    ["races", "sylvar", "Sylvar", "/compendium/races/pack/Reef/sylvar"],
+    ["subraces", "deep", "Deep Kin", "/compendium/subraces/pack/Reef/deep-kin"],
+    ["backgrounds", "diver", "Pearl Diver", "/compendium/backgrounds/pack/Reef/pearl-diver"],
+    ["feats", "salt", "Salt Heart", "/compendium/feats/pack/Reef/salt"],
+    ["invocations", "glow", "Glow Sight", "/compendium/invocations/pack/Reef/glow-sight"],
+    ["boons", "tide", "Pact of the Tide", "/compendium/classes/srd/warlock#pact-boon"],
+  ];
+  for (const [type, key, name] of nine) await useHomebrew.getState().saveItem("Reef", `~:orcpub.dnd.e5/${type}`, item(key, name));
+  // Encounters are not in the Compendium.
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/encounters", item("ambush", "Ambush"));
+  renderPage();
+  const reef = within(await screen.findByRole("region", { name: "Reef" }));
+  const list = (type: string) => reef.getByRole("list", { name: `Reef ${CONTENT_TYPES.find((t) => t.type === `orcpub.dnd.e5/${type}`)!.many}` });
+  const shown = (type: string, name: string) => (type === "classes" ? `${name} (Reef)` : name);
+  for (const [type, , name, entry] of nine) {
+    expect(
+      within(list(type))
+        .getByRole("link", { name: shown(type, name) })
+        .getAttribute("href"),
+      type,
+    ).toBe(entry);
+    // The checkbox, Edit and Delete of the row stay.
+    expect(within(list(type)).getByRole("checkbox", { name: shown(type, name) })).toBeChecked();
+    expect(within(list(type)).getByRole("button", { name: `Delete ${shown(type, name)}` })).toBeTruthy();
+  }
+  expect(within(list("encounters")).queryByRole("link", { name: "Ambush" })).toBeNull();
+
+  // A pack Warlock: a pack boon opens the Warlock that a character gets.
+  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", { ...item("warlock", "Warlock"), "~:option-pack": "Forge" }));
+  await waitFor(() =>
+    expect(within(list("boons")).getByRole("link", { name: "Pact of the Tide" }).getAttribute("href")).toBe("/compendium/classes/pack/Forge/warlock#pact-boon"),
+  );
+
+  // An item that is off has no link, and its checkbox keeps its name.
+  fireEvent.click(within(list("spells")).getByRole("checkbox", { name: "Hush" }));
+  await waitFor(() => expect(within(list("spells")).queryByRole("link", { name: "Hush" })).toBeNull());
+  expect(within(list("spells")).getByRole("checkbox", { name: "Hush" })).not.toBeChecked();
+  expect(within(list("feats")).getByRole("link", { name: "Salt Heart" })).toBeTruthy();
+
+  // A pack that is off has no links.
+  fireEvent.click(reef.getByRole("checkbox", { name: "Enabled" }));
+  await waitFor(() => expect(within(list("feats")).queryByRole("link", { name: "Salt Heart" })).toBeNull());
+  for (const [type, , name] of nine) expect(within(list(type)).queryByRole("link", { name: shown(type, name) })).toBeNull();
 });
