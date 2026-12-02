@@ -441,8 +441,10 @@ it can use the full width of the page area.
 
 The look of the frame:
 
-* A link opens an entry at its top. Back and Forward of the browser keep
-  the place that the browser gives back.
+* A link opens an entry at its top. Back and Forward give back the place
+  of the page after the page renders. The router does this
+  (`ScrollRestoration`), because the browser gives back the place before
+  a long table renders.[^orc-399]
 * The link back has the look of the Back button of a list: a ghost
   button with the `left` icon. When the entry opened from its list, the
   link goes back in the history, so the list keeps its filters and its
@@ -583,15 +585,21 @@ A page of its own, in the entry frame.[^orc-383]
 1. The level line, for example "3rd-level evocation" or "Evocation
    cantrip", with "(ritual)" when it applies. `levelLine` of
    `spell-text.ts` gives it.
-2. The facts: Casting time, Range, Components, Duration. The material
-   component is in the Components fact.
-3. The text.
+2. The facts: Casting time, Range, Duration, Components, in the order of
+   the spell view of the sheet. The material component is in the
+   Components fact.[^orc-399]
+3. The text. A pack spell with no text has the line "The pack gives no
+   text for this spell."[^orc-399]
 4. Classes: the classes of the spell, as links to their entries. See
    [The spells of a class](#the-spells-of-a-class).
 
 The entry does not link to the subclasses or the races that give the
 spell.[^orc-385] The text of a spell has no marked links, because the text
 of the SRD spells is in the engine package.
+
+A pack spell whose pack gives no level has only its school in the level
+line, as in its Level cell. A field that the pack does not give has no
+line.[^orc-399]
 
 Use the functions of `spell-text.ts` and the parts of `SpellView.tsx`
 that fit. `SpellView` was written for other pages also.
@@ -1099,4 +1107,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-396]: The SRD text of the classes and the subclasses, with the level tables, <https://linear.app/orc-alchemy/issue/ORC-396>
 [^orc-397]: The class list, the class entry and the subclass entry, <https://linear.app/orc-alchemy/issue/ORC-397>
 [^orc-398]: The SRD text of the eldritch invocations and the pact boons, the invocation entries, and the pact boons of the Warlock entry, <https://linear.app/orc-alchemy/issue/ORC-398>
+[^orc-399]: The spell entry and the spells of a class, <https://linear.app/orc-alchemy/issue/ORC-399>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>

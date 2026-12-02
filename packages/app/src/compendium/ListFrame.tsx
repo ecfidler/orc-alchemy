@@ -23,13 +23,13 @@ import {
 
 /**
  * The parts of a list in the query string, and a setter of some of them. A change replaces the current history item,
- * so Back leaves the list. A part at its default goes out of the address, and a value that a part does not know reads
- * as its default. The parts that the hook does not name stay as they are.
+ * so Back leaves the list, and keeps the scroll place. A part at its default goes out of the address, and a value that
+ * a part does not know reads as its default. The parts that the hook does not name stay as they are.
  */
 function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (change: Partial<AddressValues<P>>) => void] {
   const [params, setParams] = useSearchParams();
   const values = useMemo(() => readAddress(parts, params), [parts, params]);
-  const set = (change: Partial<AddressValues<P>>) => setParams((current) => writeAddress(parts, current, change), { replace: true });
+  const set = (change: Partial<AddressValues<P>>) => setParams((current) => writeAddress(parts, current, change), { replace: true, preventScrollReset: true });
   return [values, set];
 }
 

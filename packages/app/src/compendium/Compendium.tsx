@@ -4,7 +4,7 @@
 
 import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
-import { Outlet, useOutletContext, useParams } from "react-router";
+import { Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { ClassList } from "./ClassList.tsx";
@@ -49,6 +49,9 @@ export function CompendiumLayout() {
   return (
     <>
       <Outlet context={index} />
+      {/* Back and Forward give the place of the page after the page renders; the place that the browser gives is too
+          early for a long table, which the router renders after the browser scrolls (ORC-399). */}
+      <ScrollRestoration />
       <Toast
         status=""
         statusKey={0}

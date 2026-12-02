@@ -248,6 +248,72 @@ test("a pack invocation: the name and the text, and the link to the Warlock open
   await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/classes", "~:warlock"));
 });
 
+test("SRD spells: the level line, the facts, the text and the classes as links; a ritual and a cantrip (ORC-399)", async () => {
+  renderAt("/compendium/spells/srd/fireball");
+  await heading("Fireball");
+  expect(href("Spells")).toBe("/compendium/spells");
+  expect(screen.getByText("3rd-level evocation")).toBeTruthy();
+  expect(facts()).toEqual([
+    "Casting time: 1 action",
+    "Range: 150 feet",
+    "Duration: Instantaneous",
+    "Components: V, S, M (a tiny ball of bat guano and sulfur)",
+  ]);
+  expect(screen.getByText(/A bright streak flashes from your pointing finger/)).toBeTruthy();
+  expect(screen.getByText("At Higher Levels.")).toBeTruthy();
+  expect(parts()).toEqual(["Classes"]);
+  expect(href("Sorcerer")).toBe("/compendium/classes/srd/sorcerer");
+  expect(href("Wizard")).toBe("/compendium/classes/srd/wizard");
+  cleanup();
+  renderAt("/compendium/spells/srd/alarm");
+  await heading("Alarm");
+  expect(screen.getByText("1st-level abjuration (ritual)")).toBeTruthy();
+  cleanup();
+  renderAt("/compendium/spells/srd/fire-bolt");
+  await heading("Fire Bolt");
+  expect(screen.getByText("Evocation cantrip")).toBeTruthy();
+});
+
+test("pack spells: one with only a name, a level and a school; one on the list of a pack class; and a class link to an item that is not there (ORC-399)", async () => {
+  const { saveItem, removeItem } = useHomebrew.getState();
+  await saveItem("Reef", "~:orcpub.dnd.e5/spells", packItem("brine", "Brine Bolt", { "~:level": 2, "~:school": "~:evocation" }));
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/spells",
+    packItem("tide", "Tide Call", {
+      "~:level": 1,
+      "~:school": "~:conjuration",
+      "~:description": "The sea comes.",
+      "~:spell-lists": { "~:wizard": true, "~:no-class": true },
+    }),
+  );
+  await saveItem(
+    "Reef",
+    "~:orcpub.dnd.e5/classes",
+    packItem("tidecaller", "Tidecaller", { "~:spellcasting": { "~:spell-list": { "~i1": { "~#set": ["~:tide"] } } } }),
+  );
+  renderAt("/compendium/spells/pack/Reef/brine");
+  await heading("Brine Bolt");
+  expect(screen.getByText("2nd-level evocation")).toBeTruthy();
+  expect(facts()).toEqual([]);
+  expect(screen.getByText("The pack gives no text for this spell.")).toBeTruthy();
+  expect(parts()).toEqual([]);
+  expect(href("Edit")).toBe("/content/edit/spell/Reef/brine");
+  cleanup();
+  renderAt("/compendium/spells/pack/Reef/tide");
+  await heading("Tide Call");
+  expect(screen.getByText("The sea comes.")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "Classes" }).nextElementSibling?.textContent).toBe("Wizard, no-class, Tidecaller");
+  expect(href("Wizard")).toBe("/compendium/classes/srd/wizard");
+  expect(href("Tidecaller")).toBe("/compendium/classes/pack/Reef/tidecaller");
+  expect(screen.queryByRole("link", { name: "no-class" })).toBeNull();
+  await act(async () => {
+    await removeItem("Reef", "~:orcpub.dnd.e5/classes", "~:tidecaller");
+    await removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:tide");
+    await removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:brine");
+  });
+});
+
 test("two items of one pack with one engine key are two rows with their own React keys, and both open the last item", async () => {
   const errors = vi.spyOn(console, "error");
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/backgrounds", packItem("sage", "Sage"));

@@ -1,11 +1,12 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
 // "The entry frame", "The text of an entry" and "The parts of each type"), and of the eldritch invocations (ORC-398).
 // The text of an SRD item comes from its SRD text file, which loads when the entry opens; the text of a pack item comes
-// from its record. The entries of the classes and the subclasses are in ClassEntry.tsx.
+// from its record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
+// SpellEntry.tsx.
 
 import { ButtonLink, Label, PixelIcon, Table } from "@orc-alchemy/ui";
-import { type MouseEvent, type ReactNode, useLayoutEffect } from "react";
-import { Link, useLocation, useNavigate, useNavigationType } from "react-router";
+import type { MouseEvent, ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
@@ -26,6 +27,7 @@ import {
   type TypeWord,
 } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
+import { SpellParts } from "./SpellEntry.tsx";
 import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdInvocation, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
 
 /** The state that a link from a list gives to the entry: the address of the list, with its filters. */
@@ -76,13 +78,6 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   const used = index.itemFor(item.type, item.key);
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
-  const { key } = useLocation();
-  const navigation = useNavigationType();
-  // A link opens the entry at its top; Back and Forward keep the place that the browser gives back.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs again for each new location, by its key.
-  useLayoutEffect(() => {
-    if (navigation !== "POP") document.documentElement.scrollTop = 0;
-  }, [key, navigation]);
   return (
     <article className="[&_:is(p,dl,ul,h1,h2,h3,h4)]:max-w-[44rem]">
       <BackLink item={item} index={index} />
@@ -119,7 +114,7 @@ function useSrdFile<F extends keyof SrdTextFiles>(file: F | undefined): { items?
   return { items, failed };
 }
 
-/** The parts of the types that this ticket builds. The text waits for its file; nothing shows in its place until then. */
+/** The parts of the type. The text of an SRD item waits for its file; nothing shows in its place until then. */
 function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   if (item.type === "races" || item.type === "subraces") return <RaceParts item={item} index={index} />;
   if (item.type === "backgrounds") return <FileParts item={item} index={index} file="backgrounds" srdView={srdBackgroundView} />;
@@ -127,6 +122,7 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
   if (item.type === "invocations") return <FileParts item={item} index={index} file="invocations" srdView={srdInvocationView} />;
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
+  if (item.type === "spells") return <SpellParts item={item} index={index} />;
   return null;
 }
 
