@@ -27,14 +27,15 @@ export interface CompendiumType {
   /** The content type of a pack item of the type. */
   contentType: ContentType;
   /**
-   * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "none": no
-   * page. A pact boon has none: the index holds the boons for the entry of the Warlock, which shows them.
+   * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "entries":
+   * only the entries. A subclass has no list: the entry of its class links to it. "none": no page. A pact boon has
+   * none: the index holds the boons for the entry of the Warlock, which shows them.
    */
-  pages: "all" | "none";
+  pages: "all" | "entries" | "none";
 }
 
 /** The types that do not have all pages. */
-const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { boons: "none" };
+const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { subclasses: "entries", boons: "none" };
 
 /** The nine types of the index, in the order of the Scope table of the spec. */
 export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {

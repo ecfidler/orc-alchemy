@@ -73,7 +73,7 @@ marked link.
 | Type | Word | SRD items | Pages |
 |---|---|---|---|
 | Classes | `classes` | 12 | A list and entries |
-| Subclasses | `subclasses` | 12 | A list and entries |
+| Subclasses | `subclasses` | 12 | Entries only |
 | Spells | `spells` | 319 | A list and entries |
 | Races | `races` | 9 | A list and entries |
 | Subraces | `subraces` | 4 | A list and entries |
@@ -81,6 +81,10 @@ marked link.
 | Feats | `feats` | 1 | A list and entries |
 | Eldritch invocations | `invocations` | 32 | A list and entries |
 | Pact boons | `boons` | 3 | None |
+
+The subclasses have no card on the first page and no list.[^orc-404] A
+subclass has its entry, and the entry of its class links to it. That
+link is the only way to a subclass from the pages of the Compendium.
 
 The pact boons have no card on the first page, no list and no
 entry.[^orc-404] The entry of the Warlock shows them. See
@@ -246,7 +250,9 @@ The Compendium has these pages.[^orc-384]
 | A pack entry | `/compendium/<type>/pack/<pack name>/<key>` | `/compendium/classes/pack/Tome%20of%20Tricks/artificer` |
 
 * The type word is the word of the table in [Scope](#scope). A type with
-  no page has no address: `/compendium/boons` is the not-found page.
+  no list has no list address, and a type with no page has no address:
+  `/compendium/subclasses` and `/compendium/boons` are the not-found
+  page.
 * The pack name is the id of the stored pack, encoded as the address of
   the homebrew form encodes it (`content/edit/:type/:pack/:key`).
 * The address has no edition word. See
@@ -270,8 +276,8 @@ reload opens the same list.
 | `school` | Spells | School keys, with commas | `school=evocation` |
 | `material`, `concentration`, `ritual` | Spells | `yes` or `no` | `ritual=yes` |
 
-* The column words for `sort` are `name`, `class`, `race`, `source`,
-  `level`, `school` and `time` (the casting time).
+* The column words for `sort` are `name`, `race`, `source`, `level`,
+  `school` and `time` (the casting time).
 * A part that has its default value is not in the address.
 * A change to a filter replaces the current history item. It does not add
   one, so that Back leaves the list.
@@ -282,7 +288,8 @@ reload opens the same list.
 An address can name an item that is not in the Compendium: a key that
 does not exist, a pack that is off, or an item that the user deleted. The
 page then shows the heading "This entry is not in the Compendium" and a
-link to the list of the type. It uses the frame of the `NotFound` page.
+link to the list of the type. For a subclass, which has no list, the
+link opens the first page. It uses the frame of the `NotFound` page.
 
 # The menu item
 
@@ -359,7 +366,6 @@ The class list is a grid of cards. Each other list is a table.
 |---|---|---|
 | Classes | Cards. See [The class list](#the-class-list) | |
 | Spells | See [The spells table](#the-spells-table) | |
-| Subclasses | Name, Class, Source | Name, Class |
 | Races | Name, Ability scores, Size, Speed, Source | Name, Source |
 | Subraces | Name, Race, Ability scores, Source | Name, Race |
 | Backgrounds | Name, Skills, Source | Name, Source |
@@ -367,12 +373,11 @@ The class list is a grid of cards. Each other list is a table.
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
 
 * The name is a link to the entry. No other cell is a link.
-* The Class cell and the Race cell show the name of the item that a
-  character gets for the key. When that item is not in the Compendium,
-  the cell shows the key.
+* The Race cell shows the name of the race that a character gets for the
+  key. When that race is not in the Compendium, the cell shows the key.
 * The Ability scores cell is short, for example "Dex +2, Int +1".
 * The Speed cell is, for example, "30 ft."
-* A click on the heading Name, Class, Race or Source sorts the table by
+* A click on the heading Name, Race or Source sorts the table by
   that column. A second click reverses the order. The first order is by
   name, A to Z. Rows with the same value keep the order by name, and for
   the same name the SRD item is first.
@@ -386,7 +391,9 @@ Each entry is a page of its own. From the top:
 1. **The link back.** The name of the type, as a link to the list. When
    the user came from the list, the link returns to the same filters and
    the same place in the list. When the entry opened from another place,
-   the link opens the list with no filters.
+   the link opens the list with no filters. A subclass has no list, so
+   the link back of a subclass entry is the name of its class, as a link
+   to the entry of that class.[^orc-404]
 2. **The name** of the item as the heading. A class entry of an SRD class
    shows the class icon before the name.
 3. **The source**, and for a pack item the Edit button at the right of
@@ -435,7 +442,7 @@ the numbers are those of the real character.
 | Type | Parts, in order |
 |---|---|
 | Class | See [The class entry](#the-class-entry) |
-| Subclass | The class, as a link. The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers) |
+| Subclass | The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers) |
 | Spell | See [The spell entry](#the-spell-entry) |
 | Race | The description. The facts: Ability scores, Size, Speed, Darkvision, Languages. The traits, each with its name and text. The subraces, as links. The spells that the race gives, as links (the record field `spells`) |
 | Subrace | The race, as a link. The facts that differ from the race: Ability scores, Size, Speed, Darkvision. The traits. The spells, as links |
@@ -550,7 +557,10 @@ One column, in the entry frame.[^orc-386] From the top:
    `/compendium/spells?class=wizard`. The entry does not show the spell
    list.[^orc-385]
 7. **Subclasses:** the name of the subclass choice as the heading, for
-   example "Primal Path", and the subclasses of the class as links.
+   example "Primal Path", and the subclasses of the class as links. Each
+   link shows the source of a pack subclass after its name. The
+   subclasses have no list, so this part is the place to find
+   them.[^orc-404]
 8. **Pact boons,** only for the class with the key `warlock`: each pact
    boon of the index, the SRD boons first, then the boons of each pack
    in the order of the packs.[^orc-404] A boon shows its name as a small
@@ -807,7 +817,7 @@ app.[^orc-385]
 | From | To |
 |---|---|
 | A class | Its subclasses. The spells table with the class filter set |
-| A subclass | Its class. The spells that it gives |
+| A subclass | Its class, as the link back. The spells that it gives |
 | A race | Its subraces. The spells that it gives |
 | A subrace | Its race. The spells that it gives |
 | The Warlock | The list of eldritch invocations |
@@ -925,7 +935,7 @@ disagree, Linear wins.
 1. The index of the Compendium (ORC-389).
 2. The Compendium tab, the addresses and the first page (ORC-391).
 3. The table part in `packages/ui` (ORC-390).
-4. The list frame and the lists of seven types (ORC-394).
+4. The list frame and the lists of the types that are tables (ORC-394).
 5. The format of the SRD text, the entry text reader, and the text of
    the races, the subraces, the background and the feat (ORC-392).
 6. The entry frame and the entries of the races, subraces, backgrounds

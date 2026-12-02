@@ -1,5 +1,5 @@
-// The lists of the six types that are tables (ORC-394, docs/design/compendium.md "The lists of the types"), in the
-// list frame. The spells table is ORC-393. The pact boons have no list (ORC-404).
+// The lists of the five types that are tables (ORC-394, docs/design/compendium.md "The lists of the types"), in the
+// list frame. The spells table is ORC-393. The subclasses and the pact boons have no list (ORC-404).
 
 import { Table, type TableColumn } from "@orc-alchemy/ui";
 import { Link } from "react-router";
@@ -8,7 +8,7 @@ import { ListFrame } from "./ListFrame.tsx";
 import { entryPath, type ListSort, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
 
 /** The types that this module draws. */
-type TableType = Exclude<TypeWord, "classes" | "spells" | "boons">;
+type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "boons">;
 
 type Column = TableColumn<CompendiumItem>;
 
@@ -27,20 +27,16 @@ const text = (key: keyof ListFields, heading: string, hideNarrow?: boolean): Col
 
 /** The columns of each table, in order. A column with hideNarrow does not show at 390. */
 function columns(type: TableType, index: CompendiumIndex): Column[] {
-  const relation = (key: "class" | "race", heading: string, hideNarrow?: boolean): Column => ({
-    key,
-    heading,
-    sortable: true,
-    hideNarrow,
-    cell: sortValue(index, key),
-  });
   switch (type) {
-    case "subclasses":
-      return [name, relation("class", "Class"), source(true)];
     case "races":
       return [name, text("abilityScores", "Ability scores", true), text("size", "Size", true), text("speed", "Speed", true), source()];
     case "subraces":
-      return [name, relation("race", "Race"), text("abilityScores", "Ability scores", true), source(true)];
+      return [
+        name,
+        { key: "race", heading: "Race", sortable: true, cell: sortValue(index, "race") },
+        text("abilityScores", "Ability scores", true),
+        source(true),
+      ];
     case "backgrounds":
       return [name, text("skills", "Skills", true), source()];
     case "feats":
@@ -51,9 +47,9 @@ function columns(type: TableType, index: CompendiumIndex): Column[] {
 
 /** The `sort` part of each table: the words of its columns that sort. Each object stays the same, as the frame asks. */
 const PARTS = Object.fromEntries(
-  (["subclasses", "races", "subraces", "backgrounds", "feats", "invocations"] as const).map((type) => [
+  (["races", "subraces", "backgrounds", "feats", "invocations"] as const).map((type) => [
     type,
-    { sort: sortPart(["name", ...(type === "subclasses" ? ["class"] : type === "subraces" ? ["race"] : []), "source"]) },
+    { sort: sortPart(["name", ...(type === "subraces" ? ["race"] : []), "source"]) },
   ]),
 ) as Record<TableType, { sort: ReturnType<typeof sortPart> }>;
 
