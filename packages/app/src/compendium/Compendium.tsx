@@ -60,10 +60,10 @@ export function CompendiumLayout() {
 /** The index for a Compendium page, or undefined while it loads. */
 export const useIndex = () => useOutletContext<CompendiumIndex | undefined>();
 
-/** The type of a list by the word in its address. A type with no list (ORC-404), as an unknown word, has none. */
+/** The type of a list by the word in its address. A type with no list (ORC-404), like an unknown word, has none. */
 const listTypeOf = (word: string | undefined) => LIST_TYPES.find((type) => type.word === word);
 
-/** The type of an entry by the word in its address. A type with no page (ORC-404), as an unknown word, has none. */
+/** The type of an entry by the word in its address. A type with no page (ORC-404), like an unknown word, has none. */
 const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word === word && type.pages !== "none");
 
 /**

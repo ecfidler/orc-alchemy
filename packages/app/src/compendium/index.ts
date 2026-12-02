@@ -1,6 +1,6 @@
 // The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of the nine types, the items
 // of the SRD and of each pack that is on, and for a type and a key, the item that a character gets. It has no UI. The
-// pages read only this module. Not each type has pages (ORC-404): see `pages` of CompendiumType.
+// pages read only this module. Some types do not have all pages (ORC-404): see `pages` of CompendiumType.
 //
 // The SRD items of eight types come from srd/index.json, and the SRD spells from the engine's spells.json. The pack
 // items come from the store's `homebrew` view, which holds only the packs that are on, without their items that are
@@ -50,9 +50,12 @@ export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type
 /** The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`). */
 export type Source = "SRD" | { pack: string };
 
-/** The fields that the lists show. A type has only its own fields, and a field that a pack does not give is absent. */
+/**
+ * The fields that the lists and the relations between entries use. A type has only its own fields, and a field that a
+ * pack does not give is absent.
+ */
 export interface ListFields {
-  /** A subclass: the key of its class. */
+  /** A subclass: the key of its class. No list shows it: the class entry finds its subclasses by it. */
   class?: string;
   /** A subrace: the key of its race. */
   race?: string;

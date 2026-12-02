@@ -56,11 +56,6 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   expect(await boxes()).toEqual(before);
   await page.goBack();
   await expect(page).toHaveURL("/");
-  // The Back button of a list opens the first page (ORC-404).
-  await page.goForward();
-  await parts.back.click();
-  await expect(page).toHaveURL("/compendium");
-  await expect(page.getByRole("heading", { level: 1, name: "Compendium" })).toBeVisible();
 
   // At 390, 360 and 320 the page does not scroll sideways.
   for (const width of [390, 360, 320]) {

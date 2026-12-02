@@ -50,8 +50,8 @@ homebrew rows are placeholders in square brackets.
 
 The prototypes are older than the last decisions. They do not show the
 first page, the Back button of a list, the line about a pack that
-replaces an item, or the links inside the text. This document gives those rules in
-words.
+replaces an item, or the links inside the text. This document gives
+those rules in words.
 
 # Terms
 
@@ -92,8 +92,8 @@ entry.[^orc-404] The entry of the Warlock shows them. See
 
 The Compendium shows each type that has a list always, also when the
 type has one SRD item.[^orc-388] The nine ethnic groups of the SRD Human
-are not subrace entries. The engine options `custom` of a subrace selection and of a
-subclass selection are not entries.
+are not subrace entries. The engine options `custom` of a subrace
+selection and of a subclass selection are not entries.
 
 The Compendium only reads. It has no control that changes content. A
 homebrew entry has an Edit button that opens the homebrew form of the
@@ -320,7 +320,8 @@ order of the table in [Scope](#scope).
 
 # A list
 
-Each type that has a list has one list. SRD items and pack items are in the same list.
+SRD items and pack items of one type are in the same list. The
+subclasses and the pact boons have no list. See [Scope](#scope).
 
 ## The frame of a list
 
