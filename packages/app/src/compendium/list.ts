@@ -71,6 +71,9 @@ export const sortPart = (columns: readonly string[], first = "name"): AddressPar
   write: ({ column, reverse }) => `${reverse ? "-" : ""}${column}`,
 });
 
+/** A count with its word, such as "1 race" or "4 subraces". */
+export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
 /** The text of a source in a row: "SRD", or the name of the pack. */
 export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : source.pack);
 

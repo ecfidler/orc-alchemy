@@ -2,12 +2,12 @@
 // list frame. The spells table is ORC-393. The subclasses and the pact boons have no list, and the races list shows the
 // subraces under their races (ORC-404).
 
-import { Table, type TableColumn } from "@orc-alchemy/ui";
+import { Label, Table, type TableColumn } from "@orc-alchemy/ui";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import type { CompendiumIndex, CompendiumItem, CompendiumType, ListFields, TypeWord } from "./index.ts";
 import { ListFrame } from "./ListFrame.tsx";
-import { entryPath, type Families, type ListSort, sortFamilies, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
+import { entryPath, type Families, type ListSort, plural, sortFamilies, sortItems, sortPart, sortValue, sourceName } from "./list.ts";
 
 /** The types that this module draws. */
 type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subraces" | "boons">;
@@ -20,25 +20,28 @@ const link = (item: CompendiumItem) => (
   </Link>
 );
 const name: Column = { key: "name", heading: "Name", sortable: true, cell: link };
-/** The name of a row of the races list: a subrace has an indent and the label "Subrace" after its name. */
-const raceName: Column = {
+/**
+ * The name of a row of the races list: a subrace has the label "Subrace" after its name, and an indent when its race
+ * is in the list. A subrace with no race there is a row after all races, so an indent would put it under the wrong race.
+ */
+const raceName = (families: Families): Column => ({
   ...name,
   cell: (item) =>
-    item.type === "subraces" ? (
-      <span className="flex flex-wrap items-baseline gap-x-2 pl-6">
+    families.isChild(item) ? (
+      <span className={`flex flex-wrap items-baseline gap-x-2 ${families.parentOf(item) ? "pl-6" : ""}`}>
         {link(item)}
-        <span className="font-sans text-[10.5px] tracking-[0.08em] text-ink-muted uppercase">Subrace</span>
+        <Label>Subrace</Label>
       </span>
     ) : (
       link(item)
     ),
-};
+});
 const source = (hideNarrow?: boolean): Column => ({ key: "source", heading: "Source", sortable: true, hideNarrow, cell: (item) => sourceName(item.source) });
 const text = (key: keyof ListFields, heading: string, hideNarrow?: boolean): Column => ({ key, heading, hideNarrow, cell: (item) => item[key] });
 
 /** The columns of each table, in order. A column with hideNarrow does not show at 390. */
 const COLUMNS: Record<TableType, Column[]> = {
-  races: [raceName, text("abilityScores", "Ability scores", true), text("size", "Size", true), text("speed", "Speed", true), source()],
+  races: [name, text("abilityScores", "Ability scores", true), text("size", "Size", true), text("speed", "Speed", true), source()],
   backgrounds: [name, text("skills", "Skills", true), source()],
   feats: [name, text("prerequisite", "Prerequisite", true), source()],
   invocations: [name, text("prerequisite", "Prerequisite", true), source()],
@@ -48,8 +51,6 @@ const COLUMNS: Record<TableType, Column[]> = {
 const PARTS = { sort: sortPart(["name", "source"]) };
 
 const tableSort = ({ column, reverse }: ListSort) => ({ column, direction: reverse ? ("descending" as const) : ("ascending" as const) });
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** The count line of the races list: the races, then the subraces, such as "9 races, 4 subraces". */
 function raceCount(rows: readonly CompendiumItem[]) {
@@ -64,21 +65,22 @@ function raceCount(rows: readonly CompendiumItem[]) {
  */
 export function TypeTable({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
   const word = type.word as TableType;
-  const races = useMemo(() => {
+  const family = useMemo(() => {
     if (word !== "races" || index === undefined) return undefined;
     const families: Families = {
       isChild: (item) => item.type === "subraces",
       parentOf: (subrace) => (subrace.race === undefined ? undefined : index.itemFor("races", subrace.race)),
     };
-    return { items: [...index.items("races"), ...index.items("subraces")], families, count: raceCount };
+    const columns = [raceName(families), ...COLUMNS.races.slice(1)];
+    return { columns, frame: { items: [...index.items("races"), ...index.items("subraces")], families, count: raceCount } };
   }, [word, index]);
   return (
-    <ListFrame type={type} index={index} parts={PARTS} {...races}>
+    <ListFrame type={type} index={index} parts={PARTS} {...family?.frame}>
       {(rows, { sort }, set) => (
         <Table
           aria-label={type.name}
-          columns={COLUMNS[word]}
-          rows={races ? sortFamilies(rows, sort, sortValue(sort.column), races.families) : sortItems(rows, sort, sortValue(sort.column))}
+          columns={family?.columns ?? COLUMNS[word]}
+          rows={family ? sortFamilies(rows, sort, sortValue(sort.column), family.frame.families) : sortItems(rows, sort, sortValue(sort.column))}
           rowKey={entryPath}
           sort={tableSort(sort)}
           onSort={({ column, direction }) => set({ sort: { column, reverse: direction === "descending" } })}

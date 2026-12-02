@@ -12,6 +12,7 @@ import {
   entryPath,
   type Families,
   matches,
+  plural,
   readAddress,
   sourceOptions,
   textPart,
@@ -162,7 +163,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
       {/* The line keeps its height, so the button can come and go and nothing below moves. */}
       <div className="mt-4 flex h-8 items-center gap-4">
         <span aria-live="polite" className="text-[15px] text-ink-muted">
-          {index && (count?.(rows) ?? `${rows.length} ${rows.length === 1 ? type.one : type.many}`)}
+          {index && (count?.(rows) ?? plural(rows.length, type.one, type.many))}
         </span>
         {filtered && (
           <Button variant="link" onClick={clear}>

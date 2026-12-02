@@ -76,6 +76,8 @@ test("the races list: the Back button, the heading row, the count line and the t
   ]);
   // A subrace whose race the Compendium does not have is the last row.
   expect(rows().at(-1)).toBe("Odd KinSubrace||||Reef");
+  const indent = (name: string) => within(table()).getByRole("link", { name }).parentElement?.classList.contains("pl-6");
+  expect([indent("Hill Dwarf"), indent("Odd Kin")]).toEqual([true, false]);
   expect(rows()).toContain("Gnoll||||Tome of Tricks");
   expect(rows()).toContain("Sylvar||Medium|35 ft.|Reef");
   const link = (name: string) => within(table()).getByRole("link", { name });

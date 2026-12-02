@@ -300,7 +300,8 @@ An address can name an item that is not in the Compendium: a key that
 does not exist, a pack that is off, or an item that the user deleted. The
 page then shows the heading "This entry is not in the Compendium" and a
 link to the list of the type. For a subclass, which has no list, the
-link opens the first page. For a subrace, the link opens the races list. It uses the frame of the `NotFound` page.
+link opens the first page. For a subrace, the link opens the races
+list. The page uses the frame of the `NotFound` page.
 
 # The menu item
 
@@ -392,14 +393,14 @@ The class list is a grid of cards. Each other list is a table.
 * The races list has the subraces also.[^orc-404] A subrace is the row
   under its race: the race that a character gets for the key `race` of
   the subrace. The name of a subrace has an indent, and the label
-  "Subrace" in small caps comes after it. A subrace row shows only what
+  "Subrace" in the label style comes after it. A subrace row shows only what
   the subrace adds to its race: its Size and Speed cells are empty.
 * A sort orders the races. The subraces of a race stay under it, by
   name, A to Z.
 * When a subrace agrees with the filters, the row of its race shows
   also. The count line counts that race.
 * A subrace whose race is not in the Compendium is a row after all
-  races.
+  races. It has the label and no indent.
 * The Ability scores cell is short, for example "Dex +2, Int +1".
 * The Speed cell is, for example, "30 ft."
 * A click on the heading Name or Source sorts the table by
