@@ -760,8 +760,16 @@ the type does not need is absent.
   is an item of the same shape inside the file of its class, with `class`
   as the key of the class.
 * A race has `facts` (`abilityScores`, `size`, `speed`, `darkvision`,
-  `languages`), `traits` and `subraces`. A subrace has `race`.
-* A feat and an invocation have `prerequisite`, as text.
+  `languages`), `traits` and `subraces`. A subrace has `race`, and it is
+  in the `subraces` of its race.
+* The value of a race fact is the SRD text of the trait with that name,
+  without its lead. The `traits` do not hold these five traits
+  again.[^orc-392] A race with no darkvision has no `darkvision` fact.
+* A background has `facts` (`skills`, `tools`, `languages`, `equipment`),
+  `feature` (a trait with `name` and `text`) and `characteristics` (the
+  blocks of "Suggested Characteristics"). The Acolyte has no `tools`.
+* A feat and an invocation have `prerequisite`, as text. The text of a
+  feat is its `description`.
 
 ## A block
 
@@ -770,7 +778,7 @@ A block is one of these:
 | Block | Shape |
 |---|---|
 | Paragraph | A string |
-| Paragraph with a lead | `{ "lead": "Hit Dice", "text": "1d12 per barbarian level" }`. The lead is bold, and the text follows on the same line |
+| Paragraph with a lead | `{ "lead": "Hit Dice", "text": "1d12 per barbarian level" }`. The lead is bold, and the text follows on the same line. The reader puts a period after a lead that has no end mark, so a lead can be `"Hit Dice:"` |
 | List | `{ "list": ["...", "..."] }` |
 | Table | `{ "table": { "columns": ["..."], "rows": [["...", "..."]] } }` |
 | Small heading | `{ "heading": "..." }` |
@@ -789,7 +797,9 @@ The SRD text files mark each name that is a link.[^orc-385]
 * The type word is a word of the table in [Scope](#scope).
 * A mark has no source. The link opens the item that a character gets.
 * A mark of a pact boon opens the entry of the Warlock, at the Pact
-  Boon feature.
+  Boon feature. The address ends with `#pact-boon`, so the Pact Boon
+  feature of that entry has the id `pact-boon` (`PACT_BOON_ID` of
+  `EntryText.tsx`).
 * A name is marked each time it is the name of an item of the nine types
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
@@ -1017,4 +1027,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-385]: What a link between entries is, <https://linear.app/orc-alchemy/issue/ORC-385/what-a-link-between-entries-is>
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
+[^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>

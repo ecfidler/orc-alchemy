@@ -5,7 +5,7 @@
   "ignoreBinaries": ["pdftotext"],
   "workspaces": {
     "packages/app": {
-      "entry": ["e2e/picker-demo.ts", "e2e/spell-view-demo.ts"]
+      "entry": ["e2e/picker-demo.ts", "e2e/spell-view-demo.ts", "scripts/propose-marks.ts"]
     },
     "packages/ui": {
       "ignoreDependencies": ["tailwindcss", "@playwright/test"]
