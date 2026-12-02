@@ -24,7 +24,7 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   const source = page.getByRole("combobox", { name: "Source" });
   const count = page.locator("span[aria-live=polite]");
   const parts = {
-    types: page.getByRole("navigation", { name: "Compendium types" }),
+    back: page.getByRole("link", { name: "Back to Compendium" }),
     heading: page.getByRole("heading", { level: 1 }),
     name,
     source,
@@ -57,14 +57,12 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   await page.goBack();
   await expect(page).toHaveURL("/");
 
-  // At 390, 360 and 320 the page does not scroll sideways, and the row of types scrolls in its place.
+  // At 390, 360 and 320 the page does not scroll sideways.
   for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/compendium/races");
     await expect(page.locator("span[aria-live=polite]")).toHaveText("9 races");
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
-    const types = page.getByRole("navigation", { name: "Compendium types" }).getByRole("list");
-    expect(await types.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
     // At 390 the races table shows Name and Source.
     await expect(page.getByRole("columnheader")).toHaveText(["Name", "Source"]);
   }

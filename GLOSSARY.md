@@ -208,8 +208,9 @@ _Avoid_: Accordion, selection row
 
 **Compendium**:
 The set of reference pages for the SRD content and the homebrew content, and
-its menu item. It has a list for each type of content and an entry for each
-item. It only reads content.
+its menu item. It has a list for most types of content and an entry for most
+items: the subclasses have entries and no list, and the pact boons show only
+on the entry of the Warlock. It only reads content.
 _Avoid_: Browse pages, wiki, library, reference (as the name of the feature)
 
 **Entry**:

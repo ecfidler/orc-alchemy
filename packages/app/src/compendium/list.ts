@@ -107,10 +107,10 @@ export function sortItems(items: readonly CompendiumItem[], sort: ListSort, valu
   return [...items].sort((a, b) => direction * compare(value(a), value(b)) || compare(a.name, b.name));
 }
 
-/** The text of a column that sorts, for the seven tables: the name, the source, or the name of the class or the race that a character gets for the key. */
+/** The text of a column that sorts, for the tables of TypeTable: the name, the source, or the name of the race that a character gets for the key. */
 export function sortValue(index: CompendiumIndex, column: string): (item: CompendiumItem) => string {
   if (column === "source") return (item) => sourceName(item.source);
-  if (column === "class" || column === "race") return (item) => relationName(index, column === "class" ? "classes" : "races", item[column]);
+  if (column === "race") return (item) => relationName(index, "races", item.race);
   return (item) => item.name;
 }
 

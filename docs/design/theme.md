@@ -418,7 +418,8 @@ game words. The lists, the spells table and the level table use it.
   right, in tabular digits.
   * **A heading that sorts** is a plain button, with `aria-sort` on its
     column. The sort mark is the `up` icon (ascending) or the `down`
-    icon (descending), after the text, or before it in a number column. The mark
+    icon (descending), after the text, or before it in a number column. Each
+    icon is a small triangle, 10px wide and 7px high (ORC-404). The mark
     has a 16px place in each heading that sorts, so a heading does not
     move when the mark comes or goes. The table does not sort the rows:
     the app sorts them.
@@ -472,7 +473,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `dice` | A control that makes a random result: Random character and Re-roll, and the roll buttons and "Roll all" of the hit points of a class block in the builder (ORC-351). |
 | `save` | The Save button of the action row, which writes the character and closes nothing. |
 | `lock` | A value that cannot change. `LockIcon` draws it with no space after it. |
-| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). |
+| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). |
 
 A confirm dialog shows the check and the x only when its cancel text is
 "Cancel". With another text, for example "Stay", the action can be the one

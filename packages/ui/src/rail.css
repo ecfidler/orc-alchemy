@@ -34,8 +34,8 @@
     white-space: nowrap;
     cursor: pointer;
   }
-  /* The current step, or the current page of a row of links: ink, a strong underline. The weight does not change, so the row does not move. */
-  .ui-rail-step:is([aria-current="step"], [aria-current="page"]) {
+  /* The current step: ink, a strong underline. The weight does not change, so the row does not move. */
+  .ui-rail-step[aria-current="step"] {
     color: var(--ink);
     border-bottom-color: var(--ink);
     text-shadow: 0.4px 0 0 currentColor;

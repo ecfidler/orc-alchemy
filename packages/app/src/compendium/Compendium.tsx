@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
-import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
+import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
 import { ListHeading } from "./ListFrame.tsx";
 import { TypeTable } from "./TypeTable.tsx";
 
@@ -60,14 +60,19 @@ export function CompendiumLayout() {
 /** The index for a Compendium page, or undefined while it loads. */
 export const useIndex = () => useOutletContext<CompendiumIndex | undefined>();
 
-const typeOf = (word: string | undefined) => TYPES.find((type) => type.word === word);
+/** The type of a list by the word in its address. A type with no list (ORC-404), like an unknown word, has none. */
+const listTypeOf = (word: string | undefined) => LIST_TYPES.find((type) => type.word === word);
+
+/** The type of an entry by the word in its address. A type with no page (ORC-404), like an unknown word, has none. */
+const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word === word && type.pages !== "none");
 
 /**
  * A list (`/compendium/<type>`): a table in the list frame. The classes list (ORC-397) and the spells list (ORC-393) show
- * the row of types and the heading until their tickets. A type word that the app does not know is the not-found page.
+ * the Back button and the heading until their tickets. A type word that the app does not know, or the word of a type
+ * with no list, is the not-found page.
  */
 export function TypeList() {
-  const type = typeOf(useParams().type);
+  const type = listTypeOf(useParams().type);
   const index = useIndex();
   if (type === undefined) return <NotFound />;
   if (type.word === "classes" || type.word === "spells") return <ListHeading type={type} />;
@@ -78,15 +83,18 @@ export function TypeList() {
 /**
  * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`). ORC-395
  * builds it; here it is the heading. An item that the index does not have shows "This entry is not in the Compendium"
- * once the index is there.
+ * once the index is there, with a link to the list of the type, or to the first page for a type with no list.
  */
 export function Entry() {
   const { type: word, pack, key = "" } = useParams();
   const index = useIndex();
-  const type = typeOf(word);
+  const type = entryTypeOf(word);
   if (type === undefined) return <NotFound />;
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
-  if (item === undefined) return <NotFound heading="This entry is not in the Compendium" to={`/compendium/${type.word}`} back={`Back to ${type.many}`} />;
+  if (item === undefined) {
+    const [to, back] = type.pages === "all" ? [`/compendium/${type.word}`, `Back to ${type.many}`] : ["/compendium", "Back to Compendium"];
+    return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
+  }
   return <h1 className="text-xl">{item.name}</h1>;
 }
