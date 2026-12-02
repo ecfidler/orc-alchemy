@@ -1,11 +1,11 @@
-// The frame of a list (ORC-394, docs/design/compendium.md "The frame of a list"): the row of types, the heading row
+// The frame of a list (ORC-394, docs/design/compendium.md "The frame of a list"): the Back button, the heading row
 // with the name box and the source filter, an optional filter row, the count line, and the place of the items. The
 // classes list (cards) and the spells list (a filter row and more address parts) use the same frame.
 
-import { Button, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
+import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { type CompendiumIndex, type CompendiumItem, type CompendiumType, TYPES } from "./index.ts";
+import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
 import { type AddressParts, type AddressValues, matches, readAddress, sourceOptions, textPart, wordPart, writeAddress } from "./list.ts";
 
 /**
@@ -20,29 +20,20 @@ function useAddress<P extends AddressParts>(parts: P): [AddressValues<P>, (chang
   return [values, set];
 }
 
-/** The nine types as links, the current type marked. At 390 the row scrolls sideways in its place. A link opens a list with no filters. */
-function TypeRow({ current }: { current: CompendiumType }) {
+/** The Back button of a list, which opens the first page of the Compendium (ORC-404). */
+function BackButton() {
   return (
-    <nav aria-label="Compendium types">
-      {/* The look of the step rail: one row on a rule, which scrolls sideways when it is wider than its column. */}
-      <ul className="ui-rail-list">
-        {TYPES.map((type) => (
-          <li key={type.word} className="flex-none">
-            <Link to={`/compendium/${type.word}`} aria-current={type === current ? "page" : undefined} className="ui-rail-step no-underline">
-              {type.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <ButtonLink icon="left" render={<Link to="/compendium" />}>
+      Back to Compendium
+    </ButtonLink>
   );
 }
 
-/** The heading of a list and the row of types, with no filters: the classes list and the spells list until their tickets. */
+/** The heading of a list and the Back button, with no filters: the classes list and the spells list until their tickets. */
 export function ListHeading({ type }: { type: CompendiumType }) {
   return (
     <>
-      <TypeRow current={type} />
+      <BackButton />
       <h1 className="mt-5 text-xl">{type.name}</h1>
     </>
   );
@@ -85,7 +76,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({ type,
   };
 
   // The name box keeps its own text, so a key is not lost while the address changes. A change of the address from
-  // elsewhere (a link of the row of types, Clear the filters) sets the text.
+  // elsewhere (a link to the list, Clear the filters) sets the text.
   const [text, setText] = useState(address.q);
   const written = useRef(address.q);
   useEffect(() => {
@@ -103,7 +94,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({ type,
   const rows = items.filter((item) => matches(item, address.q, address.source) && (filter?.(item, address) ?? true));
   return (
     <>
-      <TypeRow current={type} />
+      <BackButton />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="text-xl">{type.name}</h1>
         <div className="flex flex-wrap items-end gap-3">

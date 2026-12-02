@@ -64,7 +64,7 @@ const typeOf = (word: string | undefined) => TYPES.find((type) => type.word === 
 
 /**
  * A list (`/compendium/<type>`): a table in the list frame. The classes list (ORC-397) and the spells list (ORC-393) show
- * the row of types and the heading until their tickets. A type word that the app does not know is the not-found page.
+ * the Back button and the heading until their tickets. A type word that the app does not know is the not-found page.
  */
 export function TypeList() {
   const type = typeOf(useParams().type);

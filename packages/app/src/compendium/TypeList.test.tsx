@@ -50,24 +50,12 @@ const count = async (text: string) => {
 const nameBox = () => screen.getByRole("textbox", { name: "Name" });
 const sourceFilter = () => screen.getByRole("combobox", { name: "Source" });
 
-test("the races list: the row of types, the heading row, the count line and the table, with a link to each entry", async () => {
+test("the races list: the Back button, the heading row, the count line and the table, with a link to each entry", async () => {
   renderAt("/compendium/races");
   await count("11 races");
-  const types = screen.getByRole("navigation", { name: "Compendium types" });
-  const links = within(types).getAllByRole("link");
-  expect(links.map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("aria-current")])).toEqual(
-    [
-      ["Classes", "classes"],
-      ["Subclasses", "subclasses"],
-      ["Spells", "spells"],
-      ["Races", "races"],
-      ["Subraces", "subraces"],
-      ["Backgrounds", "backgrounds"],
-      ["Feats", "feats"],
-      ["Eldritch invocations", "invocations"],
-      ["Pact boons", "boons"],
-    ].map(([name, word]) => [name, `/compendium/${word}`, word === "races" ? "page" : null]),
-  );
+  // The list has no row of types (ORC-404): the Back button opens the first page.
+  expect(screen.queryByRole("navigation", { name: "Compendium types" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Races");
   expect(nameBox()).toBeTruthy();
   expect(await optionNames(sourceFilter())).toEqual(["All sources", "SRD", "Homebrew", "Reef", "Tome of Tricks"]);
@@ -163,19 +151,20 @@ test("a click on a heading sorts by its column, a second click reverses, and the
   expect(rows().at(-1)).toBe("Path of the Deep|Barbarian|Reef");
 });
 
-test("a filter change replaces the history item, so Back leaves the list; a link of the row of types opens a list with no filters", async () => {
+test("a filter change replaces the history item, so Back leaves the list; the Back button opens the first page", async () => {
   const router = renderAt("/", "/compendium/races?q=elf");
   await count("2 races");
   fireEvent.change(nameBox(), { target: { value: "dw" } });
   await count("1 race");
   await pickOption(sourceFilter(), "SRD");
   await waitFor(() => expect(address(router)).toBe("/compendium/races?q=dw&source=srd"));
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Compendium types" })).getByRole("link", { name: "Races" }));
-  await count("11 races");
-  expect(address(router)).toBe("/compendium/races");
-  expect((nameBox() as HTMLInputElement).value).toBe("");
+  fireEvent.click(screen.getByRole("link", { name: "Back to Compendium" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Compendium" })).toBeTruthy();
+  expect(address(router)).toBe("/compendium");
   await act(() => router.navigate(-1));
   expect(address(router)).toBe("/compendium/races?q=dw&source=srd");
+  await count("1 race");
+  expect((nameBox() as HTMLInputElement).value).toBe("dw");
   await act(() => router.navigate(-1));
   expect(address(router)).toBe("/");
 });
@@ -206,7 +195,7 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
   ]);
 });
 
-test("the classes list and the spells list show the row of types and the heading only, until their tickets", async () => {
+test("the classes list and the spells list show the Back button and the heading only, until their tickets", async () => {
   for (const [path, name] of [
     ["/compendium/classes", "Classes"],
     ["/compendium/spells", "Spells"],
@@ -214,11 +203,7 @@ test("the classes list and the spells list show the row of types and the heading
     cleanup();
     renderAt(path);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(name);
-    expect(
-      within(screen.getByRole("navigation", { name: "Compendium types" }))
-        .getByRole("link", { name })
-        .getAttribute("aria-current"),
-    ).toBe("page");
+    expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
     expect(screen.queryByRole("textbox", { name: "Name" })).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
   }

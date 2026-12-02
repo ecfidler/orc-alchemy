@@ -49,8 +49,8 @@ them. The canvas shows only the page area, without the app shell. Its
 homebrew rows are placeholders in square brackets.
 
 The prototypes are older than the last decisions. They do not show the
-first page, the row of types, the line about a pack that replaces an
-item, or the links inside the text. This document gives those rules in
+first page, the Back button of a list, the line about a pack that
+replaces an item, or the links inside the text. This document gives those rules in
 words.
 
 # Terms
@@ -312,15 +312,10 @@ Each type has one list. SRD items and pack items are in the same list.
 
 From the top:
 
-1. **The row of types.** Nine links, one for each type, in the order of
-   the first page. The current type is marked as the current page. The
-   row is the same on each list, and at 390 it scrolls sideways in its
-   place. A link opens the list of the type with no filters.
-   The row has the look of the step rail of the builder. A link is
-   Inter 13.5px, weight 500, in `--ink-muted`, and it does not wrap. On
-   hover it has the `--panel` fill and the `--ink` color. The current
-   type is in `--ink` with a 3px `--ink` line under it. A `--rule-strong`
-   hairline goes under the full row.
+1. **The Back button.** A link with the look of a ghost button, with
+   the `left` icon and the text "Back to Compendium". It opens the first
+   page. A list has no row of links to the other types: the first page
+   is the place to change the type.[^orc-404]
 2. **The heading row.** The name of the type as the heading. Beside it,
    the name box and the source filter.
    The two controls are at the right end of the row, each under a
@@ -829,8 +824,8 @@ A relation and a marked link hold a type and a key, and no source.
 
 # Keyboard and screen reader
 
-* The row of types is a navigation landmark with the label "Compendium
-  types". The current type has `aria-current="page"`.
+* The Back button of a list is a link, with "Back to Compendium" as its
+  text.
 * Each list table and the level table is a real table, with column
   headings, and with the first cell of a row as the row heading.
 * A heading that sorts is a button. The column has `aria-sort`.
@@ -854,8 +849,7 @@ these:
   `/compendium/2024/...`, with the same forms below it. The addresses of
   this document do not change, and they continue to mean the 2014
   content.
-* **A switch between the editions** on the first page and in the row of
-  types.
+* **A switch between the editions** on the first page.
 * **Another set of types.** Species replace races, and there are no
   subraces. Backgrounds and feats have many items. The spec of that
   project decides the types.
@@ -957,3 +951,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-385]: What a link between entries is, <https://linear.app/orc-alchemy/issue/ORC-385/what-a-link-between-entries-is>
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
+[^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
