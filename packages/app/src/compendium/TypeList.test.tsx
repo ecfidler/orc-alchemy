@@ -50,9 +50,9 @@ const count = async (text: string) => {
 const nameBox = () => screen.getByRole("textbox", { name: "Name" });
 const sourceFilter = () => screen.getByRole("combobox", { name: "Source" });
 
-test("the races list: the Back button, the heading row, the count line and the table, with a link to each entry", async () => {
+test("the races list: the Back button, the heading row, the count line and the table of races and subraces, with a link to each entry", async () => {
   renderAt("/compendium/races");
-  await count("11 races");
+  await count("11 races, 6 subraces");
   // The list has no row of types (ORC-404): the Back button opens the first page.
   expect(screen.queryByRole("navigation", { name: "Compendium types" })).toBeNull();
   expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
@@ -65,51 +65,68 @@ test("the races list: the Back button, the heading row, the count line and the t
       .getAllByRole("columnheader")
       .map((h) => h.textContent),
   ).toEqual(["Name", "Ability scores", "Size", "Speed", "Source"]);
-  expect(rows().slice(0, 3)).toEqual(["Dragonborn|Str +2, Cha +1|Medium|30 ft.|SRD", "Dwarf|Con +2|Medium|25 ft.|SRD", "Elf|Dex +2|Medium|30 ft.|SRD"]);
+  // A subrace is the row under its race, with the label "Subrace", and shows only what it adds (ORC-404).
+  expect(rows().slice(0, 6)).toEqual([
+    "Dragonborn|Str +2, Cha +1|Medium|30 ft.|SRD",
+    "Dwarf|Con +2|Medium|25 ft.|SRD",
+    "Deep KinSubrace||||Reef",
+    "Hill DwarfSubrace|Wis +1|||SRD",
+    "Elf|Dex +2|Medium|30 ft.|SRD",
+    "High ElfSubrace|Int +1|||SRD",
+  ]);
+  // A subrace whose race the Compendium does not have is the last row.
+  expect(rows().at(-1)).toBe("Odd KinSubrace||||Reef");
   expect(rows()).toContain("Gnoll||||Tome of Tricks");
   expect(rows()).toContain("Sylvar||Medium|35 ft.|Reef");
   const link = (name: string) => within(table()).getByRole("link", { name });
-  expect([link("Dwarf"), link("Gnoll")].map((a) => a.getAttribute("href"))).toEqual([
+  expect([link("Dwarf"), link("Gnoll"), link("Hill Dwarf"), link("Deep Kin")].map((a) => a.getAttribute("href"))).toEqual([
     "/compendium/races/srd/dwarf",
     "/compendium/races/pack/Tome%20of%20Tricks/gnoll",
+    "/compendium/subraces/srd/hill-dwarf",
+    "/compendium/subraces/pack/Reef/deep-kin",
   ]);
-  expect(within(table()).getAllByRole("link")).toHaveLength(11);
+  expect(within(table()).getAllByRole("link")).toHaveLength(17);
 });
 
 test("the name box and the source filter filter the rows, write the address, and Clear the filters clears them", async () => {
   const router = renderAt("/compendium/races");
-  await count("11 races");
+  await count("11 races, 6 subraces");
   fireEvent.change(nameBox(), { target: { value: "GNO" } });
-  await count("2 races");
-  expect(rows().map((row) => row.split("|")[0])).toEqual(["Gnoll", "Gnome"]);
+  await count("2 races, 1 subrace");
+  expect(rows().map((row) => row.split("|")[0])).toEqual(["Gnoll", "Gnome", "Rock GnomeSubrace"]);
   expect(address(router)).toBe("/compendium/races?q=GNO");
   expect(screen.getByRole("button", { name: "Clear the filters" })).toBeTruthy();
   await pickOption(sourceFilter(), "SRD");
-  await count("1 race");
+  await count("1 race, 1 subrace");
   expect(address(router)).toBe("/compendium/races?q=GNO&source=srd");
   await pickOption(sourceFilter(), "Tome of Tricks");
   expect(address(router)).toBe("/compendium/races?q=GNO&source=pack%3ATome+of+Tricks");
-  await count("1 race");
+  await count("1 race, 0 subraces");
   fireEvent.change(nameBox(), { target: { value: "zz" } });
-  await count("0 races");
+  await count("0 races, 0 subraces");
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("No races agree with the filters.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
-  await count("11 races");
+  await count("11 races, 6 subraces");
   expect(address(router)).toBe("/compendium/races");
   expect((nameBox() as HTMLInputElement).value).toBe("");
   expect(sourceFilter().textContent).toBe("All sources");
   expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
-  // Homebrew shows the items of each pack.
+  // Homebrew shows the items of each pack. A subrace that agrees brings its race, so "Dwarf" of the SRD shows.
   await pickOption(sourceFilter(), "Homebrew");
-  await count("2 races");
-  expect(rows().map((row) => row.split("|")[0])).toEqual(["Gnoll", "Sylvar"]);
+  await count("3 races, 2 subraces");
+  expect(rows().map((row) => row.split("|")[0])).toEqual(["Dwarf", "Deep KinSubrace", "Gnoll", "Sylvar", "Odd KinSubrace"]);
+  // A name that only a subrace has shows the subrace under its race.
+  await pickOption(sourceFilter(), "All sources");
+  fireEvent.change(nameBox(), { target: { value: "hill" } });
+  await count("1 race, 1 subrace");
+  expect(rows().map((row) => row.split("|")[0])).toEqual(["Dwarf", "Hill DwarfSubrace"]);
 });
 
 test("the address opens the list with its filters and sort, and a value that the list does not know is ignored", async () => {
-  renderAt("/compendium/subraces?q=KIN&sort=-race&source=homebrew&level=3");
-  await count("2 subraces");
-  expect((nameBox() as HTMLInputElement).value).toBe("KIN");
+  renderAt("/compendium/feats?q=HEART&sort=-source&source=homebrew&level=3");
+  await count("1 feat");
+  expect((nameBox() as HTMLInputElement).value).toBe("HEART");
   expect(sourceFilter().textContent).toBe("Homebrew");
   expect(
     within(table())
@@ -117,46 +134,41 @@ test("the address opens the list with its filters and sort, and a value that the
       .map((h) => [h.textContent, h.getAttribute("aria-sort")]),
   ).toEqual([
     ["Name", null],
-    ["Race", "descending"],
-    ["Ability scores", null],
-    ["Source", null],
+    ["Prerequisite", null],
+    ["Source", "descending"],
   ]);
-  // The Race cell is the name of the race that a character gets, or the key when the Compendium has none.
-  expect(rows()).toEqual(["Odd Kin|tinker||Reef", "Deep Kin|Dwarf||Reef"]);
   cleanup();
-  renderAt("/compendium/subraces?source=pack%3ANowhere&sort=level");
-  await count("6 subraces");
+  // The races list has no Race column to sort by (ORC-404).
+  renderAt("/compendium/races?source=pack%3ANowhere&sort=race");
+  await count("11 races, 6 subraces");
   expect(sourceFilter().textContent).toBe("All sources");
   expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
   expect(within(table()).getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe("ascending");
 });
 
-test("a click on a heading sorts by its column, a second click reverses, and the sort is no filter", async () => {
-  const router = renderAt("/compendium/subraces");
-  await count("6 subraces");
+test("a click on a heading sorts the races by its column, a second click reverses, a subrace stays under its race, and the sort is no filter", async () => {
+  const router = renderAt("/compendium/races");
+  await count("11 races, 6 subraces");
   const sortBy = (name: string) => fireEvent.click(within(table()).getByRole("button", { name }));
-  const first = () => rows()[0];
-  expect(first()).toBe("Deep Kin|Dwarf||Reef");
+  const names = () => rows().map((row) => row.split("|")[0]);
   sortBy("Name");
-  await waitFor(() => expect(address(router)).toBe("/compendium/subraces?sort=-name"));
-  expect(first()).toBe("Rock Gnome|Gnome|Con +1|SRD");
-  sortBy("Race");
-  await waitFor(() => expect(address(router)).toBe("/compendium/subraces?sort=race"));
-  expect(rows().slice(0, 3)).toEqual(["Deep Kin|Dwarf||Reef", "Hill Dwarf|Dwarf|Wis +1|SRD", "High Elf|Elf|Int +1|SRD"]);
+  await waitFor(() => expect(address(router)).toBe("/compendium/races?sort=-name"));
+  expect(names().slice(0, 2)).toEqual(["Tiefling", "Sylvar"]);
+  expect(names().slice(-5)).toEqual(["Dwarf", "Deep KinSubrace", "Hill DwarfSubrace", "Dragonborn", "Odd KinSubrace"]);
   sortBy("Source");
-  await waitFor(() => expect(address(router)).toBe("/compendium/subraces?sort=source"));
-  expect(rows().slice(0, 2)).toEqual(["Deep Kin|Dwarf||Reef", "Odd Kin|tinker||Reef"]);
+  await waitFor(() => expect(address(router)).toBe("/compendium/races?sort=source"));
+  expect(names().slice(0, 4)).toEqual(["Sylvar", "Dragonborn", "Dwarf", "Deep KinSubrace"]);
   expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
   sortBy("Source");
-  await waitFor(() => expect(address(router)).toBe("/compendium/subraces?sort=-source"));
-  expect(rows().at(-1)).toBe("Odd Kin|tinker||Reef");
+  await waitFor(() => expect(address(router)).toBe("/compendium/races?sort=-source"));
+  expect(names().slice(0, 2)).toEqual(["Gnoll", "Dragonborn"]);
 });
 
 test("a filter change replaces the history item, so Back leaves the list; the Back button opens the first page", async () => {
   const router = renderAt("/", "/compendium/races?q=elf");
-  await count("2 races");
+  await count("2 races, 1 subrace");
   fireEvent.change(nameBox(), { target: { value: "dw" } });
-  await count("1 race");
+  await count("1 race, 1 subrace");
   await pickOption(sourceFilter(), "SRD");
   await waitFor(() => expect(address(router)).toBe("/compendium/races?q=dw&source=srd"));
   fireEvent.click(screen.getByRole("link", { name: "Back to Compendium" }));
@@ -164,7 +176,7 @@ test("a filter change replaces the history item, so Back leaves the list; the Ba
   expect(address(router)).toBe("/compendium");
   await act(() => router.navigate(-1));
   expect(address(router)).toBe("/compendium/races?q=dw&source=srd");
-  await count("1 race");
+  await count("1 race, 1 subrace");
   expect((nameBox() as HTMLInputElement).value).toBe("dw");
   await act(() => router.navigate(-1));
   expect(address(router)).toBe("/");
@@ -179,8 +191,6 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
       .getAllByRole("columnheader")
       .map((h) => h.textContent);
   };
-  expect(await heads("/compendium/subraces", "6 subraces")).toEqual(["Name", "Race", "Ability scores", "Source"]);
-  expect(rows()[1]).toBe("High Elf|Elf|Int +1|SRD");
   expect(await heads("/compendium/backgrounds", "1 background")).toEqual(["Name", "Skills", "Source"]);
   expect(rows()).toEqual(["Acolyte|Insight, Religion|SRD"]);
   expect(await heads("/compendium/feats", "2 feats")).toEqual(["Name", "Prerequisite", "Source"]);
@@ -205,8 +215,17 @@ test("the invocations list has no card: its Back button opens the entry of the W
   await waitFor(() => expect(screen.getByRole("link", { name: "Back to Warlock" }).getAttribute("href")).toBe("/compendium/classes/pack/Reef/warlock"));
 });
 
-test("the subclasses have no list, and the pact boons have no list and no entry (ORC-404)", async () => {
-  for (const path of ["/compendium/subclasses", "/compendium/boons", "/compendium/boons/srd/pact-of-the-chain"]) {
+test("a subrace has its entry, and an entry that is not there links to the races list (ORC-404)", async () => {
+  renderAt("/compendium/subraces/srd/hill-dwarf");
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Hill Dwarf");
+  cleanup();
+  renderAt("/compendium/subraces/srd/no-such-kin");
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("This entry is not in the Compendium");
+  expect(screen.getByRole("link", { name: "Back to races" }).getAttribute("href")).toBe("/compendium/races");
+});
+
+test("the subclasses and the subraces have no list, and the pact boons have no list and no entry (ORC-404)", async () => {
+  for (const path of ["/compendium/subclasses", "/compendium/subraces", "/compendium/boons", "/compendium/boons/srd/pact-of-the-chain"]) {
     cleanup();
     renderAt(path);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Page not found");

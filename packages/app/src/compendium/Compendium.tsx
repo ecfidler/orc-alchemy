@@ -93,7 +93,9 @@ export function Entry() {
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
-    const [to, back] = LIST_TYPES.includes(type) ? [`/compendium/${type.word}`, `Back to ${type.many}`] : ["/compendium", "Back to Compendium"];
+    // The list that shows the items of the type: its own list, the races list for a subrace, or else the first page.
+    const list = type.word === "subraces" ? listTypeOf("races") : LIST_TYPES.find((listed) => listed === type);
+    const [to, back] = list ? [`/compendium/${list.word}`, `Back to ${list.many}`] : ["/compendium", "Back to Compendium"];
     return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
   }
   return <h1 className="text-xl">{item.name}</h1>;

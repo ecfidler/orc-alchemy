@@ -43,6 +43,7 @@ document says nothing, use the prototype.
 |---|---|---|
 | The class list and the class entry | [Compendium class entry](https://claude.ai/artifact/UgwAG8BsP945AuFtkXev5Y), a Design canvas | List A (cards), Entry A (one column), Table A (one column for each spell level), and the Wizard at 390 |
 | The spells table and the spell entry | [Spells table prototype](https://claude.ai/artifact/9MJaq7EmYSD3x1Y9hZQ54j), an HTML page | The view that opens: level chips, the class menu, More filters, the entry as a page, one long list |
+| The races list with the subraces, and the subraces on a race entry | [Compendium races with subraces](https://claude.ai/artifact/17bNqhtP5Q4NQir59Ebzf3), a Design canvas | List A (a subrace under its race) and Entry B (the subraces as a small table), with the table after the traits, not before them[^orc-404] |
 
 The Artifacts need a claude.ai sign-in. The repository has no copy of
 them. The canvas shows only the page area, without the app shell. Its
@@ -76,7 +77,7 @@ marked link.
 | Subclasses | `subclasses` | 12 | Entries only |
 | Spells | `spells` | 319 | A list and entries |
 | Races | `races` | 9 | A list and entries |
-| Subraces | `subraces` | 4 | A list and entries |
+| Subraces | `subraces` | 4 | Entries only, and rows of the races list |
 | Backgrounds | `backgrounds` | 1 | A list and entries |
 | Feats | `feats` | 1 | A list and entries |
 | Eldritch invocations | `invocations` | 32 | A list and entries, with no card |
@@ -85,6 +86,11 @@ marked link.
 The subclasses have no card on the first page and no list.[^orc-404] A
 subclass has its entry, and the entry of its class links to it. That
 link is the only way to a subclass from the pages of the Compendium.
+
+The subraces have no card on the first page and no list of their
+own.[^orc-404] The races list shows each subrace as a row under its
+race. A subrace has its entry, and the entry of its race links to it.
+See [The lists of the types](#the-lists-of-the-types).
 
 The eldritch invocations have no card on the first page.[^orc-404] They
 keep their list and their entries, and the entry of the Warlock links to
@@ -281,8 +287,8 @@ reload opens the same list.
 | `school` | Spells | School keys, with commas | `school=evocation` |
 | `material`, `concentration`, `ritual` | Spells | `yes` or `no` | `ritual=yes` |
 
-* The column words for `sort` are `name`, `race`, `source`, `level`,
-  `school` and `time` (the casting time).
+* The column words for `sort` are `name`, `source`, `level`, `school`
+  and `time` (the casting time).
 * A part that has its default value is not in the address.
 * A change to a filter replaces the current history item. It does not add
   one, so that Back leaves the list.
@@ -294,7 +300,7 @@ An address can name an item that is not in the Compendium: a key that
 does not exist, a pack that is off, or an item that the user deleted. The
 page then shows the heading "This entry is not in the Compendium" and a
 link to the list of the type. For a subclass, which has no list, the
-link opens the first page. It uses the frame of the `NotFound` page.
+link opens the first page. For a subrace, the link opens the races list. It uses the frame of the `NotFound` page.
 
 # The menu item
 
@@ -317,6 +323,7 @@ order of the table in [Scope](#scope).
 * A card shows the name of the type and two counts: the SRD items and the
   homebrew items, for example "319 SRD" and "4 homebrew". A count of zero
   shows as "0", so that the card keeps its height.
+  The Races card counts the races only, not the subraces.
 * The whole card is a link to the list of the type.
 * The page has the heading "Compendium" and no other text above the cards.
 * The credit line of the SRD is at the foot of this page. See
@@ -347,7 +354,8 @@ From the top:
    the row. In a narrow page the controls go below the heading.
 3. **The filter row.** Only the spells list has one.
 4. **The count line.** The count of the items that show, for example
-   "23 spells". When a filter is set, the button "Clear the filters" is
+   "23 spells". The races list counts the races and the subraces, for
+   example "9 races, 4 subraces". When a filter is set, the button "Clear the filters" is
    beside the count. The line is always there.
    The line is 32px high, the count is in `--ink-muted`, and the button
    is a link button.
@@ -376,17 +384,25 @@ The class list is a grid of cards. Each other list is a table.
 | Classes | Cards. See [The class list](#the-class-list) | |
 | Spells | See [The spells table](#the-spells-table) | |
 | Races | Name, Ability scores, Size, Speed, Source | Name, Source |
-| Subraces | Name, Race, Ability scores, Source | Name, Race |
 | Backgrounds | Name, Skills, Source | Name, Source |
 | Feats | Name, Prerequisite, Source | Name, Source |
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
 
 * The name is a link to the entry. No other cell is a link.
-* The Race cell shows the name of the race that a character gets for the
-  key. When that race is not in the Compendium, the cell shows the key.
+* The races list has the subraces also.[^orc-404] A subrace is the row
+  under its race: the race that a character gets for the key `race` of
+  the subrace. The name of a subrace has an indent, and the label
+  "Subrace" in small caps comes after it. A subrace row shows only what
+  the subrace adds to its race: its Size and Speed cells are empty.
+* A sort orders the races. The subraces of a race stay under it, by
+  name, A to Z.
+* When a subrace agrees with the filters, the row of its race shows
+  also. The count line counts that race.
+* A subrace whose race is not in the Compendium is a row after all
+  races.
 * The Ability scores cell is short, for example "Dex +2, Int +1".
 * The Speed cell is, for example, "30 ft."
-* A click on the heading Name, Race or Source sorts the table by
+* A click on the heading Name or Source sorts the table by
   that column. A second click reverses the order. The first order is by
   name, A to Z. Rows with the same value keep the order by name, and for
   the same name the SRD item is first.
@@ -402,7 +418,8 @@ Each entry is a page of its own. From the top:
    the same place in the list. When the entry opened from another place,
    the link opens the list with no filters. A subclass has no list, so
    the link back of a subclass entry is the name of its class, as a link
-   to the entry of that class.[^orc-404]
+   to the entry of that class.[^orc-404] The link back of a subrace
+   entry is "Races", as a link to the races list.[^orc-404]
 2. **The name** of the item as the heading. A class entry of an SRD class
    shows the class icon before the name.
 3. **The source**, and for a pack item the Edit button at the right of
@@ -453,7 +470,7 @@ the numbers are those of the real character.
 | Class | See [The class entry](#the-class-entry) |
 | Subclass | The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers) |
 | Spell | See [The spell entry](#the-spell-entry) |
-| Race | The description. The facts: Ability scores, Size, Speed, Darkvision, Languages. The traits, each with its name and text. The subraces, as links. The spells that the race gives, as links (the record field `spells`) |
+| Race | The description. The facts: Ability scores, Size, Speed, Darkvision, Languages. The traits, each with its name and text. After the traits, the part "Subraces": a small table with one row for each subrace of the race and the columns Name, Ability scores, Traits and Source. The name is a link to the subrace entry, and the Traits cell shows the names of the traits of the subrace.[^orc-404] The spells that the race gives, as links (the record field `spells`) |
 | Subrace | The race, as a link. The facts that differ from the race: Ability scores, Size, Speed, Darkvision. The traits. The spells, as links |
 | Background | The description. The facts: Skills, Tools, Languages, Equipment. The feature and each other trait, with name and text. For the SRD background, the tables of suggested characteristics |
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
