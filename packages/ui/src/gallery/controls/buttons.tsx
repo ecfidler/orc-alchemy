@@ -3,28 +3,15 @@ import { useState } from "react";
 import { Button, ButtonLink, XButton } from "../../Button.tsx";
 import { SplitButton, type SplitButtonItem } from "../../SplitButton.tsx";
 import { Toggle, ToggleGroup } from "../../Toggle.tsx";
-import { Example, Examples, type GallerySection } from "../parts.tsx";
-
-/** A line of muted text that says what the last action was, so a person sees that a click did something. */
-function Said({ text }: { text: string }) {
-  return (
-    <p role="status" className="mt-3 min-h-[1.5em] text-sm text-ink-muted">
-      {text}
-    </p>
-  );
-}
+import { Example, Examples, type GallerySection, Said, useFakeBusy } from "../parts.tsx";
 
 function Buttons() {
   const [said, setSaid] = useState("Click a button.");
   const [current, setCurrent] = useState("Pears");
-  const [busy, setBusy] = useState(false);
+  const [busy, startBusy] = useFakeBusy(() => setSaid("Saved."));
   const save = () => {
-    setBusy(true);
+    startBusy();
     setSaid("Saving…");
-    setTimeout(() => {
-      setBusy(false);
-      setSaid("Saved.");
-    }, 1200);
   };
   const click = (text: string) => () => setSaid(`You clicked "${text}".`);
   return (
@@ -110,7 +97,7 @@ function Buttons() {
           </Example>
         </Examples>
       </div>
-      <Said text={said} />
+      <Said>{said}</Said>
     </>
   );
 }
@@ -147,7 +134,7 @@ const TOOLS = ["Hammer", "Saw", "Chisel"];
 
 function XButtons() {
   const [tools, setTools] = useState(TOOLS);
-  const [busy, setBusy] = useState(false);
+  const [busy, startBusy] = useFakeBusy();
   return (
     <Examples>
       <Example label="Normal: removes a row">
@@ -173,14 +160,7 @@ function XButtons() {
         <XButton aria-label="Remove the lock" disabled />
       </Example>
       <Example label="Busy: click it">
-        <XButton
-          aria-label="Remove the file"
-          busy={busy}
-          onClick={() => {
-            setBusy(true);
-            setTimeout(() => setBusy(false), 1200);
-          }}
-        />
+        <XButton aria-label="Remove the file" busy={busy} onClick={startBusy} />
       </Example>
     </Examples>
   );
@@ -311,7 +291,7 @@ function SplitButtons() {
           </SplitButton>
         </Example>
       </Examples>
-      <Said text={said} />
+      <Said>{said}</Said>
     </>
   );
 }

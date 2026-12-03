@@ -1,6 +1,6 @@
 // The gallery sections of the paper patterns (ORC-417): labels and rules, boxes, the shaded panel, circles and
 // the current / max pair.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "../../Button.tsx";
 import { type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "../../Paper.tsx";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
@@ -25,6 +25,7 @@ function LabelAndRule() {
 
 function FramedBoxes() {
   const [count, setCount] = useState(7);
+  const heightId = useId();
   return (
     <Examples>
       <Example label="A value and its label">
@@ -48,8 +49,8 @@ function FramedBoxes() {
         </FramedBox>
       </Example>
       <Example label="labelId: the caller names one value">
-        <FramedBox label="Height" labelId="gallery-height" className="w-36 text-center">
-          <p role="group" aria-labelledby="gallery-height" className="text-2xl">
+        <FramedBox label="Height" labelId={heightId} className="w-36 text-center">
+          <p role="group" aria-labelledby={heightId} className="text-2xl">
             1.8 m
           </p>
         </FramedBox>
@@ -163,7 +164,7 @@ function SlotCircleExamples() {
 
 export const PAPER_SECTIONS: readonly GallerySection[] = [
   { id: "label-and-rule", title: "Label and section rule", shows: ["Label", "SectionRule"], Body: LabelAndRule },
-  { id: "framed-box", title: "Framed box", shows: ["FramedBox", "CurrentMax"], Body: FramedBoxes },
+  { id: "framed-box", title: "Framed box", shows: ["FramedBox"], Body: FramedBoxes },
   { id: "current-max", title: "Current and max", shows: ["CurrentMax"], Body: CurrentMaxExamples },
   { id: "boxes", title: "Small box, stat box and shaded panel", shows: ["SmallBox", "StatBox", "ShadedPanel"], Body: Boxes },
   { id: "slot-circles", title: "Slot circles", shows: ["SlotCircles"], Body: SlotCircleExamples },

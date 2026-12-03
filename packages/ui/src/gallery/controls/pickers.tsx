@@ -11,7 +11,7 @@ import { AddButton, Picker } from "../../Picker.tsx";
 import { Select, SelectBox, type SelectOption } from "../../Select.tsx";
 import { TextInput } from "../../TextInput.tsx";
 import { Token, Tokens } from "../../Token.tsx";
-import { Example, Examples, type GallerySection } from "../parts.tsx";
+import { Example, Examples, type GallerySection, Said, useFakeBusy } from "../parts.tsx";
 
 const FRUIT: readonly SelectOption<string>[] = [
   ["apple", "Apple"],
@@ -168,9 +168,7 @@ function Menus() {
           </Menu>
         </Example>
       </Examples>
-      <p role="status" className="mt-3 text-sm text-ink-muted">
-        {said}
-      </p>
+      <Said>{said}</Said>
     </>
   );
 }
@@ -201,9 +199,7 @@ function ChipsExamples() {
           <AddChip label="Add a color" disabled />
         </Example>
       </Examples>
-      <p role="status" className="mt-3 min-h-[1.5em] text-sm text-ink-muted">
-        {said}
-      </p>
+      <Said>{said}</Said>
     </>
   );
 }
@@ -212,7 +208,7 @@ const BASKET = ["Apples", "Pears", "Plums"];
 
 function TokensExamples() {
   const [basket, setBasket] = useState(BASKET);
-  const [busy, setBusy] = useState(false);
+  const [busy, startBusy] = useFakeBusy();
   const [slot, setSlot] = useState("Hammer");
   const [open, setOpen] = useState(false);
   const [hoverOpen, setHoverOpen] = useState(false);
@@ -245,14 +241,7 @@ function TokensExamples() {
       </Example>
       <Example label="Busy X: click it">
         <Tokens>
-          <Token
-            label="Lisbon"
-            busy={busy}
-            onRemove={() => {
-              setBusy(true);
-              setTimeout(() => setBusy(false), 1200);
-            }}
-          />
+          <Token label="Lisbon" busy={busy} onRemove={startBusy} />
         </Tokens>
       </Example>
       <Example label="The text opens: a slot that holds one value">
@@ -296,24 +285,25 @@ const PARTS: readonly ListItem<string>[] = [
   { value: "bolt", label: "Bolt", example: "A short metal pin", group: "Metal" },
   { value: "nail", label: "Nail", group: "Metal" },
   { value: "hinge", label: "Hinge", group: "Metal", unavailable: "Out of stock" },
+  { value: "screw", label: "Screw", group: "Metal", busy: true },
   { value: "dowel", label: "Dowel", example: "A round wood pin", group: "Wood" },
   { value: "plank", label: "Plank", group: "Wood" },
   { value: "glue", label: "Glue", group: "Other" },
   { value: "tape", label: "Tape", group: "Other" },
 ];
 
-const MAX = 3;
+const MAX_PARTS = 3;
 
 function Pickers() {
   const [parts, setParts] = useState<string[]>(["nail"]);
   const [first, setFirst] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>(["Oslo"]);
   const [said, setSaid] = useState("");
-  const blocked = parts.length >= MAX ? "Remove a part first." : undefined;
+  const blocked = parts.length >= MAX_PARTS ? "Remove a part first." : undefined;
   return (
     <>
       <Examples stack>
-        <Example label={`Picker with groups, a locked row and at most ${MAX} picks`}>
+        <Example label={`Picker with groups, a locked row, a busy row and at most ${MAX_PARTS} picks`}>
           <Picker label="Add a part" options={PARTS} value={parts} onValueChange={setParts} blocked={blocked} reserve={1} />
         </Example>
         <Example label="Add button first, with search, empty">
@@ -348,9 +338,7 @@ function Pickers() {
           <AddButton label="Add a crate" remaining={2} aria-busy />
         </Example>
       </Examples>
-      <p role="status" className="mt-3 min-h-[1.5em] text-sm text-ink-muted">
-        {said}
-      </p>
+      <Said>{said}</Said>
     </>
   );
 }

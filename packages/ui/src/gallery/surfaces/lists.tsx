@@ -46,11 +46,10 @@ function ListPanelExamples() {
   const [picked, setPicked] = useState<string | null>("pie");
   return (
     <Examples stack>
-      <Example label="Search, a current item, a picked item, a locked item and a fixed row">
+      <Example label="Search, a picked item, a locked item and a fixed row: click a row to make it current">
         <ListPanel
           label="Recipes"
           items={RECIPES}
-          defaultCurrent="tart"
           picked={picked}
           search={{ placeholder: `Search ${RECIPES.length} recipes` }}
           fixedRow={{ value: "new", label: "New recipe", icon: "plus" }}
@@ -166,9 +165,12 @@ function TableExamples() {
   );
 }
 
+/** The name of a color with a capital first letter, for example "Red". */
+const capitalized = (color: string) => color[0].toUpperCase() + color.slice(1);
+
 const TABS: Tab[] = FLAG_COLORS.map((color) => ({
   value: color,
-  label: color[0].toUpperCase() + color.slice(1),
+  label: capitalized(color),
   color,
   content: <p className="py-3">The {color} tab is open. Left and Right move between the tabs.</p>,
 }));
@@ -192,15 +194,13 @@ const STEPS: RailStep[] = [
   { value: "finish", label: "Finish" },
 ];
 
-/** A comma that does not show, so a screen reader reads "Colors, 2 left". */
-const Comma = () => <span className="text-[1px] opacity-0">,</span>;
-
 function MarkHeading({ name, left, success = false }: { name: string; left: number; success?: boolean }) {
   return (
     <h3 className="flex w-60 max-w-full items-center gap-2 font-sans text-[13px] font-semibold">
       <span>
         {name}
-        <Comma />
+        {/* A comma that does not show, so a screen reader reads "Colors, 2 left". */}
+        <span className="sr-only">,</span>
       </span>
       <span className="flex-1" />
       <LeftMark left={left} success={success} />
@@ -255,7 +255,7 @@ function FlagTabsExample() {
                 // biome-ignore lint/a11y/useValidAnchor: a flag tab is a link, as in the app; the package has no router, so the click sets the current tab.
                 render={<a href="#flag-tabs" onClick={() => setCurrent(color)} />}
               >
-                {color[0].toUpperCase() + color.slice(1)}
+                {capitalized(color)}
               </FlagTab>
             ))}
           </FlagTabs>

@@ -9,7 +9,7 @@ import { SidePanel } from "../../SidePanel.tsx";
 import { SmallPopup } from "../../SmallPopup.tsx";
 import { TextInput } from "../../TextInput.tsx";
 import { Toast, type ToastNote, type ToastTone } from "../../Toast.tsx";
-import { Example, Examples, type GallerySection } from "../parts.tsx";
+import { Example, Examples, type GallerySection, Said } from "../parts.tsx";
 
 /** A button that opens a part, and the part. `part` gets the open state and the function that sets it. */
 function Opener({ text, part }: { text: string; part: (open: boolean, setOpen: (open: boolean) => void) => ReactNode }) {
@@ -20,11 +20,6 @@ function Opener({ text, part }: { text: string; part: (open: boolean, setOpen: (
       {part(open, setOpen)}
     </>
   );
-}
-
-/** A line of text that says what the last action of an example did. */
-function Result({ children }: { children: ReactNode }) {
-  return <p className="mt-1 text-sm text-ink-muted">{children}</p>;
 }
 
 const CITIES = ["Lisbon", "Oslo", "Lima", "Hanoi", "Accra", "Quito", "Perth", "Riga", "Turin", "Dakar", "Cusco", "Bergen"];
@@ -43,7 +38,7 @@ function RenameDialog() {
       >
         Rename the file
       </Button>
-      <Result>The name is {name}.</Result>
+      <Said>The name is {name}.</Said>
       <Dialog
         open={open}
         onOpenChange={setOpen}
@@ -199,7 +194,7 @@ function ConfirmExample() {
       >
         Ask with useConfirm
       </Button>
-      <Result>{answer}</Result>
+      <Said>{answer}</Said>
       {dialog}
     </>
   );
@@ -224,7 +219,7 @@ function AlertDialogExamples() {
             />
           )}
         />
-        <Result>{answer}</Result>
+        <Said>{answer}</Said>
       </Example>
       <Example label="Own cancel text and a body, no icons">
         <Opener
@@ -259,6 +254,7 @@ const TOOLS: ListItem<string>[] = [
   { value: "saw", label: "Saw" },
   { value: "drill", label: "Drill", unavailable: "Needs power" },
   { value: "file", label: "File" },
+  { value: "plane", label: "Plane", busy: true },
   { value: "lathe", label: "Lathe", unavailable: "In the shop" },
 ];
 
@@ -269,7 +265,7 @@ function StayOpenModal() {
   return (
     <>
       <Button onClick={() => setOpen(true)}>Add fruit to the basket</Button>
-      <Result>{picked.length === 0 ? "The basket is empty." : `The basket has: ${picked.join(", ")}.`}</Result>
+      <Said>{picked.length === 0 ? "The basket is empty." : `The basket has: ${picked.join(", ")}.`}</Said>
       <ListModal
         open={open}
         onOpenChange={setOpen}
@@ -296,14 +292,14 @@ function ListModalExamples() {
           text="Pick a fruit"
           part={(open, setOpen) => <ListModal open={open} onOpenChange={setOpen} title="Pick a fruit" items={FRUITS} onPick={setFruit} />}
         />
-        <Result>The pick is {fruit}.</Result>
+        <Said>The pick is {fruit}.</Said>
       </Example>
-      <Example label="Locked rows, Choose mark">
+      <Example label="Locked rows, a busy row, Choose mark">
         <Opener
           text="Choose a tool"
           part={(open, setOpen) => <ListModal open={open} onOpenChange={setOpen} title="Choose a tool" mark="Choose" items={TOOLS} onPick={setTool} />}
         />
-        <Result>The tool is {tool}.</Result>
+        <Said>The tool is {tool}.</Said>
       </Example>
       <Example label="Stays open, with search">
         <StayOpenModal />
