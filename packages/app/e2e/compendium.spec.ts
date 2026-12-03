@@ -191,7 +191,7 @@ test("a filter change moves no part of the filter row or the count line of the s
   expect(filtered).toBeLessThan(500);
 });
 
-test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, and the first row of the table starts above 460px of 844px (ORC-409)", async ({
+test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, and the first row of the table starts in the top 460px of 844px (ORC-409)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -205,7 +205,9 @@ test("at 390 the controls of the spells table are compact: the level chips are o
   const levels = page.getByRole("group", { name: "Level" });
   const cantrip = (await levels.getByRole("button", { name: "Cantrip" }).boundingBox())!;
   const ninth = levels.getByRole("button", { name: "9th" });
-  expect((await ninth.boundingBox())!.y).toBe(cantrip.y);
+  const ninthBox = (await ninth.boundingBox())!;
+  expect(ninthBox.y).toBe(cantrip.y);
+  expect(ninthBox.x + ninthBox.width).toBeGreaterThan(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   expect((await page.locator("tbody tr").first().boundingBox())!.y).toBeLessThan(460);
   await ninth.click();
