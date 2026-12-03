@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { classEntrySteps } from "../engine/class-detail.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
+import { CLASS_TABLES_KEY, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 
 type Rec = Record<string, unknown>;
@@ -76,6 +77,8 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  localStorage.clear();
 });
 
 afterAll(async () => {
@@ -313,6 +316,65 @@ test("a pack class: the record at once with the wait line, then the proficiencie
   expect(screen.queryByText("Making the level table")).toBeNull();
   expect(screen.getByRole("table", { name: "Tinker by level" })).toBeTruthy();
 }, 30_000);
+
+test("a pack class with stored parts of this build and this content has no wait, and the engine does not make them again (ORC-408)", async () => {
+  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
+  // A new class, so the app has no parts of it in memory.
+  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("keeper", "Keeper")));
+  const made = JSON.stringify(["0123abc", useHomebrew.getState().fingerprint]);
+  const parts = {
+    proficiencies: [{ label: "Skills", value: "Choose 2 from the stored list" }],
+    table: { columns: ["Level", "Stored"], rows: [["1st", "yes"]] },
+  };
+  localStorage.setItem(CLASS_TABLES_KEY, JSON.stringify({ made, entries: { keeper: parts } }));
+  const build = vi.spyOn(engine(), "evaluate");
+  renderAt("/compendium/classes/pack/Forge/keeper");
+  await heading("Keeper");
+  expect(screen.queryByText("Making the level table")).toBeNull();
+  expect(tableRows("Keeper by level")).toEqual(["Level|Stored", "1st|yes"]);
+  expect(facts()).toEqual(["Skills: Choose 2 from the stored list"]);
+  expect(build).not.toHaveBeenCalled();
+
+  // Parts of another build, parts of another content, and a value that is not well formed read as none.
+  const { fingerprint } = useHomebrew.getState();
+  expect(storedClassEntry(fingerprint, "keeper")).toEqual(parts);
+  expect(storedClassEntry(fingerprint, "tinker")).toBeUndefined();
+  expect(storedClassEntry(`${fingerprint} `, "keeper")).toBeUndefined();
+  vi.stubEnv("VITE_BUILD_COMMIT", "4567def");
+  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
+  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
+  localStorage.setItem(CLASS_TABLES_KEY, "{not json");
+  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
+  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:keeper"));
+});
+
+test("the made parts of a pack class are stored for the build and the content, and a build with no commit stores nothing (ORC-408)", async () => {
+  // No commit: nothing is stored.
+  vi.stubEnv("VITE_BUILD_COMMIT", "");
+  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("warder", "Warder")));
+  renderAt("/compendium/classes/pack/Forge/warder");
+  await screen.findByRole("table", { name: "Warder by level" }, { timeout: 20_000 });
+  expect(localStorage.getItem(CLASS_TABLES_KEY)).toBeNull();
+  cleanup();
+
+  vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
+  await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", packItem("sentry", "Sentry")));
+  const { fingerprint } = useHomebrew.getState();
+  renderAt("/compendium/classes/pack/Forge/sentry");
+  const table = await screen.findByRole("table", { name: "Sentry by level" }, { timeout: 20_000 });
+  const stored = storedClassEntry(fingerprint, "sentry");
+  expect(stored?.table?.rows).toHaveLength(20);
+  expect(stored?.table?.columns).toEqual(
+    within(table)
+      .getAllByRole("columnheader")
+      .map((th) => th.textContent),
+  );
+
+  // A change of the content: the stored parts are of another content.
+  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:warder"));
+  expect(storedClassEntry(useHomebrew.getState().fingerprint, "sentry")).toBeUndefined();
+  await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:sentry"));
+}, 60_000);
 
 test("a pack class that the engine cannot build: the line in the place of the table, and the other parts", async () => {
   vi.spyOn(engine(), "addLevel").mockImplementation(() => {

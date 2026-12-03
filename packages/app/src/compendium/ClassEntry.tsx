@@ -4,13 +4,14 @@
 // level table) once the engine made them.
 
 import { Label, Table } from "@orc-alchemy/ui";
-import { Fragment, type ReactNode, useEffect } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { useMadeInParts } from "../components/ClassDetail.tsx";
 import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable, SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
 import { isMap, tag, untag } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
+import { storeClassEntry, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
 import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
@@ -360,14 +361,20 @@ function levelSelections(record: Rec): LevelSelection[] {
 /**
  * The entry of a pack class. The description and the facts boxes come from the record, at once. The proficiencies and
  * the level table come from the engine, with the content of the store, in short parts between the frames; the engine
- * is loaded, because the index has a pack.
+ * is loaded, because the index has a pack. The made parts are stored for the build and the content (class-tables.ts,
+ * ORC-408), so a visit in a later session has no wait.
  */
 function PackClassParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   const record = item.record ?? {};
   const content = useHomebrew((state) => state.content);
-  const made = useMadeInParts(content, item.key, knownClassEntry(content, item.key), () =>
-    classEntrySteps({ engine: engine(), content }, item.key, levelSelections(record)),
-  );
+  const fingerprint = useHomebrew((state) => state.fingerprint);
+  // The parts of an earlier session (ORC-408). A read parses the stored text, so it is not done again on each render.
+  const stored = useMemo(() => storedClassEntry(fingerprint, item.key), [fingerprint, item.key]);
+  const made = useMadeInParts(content, item.key, knownClassEntry(content, item.key) ?? stored, function* () {
+    const parts = yield* classEntrySteps({ engine: engine(), content }, item.key, levelSelections(record));
+    storeClassEntry(fingerprint, item.key, parts);
+    return parts;
+  });
   const die = numberOf(record[tag("hit-die")]);
   const help = textOf(record[tag("help")]);
   const features = withPackBoons(item, packFeatures(record), index);
