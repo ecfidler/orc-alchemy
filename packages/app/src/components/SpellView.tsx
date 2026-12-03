@@ -101,8 +101,13 @@ export function SpellFacts({ record }: { record: SpellRecord | undefined }) {
   if (!hasSpellFacts(record)) return null;
   const components = componentsLine(record?.components);
   const duration = record?.duration ? durationParts(record.duration) : null;
+  // Three short facts go in one row where the box has the width, so no cell is empty (ORC-414). The components with
+  // a material text have a row of their own, so they do not count.
+  const three = [record?.["casting-time"], record?.range, duration, components && !components.wide].filter(Boolean).length === 3;
   return (
-    <dl className="my-3 grid grid-cols-2 gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5">
+    <dl
+      className={`my-3 grid gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5 ${three ? "grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]" : "grid-cols-2"}`}
+    >
       {record?.["casting-time"] && <Fact label="Casting time">{record["casting-time"]}</Fact>}
       {record?.range && <Fact label="Range">{record.range}</Fact>}
       {duration && (

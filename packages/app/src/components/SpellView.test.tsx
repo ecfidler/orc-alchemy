@@ -34,8 +34,9 @@ test("Bless: the name, the level line, the facts with the concentration tag, and
   expect(tag.className).toMatch(/uppercase/);
   expect(tag.className).toMatch(/border/);
   expect(tag.closest("dd")?.textContent).toBe("Concentration up to 1 minute");
-  // The material text is short, so Components takes one column.
+  // The material text is short, so Components takes one column, and the four facts are in two columns.
   expect(view.querySelector("dl > div:last-child")?.className).not.toMatch(/col-span-full/);
+  expect(view.querySelector("dl")?.className).toMatch(/grid-cols-2/);
   expect(paragraphs(view)).toEqual([
     "You bless up to three creatures of your choice within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target can roll a d4 and add the number rolled to the attack roll or saving throw.",
     "At Higher Levels. When you cast this spell using a spell slot of 2nd level or higher, you can target one additional creature for each slot level above 1st.",
@@ -51,8 +52,9 @@ test("protection-from-evil-and-good, 'Concentration up to 10 minutes', shows the
   const tag = within(view).getByText("Concentration");
   expect(tag.className).toMatch(/uppercase/);
   expect(tag.closest("dd")?.textContent).toBe("Concentration up to 10 minutes");
-  // The material text is long, so Components takes the full width.
+  // The material text is long, so Components takes the full width, and the three other facts go in one row (ORC-414).
   expect(view.querySelector("dl > div:last-child")?.className).toMatch(/col-span-full/);
+  expect(view.querySelector("dl")?.className).toMatch(/auto-fit/);
 });
 
 test("a duration with no concentration has no tag", () => {

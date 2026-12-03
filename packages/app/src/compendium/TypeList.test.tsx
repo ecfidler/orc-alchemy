@@ -256,7 +256,7 @@ test("the spells table: the columns, the marks, a pack spell with only a name, a
     ["Components", true, false],
     ["Source", true, true],
   ]);
-  expect(rows()).toEqual(["Fireball|3|Evocation|1 action|150 feet|Instantaneous|V, S, M|SRD"]);
+  expect(rows()).toEqual(["Fireball|3rd|Evocation|1 action|150 feet|Instantaneous|V, S, M|SRD"]);
   expect(screen.getByRole("link", { name: "Fireball" }).getAttribute("href")).toBe("/compendium/spells/srd/fireball");
   cleanup();
   renderAt("/compendium/spells?q=detect+magic");
@@ -264,6 +264,8 @@ test("the spells table: the columns, the marks, a pack spell with only a name, a
   // The marks C and R have a text for a screen reader.
   expect(within(table()).getByRole("img", { name: "Concentration" }).textContent).toBe("C");
   expect(within(table()).getByRole("img", { name: "Ritual" }).textContent).toBe("R");
+  // The name of a mark is its tooltip too (ORC-414).
+  expect(within(table()).getByRole("img", { name: "Concentration" }).title).toBe("Concentration");
   // A field that the pack does not give is an empty cell.
   cleanup();
   renderAt("/compendium/spells?q=hush");

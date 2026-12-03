@@ -470,7 +470,8 @@ The look of the frame:
   link goes back in the history, so the list keeps its filters and its
   scroll place. Its address is the address of that list.
 * The source row has the label "Source" in the label style, then the
-  source. The Edit button is a ghost button with the `pencil` icon and
+  source. In a subclass entry, the row starts with the label "Class" and
+  the name of the class as a link to its entry.[^orc-414] The Edit button is a ghost button with the `pencil` icon and
   the text "Edit".
 * In the line about the other source, the link text is the name and the
   source, for example "the Grappler of the SRD".
@@ -563,7 +564,7 @@ spells that agree with the filters. It has no pages.
 | Column | Content | Sorts | Shows at 390 |
 |---|---|---|---|
 | Name | The name as a link. After it, the mark C for concentration and the mark R for a ritual | Yes | Yes |
-| Level | "Cantrip" or the number | Yes | Yes |
+| Level | "Cantrip", or "1st" to "9th", as the level chips[^orc-414] | Yes | Yes |
 | School | | Yes | Yes |
 | Casting time | | Yes | No |
 | Range | | No | No |
@@ -578,7 +579,8 @@ spells that agree with the filters. It has no pages.
   of a wide page does not go to one column.[^orc-407]
 * A sort by casting time uses the order of the times, not of the words:
   bonus action, reaction, action, and then the longer times.
-* The marks C and R have a text for a screen reader.
+* The marks C and R have a text for a screen reader. The same text,
+  "Concentration" or "Ritual", shows as the tooltip of the mark.[^orc-414]
 * A pack spell and an SRD spell with the same key are two rows.
 * The Casting time cell shows the time without the trigger of a
   reaction, for example "1 reaction".[^orc-393] An empty cell comes
@@ -602,8 +604,10 @@ spells that agree with the filters. It has no pages.
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack
   class with a spell list of its own. The button of the menu shows the
-  count of the picked classes, for example "Class (2)". The menu has
-  checkbox items and stays open after a pick.
+  count of the picked classes, for example "Class (2)". The button keeps
+  its width, with the label at the left and a down mark at the right, as
+  on a select.[^orc-414] The menu has checkbox items and stays open after
+  a pick.
 * **More filters** is a button in the filter row that opens a popup. The
   popup holds School (checkboxes), Components (the checkboxes Verbal (V),
   Somatic (S) and Material (M)), Concentration and Ritual. Each of the
@@ -626,7 +630,8 @@ A page of its own, in the entry frame.[^orc-383]
    `spell-text.ts` gives it.
 2. The facts: Casting time, Range, Duration, Components, in the order of
    the spell view of the sheet. The material component is in the
-   Components fact.[^orc-399]
+   Components fact.[^orc-399] Three short facts go in one row; see the
+   [Spells panel spec](spells-panel.md).[^orc-414]
 3. The text. A pack spell with no text has the line "The pack gives no
    text for this spell."[^orc-399]
 4. Classes: the classes of the spell, as links to their entries. See
@@ -948,6 +953,9 @@ SRD 5.1. The build ticket copies it from that release. After it, one
 sentence says that the app changed the form of the text, as the
 [2024 content format](2024-content-format.md) does for SRD 5.2.1.
 
+The two addresses of the statement show in full. On a narrow page, an
+address breaks only after a slash of its path.[^orc-414]
+
 ## The tests
 
 * The items agree in two directions. Each class, subclass, feat,
@@ -1171,6 +1179,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
+[^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>

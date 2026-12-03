@@ -309,6 +309,9 @@ From top to bottom:
 6. The facts in a grid of two columns: Casting time, Range, Duration and
    Components. Each label is in Inter caps above its value. A material
    text of more than 28 characters gives Components the full width.
+   When three facts are left for the grid, as for a spell with a long
+   material text, the grid has three columns where each can be 8.5rem
+   wide, so no cell is empty. In a narrower box it has two.[^orc-414]
 7. The description.
 
 The owner can also give the view a control beside the spell name. The
@@ -789,3 +792,4 @@ layout (ORC-359).
 [^orc-269]: Prototype the prepare control and the slot circles in the Spells panel, <https://linear.app/orc-alchemy/issue/ORC-269/prototype-the-prepare-control-and-the-slot-circles-in-the-spells-panel>
 [^orc-275]: Decide the last open details of the Spells panel, <https://linear.app/orc-alchemy/issue/ORC-275/decide-the-last-open-details-of-the-spells-panel>
 [^orc-357]: Spells step: an "Add spells" popup like the Spells panel of the sheet, <https://linear.app/orc-alchemy/issue/ORC-357>
+[^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>

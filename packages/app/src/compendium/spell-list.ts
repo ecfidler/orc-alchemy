@@ -86,10 +86,10 @@ export function spellFilter(index: CompendiumIndex) {
 /** The count of the filters of More filters that are set: each school, each component, and each of the two that is not Any. */
 export const moreCount = (address: SpellAddress) => address.school.length + address.components.length + YES_NO.filter((name) => address[name] !== "").length;
 
-/** The Level cell: "Cantrip" or the number. Empty when the pack gives no level. */
+/** The Level cell: "Cantrip", or "1st" to "9th", as a level chip (ORC-414). Empty when the pack gives no level. */
 export const levelText = (item: CompendiumItem) => {
   const level = spellLevel(item);
-  return level === undefined ? "" : level === 0 ? "Cantrip" : String(level);
+  return level === undefined ? "" : levelChip(String(level));
 };
 
 /** The name of a level chip: "Cantrip", or "1st" to "9th". */
