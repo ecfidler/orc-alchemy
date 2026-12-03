@@ -573,6 +573,9 @@ spells that agree with the filters. It has no pages.
   The table is at most 72rem wide. Level, Casting time and Components
   stay on one line, and a Duration wraps at 16rem, so the spare width
   of a wide page does not go to one column.[^orc-407]
+* A name can break after a slash, for example
+  "Antipathy/Sympathy". Thus at 320 the three columns fit, and the page
+  does not scroll sideways.[^orc-415]
 * A sort by casting time uses the order of the times, not of the words:
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.
@@ -1169,4 +1172,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>

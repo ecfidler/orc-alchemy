@@ -3,7 +3,7 @@
 // subraces under their races (ORC-404).
 
 import { Label, Table, type TableColumn } from "@orc-alchemy/ui";
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType, ListFields, TypeWord } from "./index.ts";
@@ -15,12 +15,24 @@ type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subrac
 
 type Column = TableColumn<CompendiumItem>;
 
-/** The link to the entry of an item. It gives the entry the address of the list, so that the link back returns to it. */
+/**
+ * The link to the entry of an item. It gives the entry the address of the list, so that the link back returns to it. The
+ * name can break after a slash, so that a name such as "Antipathy/Sympathy" does not make a narrow table too wide (ORC-415).
+ */
 export function EntryLink({ item }: { item: CompendiumItem }) {
   const { pathname, search } = useLocation();
   return (
     <Link to={entryPath(item)} state={{ list: pathname + search } satisfies FromList} className="underline">
-      {item.name}
+      {item.name.split("/").map((part, i) =>
+        i === 0 ? (
+          part
+        ) : (
+          <Fragment key={i}>
+            /<wbr />
+            {part}
+          </Fragment>
+        ),
+      )}
     </Link>
   );
 }

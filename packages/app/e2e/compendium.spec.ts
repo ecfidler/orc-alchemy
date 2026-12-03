@@ -20,7 +20,9 @@ test("the Compendium tab opens the first page, and a card opens its list (ORC-39
   await expect(tab).toHaveAttribute("aria-current", "page");
 });
 
-test("a filter change moves no part of the list frame, Back leaves the list, and a narrow page does not scroll sideways (ORC-394)", async ({ page }) => {
+test("a filter change moves no part of the list frame, Back leaves the list, and a narrow page does not scroll sideways (ORC-394, ORC-415)", async ({
+  page,
+}) => {
   await page.goto("/");
   await page.goto("/compendium/races");
   const name = page.getByRole("textbox", { name: "Name" });
@@ -60,7 +62,8 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   await page.goBack();
   await expect(page).toHaveURL("/");
 
-  // At 390, 360 and 320 the page does not scroll sideways.
+  // At 390, 360 and 320 the races page and the spells page do not scroll sideways. The width of the spells table
+  // follows the font of its names, so the check waits for the fonts (ORC-415).
   for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/compendium/races");
@@ -68,6 +71,10 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
     // At 390 the races table shows Name and Source.
     await expect(page.getByRole("columnheader")).toHaveText(["Name", "Source"]);
+    await page.goto("/compendium/spells");
+    await expect(page.locator("span[aria-live=polite]")).toHaveText("319 spells");
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `spells at ${width}`).toBe(false);
   }
 });
 
