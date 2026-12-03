@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -161,7 +160,6 @@ test("a spell on the cleric and the druid lists is two rows, each with its tag; 
   ]);
   const box = (name: string) => within(dialog).getByRole("checkbox", { name: `Prepared: ${name}` });
   fireEvent.click(box("Healing Word, Druid"));
-  await notBusy();
   expect(box("Healing Word, Druid").getAttribute("aria-checked")).toBe("true");
   expect(box("Healing Word, Cleric").getAttribute("aria-checked")).toBe("true");
   const prepared = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity).spellcasting!.byLevel[1]!.spells;
@@ -175,7 +173,6 @@ test("a spell on the cleric and the druid lists is two rows, each with its tag; 
   ]);
   // The cleric's box stops the cleric's Healing Word only.
   fireEvent.click(box("Healing Word, Cleric"));
-  await notBusy();
   expect(healingWord(entities.at(-1)!)).toEqual([
     ["Cleric", false],
     ["Druid", true],

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Button } from "@orc-alchemy/ui";
-import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -116,7 +115,6 @@ test("a click on a box prepares the spell and changes only the box: the selectio
   fireEvent.click(modeButton(dialog));
   expect(row(dialog, "Guidance").getAttribute("aria-current")).toBe("true");
   fireEvent.click(box(dialog, "Command"));
-  await notBusy();
   expect(box(dialog, "Command").getAttribute("aria-checked")).toBe("true");
   expect(counts(dialog)).toEqual([["under", "9 of 12 prepared"]]);
   expect(row(dialog, "Guidance").getAttribute("aria-current")).toBe("true");
@@ -129,7 +127,6 @@ test("a click on a box prepares the spell and changes only the box: the selectio
   expect(entities).toHaveLength(1);
   // A second click on the box stops preparing it.
   fireEvent.click(box(dialog, "Command"));
-  await notBusy();
   expect(counts(dialog)).toEqual([["under", "8 of 12 prepared"]]);
   expect(liveText(dialog)).toBe("Cleric: 8 of 12 prepared");
 });
@@ -174,7 +171,6 @@ test("the count in each state: at the limit it shows only in prepare mode; over 
   expect(counts(dialog)).toEqual([["at", "12 of 12 prepared"]]);
   // Nothing stops a 13th spell.
   fireEvent.click(box(dialog, "Detect Magic"));
-  await notBusy();
   expect(counts(dialog)).toEqual([["over", "13 of 12 prepared. Remove 1 spell."]]);
   expect(liveText(dialog)).toBe("Cleric: 13 of 12 prepared. Remove 1 spell.");
   fireEvent.click(modeButton(dialog));
@@ -247,7 +243,6 @@ test("the prepare line of the spell view: the box, Prepared or Not prepared and 
   expect(view(dialog).querySelector("h3")!.textContent).toBe("Healing Word");
   expect(within(view(dialog)).getByText("Not prepared")).toBeTruthy();
   fireEvent.click(within(view(dialog)).getByRole("checkbox", { name: "Prepared" }));
-  await notBusy();
   expect(row(dialog, "Healing Word")).toBeTruthy();
   expect(counts(dialog)).toEqual([["under", "8 of 12 prepared"]]);
 });
@@ -262,7 +257,6 @@ test("the first spell, selected at the open, stays selected after its box in the
   }));
   expect(view(dialog).querySelector("h3")!.textContent).toBe("Healing Word");
   fireEvent.click(within(view(dialog)).getByRole("checkbox", { name: "Prepared" }));
-  await notBusy();
   expect(view(dialog).querySelector("h3")!.textContent).toBe("Healing Word");
 });
 
