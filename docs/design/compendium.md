@@ -364,10 +364,40 @@ order of the table in [Scope](#scope).
   height.[^orc-407]
   The Races card counts the races only, not the subraces.
 * The whole card is a link to the list of the type.
-* The page has the heading "Compendium" and no other text above the cards.
+* The page has the heading "Compendium" and the search box, and no other
+  text above the cards. See
+  [The search of the first page](#the-search-of-the-first-page).
 * The credit line of the SRD is at the foot of this page. See
   [The credit line](#the-credit-line).
 * At 390 the cards are in one column.
+
+## The search of the first page
+
+The first page has one search box for the names of all types, so that a
+user finds an item without its type.[^orc-411]
+
+* The box has the label "Search all names". It is at the right of the
+  heading. At 390 it is below the heading, at the full width.
+* The search finds the text anywhere in a name, in any case, as the name
+  box of a list does. It reads names only, not the text of an entry.
+* It reads each type of the index: the SRD items and the items of the
+  packs that are on. The types with no list are in the search too.
+* While the box has a text, the results show in the place of the cards.
+  An empty box shows the cards again.
+* The text is `q` in the address (`/compendium?q=fire`). A change
+  replaces the history item, as a filter of a list does. Thus Back from
+  an entry returns to the results.
+* The results start with a count line, for example "7 names". With no
+  result, the line reads `No name has "zzz".` The line is a live region.
+* Below the line there is a group for each type that has a result, in
+  the order of the table in [Scope](#scope). A group has the name of the
+  type and its count as a heading.
+* A result is the name, as a link to the entry, and the source. A pact
+  boon opens the Warlock entry that shows it. In a group, the names that
+  start with the text come first, and then the order is A to Z.
+* A group of a type that has a list shows at most 8 names. Below them, a
+  link such as `All 14 spells with "fi"` opens the list with the text in
+  its name box. A type with no list shows all its names.
 
 # A list
 
@@ -1199,7 +1229,8 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 * **Links to entries from the sheet, the Spells panel and the builder.**
   Each entry has its own address, so these links need no change to the
   Compendium.
-* **One search across all types.**
+* **A search of the text of the entries.** The search of the first page
+  reads names only.
 * **The custom content of one character.**
 * **A move of the item lists out of My Content, and edits inside the
   Compendium.**
@@ -1228,6 +1259,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
 [^orc-408]: The level table of a pack class takes some seconds to make with a large pack, <https://linear.app/orc-alchemy/issue/ORC-408/the-level-table-of-a-pack-class-takes-some-seconds-to-make-with-a>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-411]: Compendium: one search across all types, <https://linear.app/orc-alchemy/issue/ORC-411/compendium-one-search-across-all-types>
 [^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>

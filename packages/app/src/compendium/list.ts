@@ -1,7 +1,7 @@
 // The filters, the sort and the address of a list (ORC-394, docs/design/compendium.md "A list" and "The filters of a
 // list are in its address"), with no React: the list frame and its tests read this module.
 
-import type { CompendiumItem, Source } from "./index.ts";
+import { type CompendiumIndex, type CompendiumItem, type CompendiumType, type Source, TYPES } from "./index.ts";
 
 /**
  * One part of the query string of a list, such as `q`. A list reads each part that it knows and ignores the others.
@@ -119,6 +119,21 @@ export function matches(item: CompendiumItem, q: string, source: string): boolea
   if (source === "homebrew") return item.source !== "SRD";
   if (source.startsWith("pack:")) return item.source !== "SRD" && item.source.pack === source.slice("pack:".length);
   return true;
+}
+
+/**
+ * The search of the first page (ORC-411): the items of each type whose name has the text, in any case, anywhere in the
+ * name. The types are in the order of TYPES, and a type with no such item is left out. In a type, the names that start
+ * with the text come first, and then the order is the order of the names.
+ */
+export function searchNames(index: CompendiumIndex, q: string): { type: CompendiumType; items: CompendiumItem[] }[] {
+  const text = q.trim().toLowerCase();
+  if (text === "") return [];
+  const starts = (item: CompendiumItem) => (item.name.toLowerCase().startsWith(text) ? "0" : "1");
+  return TYPES.flatMap((type) => {
+    const found = index.items(type.word).filter((item) => matches(item, q, ""));
+    return found.length === 0 ? [] : [{ type, items: sortItems(found, { column: "name", reverse: false }, starts) }];
+  });
 }
 
 const compare = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });

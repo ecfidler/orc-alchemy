@@ -56,6 +56,28 @@ function BackButton({ type, index }: { type: CompendiumType; index: CompendiumIn
   );
 }
 
+/**
+ * The text of a box whose value `q` is in the address, and the function for a change of the box. The box keeps its own
+ * text, so a key is not lost while the address changes. A change of the address from elsewhere (a link, Clear filters,
+ * Back) sets the text. The name box of a list and the search box of the first page use it.
+ */
+export function useBoxText(q: string, write: (text: string) => void): [string, (next: string) => void] {
+  const [text, setText] = useState(q);
+  const written = useRef(q);
+  useEffect(() => {
+    if (q !== written.current) {
+      written.current = q;
+      setText(q);
+    }
+  }, [q]);
+  const onText = (next: string) => {
+    setText(next);
+    written.current = next;
+    write(next);
+  };
+  return [text, onText];
+}
+
 export type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
 
 export interface ListFrameProps<P extends AddressParts> {
@@ -110,24 +132,9 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
   const filtered = filters.some((name) => all[name].write(address[name]) !== all[name].write(all[name].default));
   const clear = () => {
     setAddress(Object.fromEntries(filters.map((name) => [name, all[name].default])) as Partial<AddressValues<typeof all>>);
-    setText("");
   };
 
-  // The name box keeps its own text, so a key is not lost while the address changes. A change of the address from
-  // elsewhere (a link to the list, Clear filters) sets the text.
-  const [text, setText] = useState(address.q);
-  const written = useRef(address.q);
-  useEffect(() => {
-    if (address.q !== written.current) {
-      written.current = address.q;
-      setText(address.q);
-    }
-  }, [address.q]);
-  const onText = (next: string) => {
-    setText(next);
-    written.current = next;
-    setAddress({ q: next } as Partial<AddressValues<typeof all>>);
-  };
+  const [text, onText] = useBoxText(address.q, (q) => setAddress({ q } as Partial<AddressValues<typeof all>>));
 
   const agreed = items.filter((item) => matches(item, address.q, address.source) && (filter?.(item, address) ?? true));
   const rows = families ? withParents(items, agreed, families) : agreed;

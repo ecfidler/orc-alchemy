@@ -5,6 +5,7 @@ import {
   type Families,
   matches,
   readAddress,
+  searchNames,
   sortFamilies,
   sortItems,
   sortPart,
@@ -58,6 +59,17 @@ test("the name box finds the text anywhere in the name, in any case", () => {
   expect(pick("ELF", "")).toEqual(["Elf SRD", "Half-Elf SRD", "Elf Reef"]);
   expect(pick(" nol ", "")).toEqual(["Gnoll Tome"]);
   expect(pick("zz", "")).toEqual([]);
+});
+
+test("the search of the first page: the names of each type that have the text, the names that start with it first (ORC-411)", () => {
+  const found = (q: string) => searchNames(index(), q).map(({ type, items }) => `${type.word}: ${items.map(label).join(", ")}`);
+  expect(found("ELF")).toEqual(["spells: Alter Self SRD, Disguise Self SRD", "races: Elf SRD, Elf Reef, Half-Elf SRD", "subraces: High Elf SRD"]);
+  // A type with no list (the subraces) and the packs are in the search.
+  expect(found(" gnoll ")).toEqual(["races: Gnoll Tome", "subraces: Ash Gnoll Tome"]);
+  expect(found("fireb")).toEqual(["spells: Fireball SRD, Delayed Blast Fireball SRD"]);
+  expect(found("pact of the")).toEqual(["boons: Pact of the Blade SRD, Pact of the Chain SRD, Pact of the Tome SRD"]);
+  expect(found("zzz")).toEqual([]);
+  expect(found("  ")).toEqual([]);
 });
 
 test("the source filter: all sources, the SRD, all packs, or one pack; its options are the packs that have an item of the type", () => {
