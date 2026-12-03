@@ -952,6 +952,11 @@ them together:
    a choice that the user removed from the form. Otherwise the sheet
    tells the user to load content for it. This step also removes a pick
    that does not resolve only because its pack is turned off now.
+   The engine keeps some picks in a selection at the top of the
+   character, such as the languages. When the copy drops such a choice,
+   this step also removes the picks that cannot stay in the selection,
+   by the rule of `character-builder.md`, section "A change that removes
+   picks" (ORC-356).
 5. For a background, compare the items and the gold of the copy with
    those that the dialog opened with. The equipment choices do not count,
    because the engine does not give them as starting equipment. If the
@@ -985,6 +990,10 @@ Save, the dialog tells the user which picks these are.
   once. After a change, the line changes when the form has not changed
   for 300 ms, so typing stays smooth. While the form has problems, the
   line stays as it was.
+* The line also names a pick in a selection at the top of the character
+  that cannot stay, such as "Languages (Draconic)" when the copy drops
+  its language choice. When another source gives the selection too, only
+  the last picks over the new max go (ORC-356).
 * Customize and Edit custom both show the line. For example, if the user
   removes the artisan's tool choice of a background copy, the line names
   the character's pick of that choice, such as Smith's Tools.

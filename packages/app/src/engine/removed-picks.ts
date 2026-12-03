@@ -230,6 +230,40 @@ function rowsOf(paths: string[][], steps: BuilderStep[], own: string | null): Re
 
 const pathKey = (path: string[]) => path.join("/");
 
+/** The selections of the steps of the entity by the text of their actualPath. */
+export const selectionsByPath = (input: ChangeInput): Map<string, BuilderSelection> => byPath(stepsOf(input));
+
+/**
+ * The picks that cannot stay in their selection after a change (ORC-354). `was` and `now` are the selections before and
+ * after the change (selectionsByPath), and `after` is the entity after it.
+ *
+ * * A selection that has more picks than its max after the change loses its last picks, as many as the change adds.
+ * * A selection that the change closes loses each of its picks, also when it had more picks than its max before. The
+ *   change closes a selection when the selection is not in the steps after it, or when its max goes from more than 0
+ *   to 0, as the top-level ["feats"] selection, which stays in the steps with a max of 0. Such a selection keeps its
+ *   picks in the entity when its path is not under the old option, such as the languages of a High Elf at
+ *   ["languages"].
+ *
+ * The items of an inventory list do not count.
+ */
+export function picksOverMax(was: Map<string, BuilderSelection>, now: Map<string, BuilderSelection>, after: StrictEntity): string[][] {
+  const left = new Set(picksOf(after).map(pathKey));
+  const over = (count: number, max: number | null) => (max === null ? 0 : Math.max(0, count - max));
+  const result: string[][] = [];
+  for (const path of new Set([...was.keys(), ...now.keys()])) {
+    const before = was.get(path);
+    const next = now.get(path);
+    // The path is a key of one of the two maps.
+    const node = (next ?? before)!;
+    if (isInventory(node)) continue;
+    const closed = next === undefined || (next.max === 0 && (before?.max ?? 0) > 0);
+    const picks = next?.selected ?? node.selected.filter((key) => left.has(pathKey([...node.actualPath, key])));
+    const extra = closed ? picks.length : over(picks.length, next.max) - (before === undefined ? 0 : over(before.selected.length, before.max));
+    if (extra > 0) result.push(...picks.slice(-extra).map((key) => [...node.actualPath, key]));
+  }
+  return result;
+}
+
 /**
  * The plan of a change: the picks that it removes, the question that names them, and the entity after it.
  *
@@ -252,7 +286,6 @@ const pathKey = (path: string[]) => path.join("/");
  * The question is null when no pick goes. `apply` removes the picks that the engine keeps from the entity of the
  * plan, and then makes the change.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
 export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
   const { engine: e, entity, content } = input;
   const steps = stepsOf(input);
@@ -296,26 +329,7 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
     const left = new Set(picksOf(after).map(pathKey));
     const isTarget = (path: string[]) => target !== null && pathKey(path) === pathKey(target);
     dropped = picksOf(first).filter((path) => !left.has(pathKey(path)) && !isTarget(path) && counts(path));
-    const over = (count: number, max: number | null) => (max === null ? 0 : Math.max(0, count - max));
-    const afterNodes = byPath(stepsOf({ engine: e, entity: after, content }));
-    for (const path of new Set([...nodes.keys(), ...afterNodes.keys()])) {
-      const was = nodes.get(path);
-      const now = afterNodes.get(path);
-      // The path is a key of one of the two maps.
-      const node = (now ?? was)!;
-      if (isInventory(node)) continue;
-      // A selection that the change closes keeps its picks in the entity when its path is not under the old option,
-      // such as the languages of a High Elf at ["languages"]. The change closes a selection when the selection is not
-      // in the steps after it, or when its max goes from more than 0 to 0, as the top-level ["feats"] selection, which
-      // stays in the steps with a max of 0.
-      const closed = now === undefined || (now.max === 0 && (was?.max ?? 0) > 0);
-      const picks = now?.selected ?? node.selected.filter((key) => left.has(pathKey([...node.actualPath, key])));
-      // A selection that has more picks than its max after the change loses its last picks, as many as the change adds.
-      // A selection that the change closes loses each of its picks, also when it had more picks than its max before.
-      const extra = closed ? picks.length : over(picks.length, now.max) - (was === undefined ? 0 : over(was.selected.length, was.max));
-      if (extra > 0) overMax.push(...picks.slice(-extra).map((key) => [...node.actualPath, key]));
-    }
-    overMax = overMax.filter((path) => counts(path));
+    overMax = picksOverMax(nodes, selectionsByPath({ engine: e, entity: after, content }), after).filter((path) => counts(path));
   } catch {
     // The engine refuses the change: apply throws with its message.
   }

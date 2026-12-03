@@ -458,3 +458,22 @@ test("saveCopy of an edit names a pick that the edited copy no longer offers, by
   expect(edited.removed).toEqual([["background", "sage-custom-", "tool-proficiency-artisans-tools", "smiths-tools"]]);
   expect(edited.entity).toEqual(withoutOption(first.entity, ["background", "sage-custom-", "tool-proficiency-artisans-tools", "smiths-tools"]));
 });
+
+test("a background copy that drops the language choice removes the pick at the top-level languages that it adds over the max (ORC-356)", () => {
+  const languagesOf = (entity: StrictEntity, content: Content) =>
+    engine()
+      .evaluate(entity, content)
+      .selections.find((s) => s.key === "languages")!.selected;
+  // fighter-20 has three language picks. Sage and the Human give one pick each, so one pick is over the max before the save.
+  expect(languagesOf(withSage(), { homebrew: SAGE_PACKS })).toEqual(["common", "elvish", "draconic"]);
+  const { "~:language-options": _, ...profs } = SAGE["~:profs"];
+  const saved = saveCopy(
+    withSage(),
+    undefined,
+    { homebrew: SAGE_PACKS },
+    { contentType: BACKGROUND_TYPE, path: ["background", "sage"], item: { ...formRecord(SAGE), "~:name": "Sage (Custom)", "~:profs": profs } },
+  );
+  // The save adds one pick over the max, so only the last pick goes.
+  expect(saved.removed).toEqual([["languages", "draconic"]]);
+  expect(languagesOf(saved.entity, saved.content)).toEqual(["common", "elvish"]);
+});

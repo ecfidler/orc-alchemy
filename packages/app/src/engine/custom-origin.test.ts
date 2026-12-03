@@ -211,9 +211,12 @@ test("Custom Origin on fighter-20's Human as a Half-Orc: the moved bonuses, the 
   expect(saved.removed).toEqual([
     ["race", "human", "subrace", "illuskan"],
     ["race", "human", "variant", "standard-human"],
+    // The Half-Orc has no language choice, so the last pick at the top-level languages is over the max (ORC-356).
+    ["languages", "draconic"],
   ]);
   let expected = withoutOption(fighter20(), ["race", "human", "subrace", "illuskan"]);
   expected = withoutOption(expected, ["race", "human", "variant", "standard-human"]);
+  expected = withoutOption(expected, ["languages", "draconic"]);
   expect(saved.entity).toEqual(remapOption(expected, ["race", "human"], "half-orc-custom-origin"));
   expect(saved.custom).toEqual({
     [TAGGED_RACES]: { "~:half-orc-custom-origin": { ...copy, "~:key": "~:half-orc-custom-origin", "~:option-pack": CUSTOM_PACK } },
