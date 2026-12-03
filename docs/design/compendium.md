@@ -124,7 +124,9 @@ toast. The rules of the
 * A count line, a filter mark and a sort mark each have a place that is
   always there.
 * A part that the app must compute shows a wait line in the place where
-  the part starts, and nothing is below it until the part is ready. See
+  the part starts. The parts below it show at once, and move down when
+  the part is ready. A reader can read them during the wait, which is
+  more important than the move.[^orc-407] See
   [The wait for the table of a pack class](#the-wait-for-the-table-of-a-pack-class).
 
 ## Text
@@ -745,9 +747,10 @@ level.[^orc-381] An SRD class has no wait.
 * The description and the facts boxes show at once. They come from the
   record.
 * The place where the proficiencies start shows the line "Making the
-  level table". Nothing is below the line until the table is ready.
-* When the table is ready, the proficiencies, the table and each part
-  below it show together. The line goes.
+  level table". The parts below the table, which come from the record,
+  show at once.[^orc-407]
+* When the table is ready, the proficiencies and the table show
+  together in the place of the line. The line goes.
 * The engine work runs in parts, as `useMadeInParts` does today, so that
   the page stays usable.
 * The app keeps the table for the content, as `class-detail.ts` does

@@ -103,7 +103,7 @@ test("a race opens from its list at its top, its subrace opens from the race, an
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
 });
 
-test("a pack class entry moves no part while the level table is made, and at 390 the Wizard table scrolls in its box with the Level column in place (ORC-397)", async ({
+test("a pack class entry moves no part above the wait line while the level table is made, and at 390 the Wizard table scrolls in its box with the Level column in place (ORC-397)", async ({
   page,
 }) => {
   await page.goto("/import");

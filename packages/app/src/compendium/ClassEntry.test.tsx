@@ -250,11 +250,11 @@ test("a pack Warlock shows the pack boons after its last feature, with the id of
 test("a pack class: the record at once with the wait line, then the proficiencies, the level table of the engine and the parts below it", async () => {
   renderAt("/compendium/classes/pack/Forge/tinker");
   await heading("Tinker");
-  // The wait: the description and the facts boxes show, and nothing below the line.
+  // The wait: the line is in the place of the proficiencies and the table, and the parts from the record show (ORC-407).
   expect(screen.getByText("Making the level table").getAttribute("role")).toBe("status");
   expect(screen.getByText(/Tinkers build things/)).toBeTruthy();
   expect(facts()).toEqual(["Hit die: d8", "Hit points at level 1: 8 + your Constitution modifier"]);
-  expect(parts()).toEqual([]);
+  expect(parts()).toEqual(["Features", "Spells", "Workshop"]);
 
   const table = await screen.findByRole("table", { name: "Tinker by level" }, { timeout: 20_000 });
   expect(screen.queryByText("Making the level table")).toBeNull();

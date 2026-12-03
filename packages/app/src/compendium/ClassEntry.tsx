@@ -191,7 +191,7 @@ interface ClassView {
   description?: ReactNode;
   hitDie?: string;
   hitPoints?: string;
-  /** Undefined while the engine makes the parts of a pack class: the wait line shows, and nothing below it. */
+  /** Undefined while the engine makes the parts of a pack class: the wait line shows in their place, and the parts below it show. */
   made?: { proficiencies: FactRow[]; table: LevelTable | null };
   features: Feature[];
   /** The key of the class whose spells the class casts, for the link to the spells table. */
@@ -243,37 +243,37 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
               <LevelTableView name={item.name} table={view.made.table} features={view.features} />
             )}
           </Part>
-          <Features features={view.features} />
-          {spells !== undefined && (
-            <Part heading="Spells">
-              <Link to={`/compendium/spells?class=${encodeURIComponent(view.spellsClass ?? "")}`} className="underline">
-                {spells} spells
-              </Link>
-            </Part>
-          )}
-          {(subclasses.length > 0 || view.subclassesText !== undefined) && (
-            <Part heading={view.subclassTitle ?? "Subclasses"}>
-              {view.subclassesText}
-              <ul className="mt-3 list-disc pl-[1.1em]">
-                {subclasses.map((subclass) => (
-                  <li key={itemId(subclass)}>
-                    <Link to={entryPath(subclass)} className="underline">
-                      {subclass.name}
-                    </Link>
-                    {subclass.source !== "SRD" && <span className="text-ink-muted"> {sourceName(subclass.source)}</span>}
-                  </li>
-                ))}
-              </ul>
-            </Part>
-          )}
-          {item.key === INVOCATIONS_CLASS.key && (
-            <Part heading="Eldritch invocations">
-              <Link to="/compendium/invocations" className="underline">
-                All eldritch invocations
-              </Link>
-            </Part>
-          )}
         </>
+      )}
+      <Features features={view.features} />
+      {spells !== undefined && (
+        <Part heading="Spells">
+          <Link to={`/compendium/spells?class=${encodeURIComponent(view.spellsClass ?? "")}`} className="underline">
+            {spells} spells
+          </Link>
+        </Part>
+      )}
+      {(subclasses.length > 0 || view.subclassesText !== undefined) && (
+        <Part heading={view.subclassTitle ?? "Subclasses"}>
+          {view.subclassesText}
+          <ul className="mt-3 list-disc pl-[1.1em]">
+            {subclasses.map((subclass) => (
+              <li key={itemId(subclass)}>
+                <Link to={entryPath(subclass)} className="underline">
+                  {subclass.name}
+                </Link>
+                {subclass.source !== "SRD" && <span className="text-ink-muted"> {sourceName(subclass.source)}</span>}
+              </li>
+            ))}
+          </ul>
+        </Part>
+      )}
+      {item.key === INVOCATIONS_CLASS.key && (
+        <Part heading="Eldritch invocations">
+          <Link to="/compendium/invocations" className="underline">
+            All eldritch invocations
+          </Link>
+        </Part>
       )}
     </>
   );
