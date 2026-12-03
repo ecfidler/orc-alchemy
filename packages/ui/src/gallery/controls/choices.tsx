@@ -32,6 +32,9 @@ function Checkboxes() {
           </tbody>
         </table>
       </Example>
+      <Example label="Busy: the change is on its way">
+        <Checkbox label="In the basket" checked={false} onCheckedChange={() => {}} busy />
+      </Example>
       <Example label="Disabled">
         <Checkbox label="Sold out" checked={false} onCheckedChange={() => {}} disabled />
       </Example>

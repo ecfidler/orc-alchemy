@@ -16,13 +16,16 @@ export const changeOf = (scope: HTMLElement) => within(scope).getByRole("button"
 
 /**
  * Picks the option `name` in the list with a detail panel of a main pick (ORC-347), such as the background: Change
- * opens the list again after a pick, then a click on the row shows the option, and "Choose {name}" picks it.
+ * opens the list again after a pick, then a click on the row shows the option, and "Choose {name}" picks it. Resolves
+ * once the pick or its question shows.
  */
-export function pickInList(scope: HTMLElement, name: string): void {
+export async function pickInList(scope: HTMLElement, name: string): Promise<void> {
   if (!scope.querySelector(".ui-list-panel")) fireEvent.click(changeOf(scope));
   const list = scope.querySelector<HTMLElement>(".ui-list-panel")!;
   fireEvent.click(within(list).getByRole("button", { name }));
   fireEvent.click(within(list).getByRole("button", { name: `Choose ${name}` }));
+  // The pick or its question shows after the next paint (ORC-376).
+  await notBusy();
 }
 
 /**
@@ -32,7 +35,7 @@ export function pickInList(scope: HTMLElement, name: string): void {
  */
 export async function pickIn(scope: HTMLElement, name: string): Promise<void> {
   if (scope.hasAttribute("data-main-pick")) {
-    pickInList(scope, name);
+    await pickInList(scope, name);
     return;
   }
   openChoiceRow(scope);
@@ -71,6 +74,8 @@ export async function pickSubclass(scope: HTMLElement, name: string): Promise<vo
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(within(dialog.querySelector<HTMLElement>(".ui-list-panel")!).getByRole("button", { name }));
   fireEvent.click(await within(dialog).findByRole("button", { name: `Choose ${name}` }));
+  // The pick or its question shows after the next paint (ORC-376).
+  await notBusy();
 }
 
 /** The picks that a selection's control shows: its pressed option cards, its tokens, or the name in the block of a main pick. */

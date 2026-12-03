@@ -1,3 +1,4 @@
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
@@ -34,7 +35,7 @@ function wizard1(): StrictEntity {
   return e.setClass(entity, 0, "wizard");
 }
 
-test("a spell that the character cannot take has the lock, a dimmed name and its reason; its spell view says Not available.", () => {
+test("a spell that the character cannot take has the lock, a dimmed name and its reason; its spell view says Not available.", async () => {
   useCharacter.getState().load("spells-locked", wizard1());
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Spells/ }));
@@ -50,6 +51,7 @@ test("a spell that the character cannot take has the lock, a dimmed name and its
   // Space on the row changes nothing.
   fireEvent.keyDown(row, { key: " " });
   fireEvent.keyUp(row, { key: " " });
+  await notBusy();
   expect(engine().evaluate(useCharacter.getState().entity!).built["spells-known"]?.["0"]).toBeUndefined();
   // The spell view has the lock line in the place of the box line.
   fireEvent.click(row);

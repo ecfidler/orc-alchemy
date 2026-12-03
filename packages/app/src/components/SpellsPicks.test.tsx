@@ -1,3 +1,4 @@
+import { notBusy } from "@orc-alchemy/ui/testing";
 // The Spells step, part 2: the search of the "Add spells" popup and the picks on the step by level, in a comma
 // separated list (ORC-352, ORC-357). Part 1 is Spells.test.tsx; the two files keep each one in the time budget (ORC-375).
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
@@ -14,12 +15,13 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-test("the search narrows the list of the popup; a name on the step opens the popup at its spell; Done closes it", () => {
+test("the search narrows the list of the popup; a name on the step opens the popup at its spell; Done closes it", async () => {
   open("spells-wizard-1-search", caster("wizard"));
   const popup = openPopup("Wizard Spells Known");
   fireEvent.change(popup.getByRole("textbox", { name: "Search spells" }), { target: { value: "magic m" } });
   expect(popup.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Magic Missile"]);
   fireEvent.click(box("Magic Missile"));
+  await notBusy();
   fireEvent.click(popup.getByRole("button", { name: "Done" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(chosen("Wizard Spells Known")).toEqual(["Magic Missile"]);
@@ -31,16 +33,19 @@ test("the search narrows the list of the popup; a name on the step opens the pop
   expect(view.getByRole("checkbox", { name: "Chosen" })).toBeChecked();
   // The box of the spell view removes the spell too.
   fireEvent.click(view.getByRole("checkbox", { name: "Chosen" }));
+  await notBusy();
   expect(chosen("Wizard Spells Known")).toEqual([]);
 });
 
-test("the picks of a wizard 3 show by level, with a heading for each level", () => {
+test("the picks of a wizard 3 show by level, with a heading for each level", async () => {
   open("spells-wizard-3", caster("wizard", 3));
   const popup = openPopup("Wizard Spells Known");
   expect(popup.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["1st level", "2nd level", "Alarm"]);
   expect(popup.getByRole("group", { name: "2nd level" })).toBeTruthy();
   fireEvent.click(box("Blur"));
+  await notBusy();
   fireEvent.click(box("Alarm"));
+  await notBusy();
   const list = screen.getByRole("list", { name: "Chosen: Wizard Spells Known", hidden: true });
   expect(
     within(list)
@@ -75,12 +80,13 @@ test("the hidden sizer of the picks has the longest names of the most picks, and
   expect(reservedPicks({ max: null, min: 6, selected: ["a", "b", "c", "d", "e", "f", "g"] })).toBe(7);
 });
 
-test("the picks show as a comma separated list; the commas are not in the accessibility tree; with no pick the list shows None", () => {
+test("the picks show as a comma separated list; the commas are not in the accessibility tree; with no pick the list shows None", async () => {
   open("spells-wizard-1-commas", caster("wizard"));
   const list = () => screen.getByRole("list", { name: "Chosen: Wizard Spells Known" });
   expect(list().textContent).toBe("None");
   openPopup("Wizard Spells Known");
   for (const name of ["Shield", "Mage Armor", "Magic Missile"]) fireEvent.click(box(name));
+  await notBusy();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
   expect(list().textContent).toBe("Mage Armor, Magic Missile, Shield");
   expect(

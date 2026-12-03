@@ -61,6 +61,7 @@ test("a selection of 7 options or more and one pick has a Choose button and a li
   expect(within(dialog).queryByRole("searchbox")).toBeNull();
   fireEvent.click(within(dialog).getByRole("button", { name: "Calishite" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await notBusy();
   // The row shows the pick as a token with no X, and Change.
   expect(picksIn(section("Subrace"))).toEqual(["Calishite"]);
   expect(within(section("Subrace")).queryByRole("button", { name: /^Remove/ })).toBeNull();

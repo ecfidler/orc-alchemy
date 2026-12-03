@@ -1,3 +1,4 @@
+import { notBusy } from "@orc-alchemy/ui/testing";
 // The Spells step: the prepared spells, and the popup of a warlock, the one pick, the live region and the focus (ORC-357).
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
@@ -12,22 +13,26 @@ beforeAll(async () => {
 });
 afterEach(cleanup);
 
-test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 on the step", () => {
+test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 on the step", async () => {
   open("spells-wizard-1-prepare", caster("wizard"));
   openPopup("Wizard Spells Known");
   fireEvent.click(box("Alarm"));
+  await notBusy();
   fireEvent.click(box("Burning Hands"));
+  await notBusy();
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   // Int 10: a wizard 1 prepares 1 spell.
   const prepared = region("Prepared spells: Wizard");
   expect(prepared.getByText("0 of 1 prepared")).toBeTruthy();
   fireEvent.click(prepared.getByRole("checkbox", { name: "Prepared: Alarm" }));
+  await notBusy();
   expect(region("Prepared spells: Wizard").getByText("1 of 1 prepared")).toBeTruthy();
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set(["alarm"]) });
   expect(screen.getByRole("checkbox", { name: "Prepared: Alarm" })).toBeChecked();
   // At the limit the other boxes stay on (ORC-288).
   expect(screen.getByRole("checkbox", { name: "Prepared: Burning Hands" })).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(screen.getByRole("checkbox", { name: "Prepared: Alarm" }));
+  await notBusy();
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set() });
 });
 
@@ -40,7 +45,7 @@ test("a cleric is told it does not select known spells", () => {
   expect(region("Prepared spells: Cleric").getByText("0 of 2 prepared")).toBeTruthy();
 });
 
-test("a Life cleric's domain spells are always prepared and take no place in its count", () => {
+test("a Life cleric's domain spells are always prepared and take no place in its count", async () => {
   const e = engine();
   open("spells-life-cleric-1", e.select(caster("cleric"), ["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain"));
   const prepared = region("Prepared spells: Cleric");
@@ -49,30 +54,36 @@ test("a Life cleric's domain spells are always prepared and take no place in its
   expect(bless).toBeChecked();
   expect(bless).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(prepared.getByRole("checkbox", { name: "Prepared: Bane" }));
+  await notBusy();
   expect(region("Prepared spells: Cleric").getByText("1 of 2 prepared")).toBeTruthy();
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
   // A click on the always-prepared box changes nothing.
   fireEvent.click(region("Prepared spells: Cleric").getByRole("checkbox", { name: "Prepared: Bless" }));
+  await notBusy();
   expect(region("Prepared spells: Cleric").getByRole("checkbox", { name: "Prepared: Bless" })).toBeChecked();
   expect(counts()).toEqual([["under", "1 of 2 prepared"]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
 });
 
-test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", () => {
+test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", async () => {
   open("spells-cleric-over", caster("cleric"));
   const box = (name: string) => region("Prepared spells: Cleric").getByRole("checkbox", { name: `Prepared: ${name}` });
   // Under the limit: yellow.
   expect(counts()).toEqual([["under", "0 of 2 prepared"]]);
   fireEvent.click(box("Bane"));
+  await notBusy();
   fireEvent.click(box("Bless"));
+  await notBusy();
   // At the limit: green, and the count shows in the builder.
   expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
   expect(box("Command")).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(box("Command"));
+  await notBusy();
   // Over the limit: red, with the spells to remove. The app removes nothing.
   expect(counts()).toEqual([["over", "3 of 2 prepared. Remove 1 spell."]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane", "bless", "command"]) });
   fireEvent.click(box("Bless"));
+  await notBusy();
   expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
 });
 
@@ -95,30 +106,34 @@ test("Eldritch Invocations of warlock-10-drow has the control of its kind, not t
     expect(screen.getByRole("button", { name: `Add spells: ${name}` })).toBeTruthy();
 });
 
-test("Mystic Arcanum: a box replaces the one pick, and the box of the pick is disabled with its reason", () => {
+test("Mystic Arcanum: a box replaces the one pick, and the box of the pick is disabled with its reason", async () => {
   open("spells-warlock-11", caster("warlock", 11));
   const name = "Mystic Arcanum: Spell Level 6";
   const popup = openPopup(name);
   fireEvent.click(box("Circle of Death"));
+  await notBusy();
   expect(box("Circle of Death")).toBeChecked();
   expect(box("Circle of Death")).toHaveAttribute("aria-disabled", "true");
   expect(document.getElementById(box("Circle of Death").getAttribute("aria-describedby")!)!.textContent).toBe("Pick another spell in its place.");
   expect(popup.getByRole("heading", { level: 2 }).textContent).toBe(`${name},Done`);
   // A box of another spell replaces the pick.
   fireEvent.click(box("Conjure Fey"));
+  await notBusy();
   expect(box("Conjure Fey")).toBeChecked();
   expect(box("Circle of Death")).not.toBeChecked();
   expect(box("Circle of Death")).not.toHaveAttribute("aria-disabled", "true");
   expect(chosen(name)).toEqual(["Conjure Fey"]);
 });
 
-test("a change of the count goes in the live region of the popup, with the selection", () => {
+test("a change of the count goes in the live region of the popup, with the selection", async () => {
   open("spells-wizard-1-live", caster("wizard"));
   const popup = openPopup("Wizard Cantrips Known");
   const live = () => screen.getByRole("dialog").querySelector('[aria-live="polite"]')!.textContent;
   fireEvent.click(box("Acid Splash"));
+  await notBusy();
   expect(live()).toBe("Wizard Cantrips Known: 2 left");
   for (const name of ["Fire Bolt", "Light"]) fireEvent.click(box(name));
+  await notBusy();
   expect(live()?.trim()).toBe("Wizard Cantrips Known: Done");
   expect(popup.getByRole("heading", { level: 2 })).toBeTruthy();
 });
@@ -127,7 +142,9 @@ test("at the close the focus goes back to the name that opened the popup, or to 
   open("spells-wizard-1-focus", caster("wizard"));
   openPopup("Wizard Spells Known");
   fireEvent.click(box("Magic Missile"));
+  await notBusy();
   fireEvent.click(box("Sleep"));
+  await notBusy();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
   const name = (spell: string) => within(screen.getByRole("list", { name: "Chosen: Wizard Spells Known" })).queryByRole("button", { name: spell });
   // The popup opens from a name and closes: the focus goes back to the name.
@@ -137,6 +154,7 @@ test("at the close the focus goes back to the name that opened the popup, or to 
   // The popup opens from a name, and the user removes that spell: the focus goes to Add spells.
   fireEvent.click(name("Magic Missile")!);
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("checkbox", { name: "Chosen: Magic Missile" }));
+  await notBusy();
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add spells: Wizard Spells Known" })));
   expect(name("Magic Missile")).toBeNull();

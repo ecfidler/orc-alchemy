@@ -237,12 +237,26 @@ the pick at once.
   of the busy state show in one render.
 * A second click on the same option while its pick is on its way does
   nothing.
-* A control with no busy look picks at once: the box of a spell and the
-  Alignment select.
+* The box of a spell in the "Add spells" popup is busy in the same way
+  (ORC-376). A busy box has a solid fill in the muted ink, and the box
+  in the spell view is busy with it. A box whose pick is on its way
+  counts toward the maximum, so a fast click on one more box cannot go
+  over it.
 * A pick that asks first when it removes picks (the race, the subrace,
-  the background, the subclass and a class choice of one pick) does not
-  wait for a paint and has no busy look. It plans the change first. A
-  busy look for these picks and for the spell boxes is ORC-376.
+  the background, the subclass and a class choice of one pick) is busy
+  too (ORC-376). The builder plans the change after the next paint. The
+  button is busy until the question shows, or until the pick shows when
+  there is no question. For the subclass, whose dialog closes on the
+  pick, the Choose or Change button of the row is busy.
+* The Replace button of the question has no busy look: the pick after
+  it took 112 ms at most.
+* A control with no busy look picks at once: the Alignment select. Its
+  pick took 96 ms.
+* The times of ORC-376, on a production build in Chromium on a desktop,
+  from the click to the next paint: a spell box 190 ms to 410 ms on a
+  caster of four classes; the plan of a race change 145 ms to 305 ms on
+  a level 20 Fighter and on that caster; 64 ms to 88 ms for a pick of a
+  new level 1 character.
 
 # The page
 

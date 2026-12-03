@@ -86,3 +86,11 @@ test("aria-describedby describes the box, with a name or with a label", () => {
   expect(screen.getByRole("checkbox", { name: "Plums" }).getAttribute("aria-describedby")).toBe("why");
   expect(screen.getByRole("checkbox", { name: "Pears" }).getAttribute("aria-describedby")).toBe("why");
 });
+
+test("a busy checkbox is aria-busy, and a box that is not busy has no such attribute (ORC-376)", () => {
+  const { rerender } = render(<Checkbox label="Strict" checked={false} onCheckedChange={() => {}} busy />);
+  const box = screen.getByRole("checkbox", { name: "Strict" });
+  expect(box.getAttribute("aria-busy")).toBe("true");
+  rerender(<Checkbox label="Strict" checked onCheckedChange={() => {}} />);
+  expect(box.hasAttribute("aria-busy")).toBe(false);
+});

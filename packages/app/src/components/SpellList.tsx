@@ -41,6 +41,8 @@ export interface RowBox {
   name: string;
   /** True: the box cannot change, for example the box of an always-prepared spell. */
   disabled?: boolean;
+  /** True while the change of the box is on its way (the ui Checkbox `busy`). */
+  busy?: boolean;
   /** The text that describes the box, for example why it is disabled. */
   description?: string;
   onChange: (checked: boolean) => void;
@@ -232,6 +234,7 @@ function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
         aria-describedby={box.description ? descriptionId : undefined}
         checked={box.checked}
         disabled={box.disabled}
+        busy={box.busy}
         tabIndex={-1}
         onCheckedChange={box.onChange}
         // The tap area: 28px. The inset is from the inner edge of the 1.5px border of the 14px box.

@@ -41,6 +41,16 @@
     border-radius: 50%;
     background: var(--ink);
   }
+  /*
+   * A box whose change is on its way (aria-busy, ORC-376): a solid fill in the muted ink, as the pressed look of a
+   * busy button. It moves nothing.
+   */
+  .ui-check:where([aria-busy="true"]) {
+    background: var(--ink-muted);
+  }
+  .ui-check:where([aria-busy="true"]) .ui-check-mark {
+    background: transparent;
+  }
   .ui-check:where([data-disabled]) {
     border-color: var(--rule-strong);
     cursor: default;
