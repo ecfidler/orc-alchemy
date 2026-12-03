@@ -266,7 +266,9 @@ bun run test       # vitest
     `onValueChange`.
   - `Menu`: Base UI Menu, a ghost button named `label` that opens a list
     of actions. A pick of one of its `items` calls `onPick`. `icon` shows
-    a pixel icon before the label, as on `Button`. `buttonRef` gives a ref
+    a pixel icon before the label, as on `Button`. `downMark` puts the
+    label at the left and the down mark of a select at the right, for a
+    button with a fixed width. `buttonRef` gives a ref
     to the button, for example to give the focus back to it when a dialog
     that an item opened closes. An item (`MenuItem`) is
     `[value, text, note?]`: the note is short, in small muted type at the

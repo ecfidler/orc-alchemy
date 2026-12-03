@@ -471,8 +471,8 @@ The look of the frame:
   scroll place. Its address is the address of that list.
 * The source row has the label "Source" in the label style, then the
   source. In a subclass entry, the row starts with the label "Class" and
-  the name of the class as a link to its entry.[^orc-414] The Edit button is a ghost button with the `pencil` icon and
-  the text "Edit".
+  the name of the class as a link to its entry.[^orc-414] The Edit
+  button is a ghost button with the `pencil` icon and the text "Edit".
 * In the line about the other source, the link text is the name and the
   source, for example "the Grappler of the SRD".
 * A fact has its name in the label style, and its value below it. The
@@ -954,7 +954,8 @@ sentence says that the app changed the form of the text, as the
 [2024 content format](2024-content-format.md) does for SRD 5.2.1.
 
 The two addresses of the statement show in full. On a narrow page, an
-address breaks only after a slash of its path.[^orc-414]
+address breaks after a slash of its path, or at a hyphen, and not in a
+word.[^orc-414]
 
 ## The tests
 
@@ -1179,7 +1180,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
-[^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>

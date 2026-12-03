@@ -262,7 +262,8 @@ group. A group has a heading and one row for each spell, A to Z by name.
 * On the selected row, the cast note and the source tag are paper, as the
   boxes are.
 * "Ritual" is a word in a box. Concentration is a "C" in a box. The "C"
-  has the accessible name "Concentration". The boxes are at the right end
+  has the accessible name "Concentration", which is its tooltip
+  too.[^orc-414] The boxes are at the right end
   of the row. On the selected row they are paper.
 * A long name wraps inside its row.
 

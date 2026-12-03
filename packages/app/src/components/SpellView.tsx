@@ -102,11 +102,12 @@ export function SpellFacts({ record }: { record: SpellRecord | undefined }) {
   const components = componentsLine(record?.components);
   const duration = record?.duration ? durationParts(record.duration) : null;
   // Three short facts go in one row where the box has the width, so no cell is empty (ORC-414). The components with
-  // a material text have a row of their own, so they do not count.
-  const three = [record?.["casting-time"], record?.range, duration, components && !components.wide].filter(Boolean).length === 3;
+  // a long material text have a row of their own, so they do not count. The grid has at most three tracks, each a
+  // third of the box without the two gaps, and two tracks where a third is less than 8.5rem.
+  const threeInRow = [record?.["casting-time"], record?.range, duration, components && !components.wide].filter(Boolean).length === 3;
   return (
     <dl
-      className={`my-3 grid gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5 ${three ? "grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]" : "grid-cols-2"}`}
+      className={`my-3 grid gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5 ${threeInRow ? "grid-cols-[repeat(auto-fit,minmax(max(8.5rem,calc((100%_-_36px)/3)),1fr))]" : "grid-cols-2"}`}
     >
       {record?.["casting-time"] && <Fact label="Casting time">{record["casting-time"]}</Fact>}
       {record?.range && <Fact label="Range">{record.range}</Fact>}
