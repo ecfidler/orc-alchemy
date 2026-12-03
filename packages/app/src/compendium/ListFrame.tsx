@@ -5,6 +5,7 @@
 import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { PAGE_TITLE } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, type CompendiumType, INVOCATIONS_CLASS } from "./index.ts";
 import {
   type AddressParts,
@@ -134,7 +135,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
     <>
       <BackButton type={type} index={index} />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <h1 className="text-[28px] leading-[1.2] font-[560]">{type.name}</h1>
+        <h1 className={PAGE_TITLE}>{type.name}</h1>
         <div className="flex flex-wrap items-end gap-3">
           <FieldLabel label="Name" className="w-56 max-w-full">
             <TextInput value={text} onValueChange={onText} />

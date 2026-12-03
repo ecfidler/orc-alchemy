@@ -541,8 +541,14 @@ bun run test       # vitest
     table scrolls sideways in its box and the page does not, the cells do
     not wrap, and the first column stays in place. The box is then a
     region with the name of the table, and takes the focus, so the arrow
-    keys scroll it. The box takes the width of its column, not of the
-    table. `className` is for layout. Styles: `src/table.css`.
+    keys scroll it. With `stickyHead`, the heading row stays at the top of
+    the page while the page scrolls, for a long table; not with `scroll`
+    (its box is the scroll container) and not with group headings. A column
+    with `nowrap` keeps its heading and its cells on one line. The box takes
+    the width of its column, not of the table. `className` is for layout.
+    The box has the class `ui-table-box`, so an owner can give each table
+    in a part of its page one layout, for example a maximum width. Styles:
+    `src/table.css`.
   - `StepRail`: the steps of a free stepper, as one row across the top: a
     `<nav>` named `label` ("Steps" by default) with a list of buttons. Each
     of its `steps` (`RailStep`: `value`, `label`, `left`, `over`,

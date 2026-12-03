@@ -236,13 +236,15 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
   const hasSubclasses = subclasses.length > 0 || view.subclassesText !== undefined;
   const invocations = item.key === INVOCATIONS_CLASS.key;
   // The line "On this page": a link to each part that the entry has, in the order of the page (ORC-407).
-  const onThisPage: [id: string, name: string][] = [
-    [PART_IDS.levelTable, "Level table"],
-    ...(hasSubclasses ? [[PART_IDS.subclasses, view.subclassTitle ?? "Subclasses"] as [string, string]] : []),
-    ...(view.features.length > 0 ? [[PART_IDS.features, "Features"] as [string, string]] : []),
-    ...(spells !== undefined ? [[PART_IDS.spells, "Spells"] as [string, string]] : []),
-    ...(invocations ? [[PART_IDS.invocations, "Eldritch invocations"] as [string, string]] : []),
-  ];
+  const onThisPage = (
+    [
+      [true, PART_IDS.levelTable, "Level table"],
+      [hasSubclasses, PART_IDS.subclasses, view.subclassTitle ?? "Subclasses"],
+      [view.features.length > 0, PART_IDS.features, "Features"],
+      [spells !== undefined, PART_IDS.spells, "Spells"],
+      [invocations, PART_IDS.invocations, "Eldritch invocations"],
+    ] satisfies [boolean, string, string][]
+  ).flatMap(([shows, id, name]) => (shows ? [[id, name] as const] : []));
   return (
     <>
       {view.description}

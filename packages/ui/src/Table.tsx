@@ -20,7 +20,7 @@ export type TableColumn<Row> = {
   align?: "start" | "end";
   /** The column does not show while the table's box is narrower than 560px. Do not hide the first column or a column in a group. */
   hideNarrow?: boolean;
-  /** The heading and the cells stay on one line, for a short value such as "1 bonus action". */
+  /** The heading and the cells stay on one line, for a short value such as a date or "12 kg". */
   nowrap?: boolean;
 };
 

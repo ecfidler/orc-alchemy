@@ -14,7 +14,7 @@ import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { ABILITY_NAMES, abilityOfKey, capitalized } from "../engine/sheet-text.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
-import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
+import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, PAGE_TITLE, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
 import {
   type CompendiumIndex,
   type CompendiumItem,
@@ -79,10 +79,11 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
   return (
-    // Text reads at 36rem, about 70 characters; the headings, the facts and the tables have the wider measure of the entry, 44rem (ORC-407).
+    // Text reads at 36rem, about 70 characters; the headings, the facts and the tables have the wider measure of the entry, 44rem
+    // (ORC-407). `.ui-table-box` is the box of each Table of the ui package, which documents the class for this use.
     <article className="[&_:is(dl,h1,h2,h3,h4,.ui-table-box)]:max-w-[44rem] [&_:is(p,ul)]:max-w-[36rem]">
       <BackLink item={item} index={index} />
-      <h1 className="mt-5 flex items-center gap-2.5 text-[28px] leading-[1.2] font-[560]">
+      <h1 className={`mt-5 flex items-center gap-2.5 ${PAGE_TITLE}`}>
         {icon && <PixelIcon name={icon} className="me-0 size-8" />}
         {item.name}
       </h1>

@@ -30,7 +30,12 @@ export function SpellParts({ item, index }: { item: CompendiumItem; index: Compe
     <>
       {line && <p className="italic">{line}</p>}
       <SpellFacts record={item.spell} />
-      {item.spell?.description ? <SpellText record={item.spell} /> : <p className="mt-3">The pack gives no text for this spell.</p>}
+      {item.spell?.description ? (
+        // The text measure of an entry, so the rule above "At Higher Levels" ends with the text (ORC-407).
+        <SpellText record={item.spell} className="max-w-[36rem]" />
+      ) : (
+        <p className="mt-3">The pack gives no text for this spell.</p>
+      )}
       {classes.length > 0 && (
         <Part heading="Classes">
           <p>

@@ -445,7 +445,8 @@ Each entry is a page of its own. From the top:
 5. **The parts of the type.**
 
 An entry is one column, 44rem wide. The headings, the facts and the
-tables have this measure. A wider table scrolls sideways in its box. The
+tables have this measure. A level table that is wider scrolls sideways
+in its box. A table of the SRD text wraps the text of its cells. The
 paragraphs and the lists are at most 36rem wide, about 70 characters to
 a line in Newsreader 17px, so that a long text is easy to read. (68ch is
 too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) This includes the text of a
@@ -477,7 +478,9 @@ The look of the frame:
   below it.
 * The text of an SRD entry loads after the frame. Until it loads, the
   place of the parts is empty. Nothing is below that place, so nothing
-  moves. A race and a subrace also wait for the file of the SRD races,
+  moves. The load is short and has no wait line, so this is not the rule
+  for a part that the app computes, whose parts below show at once (see
+  [No layout shift](#no-layout-shift)). A race and a subrace also wait for the file of the SRD races,
   for the traits of the SRD subraces and the darkvision of an SRD race.
   When that file does not load, a pack item shows its parts, and the
   Traits cell of an SRD subrace is empty.

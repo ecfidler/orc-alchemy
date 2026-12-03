@@ -95,6 +95,9 @@ export function PlainText({ text }: { text: string }) {
 
 export const plain = (text: string | undefined) => (text === undefined ? undefined : <PlainText text={text} />);
 
+/** The classes of the h1 of a Compendium page: the page title of theme.md, Newsreader 28px at weight 560 (ORC-407). */
+export const PAGE_TITLE = "text-[28px] leading-[1.2] font-[560]";
+
 /** A part of an entry, with its name as a heading. The id is the place that a link on the page opens. */
 export function Part({ heading, id, children }: { heading: string; id?: string; children: ReactNode }) {
   return (
