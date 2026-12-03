@@ -15,6 +15,7 @@ import { AddButton, FieldLabel, Fieldset, type ListItem, ListModal, NumberField,
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
 import { packType, tag, untag } from "../../engine/content.ts";
+import { TOOL_CHOICES } from "../../engine/origin-detail.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
   ARTISANS_TOOLS,
@@ -171,9 +172,15 @@ type ToolSub = { id: string; name: string; example: string } & (
 );
 type ToolBlockSub = Exclude<ToolSub, { kind: "any" }>;
 
+/** The "Any …" token of a tool choice, with the words of the choice from TOOL_CHOICES, the one home of its keys (ORC-405). */
+function anySub(id: string, option: keyof typeof TOOL_CHOICES): ToolSub {
+  const [one, many] = TOOL_CHOICES[option];
+  return { id, name: `Any ${one}`, example: `The player chooses 1 to 3 ${many}`, kind: "any", option };
+}
+
 // The sub-selections in their fixed order (docs/design/homebrew-forms.md, "Background"). The "Any …" tokens show first, on one line.
 const TOOL_SUBS: ToolSub[] = [
-  { id: "any-artisan", name: "Any artisan's tool", example: "The player chooses 1 to 3 artisan's tools", kind: "any", option: "artisans-tool" },
+  anySub("any-artisan", "artisans-tool"),
   {
     id: "artisan",
     name: "Artisan's tools",
@@ -182,8 +189,8 @@ const TOOL_SUBS: ToolSub[] = [
     items: ARTISANS_TOOLS,
     picker: { add: "Add an artisan's tool" },
   },
-  { id: "any-instrument", name: "Any musical instrument", example: "The player chooses 1 to 3 musical instruments", kind: "any", option: "musical-instrument" },
-  { id: "any-gaming", name: "Any gaming set", example: "The player chooses 1 to 3 gaming sets", kind: "any", option: "gaming-set" },
+  anySub("any-instrument", "musical-instrument"),
+  anySub("any-gaming", "gaming-set"),
   { id: "vehicles", name: "Vehicles", example: "Land vehicles, water vehicles", kind: "checks", items: VEHICLES },
   { id: "other", name: "Other tools", example: "Thieves' tools, herbalism kit, navigator's tools …", kind: "checks", items: MISC_TOOLS },
 ];

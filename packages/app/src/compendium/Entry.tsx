@@ -141,13 +141,14 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
 
 /**
  * The parts of a race or a subrace. An SRD item needs the races file for its text, and a race for the traits of its
- * SRD subraces. When the file does not load, a pack item shows its parts all the same, with no traits for the SRD
- * subraces.
+ * SRD subraces. A pack subrace needs no file. When the file does not load, a pack race shows its parts all the same,
+ * with no traits for the SRD subraces.
  */
 function RaceParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const { items: races, failed } = useSrdFile("races");
+  const needsFile = item.source === "SRD" || item.type === "races";
+  const { items: races, failed } = useSrdFile(needsFile ? "races" : undefined);
   if (failed && item.source === "SRD") return LOAD_PROBLEM;
-  if (!failed && races === undefined) return null;
+  if (needsFile && !failed && races === undefined) return null;
   const view = item.source === "SRD" ? srdRaceView(item, races ?? [], index) : packView(item, index);
   return <Parts view={view} type={item.type} index={index} subraces={item.type === "races" && <Subraces race={item} index={index} races={races ?? []} />} />;
 }

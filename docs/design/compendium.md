@@ -486,12 +486,13 @@ The look of the frame:
   place of the parts is empty. Nothing is below that place, so nothing
   moves. The load is short and has no wait line, so this is not the rule
   for a part that the app computes, whose parts below show at once (see
-  [No layout shift](#no-layout-shift)). A race and a subrace also wait for the file of the SRD races,
-  for the traits of the SRD subraces. The darkvision of an SRD race, which
-  a pack subrace compares its own with, is the list field `darkvision`
-  of the race in `index.json`, such as "60 ft.".[^orc-405]
-  When that file does not load, a pack item shows its parts, and the
-  Traits cell of an SRD subrace is empty.
+  [No layout shift](#no-layout-shift)). A race also waits for the file
+  of the SRD races, for the traits of its SRD subraces, and an SRD race
+  or subrace for its text. The darkvision of an SRD race, which a pack
+  subrace compares its own with, is the list field `darkvision` of the
+  race in `index.json`, such as "60 ft.".[^orc-405] When that file does
+  not load, a pack item shows its parts, and the Traits cell of an SRD
+  subrace is empty.
 * A pack subrace shows its Size, Speed and Darkvision only when they
   differ from the race that a character gets for its key. When no such
   race is there, it shows them all.
