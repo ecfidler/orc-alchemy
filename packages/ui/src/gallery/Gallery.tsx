@@ -1,6 +1,7 @@
 // The gallery page (ORC-417): each control of the package in its states, with sample data that has no 5e words.
 // The app shows it at /dev/ui in its own chunk. A person uses it to try a control by hand and to take a screenshot
 // of a control alone. The theme toggle of the app changes the mode; the page is usable from 320px.
+import { useEffect } from "react";
 import { CONTROL_SECTIONS } from "./controls/index.ts";
 import type { GallerySection } from "./parts.tsx";
 import { SURFACE_SECTIONS } from "./surfaces/index.ts";
@@ -10,6 +11,12 @@ import { THEME_SECTIONS } from "./theme.tsx";
 export const GALLERY_SECTIONS: readonly GallerySection[] = [...THEME_SECTIONS, ...CONTROL_SECTIONS, ...SURFACE_SECTIONS];
 
 export function Gallery() {
+  // The app loads the page in its own chunk, after the browser went to the place that the address names. So the
+  // page goes there itself, one time, when it shows.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   return (
     <>
       <h1 className="text-xl">UI gallery</h1>
