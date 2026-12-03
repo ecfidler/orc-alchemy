@@ -51,6 +51,8 @@ export type MenuProps<T> = MenuBase<T> &
         size?: ButtonSize;
         /** A pixel icon before the label, as on Button. */
         icon?: PixelIconName;
+        /** The label at the left and a down mark at the right, as on a select, for a button with a fixed width. */
+        downMark?: boolean;
       }
     | {
         variant: "bare";
@@ -58,6 +60,7 @@ export type MenuProps<T> = MenuBase<T> &
         children: ReactNode;
         size?: never;
         icon?: never;
+        downMark?: never;
       }
   );
 
@@ -91,7 +94,17 @@ export function Menu<T>(props: MenuProps<T>) {
           {props.children}
         </BaseMenu.Trigger>
       ) : (
-        <BaseMenu.Trigger render={<Button ref={buttonRef} variant="ghost" size={props.size ?? "small"} icon={props.icon} className={className} />}>
+        <BaseMenu.Trigger
+          render={
+            <Button
+              ref={buttonRef}
+              variant="ghost"
+              size={props.size ?? "small"}
+              icon={props.icon}
+              className={props.downMark ? `ui-down-mark ${className ?? ""}` : className}
+            />
+          }
+        >
           {label}
         </BaseMenu.Trigger>
       )}

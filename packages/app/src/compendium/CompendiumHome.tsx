@@ -1,5 +1,6 @@
 // The first page of the Compendium (ORC-391, docs/design/compendium.md "The first page" and "The credit line").
 
+import { Fragment } from "react";
 import { Link } from "react-router";
 import { useIndex } from "./Compendium.tsx";
 import { PAGE_TITLE } from "./entry-parts.tsx";
@@ -7,6 +8,15 @@ import { CARD_TYPES } from "./index.ts";
 
 const SRD_URL = "https://dnd.wizards.com/resources/systems-reference-document";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/legalcode";
+
+/** The address with a place to break the line after each slash of its path, so a narrow page does not break it in a word (ORC-414). */
+const breakable = (url: string) =>
+  url.split(/(?<=[^/:]\/)(?=[^/])/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 
 /**
  * `/compendium`: the types that have a card, in the order of CARD_TYPES, with the counts of each, then the credit line of the
@@ -53,11 +63,11 @@ export function CompendiumHome() {
       <p className="mt-10 max-w-[80ch] text-sm text-ink-muted [overflow-wrap:anywhere]">
         This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at{" "}
         <a href={SRD_URL} className="underline">
-          {SRD_URL}
+          {breakable(SRD_URL)}
         </a>
         . The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at{" "}
         <a href={LICENSE_URL} className="underline">
-          {LICENSE_URL}
+          {breakable(LICENSE_URL)}
         </a>
         . Alchemy 5e modified this material: it changed the form of the text.
       </p>

@@ -78,6 +78,8 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   const used = index.itemFor(item.type, item.key);
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
+  // The class of a subclass, which shows before the source (ORC-414).
+  const parent = item.type === "subclasses" && item.class !== undefined ? index.itemFor("classes", item.class) : undefined;
   return (
     // Text reads at 36rem, about 70 characters; the headings, the facts and the tables have the wider measure of the entry, 44rem
     // (ORC-407). `.ui-table-box` is the box of each Table of the ui package, which documents the class for this use.
@@ -88,7 +90,15 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
         {item.name}
       </h1>
       <div className="mt-1 flex min-h-9 max-w-[44rem] flex-wrap items-center justify-between gap-x-4">
-        <p className="flex items-baseline gap-2">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          {parent && (
+            <>
+              <Label>Class</Label>
+              <Link to={entryPath(parent)} className="me-3 underline">
+                {parent.name}
+              </Link>
+            </>
+          )}
           <Label>Source</Label>
           {sourceName(item.source)}
         </p>

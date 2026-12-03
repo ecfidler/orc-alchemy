@@ -341,6 +341,10 @@ test("the subclass entries: an SRD subclass from the file of its class, and a pa
   renderAt("/compendium/subclasses/srd/life-domain");
   await heading("Life Domain");
   expect(href("Cleric")).toBe("/compendium/classes/srd/cleric");
+  // The source row names the class before the source, as a link (ORC-414).
+  const sourceRow = screen.getByText("Source").closest("p")!;
+  expect(sourceRow.textContent).toBe("ClassClericSourceSRD");
+  expect(within(sourceRow).getByRole("link", { name: "Cleric" }).getAttribute("href")).toBe("/compendium/classes/srd/cleric");
   expect(await screen.findByText(/The Life domain focuses on/)).toBeTruthy();
   expect(features().slice(0, 2)).toEqual(["Bonus Proficiency, Level 1", "Disciple of Life, Level 1"]);
   cleanup();

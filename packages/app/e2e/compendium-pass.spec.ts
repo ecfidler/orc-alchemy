@@ -104,7 +104,8 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await page.getByRole("link", { name: "Waves Domain" }).click();
   await expect(page).toHaveURL("/compendium/subclasses/pack/community-gmbinder-homebrew/waves-domain");
   await expect(page.getByRole("heading", { level: 3, name: "Blessing of the Depths" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Cleric" })).toHaveAttribute("href", "/compendium/classes/srd/cleric");
+  // The link back and the Class link of the source row (ORC-414).
+  for (const link of await page.getByRole("link", { name: "Cleric" }).all()) await expect(link).toHaveAttribute("href", "/compendium/classes/srd/cleric");
 
   // The Warlock: the pack boons are in its Pact Boon feature, and it links to the list of the eldritch invocations,
   // whose Back button returns to it.

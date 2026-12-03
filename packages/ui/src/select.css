@@ -19,14 +19,25 @@
     text-align: left;
     cursor: pointer;
   }
-  /* The down mark: a small ink triangle, drawn so that it adds no text. */
-  .ui-select::after {
+  /* The down mark: a small ink triangle, drawn so that it adds no text. A Menu button with `downMark` has it too. */
+  .ui-select::after,
+  .ui-down-mark::after {
     content: "";
     flex: none;
     margin-left: auto;
     border: 4px solid transparent;
     border-top-color: var(--ink);
     border-bottom-width: 0;
+  }
+  /* The mark of a Menu button has the color of its text, and the label is at the left. */
+  .ui-button.ui-down-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ui-down-mark::after {
+    border-top-color: currentColor;
   }
   .ui-select:where([data-popup-open]) {
     background: var(--panel);

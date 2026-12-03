@@ -293,10 +293,10 @@ describe("the spells table (ORC-393)", () => {
       const item = index.item("spells", source, key)!;
       return [levelText(item), schoolText(item), timeText(item), componentsText(item), concentrationOf(item)];
     };
-    expect(cells("SRD", "fireball")).toEqual(["3", "Evocation", "1 action", "V, S, M", false]);
-    expect(cells("SRD", "shield")).toEqual(["1", "Abjuration", "1 reaction", "V, S", false]);
+    expect(cells("SRD", "fireball")).toEqual(["3rd", "Evocation", "1 action", "V, S, M", false]);
+    expect(cells("SRD", "shield")).toEqual(["1st", "Abjuration", "1 reaction", "V, S", false]);
     expect(cells("SRD", "light")).toEqual(["Cantrip", "Evocation", "1 action", "V, M", false]);
-    expect(cells({ pack: "Reef" }, "tide")).toEqual(["2", "Conjuration", "1 bonus action", "V, M", true]);
+    expect(cells({ pack: "Reef" }, "tide")).toEqual(["2nd", "Conjuration", "1 bonus action", "V, M", true]);
     expect(cells({ pack: "Reef" }, "hush")).toEqual(["", "", "", "", false]);
   });
 });

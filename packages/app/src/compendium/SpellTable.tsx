@@ -194,7 +194,9 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
           checkedValues={address.class}
           onPick={(key) => set({ class: toggled(address.class, key) })}
           size="normal"
-          className="min-w-24"
+          // The down mark of a select, so the fixed width does not read as an empty box (ORC-414).
+          downMark
+          className="min-w-26"
         />
         <MoreFilters address={address} set={set} />
       </div>
