@@ -119,6 +119,10 @@ row to the test.
 
 * **Newsreader** at weight 450 for body text, headings and values. Use
   tabular lining digits for numbers. Body size 17px, line height 1.5.
+* **Page title:** the `h1` of a Compendium page is Newsreader 28px,
+  weight 560, line height 1.2. It is the largest text of the page, so the
+  name of the page is clear after each jump (ORC-407). The other pages
+  keep their titles for now.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
   `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
 * Self-host both fonts with `@fontsource-variable/newsreader` and

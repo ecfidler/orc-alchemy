@@ -16,7 +16,7 @@ export function CompendiumHome() {
   const index = useIndex();
   return (
     <>
-      <h1 className="text-xl">Compendium</h1>
+      <h1 className="text-[28px] leading-[1.2] font-[560]">Compendium</h1>
       <div className="mt-4 @container">
         <ul aria-label="Types" className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3">
           {CARD_TYPES.map((type) => {

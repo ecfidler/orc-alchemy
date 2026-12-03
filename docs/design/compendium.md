@@ -447,6 +447,8 @@ it has the same measure. A wider table scrolls sideways in its box.[^orc-407]
 
 The look of the frame:
 
+* The name of the entry, the name of a list and "Compendium" on the first
+  page have the page title style of `theme.md`: 28px, weight 560.[^orc-407]
 * A link opens an entry at its top. Back and Forward give back the place
   of the page after the page renders. The router does this
   (`ScrollRestoration`), because the browser gives back the place before
