@@ -406,6 +406,9 @@ The class list is a grid of cards. Each other list is a table.
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
 
 * The name is a link to the entry. No other cell is a link.
+* A name can break after a slash. Thus at 320 the three columns of the
+  spells table fit with the name "Antipathy/Sympathy", and the page does
+  not scroll sideways.[^orc-415]
 * The races list has the subraces also.[^orc-404] A subrace is the row
   under its race: the race that a character gets for the key `race` of
   the subrace. The name of a subrace has an indent, and the label
@@ -1169,4 +1172,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>
