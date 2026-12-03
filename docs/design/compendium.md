@@ -437,7 +437,7 @@ Each entry is a page of its own. From the top:
 5. **The parts of the type.**
 
 An entry is one column, with the measure of a text page: 44rem. A table inside
-it can use the full width of the page area.
+it has the same measure. A wider table scrolls sideways in its box.[^orc-407]
 
 The look of the frame:
 
@@ -1124,3 +1124,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-400]: The links from My Content, and the return from the Edit button, <https://linear.app/orc-alchemy/issue/ORC-400>
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
+[^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>

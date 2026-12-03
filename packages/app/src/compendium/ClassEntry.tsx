@@ -171,6 +171,7 @@ function LevelTableView({ name, table, features }: { name: string; table: LevelT
     <Table
       aria-label={`${name} by level`}
       scroll
+      className="max-w-[44rem]"
       columns={table.columns.map((column, c) => {
         const heading = typeof column === "string" ? column : column.heading;
         return {
