@@ -113,7 +113,7 @@ function Features({ features }: { features: Feature[] }) {
   if (features.length === 0) return null;
   const ids = new Set<string>();
   return (
-    <Part heading="Features">
+    <Part heading="Features" id={PART_IDS.features}>
       <div className="flex flex-col gap-5">
         {features.map((feature, i) => {
           const id = featureId(feature.name);
@@ -147,24 +147,26 @@ function useHashPlace(ready: boolean) {
 /**
  * The level table. It scrolls sideways in its box, and the Level column stays in place. A name in the Features column
  * is a link to the feature on the page, when the page has a feature of that name: "Channel Divinity (1/rest)" opens
- * Channel Divinity, and "Signature Spell" opens Signature Spells.
+ * Channel Divinity, and "Signature Spell" opens Signature Spells. Another name that ends in " feature", such as
+ * "Arcane Tradition feature", is a feature of the subclass: it opens the subclasses, when the entry has them.
  */
-function LevelTableView({ name, table, features }: { name: string; table: LevelTable; features: Feature[] }) {
+function LevelTableView({ name, table, features, subclasses }: { name: string; table: LevelTable; features: Feature[]; subclasses: boolean }) {
   const names = new Set(features.map((feature) => feature.name));
   const featureLinks = (cell: string) =>
     cell.split(", ").map((part, i) => {
       const short = part.replace(/ \(.*\)$/, "");
       // The SRD table can name a feature in the singular: "Signature Spell" is the feature Signature Spells.
       const feature = [part, short, `${short}s`].find((name) => names.has(name)) ?? part;
+      const href = names.has(feature) ? `#${featureId(feature)}` : subclasses && part.endsWith(" feature") ? `#${PART_IDS.subclasses}` : undefined;
       return (
         <Fragment key={i}>
           {i > 0 && ", "}
-          {names.has(feature) ? (
-            <a href={`#${featureId(feature)}`} className="underline">
+          {href === undefined ? (
+            part
+          ) : (
+            <a href={href} className="underline">
               {part}
             </a>
-          ) : (
-            part
           )}
         </Fragment>
       );
@@ -214,6 +216,15 @@ function FactBox({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** The ids of the parts of a class entry, for the links of the line "On this page". A feature id has no "part-". */
+const PART_IDS = {
+  levelTable: "part-level-table",
+  subclasses: "part-subclasses",
+  features: "part-features",
+  spells: "part-spells",
+  invocations: "part-invocations",
+};
+
 /**
  * The parts of a class entry, in the order of the spec. The subclasses are each subclass of the index whose class is
  * the key of the class, so a pack subclass of an SRD class shows on the SRD entry.
@@ -222,6 +233,16 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
   useHashPlace(view.made !== undefined);
   const subclasses = index.items("subclasses").filter((subclass) => subclass.class === item.key);
   const spells = view.spellsClass === undefined ? undefined : (index.itemFor("classes", view.spellsClass)?.name ?? item.name);
+  const hasSubclasses = subclasses.length > 0 || view.subclassesText !== undefined;
+  const invocations = item.key === INVOCATIONS_CLASS.key;
+  // The line "On this page": a link to each part that the entry has, in the order of the page (ORC-407).
+  const onThisPage: [id: string, name: string][] = [
+    [PART_IDS.levelTable, "Level table"],
+    ...(hasSubclasses ? [[PART_IDS.subclasses, view.subclassTitle ?? "Subclasses"] as [string, string]] : []),
+    ...(view.features.length > 0 ? [[PART_IDS.features, "Features"] as [string, string]] : []),
+    ...(spells !== undefined ? [[PART_IDS.spells, "Spells"] as [string, string]] : []),
+    ...(invocations ? [[PART_IDS.invocations, "Eldritch invocations"] as [string, string]] : []),
+  ];
   return (
     <>
       {view.description}
@@ -231,6 +252,21 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
           {view.hitPoints !== undefined && <FactBox label="Hit points at level 1" value={view.hitPoints} />}
         </dl>
       )}
+      <nav aria-label="On this page" className="mt-4 flex max-w-[44rem] flex-wrap items-baseline gap-x-2">
+        <Label>On this page</Label>
+        {onThisPage.map(([id, name], i) => (
+          <Fragment key={id}>
+            {i > 0 && (
+              <span aria-hidden="true" className="text-ink-muted">
+                ·
+              </span>
+            )}
+            <a href={`#${id}`} className="underline">
+              {name}
+            </a>
+          </Fragment>
+        ))}
+      </nav>
       {view.made === undefined ? (
         <p role="status" className="mt-4">
           Making the level table
@@ -238,25 +274,17 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
       ) : (
         <>
           <FactList rows={view.made.proficiencies} />
-          <Part heading="Level table">
+          <Part heading="Level table" id={PART_IDS.levelTable}>
             {view.made.table === null ? (
               <p>The level table could not be made.</p>
             ) : (
-              <LevelTableView name={item.name} table={view.made.table} features={view.features} />
+              <LevelTableView name={item.name} table={view.made.table} features={view.features} subclasses={hasSubclasses} />
             )}
           </Part>
         </>
       )}
-      <Features features={view.features} />
-      {spells !== undefined && (
-        <Part heading="Spells">
-          <Link to={`/compendium/spells?class=${encodeURIComponent(view.spellsClass ?? "")}`} className="underline">
-            {spells} spells
-          </Link>
-        </Part>
-      )}
-      {(subclasses.length > 0 || view.subclassesText !== undefined) && (
-        <Part heading={view.subclassTitle ?? "Subclasses"}>
+      {hasSubclasses && (
+        <Part heading={view.subclassTitle ?? "Subclasses"} id={PART_IDS.subclasses}>
           {view.subclassesText}
           <ul className="mt-3 list-disc pl-[1.1em]">
             {subclasses.map((subclass) => (
@@ -270,8 +298,16 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
           </ul>
         </Part>
       )}
-      {item.key === INVOCATIONS_CLASS.key && (
-        <Part heading="Eldritch invocations">
+      <Features features={view.features} />
+      {spells !== undefined && (
+        <Part heading="Spells" id={PART_IDS.spells}>
+          <Link to={`/compendium/spells?class=${encodeURIComponent(view.spellsClass ?? "")}`} className="underline">
+            {spells} spells
+          </Link>
+        </Part>
+      )}
+      {invocations && (
+        <Part heading="Eldritch invocations" id={PART_IDS.invocations}>
           <Link to="/compendium/invocations" className="underline">
             All eldritch invocations
           </Link>

@@ -642,21 +642,27 @@ One column, in the entry frame.[^orc-386] From the top:
 1. **The description.**
 2. **The facts boxes.** Two boxes in a row: Hit die, and Hit points at
    level 1. In a box, the heading is above the value.
-3. **The proficiencies,** under small headings in this order: Saving
+3. **On this page:** the label "On this page", then a link to each part
+   below that the entry has, in the order of the page, with "·" between
+   them: Level table, the name of the subclass choice, Features, Spells,
+   Eldritch invocations. A long class entry is more than 5,000px high, so
+   the line takes the reader to a part in one step.[^orc-407]
+4. **The proficiencies,** under small headings in this order: Saving
    throws, Armor and weapons, Skills, Starting equipment.
-4. **The level table.**
-5. **The features,** in the order of their levels. Each has its name as a
-   heading, its level, and its text.
-6. **Spells,** only for a class with a spell list: one link to the spells
-   table with the class filter set, for example
-   `/compendium/spells?class=wizard`. The entry does not show the spell
-   list.[^orc-385]
-7. **Subclasses:** the name of the subclass choice as the heading, for
+5. **The level table.**
+6. **Subclasses:** the name of the subclass choice as the heading, for
    example "Primal Path", and the subclasses of the class as links. Each
    link shows the source of a pack subclass after its name. The
    subclasses have no list, so this part is the place to find
-   them.[^orc-404]
-8. **Eldritch invocations,** only for the class with the key `warlock`:
+   them.[^orc-404] The part is just below the level table, because after
+   the table the subclass is what a reader looks for next.[^orc-407]
+7. **The features,** in the order of their levels. Each has its name as a
+   heading, its level, and its text.
+8. **Spells,** only for a class with a spell list: one link to the spells
+   table with the class filter set, for example
+   `/compendium/spells?class=wizard`. The entry does not show the spell
+   list.[^orc-385]
+9. **Eldritch invocations,** only for the class with the key `warlock`:
    one link to the list. The list has no card on the first page, so this
    link is the way to it.[^orc-404]
 
@@ -745,7 +751,9 @@ an SRD class and to a pack class. A name with words in parentheses after
 it, for example "Channel Divinity (1/rest)", is a link to the feature
 with the name before the parentheses.[^orc-397] A name in the singular is
 a link to the feature with the plural name: "Signature Spell" opens
-Signature Spells.[^orc-407]
+Signature Spells.[^orc-407] Another name that ends in " feature", for
+example "Arcane Tradition feature" or "Path feature", is a feature of the
+subclass: it is a link to the Subclasses part.[^orc-407]
 
 ## The wait for the table of a pack class
 
