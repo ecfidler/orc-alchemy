@@ -362,7 +362,7 @@ From the top:
 3. **The filter row.** Only the spells list has one.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
-   example "9 races, 4 subraces". When a filter is set, the button "Clear the filters" is
+   example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
    beside the count. The line is always there.
    The line is 32px high, the count is in `--ink-muted`, and the button
    is a link button.

@@ -63,7 +63,7 @@ export interface ListFrameProps<P extends AddressParts> {
   index: CompendiumIndex | undefined;
   /**
    * The parts of the address besides `q` and `source`, by name: `sort` for a table, and the parts of a filter row. Keep
-   * the object the same between renders. Each part but `sort` is a filter, which "Clear the filters" sets to its default.
+   * the object the same between renders. Each part but `sort` is a filter, which "Clear filters" sets to its default.
    */
   parts?: P;
   /** Whether an item agrees with the filters of `parts`. The name box and the source filter apply before it. */
@@ -113,7 +113,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
   };
 
   // The name box keeps its own text, so a key is not lost while the address changes. A change of the address from
-  // elsewhere (a link to the list, Clear the filters) sets the text.
+  // elsewhere (a link to the list, Clear filters) sets the text.
   const [text, setText] = useState(address.q);
   const written = useRef(address.q);
   useEffect(() => {
@@ -157,7 +157,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
         </span>
         {filtered && (
           <Button variant="link" onClick={clear}>
-            Clear the filters
+            Clear filters
           </Button>
         )}
       </div>

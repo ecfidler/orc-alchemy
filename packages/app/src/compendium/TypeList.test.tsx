@@ -59,7 +59,7 @@ test("the races list: the Back button, the heading row, the count line and the t
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Races");
   expect(nameBox()).toBeTruthy();
   expect(await optionNames(sourceFilter())).toEqual(["All sources", "SRD", "Homebrew", "Reef", "Tome of Tricks"]);
-  expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   expect(
     within(table())
       .getAllByRole("columnheader")
@@ -90,14 +90,14 @@ test("the races list: the Back button, the heading row, the count line and the t
   expect(within(table()).getAllByRole("link")).toHaveLength(17);
 });
 
-test("the name box and the source filter filter the rows, write the address, and Clear the filters clears them", async () => {
+test("the name box and the source filter filter the rows, write the address, and Clear filters clears them", async () => {
   const router = renderAt("/compendium/races");
   await count("11 races, 6 subraces");
   fireEvent.change(nameBox(), { target: { value: "GNO" } });
   await count("2 races, 1 subrace");
   expect(rows().map((row) => row.split("|")[0])).toEqual(["Gnoll", "Gnome", "Rock GnomeSubrace"]);
   expect(address(router)).toBe("/compendium/races?q=GNO");
-  expect(screen.getByRole("button", { name: "Clear the filters" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
   await pickOption(sourceFilter(), "SRD");
   await count("1 race, 1 subrace");
   expect(address(router)).toBe("/compendium/races?q=GNO&source=srd");
@@ -108,12 +108,12 @@ test("the name box and the source filter filter the rows, write the address, and
   await count("0 races, 0 subraces");
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("No races agree with the filters.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("11 races, 6 subraces");
   expect(address(router)).toBe("/compendium/races");
   expect((nameBox() as HTMLInputElement).value).toBe("");
   expect(sourceFilter().textContent).toBe("All sources");
-  expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   // Homebrew shows the items of each pack. A subrace that agrees brings its race, so "Dwarf" of the SRD shows.
   await pickOption(sourceFilter(), "Homebrew");
   await count("3 races, 2 subraces");
@@ -144,7 +144,7 @@ test("the address opens the list with its filters and sort, and a value that the
   renderAt("/compendium/races?source=pack%3ANowhere&sort=race");
   await count("11 races, 6 subraces");
   expect(sourceFilter().textContent).toBe("All sources");
-  expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   expect(within(table()).getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe("ascending");
 });
 
@@ -160,7 +160,7 @@ test("a click on a heading sorts the races by its column, a second click reverse
   sortBy("Source");
   await waitFor(() => expect(address(router)).toBe("/compendium/races?sort=source"));
   expect(names().slice(0, 4)).toEqual(["Sylvar", "Dragonborn", "Dwarf", "Deep KinSubrace"]);
-  expect(screen.queryByRole("button", { name: "Clear the filters" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
   sortBy("Source");
   await waitFor(() => expect(address(router)).toBe("/compendium/races?sort=-source"));
   expect(names().slice(0, 2)).toEqual(["Gnoll", "Dragonborn"]);
@@ -275,7 +275,7 @@ test("the spells table: the columns, the marks, a pack spell with only a name, a
   await act(() => useHomebrew.getState().removeItem("Reef", "~:orcpub.dnd.e5/spells", "~:hush"));
 });
 
-test("the level chips, the class menu and More filters set the address, the counts and the rows; Clear the filters clears them (ORC-393)", async () => {
+test("the level chips, the class menu and More filters set the address, the counts and the rows; Clear filters clears them (ORC-393)", async () => {
   const router = renderAt("/compendium/spells");
   await count("319 spells");
   const chip = screen.getByRole("button", { name: "Cantrip" });
@@ -305,7 +305,7 @@ test("the level chips, the class menu and More filters set the address, the coun
   expect(rows()[0]).toMatch(/^Eldritch Blast\|Cantrip/);
   expect(screen.getByRole("button", { name: "More filters (2)" })).toBeTruthy();
   expect(address(router)).toBe("/compendium/spells?level=0%2C9&class=warlock&school=evocation&concentration=no");
-  fireEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("319 spells");
   expect(address(router)).toBe("/compendium/spells");
   expect(chip.getAttribute("aria-pressed")).toBe("false");

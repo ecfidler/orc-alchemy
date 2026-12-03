@@ -183,7 +183,7 @@ test("a filter change moves no part of the filter row or the count line of the s
   await expect(parts.more).toHaveText("More filters (1)");
   await expect(count).toHaveText("4 spells");
   expect(await boxes()).toEqual(before);
-  await page.getByRole("button", { name: "Clear the filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(count).toHaveText("319 spells");
   expect(await boxes()).toEqual(before);
   // The time for the pull request: the open of the list, and one filter change, in ms.
