@@ -1215,8 +1215,8 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-405]: Compendium entries: one home for the tool choices and the darkvision of an SRD race, <https://linear.app/orc-alchemy/issue/ORC-405>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
-[^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>

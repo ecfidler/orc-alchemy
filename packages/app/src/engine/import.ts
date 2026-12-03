@@ -310,11 +310,9 @@ export function readBundleHomebrew(text: string): BundleHomebrew | null {
   if (isObject(data.homebrewFlags)) {
     for (const [pack, value] of Object.entries(data.homebrewFlags)) {
       if (pack in homebrew && isFlags(value)) {
-        flags[pack] = {
-          enabled: value.enabled,
-          disabledItems: value.disabledItems,
-          ...(typeof value.displayName === "string" && { displayName: value.displayName }),
-        };
+        // A display name of only spaces is no display name (ORC-412).
+        const displayName = typeof value.displayName === "string" ? value.displayName.trim() : "";
+        flags[pack] = { enabled: value.enabled, disabledItems: value.disabledItems, ...(displayName !== "" && { displayName }) };
       }
     }
   }

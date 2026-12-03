@@ -25,6 +25,7 @@ import { homebrewWithoutUnknownWeapons, knownWeapons, withoutUnknownWeapons } fr
 import {
   deleteMagicItem,
   deletePack,
+  displayNameOf,
   flagsOf,
   listMagicItems,
   listPacks,
@@ -407,10 +408,7 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
         return enabled ? { enabled, plugin: withoutDisabledFlag(record.plugin) } : { enabled };
       }),
     setPackDisplayName: (pack, name) =>
-      update(pack, (record) => {
-        const displayName = name.trim() === "" || name.trim() === pack ? undefined : name.trim();
-        return record.displayName === displayName ? null : { displayName };
-      }),
+      update(pack, (record) => (record.displayName === displayNameOf(pack, name) ? null : { displayName: displayNameOf(pack, name) })),
     setItemEnabled: (pack, contentType, key, enabled) =>
       update(pack, (record) => {
         if (itemOn(record, contentType, key) === enabled) return null;

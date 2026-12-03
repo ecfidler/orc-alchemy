@@ -13,11 +13,12 @@ import { loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
 import { itemOn, orcbrewHomebrew, packOn, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
-import { type MagicItemRecord, type PackRecord, packName } from "../storage/packs.ts";
+import { displayNameOf, type MagicItemRecord, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
 import { downloadText } from "./Export.tsx";
 import { BUILDERS, editPath } from "./HomebrewBuilder.tsx";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
+import { useDraft } from "./use-draft.ts";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 type Report = (action: Promise<void>) => void;
@@ -194,12 +195,14 @@ function Pack({
 }) {
   const { id, plugin } = pack;
   const name = packName(pack);
-  // The text of the Display name field, until the user leaves the field.
-  const [typed, setTyped] = useState<string | null>(null);
-  const saveName = () => {
-    if (typed !== null) report(useHomebrew.getState().setPackDisplayName(id, typed));
-    setTyped(null);
-  };
+  const draft = useDraft(
+    pack.displayName ?? "",
+    (text) => {
+      report(useHomebrew.getState().setPackDisplayName(id, text));
+      return true;
+    },
+    (text) => displayNameOf(id, text) ?? "",
+  );
   const uses = usesCount(
     plugin,
     useSkippedUses((state) => skippedOf(state, id)),
@@ -218,10 +221,10 @@ function Pack({
         <Label>Display name</Label>
         <TextInput
           aria-label={`Display name of ${id}`}
-          value={typed ?? pack.displayName ?? ""}
-          onValueChange={setTyped}
-          onBlur={saveName}
-          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+          value={draft.text}
+          onValueChange={draft.setText}
+          onBlur={draft.commit}
+          onKeyDown={(event) => event.key === "Enter" && draft.commit()}
         />
         {pack.displayName !== undefined && <span className="font-sans text-[12.5px] text-ink-muted">Stored name: {id}</span>}
       </div>

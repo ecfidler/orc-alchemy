@@ -1,7 +1,8 @@
 // Homebrew pack storage (doc 04 §Storage): one record per pack, in the
 // characters database's packs store, and one record per custom magic item,
-// in its magicItems store. A stored record is read back as unknown, since
-// the homebrew store checks each one before it uses it.
+// in its magicItems store. A stored record is read back as unknown, and
+// the homebrew store checks each one before it uses it (shapeProblem for a
+// pack).
 import { isMap } from "../engine/content.ts";
 import type { PackFlags } from "../engine/import.ts";
 import { run, write } from "./characters.ts";
@@ -18,6 +19,12 @@ export interface PackRecord extends PackFlags {
 
 /** The name that the app shows for a pack: its display name, or its stored name when it has none (ORC-412). */
 export const packName = ({ id, displayName }: Pick<PackRecord, "id" | "displayName">) => displayName ?? id;
+
+/** The display name that a typed text gives the pack with the id: the text without the spaces at its ends, or undefined for an empty text or the stored name. */
+export function displayNameOf(id: string, text: string): string | undefined {
+  const name = text.trim();
+  return name === "" || name === id ? undefined : name;
+}
 
 /** The flags of a pack, as a dmv-export bundle holds them. */
 export const flagsOf = ({ enabled, disabledItems, displayName }: PackRecord): PackFlags => ({

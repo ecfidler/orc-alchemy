@@ -295,6 +295,7 @@ test("a display name of a pack is stored, stays when the file loads again, and g
   app = await reload();
   await app.restorePacks();
   expect(pack().displayName).toBe("Warlock things");
+  const { displayName: _, updatedAt: __, ...rest } = pack();
   await app.useHomebrew.getState().setItemEnabled("warlock-test-content", "~:orcpub.dnd.e5/feats", "~:keen-mind", false);
   await app.useHomebrew
     .getState()
@@ -305,7 +306,8 @@ test("a display name of a pack is stored, stays when the file loads again, and g
     await app.useHomebrew.getState().setPackDisplayName("warlock-test-content", "Other");
     await app.useHomebrew.getState().setPackDisplayName("warlock-test-content", none);
     expect(pack().displayName).toBeUndefined();
-    expect(((await app.listPacks()) as PackRecord[])[0].displayName).toBeUndefined();
+    // The whole record: only the display name and the time changed.
+    expect(withoutTimes((await app.listPacks()) as PackRecord[])).toEqual([{ ...rest, plugin: pack().plugin, disabledItems: pack().disabledItems }]);
   }
 });
 

@@ -339,13 +339,15 @@ test("bundle flags that are not well formed, or name no bundle pack, are dropped
 });
 
 test("the flags of a bundle keep a display name that is a text (ORC-412)", () => {
-  const homebrew = { ...warlockPack(), other: {} };
+  const homebrew = { ...warlockPack(), other: {}, blank: {} };
   const homebrewFlags = {
-    "warlock-test-content": { enabled: true, disabledItems: [], displayName: "Warlock things" },
+    "warlock-test-content": { enabled: true, disabledItems: [], displayName: " Warlock things " },
+    blank: { enabled: true, disabledItems: [], displayName: "  " },
     other: { enabled: false, disabledItems: [], displayName: 5 },
   };
   expect(readBundleHomebrew(JSON.stringify({ format: "dmv-export", version: 1, characters: [], homebrew, homebrewFlags }))?.flags).toEqual({
     "warlock-test-content": { enabled: true, disabledItems: [], displayName: "Warlock things" },
+    blank: { enabled: true, disabledItems: [] },
     other: { enabled: false, disabledItems: [] },
   });
 });
