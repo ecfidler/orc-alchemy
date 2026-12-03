@@ -3,7 +3,7 @@
 // strict entity, and its built must equal expected.json. Two test files run
 // it, each for a part of the goldens, so that each file stays below the time
 // budget of one unit test file in CI (ORC-378): parity.test.ts and
-// parity-s-to-z.test.ts.
+// parity-wizards.test.ts.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
@@ -241,8 +241,8 @@ function normalize(x: unknown): unknown {
   return out;
 }
 
-/** The first name of the second part: parity.test.ts has the goldens before it, and parity-s-to-z.test.ts the others. */
-export const SECOND_PART = "s";
+/** The first name of the second part: parity.test.ts has the goldens before it, and parity-wizards.test.ts the others. */
+export const SECOND_PART = "wizard";
 
 /** The parity tests of the goldens that `part` takes. Each golden is in one of the two parts, because the parts split at one name. */
 export function parityTests(part: (name: string) => boolean) {
