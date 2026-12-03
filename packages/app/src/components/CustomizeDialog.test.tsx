@@ -4,7 +4,7 @@
 // content and selects it.
 // The background tests are in CustomizeDialogBackground.test.tsx.
 import "fake-indexeddb/auto";
-import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, removeToken } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
@@ -359,4 +359,47 @@ test("Customize on a pack race with a pack subrace opens with the values of the 
     },
   });
   expect(evaluate().built.abilities).toEqual(engine().evaluate(withSylvar(true), { homebrew: RACE_PACKS }).built.abilities);
+});
+
+/**
+ * Picks the rows named `names` in the list modal that the button named `add` of the Customize dialog opens. The
+ * pickFromPicker helper of the ui package waits for no dialog at all, and here the Customize dialog stays open.
+ */
+async function pickInDialog(dialog: HTMLElement, add: string, names: string[]) {
+  fireEvent.click(within(dialog).getByRole("button", { name: add }));
+  const list = await waitFor(() => {
+    const body = document.querySelector<HTMLElement>(".ui-list-body");
+    if (body === null) throw new Error("The list modal is not open.");
+    return body;
+  });
+  for (const name of names) fireEvent.click(within(list).getByRole("button", { name }));
+  const done = within(list.closest<HTMLElement>('[role="dialog"]')!).queryByRole("button", { name: "Done" });
+  if (done) fireEvent.click(done);
+  await waitFor(() => expect(document.querySelector(".ui-list-body")).toBeNull());
+}
+
+// fighter-20 has Elvish from its Languages selection and Insight from the Acolyte background (ORC-245).
+test("Customize on a race names a language and a skill that the form adds and the character holds from another pick; a value of the race and a new value get no line (ORC-246)", async () => {
+  const lines = await openRace();
+  fireEvent.click(within(lines).getByRole("button", { name: "Customize Human" }));
+  const dialog = await dialogNamed("Customize Human");
+  const sign = () =>
+    within(dialog)
+      .getAllByRole("note")
+      .slice(1)
+      .map((note) => note.textContent);
+  const group = (name: string) => within(dialog).getByRole("group", { name });
+  // The Human has Common, and the character has Common from another pick also. The form did not add it, so no line shows.
+  expect(sign()).toEqual([]);
+
+  await pickInDialog(group("Languages"), "Add a language", ["Elvish", "Dwarvish"]);
+  expect(sign()).toEqual(["The character has this from another pick also: Elvish. The builder can ask you to remove a selection."]);
+  await pickInDialog(dialog, "Add a modifier", ["Skill Proficiencies"]);
+  await pickInDialog(group("Skill Proficiencies"), "Add a skill", ["Insight", "Stealth"]);
+  expect(sign()).toEqual(["The character has these from another pick also: Elvish, Insight. The builder can ask you to remove a selection."]);
+  // The sign stops no save, and it goes when the form no longer has the values.
+  expect(save(dialog).disabled).toBe(false);
+  await removeToken(group("Languages"), "Elvish");
+  await removeToken(group("Skill Proficiencies"), "Insight");
+  expect(sign()).toEqual([]);
 });

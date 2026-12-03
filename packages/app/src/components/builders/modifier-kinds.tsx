@@ -5,6 +5,7 @@
 // removes; or a proficiency choice in :profs. The controls are those of
 // docs/design/homebrew-forms.md, "Controls".
 import type { BuilderChoices, Choice } from "../../engine/builder-choices.ts";
+import type { OriginLists } from "../../engine/custom-origin.ts";
 import {
   ARTISANS_TOOLS,
   Checks,
@@ -18,6 +19,7 @@ import {
   nameToKw,
   type Path,
   Section,
+  SKILLS,
   title,
   VEHICLES,
 } from "./fields.tsx";
@@ -113,3 +115,16 @@ export const valueModifier = (edit: Edit, prop: string, name: string, example: s
 /** The Hit Points modifier of the feat and subrace forms: +1 or +2 at :props :max-hp-bonus. */
 export const hitPointsModifier = (edit: Edit): Modifier =>
   valueModifier(edit, "max-hp-bonus", "Hit Points", "+1 or +2 hit point maximum for each level", [1, 2], "More hit points for each of your levels");
+
+/**
+ * The lists of the swaps of a Custom Origin, from the content lists: a language by its name, as a race stores it. The
+ * Customize dialog of a race reads the names of its sign from them (ORC-246).
+ */
+export function originLists(lists: BuilderChoices): OriginLists {
+  return {
+    language: lists.languages.map(({ name }) => ({ key: name, name })),
+    skill: SKILLS,
+    tool: TOOL_ITEMS,
+    weapon: lists.weapons.map((w) => ({ ...w, group: "Weapons" })),
+  };
+}
