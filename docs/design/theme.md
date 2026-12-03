@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-02T03:45:00Z }
+generated: { by: claude-code/agent, at: 2026-12-03T16:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -163,9 +163,16 @@ The package is `@orc-alchemy/ui` at `packages/ui` (ORC-148). It is private
 and source-only: it ships TypeScript and CSS, with no build step. React is a
 peer dependency.
 
-* **Exports:** `./theme.css`, `.` (the components), `./testing` (the
-  test helpers for Vitest) and `./testing/playwright` (the test helpers for
-  Playwright).
+* **Exports:** `./theme.css`, `.` (the components), `./gallery` (the
+  gallery page), `./testing` (the test helpers for Vitest) and
+  `./testing/playwright` (the test helpers for Playwright).
+* **The gallery** (ORC-417) is a page that shows each component of the
+  package in its states, with sample data. Its sections are in
+  `src/gallery/`, and the app shows the page at `/dev/ui`, in its own
+  chunk. The route is in all builds, so the beta has it also. The tab row
+  has no link to it; Preferences has one. A PR that adds a component, or a
+  state of one, adds it to a section. A test of the package fails when a
+  component has no section.
 * **`theme.css`** holds the tokens, the `dark` variant, the fonts, the
   grain, the body defaults and `@source "./src";`. The `@source` line is
   in the package's file, so the app's Tailwind build finds the package's
@@ -761,7 +768,8 @@ ORC-149.
   can change or break." Its one option is the checkbox "2024 rules
   preview". While it is checked, the link "Open the 2024 rules preview"
   goes to `/dev/2024`. The section stays until the 2024 rules are a
-  normal part of the app.
+  normal part of the app. The link "UI gallery" goes to `/dev/ui`
+  (ORC-417) and always shows.
 * The page uses `useThemePreference()` and `usePreview2024()`. It does
   not touch `localStorage` itself. Another open tab changes at once, with
   no alert note.

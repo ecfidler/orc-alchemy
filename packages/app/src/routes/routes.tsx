@@ -430,6 +430,8 @@ export const routes: RouteObject[] = [
       },
       // The 2024 rules preview (ORC-238, ORC-308). Its own chunk; the page checks the flag of the preview.
       { path: "dev/2024", lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })) },
+      // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
+      { path: "dev/ui", lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
       {
         path: "*",
         element: <NotFound />,

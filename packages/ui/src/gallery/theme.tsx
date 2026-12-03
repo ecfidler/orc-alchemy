@@ -1,0 +1,96 @@
+// The theme sections of the gallery (ORC-417): the role tokens, the type and the icons.
+import { LockIcon, PIXEL_ICON_NAMES, PixelIcon } from "../Icon.tsx";
+import { Example, Examples, type GallerySection } from "./parts.tsx";
+
+/** The role tokens of `theme.css`, in its order. `gallery.test.tsx` keeps the list the same as the file. */
+export const ROLE_TOKENS = [
+  "paper",
+  "paper-raised",
+  "ink",
+  "ink-muted",
+  "rule",
+  "rule-strong",
+  "danger",
+  "success",
+  "info",
+  "warning",
+  "caution",
+  "note",
+  "note-red",
+  "note-blue",
+  "note-ink",
+  "note-ink-muted",
+  "note-shadow",
+  "note-edge",
+  "margin-rule",
+  "flag-yellow",
+  "flag-blue",
+  "flag-green",
+  "flag-orange",
+  "flag-purple",
+  "flag-ink",
+  "stain",
+  "stain-wash",
+  "panel",
+  "bubble",
+] as const;
+
+function TokenSwatches() {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
+      {ROLE_TOKENS.map((token) => (
+        <li key={token}>
+          <div className="h-12 border border-rule-strong" style={{ background: `var(--${token})` }} />
+          <code className="font-sans text-[12px]">--{token}</code>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TypeSamples() {
+  return (
+    <Examples stack>
+      <Example label="Page title: Newsreader 28px, weight 560">
+        <p className="text-[28px] leading-[1.2] font-[560]">The quick brown fox</p>
+      </Example>
+      <Example label="Body: Newsreader 17px, weight 450">
+        <p className="max-w-prose">The quick brown fox jumps over the lazy dog. Numbers are tabular lining digits: 0123456789.</p>
+      </Example>
+      <Example label="Muted text">
+        <p className="text-sm text-ink-muted">A line of help text below a control.</p>
+      </Example>
+      <Example label="Label: Inter 10.5px, uppercase">
+        <p className="font-sans text-[10.5px] tracking-[0.08em] text-ink-muted uppercase">A label</p>
+      </Example>
+      <Example label="Link">
+        <a href="#type" className="underline">
+          A link in a line of text
+        </a>
+      </Example>
+    </Examples>
+  );
+}
+
+function Icons() {
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
+      {PIXEL_ICON_NAMES.map((name) => (
+        <li key={name} className="flex items-center gap-2 font-sans text-[12px]">
+          <PixelIcon name={name} className="shrink-0" />
+          {name}
+        </li>
+      ))}
+      <li className="flex items-center gap-2 font-sans text-[12px]">
+        <LockIcon className="shrink-0" />
+        LockIcon
+      </li>
+    </ul>
+  );
+}
+
+export const THEME_SECTIONS: readonly GallerySection[] = [
+  { id: "tokens", title: "Role tokens", shows: [], Body: TokenSwatches },
+  { id: "type", title: "Type", shows: [], Body: TypeSamples },
+  { id: "icons", title: "Icons", shows: ["PixelIcon", "LockIcon"], Body: Icons },
+];

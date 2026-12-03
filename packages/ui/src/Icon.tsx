@@ -535,6 +535,9 @@ const PIXEL_ICONS = {
 
 export type PixelIconName = keyof typeof PIXEL_ICONS;
 
+/** The name of each pixel icon, in the order of the sprite sheet. The gallery shows them all (ORC-417). */
+export const PIXEL_ICON_NAMES = Object.keys(PIXEL_ICONS) as PixelIconName[];
+
 // The gray of the edge and of the shadow in the sprite sheet, as a part of the text color. So the icon is correct on paper, in dark mode and in a solid button.
 const TONES = [
   [/#+/g, 1],

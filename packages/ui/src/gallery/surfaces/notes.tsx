@@ -1,0 +1,140 @@
+// The gallery sections of the notes (ORC-417): AlertNote, StuckNote, NoteLine and UseBubble.
+import { useState } from "react";
+import { AlertNote, AlertNotes } from "../../AlertNote.tsx";
+import { Button } from "../../Button.tsx";
+import { NoteLine } from "../../NoteLine.tsx";
+import { StuckNote } from "../../StuckNote.tsx";
+import { UseBubble } from "../../UseBubble.tsx";
+import { Example, Examples, type GallerySection } from "../parts.tsx";
+
+function AlertNoteExamples() {
+  const [info, setInfo] = useState(true);
+  return (
+    <Examples stack>
+      <Example label="Act, failed and info, in AlertNotes">
+        <AlertNotes>
+          <AlertNote tone="act">
+            Two colors are not picked yet.{" "}
+            <a href="#alert-note" className="underline">
+              Pick them
+            </a>
+          </AlertNote>
+          <AlertNote tone="failed">The file did not save. Try again.</AlertNote>
+          {info && (
+            <AlertNote tone="info" onDismiss={() => setInfo(false)}>
+              The shop closes at 5 today.
+            </AlertNote>
+          )}
+        </AlertNotes>
+        {!info && (
+          <Button size="small" className="mt-2" onClick={() => setInfo(true)}>
+            Show the info note again
+          </Button>
+        )}
+      </Example>
+    </Examples>
+  );
+}
+
+function StuckNoteExamples() {
+  const [shown, setShown] = useState(true);
+  return (
+    <Examples>
+      <Example label="A note on a box">
+        <StuckNote note="Pick a color">
+          <div className="w-40 border border-rule-strong p-3">
+            <p className="text-sm text-ink-muted">Color</p>
+            <p className="text-center text-xl">?</p>
+          </div>
+        </StuckNote>
+      </Example>
+      <Example label="A note with an action, that comes and goes">
+        <StuckNote
+          note={
+            shown && (
+              <>
+                Saved 2 days ago.{" "}
+                <button type="button" className="underline" onClick={() => setShown(false)}>
+                  Hide
+                </button>
+              </>
+            )
+          }
+        >
+          <div className="w-48 border border-rule-strong p-3">
+            <p className="text-sm text-ink-muted">Last save</p>
+            <p className="text-center">Tuesday</p>
+          </div>
+        </StuckNote>
+        {!shown && (
+          <Button size="small" className="mt-2" onClick={() => setShown(true)}>
+            Show the note
+          </Button>
+        )}
+      </Example>
+      <Example label="No note">
+        <StuckNote note={null}>
+          <div className="w-40 border border-rule-strong p-3">
+            <p className="text-sm text-ink-muted">Size</p>
+            <p className="text-center text-xl">12</p>
+          </div>
+        </StuckNote>
+      </Example>
+    </Examples>
+  );
+}
+
+function NoteLineExamples() {
+  const [taken, setTaken] = useState(false);
+  return (
+    <Examples stack>
+      <Example label="Text only">
+        <NoteLine>Most people pick blue for this box.</NoteLine>
+      </Example>
+      <Example label="With an action">
+        {taken ? (
+          <p className="text-sm text-ink-muted">The box is blue now.</p>
+        ) : (
+          <NoteLine action={{ label: "Use it", name: "Use the color blue", onClick: () => setTaken(true) }}>The color blue fits this box.</NoteLine>
+        )}
+      </Example>
+    </Examples>
+  );
+}
+
+function UseBubbleExamples() {
+  const [lamp, setLamp] = useState(1);
+  const [water, setWater] = useState(3);
+  return (
+    <Examples>
+      <Example label="Circles that change" className="w-full max-w-xs">
+        <UseBubble title="Lamp oil" tag="Each night" uses={3} spent={lamp} onSpentChange={setLamp}>
+          One use keeps the lamp lit for a night.
+        </UseBubble>
+      </Example>
+      <Example label="A pool that changes" className="w-full max-w-xs">
+        <UseBubble title="Water" tag="Each week" pool={20} spent={water} onSpentChange={setWater}>
+          Liters left in the tank.
+        </UseBubble>
+      </Example>
+      <Example label="All spent, read only" className="w-full max-w-xs">
+        <UseBubble title="Tickets" tag="Each month" uses={2} spent={2}>
+          The tickets come back on the first day.
+        </UseBubble>
+      </Example>
+      <Example label="A pool, read only" className="w-full max-w-xs">
+        <UseBubble title="Paint" pool={8} spent={5} />
+      </Example>
+      <Example label="Text only" className="w-full max-w-xs">
+        <UseBubble title="Spare key">Under the blue pot.</UseBubble>
+      </Example>
+    </Examples>
+  );
+}
+
+export const NOTE_SECTIONS: readonly GallerySection[] = [
+  { id: "alert-note", title: "Alert note", shows: ["AlertNote", "AlertNotes"], Body: AlertNoteExamples },
+  { id: "stuck-note", title: "Stuck note", shows: ["StuckNote"], Body: StuckNoteExamples },
+  { id: "note-line", title: "Note line", shows: ["NoteLine"], Body: NoteLineExamples },
+  { id: "use-bubble", title: "Use bubble", shows: ["UseBubble"], Body: UseBubbleExamples },
+];
