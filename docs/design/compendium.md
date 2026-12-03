@@ -792,8 +792,10 @@ subclass: it is a link to the Subclasses part.[^orc-407]
 
 The entry of a pack class needs the engine for its proficiencies and its
 level table. The proficiencies come from one trial character. The table
-takes about 1 second, because the engine builds a character at each
-level.[^orc-381] An SRD class has no wait.
+takes about 1 second with a small pack, because the engine builds a
+character at each level.[^orc-381] With a large pack, it takes 1 to 2
+seconds on a desktop and about 4 to 6 seconds on a phone.[^orc-408] An
+SRD class has no wait.
 
 * The description and the facts boxes show at once. They come from the
   record.
@@ -805,8 +807,17 @@ level.[^orc-381] An SRD class has no wait.
 * The engine work runs in parts, as `useMadeInParts` does today, so that
   the page stays usable.
 * The app keeps the table for the content, as `class-detail.ts` does
-  today. A second visit in the same session has no wait. The app does not
-  store the table.
+  today. A second visit in the same session has no wait.
+* The app also stores the made proficiencies and the table in the
+  browser, so a visit in a later session has no wait.[^orc-408]
+  * The store is `localStorage`, under one key (`state/class-tables.ts`).
+    A read from it is immediate, so the wait line does not show.
+  * The stored parts are for one build of the app and one content. The
+    content is the fingerprint of the homebrew store, which changes with
+    each change to a pack or to a magic item. Parts of another build or
+    another content are not used, and the next write replaces them.
+  * A build with no commit, such as the dev server, stores nothing.
+  * When the browser refuses the store, the entry has its wait again.
 * When the engine cannot make the table, the place of the table shows
   "The level table could not be made." and the other parts show.
 
@@ -1184,6 +1195,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-405]: Compendium entries: one home for the tool choices and the darkvision of an SRD race, <https://linear.app/orc-alchemy/issue/ORC-405>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
+[^orc-408]: The level table of a pack class takes some seconds to make with a large pack, <https://linear.app/orc-alchemy/issue/ORC-408/the-level-table-of-a-pack-class-takes-some-seconds-to-make-with-a>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
