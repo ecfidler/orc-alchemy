@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { displayNames } from "../storage/packs.ts";
 import { ClassList } from "./ClassList.tsx";
 import { EntryPage, listOf } from "./Entry.tsx";
 import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
@@ -21,6 +22,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 function useCompendium() {
   const homebrew = useHomebrew((state) => state.homebrew);
+  const packs = useHomebrew((state) => state.packs);
   const [srd, setSrd] = useState<SrdContent>();
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -39,7 +41,7 @@ function useCompendium() {
       current = false;
     };
   }, [attempt]);
-  const index = useMemo(() => srd && makeIndex(srd, homebrew), [srd, homebrew]);
+  const index = useMemo(() => srd && makeIndex(srd, homebrew, displayNames(packs)), [srd, homebrew, packs]);
   return { index, problem, retry: () => setAttempt((n) => n + 1) };
 }
 

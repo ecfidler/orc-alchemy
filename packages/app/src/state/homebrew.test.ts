@@ -254,11 +254,13 @@ test("a bundle's packs and flags round-trip through an empty database, with its 
   await app.load("community-mezzoloth-race");
   await app.useHomebrew.getState().setPackEnabled("community-mezzoloth-race", false);
   await app.useHomebrew.getState().setItemEnabled("warlock-test-content", "~:orcpub.dnd.e5/feats", "~:keen-mind", false);
+  await app.useHomebrew.getState().setPackDisplayName("community-mezzoloth-race", "Mezzoloth");
   const before = app.useHomebrew.getState();
   const [character] = app.readCharacterFile(readText("characters/warlock-10-drow.strict.json"), before.content).characters;
   const { homebrew, flags } = app.bundleHomebrew();
   expect(Object.keys(homebrew)).toEqual(["community-mezzoloth-race", "warlock-test-content"]);
-  expect(flags["community-mezzoloth-race"]).toEqual({ enabled: false, disabledItems: [] });
+  expect(flags["community-mezzoloth-race"]).toEqual({ enabled: false, disabledItems: [], displayName: "Mezzoloth" });
+  expect(flags["warlock-test-content"]).not.toHaveProperty("displayName");
   const text = JSON.stringify(app.exportBundle([character], "https://alchemy.example", { homebrew, flags }));
 
   vi.stubGlobal("indexedDB", new IDBFactory());
@@ -274,6 +276,37 @@ test("a bundle's packs and flags round-trip through an empty database, with its 
   const { characters, failures } = app.readCharacterFile(text, after.content);
   expect(failures).toEqual([]);
   expect(characters).toEqual([{ ...character, name: null }]);
+});
+
+test("a display name of a pack is stored, stays when the file loads again, and goes with an empty name or the stored name (ORC-412)", async () => {
+  let app = await reload();
+  await app.load("warlock-test-content");
+  const pack = () => app.useHomebrew.getState().packs[0];
+  const { content } = app.useHomebrew.getState();
+  await app.useHomebrew.getState().setPackDisplayName("warlock-test-content", "  Warlock things ");
+  expect(pack().displayName).toBe("Warlock things");
+  expect(pack().id).toBe("warlock-test-content");
+  // The homebrew of the engine has the stored name.
+  expect(Object.keys(app.useHomebrew.getState().homebrew ?? {})).toEqual(["warlock-test-content"]);
+  expect(app.useHomebrew.getState().content).not.toBe(content);
+  await expect(app.useHomebrew.getState().setPackDisplayName("missing", "x")).rejects.toThrow("No pack named missing");
+
+  // A new load of the app, and a new load of the file with a change: the name stays.
+  app = await reload();
+  await app.restorePacks();
+  expect(pack().displayName).toBe("Warlock things");
+  await app.useHomebrew.getState().setItemEnabled("warlock-test-content", "~:orcpub.dnd.e5/feats", "~:keen-mind", false);
+  await app.useHomebrew
+    .getState()
+    .loadBundle({ homebrew: { "warlock-test-content": { ...pack().plugin, "~:orcpub.dnd.e5/languages": {} } }, flags: {} }, "x.json");
+  expect(pack().displayName).toBe("Warlock things");
+
+  for (const none of ["   ", "warlock-test-content"]) {
+    await app.useHomebrew.getState().setPackDisplayName("warlock-test-content", "Other");
+    await app.useHomebrew.getState().setPackDisplayName("warlock-test-content", none);
+    expect(pack().displayName).toBeUndefined();
+    expect(((await app.listPacks()) as PackRecord[])[0].displayName).toBeUndefined();
+  }
 });
 
 test("a bundle pack without flags keeps its stored flags, or is enabled when new", async () => {

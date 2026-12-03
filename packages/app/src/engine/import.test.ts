@@ -338,6 +338,18 @@ test("bundle flags that are not well formed, or name no bundle pack, are dropped
   expect(readBundleHomebrew(JSON.stringify(bundle))).toEqual({ homebrew, flags: {} });
 });
 
+test("the flags of a bundle keep a display name that is a text (ORC-412)", () => {
+  const homebrew = { ...warlockPack(), other: {} };
+  const homebrewFlags = {
+    "warlock-test-content": { enabled: true, disabledItems: [], displayName: "Warlock things" },
+    other: { enabled: false, disabledItems: [], displayName: 5 },
+  };
+  expect(readBundleHomebrew(JSON.stringify({ format: "dmv-export", version: 1, characters: [], homebrew, homebrewFlags }))?.flags).toEqual({
+    "warlock-test-content": { enabled: true, disabledItems: [], displayName: "Warlock things" },
+    other: { enabled: false, disabledItems: [] },
+  });
+});
+
 test("a bundle pack that is not a map is refused", () => {
   const text = JSON.stringify({ format: "dmv-export", version: 1, characters: [], homebrew: { bad: "text" } });
   expect(() => readBundleHomebrew(text)).toThrow("The export's homebrew pack bad is not a pack");

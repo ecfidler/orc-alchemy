@@ -2,7 +2,7 @@
 // (views.cljs my-content): the stored packs, each with its content lists, and
 // the .orcbrew export of one pack or of all of them; and the stored custom
 // magic items (ORC-77). The name of an item that the Compendium shows is a link to its entry (ORC-400).
-import { Button, Checkbox, PixelIcon, useConfirm } from "@orc-alchemy/ui";
+import { Button, Checkbox, Label, PixelIcon, TextInput, useConfirm } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { boonPath } from "../compendium/EntryText.tsx";
@@ -13,7 +13,7 @@ import { loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
 import { itemOn, orcbrewHomebrew, packOn, restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
-import type { MagicItemRecord, PackRecord } from "../storage/packs.ts";
+import { type MagicItemRecord, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
 import { downloadText } from "./Export.tsx";
 import { BUILDERS, editPath } from "./HomebrewBuilder.tsx";
@@ -173,7 +173,9 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
 }
 
 /**
- * One pack: its enabled checkbox, Export and Delete, the number of its
+ * One pack: its name, its enabled checkbox, Export and Delete, the Display
+ * name field, which writes the name when the user leaves it or presses Enter
+ * (ORC-412), the number of its
  * features that may have uses with the Review uses link, and its content
  * lists. An item name with an address in links is a link to its entry.
  */
@@ -191,19 +193,37 @@ function Pack({
   askDelete: AskDelete;
 }) {
   const { id, plugin } = pack;
+  const name = packName(pack);
+  // The text of the Display name field, until the user leaves the field.
+  const [typed, setTyped] = useState<string | null>(null);
+  const saveName = () => {
+    if (typed !== null) report(useHomebrew.getState().setPackDisplayName(id, typed));
+    setTyped(null);
+  };
   const uses = usesCount(
     plugin,
     useSkippedUses((state) => skippedOf(state, id)),
   );
   return (
-    <section aria-label={id} className="border border-rule-strong p-2">
+    <section aria-label={name} className="border border-rule-strong p-2">
       <div className="flex flex-wrap items-center gap-4">
-        <h2 className="text-lg font-bold">{id}</h2>
+        <h2 className="text-lg font-bold">{name}</h2>
         <Checkbox label="Enabled" checked={packOn(pack)} onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(id, on))} />
         <OrcbrewExport label="Export" pack={id} pretty={pretty} />
-        <Button icon="trash" onClick={askDelete(`Delete the pack ${id} from this browser?`, () => useHomebrew.getState().remove(id))} variant="link">
+        <Button icon="trash" onClick={askDelete(`Delete the pack ${name} from this browser?`, () => useHomebrew.getState().remove(id))} variant="link">
           Delete
         </Button>
+      </div>
+      <div className="mt-1 ml-4 flex flex-wrap items-center gap-2">
+        <Label>Display name</Label>
+        <TextInput
+          aria-label={`Display name of ${id}`}
+          value={typed ?? pack.displayName ?? ""}
+          onValueChange={setTyped}
+          onBlur={saveName}
+          onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
+        />
+        {pack.displayName !== undefined && <span className="font-sans text-[12.5px] text-ink-muted">Stored name: {id}</span>}
       </div>
       {uses > 0 && (
         <p className="ml-4">

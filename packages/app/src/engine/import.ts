@@ -245,6 +245,8 @@ export interface PackFlags {
   enabled: boolean;
   /** Items left out of the homebrew, as [content type, key], such as ["~:orcpub.dnd.e5/spells", "~:fireball"]. */
   disabledItems: [contentType: string, key: string][];
+  /** The name that the app shows for the pack in the place of its stored name (ORC-412); absent when the user gave none. */
+  displayName?: string;
 }
 
 /** The homebrew of a dmv-export bundle: the multi-plugin map, and the flags of each pack in it. */
@@ -307,7 +309,13 @@ export function readBundleHomebrew(text: string): BundleHomebrew | null {
   const flags: Record<string, PackFlags> = {};
   if (isObject(data.homebrewFlags)) {
     for (const [pack, value] of Object.entries(data.homebrewFlags)) {
-      if (pack in homebrew && isFlags(value)) flags[pack] = { enabled: value.enabled, disabledItems: value.disabledItems };
+      if (pack in homebrew && isFlags(value)) {
+        flags[pack] = {
+          enabled: value.enabled,
+          disabledItems: value.disabledItems,
+          ...(typeof value.displayName === "string" && { displayName: value.displayName }),
+        };
+      }
     }
   }
   return { homebrew, flags };

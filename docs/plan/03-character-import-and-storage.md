@@ -189,7 +189,9 @@ The bundle from the new app adds two fields when packs are stored (ORC-54):
   quarantined records. The export names them in a notice.
 - `homebrewFlags` holds the `enabled` and `disabledItems` flags of each
   pack. Only the new app has these flags. A pack without flags keeps its
-  stored flags, or is enabled when it is new.
+  stored flags, or is enabled when it is new. A pack with a display name
+  (ORC-412) also has `displayName` there. Flags without `displayName`
+  keep the stored display name.
 
 On import, the app loads the packs first, through `orcbrewToEdn` and the
 same `parseOrcbrew` path as a pack file. Then it imports the characters

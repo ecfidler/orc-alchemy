@@ -150,8 +150,32 @@ field can be absent.[^orc-381]
 Each row and each entry shows its source.
 
 * The source of an SRD item reads "SRD", without "5.1".[^orc-386]
-* The source of a pack item is the name of the stored pack. It is not the
-  `option-pack` field of the item, which can differ.
+* The source of a pack item is the name of the stored pack, or its
+  display name when it has one. See
+  [The display name of a pack](#the-display-name-of-a-pack). It is not
+  the `option-pack` field of the item, which can differ.
+
+## The display name of a pack
+
+A pack has a stored name, which is its identity: the id of the stored
+pack, and the name of the pack in an `.orcbrew` export. The stored name
+comes from the file, and it is often long, for example
+"community-gmbinder-homebrew". The user can give a pack a display
+name.[^orc-412]
+
+* The display name is a field of the stored pack record (`displayName`).
+  A pack with no display name shows its stored name.
+* The user sets it in My Content. See [My Content](#my-content).
+* The Compendium shows the display name in each place that names a
+  pack: the Source cells, the options of the source filter, the source
+  row of an entry, and the line about the other source.
+* The addresses and the `source` filter value keep the stored name, so a
+  link stays good when the display name changes.
+* A dmv-export bundle keeps the display name, with the flags of the
+  pack. An `.orcbrew` export does not have it, because the old app does
+  not know it.
+* The other pages (the import page, the builder, the homebrew forms and
+  the Review uses page) show the stored name.
 
 # The content of the Compendium
 
@@ -1040,6 +1064,13 @@ A relation and a marked link hold a type and a key, and no source.
   link opens the entry and does not turn the item off. The checkbox keeps
   the name as its accessible name.[^orc-400]
 * My Content keeps its lists and its pack controls.
+* Each pack has a "Display name" field below its heading.[^orc-412]
+  * The field writes the name when the user leaves it or presses Enter.
+    Spaces at the ends are removed.
+  * An empty field, or the stored name, removes the display name.
+  * The heading of the pack and the question of its Delete button show
+    the display name. When a pack has a display name, the line "Stored
+    name: {stored name}" shows next to the field.
 * The magic items and the other types that are not in the Compendium
   have no link.
 
@@ -1184,6 +1215,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-405]: Compendium entries: one home for the tool choices and the darkvision of an SRD race, <https://linear.app/orc-alchemy/issue/ORC-405>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
+[^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>

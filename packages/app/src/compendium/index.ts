@@ -56,8 +56,11 @@ export const CARD_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type
 /** The types that have a list. */
 export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all" || type.pages === "list");
 
-/** The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`). */
-export type Source = "SRD" | { pack: string };
+/**
+ * The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`).
+ * `name` is the display name of the pack, when it has one (ORC-412).
+ */
+export type Source = "SRD" | { pack: string; name?: string };
 
 /**
  * The fields that the lists and the relations between entries use. A type has only its own fields, and a field that a
@@ -209,7 +212,7 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
  * The items of one type in one pack, in the order of the pack. An item that the old app's flag turns off is left out, as
  * the engine leaves it out. `raceName` gives the name of the race that a character gets for a key.
  */
-function packTypeItems(type: TypeWord, pack: string, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
+function packTypeItems(type: TypeWord, source: Exclude<Source, "SRD">, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
   const items = itemsAt(plugin, tag(`orcpub.dnd.e5/${type}`)) ?? {};
   return Object.entries(items).flatMap(([tagged, value]) => {
     if (!isMap(value) || disabledInFile(value)) return [];
@@ -221,7 +224,7 @@ function packTypeItems(type: TypeWord, pack: string, plugin: object, raceName: (
     const name = named ? stored : storedKey;
     const key = optionKeyOf(`orcpub.dnd.e5/${type}`, record, tagged);
     const spell = type === "spells" ? (packSpellRecord(packKey, record) ?? undefined) : undefined;
-    return [{ type, source: { pack }, key, name, ...packFields(type, record, raceName), packKey, record, ...(spell && { spell }) }];
+    return [{ type, source, key, name, ...packFields(type, record, raceName), packKey, record, ...(spell && { spell }) }];
   });
 }
 
@@ -252,9 +255,9 @@ const sourceId = (source: Source) => (source === "SRD" ? "" : `pack:${source.pac
 /**
  * The index of the SRD content and the homebrew, the store's `homebrew` view: the packs that are on, without their
  * items that are off, or undefined with none. The order of its packs is the order in which the engine reads them, so
- * the last pack in it wins.
+ * the last pack in it wins. `names` gives the display name of each pack that has one, by its stored name (ORC-412).
  */
-export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | undefined): CompendiumIndex {
+export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | undefined, names: Record<string, string> = {}): CompendiumIndex {
   const packs = Object.entries(homebrew ?? {}).filter(([, plugin]) => !disabledInFile(plugin));
   const all = new Map<TypeWord, CompendiumItem[]>();
   // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
@@ -263,7 +266,7 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
     const srdItems = type === "spells" ? srd.spells.map((spell) => ({ key: spell.key, name: spell.name, spell })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
-      ...packs.flatMap(([pack, plugin]) => packTypeItems(type, pack, plugin, raceName)),
+      ...packs.flatMap(([pack, plugin]) => packTypeItems(type, Object.hasOwn(names, pack) ? { pack, name: names[pack] } : { pack }, plugin, raceName)),
     ]);
   }
   // Later items replace earlier ones, so a key in one source gives the last item, as the engine reads it.
