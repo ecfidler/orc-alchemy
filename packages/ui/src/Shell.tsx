@@ -31,8 +31,21 @@ type FlagTabProps = { className?: string; "data-flag"?: FlagColor; "aria-current
 /**
  * A flag tab. `render` is the link element, for example the router's link;
  * the tab gives it its class (replacing any class on it), its text and
- * `aria-current`.
+ * `aria-current`. `short` is the label on a narrow page, where the tabs
+ * stand in a row (ORC-413). The CSS shows one of the two labels, so the
+ * name of the link is the label that shows.
  */
-export function FlagTab({ color, current, render, children }: { color: FlagColor; current: boolean; render: ReactElement<FlagTabProps>; children: ReactNode }) {
-  return cloneElement(render, { className: "ui-flag-tab", "data-flag": color, "aria-current": current ? "page" : undefined }, children);
+export function FlagTab({
+  color,
+  current,
+  short,
+  render,
+  children,
+}: { color: FlagColor; current: boolean; render: ReactElement<FlagTabProps> } & (
+  | { short: string; children: string }
+  | { short?: undefined; children: ReactNode }
+)) {
+  const props = { className: "ui-flag-tab", "data-flag": color, "aria-current": current ? ("page" as const) : undefined };
+  if (short === undefined) return cloneElement(render, props, children);
+  return cloneElement(render, props, <span className="ui-flag-tab-full">{children}</span>, <span className="ui-flag-tab-short">{short}</span>);
 }

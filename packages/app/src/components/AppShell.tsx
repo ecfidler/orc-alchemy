@@ -7,13 +7,13 @@ import { FeedbackLink } from "./FeedbackLink.tsx";
 import { Potion } from "./Potion.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 
-/** The flag tabs. A tab is current on its sections: each section is a path and the paths under it. Home has no tab. */
-const TABS: { label: string; to: string; color: FlagColor; sections: string[] }[] = [
+/** The flag tabs. A tab is current on its sections: each section is a path and the paths under it. Home has no tab. `short` is the label on a phone (ORC-413). */
+const TABS: { label: string; short?: string; to: string; color: FlagColor; sections: string[] }[] = [
   { label: "Characters", to: "/characters", color: "yellow", sections: ["/characters", "/sheet", "/build"] },
   { label: "Compendium", to: "/compendium", color: "purple", sections: ["/compendium"] },
   { label: "Import", to: "/import", color: "blue", sections: ["/import"] },
-  { label: "My Content", to: "/content", color: "green", sections: ["/content"] },
-  { label: "Preferences", to: "/preferences", color: "orange", sections: ["/preferences"] },
+  { label: "My Content", short: "Content", to: "/content", color: "green", sections: ["/content"] },
+  { label: "Preferences", short: "Prefs", to: "/preferences", color: "orange", sections: ["/preferences"] },
 ];
 
 const inSection = (path: string, section: string) => path === section || path.startsWith(`${section}/`);
@@ -42,7 +42,13 @@ export function AppShell() {
       nav={
         <FlagTabs label="Main">
           {TABS.map((tab) => (
-            <FlagTab key={tab.to} color={tab.color} current={tab.sections.some((section) => inSection(pathname, section))} render={<Link to={tab.to} />}>
+            <FlagTab
+              key={tab.to}
+              color={tab.color}
+              short={tab.short}
+              current={tab.sections.some((section) => inSection(pathname, section))}
+              render={<Link to={tab.to} />}
+            >
               {tab.label}
             </FlagTab>
           ))}

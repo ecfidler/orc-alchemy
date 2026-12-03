@@ -32,6 +32,21 @@ test("the shell puts the logo and the nav in the rail, and the children in main"
   expect(within(screen.getByRole("main")).getByRole("heading", { name: "Page" })).toBeTruthy();
 });
 
+test("a flag tab with a short label holds the two labels, for the wide and the narrow page (ORC-413)", () => {
+  render(
+    <FlagTab color="green" current={false} short="Content" render={<a href="/content" />}>
+      My Content
+    </FlagTab>,
+  );
+  // The CSS shows one label at each width, and no aria-label hides the label that shows from the name.
+  const link = screen.getByRole("link");
+  expect(link.getAttribute("aria-label")).toBeNull();
+  expect([...link.children].map((part) => [part.className, part.textContent])).toEqual([
+    ["ui-flag-tab-full", "My Content"],
+    ["ui-flag-tab-short", "Content"],
+  ]);
+});
+
 test("act and failed notes are alerts; an info note is a status with a dismiss button", () => {
   const dismiss = vi.fn();
   render(

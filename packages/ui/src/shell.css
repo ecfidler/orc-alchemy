@@ -56,6 +56,10 @@
     background: linear-gradient(90deg, color-mix(in srgb, var(--flag) 55%, #ffffff) 0 68%, var(--flag) 68% 100%);
     transition: width 0.15s ease;
   }
+  /* The short label of a tab shows only on a narrow page. */
+  .ui-flag-tab-short {
+    display: none;
+  }
   .ui-flag-tab[data-flag="blue"] {
     --flag: var(--flag-blue);
   }
@@ -113,18 +117,28 @@
     }
     .ui-flag-tabs {
       grid-auto-flow: column;
-      /* Each tab gets the width of its label, and the tabs share the rest, so five labels fit at 390px. Below that
+      /* Each tab gets the width of its label, and the tabs share the rest, so five labels fit at 360px. Below that
          width the row scrolls sideways in its place, and the page does not. */
       grid-auto-columns: auto;
       overflow-x: auto;
       scrollbar-width: none;
       justify-items: stretch;
       align-items: end;
-      gap: 6px;
-      margin-right: 0;
+      gap: 4px;
+      /* The row goes 8px into the page margin on each side, and the labels are 12px from 375px and 11.5px at 360px,
+         so five labels fit from 360px (ORC-413). */
+      margin-right: -8px;
+      margin-left: -8px;
       margin-bottom: -11.5px;
-      font-size: 10px;
-      letter-spacing: 0.02em;
+      font-size: clamp(11px, 3.2vw, 12px);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .ui-flag-tab-full {
+      display: none;
+    }
+    .ui-flag-tab-short {
+      display: inline;
     }
     .ui-flag-tab,
     .ui-flag-tab:hover,
