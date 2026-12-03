@@ -45,8 +45,8 @@ test("the characters route shows the list, inside the shell", () => {
 });
 
 test("the flag tab of the page's section is current", async () => {
-  // A tab with a short label for a phone has its full label as its name (ORC-413).
-  const nameOf = (link: HTMLElement) => link.getAttribute("aria-label") ?? link.textContent;
+  // A tab with a short label for a phone holds the two labels, and the CSS shows one (ORC-413).
+  const nameOf = (link: HTMLElement) => (link.querySelector(".ui-flag-tab-full") ?? link).textContent;
   const current = () =>
     within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("link")

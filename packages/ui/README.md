@@ -513,7 +513,8 @@ bun run test       # vitest
     circles.
   - `Shell`, `FlagTabs` and `FlagTab`: the binder shell with its margin rail
     and flag tabs. `FlagTab` takes the link element as `render`, so the app
-    gives it its router's link.
+    gives it its router's link. `short` is the label of a tab on a narrow
+    page, and the children are then the full label as a string.
   - `Tabs`: flag tabs that switch panels. It takes a `label` and `tabs`, each
     `{ value, label, color, content }`. The first tab is open at first. The
     tab row sticks to the top of the page, and after a switch with the row

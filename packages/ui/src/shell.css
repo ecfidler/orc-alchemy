@@ -134,7 +134,7 @@
       letter-spacing: 0.01em;
       white-space: nowrap;
     }
-    .ui-flag-tab-full:not(:only-child) {
+    .ui-flag-tab-full {
       display: none;
     }
     .ui-flag-tab-short {

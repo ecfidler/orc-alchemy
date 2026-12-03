@@ -661,10 +661,10 @@ for the logo, the navigation and the content. The app fills the slots.
   row on the rule. A label is 12px at 375px and wider, and it gets smaller
   with the page to 11.5px at 360px and 11px at 344px. A label does not
   wrap. Two tabs have a short label there: "Content" for My Content and
-  "Prefs" for Preferences. The name of the link stays the full label. The
-  row goes 8px into the page margin on each side, so the five tabs fit
-  from 360px. On a page narrower than that, the row scrolls sideways and
-  the page does not (ORC-413).
+  "Prefs" for Preferences. The name of the link is the label that shows
+  (WCAG 2.5.3, Label in Name). The row goes 8px into the page margin on
+  each side, so the five tabs fit from 360px. On a page narrower than
+  that, the row scrolls sideways and the page does not (ORC-413).
 * **Tabs, in order:** Characters `--flag-yellow`, Compendium
   `--flag-purple`, Import `--flag-blue`, My Content `--flag-green`,
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
