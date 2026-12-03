@@ -4,7 +4,7 @@ import "fake-indexeddb/auto";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
-import { classEntrySteps } from "../engine/class-detail.ts";
+import { classEntrySteps, knownClassEntry } from "../engine/class-detail.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { CLASS_TABLES_KEY, storedClassEntry } from "../state/class-tables.ts";
@@ -345,6 +345,8 @@ test("a pack class with stored parts of this build and this content has no wait,
   vi.stubEnv("VITE_BUILD_COMMIT", "0123abc");
   localStorage.setItem(CLASS_TABLES_KEY, "{not json");
   expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
+  localStorage.setItem(CLASS_TABLES_KEY, JSON.stringify({ made, entries: { keeper: { table: null } } }));
+  expect(storedClassEntry(fingerprint, "keeper")).toBeUndefined();
   await act(() => useHomebrew.getState().removeItem("Forge", "~:orcpub.dnd.e5/classes", "~:keeper"));
 });
 
@@ -363,6 +365,7 @@ test("the made parts of a pack class are stored for the build and the content, a
   renderAt("/compendium/classes/pack/Forge/sentry");
   const table = await screen.findByRole("table", { name: "Sentry by level" }, { timeout: 20_000 });
   const stored = storedClassEntry(fingerprint, "sentry");
+  expect(stored).toEqual(knownClassEntry(useHomebrew.getState().content, "sentry"));
   expect(stored?.table?.rows).toHaveLength(20);
   expect(stored?.table?.columns).toEqual(
     within(table)

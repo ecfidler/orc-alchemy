@@ -33,6 +33,13 @@ const isStored = (value: unknown): value is Stored =>
   typeof (value as Stored).entries === "object" &&
   (value as Stored).entries !== null;
 
+/** True for parts of the right form: the list of the proficiencies, and a table with columns and rows, or null. */
+function isParts(value: unknown): value is ClassEntryParts {
+  if (typeof value !== "object" || value === null) return false;
+  const { proficiencies, table } = value as ClassEntryParts;
+  return Array.isArray(proficiencies) && (table === null || (typeof table === "object" && Array.isArray(table.columns) && Array.isArray(table.rows)));
+}
+
 /** The stored entries that were made with `made`. A value that is not well formed, or of another build or content, reads as none. */
 function read(made: string): Stored["entries"] {
   try {
@@ -48,7 +55,7 @@ export function storedClassEntry(fingerprint: string, key: string): ClassEntryPa
   const made = madeWith(fingerprint);
   if (made === null) return undefined;
   const entries = read(made);
-  return Object.hasOwn(entries, key) ? entries[key] : undefined;
+  return Object.hasOwn(entries, key) && isParts(entries[key]) ? entries[key] : undefined;
 }
 
 /** Stores the parts of the class with the key for the content with the fingerprint, with the other parts of that content. */
