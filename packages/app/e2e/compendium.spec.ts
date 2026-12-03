@@ -191,7 +191,7 @@ test("a filter change moves no part of the filter row or the count line of the s
   expect(filtered).toBeLessThan(500);
 });
 
-test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, and the first row of the table starts in the top 460px of 844px (ORC-409)", async ({
+test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, the first row of the table starts in the top 460px of 844px (ORC-409), and the list opens with the first picked chip in view (ORC-416)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -212,13 +212,8 @@ test("at 390 the controls of the spells table are compact: the level chips are o
   expect((await page.locator("tbody tr").first().boundingBox())!.y).toBeLessThan(460);
   await ninth.click();
   await expect(page).toHaveURL("/compendium/spells?level=9");
-});
 
-test("at 390 the spells table that opens with a picked level shows the first picked chip in the line of chips, and the page stays at its top (ORC-416)", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  const levels = page.getByRole("group", { name: "Level" });
+  // A list that opens with a picked level shows the first picked chip, in the order of the chips, and the page stays at its top.
   for (const [level, chip] of [
     ["9", "9th"],
     ["5", "5th"],
@@ -234,7 +229,7 @@ test("at 390 the spells table that opens with a picked level shows the first pic
     expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
-  // The last case: 3rd, the first picked chip in the order of the chips, needs no scroll.
+  // The last case: 3rd, the first picked chip, needs no scroll.
   expect(await levels.evaluate((group) => group.scrollLeft)).toBe(0);
 });
 

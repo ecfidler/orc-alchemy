@@ -157,7 +157,7 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
   const levelsId = useId();
   const levels = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const chip = levels.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const chip = levels.current?.querySelector<HTMLElement>("[data-pressed]");
     const line = chip?.parentElement;
     if (!chip || !line) return;
     const show = () => {
