@@ -39,7 +39,8 @@ export function CompendiumHome() {
                   {counts && (
                     <>
                       <span>{counts.srd} SRD</span>
-                      <span>{counts.homebrew} homebrew</span>
+                      {/* No "0 homebrew": the count shows only when there is homebrew (ORC-407). The line keeps its height. */}
+                      {counts.homebrew > 0 && <span>{counts.homebrew} homebrew</span>}
                     </>
                   )}
                 </p>

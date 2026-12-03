@@ -334,8 +334,10 @@ The app shell gets a fifth flag tab, Compendium.[^orc-384]
 order of the table in [Scope](#scope).
 
 * A card shows the name of the type and two counts: the SRD items and the
-  homebrew items, for example "319 SRD" and "4 homebrew". A count of zero
-  shows as "0", so that the card keeps its height.
+  homebrew items, for example "319 SRD" and "4 homebrew". The homebrew
+  count shows only when it is more than 0, so a user with no packs does
+  not read "0 homebrew" on each card. The line of the counts keeps its
+  height.[^orc-407]
   The Races card counts the races only, not the subraces.
 * The whole card is a link to the list of the type.
 * The page has the heading "Compendium" and no other text above the cards.

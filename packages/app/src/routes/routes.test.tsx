@@ -546,7 +546,7 @@ test("the first page of the Compendium shows the types that have a card as links
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
     ["Classes", "Spells", "Races", "Backgrounds", "Feats"].map((name, i) => [name, `/compendium/${["classes", "spells", "races", "backgrounds", "feats"][i]}`]),
   );
-  await waitFor(() => expect(cards[1].textContent).toBe("Spells319 SRD0 homebrew"));
+  await waitFor(() => expect(cards[1].textContent).toBe("Spells319 SRD"));
   expect(cards[4].textContent).toBe("Feats1 SRD1 homebrew");
   const credit = screen.getByText(/^This work includes material taken from the System Reference Document 5\.1/);
   expect(credit.textContent).toBe(
