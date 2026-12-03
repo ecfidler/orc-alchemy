@@ -317,12 +317,15 @@ export function saveCopy(entity: StrictEntity, custom: object | undefined, conte
   const underCopy = ({ actualPath }: BuilderSelection) =>
     actualPath.length > at + 1 && path.slice(0, at).every((k, i) => actualPath[i] === k) && (actualPath[at] === path[at] || actualPath[at] === key);
   const outside = (selections: Map<string, BuilderSelection>) => new Map([...selections].filter(([, node]) => !underCopy(node)));
-  const over = picksOverMax(
-    outside(selectionsByPath({ engine: e, entity, content: characterContent(content, custom) })),
-    outside(selectionsByPath({ engine: e, entity: resolved, content: withCopy })),
-    resolved,
+  const was = outside(selectionsByPath({ engine: e, entity, content: characterContent(content, custom) }));
+  // As in planChange, a pick counts only when its selection was in the steps before the save.
+  const over = picksOverMax(was, outside(selectionsByPath({ engine: e, entity: resolved, content: withCopy })), resolved).filter((p) =>
+    was.has(p.slice(0, -1).join("/")),
   );
-  const kept = over.reduce((result, p) => withoutOption(result, p), resolved);
+  const kept = withoutAll(
+    resolved,
+    over.map((p) => ({ path: p })),
+  );
   const held = new Set((customization.held ?? []).map((p) => p.join("/")));
   // The picks that do not resolve, the picks under a held pick, which goes with all its picks, and the picks over a max.
   const lost = [

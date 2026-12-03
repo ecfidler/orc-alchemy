@@ -955,8 +955,9 @@ them together:
    The engine keeps some picks in a selection at the top of the
    character, such as the languages. When the copy drops such a choice,
    this step also removes the picks that cannot stay in the selection,
-   by the rule of `character-builder.md`, section "A change that removes
-   picks" (ORC-356).
+   by the rule of
+   [A change that removes picks](character-builder.md#a-change-that-removes-picks)
+   (ORC-356).
 5. For a background, compare the items and the gold of the copy with
    those that the dialog opened with. The equipment choices do not count,
    because the engine does not give them as starting equipment. If the
