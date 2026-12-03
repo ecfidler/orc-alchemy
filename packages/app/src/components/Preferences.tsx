@@ -13,7 +13,8 @@ const THEMES: SelectOption<ThemePreference>[] = [
  * The Preferences page at `/preferences` (ORC-149). Each change applies at
  * once; there is no Save button. Later options get their own headings below
  * "Appearance". Preferences stay in this browser and are never exported.
- * "Experimental" holds features that are not finished (ORC-308).
+ * "Experimental" holds features that are not finished (ORC-308), and the
+ * link to the gallery of the UI package (ORC-417).
  */
 export function Preferences() {
   const appearance = useId();
@@ -45,6 +46,11 @@ export function Preferences() {
             </Link>
           </p>
         )}
+        <p>
+          <Link to="/dev/ui" className="underline">
+            UI gallery
+          </Link>
+        </p>
       </section>
     </>
   );

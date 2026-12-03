@@ -76,6 +76,7 @@ A squash-merge of the top PR without a stack merges it only into the branch of t
 - Add a shot at 390 px only for an issue that changes the phone layout. Add a dark shot only for an issue that changes theme colors.
 - One shot for each state that the issue adds or changes. No shot of a state that an earlier slice showed.
 - Take the shots at the head of the slice, after the last review fix.
+- Take a shot of a control of `packages/ui` alone from its section of the gallery, `/dev/ui#<section id>` (ORC-417).
 - Do not commit the test or script that takes the shots, and do not commit the images. Save the images in the project files and attach them in the thread.
 
 ### A question in the build

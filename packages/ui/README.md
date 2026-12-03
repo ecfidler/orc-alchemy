@@ -640,6 +640,14 @@ bun run test       # vitest
   - `notBusy()`: waits until no element of the page is `aria-busy`, so
     the work that a click started has shown. `pickFromPicker` and
     `removeToken` wait for it at their end.
+- `./gallery`: `Gallery`, a page that shows each component in its states,
+  with sample data that has no 5e words (ORC-417). The app shows it at
+  `/dev/ui`. The sections are in `src/gallery/`: `theme.tsx`, `controls/`
+  and `surfaces/`. A section is a `GallerySection` (`src/gallery/parts.tsx`)
+  and names in `shows` each export that it shows. When you add a component
+  or a state of one, add it to a section: `src/gallery/gallery.test.tsx`
+  fails for a component with no section. Use the page to try a control by
+  hand and to take a screenshot of a control alone.
 - `./testing/playwright`: `pickOption(control, name)`,
   `pickFromPicker(button, names)`, `removeToken(scope, name)` and
   `notBusy(page)` for

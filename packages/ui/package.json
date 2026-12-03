@@ -6,6 +6,7 @@
   "exports": {
     "./theme.css": "./theme.css",
     ".": "./src/index.ts",
+    "./gallery": "./src/gallery/index.ts",
     "./testing": "./src/testing/index.ts",
     "./testing/playwright": "./src/testing/playwright.ts"
   },
