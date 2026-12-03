@@ -311,6 +311,10 @@ link to the list of the type. For a subclass, which has no list, the
 link opens the first page. For a subrace, the link opens the races
 list. The page uses the frame of the `NotFound` page.
 
+An address with a type word that the Compendium does not have, for
+example `/compendium/nope`, shows "Page not found" with the link "Back to
+Compendium", to the first page.[^orc-407]
+
 # The menu item
 
 The app shell gets a fifth flag tab, Compendium.[^orc-384]

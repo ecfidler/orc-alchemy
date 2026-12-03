@@ -232,6 +232,8 @@ test("the subclasses and the subraces have no list, and the pact boons have no l
     cleanup();
     renderAt(path);
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Page not found");
+    // The link stays in the Compendium (ORC-407).
+    expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
   }
 });
 
