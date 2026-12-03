@@ -67,8 +67,9 @@ function SearchResults({ index, q }: { index: CompendiumIndex; q: string }) {
 
 /**
  * `/compendium`: the search box, the types that have a card, in the order of CARD_TYPES, with the counts of each, then
- * the credit line of the SRD. A card is one link with the name of the type as its text. The counts have their place
- * before the index is there, so the page does not move when they come. While the search box has a text, the count line
+ * the credit line of the SRD. A card is a row of a contents page (ORC-410): the name, a dotted leader and the total,
+ * with the SRD and homebrew counts below. A card is one link with the name of the type as its text. The counts
+ * have their place before the index is there, so the page does not move when they come. While the search box has a text, the count line
  * and the results of the search show in the place of the cards. The text is `q` in the address, as the name box of a
  * list. The count line is on the page at all times, so a screen reader says its first text; it has no height while the
  * box is empty.
@@ -96,16 +97,16 @@ export function CompendiumHome() {
       {searching ? (
         index && <SearchResults index={index} q={q} />
       ) : (
-        <div className="mt-4 @container">
-          <ul aria-label="Types" className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3">
-            {CARD_TYPES.map((type) => {
-              const counts = index?.counts(type.word);
-              return (
-                <li
-                  key={type.word}
-                  className="relative grid gap-1 border border-rule-strong bg-paper-raised px-4 pt-3 pb-3.5 hover:bg-panel has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-info"
-                >
-                  <h2 className="text-[19px] leading-tight font-[560]">
+        <ul aria-label="Types" className="mt-5 max-w-[40rem] border-t border-rule-strong">
+          {CARD_TYPES.map((type) => {
+            const counts = index?.counts(type.word);
+            return (
+              <li
+                key={type.word}
+                className="relative border-b border-rule px-1 py-3 hover:bg-panel has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-info"
+              >
+                <div className="flex items-baseline gap-3">
+                  <h2 className="text-[25px] leading-tight font-[560]">
                     {/* The link covers the card, so a click anywhere on it opens the list; its text is the name alone. */}
                     <Link
                       to={`/compendium/${type.word}`}
@@ -114,20 +115,23 @@ export function CompendiumHome() {
                       {type.name}
                     </Link>
                   </h2>
-                  <p className="flex h-6 gap-4 text-[15px] text-ink-muted">
-                    {counts && (
-                      <>
-                        <span>{counts.srd} SRD</span>
-                        {/* No "0 homebrew": the count shows only when there is homebrew (ORC-407). The line keeps its height. */}
-                        {counts.homebrew > 0 && <span>{counts.homebrew} homebrew</span>}
-                      </>
-                    )}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                  {/* The leader: the dotted line from the name to the total, as in the contents of a book. */}
+                  <span aria-hidden className="mb-1 min-w-6 flex-1 self-end border-b-2 border-dotted border-rule-strong" />
+                  <span className="text-[25px] leading-tight">{counts && counts.srd + counts.homebrew}</span>
+                </div>
+                <p className="mt-0.5 flex h-5 justify-end gap-3 font-sans text-[12.5px] text-ink-muted">
+                  {counts && (
+                    <>
+                      <span>{counts.srd} SRD</span>
+                      {/* No "0 homebrew": the count shows only when there is homebrew (ORC-407). The line keeps its height. */}
+                      {counts.homebrew > 0 && <span>{counts.homebrew} homebrew</span>}
+                    </>
+                  )}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <p className="mt-10 max-w-[80ch] text-sm text-ink-muted [overflow-wrap:anywhere]">
         This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at{" "}

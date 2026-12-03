@@ -354,14 +354,18 @@ The app shell gets a fifth flag tab, Compendium.[^orc-384]
 
 # The first page
 
-`/compendium` shows the types that have a card as a grid of cards, in the
-order of the table in [Scope](#scope).
+`/compendium` shows the types that have a card as one column of cards, in
+the order of the table in [Scope](#scope). The column has the look of the
+contents page of a book.[^orc-410]
 
-* A card shows the name of the type and two counts: the SRD items and the
-  homebrew items, for example "319 SRD" and "4 homebrew". The homebrew
-  count shows only when it is more than 0, so a user with no packs does
-  not read "0 homebrew" on each card. The line of the counts keeps its
-  height.[^orc-407]
+* A card is a row: the name of the type at the left, the total of its
+  items at the right, and a dotted line between them. A rule divides the
+  cards. The cards have no frame and no icon.
+* Below the total, in small text, are two counts: the SRD items and the
+  homebrew items, for example "319 SRD" and "4 homebrew". The total is
+  their sum. The homebrew count shows only when it is more than 0, so a
+  user with no packs does not read "0 homebrew" on each card. The total
+  and the line of the counts keep their height.[^orc-407]
   The Races card counts the races only, not the subraces.
 * The whole card is a link to the list of the type.
 * The page has the heading "Compendium" and the search box, and no other
@@ -369,7 +373,7 @@ order of the table in [Scope](#scope).
   [The search of the first page](#the-search-of-the-first-page).
 * The credit line of the SRD is at the foot of this page. See
   [The credit line](#the-credit-line).
-* At 390 the cards are in one column.
+* The column is 40rem wide at most. At 390 it has the full width.
 
 ## The search of the first page
 
@@ -1263,6 +1267,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
 [^orc-408]: The level table of a pack class takes some seconds to make with a large pack, <https://linear.app/orc-alchemy/issue/ORC-408/the-level-table-of-a-pack-class-takes-some-seconds-to-make-with-a>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
+[^orc-410]: Compendium: richer cards on the first page, <https://linear.app/orc-alchemy/issue/ORC-410/compendium-richer-cards-on-the-first-page>
 [^orc-411]: Compendium: one search across all types, <https://linear.app/orc-alchemy/issue/ORC-411/compendium-one-search-across-all-types>
 [^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
