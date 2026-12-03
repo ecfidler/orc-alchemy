@@ -741,7 +741,9 @@ stays in place. The page does not scroll sideways.
 the same page, when the page has a feature of that name. This applies to
 an SRD class and to a pack class. A name with words in parentheses after
 it, for example "Channel Divinity (1/rest)", is a link to the feature
-with the name before the parentheses.[^orc-397]
+with the name before the parentheses.[^orc-397] A name in the singular is
+a link to the feature with the plural name: "Signature Spell" opens
+Signature Spells.[^orc-407]
 
 ## The wait for the table of a pack class
 

@@ -147,13 +147,15 @@ function useHashPlace(ready: boolean) {
 /**
  * The level table. It scrolls sideways in its box, and the Level column stays in place. A name in the Features column
  * is a link to the feature on the page, when the page has a feature of that name: "Channel Divinity (1/rest)" opens
- * Channel Divinity.
+ * Channel Divinity, and "Signature Spell" opens Signature Spells.
  */
 function LevelTableView({ name, table, features }: { name: string; table: LevelTable; features: Feature[] }) {
   const names = new Set(features.map((feature) => feature.name));
   const featureLinks = (cell: string) =>
     cell.split(", ").map((part, i) => {
-      const feature = names.has(part) ? part : part.replace(/ \(.*\)$/, "");
+      const short = part.replace(/ \(.*\)$/, "");
+      // The SRD table can name a feature in the singular: "Signature Spell" is the feature Signature Spells.
+      const feature = [part, short, `${short}s`].find((name) => names.has(name)) ?? part;
       return (
         <Fragment key={i}>
           {i > 0 && ", "}

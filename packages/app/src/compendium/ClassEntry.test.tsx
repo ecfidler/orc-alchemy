@@ -192,6 +192,13 @@ test("a caster: the spell slot columns under one heading, the link to its spells
   expect(href("Anvil Domain")).toBe("/compendium/subclasses/pack/Forge/anvil-domain");
 });
 
+test("a table name in the singular links to the feature in the plural: Signature Spell (ORC-407)", async () => {
+  renderAt("/compendium/classes/srd/wizard");
+  await heading("Wizard");
+  await screen.findByRole("table", { name: "Wizard by level" });
+  expect(href("Signature Spell")).toBe("#signature-spells");
+});
+
 test("the Warlock: its two plain slot columns, the Pact Boon feature with the boons at its id, and the link to the invocations", async () => {
   renderAt("/compendium/classes/srd/warlock");
   await heading("Warlock");
