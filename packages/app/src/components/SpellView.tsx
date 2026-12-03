@@ -84,7 +84,7 @@ export function SpellView({ name, spell, castNote, children, control }: SpellVie
       {children && <div className="mt-2.5">{children}</div>}
       {record === undefined && <p className="mt-3">The app has no text for this spell.</p>}
       <SpellFacts record={record} />
-      <SpellText record={record} className={hasFacts ? "" : "mt-3"} />
+      <SpellText record={record} className={hasFacts ? "max-w-[56ch]" : "mt-3 max-w-[56ch]"} />
     </section>
   );
 }
@@ -126,7 +126,7 @@ export function SpellText({ record, className = "" }: { record: SpellRecord | un
   const text = record?.description ? descriptionParts(record.description) : null;
   if (text === null) return null;
   return (
-    <div className={`max-w-[56ch] ${className}`}>
+    <div className={className}>
       {text.paragraphs.map((paragraph, i) => (
         <Paragraph key={i} first={i === 0} text={paragraph} />
       ))}

@@ -444,8 +444,12 @@ Each entry is a page of its own. From the top:
    [Two items with the same key](#two-items-with-the-same-key).
 5. **The parts of the type.**
 
-An entry is one column, with the measure of a text page: 44rem. A table inside
-it has the same measure. A wider table scrolls sideways in its box.[^orc-407]
+An entry is one column, 44rem wide. The headings, the facts and the
+tables have this measure. A wider table scrolls sideways in its box. The
+paragraphs and the lists are at most 36rem wide, about 70 characters to
+a line in Newsreader 17px, so that a long text is easy to read. (68ch is
+too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) This includes the text of a
+spell entry.[^orc-407]
 
 The look of the frame:
 

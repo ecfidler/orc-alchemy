@@ -79,7 +79,8 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
   return (
-    <article className="[&_:is(p,dl,ul,h1,h2,h3,h4,.ui-table-box)]:max-w-[44rem]">
+    // Text reads at 36rem, about 70 characters; the headings, the facts and the tables have the wider measure of the entry, 44rem (ORC-407).
+    <article className="[&_:is(dl,h1,h2,h3,h4,.ui-table-box)]:max-w-[44rem] [&_:is(p,ul)]:max-w-[36rem]">
       <BackLink item={item} index={index} />
       <h1 className="mt-5 flex items-center gap-2.5 text-[28px] leading-[1.2] font-[560]">
         {icon && <PixelIcon name={icon} className="me-0 size-8" />}
