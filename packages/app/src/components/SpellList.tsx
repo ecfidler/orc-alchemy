@@ -238,7 +238,7 @@ function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
         tabIndex={-1}
         onCheckedChange={box.onChange}
         // The tap area: 28px. The inset is from the inner edge of the 1.5px border of the 14px box.
-        className={`relative before:absolute before:-inset-[8.5px] before:content-[''] ${onInk ? "border-paper [&_.ui-check-mark]:bg-paper" : ""}`}
+        className={`relative before:absolute before:-inset-[8.5px] before:content-[''] ${onInk ? "border-paper [&_.ui-check-mark]:bg-paper aria-busy:[&_.ui-check-mark]:bg-transparent" : ""}`}
       />
       {box.description && (
         <span id={descriptionId} hidden>

@@ -1,5 +1,6 @@
-import { notBusy } from "@orc-alchemy/ui/testing";
 // The Spells step: the prepared spells, and the popup of a warlock, the one pick, the live region and the focus (ORC-357).
+
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
@@ -25,14 +26,12 @@ test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 on th
   const prepared = region("Prepared spells: Wizard");
   expect(prepared.getByText("0 of 1 prepared")).toBeTruthy();
   fireEvent.click(prepared.getByRole("checkbox", { name: "Prepared: Alarm" }));
-  await notBusy();
   expect(region("Prepared spells: Wizard").getByText("1 of 1 prepared")).toBeTruthy();
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set(["alarm"]) });
   expect(screen.getByRole("checkbox", { name: "Prepared: Alarm" })).toBeChecked();
   // At the limit the other boxes stay on (ORC-288).
   expect(screen.getByRole("checkbox", { name: "Prepared: Burning Hands" })).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(screen.getByRole("checkbox", { name: "Prepared: Alarm" }));
-  await notBusy();
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set() });
 });
 
@@ -54,36 +53,30 @@ test("a Life cleric's domain spells are always prepared and take no place in its
   expect(bless).toBeChecked();
   expect(bless).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(prepared.getByRole("checkbox", { name: "Prepared: Bane" }));
-  await notBusy();
   expect(region("Prepared spells: Cleric").getByText("1 of 2 prepared")).toBeTruthy();
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
   // A click on the always-prepared box changes nothing.
   fireEvent.click(region("Prepared spells: Cleric").getByRole("checkbox", { name: "Prepared: Bless" }));
-  await notBusy();
   expect(region("Prepared spells: Cleric").getByRole("checkbox", { name: "Prepared: Bless" })).toBeChecked();
   expect(counts()).toEqual([["under", "1 of 2 prepared"]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
 });
 
-test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", async () => {
+test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", () => {
   open("spells-cleric-over", caster("cleric"));
   const box = (name: string) => region("Prepared spells: Cleric").getByRole("checkbox", { name: `Prepared: ${name}` });
   // Under the limit: yellow.
   expect(counts()).toEqual([["under", "0 of 2 prepared"]]);
   fireEvent.click(box("Bane"));
-  await notBusy();
   fireEvent.click(box("Bless"));
-  await notBusy();
   // At the limit: green, and the count shows in the builder.
   expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
   expect(box("Command")).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(box("Command"));
-  await notBusy();
   // Over the limit: red, with the spells to remove. The app removes nothing.
   expect(counts()).toEqual([["over", "3 of 2 prepared. Remove 1 spell."]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane", "bless", "command"]) });
   fireEvent.click(box("Bless"));
-  await notBusy();
   expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
 });
 

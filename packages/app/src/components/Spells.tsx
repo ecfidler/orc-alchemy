@@ -319,7 +319,8 @@ function PickerBody({
 /**
  * The mark of each row of the popup: a box that adds the spell or removes it, or the lock and the reason for a spell
  * that the character cannot take. At the maximum, a box of a spell that is not picked is disabled, with the reason
- * FULL_REASON. In a selection of one pick, a box replaces the pick, and the box of the pick cannot change.
+ * FULL_REASON. A pick on its way counts toward the maximum, and its own box stays enabled and is busy. In a selection
+ * of one pick, a box replaces the pick, and the box of the pick cannot change.
  */
 function spellMark(
   selection: BuilderSelection,
@@ -348,16 +349,16 @@ function spellMark(
         },
         state,
       };
-    const disabled = full && !spell.selected;
+    // A box whose pick is on its way stays as it is: only the other boxes lock at the maximum.
+    const locked = full && !spell.selected && !pending.has(spell.key);
     return {
       kind: "box",
       box: {
         checked: spell.selected,
         name,
         busy: pending.has(spell.key),
-        // A box whose pick is on its way stays as it is: only the other boxes lock at the maximum.
-        disabled: disabled && !pending.has(spell.key),
-        description: disabled && !pending.has(spell.key) ? FULL_REASON : undefined,
+        disabled: locked,
+        description: locked ? FULL_REASON : undefined,
         onChange: (on) => (on ? select(spell.key) : deselect(spell.key)),
       },
       state,

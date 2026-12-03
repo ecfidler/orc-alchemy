@@ -253,8 +253,8 @@ the pick at once.
 * A control with no busy look picks at once: the Alignment select. Its
   pick took 96 ms.
 * The times of ORC-376, on a production build in Chromium on a desktop,
-  from the click to the next paint: a spell box 190 ms to 410 ms on a
-  caster of four classes; the plan of a race change 145 ms to 305 ms on
+  from the click to the next paint: a spell box 192 ms to 408 ms on a
+  caster of four classes; the plan of a race change 144 ms to 304 ms on
   a level 20 Fighter and on that caster; 64 ms to 88 ms for a pick of a
   new level 1 character.
 

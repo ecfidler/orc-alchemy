@@ -1,6 +1,7 @@
-import { notBusy } from "@orc-alchemy/ui/testing";
 // The Spells step, part 2: the search of the "Add spells" popup and the picks on the step by level, in a comma
 // separated list (ORC-352, ORC-357). Part 1 is Spells.test.tsx; the two files keep each one in the time budget (ORC-375).
+
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";

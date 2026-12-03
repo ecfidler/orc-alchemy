@@ -83,14 +83,14 @@ export function usePick(
   dialog: ReactNode;
   pending: ReadonlySet<string>;
 } {
-  const { pending, later, busy } = usePendingMutation(defer);
+  const { pending, later, whileBusy } = usePendingMutation(defer);
   const [change, dialog] = useChangeQuestion();
   const { actualPath } = selection;
   const asks = asksFirst(selection);
   const select = (key: string) =>
     asks
       ? // change() plans the change, and then opens the question or makes the pick, before its first wait.
-        busy(key, () => void change({ kind: "pick", path: actualPath, to: key }, finalFocus))
+        whileBusy(key, () => void change({ kind: "pick", path: actualPath, to: key }, finalFocus))
       : later(key, (e, entity, opts) => e.select(entity, actualPath, key, opts));
   return {
     select,

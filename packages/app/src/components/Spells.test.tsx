@@ -1,6 +1,7 @@
-import { notBusy } from "@orc-alchemy/ui/testing";
 // The Spells step, part 1: the picks on the step and the boxes of the "Add spells" popup (ORC-352, ORC-357). Part 2
 // is SpellsPicks.test.tsx; the two files keep each one in the time budget (ORC-375).
+
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
@@ -64,6 +65,9 @@ test("at the maximum the other boxes are disabled, with the reason; the count is
   open("spells-wizard-1-full", caster("wizard"));
   const popup = openPopup("Wizard Cantrips Known");
   for (const name of ["Acid Splash", "Fire Bolt", "Light"]) fireEvent.click(box(name));
+  // The three picks are on their way and count toward the maximum of 3: a fourth box is locked in the same frame.
+  expect(box("Mending")).toHaveAttribute("aria-disabled", "true");
+  expect(box("Light")).not.toHaveAttribute("aria-disabled", "true");
   await notBusy();
   expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,Done");
   expect(popup.getByRole("heading", { level: 2 }).querySelector("[data-success]")).not.toBeNull();

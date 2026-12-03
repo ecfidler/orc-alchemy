@@ -40,19 +40,19 @@ function afterPaint(then: () => void) {
  * next paint, so the button can show that it is busy before the work starts. The mutation and the end of `pending`
  * come in one render, so the button stops being busy when the result shows. Each id stays in `pending` until its own
  * mutation is made, also when the user starts another one in the same frame. A second call with an id that is still
- * pending does nothing, so a double click picks once. `busy(id, work)` does the same for work that is not one
+ * pending does nothing, so a double click picks once. `whileBusy(id, work)` does the same for work that is not one
  * mutation, such as the plan of a pick that asks first (ORC-376): `id` is pending until `work` returns. With `defer`
  * false, both do the work at once, for a control that has no busy look, and `pending` stays empty.
  */
 export function usePendingMutation(defer = true): {
   pending: ReadonlySet<string>;
   later: (id: string, mutate: Mutation) => void;
-  busy: (id: string, work: () => void) => void;
+  whileBusy: (id: string, work: () => void) => void;
 } {
   const run = useMutation();
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set());
   const queued = useRef(new Set<string>());
-  function busy(id: string, work: () => void) {
+  function whileBusy(id: string, work: () => void) {
     if (!defer) {
       work();
       return;
@@ -73,6 +73,6 @@ export function usePendingMutation(defer = true): {
       }),
     );
   }
-  const later = (id: string, mutate: Mutation) => busy(id, () => void run(mutate));
-  return { pending, later, busy };
+  const later = (id: string, mutate: Mutation) => whileBusy(id, () => void run(mutate));
+  return { pending, later, whileBusy };
 }

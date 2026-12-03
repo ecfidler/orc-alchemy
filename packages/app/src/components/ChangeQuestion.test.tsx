@@ -56,7 +56,10 @@ test("a Cleric with Insight and Religion that takes Acolyte is asked, and Cancel
   const choose = within(section("Background")).getByRole("button", { name: "Choose Acolyte" });
   choose.focus();
   fireEvent.click(choose);
+  // The button is busy while the builder plans the change, until the question shows (ORC-376).
+  expect(choose).toHaveAttribute("aria-busy", "true");
   const dialog = await screen.findByRole("alertdialog", { name: "Change to Acolyte?" });
+  expect(document.querySelector('[aria-busy="true"]')).toBeNull();
   expect(within(dialog).getByText("These picks go:")).toBeTruthy();
   expect(questionRows(dialog)).toEqual([["Proficiencies", "Skills: Insight, Religion"]]);
   expect(
