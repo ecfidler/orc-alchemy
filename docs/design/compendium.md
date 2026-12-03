@@ -406,6 +406,9 @@ The class list is a grid of cards. Each other list is a table.
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
 
 * The name is a link to the entry. No other cell is a link.
+* A name can break after a slash. Thus at 320 the three columns of the
+  spells table fit with the name "Antipathy/Sympathy", and the page does
+  not scroll sideways.[^orc-415]
 * The races list has the subraces also.[^orc-404] A subrace is the row
   under its race: the race that a character gets for the key `race` of
   the subrace. The name of a subrace has an indent, and the label
@@ -573,9 +576,6 @@ spells that agree with the filters. It has no pages.
   The table is at most 72rem wide. Level, Casting time and Components
   stay on one line, and a Duration wraps at 16rem, so the spare width
   of a wide page does not go to one column.[^orc-407]
-* A name can break after a slash, for example
-  "Antipathy/Sympathy". Thus at 320 the three columns fit, and the page
-  does not scroll sideways.[^orc-415]
 * A sort by casting time uses the order of the times, not of the words:
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.
