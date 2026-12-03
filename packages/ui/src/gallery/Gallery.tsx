@@ -14,7 +14,7 @@ export function Gallery() {
   // The app loads the page in its own chunk, after the browser went to the place that the address names. So the
   // page goes there itself, one time, when it shows.
   useEffect(() => {
-    const id = decodeURIComponent(window.location.hash.slice(1));
+    const id = window.location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
   return (

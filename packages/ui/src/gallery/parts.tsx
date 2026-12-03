@@ -37,7 +37,9 @@ export function useFakeBusy(onDone?: () => void): [busy: boolean, start: () => v
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const done = useRef(onDone);
-  done.current = onDone;
+  useEffect(() => {
+    done.current = onDone;
+  });
   useEffect(() => () => clearTimeout(timer.current), []);
   const start = useCallback(() => {
     clearTimeout(timer.current);
