@@ -12,7 +12,7 @@ test("the Compendium tab opens the first page, and a card opens its list (ORC-39
   await expect(page.getByRole("heading", { level: 1, name: "Compendium" })).toBeVisible();
   await expect(tab).toHaveAttribute("aria-current", "page");
   const spells = page.getByRole("list", { name: "Types" }).getByRole("listitem").filter({ hasText: "Spells" });
-  await expect(spells).toHaveText("Spells319 SRD0 homebrew");
+  await expect(spells).toHaveText("Spells319 SRD");
   // The link covers the card, so a click on the card, away from the name, opens the list.
   await spells.click({ position: { x: 20, y: 52 } });
   await expect(page).toHaveURL("/compendium/spells");
@@ -103,7 +103,7 @@ test("a race opens from its list at its top, its subrace opens from the race, an
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
 });
 
-test("a pack class entry moves no part while the level table is made, and at 390 the Wizard table scrolls in its box with the Level column in place (ORC-397)", async ({
+test("a pack class entry moves no part above the wait line while the level table is made, and at 390 the Wizard table scrolls in its box with the Level column in place (ORC-397)", async ({
   page,
 }) => {
   await page.goto("/import");
@@ -183,7 +183,7 @@ test("a filter change moves no part of the filter row or the count line of the s
   await expect(parts.more).toHaveText("More filters (1)");
   await expect(count).toHaveText("4 spells");
   expect(await boxes()).toEqual(before);
-  await page.getByRole("button", { name: "Clear the filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(count).toHaveText("319 spells");
   expect(await boxes()).toEqual(before);
   // The time for the pull request: the open of the list, and one filter change, in ms.

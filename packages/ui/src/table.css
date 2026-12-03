@@ -56,6 +56,18 @@
   .ui-table tbody th {
     font-weight: inherit;
   }
+  .ui-table :where([data-nowrap]) {
+    white-space: nowrap;
+  }
+  /* stickyHead: the heading row stays at the top of the page, on the paper, so the rows go under it (ORC-407). */
+  .ui-table:where([data-sticky-head]) thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 6px;
+    background: var(--paper);
+    box-shadow: inset 0 -1px var(--rule-strong);
+  }
   .ui-table :where([data-align="end"]) {
     text-align: right;
     font-variant-numeric: tabular-nums;

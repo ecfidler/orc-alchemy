@@ -119,6 +119,11 @@ row to the test.
 
 * **Newsreader** at weight 450 for body text, headings and values. Use
   tabular lining digits for numbers. Body size 17px, line height 1.5.
+* **Page title:** the `h1` of the first page, a list and an entry of the
+  Compendium is Newsreader 28px,
+  weight 560, line height 1.2. It is the largest text of the page, so the
+  name of the page is clear after each jump (ORC-407). The other pages
+  keep their titles for now.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
   `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
 * Self-host both fonts with `@fontsource-variable/newsreader` and
@@ -438,6 +443,12 @@ game words. The lists, the spells table and the level table use it.
     hairline at its right.
     The box takes the focus, so the arrow keys scroll it, and it is a
     region with the name of the table.
+  * **A heading row that stays** (`stickyHead`), for a long table that
+    does not scroll in its box: the heading row stays at the top of the
+    page, on the `--paper` fill, with a `--rule-strong` hairline under it
+    (ORC-407).
+  * **A column on one line** (`nowrap`), for a short value such as
+    "1 bonus action": its heading and its cells do not wrap (ORC-407).
 
 **Test helpers** at `@orc-alchemy/ui/testing`: "pick an option" for Vitest,
 "pick an option" for Playwright, and "answer the confirm dialog". The

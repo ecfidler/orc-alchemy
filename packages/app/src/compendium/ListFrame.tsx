@@ -5,6 +5,7 @@
 import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { PAGE_TITLE } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, type CompendiumType, INVOCATIONS_CLASS } from "./index.ts";
 import {
   type AddressParts,
@@ -63,7 +64,7 @@ export interface ListFrameProps<P extends AddressParts> {
   index: CompendiumIndex | undefined;
   /**
    * The parts of the address besides `q` and `source`, by name: `sort` for a table, and the parts of a filter row. Keep
-   * the object the same between renders. Each part but `sort` is a filter, which "Clear the filters" sets to its default.
+   * the object the same between renders. Each part but `sort` is a filter, which "Clear filters" sets to its default.
    */
   parts?: P;
   /** Whether an item agrees with the filters of `parts`. The name box and the source filter apply before it. */
@@ -113,7 +114,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
   };
 
   // The name box keeps its own text, so a key is not lost while the address changes. A change of the address from
-  // elsewhere (a link to the list, Clear the filters) sets the text.
+  // elsewhere (a link to the list, Clear filters) sets the text.
   const [text, setText] = useState(address.q);
   const written = useRef(address.q);
   useEffect(() => {
@@ -134,7 +135,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
     <>
       <BackButton type={type} index={index} />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <h1 className="text-xl">{type.name}</h1>
+        <h1 className={PAGE_TITLE}>{type.name}</h1>
         <div className="flex flex-wrap items-end gap-3">
           <FieldLabel label="Name" className="w-56 max-w-full">
             <TextInput value={text} onValueChange={onText} />
@@ -157,7 +158,7 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
         </span>
         {filtered && (
           <Button variant="link" onClick={clear}>
-            Clear the filters
+            Clear filters
           </Button>
         )}
       </div>

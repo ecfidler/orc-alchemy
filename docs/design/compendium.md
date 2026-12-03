@@ -124,7 +124,9 @@ toast. The rules of the
 * A count line, a filter mark and a sort mark each have a place that is
   always there.
 * A part that the app must compute shows a wait line in the place where
-  the part starts, and nothing is below it until the part is ready. See
+  the part starts. The parts below it show at once, and move down when
+  the part is ready. A reader can read them during the wait, which is
+  more important than the move.[^orc-407] See
   [The wait for the table of a pack class](#the-wait-for-the-table-of-a-pack-class).
 
 ## Text
@@ -309,6 +311,10 @@ link to the list of the type. For a subclass, which has no list, the
 link opens the first page. For a subrace, the link opens the races
 list. The page uses the frame of the `NotFound` page.
 
+An address with a type word that the Compendium does not have, for
+example `/compendium/nope`, shows "Page not found" with the link "Back to
+Compendium", to the first page.[^orc-407]
+
 # The menu item
 
 The app shell gets a fifth flag tab, Compendium.[^orc-384]
@@ -328,8 +334,10 @@ The app shell gets a fifth flag tab, Compendium.[^orc-384]
 order of the table in [Scope](#scope).
 
 * A card shows the name of the type and two counts: the SRD items and the
-  homebrew items, for example "319 SRD" and "4 homebrew". A count of zero
-  shows as "0", so that the card keeps its height.
+  homebrew items, for example "319 SRD" and "4 homebrew". The homebrew
+  count shows only when it is more than 0, so a user with no packs does
+  not read "0 homebrew" on each card. The line of the counts keeps its
+  height.[^orc-407]
   The Races card counts the races only, not the subraces.
 * The whole card is a link to the list of the type.
 * The page has the heading "Compendium" and no other text above the cards.
@@ -362,7 +370,7 @@ From the top:
 3. **The filter row.** Only the spells list has one.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
-   example "9 races, 4 subraces". When a filter is set, the button "Clear the filters" is
+   example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
    beside the count. The line is always there.
    The line is 32px high, the count is in `--ink-muted`, and the button
    is a link button.
@@ -436,11 +444,18 @@ Each entry is a page of its own. From the top:
    [Two items with the same key](#two-items-with-the-same-key).
 5. **The parts of the type.**
 
-An entry is one column, with the measure of a text page: 44rem. A table inside
-it can use the full width of the page area.
+An entry is one column, 44rem wide. The headings, the facts and the
+tables have this measure. A level table that is wider scrolls sideways
+in its box. A table of the SRD text wraps the text of its cells. The
+paragraphs and the lists are at most 36rem wide, about 70 characters to
+a line in Newsreader 17px, so that a long text is easy to read. (68ch is
+too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) This includes the text of a
+spell entry.[^orc-407]
 
 The look of the frame:
 
+* The name of the entry, the name of a list and "Compendium" on the first
+  page have the page title style of `theme.md`: 28px, weight 560.[^orc-407]
 * A link opens an entry at its top. Back and Forward give back the place
   of the page after the page renders. The router does this
   (`ScrollRestoration`), because the browser gives back the place before
@@ -463,7 +478,9 @@ The look of the frame:
   below it.
 * The text of an SRD entry loads after the frame. Until it loads, the
   place of the parts is empty. Nothing is below that place, so nothing
-  moves. A race and a subrace also wait for the file of the SRD races,
+  moves. The load is short and has no wait line, so this is not the rule
+  for a part that the app computes, whose parts below show at once (see
+  [No layout shift](#no-layout-shift)). A race and a subrace also wait for the file of the SRD races,
   for the traits of the SRD subraces and the darkvision of an SRD race.
   When that file does not load, a pack item shows its parts, and the
   Traits cell of an SRD subrace is empty.
@@ -550,6 +567,10 @@ spells that agree with the filters. It has no pages.
 | Source | | Yes | No |
 
 * The first order is by level and then by name.
+* The heading row stays at the top of the page while the page scrolls.
+  The table is at most 72rem wide. Level, Casting time and Components
+  stay on one line, and a Duration wraps at 16rem, so the spare width
+  of a wide page does not go to one column.[^orc-407]
 * A sort by casting time uses the order of the times, not of the words:
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.
@@ -572,11 +593,13 @@ spells that agree with the filters. It has no pages.
   count of the picked classes, for example "Class (2)". The menu has
   checkbox items and stays open after a pick.
 * **More filters** is a button in the filter row that opens a popup. The
-  popup holds School (checkboxes), and Material component, Concentration
-  and Ritual. Each of the last three has the values Any, Yes and No. The
-  button shows the count of these filters that are set.
+  popup holds School (checkboxes), Components (the checkboxes Verbal (V),
+  Somatic (S) and Material (M)), Concentration and Ritual. Each of the
+  last two has the values Any, Yes and No. The button shows the count of
+  these filters that are set.
 * A spell shows when it agrees with each filter that is set. In one
-  filter, one of the picked values is sufficient.
+  filter, one of the picked values is sufficient. Components is
+  different: a spell shows when it has each picked component.[^orc-407]
 * The name box and the source filter are in the heading row, as on each
   list.
 
@@ -632,21 +655,27 @@ One column, in the entry frame.[^orc-386] From the top:
 1. **The description.**
 2. **The facts boxes.** Two boxes in a row: Hit die, and Hit points at
    level 1. In a box, the heading is above the value.
-3. **The proficiencies,** under small headings in this order: Saving
+3. **On this page:** the label "On this page", then a link to each part
+   below that the entry has, in the order of the page, with "·" between
+   them: Level table, the name of the subclass choice, Features, Spells,
+   Eldritch invocations. A long class entry is more than 5,000px high, so
+   the line takes the reader to a part in one step.[^orc-407]
+4. **The proficiencies,** under small headings in this order: Saving
    throws, Armor and weapons, Skills, Starting equipment.
-4. **The level table.**
-5. **The features,** in the order of their levels. Each has its name as a
-   heading, its level, and its text.
-6. **Spells,** only for a class with a spell list: one link to the spells
-   table with the class filter set, for example
-   `/compendium/spells?class=wizard`. The entry does not show the spell
-   list.[^orc-385]
-7. **Subclasses:** the name of the subclass choice as the heading, for
+5. **The level table.**
+6. **Subclasses:** the name of the subclass choice as the heading, for
    example "Primal Path", and the subclasses of the class as links. Each
    link shows the source of a pack subclass after its name. The
    subclasses have no list, so this part is the place to find
-   them.[^orc-404]
-8. **Eldritch invocations,** only for the class with the key `warlock`:
+   them.[^orc-404] The part is just below the level table, because after
+   the table the subclass is what a reader looks for next.[^orc-407]
+7. **The features,** in the order of their levels. Each has its name as a
+   heading, its level, and its text.
+8. **Spells,** only for a class with a spell list: one link to the spells
+   table with the class filter set, for example
+   `/compendium/spells?class=wizard`. The entry does not show the spell
+   list.[^orc-385]
+9. **Eldritch invocations,** only for the class with the key `warlock`:
    one link to the list. The list has no card on the first page, so this
    link is the way to it.[^orc-404]
 
@@ -733,7 +762,11 @@ stays in place. The page does not scroll sideways.
 the same page, when the page has a feature of that name. This applies to
 an SRD class and to a pack class. A name with words in parentheses after
 it, for example "Channel Divinity (1/rest)", is a link to the feature
-with the name before the parentheses.[^orc-397]
+with the name before the parentheses.[^orc-397] A name in the singular is
+a link to the feature with the plural name: "Signature Spell" opens
+Signature Spells.[^orc-407] Another name that ends in " feature", for
+example "Arcane Tradition feature" or "Path feature", is a feature of the
+subclass: it is a link to the Subclasses part.[^orc-407]
 
 ## The wait for the table of a pack class
 
@@ -745,9 +778,10 @@ level.[^orc-381] An SRD class has no wait.
 * The description and the facts boxes show at once. They come from the
   record.
 * The place where the proficiencies start shows the line "Making the
-  level table". Nothing is below the line until the table is ready.
-* When the table is ready, the proficiencies, the table and each part
-  below it show together. The line goes.
+  level table". The parts below the table, which come from the record,
+  show at once.[^orc-407]
+* When the table is ready, the proficiencies and the table show
+  together in the place of the line. The line goes.
 * The engine work runs in parts, as `useMadeInParts` does today, so that
   the page stays usable.
 * The app keeps the table for the content, as `class-detail.ts` does
@@ -1124,3 +1158,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-400]: The links from My Content, and the return from the Edit button, <https://linear.app/orc-alchemy/issue/ORC-400>
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
+[^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>

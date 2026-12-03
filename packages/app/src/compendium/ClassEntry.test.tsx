@@ -148,15 +148,22 @@ test("an SRD class entry: the parts in order from the file, with no build of a c
     "Starting equipment",
   ]);
   // No Spells part: the class has no spell list.
-  expect(parts()).toEqual(["Level table", "Features", "Primal Path"]);
+  expect(parts()).toEqual(["Level table", "Primal Path", "Features"]);
+  // The line "On this page" links each part, and "Path feature" opens the subclasses (ORC-407).
+  const nav = screen.getByRole("navigation", { name: "On this page" });
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((a) => `${a.textContent} ${a.getAttribute("href")}`),
+  ).toEqual(["Level table #part-level-table", "Primal Path #part-subclasses", "Features #part-features"]);
+  expect(href("Path feature")).toBe("#part-subclasses");
   const rows = tableRows("Barbarian by level");
   expect(rows.slice(0, 2)).toEqual(["Level|Proficiency Bonus|Features|Rages|Rage Damage", "1st|+2|Rage, Unarmored Defense|2|+2"]);
   expect(rows).toHaveLength(21);
   expect(rows[20]).toBe("20th|+6|Primal Champion|Unlimited|+4");
-  // A name of the Features column opens the feature on the page; "Path feature" is not a feature of the page.
+  // A name of the Features column opens the feature on the page.
   expect(href("Rage")).toBe("#rage");
   expect(document.getElementById("rage")?.textContent).toBe("Rage");
-  expect(screen.queryByRole("link", { name: "Path feature" })).toBeNull();
   expect(features().slice(0, 3)).toEqual(["Rage, Level 1", "Unarmored Defense, Level 1", "Reckless Attack, Level 2"]);
   expect(href("Path of the Berserker")).toBe("/compendium/subclasses/srd/path-of-the-berserker");
   expect(evaluate).not.toHaveBeenCalled();
@@ -181,7 +188,7 @@ test("a caster: the spell slot columns under one heading, the link to its spells
   expect(tableRows("Cleric by level")[2]).toBe("1st|+2|Spellcasting, Divine Domain|3|2|—|—|—|—|—|—|—|—");
   // "Channel Divinity (1/rest)" opens Channel Divinity.
   expect(href("Channel Divinity (1/rest)")).toBe("#channel-divinity");
-  expect(parts()).toEqual(["Level table", "Features", "Spells", "Divine Domain"]);
+  expect(parts()).toEqual(["Level table", "Divine Domain", "Features", "Spells"]);
   expect(href("Cleric spells")).toBe("/compendium/spells?class=cleric");
   const subclasses = screen.getByRole("heading", { level: 2, name: "Divine Domain" }).closest("section")!;
   expect(
@@ -190,6 +197,13 @@ test("a caster: the spell slot columns under one heading, the link to its spells
       .map((li) => li.textContent),
   ).toEqual(["Life Domain", "Anvil Domain Forge"]);
   expect(href("Anvil Domain")).toBe("/compendium/subclasses/pack/Forge/anvil-domain");
+});
+
+test("a table name in the singular links to the feature in the plural: Signature Spell (ORC-407)", async () => {
+  renderAt("/compendium/classes/srd/wizard");
+  await heading("Wizard");
+  await screen.findByRole("table", { name: "Wizard by level" });
+  expect(href("Signature Spell")).toBe("#signature-spells");
 });
 
 test("the Warlock: its two plain slot columns, the Pact Boon feature with the boons at its id, and the link to the invocations", async () => {
@@ -213,7 +227,7 @@ test("the Warlock: its two plain slot columns, the Pact Boon feature with the bo
       .getAllByRole("link", { name: "Edit" })
       .map((a) => a.getAttribute("href")),
   ).toEqual(["/content/edit/boon/Forge/tide", "/content/edit/boon/Forge/quiet"]);
-  expect(parts()).toEqual(["Level table", "Features", "Spells", "Otherworldly Patron", "Eldritch invocations"]);
+  expect(parts()).toEqual(["Level table", "Otherworldly Patron", "Features", "Spells", "Eldritch invocations"]);
   expect(href("All eldritch invocations")).toBe("/compendium/invocations");
   expect(href("Warlock spells")).toBe("/compendium/spells?class=warlock");
 });
@@ -250,11 +264,11 @@ test("a pack Warlock shows the pack boons after its last feature, with the id of
 test("a pack class: the record at once with the wait line, then the proficiencies, the level table of the engine and the parts below it", async () => {
   renderAt("/compendium/classes/pack/Forge/tinker");
   await heading("Tinker");
-  // The wait: the description and the facts boxes show, and nothing below the line.
+  // The wait: the line is in the place of the proficiencies and the table, and the parts from the record show (ORC-407).
   expect(screen.getByText("Making the level table").getAttribute("role")).toBe("status");
   expect(screen.getByText(/Tinkers build things/)).toBeTruthy();
   expect(facts()).toEqual(["Hit die: d8", "Hit points at level 1: 8 + your Constitution modifier"]);
-  expect(parts()).toEqual([]);
+  expect(parts()).toEqual(["Workshop", "Features", "Spells"]);
 
   const table = await screen.findByRole("table", { name: "Tinker by level" }, { timeout: 20_000 });
   expect(screen.queryByText("Making the level table")).toBeNull();
@@ -287,7 +301,7 @@ test("a pack class: the record at once with the wait line, then the proficiencie
   expect(href("Tool Sense")).toBe("#tool-sense");
   // The traits in the order of the levels, then the trait with no level.
   expect(features()).toEqual(["Tool Sense, Level 1", "Overclock, Level 5", "Loose Screw, undefined"]);
-  expect(parts()).toEqual(["Level table", "Features", "Spells", "Workshop"]);
+  expect(parts()).toEqual(["Level table", "Workshop", "Features", "Spells"]);
   // The class uses the spell list of the Wizard.
   expect(href("Wizard spells")).toBe("/compendium/spells?class=wizard");
   expect(href("Clockwork")).toBe("/compendium/subclasses/pack/Forge/clockwork");

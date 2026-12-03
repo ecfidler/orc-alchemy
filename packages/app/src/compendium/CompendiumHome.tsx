@@ -2,6 +2,7 @@
 
 import { Link } from "react-router";
 import { useIndex } from "./Compendium.tsx";
+import { PAGE_TITLE } from "./entry-parts.tsx";
 import { CARD_TYPES } from "./index.ts";
 
 const SRD_URL = "https://dnd.wizards.com/resources/systems-reference-document";
@@ -16,7 +17,7 @@ export function CompendiumHome() {
   const index = useIndex();
   return (
     <>
-      <h1 className="text-xl">Compendium</h1>
+      <h1 className={PAGE_TITLE}>Compendium</h1>
       <div className="mt-4 @container">
         <ul aria-label="Types" className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3">
           {CARD_TYPES.map((type) => {
@@ -39,7 +40,8 @@ export function CompendiumHome() {
                   {counts && (
                     <>
                       <span>{counts.srd} SRD</span>
-                      <span>{counts.homebrew} homebrew</span>
+                      {/* No "0 homebrew": the count shows only when there is homebrew (ORC-407). The line keeps its height. */}
+                      {counts.homebrew > 0 && <span>{counts.homebrew} homebrew</span>}
                     </>
                   )}
                 </p>

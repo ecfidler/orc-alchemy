@@ -20,6 +20,8 @@ export type TableColumn<Row> = {
   align?: "start" | "end";
   /** The column does not show while the table's box is narrower than 560px. Do not hide the first column or a column in a group. */
   hideNarrow?: boolean;
+  /** The heading and the cells stay on one line, for a short value such as a date or "12 kg". */
+  nowrap?: boolean;
 };
 
 export type TableSort = { column: string; direction: "ascending" | "descending" };
@@ -42,6 +44,11 @@ export type TableProps<Row> = {
    * scroll it, and it is a region with the name of the table.
    */
   scroll?: boolean;
+  /**
+   * The heading row stays at the top of the page while the page scrolls, for a long table. Not with `scroll`, whose box
+   * is the scroll container, and not with group headings.
+   */
+  stickyHead?: boolean;
   /** Layout classes for the box of the table, for example a margin. */
   className?: string;
 } & ({ "aria-label": string; "aria-labelledby"?: never } | { "aria-labelledby": string; "aria-label"?: never });
@@ -51,7 +58,7 @@ export type TableProps<Row> = {
  * group heading can go above some columns, a column can hide in a narrow box, and the table can scroll in its box with
  * its first column in place. Styles: `src/table.css`.
  */
-export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false, className, ...name }: TableProps<Row>) {
+export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false, stickyHead = false, className, ...name }: TableProps<Row>) {
   const grouped = columns.some((column) => column.group !== undefined);
   // The first heading row: a group heading for each run of columns with one group, and the heading of each other column.
   const top: ({ group: string; span: number } | TableColumn<Row>)[] = [];
@@ -66,7 +73,15 @@ export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false
     const sorted = sort?.column === column.key ? sort.direction : undefined;
     const mark = <span className="ui-table-sort-mark">{sorted && <PixelIcon name={sorted === "ascending" ? "up" : "down"} className="ui-icon-alone" />}</span>;
     return (
-      <th key={column.key} scope="col" rowSpan={rowSpan} aria-sort={sorted} data-align={column.align} data-hide-narrow={column.hideNarrow || undefined}>
+      <th
+        key={column.key}
+        scope="col"
+        rowSpan={rowSpan}
+        aria-sort={sorted}
+        data-align={column.align}
+        data-hide-narrow={column.hideNarrow || undefined}
+        data-nowrap={column.nowrap || undefined}
+      >
         {column.sortable ? (
           <Button
             variant="plain"
@@ -85,7 +100,7 @@ export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false
   };
 
   const table = (
-    <table className="ui-table" {...name}>
+    <table className="ui-table" data-sticky-head={stickyHead || undefined} {...name}>
       <thead>
         <tr>
           {top.map((part) =>
@@ -104,7 +119,7 @@ export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false
         {rows.map((row) => (
           <tr key={rowKey(row)}>
             {columns.map((column, i) => {
-              const props = { "data-align": column.align, "data-hide-narrow": column.hideNarrow || undefined };
+              const props = { "data-align": column.align, "data-hide-narrow": column.hideNarrow || undefined, "data-nowrap": column.nowrap || undefined };
               return i === 0 ? (
                 <th key={column.key} scope="row" {...props}>
                   {column.cell(row)}

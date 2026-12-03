@@ -50,6 +50,11 @@ typography:
     fontWeight: 560
     lineHeight: 0.95
     letterSpacing: "-0.02em"
+  page-title:
+    fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
+    fontSize: "28px"
+    fontWeight: 560
+    lineHeight: 1.2
   body:
     fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
     fontSize: "17px"
@@ -169,7 +174,7 @@ The app shell is a binder. A margin rail on the left holds the logo and the navi
 
 The Dark theme is not dark paper. It is OLED black and white: a pure black page, white text, and accents that shift to suit black. The notes and the flag tabs stay bright in the Dark theme, with black text.
 
-The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, and the character builder is in `docs/design/character-builder.md`.
+The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, the character builder is in `docs/design/character-builder.md`, and the Compendium is in `docs/design/compendium.md`.
 
 **Key Characteristics:**
 
@@ -234,6 +239,7 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 ### Hierarchy
 
 - **Display** (560, `clamp(52px, 10vw, 84px)`, line height 0.95, -0.02em): the "Alchemy 5E" wordmark on Home only.
+- **Page title** (560, 28px, line height 1.2): the `h1` of a Compendium page: the name of an entry, the name of a list, and "Compendium" on the first page. It is the largest text of the page, so the name of the page is clear after each jump. The other pages keep their titles for now.
 - **Body** (450, 17px, line height 1.5): body text, headings and values. Numbers are tabular lining digits. Large values on the sheet use the same face at a larger size.
 - **Label** (Inter 400, 10.5px, 0.08em, uppercase, Muted Ink): the label of a box or a field. The label above a field has weight 500. The six ability labels on the sheet are 13px.
 - **Section label** (Inter 600, 11.5px, 0.08em, uppercase): a section title on a rule.
@@ -254,6 +260,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 - **Character sheet:** two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, More) and the tab row sticks to the top. The action row above the sheet has the save status, Save, a Rest button with the moon icon, a solid Edit and a ghost Export. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px.
 - **Character builder:** the action row, the step rail across the top, then two columns: the open step at the left and the summary card, 250px wide, at the right, 28px apart. The card sticks to the top when the step scrolls, and the button "Open the full sheet" under it opens the sheet in a side panel. Under 860px the card does not show, and a Sheet button between Back and Next opens the panel: beside the shell rail and the card, the step would be narrower than 338px, and its controls need 323px. A part of a step sets its own columns from its own width, not from the page: six ability boxes in a row from 728px and three from 323px, six class cards in a row from 560px and three below, and the list with a detail panel side by side from 560px.
 - **Home:** one column: the title row, the tagline, the buttons, three facts, the beta note, then Recent characters.
+- **Compendium entry:** one column, 44rem wide. The headings, the facts and the tables have this measure, and a wider table scrolls sideways in its box. The paragraphs and the lists are at most 36rem wide, about 70 characters to a line in Newsreader 17px. (68ch is too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) The spells table is at most 72rem wide.
 - **Side panel:** the full height of the window at its right side, up to 440px wide. Under 720px it is the full width.
 - **Dialogs:** a Dialog is 720px wide at most. A narrow Dialog (`size="narrow"`, for a short form or list such as the rest dialogs) is 520px wide at most. A wide Dialog (`size="wide"`, for the Spells panel) is 1100px wide at most. With `fill`, a wide Dialog is the height of the window less its 16px margins, and the owner lays out its body, for example as two panes that scroll apart. At 600px and less, a Dialog and a ListModal fill the screen.
 - **Density:** the sheet is dense, as a paper sheet is. Boxes are sized to their content. Forms are one column of labelled fields, with the label above the control.
@@ -335,7 +342,7 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 
 - **Menu:** a ghost button or a bare button opens a list of actions. An optional bold title (Inter 700, 13px) is over the items and names the list. An item can have a short note in small Muted Ink type at the end of its line, for example "immune". A menu that picks one of its items has radio items, and the checked item is bold. A menu that picks some of its items, for example a filter, has checkbox items with the square mark, and it stays open after a pick.
 - **Menu of a split button:** a bold title, then items in up to three columns that line up: the label, a bold value, and a Muted Ink note at the end. A Rule hairline separates the items. A disabled item is Muted Ink. An optional note in small Muted Ink text is at the bottom. The menu opens under the control, at its end, or with the width of another part, for example the full width of the panel on a phone.
-- **Small popup:** a small panel under the box that opens it, with a title (600, 19px) and its controls, and no close button. It is 320px wide, or it has the width of another part. It is not modal. A second click on its trigger, Escape and a click outside close it. Hit points, hit dice and a pool use it.
+- **Small popup:** a small panel under the box that opens it, with a title (600, 19px) and its controls, and no close button. It is 320px wide, or it has the width of another part. It is never higher than the space on the screen: a tall popup on a short screen scrolls in its box, so its top stays on the screen. It is not modal. A second click on its trigger, Escape and a click outside close it. Hit points, hit dice and a pool use it.
 - **Surface:** the small popup and the menu of a split button have a Raised Paper fill, a 1px Ink border and a shadow in the `--note-shadow` color.
 
 ### Toast
@@ -374,6 +381,8 @@ The Table of `@orc-alchemy/ui` is a real `<table>` with the look of the inventor
 - **A group heading:** centred above its columns, with a Strong Rule hairline under it. The heading of a column with no group is over the two heading rows.
 - **A narrow column:** it does not show while the box of the table is narrower than 560px (a container query). At 390px only the other columns show.
 - **The scroll box:** the table scrolls sideways in its box, and the page does not. The cells do not wrap while the box is narrower than 560px, and a long text cell wraps in a wider box. The first column stays in place, on the Paper fill, with a Rule hairline at its right. The box takes the focus, so the arrow keys scroll it, and it is a region with the name of the table.
+- **A heading row that stays** (`stickyHead`): for a long table that does not scroll in its box. The heading row stays at the top of the page, on the Paper fill, with a Strong Rule hairline under it, and the rows go under it. Not with the scroll box, and not with group headings. The spells table uses it.
+- **A column on one line** (`nowrap`): for a short value such as "1 bonus action", the heading and the cells of the column do not wrap. In the spells table, Level, Casting time and Components are on one line, and a Duration wraps at 16rem, so the spare width of a wide page does not go to one column.
 
 ### Compendium lists
 
@@ -381,8 +390,14 @@ The frame of a list of the Compendium, from the top: the Back button, the headin
 
 - **Back button:** a link with the look of a ghost button, with the `left` icon and the text "Back to Compendium", which opens the first page. A list has no row of links to the other types. The list of the eldritch invocations reads "Back to Warlock".
 - **Heading row:** the name of the type as the heading at the left, and a Name box and a Source select at the right, each under its label. The row wraps when it is narrow.
-- **Count line:** the count of the items in 15px Muted Ink, for example "12 feats", as a polite live region. While a filter is on, a "Clear the filters" link button is after it. The line is 32px high, so the button comes and goes and nothing below moves.
+- **Count line:** the count of the items in 15px Muted Ink, for example "12 feats", as a polite live region. While a filter is on, a "Clear filters" link button is after it. The line is 32px high, so the button comes and goes and nothing below moves.
 - **Items:** the Table of the items, with a name link in each row heading. When no item agrees with the filters, one line shows in its place, for example "No feats agree with the filters.".
+- **Heading:** the name of the type, in the page title style.
+
+### Compendium entries
+
+- **Frame:** the Back button, then the name of the entry as the heading, in the page title style. An SRD class has its class icon (32px) before its name. See Layout for the measure.
+- **On this page:** a class entry is long, so a line under its facts boxes takes the reader to a part in one step. It is a `<nav>` named "On this page": the Label "On this page", then an underlined link to each part that the entry has, in the order of the page (Level table, the name of the subclass choice, Features, Spells, Eldritch invocations), with a Muted Ink "·" between them. The row wraps. A part that a link opens keeps a 16px space above it at the top of the window.
 
 ### Add spells popup
 

@@ -78,7 +78,7 @@ const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word
 export function TypeList() {
   const type = listTypeOf(useParams().type);
   const index = useIndex();
-  if (type === undefined) return <NotFound />;
+  if (type === undefined) return <NotFound to="/compendium" back="Back to Compendium" />;
   if (type.word === "classes") return <ClassList type={type} index={index} />;
   if (type.word === "spells") return <SpellTable type={type} index={index} />;
   // A new type is a new list, with its own name box.
@@ -94,7 +94,7 @@ export function Entry() {
   const { type: word, pack, key = "" } = useParams();
   const index = useIndex();
   const type = entryTypeOf(word);
-  if (type === undefined) return <NotFound />;
+  if (type === undefined) return <NotFound to="/compendium" back="Back to Compendium" />;
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {

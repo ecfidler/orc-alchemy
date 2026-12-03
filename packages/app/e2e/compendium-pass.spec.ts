@@ -88,13 +88,7 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   // credit line is at the foot.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Compendium" }).click();
   const cards = page.getByRole("list", { name: "Types" }).getByRole("listitem");
-  await expect(cards).toHaveText([
-    "Classes12 SRD1 homebrew",
-    "Spells319 SRD9 homebrew",
-    "Races9 SRD1 homebrew",
-    "Backgrounds1 SRD0 homebrew",
-    "Feats1 SRD1 homebrew",
-  ]);
+  await expect(cards).toHaveText(["Classes12 SRD1 homebrew", "Spells319 SRD9 homebrew", "Races9 SRD1 homebrew", "Backgrounds1 SRD", "Feats1 SRD1 homebrew"]);
   for (const card of await cards.all()) await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByText(/This work includes material taken from the System Reference Document 5\.1/)).toBeVisible();
 
