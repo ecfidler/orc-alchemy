@@ -124,35 +124,40 @@
       "name": "Dwarf",
       "abilityScores": "Con +2",
       "size": "Medium",
-      "speed": "25 ft."
+      "speed": "25 ft.",
+      "darkvision": "60 ft."
     },
     {
       "key": "elf",
       "name": "Elf",
       "abilityScores": "Dex +2",
       "size": "Medium",
-      "speed": "30 ft."
+      "speed": "30 ft.",
+      "darkvision": "60 ft."
     },
     {
       "key": "gnome",
       "name": "Gnome",
       "abilityScores": "Int +2",
       "size": "Small",
-      "speed": "25 ft."
+      "speed": "25 ft.",
+      "darkvision": "60 ft."
     },
     {
       "key": "half-elf",
       "name": "Half-Elf",
       "abilityScores": "Cha +2, two others +1",
       "size": "Medium",
-      "speed": "30 ft."
+      "speed": "30 ft.",
+      "darkvision": "60 ft."
     },
     {
       "key": "half-orc",
       "name": "Half-Orc",
       "abilityScores": "Str +2, Con +1",
       "size": "Medium",
-      "speed": "30 ft."
+      "speed": "30 ft.",
+      "darkvision": "60 ft."
     },
     {
       "key": "halfling",
@@ -173,7 +178,8 @@
       "name": "Tiefling",
       "abilityScores": "Int +1, Cha +2",
       "size": "Medium",
-      "speed": "30 ft."
+      "speed": "30 ft.",
+      "darkvision": "60 ft."
     }
   ],
   "subraces": [
