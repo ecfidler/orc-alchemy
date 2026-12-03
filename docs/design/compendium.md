@@ -574,11 +574,13 @@ spells that agree with the filters. It has no pages.
   count of the picked classes, for example "Class (2)". The menu has
   checkbox items and stays open after a pick.
 * **More filters** is a button in the filter row that opens a popup. The
-  popup holds School (checkboxes), and Material component, Concentration
-  and Ritual. Each of the last three has the values Any, Yes and No. The
-  button shows the count of these filters that are set.
+  popup holds School (checkboxes), Components (the checkboxes Verbal (V),
+  Somatic (S) and Material (M)), Concentration and Ritual. Each of the
+  last two has the values Any, Yes and No. The button shows the count of
+  these filters that are set.
 * A spell shows when it agrees with each filter that is set. In one
-  filter, one of the picked values is sufficient.
+  filter, one of the picked values is sufficient. Components is
+  different: a spell shows when it has each picked component.[^orc-407]
 * The name box and the source filter are in the heading row, as on each
   list.
 

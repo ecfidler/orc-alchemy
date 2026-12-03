@@ -16,8 +16,11 @@ export const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment"
 /** The levels of the level chips: 0 (Cantrip) to 9. */
 export const LEVELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-/** The three filters of More filters that have the values Any (""), Yes and No. */
-export const YES_NO = ["material", "concentration", "ritual"] as const;
+/** The two filters of More filters that have the values Any (""), Yes and No. */
+export const YES_NO = ["concentration", "ritual"] as const;
+
+/** The words of the Components filter, and the component of the spell that each word asks for (ORC-407). */
+export const COMPONENTS = { v: "verbal", s: "somatic", m: "material" } as const;
 
 /**
  * The parts of the address of the spells table. The class words are the classes of the class filter, so the parts
@@ -29,7 +32,7 @@ export function spellParts(classes: readonly string[]) {
     level: wordsPart(LEVELS),
     class: wordsPart(classes),
     school: wordsPart(SCHOOLS),
-    material: wordPart(["yes", "no"]),
+    components: wordsPart(Object.keys(COMPONENTS)),
     concentration: wordPart(["yes", "no"]),
     ritual: wordPart(["yes", "no"]),
   };
@@ -65,23 +68,23 @@ export const concentrationOf = (item: CompendiumItem) => durationParts(item.spel
 /** Whether the flag of a spell agrees with a filter of Any (""), Yes and No. */
 const agrees = (want: string, has: boolean) => want === "" || (want === "yes") === has;
 
-/** Whether the spell agrees with each filter of the filter row that is set. In one filter, one of the picked values is sufficient. */
+/**
+ * Whether the spell agrees with each filter of the filter row that is set. In one filter, one of the picked values is
+ * sufficient, but for Components: the spell has each picked component.
+ */
 export function spellFilter(index: CompendiumIndex) {
   return (item: CompendiumItem, address: SpellAddress): boolean => {
     const spell = item.spell;
     if (address.level.length > 0 && !address.level.includes(String(spellLevel(item)))) return false;
     if (address.class.length > 0 && !index.spellClasses(item).some((key) => address.class.includes(key))) return false;
     if (address.school.length > 0 && (spell === undefined || !address.school.includes(spell.school.toLowerCase()))) return false;
-    return (
-      agrees(address.material, Boolean(spell?.components?.material)) &&
-      agrees(address.concentration, concentrationOf(item)) &&
-      agrees(address.ritual, Boolean(spell?.ritual))
-    );
+    if (!address.components.every((word) => spell?.components?.[COMPONENTS[word as keyof typeof COMPONENTS]])) return false;
+    return agrees(address.concentration, concentrationOf(item)) && agrees(address.ritual, Boolean(spell?.ritual));
   };
 }
 
-/** The count of the filters of More filters that are set: each school, and each of the three that is not Any. */
-export const moreCount = (address: SpellAddress) => address.school.length + YES_NO.filter((name) => address[name] !== "").length;
+/** The count of the filters of More filters that are set: each school, each component, and each of the two that is not Any. */
+export const moreCount = (address: SpellAddress) => address.school.length + address.components.length + YES_NO.filter((name) => address[name] !== "").length;
 
 /** The Level cell: "Cantrip" or the number. Empty when the pack gives no level. */
 export const levelText = (item: CompendiumItem) => {

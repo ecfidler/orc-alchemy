@@ -9,6 +9,7 @@ import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts
 import { ListFrame, type Setter } from "./ListFrame.tsx";
 import { itemId, sortItems, sourceName, tableSort } from "./list.ts";
 import {
+  COMPONENTS,
   classOptions,
   componentsText,
   concentrationOf,
@@ -65,13 +66,14 @@ type SetAddress = Setter<ReturnType<typeof spellParts>>;
 /** A value added to a list of values, or taken out of it. */
 const toggled = (values: readonly string[], value: string) => (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
 
-/** The words of the three filters of More filters that have the values Any, Yes and No. */
-const YES_NO_NAMES: Record<(typeof YES_NO)[number], string> = { material: "Material component", concentration: "Concentration", ritual: "Ritual" };
+/** The words of the two filters of More filters that have the values Any, Yes and No. */
+const YES_NO_NAMES: Record<(typeof YES_NO)[number], string> = { concentration: "Concentration", ritual: "Ritual" };
 
-/** More filters: a button with the count of its filters that are set, and a small popup with School and the three Yes and No filters. */
+/** More filters: a button with the count of its filters that are set, and a small popup with School, Components and the two Yes and No filters. */
 function MoreFilters({ address, set }: { address: SpellAddress; set: SetAddress }) {
   const [open, setOpen] = useState(false);
   const schoolId = useId();
+  const componentsId = useId();
   const count = moreCount(address);
   return (
     <SmallPopup
@@ -99,6 +101,19 @@ function MoreFilters({ address, set }: { address: SpellAddress; set: SetAddress 
           ))}
         </div>
         <div className="flex flex-col gap-3">
+          <div role="group" aria-labelledby={componentsId} className="flex flex-col gap-1">
+            <span id={componentsId}>
+              <Label>Components</Label>
+            </span>
+            {Object.entries(COMPONENTS).map(([word, component]) => (
+              <Checkbox
+                key={word}
+                label={`${capitalized(component)} (${word.toUpperCase()})`}
+                checked={address.components.includes(word)}
+                onCheckedChange={() => set({ components: toggled(address.components, word) })}
+              />
+            ))}
+          </div>
           {YES_NO.map((name) => (
             <YesNo key={name} name={YES_NO_NAMES[name]} value={address[name]} onValueChange={(value) => set({ [name]: value })} />
           ))}

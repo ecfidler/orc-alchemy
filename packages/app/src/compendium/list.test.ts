@@ -213,7 +213,15 @@ describe("the spells table (ORC-393)", () => {
     expect(agreeing("ritual=yes").length).toBe(29 + 1);
     expect(agreeing("ritual=no").length).toBe(322 - 30);
     expect(agreeing("concentration=yes").length).toBe(126 + 1);
-    expect(agreeing("material=yes").every((item) => item.spell?.components?.material)).toBe(true);
+    // Components: a spell has each picked component (ORC-407).
+    const material = agreeing("components=m");
+    expect(material.length).toBeGreaterThan(0);
+    expect(material.every((item) => item.spell?.components?.material)).toBe(true);
+    const verbalMaterial = agreeing("components=v,m");
+    expect(verbalMaterial.every((item) => item.spell?.components?.verbal && item.spell.components.material)).toBe(true);
+    expect(verbalMaterial.length).toBeLessThan(material.length);
+    expect(names(verbalMaterial)).toContain("Tide Call Reef");
+    expect(names(agreeing("components=s")).includes("Tide Call Reef")).toBe(false);
     // Two filters together: a spell agrees with each.
     expect(names(agreeing("ritual=yes&concentration=yes"))).toEqual(["Detect Magic SRD", "Detect Poison and Disease SRD", "Silence SRD", "Tide Call Reef"]);
     expect(names(agreeing("level=3&school=evocation&class=wizard"))).toContain("Fireball SRD");
@@ -231,7 +239,7 @@ describe("the spells table (ORC-393)", () => {
       level: ["9", "0"],
       class: ["wizard"],
       school: [],
-      material: "",
+      components: [],
       concentration: "",
       ritual: "",
     });
@@ -239,7 +247,7 @@ describe("the spells table (ORC-393)", () => {
       "level=0%2C9&class=bard%2Cwizard&ritual=yes",
     );
     expect(writeAddress(p, new URLSearchParams("level=3&sort=name"), { level: [], sort: { column: "level", reverse: false } }).toString()).toBe("");
-    expect(moreCount({ ...address, school: ["evocation", "illusion"], ritual: "no" })).toBe(3);
+    expect(moreCount({ ...address, school: ["evocation", "illusion"], components: ["m"], ritual: "no" })).toBe(4);
   });
 
   test("the sort of each column; the first order is by level, then by name; the casting time in the order of the times", () => {
