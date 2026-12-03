@@ -136,11 +136,12 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
       <BackButton type={type} index={index} />
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className={PAGE_TITLE}>{type.name}</h1>
-        <div className="flex flex-wrap items-end gap-3">
-          <FieldLabel label="Name" className="w-56 max-w-full">
+        {/* In a narrow page the two controls share one row below the heading, so the items come sooner (ORC-409). */}
+        <div className="grid w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto sm:flex-wrap">
+          <FieldLabel label="Name" className="min-w-0 sm:w-56 sm:max-w-full">
             <TextInput value={text} onValueChange={onText} />
           </FieldLabel>
-          <FieldLabel label="Source" className="w-48 max-w-full">
+          <FieldLabel label="Source" className="min-w-0 sm:w-48 sm:max-w-full">
             <Select
               value={address.source}
               options={options}

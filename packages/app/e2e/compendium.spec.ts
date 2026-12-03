@@ -191,6 +191,27 @@ test("a filter change moves no part of the filter row or the count line of the s
   expect(filtered).toBeLessThan(500);
 });
 
+test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, and the first row of the table starts above 460px of 844px (ORC-409)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/compendium/spells");
+  await expect(page.locator("span[aria-live=polite]")).toHaveText("319 spells");
+  // The name box and the source filter are on one row.
+  const name = (await page.getByRole("textbox", { name: "Name" }).boundingBox())!;
+  const source = (await page.getByRole("combobox", { name: "Source" }).boundingBox())!;
+  expect(Math.abs(name.y - source.y)).toBeLessThan(2);
+  // The chips are one row, and the last chip is in it, out of view at the right until the row scrolls.
+  const levels = page.getByRole("group", { name: "Level" });
+  const cantrip = (await levels.getByRole("button", { name: "Cantrip" }).boundingBox())!;
+  const ninth = levels.getByRole("button", { name: "9th" });
+  expect((await ninth.boundingBox())!.y).toBe(cantrip.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  expect((await page.locator("tbody tr").first().boundingBox())!.y).toBeLessThan(460);
+  await ninth.click();
+  await expect(page).toHaveURL("/compendium/spells?level=9");
+});
+
 test("a spell far down the filtered table opens its entry, and the link back returns to the same filters and the same place (ORC-399)", async ({ page }) => {
   await page.goto("/compendium/spells");
   const count = page.locator("span[aria-live=polite]");
