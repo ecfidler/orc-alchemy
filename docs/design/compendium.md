@@ -558,6 +558,10 @@ spells that agree with the filters. It has no pages.
 | Source | | Yes | No |
 
 * The first order is by level and then by name.
+* The heading row stays at the top of the page while the page scrolls.
+  The table is at most 72rem wide. Level, Casting time and Components
+  stay on one line, and a Duration wraps at 16rem, so the spare width
+  of a wide page does not go to one column.[^orc-407]
 * A sort by casting time uses the order of the times, not of the words:
   bonus action, reaction, action, and then the longer times.
 * The marks C and R have a text for a screen reader.

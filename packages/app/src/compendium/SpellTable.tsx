@@ -52,12 +52,13 @@ const COLUMNS: Column[] = [
       </>
     ),
   },
-  { key: "level", heading: "Level", sortable: true, cell: levelText },
+  { key: "level", heading: "Level", sortable: true, nowrap: true, cell: levelText },
   { key: "school", heading: "School", sortable: true, cell: schoolText },
-  { key: "time", heading: "Casting time", sortable: true, hideNarrow: true, cell: timeText },
+  { key: "time", heading: "Casting time", sortable: true, hideNarrow: true, nowrap: true, cell: timeText },
   { key: "range", heading: "Range", hideNarrow: true, cell: (item) => item.spell?.range },
-  { key: "duration", heading: "Duration", hideNarrow: true, cell: (item) => item.spell?.duration },
-  { key: "components", heading: "Components", hideNarrow: true, cell: componentsText },
+  // A long duration wraps at 16rem, so the column does not take the spare width of a wide page (ORC-407).
+  { key: "duration", heading: "Duration", hideNarrow: true, cell: (item) => <span className="block max-w-[16rem]">{item.spell?.duration}</span> },
+  { key: "components", heading: "Components", hideNarrow: true, nowrap: true, cell: componentsText },
   { key: "source", heading: "Source", sortable: true, hideNarrow: true, cell: (item) => sourceName(item.source) },
 ];
 
@@ -197,6 +198,8 @@ export function SpellTable({ type, index }: { type: CompendiumType; index: Compe
       {(rows, { sort }, set) => (
         <Table
           aria-label={type.name}
+          stickyHead
+          className="max-w-[72rem]"
           columns={COLUMNS}
           rows={sortItems(rows, sort, spellSortValue(sort.column))}
           rowKey={itemId}
