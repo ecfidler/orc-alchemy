@@ -158,7 +158,7 @@ test("a pack subrace shows only the facts that differ from the race that a chara
   expect(await screen.findByText("Pressure")).toBeTruthy();
   expect(facts()).toEqual(["Race: Dwarf", "Ability scores: Wis +1", "Darkvision: 60 ft."]);
   cleanup();
-  // The SRD Elf has darkvision of 60 feet in its file and a speed of 30 ft.
+  // The SRD Elf has darkvision of 60 ft. and a speed of 30 ft. in the index.
   renderAt("/compendium/subraces/pack/Reef/night-elf");
   await heading("Night Elf");
   expect(await screen.findByText("Race")).toBeTruthy();

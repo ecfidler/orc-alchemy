@@ -11,6 +11,7 @@ import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
+import { TOOL_CHOICES } from "../engine/origin-detail.ts";
 import { ABILITY_NAMES, abilityOfKey, capitalized } from "../engine/sheet-text.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
@@ -139,15 +140,16 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
 }
 
 /**
- * The parts of a race or a subrace. Each needs the races file: an SRD item for its text, a race for the traits of its
- * SRD subraces, and a pack subrace for the darkvision of an SRD race. When the file does not load, a pack item shows
- * its parts all the same, with no traits for the SRD subraces.
+ * The parts of a race or a subrace. An SRD item needs the races file for its text, and a race for the traits of its
+ * SRD subraces. A pack subrace needs no file. When the file does not load, a pack race shows its parts all the same,
+ * with no traits for the SRD subraces.
  */
 function RaceParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const { items: races, failed } = useSrdFile("races");
+  const needsFile = item.source === "SRD" || item.type === "races";
+  const { items: races, failed } = useSrdFile(needsFile ? "races" : undefined);
   if (failed && item.source === "SRD") return LOAD_PROBLEM;
-  if (!failed && races === undefined) return null;
-  const view = item.source === "SRD" ? srdRaceView(item, races ?? [], index) : packView(item, index, races ?? []);
+  if (needsFile && !failed && races === undefined) return null;
+  const view = item.source === "SRD" ? srdRaceView(item, races ?? [], index) : packView(item, index);
   return <Parts view={view} type={item.type} index={index} subraces={item.type === "races" && <Subraces race={item} index={index} races={races ?? []} />} />;
 }
 
@@ -165,7 +167,7 @@ function FileParts<F extends "backgrounds" | "feats" | "invocations">({
 }) {
   const srd = item.source === "SRD";
   const { items, failed } = useSrdFile(srd ? file : undefined);
-  if (!srd) return <Parts view={packView(item, index, [])} type={item.type} index={index} />;
+  if (!srd) return <Parts view={packView(item, index)} type={item.type} index={index} />;
   if (failed) return LOAD_PROBLEM;
   if (items === undefined) return null;
   return <Parts view={srdView(item, items, index)} type={item.type} index={index} />;
@@ -266,12 +268,6 @@ const namesOf = (value: unknown) => mapsOf(value).flatMap((map) => textOf(map[ta
 const joined = (list: string[]) => (list.length === 0 ? undefined : list.join(", "));
 const TOOL_NAMES = new Map(TOOLS.map(({ key, name }) => [key, name]));
 const EQUIPMENT_NAMES = new Map(EQUIPMENT_GROUPS.flatMap(([, items]) => items.map(({ key, name }): [string, string] => [key, name])));
-/** The words of each tool choice of `profs :tool-options`, one and many. */
-const TOOL_CHOICES: Record<string, [string, string]> = {
-  "artisans-tool": ["artisan's tool", "artisan's tools"],
-  "musical-instrument": ["musical instrument", "musical instruments"],
-  "gaming-set": ["gaming set", "gaming sets"],
-};
 /** The name of a key with no list of names, such as "holy-symbol": "Holy symbol". */
 const keyName = (key: string) => capitalized(key.replaceAll("-", " "));
 
@@ -312,16 +308,8 @@ function increaseText(record: Rec): string | undefined {
   return `+1 to ${names.join(" or ")}${keys.includes("saves?") ? ", and proficiency in saving throws with that ability" : ""}`;
 }
 
-/** The darkvision of a race that a character gets, such as "60 ft.": from its record, or from the SRD file. */
-function raceDarkvision(race: CompendiumItem, races: SrdRace[]): string | undefined {
-  if (race.record !== undefined) return feetText(race.record[tag("darkvision")]);
-  const sentence = races.find((srd) => srd.key === race.key)?.facts.darkvision;
-  const feet = sentence === undefined ? undefined : /(\d+) feet/.exec(sentence)?.[1];
-  return feet === undefined ? undefined : `${feet} ft.`;
-}
-
 /** The facts of a pack race, or of a pack subrace: only its facts that differ from the race that a character gets. */
-function raceFacts(item: CompendiumItem, record: Rec, index: CompendiumIndex, races: SrdRace[]): FactRow[] {
+function raceFacts(item: CompendiumItem, record: Rec, index: CompendiumIndex): FactRow[] {
   const darkvision = feetText(record[tag("darkvision")]);
   if (item.type === "races") {
     const languages = joined(setItems(record[tag("languages")]).flatMap((language) => textOf(language) ?? []));
@@ -339,12 +327,12 @@ function raceFacts(item: CompendiumItem, record: Rec, index: CompendiumIndex, ra
     ["Ability scores", item.abilityScores],
     ["Size", differs(sizeText(record), () => race?.size)],
     ["Speed", differs(feetText(record[tag("speed")]), () => race?.speed)],
-    ["Darkvision", differs(darkvision, () => race && raceDarkvision(race, races))],
+    ["Darkvision", differs(darkvision, () => race?.darkvision)],
   ]);
 }
 
-/** The view of a pack item, from its record. `races` is the SRD races file, or nothing when it did not load. */
-function packView(item: CompendiumItem, index: CompendiumIndex, races: SrdRace[]): View {
+/** The view of a pack item, from its record. */
+function packView(item: CompendiumItem, index: CompendiumIndex): View {
   const record = item.record ?? {};
   const field = (name: string) => record[tag(name)];
   // The description and the help are two paragraphs.
@@ -362,7 +350,7 @@ function packView(item: CompendiumItem, index: CompendiumIndex, races: SrdRace[]
   };
   if (item.type === "races" || item.type === "subraces") {
     view.before = raceFact(item, index);
-    view.facts = raceFacts(item, record, index, races);
+    view.facts = raceFacts(item, record, index);
   }
   if (item.type === "backgrounds") {
     const profs = isMap(field("profs")) ? (field("profs") as Rec) : {};

@@ -71,6 +71,7 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
     abilityScores: "Con +2",
     size: "Medium",
     speed: "25 ft.",
+    darkvision: "60 ft.",
   });
   const fireball = srd.spells.find((spell) => spell.key === "fireball");
   expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", key: "fireball", name: "Fireball", spell: fireball });
@@ -364,6 +365,8 @@ describe("the SRD files agree with the engine", () => {
         size: `${String(race.size).charAt(0).toUpperCase()}${String(race.size).slice(1)}`,
         speed: `${race.speed} ft.`,
       });
+      // The engine list has the darkvision of a race in feet, or nothing (ORC-405).
+      expect(index().item("races", "SRD", race.key)?.darkvision, race.key).toBe(race.darkvision ? `${race.darkvision} ft.` : undefined);
     }
     const profs = backgrounds[0].profs as { skill: Record<string, boolean> };
     expect(index().item("backgrounds", "SRD", "acolyte")?.skills?.toLowerCase().split(", ")).toEqual(Object.keys(profs.skill));

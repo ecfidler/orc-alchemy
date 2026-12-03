@@ -66,8 +66,8 @@ function choiceText(choice: unknown, name: (key: string) => string): string | nu
   return `${countWord(n)} of ${options.map(name).join(", ")}`;
 }
 
-// The "Any …" choices of :profs :tool-options, by the key the background form stores (BackgroundForm.tsx).
-const TOOL_CHOICES: Record<string, [one: string, many: string]> = {
+/** The words, one and many, of each "Any …" choice of :profs :tool-options, by the key the background form stores (BackgroundForm.tsx). */
+export const TOOL_CHOICES: Record<string, [one: string, many: string]> = {
   "artisans-tool": ["artisan's tool", "artisan's tools"],
   "musical-instrument": ["musical instrument", "musical instruments"],
   "gaming-set": ["gaming set", "gaming sets"],

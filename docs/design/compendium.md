@@ -486,10 +486,13 @@ The look of the frame:
   place of the parts is empty. Nothing is below that place, so nothing
   moves. The load is short and has no wait line, so this is not the rule
   for a part that the app computes, whose parts below show at once (see
-  [No layout shift](#no-layout-shift)). A race and a subrace also wait for the file of the SRD races,
-  for the traits of the SRD subraces and the darkvision of an SRD race.
-  When that file does not load, a pack item shows its parts, and the
-  Traits cell of an SRD subrace is empty.
+  [No layout shift](#no-layout-shift)). A race also waits for the file
+  of the SRD races, for the traits of its SRD subraces, and an SRD race
+  or subrace for its text. The darkvision of an SRD race, which a pack
+  subrace compares its own with, is the list field `darkvision` of the
+  race in `index.json`, such as "60 ft.".[^orc-405] When that file does
+  not load, a pack item shows its parts, and the Traits cell of an SRD
+  subrace is empty.
 * A pack subrace shows its Size, Speed and Darkvision only when they
   differ from the race that a character gets for its key. When no such
   race is there, it shows them all.
@@ -1179,6 +1182,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-400]: The links from My Content, and the return from the Edit button, <https://linear.app/orc-alchemy/issue/ORC-400>
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
+[^orc-405]: Compendium entries: one home for the tool choices and the darkvision of an SRD race, <https://linear.app/orc-alchemy/issue/ORC-405>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>

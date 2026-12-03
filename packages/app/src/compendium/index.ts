@@ -74,6 +74,8 @@ export interface ListFields {
   size?: string;
   /** A race, such as "30 ft." */
   speed?: string;
+  /** A race with darkvision, such as "60 ft." */
+  darkvision?: string;
   /** A background: the skill names, such as "Insight, Religion". */
   skills?: string;
   /** A feat or an eldritch invocation, as text. */
@@ -196,6 +198,7 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
   if (type === "races") {
     fields.size = sizeText(record);
     fields.speed = feetText(field("speed"));
+    fields.darkvision = feetText(field("darkvision"));
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
   if (type === "feats") fields.prerequisite = prereqText(record, raceName);
