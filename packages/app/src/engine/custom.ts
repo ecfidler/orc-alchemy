@@ -4,9 +4,11 @@
 // with `custom` added as one more pack, named CUSTOM_PACK. Other characters
 // never see it.
 import type { Built2014 } from "@pubdoor/dmv";
+import type { BuilderSelection } from "./builder.ts";
 import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, untag, withItem, withoutItem } from "./content.ts";
-import type { Content, ContentType, StrictEntity } from "./engine.ts";
+import { type Content, type ContentType, engine, type StrictEntity } from "./engine.ts";
 import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
+import { picksOverMax, selectionsByPath } from "./removed-picks.ts";
 import { capitalized } from "./sheet-text.ts";
 import { KEY as OPTION_KEY, rootOf } from "./strict.ts";
 
@@ -274,7 +276,7 @@ export function withoutUnresolvedUnder(entity: StrictEntity, path: string[], con
 }
 
 export interface SavedCopy {
-  /** The entity with the copy selected and the picks under it that do not resolve removed (withoutUnresolvedUnder). */
+  /** The entity with the copy selected, and without the picks that the save removes (removed). */
   entity: StrictEntity;
   custom: object;
   /** The key of the copy (copyKeyOf). */
@@ -285,14 +287,18 @@ export interface SavedCopy {
    * The picks that the save removed, as their paths in the entity before
    * the save, such as ["race", "dwarf", "subrace", "custom"]. A pick
    * under a listed pick is not listed. A pick whose value the copy has
-   * (Customization held) is not listed.
+   * (Customization held) is not listed. A pick over the max of a
+   * selection at the top of the character is listed, such as
+   * ["languages", "draconic"].
    */
   removed: string[][];
 }
 
 /**
  * The save of a copy: customizeOption, then the picks under the copy that
- * do not resolve go. content is what the character builds against, without
+ * do not resolve go, and the picks in a selection at the top of the
+ * character that cannot stay when the copy drops their choice
+ * (picksOverMax). content is what the character builds against, without
  * custom. The dialog's Save stores the result, and its line of removed
  * picks shows `removed` before Save. Throws as customizeOption throws.
  */
@@ -304,10 +310,29 @@ export function saveCopy(entity: StrictEntity, custom: object | undefined, conte
   const copyPath = [...path.slice(0, at), key];
   const withCopy = characterContent(content, next.custom);
   const under = unresolvedUnder(next.entity, copyPath, withCopy);
-  const kept = withoutAll(next.entity, under);
+  const resolved = withoutAll(next.entity, under);
+  // A pick in a selection at the top of the character, such as ["languages"], that the copy no longer opens (ORC-356).
+  // The selections under the copy are not compared: their paths have the key of the copy after the save.
+  const e = engine();
+  const underCopy = ({ actualPath }: BuilderSelection) =>
+    actualPath.length > at + 1 && path.slice(0, at).every((k, i) => actualPath[i] === k) && (actualPath[at] === path[at] || actualPath[at] === key);
+  const outside = (selections: Map<string, BuilderSelection>) => new Map([...selections].filter(([, node]) => !underCopy(node)));
+  const was = outside(selectionsByPath({ engine: e, entity, content: characterContent(content, custom) }));
+  // As in planChange, a pick counts only when its selection was in the steps before the save.
+  const over = picksOverMax(was, outside(selectionsByPath({ engine: e, entity: resolved, content: withCopy })), resolved).filter((p) =>
+    was.has(p.slice(0, -1).join("/")),
+  );
+  const kept = withoutAll(
+    resolved,
+    over.map((p) => ({ path: p })),
+  );
   const held = new Set((customization.held ?? []).map((p) => p.join("/")));
-  // The picks that do not resolve, and the picks under a held pick, which goes with all its picks.
-  const lost = [...under.map((u) => u.path.map((k, i) => (i === at ? path[at] : k))), ...(customization.held ?? []).flatMap((p) => picksUnder(entity, p))];
+  // The picks that do not resolve, the picks under a held pick, which goes with all its picks, and the picks over a max.
+  const lost = [
+    ...under.map((u) => u.path.map((k, i) => (i === at ? path[at] : k))),
+    ...(customization.held ?? []).flatMap((p) => picksUnder(entity, p)),
+    ...over,
+  ];
   const paths = lost.filter((p) => !held.has(p.join("/")));
   const removed = paths.filter((p) => !paths.some((q) => q.length < p.length && q.every((k, i) => p[i] === k)));
   return { entity: kept, custom: next.custom, key, content: withCopy, removed };

@@ -110,7 +110,7 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   expect(dialog).toHaveTextContent("Nothing differs from Half-Orc yet. Change one value to save.");
   await waitFor(() =>
     expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent(
-      "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human).",
+      "Save removes these picks of the character: Subrace (Illuskan), Variant (Standard Human), Languages (Draconic).",
     ),
   );
   // The +2 bonus can go on each ability but Constitution, which the +1 holds.
@@ -134,6 +134,8 @@ test("Custom Origin on the SRD Half-Orc with the bonuses moved, a language and a
   });
   let expected = withoutOption(fighter20(), ["race", "human", "subrace", "illuskan"]);
   expected = withoutOption(expected, ["race", "human", "variant", "standard-human"]);
+  // The Half-Orc has no language choice, so the last pick at the top-level languages goes (ORC-356).
+  expected = withoutOption(expected, ["languages", "draconic"]);
   expect(useCharacter.getState().entity).toEqual(remapOption(expected, ["race", "human"], "half-orc-custom-origin"));
 
   // The block names the copy, and its button opens the guided dialog, not the race form.

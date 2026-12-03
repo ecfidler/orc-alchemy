@@ -333,3 +333,18 @@ test("a Dragonborn's ancestry gives the copy its damage resistance and the Breat
     /^Each creature in a 15 ft\. cone makes a DEX saving throw.* 2d6 fire damage/,
   );
 });
+
+test("a race copy that drops the language choice removes the pick at the top-level languages that it leaves over the max (ORC-356)", async () => {
+  const e = engine();
+  // A Human acolyte: one language pick of the race and two of the background, in one selection at ["languages"].
+  const human = e.select(wizard1(), ["race"], "human", SRD) as StrictEntity;
+  const picked = e.evaluate(human, SRD).selections.find((s) => s.key === "languages")!.selected;
+  expect(picked).toHaveLength(3);
+  const { "~:profs": _, ...record } = (await srdRaceRecord("human"))!;
+  const saved = saveCopy(human, undefined, SRD, { contentType: RACE_TYPE, path: ["race", "human"], item: { ...record, "~:name": "Human (Custom)" } });
+  // The background keeps its two picks. The last pick goes, and the save lists it.
+  expect(saved.removed).toEqual([["languages", picked[2]]]);
+  expect(saved.entity).toEqual(withoutOption(remapOption(human, ["race", "human"], "human-custom"), ["languages", picked[2]]));
+  const languages = e.evaluate(saved.entity, saved.content).selections.filter((s) => s.key === "languages");
+  expect(languages.map((s) => [s.selected, s.max])).toEqual([[picked.slice(0, 2), 2]]);
+});
