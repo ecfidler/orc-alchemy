@@ -132,9 +132,12 @@ function ButtonLinks() {
         </ButtonLink>
       </Example>
       <Example label="Large">
-        <ButtonLink size="large" render={<a href="#button-link" />}>
-          Large
-        </ButtonLink>
+        {/* The link is inline, so a flex row gives the large size its full height. */}
+        <div className="flex">
+          <ButtonLink size="large" render={<a href="#button-link" />}>
+            Large
+          </ButtonLink>
+        </div>
       </Example>
     </Examples>
   );

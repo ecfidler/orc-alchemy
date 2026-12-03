@@ -244,19 +244,22 @@ function FlagTabsExample() {
   return (
     <Examples stack>
       <Example label="A flag of each color; one is the current page">
-        <FlagTabs label="Pages">
-          {FLAG_COLORS.map((color) => (
-            <FlagTab
-              key={color}
-              color={color}
-              current={color === current}
-              // biome-ignore lint/a11y/useValidAnchor: a flag tab is a link, as in the app; the package has no router, so the click sets the current tab.
-              render={<a href="#flag-tabs" onClick={() => setCurrent(color)} />}
-            >
-              {color[0].toUpperCase() + color.slice(1)}
-            </FlagTab>
-          ))}
-        </FlagTabs>
+        {/* In the app, the tabs are in the left rail of the shell. The box gives them a width like that rail. */}
+        <div className="w-48 max-w-full">
+          <FlagTabs label="Pages">
+            {FLAG_COLORS.map((color) => (
+              <FlagTab
+                key={color}
+                color={color}
+                current={color === current}
+                // biome-ignore lint/a11y/useValidAnchor: a flag tab is a link, as in the app; the package has no router, so the click sets the current tab.
+                render={<a href="#flag-tabs" onClick={() => setCurrent(color)} />}
+              >
+                {color[0].toUpperCase() + color.slice(1)}
+              </FlagTab>
+            ))}
+          </FlagTabs>
+        </div>
       </Example>
     </Examples>
   );

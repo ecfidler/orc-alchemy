@@ -98,9 +98,14 @@ function Boxes() {
         </ShadedPanel>
       </Example>
       <Example label="Toggles: not pressed and pressed">
-        <div className="flex flex-wrap gap-3">
-          <SmallBox label="Spare" value={small ? "Yes" : "No"} toggle={{ pressed: small, onPressedChange: setSmall }} />
-          <StatBox label="Load" value="+2" oval="14" toggle={{ "aria-label": "Load: show more", pressed: stat, onPressedChange: setStat }} />
+        {/* A box that is a toggle fills its cell, so each one gets a cell with a width. */}
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="w-44">
+            <SmallBox label="Spare" value={small ? "Yes" : "No"} toggle={{ pressed: small, onPressedChange: setSmall }} />
+          </div>
+          <div className="w-20">
+            <StatBox label="Load" value="+2" oval="14" toggle={{ "aria-label": "Load: show more", pressed: stat, onPressedChange: setStat }} />
+          </div>
         </div>
       </Example>
     </Examples>
