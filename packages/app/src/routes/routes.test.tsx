@@ -45,11 +45,13 @@ test("the characters route shows the list, inside the shell", () => {
 });
 
 test("the flag tab of the page's section is current", async () => {
+  // A tab with a short label for a phone has its full label as its name (ORC-413).
+  const nameOf = (link: HTMLElement) => link.getAttribute("aria-label") ?? link.textContent;
   const current = () =>
     within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page")
-      .map((link) => link.textContent);
+      .map(nameOf);
 
   renderAt("/");
   expect(current()).toEqual([]);
@@ -58,7 +60,7 @@ test("the flag tab of the page's section is current", async () => {
   expect(
     within(screen.getByRole("navigation", { name: "Main" }))
       .getAllByRole("link")
-      .map((link) => link.textContent),
+      .map(nameOf),
   ).toEqual(["Characters", "Compendium", "Import", "My Content", "Preferences"]);
   expect(current()).toEqual(["Characters"]);
   cleanup();

@@ -657,6 +657,14 @@ for the logo, the navigation and the content. The app fills the slots.
   tab sticks out further, is solid all over and has a small shadow. Hover
   moves a tab out a little. The shape is a flat flag. Labels are Inter caps,
   13.5px, weight 600, in `--flag-ink`.
+* **Flag tabs on a narrow page (680px and below):** the tabs stand in one
+  row on the rule. A label is 12px at 375px and wider, and it gets smaller
+  with the page to 11.5px at 360px and 11px at 344px. A label does not
+  wrap. Two tabs have a short label there: "Content" for My Content and
+  "Prefs" for Preferences. The name of the link stays the full label. The
+  row goes 8px into the page margin on each side, so the five tabs fit
+  from 360px. On a page narrower than that, the row scrolls sideways and
+  the page does not (ORC-413).
 * **Tabs, in order:** Characters `--flag-yellow`, Compendium
   `--flag-purple`, Import `--flag-blue`, My Content `--flag-green`,
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
@@ -1033,9 +1041,9 @@ The phone layout of the character sheet is ORC-173. These rules apply:
 * At 680px and below, the shell rail becomes a top strip with the margin
   rule along its bottom. The tabs stand in a row on the rule, and the
   current tab is taller. Each tab is as wide as its label, and the tabs
-  share the remaining width, so the five labels fit at 390px. Below that
-  width the row of tabs scrolls sideways in its place, and the page does
-  not scroll sideways.
+  share the remaining width. "Flag tabs on a narrow page" in the shell
+  section gives the label size, the short labels and the width from
+  which the five tabs fit.
 * Under `prefers-reduced-motion: reduce`, the flag tabs do not move on hover.
 * Under `prefers-reduced-motion: reduce`, the potion does not swirl (see
   Logo).
