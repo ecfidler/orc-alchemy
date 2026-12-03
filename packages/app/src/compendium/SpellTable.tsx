@@ -148,19 +148,25 @@ function YesNo({ name, value, onValueChange }: { name: string; value: string; on
 
 /**
  * The filter row: the level chips, the class menu and More filters. The buttons have a width that their counts do not
- * change, so the row keeps its height and its place when a filter changes.
+ * change, so the row keeps its height and its place when a filter changes. In a narrow page the chips are one row that
+ * scrolls sideways (ORC-409); its padding keeps the focus ring in the box.
  */
 function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetAddress; classes: [string, string][] }) {
   const levelsId = useId();
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-wrap">
         <span id={levelsId}>
           <Label>Level</Label>
         </span>
-        <ToggleGroup aria-labelledby={levelsId} multiple value={address.level} className="flex flex-wrap gap-1">
+        <ToggleGroup
+          aria-labelledby={levelsId}
+          multiple
+          value={address.level}
+          className="-m-1 flex min-w-0 gap-1 overflow-x-auto p-1 sm:flex-wrap sm:overflow-visible"
+        >
           {LEVELS.map((level) => (
-            <Toggle key={level} value={level} onPressedChange={() => set({ level: toggled(address.level, level) })} className="min-w-11">
+            <Toggle key={level} value={level} onPressedChange={() => set({ level: toggled(address.level, level) })} className="min-w-11 shrink-0">
               {levelChip(level)}
             </Toggle>
           ))}

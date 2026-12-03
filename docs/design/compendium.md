@@ -366,7 +366,9 @@ From the top:
    The two controls are at the right end of the row, each under a
    label in caps, "Name" and "Source". The name box is 14rem wide and
    the source filter is 12rem wide, so a long pack name does not move
-   the row. In a narrow page the controls go below the heading.
+   the row. In a narrow page the controls go below the heading. Below
+   640px wide (the `sm` breakpoint) they are on one row, and each takes
+   half of the width.[^orc-409]
 3. **The filter row.** Only the spells list has one.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
@@ -586,7 +588,11 @@ spells that agree with the filters. It has no pages.
 ## The filters
 
 * **Level** is a row of chips, Cantrip and 1st to 9th, in the filter row. The
-  user can pick more than one.[^orc-393]
+  user can pick more than one.[^orc-393] Below 640px wide the label and the
+  chips are on one line, and the chips scroll sideways in it. The cut chip
+  at the right edge shows that the line scrolls. Class and More filters
+  are on the next line. Thus at 390 the first row of the table starts at
+  about 440px of 844px.[^orc-409]
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack
   class with a spell list of its own. The button of the menu shows the
@@ -1159,3 +1165,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-401]: Compendium: the end-to-end pass, the narrow page and the docs, <https://linear.app/orc-alchemy/issue/ORC-401>
 [^orc-404]: Compendium: the notes of the owner on slices 1 and 2, <https://linear.app/orc-alchemy/issue/ORC-404/compendium-the-notes-of-the-owner-on-slices-1-and-2>
 [^orc-407]: Feedback: Compendium, <https://linear.app/orc-alchemy/issue/ORC-407/feedback-compendium>
+[^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
