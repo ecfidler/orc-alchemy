@@ -214,6 +214,20 @@ test("at 390 the controls of the spells table are compact: the level chips are o
   await expect(page).toHaveURL("/compendium/spells?level=9");
 });
 
+test("at 390 the spells table that opens with a high level set shows the picked chip in the line of chips, and the page stays at its top (ORC-416)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/compendium/spells?level=9");
+  await expect(page.locator("span[aria-live=polite]")).toHaveText("15 spells");
+  const levels = page.getByRole("group", { name: "Level" });
+  const line = (await levels.boundingBox())!;
+  const ninth = (await levels.getByRole("button", { name: "9th" }).boundingBox())!;
+  expect(ninth.x).toBeGreaterThanOrEqual(line.x);
+  expect(ninth.x + ninth.width).toBeLessThanOrEqual(line.x + line.width);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("a spell far down the filtered table opens its entry, and the link back returns to the same filters and the same place (ORC-399)", async ({ page }) => {
   await page.goto("/compendium/spells");
   const count = page.locator("span[aria-live=polite]");
