@@ -143,8 +143,9 @@ test("a pack race over an SRD race: the text of the record, its facts, its trait
 test("a pack subrace whose race is not in the Compendium shows the key as plain text, with no text line for a pack with no text", async () => {
   renderAt("/compendium/subraces/pack/Reef/odd-kin");
   await heading("Odd Kin");
-  // With no race to compare, each fact of the subrace shows.
-  expect(facts()).toEqual(["Race: tinker", "Speed: 25 ft."]);
+  // With no race to compare, each fact of the subrace shows. The facts wait for the file of the SRD races, which can
+  // load after the heading on a slow machine (ORC-407: a CI run failed here).
+  await waitFor(() => expect(facts()).toEqual(["Race: tinker", "Speed: 25 ft."]));
   expect(screen.queryByRole("link", { name: "tinker" })).toBeNull();
   expect(screen.getByText("The pack gives no text for this subrace.")).toBeTruthy();
   expect(href("Edit")).toBe("/content/edit/subrace/Reef/odd");
