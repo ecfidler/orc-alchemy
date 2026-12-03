@@ -214,18 +214,28 @@ test("at 390 the controls of the spells table are compact: the level chips are o
   await expect(page).toHaveURL("/compendium/spells?level=9");
 });
 
-test("at 390 the spells table that opens with a high level set shows the picked chip in the line of chips, and the page stays at its top (ORC-416)", async ({
+test("at 390 the spells table that opens with a picked level shows the first picked chip in the line of chips, and the page stays at its top (ORC-416)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/compendium/spells?level=9");
-  await expect(page.locator("span[aria-live=polite]")).toHaveText("15 spells");
   const levels = page.getByRole("group", { name: "Level" });
-  const line = (await levels.boundingBox())!;
-  const ninth = (await levels.getByRole("button", { name: "9th" }).boundingBox())!;
-  expect(ninth.x).toBeGreaterThanOrEqual(line.x);
-  expect(ninth.x + ninth.width).toBeLessThanOrEqual(line.x + line.width);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  for (const [level, chip] of [
+    ["9", "9th"],
+    ["5", "5th"],
+    ["1", "1st"],
+    ["9%2C3", "3rd"],
+  ]) {
+    await page.goto(`/compendium/spells?level=${level}`);
+    await expect(levels.getByRole("button", { name: chip })).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => document.fonts.ready);
+    const line = (await levels.boundingBox())!;
+    const box = (await levels.getByRole("button", { name: chip }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(line.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+  // The last case: 3rd, the first picked chip in the order of the chips, needs no scroll.
+  expect(await levels.evaluate((group) => group.scrollLeft)).toBe(0);
 });
 
 test("a spell far down the filtered table opens its entry, and the link back returns to the same filters and the same place (ORC-399)", async ({ page }) => {

@@ -592,9 +592,9 @@ spells that agree with the filters. It has no pages.
   chips are on one line, and the chips scroll sideways in it. The cut chip
   at the right edge shows that the line scrolls. Class and More filters
   are on the next line. Thus at 390 the first row of the table starts at
-  about 440px of 844px.[^orc-409] When the table opens with a level set,
+  about 440px of 844px.[^orc-409] When the table opens with a picked level,
   for example from a link or from the link back of a spell entry, the line
-  scrolls so that the first picked chip shows. A click on a chip does not
+  scrolls so that the first picked chip, in the order of the chips, shows. A click on a chip does not
   scroll the line.[^orc-416]
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack

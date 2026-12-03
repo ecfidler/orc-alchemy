@@ -150,8 +150,8 @@ function YesNo({ name, value, onValueChange }: { name: string; value: string; on
  * The filter row: the level chips, the class menu and More filters. The buttons have a width that their counts do not
  * change, so the row keeps its height and its place when a filter changes. In a narrow page the chips are one row that
  * scrolls sideways (ORC-409); its padding keeps the focus ring in the box. When the row opens, the line scrolls so that
- * the first picked chip shows at its right edge (ORC-416). Only then: a click does not scroll the line, and the page
- * does not scroll.
+ * the first picked chip shows at its right edge (ORC-416). The line scrolls only then. A click does not scroll it, and
+ * the page does not scroll. The fonts can change the width of the chips, so the line measures again when they load.
  */
 function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetAddress; classes: [string, string][] }) {
   const levelsId = useId();
@@ -160,8 +160,12 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
     const chip = levels.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     const line = chip?.parentElement;
     if (!chip || !line) return;
-    const past = chip.getBoundingClientRect().right - line.getBoundingClientRect().right;
-    if (past > 0) line.scrollLeft += past + Number.parseFloat(getComputedStyle(line).paddingRight);
+    const show = () => {
+      const past = chip.getBoundingClientRect().right - line.getBoundingClientRect().right;
+      if (past > 0) line.scrollLeft += past + Number.parseFloat(getComputedStyle(line).paddingRight);
+    };
+    show();
+    document.fonts?.ready.then(show);
   }, []);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
