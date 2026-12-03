@@ -2,7 +2,7 @@
 // level chips, the class menu and More filters), and one table of all the spells that agree with the filters.
 
 import { Button, Checkbox, Label, Menu, Radio, RadioGroup, SmallPopup, Table, type TableColumn, Toggle, ToggleGroup } from "@orc-alchemy/ui";
-import { useId, useMemo, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BoxTag } from "../components/BoxTag.tsx";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
@@ -149,13 +149,27 @@ function YesNo({ name, value, onValueChange }: { name: string; value: string; on
 /**
  * The filter row: the level chips, the class menu and More filters. The buttons have a width that their counts do not
  * change, so the row keeps its height and its place when a filter changes. In a narrow page the chips are one row that
- * scrolls sideways (ORC-409); its padding keeps the focus ring in the box.
+ * scrolls sideways (ORC-409); its padding keeps the focus ring in the box. When the row opens, the line scrolls so that
+ * the first picked chip shows at its right edge (ORC-416). The line scrolls only then. A click does not scroll it, and
+ * the page does not scroll. The fonts can change the width of the chips, so the line measures again when they load.
  */
 function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetAddress; classes: [string, string][] }) {
   const levelsId = useId();
+  const levels = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const chip = levels.current?.querySelector<HTMLElement>("[data-pressed]");
+    const line = chip?.parentElement;
+    if (!chip || !line) return;
+    const show = () => {
+      const past = chip.getBoundingClientRect().right - line.getBoundingClientRect().right;
+      if (past > 0) line.scrollLeft += past + Number.parseFloat(getComputedStyle(line).paddingRight);
+    };
+    show();
+    document.fonts?.ready.then(show);
+  }, []);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-wrap">
+      <div ref={levels} className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-wrap">
         <span id={levelsId}>
           <Label>Level</Label>
         </span>

@@ -191,7 +191,7 @@ test("a filter change moves no part of the filter row or the count line of the s
   expect(filtered).toBeLessThan(500);
 });
 
-test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, and the first row of the table starts in the top 460px of 844px (ORC-409)", async ({
+test("at 390 the controls of the spells table are compact: the level chips are one row that scrolls sideways, the first row of the table starts in the top 460px of 844px (ORC-409), and the list opens with the first picked chip in view (ORC-416)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -212,6 +212,25 @@ test("at 390 the controls of the spells table are compact: the level chips are o
   expect((await page.locator("tbody tr").first().boundingBox())!.y).toBeLessThan(460);
   await ninth.click();
   await expect(page).toHaveURL("/compendium/spells?level=9");
+
+  // A list that opens with a picked level shows the first picked chip, in the order of the chips, and the page stays at its top.
+  for (const [level, chip] of [
+    ["9", "9th"],
+    ["5", "5th"],
+    ["1", "1st"],
+    ["9%2C3", "3rd"],
+  ]) {
+    await page.goto(`/compendium/spells?level=${level}`);
+    await expect(levels.getByRole("button", { name: chip })).toHaveAttribute("aria-pressed", "true");
+    await page.evaluate(() => document.fonts.ready);
+    const line = (await levels.boundingBox())!;
+    const box = (await levels.getByRole("button", { name: chip }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(line.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(line.x + line.width);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
+  // The last case: 3rd, the first picked chip, needs no scroll.
+  expect(await levels.evaluate((group) => group.scrollLeft)).toBe(0);
 });
 
 test("a spell far down the filtered table opens its entry, and the link back returns to the same filters and the same place (ORC-399)", async ({ page }) => {
