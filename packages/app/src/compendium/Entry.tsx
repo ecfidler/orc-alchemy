@@ -79,7 +79,7 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
   return (
-    <article className="[&_:is(p,dl,ul,h1,h2,h3,h4)]:max-w-[44rem]">
+    <article className="[&_:is(p,dl,ul,h1,h2,h3,h4,.ui-table-box)]:max-w-[44rem]">
       <BackLink item={item} index={index} />
       <h1 className="mt-5 flex items-center gap-2.5 text-xl">
         {icon && <PixelIcon name={icon} className="me-0 size-8" />}
