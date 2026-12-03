@@ -1030,6 +1030,10 @@ selection.
   of the form's record. The app finds the values of the character as
   [Custom Origin](#custom-origin) finds them: it builds the character
   without its race.
+* The engine builds the weapons of a class as "simple" and "martial".
+  Thus "All martial weapons" gets a line for a Fighter, and one weapon of
+  such a group gets no line.
+* While the content lists load, the line does not show.
 * The line names only a value that the form adds. A value that the race
   had when the dialog opened gets no line, because the builder shows that
   conflict before Customize.

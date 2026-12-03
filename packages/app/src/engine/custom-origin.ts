@@ -233,6 +233,25 @@ export function heldElsewhere(
 }
 
 /**
+ * heldElsewhere for a dialog: no picks when no character is open or when the engine throws. An engine error must not
+ * close the dialog; its lists then leave nothing out, and its form has no sign.
+ */
+export function heldElsewhereOrNone(
+  entity: StrictEntity | null,
+  custom: object | undefined,
+  content: Content,
+  selected: string | undefined,
+  languages: Choice[],
+): ReadonlySet<string> {
+  if (entity === null) return new Set();
+  try {
+    return heldElsewhere(entity, custom, content, selected, languages);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
  * The languages and proficiencies that the record gives and the before record does not, and that the character holds
  * without its race (elsewhere, from heldElsewhere), as ids in slot order (ORC-246). The Customize dialog of a race
  * names them, because the character then has each one twice.

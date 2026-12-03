@@ -113,7 +113,12 @@ export async function optionNames(control: HTMLElement): Promise<string[]> {
  */
 export async function pickFromPicker(button: HTMLElement, names: Names): Promise<void> {
   fireEvent.click(button);
-  const dialog = await screen.findByRole("dialog");
+  // The modal is the dialog with the list body: the button can be in a dialog of its own, which stays open.
+  const dialog = await waitFor(() => {
+    const modal = document.querySelector(".ui-list-body")?.closest<HTMLElement>('[role="dialog"]');
+    if (!modal) throw new Error("The list modal is not open.");
+    return modal;
+  });
   const done = within(dialog).queryByRole("button", { name: "Done" });
   const list = nameList(names);
   if (!done && list.length !== 1) throw new Error("This list closes on a click, so give one name.");
@@ -126,7 +131,7 @@ export async function pickFromPicker(button: HTMLElement, names: Names): Promise
   }
   if (done?.isConnected) fireEvent.click(done);
   await waitFor(() => {
-    if (screen.queryByRole("dialog")) throw new Error("The list modal is still open.");
+    if (document.querySelector(".ui-list-body")) throw new Error("The list modal is still open.");
   });
   await notBusy();
 }

@@ -8,11 +8,11 @@
 import { Button, Dialog, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type BuilderSelection, pickName } from "../engine/builder.ts";
-import type { BuilderChoices, Choice } from "../engine/builder-choices.ts";
+import { type Choice, useBuilderChoices } from "../engine/builder-choices.ts";
 import { tag } from "../engine/content.ts";
 import { builtInText, CUSTOM_PACK, copyKeyOf, customName, formRecord, isCustomCopy, optionOrigin, type SavedCopy, saveCopy } from "../engine/custom.ts";
 import { srdBackgroundRecord, withCopyStartingEquipment } from "../engine/custom-background.ts";
-import { addedHeldElsewhere, heldElsewhere, slotValueName } from "../engine/custom-origin.ts";
+import { addedHeldElsewhere, heldElsewhereOrNone, slotValueName } from "../engine/custom-origin.ts";
 import { srdRaceCopy } from "../engine/custom-race.ts";
 import { withPickedSubrace } from "../engine/custom-subrace.ts";
 import type { Built2014, Content, ContentType, StrictEntity } from "../engine/engine.ts";
@@ -21,8 +21,8 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { FormProblems, useCheckedRecord } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
-import { type BuilderType, type ItemRecord, type Problem, WithChoices } from "./builders/fields.tsx";
-import { originLists } from "./builders/modifier-kinds.tsx";
+import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
+import { originLists, weaponChoices } from "./builders/modifier-kinds.tsx";
 import { raceBuilder } from "./builders/RaceForm.tsx";
 import { useUnloadWarning } from "./leave-guard.tsx";
 
@@ -195,7 +195,7 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
             Save removes these picks of the character: {removes.join(", ")}.
           </p>
         )}
-        {elsewhere && <WithChoices>{(choices) => <HeldTwice record={record} initial={initial} choices={choices} elsewhere={elsewhere} />}</WithChoices>}
+        {elsewhere && <HeldTwice record={record} initial={initial} elsewhere={elsewhere} />}
         <FormProblems problems={problems} fields={fields} />
         <Form record={record} onChange={setRecord} problems={problems} />
         {error && <p role="alert">{error}</p>}
@@ -212,19 +212,13 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
  * before gets no line. The Custom Origin dialog leaves such a value out of its lists; this form is also the homebrew
  * form, which has no character, so it keeps its lists.
  */
-function HeldTwice({
-  record,
-  initial,
-  choices,
-  elsewhere,
-}: {
-  record: ItemRecord;
-  initial: ItemRecord;
-  choices: BuilderChoices;
-  elsewhere: (languages: Choice[]) => ReadonlySet<string>;
-}) {
-  const held = useMemo(() => elsewhere(choices.languages), [elsewhere, choices.languages]);
-  const lists = useMemo(() => originLists(choices), [choices]);
+function HeldTwice({ record, initial, elsewhere }: { record: ItemRecord; initial: ItemRecord; elsewhere: (languages: Choice[]) => ReadonlySet<string> }) {
+  // The form shows the status line while the content lists load, so this line waits with no text.
+  const choices = useBuilderChoices(useHomebrew((state) => state.homebrew));
+  const held = useMemo(() => (choices === null ? new Set<string>() : elsewhere(choices.languages)), [elsewhere, choices]);
+  // The weapons with their groups, as the form offers them: a class gives "simple" and "martial".
+  const lists = useMemo(() => choices && { ...originLists(choices), weapon: weaponChoices(choices) }, [choices]);
+  if (lists === null) return null;
   const names = addedHeldElsewhere(record, initial, held).map((id) => slotValueName(id, lists));
   if (names.length === 0) return null;
   return (
@@ -423,13 +417,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const elsewhere = useCallback(
     (languages: Choice[]): ReadonlySet<string> => {
       const { entity, custom: now } = useCharacter.getState();
-      if (entity === null) return new Set();
-      // An engine error must not close the dialog: the form then has no sign.
-      try {
-        return heldElsewhere(entity, now, useHomebrew.getState().content, sessionKey, languages);
-      } catch {
-        return new Set();
-      }
+      return heldElsewhereOrNone(entity, now, useHomebrew.getState().content, sessionKey, languages);
     },
     [sessionKey],
   );

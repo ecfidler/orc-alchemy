@@ -17,7 +17,7 @@ import {
   changedSlots,
   customOriginBase,
   customOriginCopy,
-  heldElsewhere,
+  heldElsewhereOrNone,
   heldSubrace,
   lostChoices,
   type OriginLists,
@@ -443,15 +443,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
   const { actualPath } = selection;
   const selected = selection.options.find((o) => o.selected)?.key;
   const elsewhere = useCallback(
-    (languages: Choice[]): ReadonlySet<string> => {
-      if (entity === null) return new Set();
-      // An engine error must not close the dialog: the lists then leave nothing out.
-      try {
-        return heldElsewhere(entity, custom, content, selected, languages);
-      } catch {
-        return new Set();
-      }
-    },
+    (languages: Choice[]): ReadonlySet<string> => heldElsewhereOrNone(entity, custom, content, selected, languages),
     [entity, custom, content, selected],
   );
   if (actualPath.length !== 1 || actualPath[0] !== "race") return null;
