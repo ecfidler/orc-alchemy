@@ -1,10 +1,13 @@
 // My Content (ORC-72, ORC-73), as the old app's My Content page
 // (views.cljs my-content): the stored packs, each with its content lists, and
 // the .orcbrew export of one pack or of all of them; and the stored custom
-// magic items (ORC-77).
+// magic items (ORC-77). The name of an item that the Compendium shows is a link to its entry (ORC-400).
 import { Button, Checkbox, PixelIcon, useConfirm } from "@orc-alchemy/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+import { boonPath } from "../compendium/EntryText.tsx";
+import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
+import { entryPath } from "../compendium/list.ts";
 import { CONTENT_TYPES, magicItemName, packItems, tag } from "../engine/content.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
@@ -20,6 +23,28 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 type Report = (action: Promise<void>) => void;
 type AskDelete = (question: string, action: () => Promise<void>) => () => Promise<void>;
 
+/** The SRD content with no items: My Content links only pack items, so it loads no SRD file. */
+const NO_SRD: SrdContent = {
+  index: { classes: [], subclasses: [], races: [], subraces: [], backgrounds: [], feats: [], invocations: [], boons: [] },
+  spellClasses: {},
+  spells: [],
+};
+
+/**
+ * The address of the Compendium entry of each pack item, by its content type, its pack and its key in the pack, each on
+ * a line of its own, as a pack name can hold a space. The
+ * index leaves out a pack that is off and an item that is off, so these have no address. A pact boon has the address of
+ * the Pact Boon feature of the Warlock that a character gets (spec "My Content").
+ */
+function entryLinks(homebrew: Record<string, object> | undefined): Map<string, string> {
+  const index = makeIndex(NO_SRD, homebrew);
+  const links = new Map<string, string>();
+  for (const { word, contentType } of TYPES)
+    for (const item of index.items(word))
+      if (item.source !== "SRD") links.set(`${contentType}\n${item.source.pack}\n${item.packKey}`, word === "boons" ? boonPath(index, item) : entryPath(item));
+  return links;
+}
+
 /**
  * The page: Export all and the pretty-print choice, the records that could
  * not be read, each stored pack, and the magic items. A pack or item turned
@@ -30,6 +55,8 @@ export function MyContent() {
   const packs = useHomebrew((state) => state.packs);
   const magicItems = useHomebrew((state) => state.magicItems);
   const quarantined = useHomebrew((state) => state.quarantined);
+  const homebrew = useHomebrew((state) => state.homebrew);
+  const links = useMemo(() => entryLinks(homebrew), [homebrew]);
   const [restored, setRestored] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The old per-pack export pretty-printed.
@@ -102,7 +129,7 @@ export function MyContent() {
           <ul className="mt-4 space-y-4">
             {packs.map((pack) => (
               <li key={pack.id}>
-                <Pack pack={pack} pretty={pretty} report={report} askDelete={askDelete} />
+                <Pack pack={pack} links={links} pretty={pretty} report={report} askDelete={askDelete} />
               </li>
             ))}
           </ul>
@@ -148,9 +175,21 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
 /**
  * One pack: its enabled checkbox, Export and Delete, the number of its
  * features that may have uses with the Review uses link, and its content
- * lists.
+ * lists. An item name with an address in links is a link to its entry.
  */
-function Pack({ pack, pretty, report, askDelete }: { pack: PackRecord; pretty: boolean; report: Report; askDelete: AskDelete }) {
+function Pack({
+  pack,
+  links,
+  pretty,
+  report,
+  askDelete,
+}: {
+  pack: PackRecord;
+  links: Map<string, string>;
+  pretty: boolean;
+  report: Report;
+  askDelete: AskDelete;
+}) {
   const { id, plugin } = pack;
   const uses = usesCount(
     plugin,
@@ -183,10 +222,21 @@ function Pack({ pack, pretty, report, askDelete }: { pack: PackRecord; pretty: b
               {items.map(({ key, tagged, name }) => {
                 const on = itemOn(pack, taggedType, tagged);
                 const edit = editPath(type, id, key);
+                const entry = links.get(`${type}\n${id}\n${key}`);
                 return (
                   <li key={key} className="flex flex-wrap items-center gap-2">
+                    {/* One tree for a name with a link and without, so the box keeps its focus when the link comes or goes. */}
                     <Checkbox
-                      label={name}
+                      label={
+                        entry === undefined ? (
+                          name
+                        ) : (
+                          <Link to={entry} className="underline">
+                            {name}
+                          </Link>
+                        )
+                      }
+                      name={name}
                       checked={on}
                       onCheckedChange={(next) => report(useHomebrew.getState().setItemEnabled(id, taggedType, tagged, next))}
                     />

@@ -3,11 +3,12 @@
 
 import { ButtonLink, SectionRule } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { editPath } from "../components/HomebrewBuilder.tsx";
+import { Link, useLocation } from "react-router";
+import { editPath, type FromEntry } from "../components/HomebrewBuilder.tsx";
 import { Fact } from "../components/SpellView.tsx";
 import { isMap } from "../engine/content.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
+import { PACT_BOON_ID } from "./EntryText.tsx";
 import { type CompendiumIndex, type CompendiumItem, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 
@@ -47,12 +48,16 @@ export function Relation({ index, type, itemKey }: { index: CompendiumIndex; typ
   );
 }
 
-/** The Edit button of a pack item: it opens the homebrew form of the item. */
+/**
+ * The Edit button of a pack item: it opens the homebrew form of the item, which returns to this entry (ORC-400). A pact
+ * boon has no entry: its form returns to the Pact Boon feature of the Warlock entry that shows it.
+ */
 export function EditButton({ item }: { item: CompendiumItem }) {
+  const { pathname } = useLocation();
   if (item.source === "SRD" || item.packKey === undefined) return null;
   const to = editPath(TYPES.find((t) => t.word === item.type)!.contentType, item.source.pack, item.packKey);
   return to === undefined ? null : (
-    <ButtonLink icon="pencil" render={<Link to={to} />}>
+    <ButtonLink icon="pencil" render={<Link to={to} state={{ entry: item.type === "boons" ? `${pathname}#${PACT_BOON_ID}` : pathname } satisfies FromEntry} />}>
       Edit
     </ButtonLink>
   );

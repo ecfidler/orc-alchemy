@@ -20,11 +20,12 @@ const isTypeWord = (word: string): word is TypeWord => TYPES.some((type) => type
 /**
  * The address of a pact boon, which has no entry: the Pact Boon feature of a Warlock entry that shows it (ORC-398). Only
  * the SRD Warlock shows an SRD boon. Each Warlock entry shows the pack boons, so a pack boon opens the Warlock that a
- * character gets. Undefined when that Warlock is not there.
+ * character gets: a pack Warlock, else the SRD Warlock. My Content uses it with an index of the packs only (ORC-400).
  */
-function boonPath(index: CompendiumIndex, boon: CompendiumItem): string | undefined {
-  const warlock = boon.source === "SRD" ? index.item("classes", "SRD", INVOCATIONS_CLASS.key) : index.itemFor("classes", INVOCATIONS_CLASS.key);
-  return warlock && `${entryPath(warlock)}#${PACT_BOON_ID}`;
+export function boonPath(index: CompendiumIndex, boon: CompendiumItem): string {
+  const srdWarlock = { type: "classes", source: "SRD", key: INVOCATIONS_CLASS.key } as const;
+  const warlock = (boon.source === "SRD" ? undefined : index.itemFor("classes", INVOCATIONS_CLASS.key)) ?? srdWarlock;
+  return `${entryPath(warlock)}#${PACT_BOON_ID}`;
 }
 
 /** The address that a marked link opens, or undefined when no item has the key. A mark of a pact boon opens boonPath. */

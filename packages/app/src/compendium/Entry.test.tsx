@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
@@ -327,4 +327,57 @@ test("two items of one pack with one engine key are two rows with their own Reac
   renderAt("/compendium/backgrounds/pack/Reef/sage");
   expect(await screen.findByText("The second sage.")).toBeTruthy();
   expect(href("Edit")).toBe("/content/edit/background/Reef/sage-2");
+});
+
+test("the form of the Edit button returns to the entry: Cancel, Save, a Save that changes the key, and a pact boon (ORC-400)", async () => {
+  // A background has the key of its name, so a new name gives a new address.
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/backgrounds", packItem("wanderer", "Wanderer"));
+  const router = createMemoryRouter(routes, { initialEntries: ["/compendium/backgrounds/pack/Reef/wanderer"] });
+  render(<RouterProvider router={router} />);
+  const path = () => router.state.location.pathname;
+  const edit = async () => {
+    fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
+    return screen.findByRole("form", { name: "Edit background" });
+  };
+  await edit();
+  fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+  await heading("Wanderer");
+  expect(path()).toBe("/compendium/backgrounds/pack/Reef/wanderer");
+  await edit();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await heading("Wanderer");
+  expect(path()).toBe("/compendium/backgrounds/pack/Reef/wanderer");
+  await edit();
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Far Wanderer" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await heading("Far Wanderer");
+  expect(path()).toBe("/compendium/backgrounds/pack/Reef/far-wanderer");
+  cleanup();
+
+  // A pact boon has no entry: its form returns to the Pact Boon feature of the Warlock entry. The entry scrolls to it, and
+  // jsdom has no scrollIntoView.
+  const scrolled = vi.fn();
+  Element.prototype.scrollIntoView = scrolled;
+  try {
+    await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/boons", packItem("pact-of-the-tide", "Pact of the Tide"));
+    const warlock = createMemoryRouter(routes, { initialEntries: ["/compendium/classes/srd/warlock"] });
+    render(<RouterProvider router={warlock} />);
+    const place = () => warlock.state.location.pathname + warlock.state.location.hash;
+    const boonEdit = async () => {
+      await screen.findByText("Pact of the Tide.");
+      fireEvent.click(within(document.getElementById("pact-boon")!.closest("section")!).getByRole("link", { name: "Edit" }));
+      return screen.findByRole("form", { name: "Edit pact boon" });
+    };
+    await boonEdit();
+    fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+    await heading("Warlock");
+    expect(place()).toBe("/compendium/classes/srd/warlock#pact-boon");
+    await boonEdit();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await heading("Warlock");
+    expect(place()).toBe("/compendium/classes/srd/warlock#pact-boon");
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
+  } finally {
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  }
 });
