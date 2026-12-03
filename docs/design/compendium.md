@@ -389,15 +389,19 @@ user finds an item without its type.[^orc-411]
   an entry returns to the results.
 * The results start with a count line, for example "7 names". With no
   result, the line reads `No name has "zzz".` The line is a live region.
+  It is on the page at all times, so that a screen reader says its first
+  text. While the box is empty, it has no text and no height. While the
+  index loads, it keeps its height.
 * Below the line there is a group for each type that has a result, in
   the order of the table in [Scope](#scope). A group has the name of the
   type and its count as a heading.
 * A result is the name, as a link to the entry, and the source. A pact
   boon opens the Warlock entry that shows it. In a group, the names that
   start with the text come first, and then the order is A to Z.
-* A group of a type that has a list shows at most 8 names. Below them, a
-  link such as `All 14 spells with "fi"` opens the list with the text in
-  its name box. A type with no list shows all its names.
+* A group of a type that has a list shows at most 8 names. Below them,
+  the link "Show all in the Spells list" opens the list with the text in
+  its name box. The link has no count, because the races list also shows
+  the subraces. A type with no list shows all its names.
 
 # A list
 

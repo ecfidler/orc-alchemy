@@ -112,7 +112,7 @@ test("the search box of the first page: the results by type in the place of the 
   // More names than a group shows: the first eight, then the link to the list with the text in its name box.
   fireEvent.change(box, { target: { value: " fi " } });
   await waitFor(() => expect(group("Spells")).toHaveLength(8));
-  expect(link('All 14 spells with "fi"')).toBe("/compendium/spells?q=fi");
+  expect(link("Show all in the Spells list")).toBe("/compendium/spells?q=fi");
   // A pact boon opens the Warlock entry that shows it.
   fireEvent.change(box, { target: { value: "pact of the chain" } });
   await count("1 name");
@@ -126,6 +126,8 @@ test("the search box of the first page: the results by type in the place of the 
   fireEvent.change(box, { target: { value: "" } });
   expect(await screen.findByRole("list", { name: "Types" })).toBeTruthy();
   expect(address(router)).toBe("/compendium");
+  // The count line stays on the page, empty, so a screen reader says its next text.
+  await count("");
   cleanup();
 
   // The address opens the results.

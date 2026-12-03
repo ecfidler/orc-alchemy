@@ -5,11 +5,11 @@ import { FieldLabel, TextInput } from "@orc-alchemy/ui";
 import { Fragment } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useIndex } from "./Compendium.tsx";
-import { boonPath } from "./EntryText.tsx";
+import { itemPath } from "./EntryText.tsx";
 import { PAGE_TITLE } from "./entry-parts.tsx";
-import { CARD_TYPES, type CompendiumIndex } from "./index.ts";
+import { CARD_TYPES, type CompendiumIndex, LIST_TYPES } from "./index.ts";
 import { useBoxText } from "./ListFrame.tsx";
-import { entryPath, itemId, plural, searchNames, sourceName } from "./list.ts";
+import { itemId, plural, readAddress, searchNames, sourceName, textPart, writeAddress } from "./list.ts";
 
 const SRD_URL = "https://dnd.wizards.com/resources/systems-reference-document";
 const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/legalcode";
@@ -23,76 +23,65 @@ const breakable = (url: string) =>
     </Fragment>
   ));
 
+/** The part of the address of the first page: the text of the search box. */
+const SEARCH_PARTS = { q: textPart };
+
 /** The number of names that a type shows in the results of the search before the link to its list. */
 const SHOWN = 8;
 
 /**
- * The results of the search of the first page (ORC-411): the count line, then a group for each type with a name that
- * has the text. A name is a link to its entry, with its source after it. A pact boon opens the Warlock entry that
- * shows it. A type with a list shows its first SHOWN names, then a link to the list with the text in its name box.
+ * The results of the search of the first page (ORC-411): a group for each type with a name that has the text. A name
+ * is a link to its entry, with its source after it. A pact boon opens the Warlock entry that shows it. A type with a
+ * list shows its first SHOWN names, then a link to the list with the text in its name box.
  */
 function SearchResults({ index, q }: { index: CompendiumIndex; q: string }) {
-  const groups = searchNames(index, q);
-  const total = groups.reduce((sum, group) => sum + group.items.length, 0);
-  return (
-    <div className="mt-4 max-w-[44rem]">
-      <span aria-live="polite" className="block text-[15px] text-ink-muted">
-        {total === 0 ? `No name has "${q.trim()}".` : plural(total, "name", "names")}
-      </span>
-      {groups.map(({ type, items }) => {
-        const hasList = type.pages === "all" || type.pages === "list";
-        const shown = hasList ? items.slice(0, SHOWN) : items;
-        return (
-          <section key={type.word} aria-label={type.name} className="mt-5">
-            <h2 className="flex items-baseline gap-3 text-[19px] leading-tight font-[560]">
-              {type.name}
-              <span className="text-[15px] font-normal text-ink-muted">{items.length}</span>
-            </h2>
-            <ul className="mt-1">
-              {shown.map((item) => (
-                <li key={itemId(item)} className="flex items-baseline justify-between gap-4 border-t border-rule py-1">
-                  <Link to={type.word === "boons" ? boonPath(index, item) : entryPath(item)} className="underline">
-                    {item.name}
-                  </Link>
-                  <span className="font-sans text-[12.5px] text-ink-muted">{sourceName(item.source)}</span>
-                </li>
-              ))}
-            </ul>
-            {shown.length < items.length && (
-              <p className="border-t border-rule pt-1">
-                <Link to={`/compendium/${type.word}?q=${encodeURIComponent(q.trim())}`} className="underline">
-                  All {plural(items.length, type.one, type.many)} with "{q.trim()}"
-                </Link>
-              </p>
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
+  return searchNames(index, q).map(({ type, items }) => {
+    const shown = LIST_TYPES.includes(type) ? items.slice(0, SHOWN) : items;
+    return (
+      <section key={type.word} aria-label={type.name} className="mt-5 max-w-[44rem]">
+        <h2 className="flex items-baseline gap-3 text-[19px] leading-tight font-[560]">
+          {type.name}
+          <span className="text-[15px] font-normal text-ink-muted">{items.length}</span>
+        </h2>
+        <ul className="mt-1">
+          {shown.map((item) => (
+            <li key={itemId(item)} className="flex items-baseline justify-between gap-4 border-t border-rule py-1">
+              <Link to={itemPath(index, item)} className="underline">
+                {item.name}
+              </Link>
+              <span className="font-sans text-[12.5px] text-ink-muted">{sourceName(item.source)}</span>
+            </li>
+          ))}
+        </ul>
+        {shown.length < items.length && (
+          <p className="border-t border-rule pt-1">
+            <Link to={`/compendium/${type.word}?q=${encodeURIComponent(q.trim())}`} className="underline">
+              Show all in the {type.name} list
+            </Link>
+          </p>
+        )}
+      </section>
+    );
+  });
 }
 
 /**
  * `/compendium`: the search box, the types that have a card, in the order of CARD_TYPES, with the counts of each, then
  * the credit line of the SRD. A card is one link with the name of the type as its text. The counts have their place
- * before the index is there, so the page does not move when they come. While the search box has a text, the results of
- * the search show in the place of the cards. The text is `q` in the address, as the name box of a list.
+ * before the index is there, so the page does not move when they come. While the search box has a text, the count line
+ * and the results of the search show in the place of the cards. The text is `q` in the address, as the name box of a
+ * list. The count line is on the page at all times, so a screen reader says its first text; it has no height while the
+ * box is empty.
  */
 export function CompendiumHome() {
   const index = useIndex();
   const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
+  const { q } = readAddress(SEARCH_PARTS, params);
   const [text, onText] = useBoxText(q, (next) =>
-    setParams(
-      (current) => {
-        const changed = new URLSearchParams(current);
-        if (next === "") changed.delete("q");
-        else changed.set("q", next);
-        return changed;
-      },
-      { replace: true, preventScrollReset: true },
-    ),
+    setParams((current) => writeAddress(SEARCH_PARTS, current, { q: next }), { replace: true, preventScrollReset: true }),
   );
+  const searching = q.trim() !== "";
+  const total = index && searching ? searchNames(index, q).reduce((sum, group) => sum + group.items.length, 0) : undefined;
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -101,7 +90,10 @@ export function CompendiumHome() {
           <TextInput value={text} onValueChange={onText} width="full" />
         </FieldLabel>
       </div>
-      {q.trim() !== "" ? (
+      <span aria-live="polite" className={searching ? "mt-4 block h-6 text-[15px] text-ink-muted" : "sr-only"}>
+        {total !== undefined && (total === 0 ? `No name has "${q.trim()}".` : plural(total, "name", "names"))}
+      </span>
+      {searching ? (
         index && <SearchResults index={index} q={q} />
       ) : (
         <div className="mt-4 @container">
