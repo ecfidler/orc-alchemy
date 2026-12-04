@@ -241,6 +241,8 @@ export interface CompendiumIndex {
   items(type: TypeWord): readonly CompendiumItem[];
   /** The item of the type with the key in the source, or undefined. */
   item(type: TypeWord, source: Source, key: string): CompendiumItem | undefined;
+  /** The name that the user reads for a pack that is on, by its stored name, or undefined for a pack that the index does not have. */
+  packName(pack: string): string | undefined;
   /** The item of the type with the key that a character gets, or undefined when no source has the key. */
   itemFor(type: TypeWord, key: string): CompendiumItem | undefined;
   /** The counts of the type for the first page: the SRD items and the homebrew items. */
@@ -279,6 +281,7 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
   return {
     items,
     item,
+    packName: (pack) => (packs.some(([name]) => name === pack) ? (Object.hasOwn(names, pack) ? names[pack] : pack) : undefined),
     itemFor(type, key) {
       const srdItem = item(type, "SRD", key);
       if (srdItem !== undefined && SRD_FIRST.has(type)) return srdItem;

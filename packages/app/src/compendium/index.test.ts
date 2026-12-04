@@ -181,6 +181,11 @@ describe("a pack item", () => {
   });
 });
 
+test("the name of a pack: its display name, else its stored name, and none for a pack that the index does not have (ORC-422)", () => {
+  const index = makeIndex(srd, { Tome: plugin({ spells: [] }), Reef: plugin({ spells: [] }) }, { Tome: "Tome of Tricks" });
+  expect([index.packName("Tome"), index.packName("Reef"), index.packName("Wreck")]).toEqual(["Tome of Tricks", "Reef", undefined]);
+});
+
 test("two packs with one key give two items, and a character gets the item of the last pack", () => {
   const zap = (pack: string) => packItem("zap", `Zap ${pack}`, { "~:level": 1 });
   const index = makeIndex(srd, { Tome: plugin({ spells: [zap("Tome")] }), Reef: plugin({ spells: [zap("Reef")] }) });
