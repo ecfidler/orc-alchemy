@@ -5,6 +5,8 @@ export type CheckboxProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** True while the change of the box is on its way: the box is `aria-busy` and has the busy look, a solid fill, until `checked` changes. */
+  busy?: boolean;
   /** Layout classes for the label, or for the box when there is no label. */
   className?: string;
   /**
@@ -33,6 +35,7 @@ export function Checkbox({
   checked,
   onCheckedChange,
   disabled,
+  busy,
   className,
   tabIndex,
   label,
@@ -48,6 +51,7 @@ export function Checkbox({
       checked={checked}
       onCheckedChange={(next) => onCheckedChange(next)}
       disabled={disabled}
+      aria-busy={busy || undefined}
       aria-label={name ?? ariaLabel}
       aria-describedby={describedBy}
       // In a label, Base UI names the box by the label. A box labelled by itself takes its own aria-label instead.

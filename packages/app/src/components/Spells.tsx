@@ -285,10 +285,10 @@ function PickerBody({
   onDone: () => void;
 }) {
   const done = useRef<HTMLButtonElement>(null);
-  // A box of the list has no busy look, so its pick happens at once (usePick).
-  const { select, deselect, replace, dialog } = usePick(selection, { defer: false });
+  // A box is busy until its pick shows (usePick, ORC-376).
+  const pick = usePick(selection);
   const unavailable = useUnavailable(selection);
-  const mark = spellMark(selection, unavailable, { select, deselect, replace });
+  const mark = spellMark(selection, unavailable, pick);
   return (
     <>
       <SpellPanes
@@ -311,7 +311,7 @@ function PickerBody({
           Done
         </Button>
       </div>
-      {dialog}
+      {pick.dialog}
     </>
   );
 }
@@ -319,14 +319,17 @@ function PickerBody({
 /**
  * The mark of each row of the popup: a box that adds the spell or removes it, or the lock and the reason for a spell
  * that the character cannot take. At the maximum, a box of a spell that is not picked is disabled, with the reason
- * FULL_REASON. In a selection of one pick, a box replaces the pick, and the box of the pick cannot change.
+ * FULL_REASON. A pick on its way counts toward the maximum, and its own box stays enabled and is busy. In a selection
+ * of one pick, a box replaces the pick, and the box of the pick cannot change.
  */
 function spellMark(
   selection: BuilderSelection,
   unavailable: Map<string, string>,
-  { select, deselect, replace }: Pick<ReturnType<typeof usePick>, "select" | "deselect" | "replace">,
+  { select, deselect, replace, pending }: Pick<ReturnType<typeof usePick>, "select" | "deselect" | "replace" | "pending">,
 ): (spell: OptionSpell) => RowMark {
-  const full = selection.max !== null && selection.remaining <= 0;
+  // A pick on its way counts, so a fast second click cannot go over the maximum.
+  const adding = selection.options.filter((option) => !option.selected && pending.has(option.key)).length;
+  const full = selection.max !== null && selection.remaining - adding <= 0;
   const current = selection.options.find((option) => option.selected)?.key;
   return (spell) => {
     const reason = unavailable.get(spell.key);
@@ -339,20 +342,23 @@ function spellMark(
         box: {
           checked: spell.selected,
           name,
+          busy: pending.has(spell.key),
           disabled: spell.selected,
           description: spell.selected ? ONE_PICK_REASON : undefined,
           onChange: (on) => on && replace(current, spell.key),
         },
         state,
       };
-    const disabled = full && !spell.selected;
+    // A box whose pick is on its way stays as it is: only the other boxes lock at the maximum.
+    const locked = full && !spell.selected && !pending.has(spell.key);
     return {
       kind: "box",
       box: {
         checked: spell.selected,
         name,
-        disabled,
-        description: disabled ? FULL_REASON : undefined,
+        busy: pending.has(spell.key),
+        disabled: locked,
+        description: locked ? FULL_REASON : undefined,
         onChange: (on) => (on ? select(spell.key) : deselect(spell.key)),
       },
       state,
@@ -382,6 +388,7 @@ function PickLine({ mark }: { mark: RowMark }) {
         name="Chosen"
         checked={box.checked}
         disabled={box.disabled}
+        busy={box.busy}
         aria-describedby={box.description ? reasonId : undefined}
         onCheckedChange={box.onChange}
         className="gap-2.5"

@@ -114,7 +114,7 @@ function ChoiceRowView({ row, classKey }: { row: ChoiceRow; classKey: string }) 
 function SubclassControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const { replace, dialog } = usePick(selection, { finalFocus: button });
+  const { replace, dialog, pending } = usePick(selection, { finalFocus: button });
   const options = shownOptions(selection);
   const picked = options.filter((o) => o.selected);
   const current = picked[0];
@@ -123,7 +123,15 @@ function SubclassControl({ selection, classKey }: { selection: BuilderSelection;
       {picked.map((option) => (
         <Token key={option.key} label={option.name} />
       ))}
-      <Button ref={button} size="small" aria-haspopup="dialog" aria-label={`${current ? "Change" : "Choose"} ${selection.name}`} onClick={() => setOpen(true)}>
+      {/* The dialog closes on the pick, so this button is busy while the pick is on its way (ORC-376). */}
+      <Button
+        ref={button}
+        size="small"
+        aria-haspopup="dialog"
+        aria-busy={pending.size > 0 || undefined}
+        aria-label={`${current ? "Change" : "Choose"} ${selection.name}`}
+        onClick={() => setOpen(true)}
+      >
         {current ? "Change" : "Choose"}
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title={selection.name} footer={false} finalFocus={button}>

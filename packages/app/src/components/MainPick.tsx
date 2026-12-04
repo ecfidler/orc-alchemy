@@ -105,7 +105,7 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
     }),
     [],
   );
-  const { select, dialog } = usePick(selection, { finalFocus: afterQuestion });
+  const { select, dialog, pending } = usePick(selection, { finalFocus: afterQuestion });
 
   // A new pick while the list shows closes the list. The focus then goes to Change (spec, "Keyboard and screen reader").
   // The pick of the last render is state, so a new pick sets the state during the render, as React permits for the
@@ -162,6 +162,7 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
             fixedRow={fixedRow}
             chooseButtons={chooseButtons}
             onChoose={select}
+            pending={pending}
           />
         </div>
       ) : (
@@ -197,10 +198,12 @@ interface OptionListProps {
   fixedRow?: MainPickRow;
   chooseButtons: { current: Record<ListPanelPlace, HTMLButtonElement | null> };
   onChoose: (key: string) => void;
+  /** The keys of the options whose pick is on its way (usePick): the Choose button of each is busy. */
+  pending: ReadonlySet<string>;
 }
 
 /** The options in the ui ListPanel, in the order of the names, with the action row of the panel, and the fixed row. */
-function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow, chooseButtons, onChoose }: OptionListProps) {
+function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow, chooseButtons, onChoose, pending }: OptionListProps) {
   const unavailable = useUnavailable(selection);
   const id = useId();
   const byKey = new Map(options.map((option) => [option.key, option]));
@@ -222,6 +225,7 @@ function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow
           chooseButtons.current[place] = button;
         }}
         onChoose={onChoose}
+        busy={pending.has(item.value)}
       />
     );
   }
@@ -248,7 +252,7 @@ function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow
 /**
  * The action row of the panel of an option in a list with a detail panel: for the picked option the check icon and
  * `pickedText`, for an option that the character cannot take the reason beside a disabled Choose button, and else
- * "Choose {name}", which calls `onChoose`. The main pick and the subclass dialog (ORC-350) share it.
+ * "Choose {name}", which calls `onChoose` and is busy while the pick is on its way. The main pick and the subclass dialog (ORC-350) share it.
  */
 export function ChooseAction({
   item,
@@ -256,6 +260,7 @@ export function ChooseAction({
   pickedText,
   chooseRef,
   onChoose,
+  busy,
   verb = "Choose",
 }: {
   item: ListPanelItem<string>;
@@ -265,6 +270,8 @@ export function ChooseAction({
   pickedText: string | null;
   chooseRef?: (button: HTMLButtonElement | null) => void;
   onChoose: (key: string) => void;
+  /** True while the pick of the option is on its way: the button has the busy look (ORC-376). */
+  busy?: boolean;
   /** The verb of the button: "Choose", or "Add" for the modal of "Add a class" (ORC-351). */
   verb?: string;
 }) {
@@ -288,7 +295,7 @@ export function ChooseAction({
       </>
     );
   return (
-    <Button ref={chooseRef} variant="solid" icon="check" onClick={() => onChoose(item.value)}>
+    <Button ref={chooseRef} variant="solid" icon="check" aria-busy={busy || undefined} onClick={() => onChoose(item.value)}>
       {verb} {item.label}
     </Button>
   );

@@ -2,6 +2,7 @@
 // Race steps"): the panel shows a background and picks nothing, Choose picks it, the block takes the place of the list
 // with the focus on Change, Change and Cancel, About, "Also choose", and the search of a long list.
 import "fake-indexeddb/auto";
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
@@ -46,6 +47,10 @@ test("Choose picks the background: the block takes the place of the list, and th
   open();
   fireEvent.click(within(background()).getByRole("button", { name: "Acolyte" }));
   fireEvent.click(within(background()).getByRole("button", { name: "Choose Acolyte" }));
+  // The button is busy at once, and the pick shows after the next paint (ORC-376).
+  expect(within(background()).getByRole("button", { name: "Choose Acolyte" })).toHaveAttribute("aria-busy", "true");
+  expect(picked()).toEqual([]);
+  await notBusy();
   expect(picked()).toEqual(["acolyte"]);
   expect(background().querySelector(".ui-list-panel")).toBeNull();
   const block = background();

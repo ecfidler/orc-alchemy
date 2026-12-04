@@ -68,8 +68,10 @@ function asksFirst(selection: BuilderSelection): boolean {
  * the background asks first when it removes picks; `dialog` is the element of that question, for the control to render.
  * `finalFocus` gets the focus when the question closes; without it, the focus goes back to where it was. A pick
  * happens after the next paint (usePendingMutation): until it shows, `pending` has the key of its option, so the
- * control shows that button as busy (docs/design/character-builder.md, "A pick that is on its way"). With `defer:
- * false`, a pick happens at once, for a control with no busy look: the box of a spell and the Select of Alignment.
+ * control shows that button as busy (docs/design/character-builder.md, "A pick that is on its way"). A pick that asks
+ * first plans the change after the next paint too (ORC-376): the key is in `pending` until the question shows, or
+ * until the pick shows when there is no question. With `defer: false`, a pick happens at once, for a control with no
+ * busy look: the Select of Alignment.
  */
 export function usePick(
   selection: BuilderSelection,
@@ -81,12 +83,15 @@ export function usePick(
   dialog: ReactNode;
   pending: ReadonlySet<string>;
 } {
-  const { pending, later } = usePendingMutation(defer);
+  const { pending, later, whileBusy } = usePendingMutation(defer);
   const [change, dialog] = useChangeQuestion();
   const { actualPath } = selection;
   const asks = asksFirst(selection);
   const select = (key: string) =>
-    asks ? void change({ kind: "pick", path: actualPath, to: key }, finalFocus) : later(key, (e, entity, opts) => e.select(entity, actualPath, key, opts));
+    asks
+      ? // change() plans the change, and then opens the question or makes the pick, before its first wait.
+        whileBusy(key, () => void change({ kind: "pick", path: actualPath, to: key }, finalFocus))
+      : later(key, (e, entity, opts) => e.select(entity, actualPath, key, opts));
   return {
     select,
     deselect: (key: string) => later(key, (e, entity, opts) => e.deselect(entity, actualPath, key, opts)),

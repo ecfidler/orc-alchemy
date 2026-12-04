@@ -87,6 +87,9 @@ bun run test       # vitest
   - `Checkbox`: Base UI Checkbox with a square mark: a filled square while
     it is checked. It is controlled by `checked` and `onCheckedChange`.
     Give it a visible `label`. A click on the label also checks the box.
+    With `busy`, the box is `aria-busy` and has a solid fill in the muted
+    ink: its change is on its way (ORC-376). The owner takes `busy` away
+    in the render that changes `checked`.
     Without a label, give it an `aria-label`. With `label`, `name` names
     the box when the label is not the right name (it is not a form field
     name). A test finds a box by its role and name, and reads it with
