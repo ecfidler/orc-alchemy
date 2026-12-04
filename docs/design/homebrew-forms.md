@@ -1015,6 +1015,34 @@ Save, the dialog tells the user which picks these are.
   the line shows the picks that this save removes, the first Save only
   updates the line, and the dialog stays open. The next Save saves.
 
+## A value that the character has from another pick
+
+The Customize dialog of a race shows a sign when the form adds a language
+or a proficiency that the character has from another pick (ORC-246). A
+second source of the value makes the builder ask the user to remove a
+selection.
+
+* The sign is a line above the form, in `--warning` text: "The character
+  has these from another pick also: Elvish, Insight. The builder can ask
+  you to remove a selection." With one value, it starts "The character
+  has this".
+* The line names a language, and a skill, a tool or a weapon proficiency
+  of the form's record. The app finds the values of the character as
+  [Custom Origin](#custom-origin) finds them: it builds the character
+  without its race.
+* The engine builds the weapons of a class as "simple" and "martial".
+  Thus "All martial weapons" gets a line for a Fighter, and one weapon of
+  such a group gets no line.
+* While the content lists load, the line does not show.
+* The line names only a value that the form adds. A value that the race
+  had when the dialog opened gets no line, because the builder shows that
+  conflict before Customize.
+* The line follows the form at each change. It stops no save.
+* The form keeps its lists. It is also the homebrew form of My Content,
+  which has no character. Custom Origin leaves these values out of its
+  lists.
+* A feat or a background copy has no such line.
+
 ## Custom Origin
 
 Added in ORC-138. A guided dialog makes a race copy with the optional rule

@@ -6,11 +6,13 @@
 // feat (ORC-134), the background (ORC-135) and the race (ORC-136).
 
 import { Button, Dialog, useConfirm } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type BuilderSelection, pickName } from "../engine/builder.ts";
+import { type Choice, useBuilderChoices } from "../engine/builder-choices.ts";
 import { tag } from "../engine/content.ts";
 import { builtInText, CUSTOM_PACK, copyKeyOf, customName, formRecord, isCustomCopy, optionOrigin, type SavedCopy, saveCopy } from "../engine/custom.ts";
 import { srdBackgroundRecord, withCopyStartingEquipment } from "../engine/custom-background.ts";
+import { addedHeldElsewhere, heldElsewhereOrNone, slotValueName } from "../engine/custom-origin.ts";
 import { srdRaceCopy } from "../engine/custom-race.ts";
 import { withPickedSubrace } from "../engine/custom-subrace.ts";
 import type { Built2014, Content, ContentType, StrictEntity } from "../engine/engine.ts";
@@ -20,6 +22,7 @@ import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { FormProblems, useCheckedRecord } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
 import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
+import { originLists, weaponChoices } from "./builders/modifier-kinds.tsx";
 import { raceBuilder } from "./builders/RaceForm.tsx";
 import { useUnloadWarning } from "./leave-guard.tsx";
 
@@ -57,6 +60,8 @@ export interface Customizable {
   afterSave?: (entity: StrictEntity, key: string, before: ItemRecord, after: ItemRecord, content: Content) => StrictEntity;
   /** A short note that the dialog shows above the form. */
   note?: ReactNode;
+  /** True when the dialog names each language and proficiency that the form adds and the character holds from another pick (HeldTwice). */
+  signsHeld?: boolean;
 }
 
 /** The selections whose options have a Customize line. */
@@ -82,6 +87,7 @@ const CUSTOMIZABLE: Customizable[] = [
     builtIn: async ({ key }, _built, entity) => (await srdRaceCopy(key, entity)) ?? { record: raceBuilder.empty },
     // The values of an SRD subrace come with the SRD race. The values of a pack subrace come from its record.
     withPicks: withPickedSubrace,
+    signsHeld: true,
     // Our own words for the optional rule; Tasha's Cauldron of Everything is not SRD content.
     note: (
       <>
@@ -116,6 +122,11 @@ export interface CustomizeDialogProps {
    * them on a line above the form, for the record as it is now.
    */
   removedPicks?: (item: ItemRecord) => string[];
+  /**
+   * The picks that the character holds without the option of the dialog (heldElsewhere). With it, the dialog names
+   * each one that the form adds to the record (HeldTwice).
+   */
+  elsewhere?: (languages: Choice[]) => ReadonlySet<string>;
   /** Stores the item as the validator returned it. A throw shows its message, and the dialog stays open. */
   onSave: (item: ItemRecord) => void;
   /** Closes the dialog without a save. With changes, the dialog asks first. */
@@ -133,7 +144,7 @@ export interface CustomizeDialogProps {
  * item goes in the character's custom content. Mount it again (a new key)
  * for each open, so the form starts from initial.
  */
-export function CustomizeDialog({ open, builder, initial, title, check, note, removedPicks, onSave, onClose, finalFocus }: CustomizeDialogProps) {
+export function CustomizeDialog({ open, builder, initial, title, check, note, removedPicks, elsewhere, onSave, onClose, finalFocus }: CustomizeDialogProps) {
   const { one, fields, Form } = builder;
   const [record, setRecord] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -184,12 +195,36 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
             Save removes these picks of the character: {removes.join(", ")}.
           </p>
         )}
+        {elsewhere && <HeldTwice record={record} initial={initial} elsewhere={elsewhere} />}
         <FormProblems problems={problems} fields={fields} />
         <Form record={record} onChange={setRecord} problems={problems} />
         {error && <p role="alert">{error}</p>}
       </div>
       {confirmDialog}
     </Dialog>
+  );
+}
+
+/**
+ * The sign of the Customize dialog of a race (ORC-246): a line that names each language and proficiency that the form
+ * adds to the record and that the character holds from another pick. The character then has the value twice, and the
+ * builder can ask the user to remove a selection. The line names only what the form adds, so a value that the race had
+ * before gets no line. The Custom Origin dialog leaves such a value out of its lists; this form is also the homebrew
+ * form, which has no character, so it keeps its lists.
+ */
+function HeldTwice({ record, initial, elsewhere }: { record: ItemRecord; initial: ItemRecord; elsewhere: (languages: Choice[]) => ReadonlySet<string> }) {
+  // The form shows the status line while the content lists load, so this line waits with no text.
+  const choices = useBuilderChoices(useHomebrew((state) => state.homebrew));
+  const held = useMemo(() => (choices === null ? new Set<string>() : elsewhere(choices.languages)), [elsewhere, choices]);
+  // The weapons with their groups, as the form offers them: a class gives "simple" and "martial".
+  const lists = useMemo(() => choices && { ...originLists(choices), weapon: weaponChoices(choices) }, [choices]);
+  if (lists === null) return null;
+  const names = addedHeldElsewhere(record, initial, held).map((id) => slotValueName(id, lists));
+  if (names.length === 0) return null;
+  return (
+    <p role="note" className="text-warning">
+      The character has {names.length === 1 ? "this" : "these"} from another pick also: {names.join(", ")}. The builder can ask you to remove a selection.
+    </p>
   );
 }
 
@@ -377,6 +412,16 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     [replacedKey, options, builder.one, homebrew, custom, contentType],
   );
 
+  // The picks that the character holds without the option of the dialog, for the sign of the form (HeldTwice).
+  const sessionKey = session?.key;
+  const elsewhere = useCallback(
+    (languages: Choice[]): ReadonlySet<string> => {
+      const { entity, custom: now } = useCharacter.getState();
+      return heldElsewhereOrNone(entity, now, useHomebrew.getState().content, sessionKey, languages);
+    },
+    [sessionKey],
+  );
+
   function save(item: ItemRecord) {
     if (session === null) return;
     // A pick under the original that does not resolve under the copy goes, so the sheet does not ask to load content for it.
@@ -403,6 +448,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
           check={check}
           note={customizable.note}
           removedPicks={removedPicks}
+          elsewhere={customizable.signsHeld ? elsewhere : undefined}
           onSave={save}
           onClose={() => setSession({ ...session, open: false })}
           finalFocus={finalFocus}

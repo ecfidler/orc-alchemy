@@ -8,7 +8,7 @@
 import { Button, Dialog, type ListItem, ListModal, type ListPanelPlace, Select, Token, Tokens, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
-import type { BuilderChoices, Choice } from "../engine/builder-choices.ts";
+import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
 import { isCustomCopy } from "../engine/custom.ts";
 import {
@@ -17,7 +17,7 @@ import {
   changedSlots,
   customOriginBase,
   customOriginCopy,
-  heldElsewhere,
+  heldElsewhereOrNone,
   heldSubrace,
   lostChoices,
   type OriginLists,
@@ -38,8 +38,8 @@ import type { RaceCopy } from "../engine/custom-race.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { Help, type ItemRecord, Section, SKILLS, WithChoices } from "./builders/fields.tsx";
-import { TOOL_ITEMS } from "./builders/modifier-kinds.tsx";
+import { Help, type ItemRecord, Section, WithChoices } from "./builders/fields.tsx";
+import { originLists } from "./builders/modifier-kinds.tsx";
 import { type GuidedEdit, removedPickNames, useRemovedPicks } from "./CustomizeDialog.tsx";
 import { useUnloadWarning } from "./leave-guard.tsx";
 import type { MainPickRow } from "./MainPick.tsx";
@@ -70,16 +70,6 @@ export interface OriginDraft {
 }
 
 const EMPTY: OriginDraft = { base: null, slots: [] };
-
-/** The lists of the swaps, from the content lists: a language by its name, as a race stores it. */
-function originLists(lists: BuilderChoices): OriginLists {
-  return {
-    language: lists.languages.map(({ name }) => ({ key: name, name })),
-    skill: SKILLS,
-    tool: TOOL_ITEMS,
-    weapon: lists.weapons.map((w) => ({ ...w, group: "Weapons" })),
-  };
-}
 
 /** What the panel of the Custom Origin row says a custom origin is (docs/design/character-builder.md, "Custom Origin"). */
 const ROW_TEXT =
@@ -453,15 +443,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
   const { actualPath } = selection;
   const selected = selection.options.find((o) => o.selected)?.key;
   const elsewhere = useCallback(
-    (languages: Choice[]): ReadonlySet<string> => {
-      if (entity === null) return new Set();
-      // An engine error must not close the dialog: the lists then leave nothing out.
-      try {
-        return heldElsewhere(entity, custom, content, selected, languages);
-      } catch {
-        return new Set();
-      }
-    },
+    (languages: Choice[]): ReadonlySet<string> => heldElsewhereOrNone(entity, custom, content, selected, languages),
     [entity, custom, content, selected],
   );
   if (actualPath.length !== 1 || actualPath[0] !== "race") return null;

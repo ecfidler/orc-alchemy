@@ -4,7 +4,7 @@
 // content and selects it.
 // The background tests are in CustomizeDialogBackground.test.tsx.
 import "fake-indexeddb/auto";
-import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
@@ -359,4 +359,36 @@ test("Customize on a pack race with a pack subrace opens with the values of the 
     },
   });
   expect(evaluate().built.abilities).toEqual(engine().evaluate(withSylvar(true), { homebrew: RACE_PACKS }).built.abilities);
+});
+
+// fighter-20 has Elvish from its Languages selection and Insight from the Acolyte background (ORC-245).
+test("Customize on a race names a language and a skill that the form adds and the character holds from another pick; a value of the race and a new value get no line (ORC-246)", async () => {
+  const lines = await openRace();
+  fireEvent.click(within(lines).getByRole("button", { name: "Customize Human" }));
+  const dialog = await dialogNamed("Customize Human");
+  const sign = () =>
+    within(dialog)
+      .getAllByRole("note")
+      .map((note) => note.textContent ?? "")
+      .filter((text) => text.includes("from another pick"));
+  const group = (name: string) => within(dialog).getByRole("group", { name });
+  // The Human has Common, and the character has Common from another pick also. The form did not add it, so no line shows.
+  expect(sign()).toEqual([]);
+
+  const pick = (scope: HTMLElement, add: string, names: string[]) => pickFromPicker(within(scope).getByRole("button", { name: add }), names);
+  await pick(group("Languages"), "Add a language", ["Elvish", "Dwarvish"]);
+  expect(sign()).toEqual(["The character has this from another pick also: Elvish. The builder can ask you to remove a selection."]);
+  await pick(dialog, "Add a modifier", ["Skill Proficiencies"]);
+  await pick(group("Skill Proficiencies"), "Add a skill", ["Insight", "Stealth"]);
+  expect(sign()).toEqual(["The character has these from another pick also: Elvish, Insight. The builder can ask you to remove a selection."]);
+  // A class gives the group "martial", so the group gets a line, with its name in the form.
+  await pick(dialog, "Add a modifier", ["Weapon Proficiencies"]);
+  await pick(group("Weapon Proficiencies"), "Add a weapon", ["All martial weapons"]);
+  expect(sign()[0]).toContain("Elvish, Insight, All martial weapons.");
+  await removeToken(group("Weapon Proficiencies"), "All martial weapons");
+  // The sign stops no save, and it goes when the form no longer has the values.
+  expect(save(dialog).disabled).toBe(false);
+  await removeToken(group("Languages"), "Elvish");
+  await removeToken(group("Skill Proficiencies"), "Insight");
+  expect(sign()).toEqual([]);
 });
