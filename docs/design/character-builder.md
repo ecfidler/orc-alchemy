@@ -1059,13 +1059,15 @@ Treasure and Weapons, in the order of the step.
   stays: at 3, the Attuned box of each item that is not attuned is
   disabled.
 * The Weight cell shows the weight of one item, for example "65 lb.".
-  The weight comes from the SRD content lists of `@pubdoor/dmv`: armor,
-  equipment and magic items. The weight of ammunition is for a bundle,
-  for example 1 lb. for 20 arrows, so one arrow shows "0.05 lb.". An
-  item with no weight shows a dash. The weapon list of the engine has
-  no weights, so a weapon shows a dash. Most magic weapons and magic
-  items have no weight in the content either, and show a dash. An item
-  of a homebrew pack also shows a dash.
+  The weight comes from the SRD content lists of `@pubdoor/dmv`:
+  weapons, armor, equipment and magic items. The weight of ammunition
+  is for a bundle, for example 1 lb. for 20 arrows, so one arrow shows
+  "0.05 lb.". An item with no weight shows a dash. SRD 5.1 gives the
+  sling no weight, so the sling shows a dash. A magic weapon has the
+  weight of its base weapon, for example 3 lb. for a Flame Tongue
+  longsword (ORC-377). Many other magic items have no weight in the
+  content, and show a dash. An item of a homebrew pack also shows a
+  dash.
 * Under the table is the line "Total weight: 66 lb.". The total adds
   the weight × the quantity of each item with a known weight. An item
   with a dash does not count. When no item has a known weight, the

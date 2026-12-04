@@ -106,7 +106,11 @@ test("item weights read each weight text of the content as pounds (ORC-374)", as
     // "1½ lb." for a bundle of 20 bolts.
     bolt: weights.get("crossbow-bolt"),
     dash: weights.has("sprig-of-mistletoe"),
-  }).toEqual({ half: 0.5, quarter: 0.25, full: 5, bolt: 1.5 / 20, dash: false });
+    // The weapon list has weights from engine 0.4.2 (ORC-377). SRD 5.1 gives the sling no weight.
+    weapon: weights.get("longsword"),
+    magicWeapon: weights.get("flame-tongue-longsword"),
+    sling: weights.has("sling"),
+  }).toEqual({ half: 0.5, quarter: 0.25, full: 5, bolt: 1.5 / 20, dash: false, weapon: 3, magicWeapon: 3, sling: false });
 });
 
 test("the sheet lists the custom equipment and the custom treasure with the items of the content (ORC-121)", () => {

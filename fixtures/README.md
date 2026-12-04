@@ -2,8 +2,8 @@
 
 > **Snapshot provenance.** This directory is a verbatim snapshot of the
 > fork's `fixtures/`, copied with `git archive` from `ecfidler/orcpub`
-> branch `pubdoor` at commit **`8b3a63fba32c898add0576f38667d4560acf2526`** (tag `pubdoor-v0.4.1`), which
-> publishes **`@pubdoor/dmv@0.4.1`**. Only this note was added. Paths in the
+> branch `pubdoor` at commit **`e122acc3c5184df2fa5dbea303b1c67440ac9f11`** (tag `pubdoor-v0.4.2`), which
+> publishes **`@pubdoor/dmv@0.4.2`**. Only this note was added. Paths in the
 > rest of this file (`scripts/`, `src/`, `test/`, `engine-js/`) are fork paths.
 >
 > Do not edit the fixtures here. To refresh, regenerate in the fork (see
