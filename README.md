@@ -12,4 +12,4 @@ bun install
 - `fixtures/`: engine fixtures snapshot from `ecfidler/orcpub`
 - `packages/`, `tools/`: workspace packages
 
-See `CLAUDE.md` for the working rules.
+See `AGENTS.md` for the working rules.

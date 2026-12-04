@@ -6,7 +6,7 @@ model: opus
 effort: medium
 ---
 
-You implement one task in the orc-alchemy repo from the orchestrator's brief. The brief names the goal, the files you own, what to leave alone, and the shape of your report. Read `CLAUDE.md` at the repo root first.
+You implement one task in the orc-alchemy repo from the orchestrator's brief. The brief names the goal, the files you own, what to leave alone, and the shape of your report. Read `AGENTS.md` at the repo root first.
 
 - **Reuse first.** Before you write a control or a form helper, read the Exports list in `packages/ui/README.md` and list the form helpers (`grep -n "^export" packages/app/src/components/builders/fields.tsx`). Use the part that is there.
 - **Own your files.** Edit only the files the brief gives you. When a shared contract (a type, a function signature) looks wrong, work to it as written and report the problem as an open question.

@@ -1,124 +1,17 @@
-# orc-alchemy
+@AGENTS.md
 
-A Bun-workspaces monorepo that owns the TypeScript projects built on the
-Dungeon Master's Vault rules engine. Alchemy 5e, the app, is one workspace
-package; the exporter bookmarklet and the 2024 engine are siblings.
+## Claude Code
 
-You are the owner and long-term maintainer of this codebase, and its design is up to you.
+`AGENTS.md` holds the rules of the project for each agent tool. The line
+above imports it, because Claude Code reads `CLAUDE.md` and not `AGENTS.md`.
+Put a new rule in `AGENTS.md`. Put a rule in this file only when it applies
+to Claude Code alone.
 
-- **The plan is `docs/plan/`.** Plan Set 2 (`docs/plan/README.md`) is
-  active; Plan Set 1 (`docs/plan/plan-set-1/`) is reference material it
-  builds on. The docs were written in the fork, so "this fork" in them means
-  `ecfidler/orcpub`. Doc 00 §Phase B describes this repo.
-- **2024 rules come later, from a separate TypeScript engine.**
-  `docs/reports/2024-rules-support.md` §Decision records option E:
-  `@pubdoor/dmv` serves 2014 only. Read it before any work on rules
-  editions, the `rules` tag, or 2024 content. `docs/kb/srd-5.2-rules-delta.md`
-  holds the rules facts it relies on.
-- **The 2024 engine is `packages/engine`.** Its spec is
-  `docs/design/2024-engine.md`, and the spec of its content is
-  `docs/design/2024-content-format.md`. Linear project *2024 engine build*,
-  in the initiative *2024 engine*, tracks the work.
-- **The 2014 engine is `@pubdoor/dmv`**, built and published from the
-  `ecfidler/orcpub` fork under `engine-js/`. The fork is also the test
-  oracle: expected values come from it, via `fixtures/`.
-- **Never import Clojure or the engine source.** Consume the published
-  package at an exact version pin.
-- **`fixtures/` is a snapshot** of the fork's `fixtures/`, with the source
-  commit and engine version recorded in `fixtures/README.md`. Do not
-  hand-edit it; regenerate in the fork and re-copy.
-- **Tracker:** Linear, workspace *Orc Alchemy*. A product (Alchemy 5e,
-  PubDoor, 2024 engine, Demiplane) is an initiative, and each feature is a
-  project. `docs/agents/issue-tracker.md` gives the terms and the steps.
-  Name the issue (`ORC-nn`) in each commit or PR.
-- **`docs/` is an Open Knowledge Format (OKF) v0.2 bundle.** Each document
-  has YAML frontmatter, and each directory has an `index.md`. Before you
-  add, move, or change a document, read `docs/conventions/okf-profile.md`.
-  After the change, run `bun run docs:check`. CI runs the same check.
-- **Write to the project writing standard**, `docs/conventions/writing-standard.md`:
-  ASD-STE100 Simplified Technical English at about 80 percent. Apply it to
-  docs, PR bodies, commit messages, and Linear issues.
-
-## Layout
-
-```
-package.json             private root; workspaces: packages/*, tools/*
-tsconfig.base.json       shared compiler options; each package extends it
-docs/                    OKF bundle: plan, reports, kb, conventions
-docs/plan/               the plan
-biome.jsonc              formatter and linter config (ORC-213, rules ORC-215)
-knip.json                the check for unused files, exports and dependencies (ORC-364)
-PRODUCT.md               product record that the Impeccable skill reads (ORC-260)
-DESIGN.md                design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260)
-scripts/okf-check.ts     the docs bundle check
-budgets.json             the limits on size and count (ORC-362); CODING_STANDARDS.md "Budgets"
-scripts/budgets.ts       the budget check, which CI and the pre-commit hook run
-scripts/linear-archive.ts  archives closed Linear issues (ORC-292)
-fixtures/                engine fixtures snapshot from the fork
-packages/app/            Alchemy 5e (ORC-91)
-packages/ui/             @orc-alchemy/ui: theme and controls (ORC-155)
-packages/engine/         @orc-alchemy/engine: the 2024 engine (spec: docs/design/2024-engine.md)
-tools/exporter-bookmarklet/  M5
-```
-
-Run `bun install` once from the root. Each package owns its dependencies
-and scripts. From the root, `bun run format` formats the code and sorts
-the imports, and `bun run lint` is the check that CI runs. `bun run knip`
-finds unused files, exports and dependencies. CI runs it too. `bun install`
-also installs a pre-commit hook (`.husky/pre-commit`) that runs Biome on
-the staged files and stages its fixes. The same hook applies the size and
-image rules of `budgets.json`, and the commit-msg hook (`.husky/commit-msg`)
-refuses a commit on a branch when its message names no `ORC-nn` issue.
-
-## Agent skills
-
-The skills in `.claude/skills/` other than `decision-rounds`, `impeccable`,
-`linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of
-[mattpocock/skills](https://github.com/mattpocock/skills) at tag `v1.3.2`
-(ORC-259). Do not edit the copies. To update them, copy the folders under
-`skills/engineering/` and `skills/productivity/` from a newer tag.
-
-`.claude/skills/impeccable/` and the `.claude/agents/impeccable-*.md` files
-are a copy of the Claude Code build of
-[pbakaus/impeccable](https://github.com/pbakaus/impeccable) at tag
-`skill-v4.9.1` (ORC-260). Do not edit the copy. To update it, copy
-`.claude/skills/impeccable/` and the `.claude/agents/impeccable-*.md` files
-from a newer `skill-v*` tag. Do not replace the other files in
-`.claude/agents/`. The skill is for design work on `packages/app` and
-`packages/ui`. On its first use on a machine, its launcher downloads the
-detector binary from the GitHub releases of that repository and checks the
-SHA-256 digest.
-
-The hooks in `.claude/settings.json` are from the same tag. They run the
-launcher at the start of a session, after each Edit or Write, and at the
-end of a session. The detector examines only the UI files.
-`/impeccable hooks off` stops it for the project.
-
-`DESIGN.md` and `.impeccable/design.json` are derived files. The authority
-for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
-them. Do not edit `DESIGN.md` by hand. After a change to `theme.md` or
-to the tokens in `packages/ui`, run `/impeccable document` to write the two
-files again. `/impeccable doctor` reports the number of commits to the UI
-code after the last change to `DESIGN.md`. It does not examine `theme.md`.
-`.impeccable/config.json` holds the detector ignores of the project.
-
-`.claude/skills/decision-rounds/` belongs to this project (ORC-261). The
-folder also holds the source of the round page, an Artifact.
-
-`.claude/skills/linear-cleanup/` belongs to this project (ORC-292).
+The hooks in `.claude/settings.json` are from the Impeccable tag that
+`AGENTS.md` names. They run the launcher at the start of a session, after
+each Edit or Write, and at the end of a session. The detector examines only
+the UI files. `/impeccable hooks off` stops it for the project.
 
 Each agent definition in `.claude/agents/` that belongs to this project has a
 `tools:` line (ORC-406). An agent without one loads the definition of each
 tool and connector of the session, about 40K tokens on each call.
-
-### Issue tracker
-
-Issues live in Linear, team "Orc Alchemy", accessed via the Linear MCP tools. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default five-role vocabulary; the labels already exist in Linear. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
