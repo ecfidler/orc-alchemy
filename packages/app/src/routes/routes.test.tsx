@@ -573,17 +573,12 @@ test("a list and an entry of the Compendium show their headings, and an address 
   expect(await at("/compendium/invocations")).toBe("Eldritch invocations");
   expect(await at("/compendium/spells/srd/fireball")).toBe("Fireball");
   expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("Bookish");
-  // An unknown key, a source without the item, and a pack that is not stored.
-  for (const path of ["/compendium/spells/srd/no-such-spell", "/compendium/feats/srd/bookish", "/compendium/feats/pack/Reef/bookish"]) {
+  // An unknown key, and a source without the item. TypeList.test.tsx has the pages of a pack address (ORC-422).
+  for (const path of ["/compendium/spells/srd/no-such-spell", "/compendium/feats/srd/bookish"]) {
     expect(await at(path)).toBe("This entry is not in the Compendium");
     expect(screen.getByRole("link", { name: /^Back to / }).getAttribute("href")).toBe(`/compendium/${path.split("/")[2]}`);
   }
-  // A pack that is off, and a deleted item.
-  await useHomebrew.getState().setPackEnabled("Tome of Tricks", false);
-  expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("This entry is not in the Compendium");
-  expect(screen.getByRole("link", { name: "Back to feats" })).toBeTruthy();
   await useHomebrew.getState().remove("Tome of Tricks");
-  expect(await at("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("This entry is not in the Compendium");
   // The eldritch invocations have a list and no card (ORC-404): an entry that is not there links to the list.
   expect(await at("/compendium/invocations/srd/no-such-invocation")).toBe("This entry is not in the Compendium");
   expect(screen.getByRole("link", { name: "Back to eldritch invocations" }).getAttribute("href")).toBe("/compendium/invocations");

@@ -4,7 +4,7 @@
 
 import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
-import { Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
+import { Link, Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { displayNames } from "../storage/packs.ts";
@@ -89,8 +89,8 @@ export function TypeList() {
 
 /**
  * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), in the
- * entry frame (Entry.tsx). An item that the index does not have shows "This entry is not in the Compendium"
- * once the index is there, with a link to the list of the type, or to the first page for a type with no list.
+ * entry frame (Entry.tsx). An item that the index does not have shows the not-found page once the index is there, with a
+ * link to the list of the type, or to the first page for a type with no list.
  */
 export function Entry() {
   const { type: word, pack, key = "" } = useParams();
@@ -103,7 +103,43 @@ export function Entry() {
     // The list that shows the items of the type, or else the first page.
     const list = listOf(type.word);
     const [to, back] = list ? [`/compendium/${list.word}`, `Back to ${list.many}`] : ["/compendium", "Back to Compendium"];
-    return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
+    return <EntryNotFound one={type.one} pack={pack === undefined ? undefined : index.pack(pack)} to={to} back={back} />;
   }
   return <EntryPage item={item} index={index} />;
+}
+
+/**
+ * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address has the
+ * heading alone. A pack address says which of the two is absent: the pack, as for a link of another person to their
+ * homebrew content, or the item in a pack that is on.
+ */
+function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: string; on: boolean }; to: string; back: string }) {
+  if (pack === undefined) return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
+  if (pack.on)
+    return (
+      <NotFound heading={`This ${one} is not in the pack "${pack.name}"`} to={to} back={back}>
+        <p className="max-w-prose">
+          The pack is in your Compendium, but it has no {one} with this address. The {one} was possibly deleted, renamed, or turned off in My Content.
+        </p>
+      </NotFound>
+    );
+  return (
+    <NotFound heading={`The pack "${pack.name}" is not in your Compendium`} to={to} back={back}>
+      <p className="max-w-prose">
+        This link opens {/^[aeiou]/.test(one) ? "an" : "a"} {one} from a pack named "{pack.name}". A pack is homebrew content, and each person keeps their own
+        packs in their own browser. The person who made the link has this pack, but this browser does not have it, or the pack is off.
+      </p>
+      <p className="max-w-prose">
+        To read the {one}, import the pack on the{" "}
+        <Link to="/import" className="underline">
+          Import page
+        </Link>
+        , or turn it on in{" "}
+        <Link to="/content" className="underline">
+          My Content
+        </Link>
+        .
+      </p>
+    </NotFound>
+  );
 }

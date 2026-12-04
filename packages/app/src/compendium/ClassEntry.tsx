@@ -8,8 +8,9 @@ import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { useMadeInParts } from "../components/ClassDetail.tsx";
 import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable, SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
-import { isMap, tag, untag } from "../engine/content.ts";
+import { intKeyValue, isMap, SUBCLASS_SPELL_LEVELS, tag, untag } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
+import { ordinal } from "../engine/sheet-text.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
 import { storeClassEntry, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -402,21 +403,42 @@ export function ClassParts({ item, index }: { item: CompendiumItem; index: Compe
   return item.source === "SRD" ? <SrdClassParts item={item} index={index} /> : <PackClassParts item={item} index={index} />;
 }
 
-/** The keys of the spells that a pack subclass gives: its spells by spell level (`{spell-level {index spell}}`), and its `spell` level modifiers. */
-function subclassSpells(record: Rec): string[] {
-  const lists = ["cleric-spells", "paladin-spells", "warlock-spells"].flatMap((field) => {
-    const levels = record[tag(field)];
-    return isMap(levels) ? Object.values(levels).flatMap((spells) => (isMap(spells) ? Object.values(spells) : [])) : [];
-  });
-  const modifiers = mapsOf(record[tag("level-modifiers")]).flatMap((modifier) => {
-    const value = modifier[tag("value")];
-    return modifier[tag("type")] === tag("spell") && isMap(value) ? [value[tag("key")]] : [];
-  });
-  return [...lists, ...modifiers].flatMap((spell) => (textOf(spell) === undefined ? [] : [untag(spell as string)]));
+/** A row of the spells table of a subclass: a level of the class, and the keys of the spells that the level gives. */
+interface SpellRow {
+  level: number;
+  keys: string[];
 }
 
 /**
- * The entry of a subclass: the description, the features by level, and the spells of a pack subclass as links. The
+ * The spells that a pack subclass gives, as the rows of its table (ORC-421): the level of the class that gives them,
+ * and their keys. The spells come from the fields by spell level (`{spell-level {index spell}}`), and from the `spell`
+ * level modifiers, at the level of the modifier or at level 1. A spell level below 1 or above 5 is in the row of the
+ * nearest of the five. The rows are in the order of their levels.
+ */
+function subclassSpells(record: Rec): SpellRow[] {
+  const lists = Object.entries(SUBCLASS_SPELL_LEVELS).flatMap(([classKey, at]) => {
+    const levels = record[tag(`${classKey}-spells`)];
+    return Object.entries(isMap(levels) ? levels : {}).flatMap(([spellLevel, spells]) => {
+      const level = at[Math.min(Math.max(intKeyValue(spellLevel) || 1, 1), at.length) - 1];
+      return isMap(spells) ? Object.values(spells).map((spell) => ({ level, spell })) : [];
+    });
+  });
+  const modifiers = mapsOf(record[tag("level-modifiers")]).flatMap((modifier) => {
+    const value = modifier[tag("value")];
+    return modifier[tag("type")] === tag("spell") && isMap(value) ? [{ level: numberOf(modifier[tag("level")]) ?? 1, spell: value[tag("key")] }] : [];
+  });
+  const byLevel = new Map<number, string[]>();
+  for (const { level, spell } of [...lists, ...modifiers]) {
+    if (textOf(spell) === undefined) continue;
+    const key = untag(spell);
+    const keys = byLevel.get(level) ?? [];
+    if (!keys.includes(key)) byLevel.set(level, [...keys, key]);
+  }
+  return [...byLevel].map(([level, keys]) => ({ level, keys })).sort((a, b) => a.level - b.level);
+}
+
+/**
+ * The entry of a subclass: the description, the features by level, and the spells of a pack subclass as a table by level. The
  * text of an SRD subclass is in the file of its class. A pack subclass with no text has one line in its place.
  */
 export function SubclassParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
@@ -448,13 +470,25 @@ export function SubclassParts({ item, index }: { item: CompendiumItem; index: Co
       <Features features={features} />
       {spells.length > 0 && (
         <Part heading="Spells">
-          <ul className="list-disc pl-[1.1em]">
-            {spells.map((key, i) => (
-              <li key={i}>
-                <Relation index={index} type="spells" itemKey={key} />
-              </li>
-            ))}
-          </ul>
+          <Table
+            aria-label="Spells by level"
+            columns={[
+              { key: "level", heading: "Level", cell: (row: SpellRow) => ordinal(row.level) },
+              {
+                key: "spells",
+                heading: "Spells",
+                cell: (row: SpellRow) =>
+                  row.keys.map((key, i) => (
+                    <Fragment key={key}>
+                      {i > 0 && ", "}
+                      <Relation index={index} type="spells" itemKey={key} />
+                    </Fragment>
+                  )),
+              },
+            ]}
+            rows={spells}
+            rowKey={(row) => String(row.level)}
+          />
         </Part>
       )}
     </>

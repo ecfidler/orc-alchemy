@@ -330,10 +330,39 @@ reload opens the same list.
 
 An address can name an item that is not in the Compendium: a key that
 does not exist, a pack that is off, or an item that the user deleted. The
-page then shows the heading "This entry is not in the Compendium" and a
-link to the list of the type. For a subclass, which has no list, the
-link opens the first page. For a subrace, the link opens the races
-list. The page uses the frame of the `NotFound` page.
+page then shows a heading and a link to the list of the type. For a
+subclass, which has no list, the link opens the first page. For a
+subrace, the link opens the races list. The page uses the frame of the
+`NotFound` page. There are three cases.[^orc-422] In the texts below,
+"feat" is the word of the type, and "Tome of Tricks" is the pack name of
+the address, or the display name of a pack that has one.
+
+* **An SRD address with a key that does not exist.** The heading is
+  "This entry is not in the Compendium". The page has no other text.
+* **A pack address whose pack is not in the index**, because the browser
+  does not have the pack or because the pack is off. A link of another
+  person to their homebrew content gives this case. The heading is "The
+  pack "Tome of Tricks" is not in your Compendium". The text has two
+  paragraphs:
+
+  > This link opens a feat from a pack named "Tome of Tricks". A pack is
+  > homebrew content, and each person keeps their own packs in their own
+  > browser. The person who made the link has this pack, but this browser
+  > does not have it, or the pack is off.
+  >
+  > To read the feat, import the pack on the Import page, or turn it on
+  > in My Content.
+
+  "Import page" is a link to `/import`, and "My Content" is a link to
+  `/content`.
+* **A pack address whose pack is in the index, with a key that the pack
+  does not have.** The heading is "This feat is not in the pack "Tome of
+  Tricks"". The text is one paragraph:
+
+  > The pack is in your Compendium, but it has no feat with this address.
+  > The feat was possibly deleted, renamed, or turned off in My Content.
+
+The owner approved the texts on 2026-12-04.
 
 An address with a type word that the Compendium does not have, for
 example `/compendium/nope`, shows "Page not found" with the link "Back to
@@ -601,7 +630,7 @@ the numbers are those of the real character.
 | Type | Parts, in order |
 |---|---|
 | Class | See [The class entry](#the-class-entry) |
-| Subclass | The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as links, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers) |
+| Subclass | The description. The features in the order of their levels, each with its level and its text. The spells that the subclass gives, as a table, when the record has them (`cleric-spells`, `paladin-spells`, `warlock-spells`, and `spell` level modifiers). See the notes below[^orc-421] |
 | Spell | See [The spell entry](#the-spell-entry) |
 | Race | The description. The facts: Ability scores, Size, Speed, Darkvision, Languages. The traits, each with its name and text. After the traits, the part "Subraces": a small table with one row for each subrace of the race and the columns Name, Ability scores, Traits and Source. The name is a link to the subrace entry, and the Traits cell shows the names of the traits of the subrace.[^orc-404] The spells that the race gives, as links (the record field `spells`) |
 | Subrace | The race, as a link. The facts that differ from the race: Ability scores, Size, Speed, Darkvision. The traits. The spells, as links |
@@ -611,6 +640,15 @@ the numbers are those of the real character.
 | Pact boon | No entry. The Pact Boon feature of the Warlock entry shows the text |
 
 * A fact is a small heading with its value below it.
+* The table of the spells of a pack subclass has the columns Level and
+  Spells, and one row for each level that gives spells. Level is the
+  level of the class that gives the spells: 1st, 3rd, 5th, 7th and 9th
+  for a cleric or a warlock subclass, and 3rd, 5th, 9th, 13th and 17th
+  for a paladin subclass. A spell of a `spell` level modifier is in the
+  row of the level of the modifier, or of level 1 when the modifier has
+  no level. A spell level below 1 or above 5 is in the row of the
+  nearest of the five. The spells of a row are links, with
+  commas between them.
 * An SRD subclass, race or subrace has no list of spells. The spells that
   it gives are in its text, as marked links.
 * The prerequisite of an SRD feat or invocation comes from the file. The
@@ -1273,3 +1311,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>
+[^orc-421]: Compendium: the spells of a subclass entry are a table, <https://linear.app/orc-alchemy/issue/ORC-421>
+[^orc-422]: Compendium: a better not-found page for a link to a pack that is not there, <https://linear.app/orc-alchemy/issue/ORC-422>

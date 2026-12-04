@@ -264,6 +264,37 @@ test("the invocations list has no card: its Back button opens the entry of the W
   await waitFor(() => expect(screen.getByRole("link", { name: "Back to Warlock" }).getAttribute("href")).toBe("/compendium/classes/pack/Reef/warlock"));
 });
 
+test("a pack address with no item says which is absent, the pack or the item (ORC-422)", async () => {
+  await useHomebrew.getState().saveItem("Old Shelf", "~:orcpub.dnd.e5/feats", packItem("bookish", "Bookish"));
+  const at = async (path: string) => {
+    cleanup();
+    renderAt(path);
+    return (await screen.findByRole("heading", { level: 1 })).textContent;
+  };
+  const backToFeats = () => screen.getByRole("link", { name: "Back to feats" }).getAttribute("href");
+  // An SRD address has the heading alone.
+  expect(await at("/compendium/feats/srd/bookish")).toBe("This entry is not in the Compendium");
+  expect(screen.queryByText(/homebrew content/)).toBeNull();
+  // A pack that is on, with no item for the key.
+  expect(await at("/compendium/feats/pack/Old%20Shelf/no-such-feat")).toBe('This feat is not in the pack "Old Shelf"');
+  expect(screen.getByText(/it has no feat with this address/)).toBeTruthy();
+  expect(backToFeats()).toBe("/compendium/feats");
+  // A pack that is not stored, a pack that is off, and a pack that the user deleted: the page names the pack and
+  // says that it is homebrew content, with links to the pages that bring it back.
+  const packNotFound = async (path: string, pack: string) => {
+    expect(await at(path)).toBe(`The pack "${pack}" is not in your Compendium`);
+    expect(screen.getByText(/This link opens a feat from a pack named/).textContent).toContain(`"${pack}". A pack is homebrew content`);
+    expect(screen.getByRole("link", { name: "Import page" }).getAttribute("href")).toBe("/import");
+    expect(screen.getByRole("link", { name: "My Content" }).getAttribute("href")).toBe("/content");
+    expect(backToFeats()).toBe("/compendium/feats");
+  };
+  await packNotFound("/compendium/feats/pack/Wreck/bookish", "Wreck");
+  await useHomebrew.getState().setPackEnabled("Old Shelf", false);
+  await packNotFound("/compendium/feats/pack/Old%20Shelf/bookish", "Old Shelf");
+  await useHomebrew.getState().remove("Old Shelf");
+  await packNotFound("/compendium/feats/pack/Old%20Shelf/bookish", "Old Shelf");
+});
+
 test("a subrace has its entry, and an entry that is not there links to the races list (ORC-404)", async () => {
   renderAt("/compendium/subraces/srd/hill-dwarf");
   expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Hill Dwarf");

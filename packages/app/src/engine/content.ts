@@ -249,3 +249,14 @@ export function sameRecord(a: unknown, b: unknown): boolean {
 export function strictValues(entity: StrictEntity): Record<string, unknown> {
   return (rootOf(entity)[VALUES] ?? {}) as Record<string, unknown>;
 }
+
+/**
+ * The levels of a class that give the spells of levels 1 to 5 of its subclasses, by the key of the class. The field of
+ * a subclass record that holds the spells is the key and "-spells". A warlock chooses its spells: the levels are the
+ * first levels with a slot of each spell level.
+ */
+export const SUBCLASS_SPELL_LEVELS: Record<string, number[]> = {
+  cleric: [1, 3, 5, 7, 9],
+  paladin: [3, 5, 9, 13, 17],
+  warlock: [1, 3, 5, 7, 9],
+};

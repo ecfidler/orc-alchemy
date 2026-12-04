@@ -181,6 +181,15 @@ describe("a pack item", () => {
   });
 });
 
+test("a pack by its stored name: its display name, else its stored name, and whether the index has it (ORC-422)", () => {
+  const index = makeIndex(srd, { Tome: plugin({ spells: [] }), Reef: plugin({ spells: [] }) }, { Tome: "Tome of Tricks", Wreck: "The Wreck" });
+  expect(index.pack("Tome")).toEqual({ name: "Tome of Tricks", on: true });
+  expect(index.pack("Reef")).toEqual({ name: "Reef", on: true });
+  // A pack that is off has its display name still, and a pack that is not stored has the name of the address.
+  expect(index.pack("Wreck")).toEqual({ name: "The Wreck", on: false });
+  expect(index.pack("Shoal")).toEqual({ name: "Shoal", on: false });
+});
+
 test("two packs with one key give two items, and a character gets the item of the last pack", () => {
   const zap = (pack: string) => packItem("zap", `Zap ${pack}`, { "~:level": 1 });
   const index = makeIndex(srd, { Tome: plugin({ spells: [zap("Tome")] }), Reef: plugin({ spells: [zap("Reef")] }) });

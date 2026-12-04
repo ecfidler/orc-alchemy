@@ -127,6 +127,8 @@ test("Half-Elf: three lines to other steps, and a line opens its step", async ({
   await expect(fact(page, "Languages")).toHaveText("Common, Elvish; One of your choice");
   await panel(page).getByRole("button", { name: "Choose Half-Elf" }).click();
   const lines = race(page).getByRole("list", { name: "Also choose" }).getByRole("button");
+  // evaluateAll does not wait: the lines come after the engine applies the pick.
+  await expect(lines).toHaveCount(3);
   expect(await lines.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")))).toEqual([
     "Ability scores, 2 left, Abilities",
     "Skills, 2 left, Proficiencies",
