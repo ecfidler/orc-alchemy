@@ -548,8 +548,8 @@ test("the first page of the Compendium shows the types that have a card as links
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
     ["Classes", "Spells", "Races", "Backgrounds", "Feats"].map((name, i) => [name, `/compendium/${["classes", "spells", "races", "backgrounds", "feats"][i]}`]),
   );
-  await waitFor(() => expect(cards[1].textContent).toBe("Spells319 SRD"));
-  expect(cards[4].textContent).toBe("Feats1 SRD1 homebrew");
+  await waitFor(() => expect(cards[1].textContent).toBe("Spells319319 SRD"));
+  expect(cards[4].textContent).toBe("Feats21 SRD1 homebrew");
   const credit = screen.getByText(/^This work includes material taken from the System Reference Document 5\.1/);
   expect(credit.textContent).toBe(
     'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. Alchemy 5e modified this material: it changed the form of the text.',

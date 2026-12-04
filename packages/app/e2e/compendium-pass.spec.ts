@@ -84,11 +84,17 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page).toHaveURL(razorWind);
   await expect(page.getByText("Self (90ft line)")).toBeVisible();
 
-  // The first page: a card is one link with the name as its text, the counts leave out the pack that is off, and the
-  // credit line is at the foot.
+  // The first page: a card is one link with the name as its text, then the total and the counts, which leave out the
+  // pack that is off, and the credit line is at the foot.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Compendium" }).click();
   const cards = page.getByRole("list", { name: "Types" }).getByRole("listitem");
-  await expect(cards).toHaveText(["Classes12 SRD1 homebrew", "Spells319 SRD9 homebrew", "Races9 SRD1 homebrew", "Backgrounds1 SRD", "Feats1 SRD1 homebrew"]);
+  await expect(cards).toHaveText([
+    "Classes1312 SRD1 homebrew",
+    "Spells328319 SRD9 homebrew",
+    "Races109 SRD1 homebrew",
+    "Backgrounds11 SRD",
+    "Feats21 SRD1 homebrew",
+  ]);
   for (const card of await cards.all()) await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByText(/This work includes material taken from the System Reference Document 5\.1/)).toBeVisible();
 
