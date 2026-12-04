@@ -108,6 +108,31 @@ test("the old app's off flag in a file shows as off, and turning the item or pac
   expect(JSON.stringify(stored.plugin)).not.toContain("disabled?");
 });
 
+test("the Display name field gives a pack its display name on Enter or on blur; the heading shows it, with the stored name next to the field (ORC-412)", async () => {
+  await load("warlock-test-content.orcbrew");
+  renderPage();
+  const stored = await screen.findByRole("region", { name: "warlock-test-content" });
+  expect(within(stored).queryByText(/Stored name/)).toBeNull();
+  const field = within(stored).getByRole("textbox", { name: "Display name of warlock-test-content" });
+  fireEvent.change(field, { target: { value: "Warlock things" } });
+  // The name is not written while the user types.
+  expect(useHomebrew.getState().packs[0].displayName).toBeUndefined();
+  fireEvent.blur(field);
+  const section = await screen.findByRole("region", { name: "Warlock things" });
+  expect(within(section).getByRole("heading", { level: 2 }).textContent).toBe("Warlock things");
+  expect(within(section).getByText("Stored name: warlock-test-content")).toBeTruthy();
+  expect(((await listPacks()) as PackRecord[])[0]).toMatchObject({ id: "warlock-test-content", displayName: "Warlock things" });
+
+  fireEvent.click(within(section).getByRole("button", { name: "Delete" }));
+  expect(await answerConfirmDialog("Cancel")).toBe("Delete the pack Warlock things from this browser?");
+
+  // An empty field gives the stored name back.
+  fireEvent.change(within(section).getByRole("textbox"), { target: { value: " " } });
+  fireEvent.blur(within(section).getByRole("textbox"));
+  expect(await screen.findByRole("region", { name: "warlock-test-content" })).toBeTruthy();
+  expect(useHomebrew.getState().packs[0].displayName).toBeUndefined();
+});
+
 test("a pack's checkbox turns it off, and Delete removes it from storage after a confirmation", async () => {
   await load("warlock-test-content.orcbrew");
   renderPage();

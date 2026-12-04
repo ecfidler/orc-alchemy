@@ -9,6 +9,7 @@ import {
   sortItems,
   sortPart,
   sortValue,
+  sourceName,
   sourceOptions,
   textPart,
   withParents,
@@ -68,6 +69,24 @@ test("the source filter: all sources, the SRD, all packs, or one pack; its optio
     ["pack:Tome", "Tome"],
   ]);
   expect(sourceOptions(index().items("feats")).map(([value]) => value)).toEqual(["", "srd", "homebrew"]);
+  // A pack with a display name shows by that name, and its filter value keeps the stored name (ORC-412).
+  const named = makeIndex(
+    srd,
+    { Reef: plugin("races", [packItem("sylvar", "Sylvar")]), Tome: plugin("races", [packItem("gnoll", "Gnoll")]) },
+    { Reef: "The Reef Book" },
+  );
+  expect(sourceOptions(named.items("races")).slice(3)).toEqual([
+    ["pack:Reef", "The Reef Book"],
+    ["pack:Tome", "Tome"],
+  ]);
+  expect(
+    named
+      .items("races")
+      .slice(-2)
+      .map((item) => sourceName(item.source)),
+  ).toEqual(["The Reef Book", "Tome"]);
+  expect(entryPath(named.item("races", { pack: "Reef" }, "sylvar")!)).toBe("/compendium/races/pack/Reef/sylvar");
+  expect(sourceName("SRD")).toBe("SRD");
   expect(pick("", "")).toHaveLength(12);
   expect(pick("", "srd")).toHaveLength(9);
   expect(pick("", "homebrew")).toEqual(["Sylvar Reef", "Elf Reef", "Gnoll Tome"]);

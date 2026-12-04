@@ -91,8 +91,8 @@ export const tableSort = ({ column, reverse }: ListSort) => ({ column, direction
 /** A count with its word, such as "1 race" or "4 subraces". */
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** The text of a source in a row: "SRD", or the name of the pack. */
-export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : source.pack);
+/** The text of a source in a row: "SRD", or the name of the pack: its display name, or its stored name when it has none (ORC-412). */
+export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : (source.name ?? source.pack));
 
 /** The address of the entry of an item. */
 export const entryPath = (item: Pick<CompendiumItem, "type" | "source" | "key">) =>
@@ -108,8 +108,8 @@ export const itemId = (item: CompendiumItem) => `${entryPath(item)} ${item.packK
 
 /** The options of the source filter: All sources (""), SRD, Homebrew, and each pack that is on and has an item of the type, in the order of the packs. */
 export function sourceOptions(items: readonly CompendiumItem[]): [value: string, label: string][] {
-  const packs = [...new Set(items.flatMap((item) => (item.source === "SRD" ? [] : [item.source.pack])))];
-  return [["", "All sources"], ["srd", "SRD"], ["homebrew", "Homebrew"], ...packs.map((pack): [string, string] => [`pack:${pack}`, pack])];
+  const packs = new Map(items.flatMap((item) => (item.source === "SRD" ? [] : [[item.source.pack, sourceName(item.source)]])));
+  return [["", "All sources"], ["srd", "SRD"], ["homebrew", "Homebrew"], ...[...packs].map(([pack, name]): [string, string] => [`pack:${pack}`, name])];
 }
 
 /** Whether the item agrees with the name box (any case, anywhere in the name) and the source filter (a value of sourceOptions). */

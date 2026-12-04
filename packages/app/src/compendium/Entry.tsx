@@ -68,7 +68,7 @@ function BackLink({ item, index }: { item: CompendiumItem; index: CompendiumInde
 }
 
 /** The words of a source in a sentence: "the SRD" or "the pack Tome of Tricks". */
-const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : `the pack ${item.source.pack}`);
+const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : `the pack ${sourceName(item.source)}`);
 
 /**
  * The page of an entry: the link back, the name, the source with the Edit button of a pack item, the line about the

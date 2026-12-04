@@ -22,7 +22,19 @@ import { CUSTOM_PACK, reservedPackMessage } from "../engine/custom.ts";
 import { buildTemplate, type Content, engine, loadEngine, type ParsedOrcbrew } from "../engine/engine.ts";
 import type { BundleHomebrew } from "../engine/import.ts";
 import { homebrewWithoutUnknownWeapons, knownWeapons, withoutUnknownWeapons } from "../engine/unknown-weapons.ts";
-import { deleteMagicItem, deletePack, listMagicItems, listPacks, type MagicItemRecord, type PackRecord, saveMagicItems, savePacks } from "../storage/packs.ts";
+import {
+  deleteMagicItem,
+  deletePack,
+  displayNameOf,
+  flagsOf,
+  listMagicItems,
+  listPacks,
+  type MagicItemRecord,
+  type PackRecord,
+  saveMagicItems,
+  savePacks,
+  shapeProblem,
+} from "../storage/packs.ts";
 import { forgetSkipped } from "./skipped-uses.ts";
 
 interface HomebrewState {
@@ -136,6 +148,8 @@ interface HomebrewState {
    * from its data, if it has one (see packOn).
    */
   setPackEnabled: (pack: string, enabled: boolean) => Promise<void>;
+  /** Gives a pack its display name (ORC-412, packName). A name of only spaces, or the stored name, removes it. */
+  setPackDisplayName: (pack: string, name: string) => Promise<void>;
   /**
    * Turns an item on or off. Turning it on also removes the old app's off
    * flag from the item, if it has one (see itemOn).
@@ -272,15 +286,17 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     const changed = Object.entries(data).flatMap(([id, plugin]): PackRecord[] => {
       const stored = packs.find((p) => p.id === id);
       const { enabled, disabledItems } = flags[id] ?? stored ?? { enabled: true, disabledItems: [] };
+      const displayName = flags[id]?.displayName ?? stored?.displayName; // flags of before ORC-412 have no name
       if (
         stored !== undefined &&
         JSON.stringify(stored.plugin) === JSON.stringify(plugin) &&
         stored.enabled === enabled &&
+        stored.displayName === displayName &&
         JSON.stringify(stored.disabledItems) === JSON.stringify(disabledItems)
       ) {
         return [];
       }
-      return [{ id, rules: "2014", enabled, disabledItems, plugin, updatedAt: now() }];
+      return [{ id, rules: "2014", enabled, disabledItems, ...(displayName !== undefined && { displayName }), plugin, updatedAt: now() }];
     });
     // From every loaded pack, not only the changed ones: a file that is loaded again changes nothing and must still warn.
     lastImport = { ...lastImport, backgroundKeyWarnings: Object.entries(data).flatMap(([id, plugin]) => backgroundKeyWarnings(id, plugin)) };
@@ -391,6 +407,8 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
         if (packOn(record) === enabled) return null;
         return enabled ? { enabled, plugin: withoutDisabledFlag(record.plugin) } : { enabled };
       }),
+    setPackDisplayName: (pack, name) =>
+      update(pack, (record) => (record.displayName === displayNameOf(pack, name) ? null : { displayName: displayNameOf(pack, name) })),
     setItemEnabled: (pack, contentType, key, enabled) =>
       update(pack, (record) => {
         if (itemOn(record, contentType, key) === enabled) return null;
@@ -487,7 +505,7 @@ export function bundleHomebrew(): BundleHomebrew {
   const { packs } = useHomebrew.getState();
   return {
     homebrew: pluginMap(packs),
-    flags: Object.fromEntries(packs.map(({ id, enabled, disabledItems }) => [id, { enabled, disabledItems }])),
+    flags: Object.fromEntries(packs.map((pack) => [pack.id, flagsOf(pack)])),
   };
 }
 
@@ -505,22 +523,6 @@ function wellFormedMagicItem(record: unknown): record is MagicItemRecord {
     engine().validate.magicItem(record.item).ok;
   if (!ok) console.warn("A stored magic item is not well formed, so it is not used:", record);
   return ok;
-}
-
-function shapeProblem(record: unknown): string | null {
-  const isItem = (item: unknown) => Array.isArray(item) && item.length === 2 && item.every((s) => typeof s === "string");
-  if (
-    !isMap(record) ||
-    typeof record.id !== "string" ||
-    !isMap(record.plugin) ||
-    typeof record.enabled !== "boolean" ||
-    !Array.isArray(record.disabledItems) ||
-    !record.disabledItems.every(isItem)
-  ) {
-    return "The record is not a stored pack.";
-  }
-  if (record.rules !== "2014") return `The record is for rules ${JSON.stringify(record.rules)}; only 2014 packs are used.`;
-  return null;
 }
 
 /**
