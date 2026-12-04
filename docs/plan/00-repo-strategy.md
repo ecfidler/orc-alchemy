@@ -102,7 +102,7 @@ the engine half of M3. Its initial contents:
 orc-alchemy/
   package.json             ; private root; workspaces: packages/*, tools/*
   tsconfig.base.json       ; shared compiler options that each package extends
-  CLAUDE.md                ; see below
+  AGENTS.md                ; see below
   docs/plan/               ; this plan set; Plan Set 1 under docs/plan/plan-set-1/
   fixtures/                ; snapshot from the fork, with the source commit recorded
   packages/app/            ; Alchemy 5e: Vite + React + TypeScript (Plan Set 1 doc 04 scaffold)
@@ -113,7 +113,7 @@ orc-alchemy/
 Each workspace package owns its dependencies and scripts; the root holds
 only what every package shares. `bun install` runs once from the root.
 
-`CLAUDE.md` in the monorepo states four things:
+`AGENTS.md` in the monorepo states four things:
 
 - The plan is `docs/plan/`, and Plan Set 2 is active.
 - The engine comes from `@pubdoor/dmv`, built in the `ecfidler/orcpub` fork
@@ -121,7 +121,7 @@ only what every package shares. `bun install` runs once from the root.
 - The app never imports Clojure or the engine source.
 - Linear project Alchemy 5e is the tracker.
 
-The current milestone is in Linear, not in `CLAUDE.md`. "Implement the plan"
+The current milestone is in Linear, not in `AGENTS.md`. "Implement the plan"
 is too large a prompt for one session. "We're on M2" is the right size.
 
 ## Working with agents across the two repos
