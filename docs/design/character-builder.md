@@ -1065,9 +1065,10 @@ Treasure and Weapons, in the order of the step.
   "0.05 lb.". An item with no weight shows a dash. SRD 5.1 gives the
   sling no weight, so the sling shows a dash. A magic weapon has the
   weight of its base weapon, for example 3 lb. for a Flame Tongue
-  longsword (ORC-377). Many other magic items have no weight in the
-  content, and show a dash. An item of a homebrew pack also shows a
-  dash.
+  longsword (ORC-377). The shield has no weight in the content, so the
+  shield and each magic shield show a dash. Many other magic items
+  have no weight in the content, and show a dash. An item of a
+  homebrew pack also shows a dash.
 * Under the table is the line "Total weight: 66 lb.". The total adds
   the weight × the quantity of each item with a known weight. An item
   with a dash does not count. When no item has a known weight, the
