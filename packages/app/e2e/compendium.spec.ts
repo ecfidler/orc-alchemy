@@ -20,6 +20,18 @@ test("the Compendium tab opens the first page, and a card opens its list (ORC-39
   await expect(tab).toHaveAttribute("aria-current", "page");
 });
 
+test("the search of the first page finds a name of any type, and Back from the entry returns to the results (ORC-411)", async ({ page }) => {
+  await page.goto("/compendium");
+  await page.getByRole("textbox", { name: "Search all names" }).fill("hold p");
+  await expect(page).toHaveURL("/compendium?q=hold+p");
+  await expect(page.getByRole("list", { name: "Types" })).toHaveCount(0);
+  await page.getByRole("region", { name: "Spells" }).getByRole("link", { name: "Hold Person" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Hold Person" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("textbox", { name: "Search all names" })).toHaveValue("hold p");
+  await expect(page.getByRole("region", { name: "Spells" }).getByRole("listitem")).toHaveText(["Hold PersonSRD"]);
+});
+
 test("a filter change moves no part of the list frame, Back leaves the list, and a narrow page does not scroll sideways (ORC-394, ORC-415)", async ({
   page,
 }) => {

@@ -5,9 +5,8 @@
 import { Button, Checkbox, Label, PixelIcon, TextInput, useConfirm } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { boonPath } from "../compendium/EntryText.tsx";
+import { itemPath } from "../compendium/EntryText.tsx";
 import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
-import { entryPath } from "../compendium/list.ts";
 import { CONTENT_TYPES, magicItemName, packItems, tag } from "../engine/content.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
@@ -41,8 +40,7 @@ function entryLinks(homebrew: Record<string, object> | undefined): Map<string, s
   const index = makeIndex(NO_SRD, homebrew);
   const links = new Map<string, string>();
   for (const { word, contentType } of TYPES)
-    for (const item of index.items(word))
-      if (item.source !== "SRD") links.set(`${contentType}\n${item.source.pack}\n${item.packKey}`, word === "boons" ? boonPath(index, item) : entryPath(item));
+    for (const item of index.items(word)) if (item.source !== "SRD") links.set(`${contentType}\n${item.source.pack}\n${item.packKey}`, itemPath(index, item));
   return links;
 }
 

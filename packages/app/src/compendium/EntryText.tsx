@@ -28,6 +28,9 @@ export function boonPath(index: CompendiumIndex, boon: CompendiumItem): string {
   return `${entryPath(warlock)}#${PACT_BOON_ID}`;
 }
 
+/** The address that the name of an item opens: its entry, or boonPath for a pact boon. */
+export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.type === "boons" ? boonPath(index, item) : entryPath(item));
+
 /** The address that a marked link opens, or undefined when no item has the key. A mark of a pact boon opens boonPath. */
 function linkTo(index: CompendiumIndex, word: string, key: string): string | undefined {
   if (!isTypeWord(word)) return undefined;
