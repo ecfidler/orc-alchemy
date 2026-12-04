@@ -109,6 +109,16 @@ test("item weights read each weight text of the content as pounds (ORC-374)", as
   }).toEqual({ half: 0.5, quarter: 0.25, full: 5, bolt: 1.5 / 20, dash: false });
 });
 
+test("item weights include the SRD weapons, and a magic weapon has the weight of its base weapon (ORC-377)", async () => {
+  const weights = await itemWeights();
+  expect({
+    weapon: weights.get("longsword"),
+    magicWeapon: weights.get("flame-tongue-longsword"),
+    // SRD 5.1 gives the sling no weight.
+    sling: weights.has("sling"),
+  }).toEqual({ weapon: 3, magicWeapon: 3, sling: false });
+});
+
 test("the sheet lists the custom equipment and the custom treasure with the items of the content (ORC-121)", () => {
   const e = engine();
   let entity: StrictEntity = readJson("fighter-1.strict.json");

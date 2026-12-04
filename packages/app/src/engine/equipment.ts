@@ -174,12 +174,13 @@ function pounds(weight: unknown): number | null {
 let weights: Promise<Map<string, number>> | undefined;
 
 /**
- * The weight in pounds of one of each SRD item with a weight, by key: from the engine's armor, equipment and magic
- * item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it. The
- * weapon list has no weights. The map is made once; after a failed load, the next call tries again.
+ * The weight in pounds of one of each SRD item with a weight, by key: from the engine's weapon, armor, equipment and
+ * magic item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it.
+ * A magic weapon has the weight of its base weapon (ORC-377, engine 0.4.2). The map is made once; after a failed
+ * load, the next call tries again.
  */
 export function itemWeights(): Promise<Map<string, number>> {
-  weights ??= Promise.all([srdList("armor"), srdList("equipment"), srdList("magic-items")]).then(
+  weights ??= Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), srdList("magic-items")]).then(
     (lists) => {
       const map = new Map<string, number>();
       for (const item of lists.flat()) {
