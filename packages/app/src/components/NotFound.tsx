@@ -20,7 +20,7 @@ export function NotFound({
   return (
     <>
       <h1 className="text-xl">{heading}</h1>
-      {children}
+      {children !== undefined && <div className="my-3 flex flex-col gap-3">{children}</div>}
       <Link to={to} className="underline">
         <PixelIcon name="left" />
         {back}
