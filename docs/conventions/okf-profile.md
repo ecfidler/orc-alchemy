@@ -4,7 +4,7 @@ title: How this project uses the Open Knowledge Format
 description: The project rules for OKF v0.2 bundles, frontmatter, types, actors, links, indexes, and logs in orc-alchemy and the orcpub fork.
 tags: [docs, okf, conventions]
 status: stable
-generated: { by: claude-code/agent, at: 2026-10-25T19:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-04T17:10:00Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md

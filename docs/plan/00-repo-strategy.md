@@ -103,6 +103,7 @@ orc-alchemy/
   package.json             ; private root; workspaces: packages/*, tools/*
   tsconfig.base.json       ; shared compiler options that each package extends
   AGENTS.md                ; see below
+  CLAUDE.md                ; imports AGENTS.md; the rules for Claude Code alone
   docs/plan/               ; this plan set; Plan Set 1 under docs/plan/plan-set-1/
   fixtures/                ; snapshot from the fork, with the source commit recorded
   packages/app/            ; Alchemy 5e: Vite + React + TypeScript (Plan Set 1 doc 04 scaffold)

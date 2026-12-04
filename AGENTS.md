@@ -76,8 +76,9 @@ refuses a commit on a branch when its message names no `ORC-nn` issue.
 
 The skills are in `.claude/skills/`, and the agent definitions are in
 `.claude/agents/`. Claude Code reads only those paths, thus the folders keep
-their names. Each skill is a Markdown file, `SKILL.md`. An agent tool that
-does not load the skills can read the file of a skill by its path.
+their names. Each skill is a folder with a `SKILL.md` file. An agent tool
+that does not load the skills can read that file by its path. A name with a
+slash, for example `/impeccable document`, is a command of a skill.
 
 The skills in `.claude/skills/` other than `decision-rounds`, `impeccable`,
 `linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of

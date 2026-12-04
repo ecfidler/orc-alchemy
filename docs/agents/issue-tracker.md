@@ -4,7 +4,7 @@ title: "Issue tracker: Linear"
 description: "How agents create, read, and update issues in the Linear team Orc Alchemy."
 tags: [agents, linear]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-02T05:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-04T17:10:00Z }
 ---
 
 # Issue tracker: Linear
