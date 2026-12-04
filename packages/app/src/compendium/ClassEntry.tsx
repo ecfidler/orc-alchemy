@@ -8,7 +8,7 @@ import { Fragment, type ReactNode, useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { useMadeInParts } from "../components/ClassDetail.tsx";
 import { classEntrySteps, knownClassEntry, type LevelSelection, type LevelTable, SRD_CLASS_DESCRIPTIONS } from "../engine/class-detail.ts";
-import { intKeyValue, isMap, tag, untag } from "../engine/content.ts";
+import { intKeyValue, isMap, SUBCLASS_SPELL_LEVELS, tag, untag } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
 import { ordinal } from "../engine/sheet-text.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
@@ -403,27 +403,24 @@ export function ClassParts({ item, index }: { item: CompendiumItem; index: Compe
   return item.source === "SRD" ? <SrdClassParts item={item} index={index} /> : <PackClassParts item={item} index={index} />;
 }
 
-/**
- * The fields of a pack subclass that hold its spells by spell level, each with the levels of the class that give the
- * spells of levels 1 to 5. A warlock casts spells of level N from class level 2N - 1.
- */
-const SUBCLASS_SPELL_FIELDS: [field: string, at: number[]][] = [
-  ["cleric-spells", [1, 3, 5, 7, 9]],
-  ["paladin-spells", [3, 5, 9, 13, 17]],
-  ["warlock-spells", [1, 3, 5, 7, 9]],
-];
+/** A row of the spells table of a subclass: a level of the class, and the keys of the spells that the level gives. */
+interface SpellRow {
+  level: number;
+  keys: string[];
+}
 
 /**
  * The spells that a pack subclass gives, as the rows of its table (ORC-421): the level of the class that gives them,
  * and their keys. The spells come from the fields by spell level (`{spell-level {index spell}}`), and from the `spell`
- * level modifiers, at the level of the modifier or at level 1. The rows are in the order of their levels.
+ * level modifiers, at the level of the modifier or at level 1. A spell level below 1 or above 5 is in the row of the
+ * nearest of the five. The rows are in the order of their levels.
  */
-function subclassSpells(record: Rec): { level: number; keys: string[] }[] {
-  const lists = SUBCLASS_SPELL_FIELDS.flatMap(([field, at]) => {
-    const levels = record[tag(field)];
+function subclassSpells(record: Rec): SpellRow[] {
+  const lists = Object.entries(SUBCLASS_SPELL_LEVELS).flatMap(([classKey, at]) => {
+    const levels = record[tag(`${classKey}-spells`)];
     return Object.entries(isMap(levels) ? levels : {}).flatMap(([spellLevel, spells]) => {
-      const level = at[intKeyValue(spellLevel) - 1];
-      return level !== undefined && isMap(spells) ? Object.values(spells).map((spell) => ({ level, spell })) : [];
+      const level = at[Math.min(Math.max(intKeyValue(spellLevel) || 1, 1), at.length) - 1];
+      return isMap(spells) ? Object.values(spells).map((spell) => ({ level, spell })) : [];
     });
   });
   const modifiers = mapsOf(record[tag("level-modifiers")]).flatMap((modifier) => {
@@ -476,11 +473,11 @@ export function SubclassParts({ item, index }: { item: CompendiumItem; index: Co
           <Table
             aria-label="Spells by level"
             columns={[
-              { key: "level", heading: "Level", cell: (row: (typeof spells)[number]) => ordinal(row.level) },
+              { key: "level", heading: "Level", cell: (row: SpellRow) => ordinal(row.level) },
               {
                 key: "spells",
                 heading: "Spells",
-                cell: (row: (typeof spells)[number]) =>
+                cell: (row: SpellRow) =>
                   row.keys.map((key, i) => (
                     <Fragment key={key}>
                       {i > 0 && ", "}

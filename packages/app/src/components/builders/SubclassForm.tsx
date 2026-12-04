@@ -11,7 +11,7 @@
 import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token } from "@orc-alchemy/ui";
 import { useRef, useState } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
-import { intKey, packType, tag, untag } from "../../engine/content.ts";
+import { intKey, packType, SUBCLASS_SPELL_LEVELS, tag, untag } from "../../engine/content.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
 import { LevelModifiers, LevelSelections } from "./ClassForm.tsx";
 import { Traits } from "./feature-fields.tsx";
@@ -37,11 +37,11 @@ import { type Modifier, Modifiers } from "./modifiers.tsx";
 /**
  * The parent classes whose subclasses add spells: the field, its title, and
  * the class levels that give the spells of levels 1 to 5. A warlock has no
- * levels, because a warlock chooses the spells.
+ * levels in the form, because a warlock chooses the spells.
  */
 const CLASS_SPELLS: Record<string, { field: string; title: string; at?: number[] }> = {
-  paladin: { field: "paladin-spells", title: "Spells", at: [3, 5, 9, 13, 17] },
-  cleric: { field: "cleric-spells", title: "Domain Spells", at: [1, 3, 5, 7, 9] },
+  paladin: { field: "paladin-spells", title: "Spells", at: SUBCLASS_SPELL_LEVELS.paladin },
+  cleric: { field: "cleric-spells", title: "Domain Spells", at: SUBCLASS_SPELL_LEVELS.cleric },
   warlock: { field: "warlock-spells", title: "Expanded Spells" },
 };
 /** The slots of a row: the stored index and the column heading. */

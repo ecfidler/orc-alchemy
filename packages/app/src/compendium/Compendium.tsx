@@ -103,7 +103,7 @@ export function Entry() {
     // The list that shows the items of the type, or else the first page.
     const list = listOf(type.word);
     const [to, back] = list ? [`/compendium/${list.word}`, `Back to ${list.many}`] : ["/compendium", "Back to Compendium"];
-    return <EntryNotFound one={type.one} pack={pack} packName={pack === undefined ? undefined : index.packName(pack)} to={to} back={back} />;
+    return <EntryNotFound one={type.one} pack={pack === undefined ? undefined : index.pack(pack)} to={to} back={back} />;
   }
   return <EntryPage item={item} index={index} />;
 }
@@ -111,23 +111,23 @@ export function Entry() {
 /**
  * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address has the
  * heading alone. A pack address says which of the two is absent: the pack, as for a link of another person to their
- * homebrew content, or the item in a pack that is on. `packName` is the name of a pack that the index has.
+ * homebrew content, or the item in a pack that is on.
  */
-function EntryNotFound({ one, pack, packName, to, back }: { one: string; pack?: string; packName?: string; to: string; back: string }) {
+function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: string; on: boolean }; to: string; back: string }) {
   if (pack === undefined) return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;
-  if (packName !== undefined)
+  if (pack.on)
     return (
-      <NotFound heading={`This ${one} is not in the pack "${packName}"`} to={to} back={back}>
+      <NotFound heading={`This ${one} is not in the pack "${pack.name}"`} to={to} back={back}>
         <p className="max-w-prose">
           The pack is in your Compendium, but it has no {one} with this address. The {one} was possibly deleted, renamed, or turned off in My Content.
         </p>
       </NotFound>
     );
   return (
-    <NotFound heading={`The pack "${pack}" is not in your Compendium`} to={to} back={back}>
+    <NotFound heading={`The pack "${pack.name}" is not in your Compendium`} to={to} back={back}>
       <p className="max-w-prose">
-        This link opens {/^[aeiou]/.test(one) ? "an" : "a"} {one} from a pack named "{pack}". A pack is homebrew content, and each person keeps their own packs
-        in their own browser. The person who made the link has this pack, but this browser does not have it, or the pack is off.
+        This link opens {/^[aeiou]/.test(one) ? "an" : "a"} {one} from a pack named "{pack.name}". A pack is homebrew content, and each person keeps their own
+        packs in their own browser. The person who made the link has this pack, but this browser does not have it, or the pack is off.
       </p>
       <p className="max-w-prose">
         To read the {one}, import the pack on the{" "}

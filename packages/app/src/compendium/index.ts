@@ -241,8 +241,8 @@ export interface CompendiumIndex {
   items(type: TypeWord): readonly CompendiumItem[];
   /** The item of the type with the key in the source, or undefined. */
   item(type: TypeWord, source: Source, key: string): CompendiumItem | undefined;
-  /** The name that the user reads for a pack that is on, by its stored name, or undefined for a pack that the index does not have. */
-  packName(pack: string): string | undefined;
+  /** A pack by its stored name: the name that the user reads, its display name when it has one, and whether the index has the pack (the pack is on). */
+  pack(pack: string): { name: string; on: boolean };
   /** The item of the type with the key that a character gets, or undefined when no source has the key. */
   itemFor(type: TypeWord, key: string): CompendiumItem | undefined;
   /** The counts of the type for the first page: the SRD items and the homebrew items. */
@@ -261,6 +261,7 @@ const sourceId = (source: Source) => (source === "SRD" ? "" : `pack:${source.pac
  */
 export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | undefined, names: Record<string, string> = {}): CompendiumIndex {
   const packs = Object.entries(homebrew ?? {}).filter(([, plugin]) => !disabledInFile(plugin));
+  const displayName = (pack: string) => (Object.hasOwn(names, pack) ? names[pack] : undefined);
   const all = new Map<TypeWord, CompendiumItem[]>();
   // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
   const raceName = (key: string) => all.get("races")?.findLast((race) => race.key === key)?.name ?? key;
@@ -268,7 +269,9 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
     const srdItems = type === "spells" ? srd.spells.map((spell) => ({ key: spell.key, name: spell.name, spell })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
-      ...packs.flatMap(([pack, plugin]) => packTypeItems(type, Object.hasOwn(names, pack) ? { pack, name: names[pack] } : { pack }, plugin, raceName)),
+      ...packs.flatMap(([pack, plugin]) =>
+        packTypeItems(type, displayName(pack) === undefined ? { pack } : { pack, name: displayName(pack) }, plugin, raceName),
+      ),
     ]);
   }
   // Later items replace earlier ones, so a key in one source gives the last item, as the engine reads it.
@@ -281,7 +284,7 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
   return {
     items,
     item,
-    packName: (pack) => (packs.some(([name]) => name === pack) ? (Object.hasOwn(names, pack) ? names[pack] : pack) : undefined),
+    pack: (pack) => ({ name: displayName(pack) ?? pack, on: packs.some(([name]) => name === pack) }),
     itemFor(type, key) {
       const srdItem = item(type, "SRD", key);
       if (srdItem !== undefined && SRD_FIRST.has(type)) return srdItem;

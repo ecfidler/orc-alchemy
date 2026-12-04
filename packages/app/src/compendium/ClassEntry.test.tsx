@@ -68,7 +68,7 @@ beforeAll(async () => {
     packItem("anvil", "Anvil Domain", {
       "~:class": "~:cleric",
       "~:help": "Clerics of the anvil.",
-      "~:cleric-spells": { "~i2": { "~i0": "~:aid" }, "~i1": { "~i0": "~:shield", "~i1": "~:no-such-spell" } },
+      "~:cleric-spells": { "~i0": { "~i0": "~:light" }, "~i2": { "~i0": "~:aid" }, "~i1": { "~i0": "~:shield", "~i1": "~:no-such-spell" } },
       "~:level-modifiers": [{ "~:type": "~:spell", "~:level": 3, "~:value": { "~:key": "~:knock" } }],
       "~:traits": [trait("Hammer Blessing", 6, "Your hammer shines."), trait("Forge Bond", 1, "You know the forge.")],
     }),
@@ -421,7 +421,8 @@ test("the subclass entries: an SRD subclass from the file of its class, and a pa
   expect(screen.getByText("Clerics of the anvil.")).toBeTruthy();
   expect(features()).toEqual(["Forge Bond, Level 1", "Hammer Blessing, Level 6"]);
   expect(parts()).toEqual(["Features", "Spells"]);
-  // One row for each level of the class that gives spells, with commas between the spells of a row (ORC-421).
-  expect(tableRows("Spells by level")).toEqual(["Level|Spells", "1st|Shield, no-such-spell", "3rd|Aid, Knock"]);
+  // One row for each level of the class that gives spells, with commas between the spells of a row (ORC-421). A
+  // spell level below 1 is in the first row.
+  expect(tableRows("Spells by level")).toEqual(["Level|Spells", "1st|Light, Shield, no-such-spell", "3rd|Aid, Knock"]);
   expect(href("Shield")).toBe("/compendium/spells/srd/shield");
 });

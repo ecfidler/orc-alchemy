@@ -645,7 +645,9 @@ the numbers are those of the real character.
   level of the class that gives the spells: 1st, 3rd, 5th, 7th and 9th
   for a cleric or a warlock subclass, and 3rd, 5th, 9th, 13th and 17th
   for a paladin subclass. A spell of a `spell` level modifier is in the
-  row of the level of the modifier. The spells of a row are links, with
+  row of the level of the modifier, or of level 1 when the modifier has
+  no level. A spell level below 1 or above 5 is in the row of the
+  nearest of the five. The spells of a row are links, with
   commas between them.
 * An SRD subclass, race or subrace has no list of spells. The spells that
   it gives are in its text, as marked links.
