@@ -82,6 +82,8 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await page.goBack();
   await expect(gmbinder.getByRole("checkbox", { name: "Razor Wind" })).toBeChecked();
   await page.goForward();
+  // The pack page has an Edit link in each row, so wait for the entry before the click.
+  await expect(page).toHaveURL(razorWind);
   await page.getByRole("link", { name: "Edit" }).click();
   await expect(page).toHaveURL("/content/edit/spell/community-gmbinder-homebrew/razor-wind");
   await page.getByRole("textbox", { name: "Range" }).fill("Self (90ft line)");
