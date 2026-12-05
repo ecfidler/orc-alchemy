@@ -2,18 +2,19 @@
 // name field (ORC-412), Delete, the link to its Review uses page, and its items in one table. A content type that the
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
 import { Button, ButtonLink, Checkbox, Label, Table, TextInput } from "@orc-alchemy/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
 import { allPackItems, packContents, tag } from "../engine/content.ts";
+import { capitalized } from "../engine/sheet-text.ts";
 import { itemOn, packOn, useHomebrew } from "../state/homebrew.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { displayNameOf, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
+import { ASIDE, type AskDelete, EditLink, OrcbrewExport, PageStatus, PrettyBox, type Report, useActions, useRestoredPacks } from "./content-parts.tsx";
 import { editPath, type FromPack } from "./HomebrewBuilder.tsx";
-import { ASIDE, type AskDelete, EditLink, OrcbrewExport, PrettyBox, type Report, useActions, useRestoredPacks } from "./MyContent.tsx";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
 
@@ -53,20 +54,15 @@ export function PackPage() {
   const actions = useActions();
   const restored = useRestoredPacks(actions.setError);
 
-  if (record !== undefined) return <Pack pack={record} actions={actions} />;
+  // While Delete the pack runs, the pack leaves the store before My Content opens. The page shows nothing then.
+  const [deleting, setDeleting] = useState(false);
+
+  if (record !== undefined) return <Pack pack={record} actions={actions} onDeleting={setDeleting} />;
+  if (deleting) return null;
   return (
     <>
       <BackButton />
-      {actions.error && (
-        <p role="alert" className="mt-4">
-          {actions.error}
-        </p>
-      )}
-      {!restored && (
-        <p role="status" className="mt-4">
-          Reading the stored homebrew…
-        </p>
-      )}
+      <PageStatus error={actions.error} restored={restored} />
       {restored && actions.error === null && (
         <>
           <h1 className={`mt-4 ${PAGE_TITLE}`}>There is no pack {pack}</h1>
@@ -77,7 +73,7 @@ export function PackPage() {
   );
 }
 
-function Pack({ pack, actions }: { pack: PackRecord; actions: ReturnType<typeof useActions> }) {
+function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: ReturnType<typeof useActions>; onDeleting: (deleting: boolean) => void }) {
   const { id, plugin } = pack;
   const { error, report, askDelete, confirmDialog } = actions;
   const navigate = useNavigate();
@@ -97,8 +93,14 @@ function Pack({ pack, actions }: { pack: PackRecord; actions: ReturnType<typeof 
     useSkippedUses((state) => skippedOf(state, id)),
   );
   const remove = askDelete(`Delete the pack ${name} from this browser?`, async () => {
-    await useHomebrew.getState().remove(id);
-    navigate("/content");
+    onDeleting(true);
+    try {
+      await useHomebrew.getState().remove(id);
+      navigate("/content");
+    } catch (e) {
+      onDeleting(false);
+      throw e;
+    }
   });
 
   return (
@@ -171,7 +173,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
             );
           },
         },
-        { key: "type", heading: "Type", nowrap: true, hideNarrow: true, cell: ({ one }) => one.charAt(0).toUpperCase() + one.slice(1) },
+        { key: "type", heading: "Type", nowrap: true, hideNarrow: true, cell: ({ one }) => capitalized(one) },
         {
           key: "on",
           heading: "On",
@@ -199,7 +201,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
           cell: ({ type, tagged, name }) => (
             <Button
               aria-label={`Delete ${name}`}
-              onClick={askDelete(`Delete ${name} from ${id}?`, () => useHomebrew.getState().removeItem(id, tag(type), tagged))}
+              onClick={askDelete(`Delete ${name} from ${packName(pack)}?`, () => useHomebrew.getState().removeItem(id, tag(type), tagged))}
               variant="link"
               icon="trash"
             >

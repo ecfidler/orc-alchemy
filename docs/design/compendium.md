@@ -1155,8 +1155,8 @@ A relation and a marked link hold a type and a key, and no source.
   * Above the table are the "New content" menu, which opens the form of a
     type, the "Import a file" link, "Export all", and the pretty-print box.
 * The page of a pack has the Back button, the name of the pack as the
-  heading, what the pack holds, its On box, Export, "Delete the pack",
-  the "Display name" field, the Review uses line, and the items of the
+  heading, what the pack holds, its On box, Export, the pretty-print box,
+  "Delete the pack", the "Display name" field, the Review uses line, and the items of the
   pack in one table.[^orc-423]
   * A row of the items table has the name, the type, the On box, Edit for
     a type with a form, and Delete. The rows are in the order of the
@@ -1334,10 +1334,10 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-410]: Compendium: richer cards on the first page, <https://linear.app/orc-alchemy/issue/ORC-410/compendium-richer-cards-on-the-first-page>
 [^orc-411]: Compendium: one search across all types, <https://linear.app/orc-alchemy/issue/ORC-411/compendium-one-search-across-all-types>
-[^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>
 [^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>
 [^orc-416]: Compendium: on a phone, show the picked level chip when the spells table opens, <https://linear.app/orc-alchemy/issue/ORC-416>
 [^orc-421]: Compendium: the spells of a subclass entry are a table, <https://linear.app/orc-alchemy/issue/ORC-421>
 [^orc-422]: Compendium: a better not-found page for a link to a pack that is not there, <https://linear.app/orc-alchemy/issue/ORC-422>
+[^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>

@@ -116,7 +116,8 @@ function NotFound({ text }: { text: string }) {
 
 /**
  * The form of a new item, or, with editing, of the stored item with that key. Save and Cancel return to My Content, to
- * the page of the pack that the form opened from (ORC-423), or to the Compendium entry that the form opened from (ORC-400). Save then opens the entry of the saved item, at a new
+ * the page of the pack that the form opened from (ORC-423), or to the Compendium entry that the form opened from
+ * (ORC-400). Save then opens the entry of the saved item, at a new
  * address when the save changes its key or its pack.
  */
 function BuilderForm({ builder, initial, editing }: { builder: BuilderType; initial: ItemRecord; editing?: string }) {
@@ -146,7 +147,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       if (builder.save) await builder.save(item, editing);
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
-      // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From an entry, open the entry of the saved item. A pact boon has no entry, so
+      // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
+      // an entry, open the entry of the saved item. A pact boon has no entry, so
       // its form returns to the place that it opened from.
       const type = TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
       const key = builder.contentType && optionKeyOf(builder.contentType, item);

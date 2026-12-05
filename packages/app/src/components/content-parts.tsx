@@ -1,0 +1,128 @@
+// The parts that My Content and the page of a pack share (ORC-423): the actions of a page with their error, the read
+// of the stored homebrew, the pretty-print choice, the Edit link of a table row, and the .orcbrew export.
+import { Button, Checkbox, PixelIcon, useConfirm } from "@orc-alchemy/ui";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { create } from "zustand";
+import { loadEngine } from "../engine/engine.ts";
+import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
+import { orcbrewHomebrew, restorePacks } from "../state/homebrew.ts";
+import { downloadText } from "./Export.tsx";
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+export type Report = (action: Promise<void>) => void;
+export type AskDelete = (question: string, action: () => Promise<void>) => () => Promise<void>;
+
+/**
+ * The error of the last action of a page, with `report`, which shows the error if an action fails, and `askDelete`,
+ * which makes a Delete click handler: it asks the question, and on yes runs and reports the action.
+ */
+export function useActions() {
+  const [error, setError] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
+  const report: Report = (action) => {
+    setError(null);
+    action.catch((e) => setError(message(e)));
+  };
+  const askDelete: AskDelete = (question, action) => async () => {
+    if (await confirm(question, "Delete")) report(action());
+  };
+  return { error, setError, report, askDelete, confirmDialog };
+}
+
+/** Reads the stored homebrew once. `restored` is true when the read ends, also when it fails; onError gets the message then. */
+export function useRestoredPacks(onError: (text: string) => void): boolean {
+  const [restored, setRestored] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the read runs once, when the page opens.
+  useEffect(() => {
+    restorePacks()
+      .catch((e) => onError(`The stored homebrew could not be read from this browser: ${message(e)}`))
+      .finally(() => setRestored(true));
+  }, []);
+  return restored;
+}
+
+/** The old per-pack export pretty-printed. My Content and the page of a pack share the choice while the app is open. */
+const usePretty = create<{ pretty: boolean }>(() => ({ pretty: true }));
+
+/** The box of the pretty-print choice of the exports. */
+export function PrettyBox() {
+  const pretty = usePretty((state) => state.pretty);
+  return <Checkbox label="Pretty-print exported files" checked={pretty} onCheckedChange={(next) => usePretty.setState({ pretty: next })} />;
+}
+
+/** The error of the page, and the wait line while the stored homebrew is read. */
+export function PageStatus({ error, restored }: { error: string | null; restored: boolean }) {
+  return (
+    <>
+      {error && (
+        <p role="alert" className="mt-4">
+          {error}
+        </p>
+      )}
+      {!restored && (
+        <p role="status" className="mt-4">
+          Reading the stored homebrew…
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The muted small text under a name or next to a field, for example the stored name of a pack. */
+export const ASIDE = "font-sans text-[12.5px] text-ink-muted";
+
+/** The Edit link of a row of a table, named "Edit <name>". With state, the form knows the page that it opened from. */
+export function EditLink({ to, name, state }: { to: string; name: string; state?: object }) {
+  return (
+    <Link to={to} state={state} aria-label={`Edit ${name}`} className="underline">
+      <PixelIcon name="pencil" />
+      Edit
+    </Link>
+  );
+}
+
+/**
+ * Exports one pack as <pack>.orcbrew, or all packs as all-content.orcbrew,
+ * with each disabled pack or item marked as the old app marks it. When
+ * the old app would refuse the file, lists why and offers Export anyway.
+ */
+export function OrcbrewExport({ label, pack }: { label: string; pack?: string }) {
+  const pretty = usePretty((state) => state.pretty);
+  const [invalid, setInvalid] = useState<PackProblems[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(anyway: boolean) {
+    setError(null);
+    setInvalid(null);
+    try {
+      await loadEngine();
+      const result = exportOrcbrew(orcbrewHomebrew(), { pack, pretty, anyway });
+      if ("invalid" in result) setInvalid(result.invalid);
+      else downloadText(result.fileName, result.text, "application/edn");
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+
+  return (
+    <div>
+      <Button icon="download" onClick={() => run(false)}>
+        {label}
+      </Button>
+      {error && <p role="alert">{error}</p>}
+      {invalid && (
+        <div role="alert" aria-label={`Export problems${pack ? ` in ${pack}` : ""}`} className="mt-1">
+          <p>The old app would refuse this file:</p>
+          <ul className="ml-4 list-disc">
+            {invalid.flatMap(({ pack: name, problems }) => problems.map((problem, i) => <li key={`${name}-${i}`}>{`${name}: ${problem}`}</li>))}
+          </ul>
+          <Button icon="download" onClick={() => run(true)}>
+            Export anyway
+          </Button>{" "}
+          <span>It fills placeholders for the missing fields and repairs the items, as the old app did.</span>
+        </div>
+      )}
+    </div>
+  );
+}
