@@ -120,7 +120,8 @@ test("a new or renamed item may not take the key of another stored item; an edit
   await useHomebrew.getState().loadMagicItems([{ [`${MI}name`]: "Ring of Warmth", [`${MI}type`]: "~:ring", [`${MI}rarity`]: "~:common" }]);
   const taken = (name: string) => `A magic item named ${name} already exists. Change the name.`;
 
-  fireEvent.click(screen.getByRole("link", { name: "New magic item" }));
+  fireEvent.click(screen.getByRole("button", { name: "New content" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Magic item" }));
   await form("New magic item");
   type("Name", "Hawk Eye Circlet");
   expect(screen.getByRole("list", { name: "Problems: Name" }).textContent).toBe(taken("Hawk Eye Circlet"));

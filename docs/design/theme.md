@@ -488,7 +488,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `download` | A control that writes a file to the device: each Export button. |
 | `moon` | Only the Rest button of the character sheet (ORC-318). |
 | `left` | A control that goes back: Back to List and each "Back to" link. |
-| `plus` | A control that makes a new record or adds to a list: New character, the "New" links of My Content, each "Add" button, and a button that increases a number. |
+| `plus` | A control that makes a new record or adds to a list: New character, the "New content" menu of My Content, each "Add" button, and a button that increases a number. |
 | `minus` | A button that decreases a number. |
 | `trash` | A control that deletes a record or removes an item from a list: Delete and Remove. |
 | `import` | A control that reads a file or pasted text into the app: the Import links and buttons. |

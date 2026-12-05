@@ -15,15 +15,17 @@ test("a chosen homebrew pack is listed until My Content deletes it", async ({ pa
   await expect(page.getByRole("region", { name: "Import log" })).toContainText("Import successful");
 
   await page.getByRole("link", { name: "My Content" }).first().click();
-  await page.getByRole("region", { name: "warlock-test-content" }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("link", { name: "warlock-test-content" }).click();
+  await page.getByRole("button", { name: "Delete the pack" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("region", { name: "warlock-test-content" })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/content$/);
+  await expect(page.getByText(/There is no homebrew in this browser/)).toBeVisible();
   await page.goto("/import");
   await expect(page.getByRole("list", { name: "Homebrew packs" })).toHaveCount(0);
 });
 
-/** The enabled checkbox of a pack on My Content. */
-const packEnabled = (page: Page, pack: string) => page.getByRole("region", { name: pack }).getByRole("checkbox", { name: "Enabled" });
+/** The On box of a pack in the packs table of My Content. */
+const packEnabled = (page: Page, pack: string) => page.getByRole("checkbox", { name: `${pack} on` });
 
 test("a loaded pack and its enabled flag survive a reload", async ({ page }) => {
   await page.goto("/import");
@@ -48,16 +50,14 @@ test("My Content disables an item, and a pack's export loads back in an empty br
   await page.goto("/import");
   await page.getByLabel("Load homebrew file").setInputFiles(join(orcbrewDir, "duplicate-external-b.orcbrew"));
   await expect(page.getByRole("listitem", { name: "duplicate-external-b" })).toBeVisible();
-  await page.goto("/content");
+  await page.goto("/content/pack/duplicate-external-b");
 
-  const pack = page.getByRole("region", { name: "duplicate-external-b" });
-  await pack.getByText(/^\d+ classes$/).click();
-  const artificer = pack.getByRole("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" });
+  const artificer = page.getByRole("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" });
   await artificer.click();
   await expect(artificer).not.toBeChecked();
 
   const download = page.waitForEvent("download");
-  await pack.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export" }).click();
   expect((await download).suggestedFilename()).toBe("duplicate-external-b.orcbrew");
 
   const empty = await (await browser.newContext()).newPage();
@@ -66,12 +66,8 @@ test("My Content disables an item, and a pack's export loads back in an empty br
     .getByLabel("Load homebrew file")
     .setInputFiles({ name: "duplicate-external-b.orcbrew", mimeType: "application/edn", buffer: readFileSync(await (await download).path()) });
   await expect(empty.getByRole("region", { name: "Import log" })).toContainText("No issues found");
-  await empty.goto("/content");
   // The file marks the item with the old app's off flag, so it stays off.
-  await empty
-    .getByRole("region", { name: "duplicate-external-b" })
-    .getByText(/^\d+ classes$/)
-    .click();
+  await empty.goto("/content/pack/duplicate-external-b");
   await expect(empty.getByRole("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" })).not.toBeChecked();
 });
 
@@ -164,7 +160,8 @@ test("a pack with key conflicts loads after Rename all and Apply", async ({ page
 // ORC-74: a spell made in the spell form is in a new wizard's spell picker.
 test("a spell made on My Content is a choice in a new wizard's spells", async ({ page }) => {
   await page.goto("/content");
-  await page.getByRole("link", { name: "New spell" }).click();
+  await page.getByRole("button", { name: "New content" }).click();
+  await page.getByRole("menuitem", { name: "Spell", exact: true }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Fire Pop");
   await pickOption(page.getByRole("combobox", { name: "Level" }), "1st-level");
   // A new spell is on no class list until the user picks one.
@@ -172,7 +169,7 @@ test("a spell made on My Content is a choice in a new wizard's spells", async ({
   await pickFromPicker(page.getByRole("button", { name: "Add a class", exact: true }), "Wizard");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/content$/);
-  await expect(page.getByRole("region", { name: "Default Option Source" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /^Default Option Source/ })).toContainText("1 spell");
 
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });
@@ -186,7 +183,8 @@ test("a spell made on My Content is a choice in a new wizard's spells", async ({
 
 test("a magic item made on My Content is listed there, and Edit opens it", async ({ page }) => {
   await page.goto("/content");
-  await page.getByRole("link", { name: "New magic item" }).click();
+  await page.getByRole("button", { name: "New content" }).click();
+  await page.getByRole("menuitem", { name: "Magic item", exact: true }).click();
   await expect(page.getByLabel("Option source (pack)")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Name" }).fill("Hawk Eye Circlet");
   await pickFromPicker(page.getByRole("button", { name: "Add a modifier" }), "Ability scores");

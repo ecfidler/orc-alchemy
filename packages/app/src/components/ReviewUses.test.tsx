@@ -24,6 +24,7 @@ import { CharacterSheet } from "./CharacterSheet.tsx";
 import { HomebrewBuilder } from "./HomebrewBuilder.tsx";
 import { ImportLog } from "./ImportLog.tsx";
 import { MyContent } from "./MyContent.tsx";
+import { PackPage } from "./PackPage.tsx";
 import { ReviewUses } from "./ReviewUses.tsx";
 
 beforeAll(() => loadEngine());
@@ -55,6 +56,7 @@ function renderAt(path: string) {
   const router = createMemoryRouter(
     [
       { path: "/content", element: <MyContent /> },
+      { path: "/content/pack/:pack", element: <PackPage /> },
       { path: "/import", element: <ImportLogPage /> },
       { path: "/content/review-uses/:pack", element: <ReviewUses /> },
       { path: "/content/edit/:type/:pack/:key", element: <HomebrewBuilder /> },
@@ -128,18 +130,20 @@ test("a file with no such features shows no count; a file of two packs names eac
   expect(within(list).getByRole("link", { name: "Review uses in Pack A" }).getAttribute("href")).toBe("/content/review-uses/Pack%20A");
 });
 
-test("My Content shows the count and the link on each pack that has such features", async () => {
+test("My Content and the page of the pack show the count and the link for a pack that has such features", async () => {
   await importPack();
   await useHomebrew.getState().saveItem("Other", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Other" });
   renderAt("/content");
-  const pack = await screen.findByRole("region", { name: REVIEW_PACK });
-  expect(within(pack).getByText(`${REVIEW_ROWS.length} features may have uses.`, { exact: false })).toBeTruthy();
-  expect(
-    within(pack)
-      .getByRole("link", { name: `Review uses in ${REVIEW_PACK}` })
-      .getAttribute("href"),
-  ).toBe(PAGE);
-  expect(within(screen.getByRole("region", { name: "Other" })).queryByRole("link", { name: /Review uses/ })).toBeNull();
+  // The packs table has the count in the link of the row of the pack.
+  const link = await screen.findByRole("link", { name: `Review uses in ${REVIEW_PACK}` });
+  expect(link.textContent).toBe(`Review ${REVIEW_ROWS.length}`);
+  expect(link.getAttribute("href")).toBe(PAGE);
+  expect(screen.queryByRole("link", { name: "Review uses in Other" })).toBeNull();
+  // The page of the pack has the line of the import log.
+  cleanup();
+  renderAt(`/content/pack/${encodeURIComponent(REVIEW_PACK)}`);
+  expect(await screen.findByText(`${REVIEW_ROWS.length} features may have uses.`, { exact: false })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Review uses" }).getAttribute("href")).toBe(PAGE);
 });
 
 test("the page lists the rows by item; a suggestion row starts checked, a hint row unchecked with No suggestion; opening it stores nothing", async () => {
@@ -406,8 +410,7 @@ test("a skipped row does not come back after a reload, comes back with Show skip
 
   // My Content counts the rows that stay: the hints. The skipped row is not counted.
   renderAt("/content");
-  const pack = await screen.findByRole("region", { name: REVIEW_PACK });
-  expect(within(pack).getByText(`${HINTS.length} features may have uses.`, { exact: false })).toBeTruthy();
+  expect((await screen.findByRole("link", { name: `Review uses in ${REVIEW_PACK}` })).textContent).toBe(`Review ${HINTS.length}`);
 });
 
 test("an unchecked hint row is not skipped after Save; deleting the pack forgets its skipped rows", async () => {
