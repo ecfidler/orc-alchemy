@@ -6,7 +6,8 @@ const QUESTION = "This feat has changes that are not saved. Leave anyway?";
 test("a changed form asks at a link, at Back and at Cancel; a form with no change does not", async ({ page }) => {
   // My Content is before the form in the history of the app, so Back is navigation in the app.
   await page.goto("/content");
-  await page.getByRole("link", { name: "New feat" }).click();
+  await page.getByRole("button", { name: "New content" }).click();
+  await page.getByRole("menuitem", { name: "Feat", exact: true }).click();
   const name = page.getByRole("textbox", { name: "Name" });
   const dialog = page.getByRole("alertdialog");
   await name.fill("Keen Mind");

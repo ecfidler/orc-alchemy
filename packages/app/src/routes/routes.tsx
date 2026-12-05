@@ -14,6 +14,7 @@ import { ImportPage } from "../components/ImportPage.tsx";
 import { useAskOnBlock } from "../components/leave-guard.tsx";
 import { MyContent } from "../components/MyContent.tsx";
 import { NotFound } from "../components/NotFound.tsx";
+import { PackPage } from "../components/PackPage.tsx";
 import { Preferences } from "../components/Preferences.tsx";
 import { RestButton } from "../components/RestButton.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
@@ -383,6 +384,7 @@ export const routes: RouteObject[] = [
       { path: "import", element: <ImportPage /> },
       { path: "import/dmv", element: <DmvExporter /> },
       { path: "content", element: <MyContent /> },
+      { path: "content/pack/:pack", element: <PackPage /> },
       { path: "preferences", element: <Preferences /> },
       ...["content/new/:type", "content/edit/:type/:key", "content/edit/:type/:pack/:key"].map((path) => ({
         path,

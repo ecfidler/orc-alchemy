@@ -39,8 +39,8 @@ test("the import log links to the page; Save writes the checked rows; a skipped 
 
   // My Content counts the hint rows that stay, and links to the page.
   await page.goto("/content");
-  const pack = page.getByRole("region", { name: REVIEW_PACK });
-  await expect(pack.getByText(`${HINTS.length - 1} features may have uses.`)).toBeVisible();
-  await pack.getByRole("link", { name: `Review uses in ${REVIEW_PACK}` }).click();
+  const review = page.getByRole("link", { name: `Review uses in ${REVIEW_PACK}` });
+  await expect(review).toHaveText(`Review ${HINTS.length - 1}`);
+  await review.click();
   await expect(page.getByRole("heading", { name: `Review uses: ${REVIEW_PACK}` })).toBeVisible();
 });

@@ -616,7 +616,8 @@ when the type is Other.
 ## Review uses page
 
 * The import log says "N features may have uses", with a **Review uses**
-  link. Each pack on My Content that has such features has the same link.
+  link. The page of a pack has the same line, and the row of the pack in
+  the packs table of My Content has a "Review N" link.
 * The link opens the Review uses page for that pack.
 * The page lists each feature that has no uses and whose text gives a
   suggestion or a hint. A feat is listed too, and its uses go on the feat.

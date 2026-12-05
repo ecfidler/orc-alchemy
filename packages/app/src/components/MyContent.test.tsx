@@ -6,12 +6,13 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { CONTENT_TYPES } from "../engine/content.ts";
+import { allPackItems, packContents } from "../engine/content.ts";
 import { buildTemplate, engine, loadEngine } from "../engine/engine.ts";
 import { missingContent } from "../engine/reconcile.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listPacks, type PackRecord } from "../storage/packs.ts";
 import { MyContent } from "./MyContent.tsx";
+import { PackPage } from "./PackPage.tsx";
 
 const downloads = vi.hoisted(() => [] as { name: string; text: string }[]);
 vi.mock("./Export.tsx", () => ({ downloadText: (name: string, text: string) => downloads.push({ name, text }) }));
@@ -33,41 +34,96 @@ const orcbrewFiles = readdirSync(orcbrewDir).filter((f) => f.endsWith(".orcbrew"
 const orcbrew = (file: string) => readFileSync(join(orcbrewDir, file), "utf8");
 const load = (file: string) => useHomebrew.getState().load(file, orcbrew(file));
 
-function renderPage(Page = MyContent) {
-  const router = createMemoryRouter([{ path: "/content", element: <Page /> }], { initialEntries: ["/content"] });
+/** The address of the page of a pack. */
+const packPage = (id: string) => `/content/pack/${encodeURIComponent(id)}`;
+
+/** Shows My Content, or the page at the path, in a router with the routes of My Content and of the page of a pack. */
+function renderPage(path = "/content", Page = MyContent, Pack = PackPage) {
+  const router = createMemoryRouter(
+    [
+      { path: "/content", element: <Page /> },
+      { path: "/content/pack/:pack", element: <Pack /> },
+      { path: "*", element: null },
+    ],
+    { initialEntries: [path] },
+  );
   render(<RouterProvider router={router} />);
+  return router;
 }
 
-test.each(orcbrewFiles)("%s: every pack shows the 13 lists, each with every item of its type", async (file) => {
+/** The row of a pack in the packs table, by the name that it shows. */
+const packRow = async (name: string) => (await screen.findByRole("link", { name })).closest("tr")!;
+/** The items table of the page of a pack. */
+const itemsTable = async (id: string) => within(await screen.findByRole("table", { name: `Items of ${id}` }));
+/** The text of each cell of a row. */
+const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
+
+test.each(orcbrewFiles)("%s: the packs table shows each pack with only the types that it holds, and its page shows every item (ORC-423)", async (file) => {
   await load(file);
-  renderPage();
   const { packs } = useHomebrew.getState();
   expect(packs.length).toBeGreaterThan(0);
+  renderPage();
   for (const { id, plugin } of packs) {
-    const section = await screen.findByRole("region", { name: id });
-    expect(section.querySelectorAll("summary")).toHaveLength(13);
-    for (const { type, many } of CONTENT_TYPES) {
-      const stored = Object.keys((plugin as Record<string, object | undefined>)[`~:${type}`] ?? {}).length;
-      expect(
-        within(section)
-          .getByRole("list", { name: `${id} ${many}` })
-          .querySelectorAll("li"),
-        `${id} ${many}`,
-      ).toHaveLength(stored);
-    }
+    const items = allPackItems(id, plugin);
+    const [name, content, count] = cells(await packRow(id));
+    expect([name, content, count]).toEqual([id, packContents(id, plugin), String(items.length)]);
+    // No type with a count of 0.
+    expect(content).not.toMatch(/(^|, )0 /);
   }
+  cleanup();
+  for (const { id, plugin } of packs) {
+    const items = allPackItems(id, plugin);
+    renderPage(packPage(id));
+    if (items.length === 0) expect(await screen.findByText("This pack has no items.")).toBeTruthy();
+    else expect((await itemsTable(id)).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(items.map((item) => item.name));
+    cleanup();
+  }
+});
+
+test("the content of a pack names each type that it holds once, in the order of the types, and a pack with no item reads No items", () => {
+  const item = (name: string) => ({ "~:name": name });
+  const plugin = {
+    "~:orcpub.dnd.e5/feats": { "~:a": item("A") },
+    "~:orcpub.dnd.e5/spells": { "~:b": item("B"), "~:c": item("C") },
+    "~:orcpub.dnd.e5/monsters": {},
+  };
+  expect(packContents("P", plugin)).toBe("2 spells, 1 feat");
+  expect(packContents("P", {})).toBe("No items");
+  expect(allPackItems("P", plugin).map(({ name, one }) => `${name} ${one}`)).toEqual(["B spell", "C spell", "A feat"]);
+});
+
+test("the name of a pack opens its page, and Back to My Content returns; an unknown pack has a not-found page", async () => {
+  await load("warlock-test-content.orcbrew");
+  const router = renderPage();
+  fireEvent.click(await screen.findByRole("link", { name: "warlock-test-content" }));
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("warlock-test-content");
+  expect(screen.getByText("1 background, 1 subrace, 1 feat")).toBeTruthy();
+  expect((await itemsTable("warlock-test-content")).getAllByRole("row").slice(1).map(cells)).toEqual([
+    ["Spy", "Background", "", "Edit", "Delete"],
+    ["Dark Elf (Drow)", "Subrace", "", "Edit", "Delete"],
+    ["Keen Mind", "Feat", "", "Edit", "Delete"],
+  ]);
+  fireEvent.click(screen.getByRole("link", { name: "Back to My Content" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
+
+  cleanup();
+  renderPage(packPage("Nope"));
+  expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("There is no pack Nope");
+  expect(screen.getByRole("link", { name: "Back to My Content" }).getAttribute("href")).toBe("/content");
 });
 
 test("a class shows its pack after its name", async () => {
   await load("duplicate-external-b.orcbrew");
-  renderPage();
-  const classes = within(await screen.findByRole("region", { name: "duplicate-external-b" })).getByRole("list", { name: "duplicate-external-b classes" });
-  for (const li of within(classes).getAllByRole("listitem")) expect(li.textContent).toMatch(/ \(duplicate-external-b\)EditDelete$/);
+  renderPage(packPage("duplicate-external-b"));
+  const rows = (await itemsTable("duplicate-external-b")).getAllByRole("row").slice(1).map(cells);
+  const classes = rows.filter(([, type]) => type === "Class");
+  expect(classes.length).toBeGreaterThan(0);
+  for (const [name] of classes) expect(name).toMatch(/ \(duplicate-external-b\)$/);
 });
 
 test("turning an item off leaves it out of the next evaluate; turning it on brings it back", async () => {
   await load("duplicate-external-b.orcbrew");
-  renderPage();
+  renderPage(packPage("duplicate-external-b"));
   const r8 = engine().importCharacter(readFileSync(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"), "utf8")).entity;
   const classes = () => engine().evaluate(r8, { homebrew: useHomebrew.getState().homebrew }).built.classes;
   expect(classes()).toEqual(["artificer"]);
@@ -89,10 +145,9 @@ test("the old app's off flag in a file shows as off, and turning the item or pac
     .replace("{:keen-mind\n  {:key :keen-mind", "{:keen-mind\n  {:disabled? true :key :keen-mind")
     .replace(/^\{/, "{:disabled? true\n ");
   await useHomebrew.getState().load("warlock-test-content.orcbrew", text);
-  renderPage();
-  const section = await screen.findByRole("region", { name: "warlock-test-content" });
-  const pack = within(section).getByRole("checkbox", { name: "Enabled" });
-  const keenMind = within(section).getByRole("checkbox", { name: "Keen Mind" });
+  renderPage(packPage("warlock-test-content"));
+  const pack = await screen.findByRole("checkbox", { name: "warlock-test-content on" });
+  const keenMind = screen.getByRole("checkbox", { name: "Keen Mind" });
   expect(pack).not.toBeChecked();
   expect(keenMind).not.toBeChecked();
   const feats = () => buildTemplate(useHomebrew.getState().homebrew).content.feats;
@@ -108,50 +163,63 @@ test("the old app's off flag in a file shows as off, and turning the item or pac
   expect(JSON.stringify(stored.plugin)).not.toContain("disabled?");
 });
 
-test("the Display name field gives a pack its display name on Enter or on blur; the heading shows it, with the stored name next to the field (ORC-412)", async () => {
+test("the Display name field gives a pack its display name on Enter or on blur; the heading and the packs table show it, with the stored name (ORC-412)", async () => {
   await load("warlock-test-content.orcbrew");
-  renderPage();
-  const stored = await screen.findByRole("region", { name: "warlock-test-content" });
-  expect(within(stored).queryByText(/Stored name/)).toBeNull();
-  const field = within(stored).getByRole("textbox", { name: "Display name of warlock-test-content" });
+  renderPage(packPage("warlock-test-content"));
+  const field = await screen.findByRole("textbox", { name: "Display name of warlock-test-content" });
+  expect(screen.queryByText(/Stored name/)).toBeNull();
   fireEvent.change(field, { target: { value: "Warlock things" } });
   // The name is not written while the user types.
   expect(useHomebrew.getState().packs[0].displayName).toBeUndefined();
   fireEvent.blur(field);
-  const section = await screen.findByRole("region", { name: "Warlock things" });
-  expect(within(section).getByRole("heading", { level: 2 }).textContent).toBe("Warlock things");
-  expect(within(section).getByText("Stored name: warlock-test-content")).toBeTruthy();
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Warlock things"));
+  expect(screen.getByText("Stored name: warlock-test-content")).toBeTruthy();
   expect(((await listPacks()) as PackRecord[])[0]).toMatchObject({ id: "warlock-test-content", displayName: "Warlock things" });
 
-  fireEvent.click(within(section).getByRole("button", { name: "Delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete the pack" }));
   expect(await answerConfirmDialog("Cancel")).toBe("Delete the pack Warlock things from this browser?");
 
+  // The packs table shows the display name, with the stored name under it.
+  cleanup();
+  renderPage();
+  expect(cells(await packRow("Warlock things"))[0]).toBe("Warlock thingsStored name: warlock-test-content");
+  expect(screen.getByRole("checkbox", { name: "Warlock things on" })).toBeChecked();
+
   // An empty field gives the stored name back.
-  fireEvent.change(within(section).getByRole("textbox"), { target: { value: " " } });
-  fireEvent.blur(within(section).getByRole("textbox"));
-  expect(await screen.findByRole("region", { name: "warlock-test-content" })).toBeTruthy();
+  cleanup();
+  renderPage(packPage("warlock-test-content"));
+  fireEvent.change(await screen.findByRole("textbox"), { target: { value: " " } });
+  fireEvent.blur(screen.getByRole("textbox"));
+  await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("warlock-test-content"));
   expect(useHomebrew.getState().packs[0].displayName).toBeUndefined();
 });
 
-test("a pack's checkbox turns it off, and Delete removes it from storage after a confirmation", async () => {
+test("the On box of a pack turns it off, in the packs table and on its page; Delete the pack removes it after a confirmation, and opens My Content", async () => {
   await load("warlock-test-content.orcbrew");
   renderPage();
-  const section = await screen.findByRole("region", { name: "warlock-test-content" });
-  fireEvent.click(within(section).getByRole("checkbox", { name: "Enabled" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "warlock-test-content on" }));
   await waitFor(() => expect(useHomebrew.getState().homebrew).toBeUndefined());
 
-  fireEvent.click(within(section).getByRole("button", { name: "Delete" }));
+  cleanup();
+  const router = renderPage(packPage("warlock-test-content"));
+  const on = await screen.findByRole("checkbox", { name: "warlock-test-content on" });
+  expect(on).not.toBeChecked();
+  fireEvent.click(on);
+  await waitFor(() => expect(useHomebrew.getState().homebrew).toBeDefined());
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete the pack" }));
   expect(await answerConfirmDialog("Cancel")).toBe("Delete the pack warlock-test-content from this browser?");
   expect(useHomebrew.getState().packs).toHaveLength(1);
-  fireEvent.click(within(section).getByRole("button", { name: "Delete" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete the pack" }));
   await answerConfirmDialog("Delete");
-  await waitFor(() => expect(screen.queryByRole("region", { name: "warlock-test-content" })).toBeNull());
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content"));
+  expect(await screen.findByText(/There is no homebrew in this browser/)).toBeTruthy();
   expect(await listPacks()).toEqual([]);
 });
 
 test("Delete on an item removes it from the pack and from storage", async () => {
   await load("duplicate-external-b.orcbrew");
-  renderPage();
+  renderPage(packPage("duplicate-external-b"));
   fireEvent.click(await screen.findByRole("button", { name: "Delete Artificer (Alternate) (duplicate-external-b)" }));
   await answerConfirmDialog("Delete");
   await waitFor(() => expect(screen.queryByRole("checkbox", { name: "Artificer (Alternate) (duplicate-external-b)" })).toBeNull());
@@ -161,28 +229,32 @@ test("Delete on an item removes it from the pack and from storage", async () => 
 
 test("Export downloads <pack>.orcbrew, and Export all downloads all-content.orcbrew, pretty-printed unless turned off", async () => {
   await load("warlock-test-content.orcbrew");
-  renderPage();
-  const section = await screen.findByRole("region", { name: "warlock-test-content" });
-  fireEvent.click(within(section).getByRole("button", { name: "Export" }));
+  renderPage(packPage("warlock-test-content"));
+  fireEvent.click(await screen.findByRole("button", { name: "Export" }));
   await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["warlock-test-content.orcbrew"]));
   expect(engine().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data).toEqual(
     Object.fromEntries(useHomebrew.getState().packs.map((p) => [p.id, p.plugin])),
   );
 
-  fireEvent.click(screen.getByRole("checkbox", { name: "Pretty-print exported files" }));
+  // The two pages share the choice.
+  const pretty = screen.getByRole("checkbox", { name: "Pretty-print exported files" });
+  fireEvent.click(pretty);
+  cleanup();
+  renderPage();
+  expect(await screen.findByRole("checkbox", { name: "Pretty-print exported files" })).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Export all" }));
   await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["warlock-test-content.orcbrew", "all-content.orcbrew"]));
   expect(downloads[1].text.split("\n").length).toBeLessThan(downloads[0].text.split("\n").length);
+  fireEvent.click(screen.getByRole("checkbox", { name: "Pretty-print exported files" }));
 });
 
 test("Export marks a disabled pack and a disabled item with the old app's off flag", async () => {
   await load("warlock-test-content.orcbrew");
-  renderPage();
-  const section = await screen.findByRole("region", { name: "warlock-test-content" });
-  fireEvent.click(within(section).getByRole("checkbox", { name: "Keen Mind" }));
-  fireEvent.click(within(section).getByRole("checkbox", { name: "Enabled" }));
+  renderPage(packPage("warlock-test-content"));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Keen Mind" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "warlock-test-content on" }));
   await waitFor(() => expect(useHomebrew.getState().packs[0].enabled).toBe(false));
-  fireEvent.click(within(section).getByRole("button", { name: "Export" }));
+  fireEvent.click(screen.getByRole("button", { name: "Export" }));
   await waitFor(() => expect(downloads).toHaveLength(1));
   const plugin = engine().parseOrcbrew(downloads[0].text, { name: "warlock-test-content" }).data!["warlock-test-content"] as Record<string, unknown>;
   expect(plugin["~:disabled?"]).toBe(true);
@@ -198,9 +270,9 @@ test("a pack the old app would refuse lists its problems, and Export anyway down
   useHomebrew.setState({
     packs: [{ ...pack, plugin: { ...plugin, "~:orcpub.dnd.e5/classes": { ...classes, "~:artificer": { ...classes["~:artificer"], "~:option-pack": "" } } } }],
   });
-  renderPage();
+  renderPage(packPage("duplicate-external-b"));
 
-  fireEvent.click(within(await screen.findByRole("region", { name: "duplicate-external-b" })).getByRole("button", { name: "Export" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Export" }));
   const problems = await screen.findByRole("alert", { name: "Export problems in duplicate-external-b" });
   expect(
     within(problems)
@@ -220,10 +292,11 @@ test("a stored pack that could not be read is listed with its warning, and Delet
   vi.resetModules();
   const { savePacks, listPacks: list } = await import("../storage/packs.ts");
   const { MyContent: Page } = await import("./MyContent.tsx");
+  const { PackPage: Pack } = await import("./PackPage.tsx");
   const good: PackRecord = { id: "good", rules: "2014", enabled: true, disabledItems: [], plugin: {}, updatedAt: "" };
   await savePacks([good, { ...good, id: "bad", plugin: "not a map" as unknown as object }]);
 
-  renderPage(Page);
+  renderPage("/content", Page, Pack);
   const warning = await screen.findByRole("region", { name: "Unreadable homebrew packs" });
   expect(warning.textContent).toContain("The stored pack bad could not be read, so it is not used.");
   fireEvent.click(within(warning).getByRole("button", { name: "Delete bad" }));
@@ -236,12 +309,7 @@ test("the stored magic items are listed by name; each can be turned off and dele
   await useHomebrew.getState().loadMagicItems(engine().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
   renderPage();
   const section = within(await screen.findByRole("region", { name: "Magic items" }));
-  expect(section.getAllByRole("checkbox").map((c) => c.parentElement!.textContent!.trim())).toEqual([
-    "Circlet of the Hawk",
-    "Emberbrand",
-    "Pearl of Stillwater",
-    "Warden's Plate",
-  ]);
+  expect(section.getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["Circlet of the Hawk", "Emberbrand", "Pearl of Stillwater", "Warden's Plate"]);
 
   const pearl = section.getByRole("checkbox", { name: "Pearl of Stillwater" });
   expect(pearl).toBeChecked();
@@ -253,10 +321,10 @@ test("the stored magic items are listed by name; each can be turned off and dele
   await answerConfirmDialog("Delete");
   await waitFor(() => expect(section.queryByRole("checkbox", { name: "Warden's Plate" })).toBeNull());
   expect(useHomebrew.getState().magicItems.map((r) => r.id)).toEqual(["circlet-of-the-hawk", "emberbrand", "pearl-of-stillwater"]);
-  expect(screen.queryByText("There is no homebrew in this browser.")).toBeNull();
+  expect(screen.queryByText(/There is no homebrew in this browser/)).toBeNull();
 });
 
-test("New spell links to the spell form, and only the items of a type with a form have an Edit link", async () => {
+test("the New content menu opens the form of a type, and only the items of a type with a form have an Edit link", async () => {
   await load("warlock-test-content.orcbrew");
   const { item } = engine().validate.spell({
     "~:name": "Fire Pop",
@@ -268,15 +336,24 @@ test("New spell links to the spell form, and only the items of a type with a for
   await useHomebrew.getState().saveItem("My Spells", "~:orcpub.dnd.e5/spells", item);
   // Encounters have no form.
   await useHomebrew.getState().saveItem("My Spells", "~:orcpub.dnd.e5/encounters", { "~:key": "~:ambush", "~:name": "Ambush", "~:option-pack": "My Spells" });
-  renderPage();
-  expect((await screen.findByRole("link", { name: "New spell" })).getAttribute("href")).toBe("/content/new/spell");
-  const spells = within(await screen.findByRole("region", { name: "My Spells" })).getByRole("list", { name: "My Spells spells" });
-  expect(within(spells).getByRole("link", { name: "Edit Fire Pop" }).getAttribute("href")).toBe("/content/edit/spell/My%20Spells/fire-pop");
-  const pack = within(screen.getByRole("region", { name: "warlock-test-content" }));
-  expect(within(pack.getByRole("list", { name: "warlock-test-content subraces" })).getAllByRole("link", { name: /^Edit / })).toHaveLength(1);
-  expect(within(pack.getByRole("list", { name: "warlock-test-content backgrounds" })).getAllByRole("link", { name: /^Edit / })).toHaveLength(1);
-  expect(within(pack.getByRole("list", { name: "warlock-test-content feats" })).getAllByRole("link", { name: /^Edit / })).toHaveLength(1);
-  expect(within(screen.getByRole("list", { name: "My Spells encounters" })).queryAllByRole("link", { name: /^Edit / })).toHaveLength(0);
+  const router = renderPage();
+  fireEvent.click(await screen.findByRole("button", { name: "New content" }));
+  expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(
+    expect.arrayContaining(["Spell", "Magic item", "Eldritch invocation"]),
+  );
+  fireEvent.click(screen.getByRole("menuitem", { name: "Spell" }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/content/new/spell"));
+  expect(screen.queryByRole("link", { name: "Import a file" })).toBeNull();
+
+  cleanup();
+  renderPage(packPage("My Spells"));
+  const spells = await itemsTable("My Spells");
+  expect(spells.getByRole("link", { name: "Edit Fire Pop" }).getAttribute("href")).toBe("/content/edit/spell/My%20Spells/fire-pop");
+  expect(spells.queryByRole("link", { name: "Edit Ambush" })).toBeNull();
+  expect(spells.getByRole("button", { name: "Delete Ambush" })).toBeTruthy();
+  cleanup();
+  renderPage(packPage("warlock-test-content"));
+  expect((await itemsTable("warlock-test-content")).getAllByRole("link", { name: /^Edit / })).toHaveLength(3);
 });
 
 test("the name of an item of each of the nine types links to its entry, a boon to the Warlock; not for an item or a pack that is off (ORC-400)", async () => {
@@ -296,37 +373,31 @@ test("the name of an item of each of the nine types links to its entry, a boon t
   for (const [type, key, name] of nine) await useHomebrew.getState().saveItem("Reef", `~:orcpub.dnd.e5/${type}`, item(key, name));
   // Encounters are not in the Compendium.
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/encounters", item("ambush", "Ambush"));
-  renderPage();
-  const reef = within(await screen.findByRole("region", { name: "Reef" }));
-  const list = (type: string) => reef.getByRole("list", { name: `Reef ${CONTENT_TYPES.find((t) => t.type === `orcpub.dnd.e5/${type}`)!.many}` });
+  renderPage(packPage("Reef"));
+  const reef = await itemsTable("Reef");
   const shown = (type: string, name: string) => (type === "classes" ? `${name} (Reef)` : name);
   for (const [type, , name, entry] of nine) {
-    expect(
-      within(list(type))
-        .getByRole("link", { name: shown(type, name) })
-        .getAttribute("href"),
-      type,
-    ).toBe(entry);
+    expect(reef.getByRole("link", { name: shown(type, name) }).getAttribute("href"), type).toBe(entry);
     // The checkbox, Edit and Delete of the row stay.
-    expect(within(list(type)).getByRole("checkbox", { name: shown(type, name) })).toBeChecked();
-    expect(within(list(type)).getByRole("button", { name: `Delete ${shown(type, name)}` })).toBeTruthy();
+    expect(reef.getByRole("checkbox", { name: shown(type, name) })).toBeChecked();
+    expect(reef.getByRole("button", { name: `Delete ${shown(type, name)}` })).toBeTruthy();
   }
-  expect(within(list("encounters")).queryByRole("link", { name: "Ambush" })).toBeNull();
+  expect(reef.queryByRole("link", { name: "Ambush" })).toBeNull();
 
   // A pack Warlock: a pack boon opens the Warlock that a character gets.
   await act(() => useHomebrew.getState().saveItem("Forge", "~:orcpub.dnd.e5/classes", { ...item("warlock", "Warlock"), "~:option-pack": "Forge" }));
   await waitFor(() =>
-    expect(within(list("boons")).getByRole("link", { name: "Pact of the Tide" }).getAttribute("href")).toBe("/compendium/classes/pack/Forge/warlock#pact-boon"),
+    expect(reef.getByRole("link", { name: "Pact of the Tide" }).getAttribute("href")).toBe("/compendium/classes/pack/Forge/warlock#pact-boon"),
   );
 
   // An item that is off has no link, and its checkbox keeps its name.
-  fireEvent.click(within(list("spells")).getByRole("checkbox", { name: "Hush" }));
-  await waitFor(() => expect(within(list("spells")).queryByRole("link", { name: "Hush" })).toBeNull());
-  expect(within(list("spells")).getByRole("checkbox", { name: "Hush" })).not.toBeChecked();
-  expect(within(list("feats")).getByRole("link", { name: "Salt Heart" })).toBeTruthy();
+  fireEvent.click(reef.getByRole("checkbox", { name: "Hush" }));
+  await waitFor(() => expect(reef.queryByRole("link", { name: "Hush" })).toBeNull());
+  expect(reef.getByRole("checkbox", { name: "Hush" })).not.toBeChecked();
+  expect(reef.getByRole("link", { name: "Salt Heart" })).toBeTruthy();
 
   // A pack that is off has no links.
-  fireEvent.click(reef.getByRole("checkbox", { name: "Enabled" }));
-  await waitFor(() => expect(within(list("feats")).queryByRole("link", { name: "Salt Heart" })).toBeNull());
-  for (const [type, , name] of nine) expect(within(list(type)).queryByRole("link", { name: shown(type, name) })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Reef on" }));
+  await waitFor(() => expect(reef.queryByRole("link", { name: "Salt Heart" })).toBeNull());
+  for (const [type, , name] of nine) expect(reef.queryByRole("link", { name: shown(type, name) })).toBeNull();
 });

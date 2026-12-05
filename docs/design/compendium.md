@@ -601,7 +601,9 @@ The Edit button of a homebrew entry opens the homebrew form of the item,
   entry that it opened from.[^orc-400]
 * When the save moves the item into a pack that is off, the new address
   shows the page of an entry that is not there.[^orc-400]
-* When the form opens from My Content, it returns to My Content as today.
+* When the form opens from My Content, it returns to My Content. When it
+  opens from the page of a pack, it returns to the page of a pack. See
+  [My Content](#my-content).
 * An SRD entry has no Edit button and no Customize button.
 
 ## The text of an entry
@@ -1140,26 +1142,51 @@ A relation and a marked link hold a type and a key, and no source.
 
 ## My Content
 
-* The name of an item in My Content is a link to its entry. The Edit and
-  Delete controls of the row stay.[^orc-385]
-* The name of a pact boon in My Content is a link to the entry of the
-  Warlock that a character gets, at the Pact Boon feature. Each Warlock
-  entry shows the pack boons.
+* My Content shows the packs in a table. A row has the name of the pack,
+  what the pack holds, the number of its items, the link to its Review
+  uses page, and its On box.[^orc-423]
+  * The name is a link to the page of the pack, at
+    `/content/pack/{stored name}`.
+  * The Content column names only the content types that the pack holds,
+    for example "7 spells, 3 subclasses, 2 selections". A type with no
+    item is not shown.
+  * The Uses column shows "Review N" when N features of the pack may have
+    uses. Without such features, the cell is empty.
+  * Above the table are the "New content" menu, which opens the form of a
+    type, the "Import a file" link, "Export all", and the pretty-print box.
+* The page of a pack has the Back button, the name of the pack as the
+  heading, what the pack holds, its On box, Export, "Delete the pack",
+  the "Display name" field, the Review uses line, and the items of the
+  pack in one table.[^orc-423]
+  * A row of the items table has the name, the type, the On box, Edit for
+    a type with a form, and Delete. The rows are in the order of the
+    content types, then by key.
+  * "Delete the pack" asks first, and then opens My Content.
+  * A form that opens from the Edit link returns to the page of the pack
+    that holds the item after the save. Cancel returns to the page that
+    the form opened from.
+  * An address with a pack that is not stored shows "There is no pack
+    {name}", with the Back button.
+* The name of an item on the page of a pack is a link to its entry. The
+  Edit and Delete controls of the row stay.[^orc-385]
+* The name of a pact boon is a link to the entry of the Warlock that a
+  character gets, at the Pact Boon feature. Each Warlock entry shows the
+  pack boons.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
-* The link is in the label of the checkbox of the item. A click on the
-  link opens the entry and does not turn the item off. The checkbox keeps
-  the name as its accessible name.[^orc-400]
-* My Content keeps its lists and its pack controls.
-* Each pack has a "Display name" field below its heading.[^orc-412]
+* The On box of an item is in its own column, with the name of the item
+  as its accessible name.[^orc-400]
+* The "Display name" field is on the page of the pack.[^orc-412]
   * The field writes the name when the user leaves it or presses Enter.
     Spaces at the ends are removed.
   * An empty field, or the stored name, removes the display name.
-  * The heading of the pack and the question of its Delete button show
-    the display name. When a pack has a display name, the line "Stored
-    name: {stored name}" shows next to the field.
-* The magic items and the other types that are not in the Compendium
-  have no link.
+  * The heading of the page, the packs table and the question of the
+    Delete button show the display name. When a pack has a display name,
+    the line "Stored name: {stored name}" shows next to the field, and
+    under the name in the packs table.
+* The magic items are in a table below the packs: the name, the On box,
+  Edit and Delete. The magic items and the other types that are not in
+  the Compendium have no link.
 
 # Keyboard and screen reader
 
@@ -1307,6 +1334,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-409]: Compendium: a compact filter row for the spells table on a phone, <https://linear.app/orc-alchemy/issue/ORC-409>
 [^orc-410]: Compendium: richer cards on the first page, <https://linear.app/orc-alchemy/issue/ORC-410/compendium-richer-cards-on-the-first-page>
 [^orc-411]: Compendium: one search across all types, <https://linear.app/orc-alchemy/issue/ORC-411/compendium-one-search-across-all-types>
+[^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>
 [^orc-412]: Display names for homebrew packs, <https://linear.app/orc-alchemy/issue/ORC-412/display-names-for-homebrew-packs>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-415]: Compendium: the spells table scrolls the page sideways at 320px, <https://linear.app/orc-alchemy/issue/ORC-415>

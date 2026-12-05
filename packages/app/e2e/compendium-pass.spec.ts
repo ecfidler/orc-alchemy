@@ -24,9 +24,16 @@ async function loadPacks(page: Page) {
   await input.setInputFiles({ name: "Tricks.orcbrew", mimeType: "text/plain", buffer: Buffer.from(TRICKS) });
   await expect(log).toContainText("Import log: Tricks.orcbrew");
   await page.goto("/content");
-  const off = page.getByRole("region", { name: "warlock-test-content" });
-  await off.getByRole("checkbox", { name: "Enabled" }).click();
-  await expect(off.getByRole("checkbox", { name: "Enabled" })).not.toBeChecked();
+  const off = page.getByRole("checkbox", { name: "warlock-test-content on" });
+  await off.click();
+  await expect(off).not.toBeChecked();
+}
+
+/** Opens the page of a pack from the packs table of My Content, and gives its items table. */
+async function openPack(page: Page, pack: string) {
+  await page.goto("/content");
+  await page.getByRole("link", { name: pack, exact: true }).click();
+  return page.getByRole("table", { name: `Items of ${pack}` });
 }
 
 /** The page does not scroll sideways. */
@@ -51,30 +58,28 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
 }) => {
   test.slow();
   await loadPacks(page);
-  // My Content: an item name of a pack that is on is a link to its entry; the names of a pack that is off are not.
-  const gmbinder = page.getByRole("region", { name: "community-gmbinder-homebrew" });
-  await gmbinder.locator("summary", { hasText: /subclasses?$/ }).click();
+  // My Content: a pack shows only the types that it holds (ORC-423).
+  await expect(page.getByRole("row", { name: /^community-gmbinder-homebrew/ })).toContainText("7 spells, 3 subclasses, 2 selections");
+  await expect(page.getByRole("table", { name: "Packs" })).not.toContainText(/\b0 [a-z]/);
+  // The page of a pack: an item name of a pack that is on is a link to its entry; the names of a pack that is off are not.
+  const off = await openPack(page, "warlock-test-content");
+  await expect(off.getByRole("checkbox", { name: "Keen Mind" })).toBeVisible();
+  await expect(off.getByRole("link", { name: "Keen Mind", exact: true })).toHaveCount(0);
+  // The name of a pack boon links to the Pact Boon feature of the Warlock that a character gets.
+  const tricks = await openPack(page, "Tricks");
+  await expect(tricks.getByRole("link", { name: "Pact of the Tide", exact: true })).toHaveAttribute("href", "/compendium/classes/srd/warlock#pact-boon");
+  const gmbinder = await openPack(page, "community-gmbinder-homebrew");
   await expect(gmbinder.getByRole("link", { name: "Waves Domain", exact: true })).toHaveAttribute(
     "href",
     "/compendium/subclasses/pack/community-gmbinder-homebrew/waves-domain",
   );
-  const off = page.getByRole("region", { name: "warlock-test-content" });
-  await off.locator("summary", { hasText: /feats?$/ }).click();
-  await expect(off.getByRole("checkbox", { name: "Keen Mind" })).toBeVisible();
-  await expect(off.getByRole("link", { name: "Keen Mind", exact: true })).toHaveCount(0);
-  // The name of a pack boon links to the Pact Boon feature of the Warlock that a character gets.
-  const tricks = page.getByRole("region", { name: "Tricks" });
-  await tricks.locator("summary", { hasText: /pact boons?$/ }).click();
-  await expect(tricks.getByRole("link", { name: "Pact of the Tide", exact: true })).toHaveAttribute("href", "/compendium/classes/srd/warlock#pact-boon");
-  // A pack spell opens from My Content. The link is in the label of the checkbox, and a click on it does not turn the
-  // item off. Its Edit button opens the form, and Save returns to the entry with the change (ORC-400).
-  await gmbinder.locator("summary", { hasText: /spells?$/ }).click();
+  // A pack spell opens from the page of its pack. Its Edit button opens the form, and Save returns to the entry with
+  // the change (ORC-400).
   await gmbinder.getByRole("link", { name: "Razor Wind", exact: true }).click();
   const razorWind = "/compendium/spells/pack/community-gmbinder-homebrew/razor-wind";
   await expect(page).toHaveURL(razorWind);
   await expect(page.getByRole("heading", { level: 1, name: "Razor Wind" })).toBeVisible();
   await page.goBack();
-  await gmbinder.locator("summary", { hasText: /spells?$/ }).click();
   await expect(gmbinder.getByRole("checkbox", { name: "Razor Wind" })).toBeChecked();
   await page.goForward();
   await page.getByRole("link", { name: "Edit" }).click();
@@ -198,6 +203,18 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
   test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
   await loadPacks(page);
+  // My Content and the page of a pack (ORC-423): the packs table hides its Content column, and the items table its Type column.
+  for (const [path, name, columns] of [
+    ["/content", "Packs", ["Pack", "Items", "Uses", "On"]],
+    ["/content/pack/community-gmbinder-homebrew", "Items of community-gmbinder-homebrew", ["Name", "On", "Edit", "Delete"]],
+  ] as const) {
+    await page.goto(path);
+    const headings = page.getByRole("table", { name }).getByRole("columnheader");
+    await expect(headings.first()).toBeVisible();
+    const shown = await headings.evaluateAll((cells) => cells.filter((cell) => (cell as HTMLElement).offsetParent !== null).map((cell) => cell.textContent));
+    expect(shown, path).toEqual(columns);
+    await noSideScroll(page);
+  }
   // The first page and the class list: the cards are in one column.
   for (const [path, list] of [
     ["/compendium", "Types"],
