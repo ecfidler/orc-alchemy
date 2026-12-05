@@ -175,30 +175,41 @@ function Section({ title, open = true, warning = false, children }: { title: str
   );
 }
 
+const NO_PACKS: string[] = [];
+
 /** "1 feature has", "3 features have". */
 const featuresHave = (n: number) => `${n} ${n === 1 ? "feature has" : "features have"}`;
 
 /**
- * The suggested uses of the packs of the file (docs/design/homebrew-forms.md, "Suggested uses after an import",
+ * The suggested uses of the packs of the file (docs/design/homebrew-forms.md, "Suggested uses", "After an import",
  * ORC-424). While some features have a suggestion, a note offers to add them all in one step, with a link to review
  * them first and a button that hides the note. The add writes each suggestion to its feature, as Save on the Review
  * uses page writes a checked row, and then a line says how many features got uses. Below is "N features may have
  * uses" for each pack that still has such features, with a link to its Review uses page. The count is of the stored
  * pack, without its skipped rows. With more than one pack, each line names its pack.
  */
-function SuggestedUses({ packs }: { packs: string[] }) {
+function SuggestedUses({ result }: { result: LastImport }) {
+  const packs = result.packs ?? NO_PACKS;
   const stored = useHomebrew((state) => state.packs);
   const skipped = useSkippedUses();
   const [hidden, setHidden] = useState(false);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A new import starts the note again, also when its file has the name of the last one.
+  const [seen, setSeen] = useState(result);
+  if (result !== seen) {
+    setSeen(result);
+    setHidden(false);
+    setAdded(null);
+    setError(null);
+  }
   const found = packs.flatMap((id) => {
     const pack = stored.find((p) => p.id === id);
     if (pack === undefined) return [];
     const skippedRows = skippedOf(skipped, id);
     const n = usesCount(pack.plugin, skippedRows);
-    return n > 0 ? [{ id, n, plugin: pack.plugin, rows: suggestedRows(pack.plugin, skippedRows) }] : [];
+    return n > 0 ? [{ id, n, rows: suggestedRows(pack.plugin, skippedRows) }] : [];
   });
   const suggested = found.reduce((sum, { rows }) => sum + rows.length, 0);
   const total = found.reduce((sum, { n }) => sum + n, 0);
@@ -206,12 +217,21 @@ function SuggestedUses({ packs }: { packs: string[] }) {
   async function add() {
     setError(null);
     setAdding(true);
+    let done = 0;
     try {
-      for (const { id, plugin, rows } of found) if (rows.length > 0) await useHomebrew.getState().saveItems(id, suggestedChanges(plugin, rows));
-      setAdded(suggested);
+      for (const { id, rows } of found) {
+        if (rows.length === 0) continue;
+        // The pack as stored now.
+        const plugin = useHomebrew.getState().packs.find((p) => p.id === id)?.plugin;
+        if (plugin === undefined) throw new Error(`No pack named ${id}`);
+        await useHomebrew.getState().saveItems(id, suggestedChanges(plugin, rows));
+        done += rows.length;
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      // After a failure, the line counts the features of the packs that were saved before it.
+      if (done > 0) setAdded((before) => (before ?? 0) + done);
       setAdding(false);
     }
   }
@@ -261,11 +281,12 @@ function SuggestedUses({ packs }: { packs: string[] }) {
  * log panel: errors, skipped items, the automatic fixes by kind, and the
  * other changes under Advanced details, closed. It also lists the key
  * conflicts the import found, and the backgrounds in the loaded packs whose
- * key is not the key of their name. Under the notice, it says how many
- * features of each pack of the file may have uses.
+ * key is not the key of their name. Under the notice, it offers to add the
+ * suggested uses of the packs of the file, and says how many features of each
+ * pack may have uses.
  */
 export function ImportLog({ result }: { result: LastImport }) {
-  const { log, conflicts, skipped, fileName, backgroundKeyWarnings = [], packs = [] } = result;
+  const { log, conflicts, skipped, fileName, backgroundKeyWarnings = [] } = result;
   const changes = log.changes as Change[];
   const advanced = changes.filter((c) => !USER_TYPES.has(c.type ?? ""));
   // A parse error's line and hint, when the engine has them, are in log.message, which shows above.
@@ -278,7 +299,7 @@ export function ImportLog({ result }: { result: LastImport }) {
       <p role="status" className="whitespace-pre-line">
         {log.message}
       </p>
-      <SuggestedUses key={fileName} packs={packs} />
+      <SuggestedUses result={result} />
       {errors.length > 0 && (
         <Section title={`Errors (${errors.length})`}>
           <ul className="ml-6 list-disc">

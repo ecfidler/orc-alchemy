@@ -10,11 +10,11 @@ import { Button, Checkbox, PixelIcon } from "@orc-alchemy/ui";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Choice } from "../engine/builder-choices.ts";
-import { itemAt, sameRecord } from "../engine/content.ts";
-import { type ItemChange, restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { sameRecord } from "../engine/content.ts";
+import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { setSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { Card, SelectField, WithChoices } from "./builders/fields.tsx";
-import { levelName, type RowChoice, reviewUsesPath, startChoice, type UsesRow, usesCountText, usesRows, withChoices } from "./builders/review-uses.ts";
+import { itemChanges, levelName, type RowChoice, reviewUsesPath, startChoice, type UsesRow, usesCountText, usesRows } from "./builders/review-uses.ts";
 import type { Span, TextMatch } from "./builders/suggested-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
@@ -185,17 +185,10 @@ function Rows({
     try {
       // The items as stored now, each with the choices of its checked rows.
       const stored = useHomebrew.getState().packs.find((p) => p.id === pack)?.plugin ?? plugin;
-      const byItem = new Map<string, { row: UsesRow; choice: RowChoice }[]>();
-      for (const row of savedRows) {
-        const id = JSON.stringify([row.contentType, row.key]);
-        byItem.set(id, [...(byItem.get(id) ?? []), { row, choice: draftOf(row).choice }]);
-      }
-      const changes: ItemChange[] = [...byItem.values()].map((choices) => {
-        const { contentType, key } = choices[0].row;
-        const item = itemAt(stored, contentType, key);
-        if (item === undefined) throw new Error(`${choices[0].row.itemName} is no longer in the pack`);
-        return { contentType, key, item: withChoices(item, choices) };
-      });
+      const changes = itemChanges(
+        stored,
+        savedRows.map((row) => ({ row, choice: draftOf(row).choice })),
+      );
       if (changes.length > 0) await useHomebrew.getState().saveItems(pack, changes);
       const skip = rows.filter((row) => row.uses.kind === "suggestion" && !savedRows.includes(row)).map((row) => row.id);
       setSkipped(
