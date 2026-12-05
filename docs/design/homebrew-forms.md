@@ -613,6 +613,26 @@ when the type is Other.
   bonus action or a reaction.
 * The line is the `NoteLine` part of `@orc-alchemy/ui`.
 
+## After an import
+
+* When features of the packs of an imported file have suggested uses, the
+  import log shows an offer: "N features have suggested uses".[^orc-424]
+  * A skipped feature is not counted. A feature whose text gives only a
+    hint is not counted. The offer says how many such features need a
+    look by hand.
+  * **Add the N suggested uses** writes each suggestion to its feature,
+    in each pack of the file. It writes what Save on the Review uses page
+    writes for a row that the user did not change.
+  * **Review each one first** opens the Review uses page of the pack. It
+    shows when the features are in one pack. With more packs, the lines
+    below the offer have a link for each pack.
+  * **Not now** hides the offer and stores nothing. The lines below stay.
+* After the add, the log says "Added uses to N features.". The lines
+  below count the features that stay.
+* The offer does not block the page, and the user can ignore it.
+* With one feature, the texts are singular: "1 feature has suggested
+  uses", "Add the suggested uses" and "Review it first".
+
 ## Review uses page
 
 * The import log says "N features may have uses", with a **Review uses**
@@ -1226,3 +1246,4 @@ layout (ORC-359).
 
 [^orc-180]: Map: improve the homebrew content forms and feature uses, <https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses>
 [^builder-notes]: Notes regarding the content builder pages, <https://linear.app/orc-alchemy/document/notes-regarding-the-content-builder-pages-88f7f6f937ac>
+[^orc-424]: Import: offer to add the suggested uses of the imported packs, <https://linear.app/orc-alchemy/issue/ORC-424>

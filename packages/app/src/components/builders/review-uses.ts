@@ -6,7 +6,7 @@
 // reads a pack and makes the changed items; the page shows the rows, and the
 // store saves the items (useHomebrew saveItems).
 import type { Choice } from "../../engine/builder-choices.ts";
-import { CONTENT_TYPES, tag, untag } from "../../engine/content.ts";
+import { CONTENT_TYPES, itemAt, tag, untag } from "../../engine/content.ts";
 import type { ContentType } from "../../engine/engine.ts";
 import { FEATURE_LIST } from "./feature-fields.tsx";
 import { type Options, type Path, setIn } from "./fields.tsx";
@@ -160,6 +160,40 @@ export function usesRows(plugin: object): UsesRow[] {
 
 /** The number of rows of the pack that are not skipped: the "N features may have uses" of the import log and My Content. */
 export const usesCount = (plugin: object, skipped: readonly string[]) => usesRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+
+/**
+ * The rows of the pack that the offer of the import log adds (ORC-424): each row with a suggestion that is not
+ * skipped. A row with only a hint is not one of them: it stays for the Review uses page.
+ */
+export const suggestedRows = (plugin: object, skipped: readonly string[]) =>
+  usesRows(plugin).filter((row) => row.uses.kind === "suggestion" && !skipped.includes(row.id));
+
+/**
+ * The items of the pack with the suggested uses of the rows, as Save on the Review uses page stores the checked rows
+ * that start with a suggestion: one change for each item that has such a row.
+ */
+export function suggestedChanges(plugin: object, rows: readonly UsesRow[]): { contentType: string; key: string; item: object }[] {
+  const byItem = new Map<string, UsesRow[]>();
+  for (const row of rows) {
+    const id = JSON.stringify([row.contentType, row.key]);
+    byItem.set(id, [...(byItem.get(id) ?? []), row]);
+  }
+  return [...byItem.values()].flatMap((itemRows) => {
+    const { contentType, key } = itemRows[0];
+    const item = itemAt(plugin, contentType, key);
+    if (item === undefined) return [];
+    return [
+      {
+        contentType,
+        key,
+        item: withChoices(
+          item,
+          itemRows.map((row) => ({ row, choice: startChoice(row) })),
+        ),
+      },
+    ];
+  });
+}
 
 /** "1 feature may have uses", "3 features may have uses". */
 export const usesCountText = (n: number) => `${n} ${n === 1 ? "feature may" : "features may"} have uses`;
