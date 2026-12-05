@@ -14,9 +14,8 @@ test("a monster made in the monster form is listed on My Content", async ({ page
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page).toHaveURL(/\/content$/);
-  await page.getByRole("region", { name: "Default Option Source" }).getByText("1 monster").click();
-  const monsters = page.getByRole("list", { name: "Default Option Source monsters" });
-  await expect(monsters).toContainText("Mud Imp");
-  await monsters.getByRole("link", { name: "Edit Mud Imp" }).click();
+  await expect(page.getByRole("row", { name: /^Default Option Source/ })).toContainText("1 monster");
+  await page.getByRole("link", { name: "Default Option Source" }).click();
+  await page.getByRole("table", { name: "Items of Default Option Source" }).getByRole("link", { name: "Edit Mud Imp" }).click();
   await expect(page.getByRole("textbox", { name: "Feature 1 name" })).toHaveValue("Claw");
 });

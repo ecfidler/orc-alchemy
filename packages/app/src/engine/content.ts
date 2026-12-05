@@ -136,6 +136,22 @@ export function packItems(pack: string, plugin: object, type: ContentType): Pack
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
+/** The items of a pack in the order of CONTENT_TYPES, each with its content type and the name of one item of the type. */
+export const allPackItems = (pack: string, plugin: object): (PackItem & { type: ContentType; one: string })[] =>
+  CONTENT_TYPES.flatMap(({ type, one }) => packItems(pack, plugin, type).map((item) => ({ ...item, type, one })));
+
+/**
+ * What a pack holds, as a text: "7 spells, 3 subclasses, 2 selections". A content type with no item is not in the
+ * text (ORC-423), and a pack with no item gives "No items".
+ */
+export function packContents(pack: string, plugin: object): string {
+  const parts = CONTENT_TYPES.flatMap(({ type, one, many }) => {
+    const n = packItems(pack, plugin, type).length;
+    return n === 0 ? [] : [`${n} ${n === 1 ? one : many}`];
+  });
+  return parts.join(", ") || "No items";
+}
+
 /** A name as a key, as common/name-to-kw keys it: "Lawful Good" to "lawful-good", and "Thieves' Tools" to "thieves-tools". */
 export const nameToKw = (name: string) => name.toLowerCase().replace(/'/g, "").replace(/\W+/g, "-");
 
