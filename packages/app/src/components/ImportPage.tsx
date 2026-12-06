@@ -337,7 +337,7 @@ function CharacterImport() {
             </div>
           )}
           {imported.failures.length > 0 && (
-            <ul role="alert" className="text-warning">
+            <ul role="alert" className="text-danger">
               {imported.failures.map((failure, i) => (
                 <li key={i}>{failure}</li>
               ))}

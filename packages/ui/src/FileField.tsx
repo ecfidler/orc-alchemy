@@ -1,4 +1,4 @@
-import { type DragEvent, type ReactNode, useRef, useState } from "react";
+import { type DragEvent, type ReactNode, useId, useRef, useState } from "react";
 import { PixelIcon } from "./Icon.tsx";
 
 export type FileFieldProps = {
@@ -8,7 +8,7 @@ export type FileFieldProps = {
   onFile: (file: File) => void | Promise<void>;
   /** The file types that the file dialog shows, as the `accept` of a file input, for example ".csv". A dropped file is not checked. */
   accept?: string;
-  /** A line under the button that says which file to choose, for example "A .csv file from the bank". */
+  /** A line under the button that says which file to choose, for example "A .csv file from the bank". It describes the input. */
   hint?: ReactNode;
   disabled?: boolean;
   /** Layout classes, for example a width. */
@@ -27,6 +27,7 @@ const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files"
  * way, the button has the pressed look and the box says which file it reads.
  */
 export function FileField({ label, onFile, accept, hint, disabled = false, className }: FileFieldProps) {
+  const hintId = useId();
   const [busy, setBusy] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   // dragenter and dragleave fire for each part of the box, so a count tells when the drag leaves the box itself.
@@ -84,6 +85,7 @@ export function FileField({ label, onFile, accept, hint, disabled = false, class
             // Busy does not disable the input, so it keeps the focus; a click then opens no dialog.
             disabled={disabled}
             aria-label={label}
+            aria-describedby={hint ? hintId : undefined}
             aria-busy={busy !== null || undefined}
             className="ui-file-field-input"
             onClick={(event) => {
@@ -108,7 +110,11 @@ export function FileField({ label, onFile, accept, hint, disabled = false, class
           {busy !== null && `Reading ${busy}…`}
         </span>
       </div>
-      {hint && <p className="ui-file-field-hint">{hint}</p>}
+      {hint && (
+        <p id={hintId} className="ui-file-field-hint">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

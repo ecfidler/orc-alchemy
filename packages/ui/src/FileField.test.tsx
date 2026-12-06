@@ -14,11 +14,11 @@ function dragged(type: "dragEnter" | "dragOver" | "drop", target: Element, files
   return event;
 }
 
-test("the label names the file input, which takes the accept, and the hint shows", () => {
+test("the label names the file input, which takes the accept, and the hint describes it", () => {
   render(<FileField label="Load a list" accept=".csv" hint="A .csv file." onFile={() => {}} />);
   const input = screen.getByLabelText("Load a list") as HTMLInputElement;
   expect([input.type, input.accept]).toEqual(["file", ".csv"]);
-  expect(screen.getByText("A .csv file.")).toBeTruthy();
+  expect(document.getElementById(input.getAttribute("aria-describedby") ?? "")?.textContent).toBe("A .csv file.");
 });
 
 test("a chosen file goes to onFile, and the input is cleared so the same file can be chosen again", () => {
