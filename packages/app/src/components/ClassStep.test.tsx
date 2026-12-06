@@ -14,6 +14,7 @@ import { CLASS_PACK, runeKnightOrcbrew } from "../engine/test-classes.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
+import { splitPack } from "./ClassCards.tsx";
 import { resetBuilder } from "./test-builder.tsx";
 import {
   addClass,
@@ -151,6 +152,13 @@ test("a new character picks its first class: a card opens the modal, and Choose 
   expect(within(block("Fighter")).getByRole("region", { name: /^Fighting Style/ })).toBeTruthy();
 });
 
+test("splitPack takes the pack off the end of a pack class name, and keeps any other name whole (ORC-429)", () => {
+  expect(splitPack("Sorcerer (Divine Soul) (Xanathar's Guide)", "Xanathar's Guide")).toEqual({ name: "Sorcerer (Divine Soul)", pack: "Xanathar's Guide" });
+  expect(splitPack("Artificer (Eberron)", "Other Pack")).toEqual({ name: "Artificer (Eberron)" });
+  expect(splitPack("Fighter", undefined)).toEqual({ name: "Fighter" });
+  expect(splitPack(" (Pack)", "Pack")).toEqual({ name: " (Pack)" });
+});
+
 test("About opens the modal of the class with no Choose button; a pack class card has no icon", async () => {
   await useHomebrew.getState().load(`${CLASS_PACK}.orcbrew`, runeKnightOrcbrew());
   open(addFirstClass(engine(), newCharacter(engine()), "fighter", useHomebrew.getState().content));
@@ -166,6 +174,8 @@ test("About opens the modal of the class with no Choose button; a pack class car
   expect(within(dialog).queryAllByRole("button", { name: "Fighter" })).toEqual([]);
   const pack = classCard(dialog, "Rune Knight (Class Pack)");
   expect(pack.querySelector("svg")).toBeNull();
+  // The card shows the name, and the pack small under it (ORC-429).
+  expect([pack.querySelector("[data-class-name]")?.textContent, pack.querySelector("small")?.textContent]).toEqual(["Rune Knight", CLASS_PACK]);
   fireEvent.click(pack);
   const packModal = await screen.findByRole("dialog", { name: "Rune Knight (Class Pack)" });
   expect(within(packModal).getByText("A warrior of runes.")).toBeTruthy();

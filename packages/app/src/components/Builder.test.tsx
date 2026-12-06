@@ -197,6 +197,29 @@ test("a character with no class and no race shows in the card and in the full sh
   await closeSheetPanel();
 });
 
+/** The text of a heading that shows on the page: with no text for a screen reader only, and up to the comma before the mark. */
+const shownName = (heading: HTMLElement) => {
+  const copy = heading.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll(".sr-only")) hidden.remove();
+  return copy.textContent?.split(",")[0].trim();
+};
+
+test("no section heading shows the name of its step again; a screen reader still reads it with the mark (ORC-429)", () => {
+  for (const entity of [newCharacter(engine()), engine().emptyCharacter() as StrictEntity]) {
+    for (const step of STEP_NAMES) {
+      open(step, undefined, entity);
+      const headings = builder()
+        .queryAllByRole("heading")
+        .filter((h) => h.tagName !== "H2");
+      expect(headings.map(shownName), step).not.toContain(step);
+      cleanup();
+    }
+  }
+  open("Race", undefined, newCharacter(engine()));
+  const race = within(section("Race")).getAllByRole("heading")[0];
+  expect([race.textContent, shownName(race)]).toEqual(["Race,1 left", "1 left"]);
+});
+
 test("the Class step of a new character shows 1 left in the rail and at its heading, and the first class can be added", async () => {
   open("Class", undefined, newCharacter(engine()));
   expect(rail().getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();

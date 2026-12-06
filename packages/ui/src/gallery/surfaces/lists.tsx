@@ -21,13 +21,15 @@ const RECIPES: ListPanelItem<string>[] = [
   { value: "soup", label: "Cherry soup", aside: "Summer" },
   { value: "bread", label: "Fig bread", aside: "Winter" },
   { value: "juice", label: "Grape juice", aside: "Autumn" },
+  // A long name and a long aside: the aside is under the name, and the name keeps the width of the row (ORC-429).
+  { value: "stew", label: "Slow-cooked Mountain Lamb Stew with Rosemary Dumplings", aside: "Winter Feasts of the Northern Valleys" },
 ];
 
 function RecipeDetail({ item }: { item: ListPanelItem<string> }) {
   return (
     <>
       <p className="text-lg font-medium">{item.label}</p>
-      <p className="mt-2">A recipe for the {item.aside?.toLowerCase()} season. It takes about 40 minutes and makes 6 parts.</p>
+      <p className="mt-2">From the collection {item.aside}. It takes about 40 minutes and makes 6 parts.</p>
     </>
   );
 }

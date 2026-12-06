@@ -21,7 +21,7 @@ import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { hasSearch, notAvailableText, shownOptions } from "../engine/selection-control.ts";
-import { useOpenStep, useSectionName, useStepFrame } from "./builder-context.tsx";
+import { useOpenStep, useRepeatsStep, useSectionName, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
 import { BackgroundDetail, type DetailProps, RaceDetail, useOptionPack } from "./OptionDetail.tsx";
 import { usePick, useUnavailable } from "./SelectionControl.tsx";
@@ -90,6 +90,9 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
   const [changing, setChanging] = useState(false);
   const listShows = picked === null || changing;
   const packOf = useOptionPack(contentType);
+  const headingText = changing && picked ? `${name}: ${picked.name}` : name;
+  // The heading does not show the name of the step again: "Race" on the Race step (ORC-429).
+  const repeats = useRepeatsStep(headingText);
 
   const changeButton = useRef<HTMLButtonElement>(null);
   // The Choose button of each place: the panel, and the modal of a narrow part. The panel of a narrow part does not show.
@@ -139,8 +142,8 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <h3 className={`${HEADING_CLASSES} flex-1`}>
-              <span className="min-w-0">
-                {changing && picked ? `${name}: ${picked.name}` : name}
+              <span className={repeats ? "sr-only" : "min-w-0"}>
+                {headingText}
                 <Comma />
               </span>
               <span className="flex-1" />

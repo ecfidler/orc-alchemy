@@ -23,10 +23,13 @@ interface ClassCardsProps {
  * shows the class icon at 32px and the name; a class with no icon shows the name only, at the same size. A click on a
  * card opens the class in a modal, with the action. The modal gives the focus back to its card when it closes. A class
  * in `needs` cannot be taken: its card is dimmed, with what it needs below the name ("Needs Str 13"), and its card is a
- * little higher for two lines of that text (ORC-351).
+ * little higher for two lines of that text (ORC-351). A long name, such as a homebrew class with the name of its pack,
+ * makes its card higher, and the cards of its row get the same height. The pack of a pack class is small under its
+ * name (ORC-429).
  */
 export function ClassCards({ options, action, needs }: ClassCardsProps) {
   const id = useId();
+  const packOf = useOptionPack(CLASS_TYPE);
   const [shown, setShown] = useState<BuilderOption | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -36,6 +39,7 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
           const icon = classIcon(option.key);
           const need = needs?.get(option.key);
           const needId = `${id}-${option.key}`;
+          const { name, pack } = splitPack(option.name, packOf(option.key));
           return (
             <li key={option.key}>
               <Button
@@ -43,16 +47,20 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
                 data-class-card=""
                 data-unavailable={need === undefined ? undefined : ""}
                 aria-haspopup="dialog"
-                aria-label={need === undefined ? undefined : option.name}
+                // The full name, with the pack: "Rune Knight (Class Pack)".
+                aria-label={option.name}
                 aria-describedby={need === undefined ? undefined : needId}
                 onClick={() => {
                   setShown(option);
                   setOpen(true);
                 }}
-                className={`grid w-full place-items-center gap-0.5 border border-rule-strong bg-paper-raised px-1 pt-2 pb-1.5 text-center font-sans text-[13.5px] leading-tight font-semibold hover:bg-panel ${needs ? "h-[106px] grid-rows-[36px_auto_26px]" : "h-[92px] grid-rows-[36px_auto_14px]"}`}
+                className={`grid h-full w-full place-items-center gap-0.5 border border-rule-strong bg-paper-raised px-1 pt-2 pb-1.5 text-center font-sans text-[13.5px] leading-tight font-semibold hover:bg-panel ${needs ? "min-h-[106px] grid-rows-[36px_auto_26px]" : "min-h-[92px] grid-rows-[36px_auto_14px]"}`}
               >
                 {icon ? <PixelIcon name={icon} className={`me-0 size-8 ${need === undefined ? "" : "opacity-40"}`} /> : <span />}
-                <span className={`max-w-full min-w-0 [overflow-wrap:anywhere] ${need === undefined ? "" : "opacity-40"}`}>{option.name}</span>
+                <span className={`grid max-w-full min-w-0 gap-0.5 text-balance [overflow-wrap:anywhere] ${need === undefined ? "" : "opacity-40"}`}>
+                  <span data-class-name="">{name}</span>
+                  {pack && <small className="text-[10.5px] leading-[1.2] font-medium text-ink-muted">{pack}</small>}
+                </span>
                 <small id={needId} className="self-start text-[10.5px] leading-[1.15] font-medium text-ink-muted">
                   {need === undefined ? "" : needsText(need)}
                 </small>
@@ -64,6 +72,16 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
       {shown && <ClassModal option={shown} open={open} onOpenChange={setOpen} action={action(shown, () => setOpen(false))} />}
     </div>
   );
+}
+
+/**
+ * The name of a class without the name of its pack at the end, and the pack: the engine names a pack class "Rune
+ * Knight (Class Pack)", and a card shows "Rune Knight" with the pack small under it (ORC-429). A name that does not end
+ * with its pack stays whole, with no pack.
+ */
+export function splitPack(full: string, pack: string | undefined): { name: string; pack?: string } {
+  const suffix = pack === undefined ? "" : ` (${pack})`;
+  return suffix && full.endsWith(suffix) && full.length > suffix.length ? { name: full.slice(0, -suffix.length), pack } : { name: full };
 }
 
 /**

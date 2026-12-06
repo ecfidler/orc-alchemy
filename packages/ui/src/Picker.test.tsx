@@ -192,3 +192,20 @@ test("an option with busy has a busy row, and a busy X on its token (ORC-369)", 
     .filter((button) => button.getAttribute("aria-busy") === "true");
   expect(busy.map((button) => button.getAttribute("aria-label"))).toEqual(["Banana"]);
 });
+
+test("the pick that blocks the picker closes the modal, and the focus goes back to the add button (ORC-429)", async () => {
+  function Two() {
+    const [value, setValue] = useState<string[]>([]);
+    const full = value.length >= 2;
+    return <Picker label="Add a fruit" options={FRUIT} value={value} onValueChange={setValue} blocked={full ? "Remove a choice first." : undefined} />;
+  }
+  render(<Two />);
+  fireEvent.click(addButton());
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Apple" }));
+  expect(screen.getByRole("dialog")).toBe(dialog);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Banana" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(tokens()).toEqual(["Apple", "Banana"]);
+  await waitFor(() => expect(document.activeElement).toBe(addButton()));
+});

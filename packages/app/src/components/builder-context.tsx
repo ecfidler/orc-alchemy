@@ -37,6 +37,8 @@ export function BuilderStatusToast({ children }: { children: ReactNode }) {
 
 /** What the builder tells the sections of the open step. */
 export interface StepFrame {
+  /** The name of the open step. Its title is the h2 of the page. */
+  step: StepName | undefined;
   /** All the steps of the builder, for a part that names the step of a pick, such as "Also choose". */
   steps: BuilderStep[];
   /** The heading name of each section of the open step (sectionNames). A selection that is not in it has its own name. */
@@ -47,7 +49,7 @@ export interface StepFrame {
   picks: Map<string, PickSource>;
 }
 
-const EMPTY_FRAME: StepFrame = { steps: [], names: new Map(), tops: [], picks: new Map() };
+const EMPTY_FRAME: StepFrame = { step: undefined, steps: [], names: new Map(), tops: [], picks: new Map() };
 
 const StepFrameContext = createContext<StepFrame>(EMPTY_FRAME);
 
@@ -65,7 +67,8 @@ export function StepFrameProvider({ steps, step, children }: { steps: BuilderSte
     if (step?.name === PROFICIENCIES_STEP) return proficiencySectionNames(selections);
     return step?.name === FEATS_STEP ? featSectionNames(selections) : sectionNames(selections);
   }, [step]);
-  const frame = useMemo(() => ({ steps, names, tops, picks }), [steps, names, tops, picks]);
+  const open = step?.name;
+  const frame = useMemo(() => ({ step: open, steps, names, tops, picks }), [open, steps, names, tops, picks]);
   return <StepFrameContext.Provider value={frame}>{children}</StepFrameContext.Provider>;
 }
 
@@ -86,6 +89,14 @@ export const useStepFrame = () => useContext(StepFrameContext);
 /** The heading name of the selection on the open step: its name, with its sources when another section has the name. */
 export function useSectionName(selection: BuilderSelection): string {
   return useStepFrame().names.get(selection) ?? selection.name;
+}
+
+/**
+ * True when `name` is the name of the open step, for example the section "Race" on the Race step. The step title
+ * already shows that name, so a section heading does not show it again (ORC-429): the name is for a screen reader only.
+ */
+export function useRepeatsStep(name: string): boolean {
+  return useStepFrame().step === name;
 }
 
 /** The level of the section headings: 3 by default, under the step title, and 4 under a group heading. */
