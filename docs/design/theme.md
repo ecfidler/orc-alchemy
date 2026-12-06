@@ -552,7 +552,8 @@ These patterns are in the package. They have no game meaning.
   value. The app's ability block uses it.
 * **Shaded panel:** a `--panel` area that groups related boxes.
 * **Square marks:** filled squares for "has it" (proficiency), drawn by the
-  Checkbox.
+  Checkbox. A box that stands for a group that is partly checked has
+  the mixed mark, a bar of the same width, 2px high.[^orc-427]
 * **Section rule:** a section title on a rule.
 * **Slot circles:** a row of plain circles. A marked circle fills solid.
   The color is a prop (spell slots `--ink`, death-save successes
@@ -1110,5 +1111,6 @@ tests, because font rendering differs between machines.
 * The domain name. It is hosting, not theme.
 * Demiplane's own pages. Demiplane designs them, with this package.
 
+[^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>
 [^orc-102]: Map: settle the app theme, <https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme>
 [^theme-notes]: Alchemy Theme Notes, <https://linear.app/orc-alchemy/document/alchemy-theme-notes-ef04deb34a0a>

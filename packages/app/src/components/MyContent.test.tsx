@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, pickOption } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -110,6 +110,43 @@ test("the name of a pack opens its page, and Back to My Content returns; an unkn
   renderPage(packPage("Nope"));
   expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("There is no pack Nope");
   expect(screen.getByRole("link", { name: "Back to My Content" }).getAttribute("href")).toBe("/content");
+});
+
+test("the Type filter shows the items of one type, and the box in the On heading turns only the shown items on or off (ORC-427)", async () => {
+  await load("warlock-test-content.orcbrew");
+  renderPage(packPage("warlock-test-content"));
+  const table = await itemsTable("warlock-test-content");
+  const names = () => table.getAllByRole("rowheader").map((th) => th.textContent);
+  const isOn = (name: string) => useHomebrew.getState().packs[0].disabledItems.every(([, key]) => key !== `~:${name}`);
+  const type = screen.getByRole("combobox", { name: "Type" });
+  expect(type.textContent).toBe("All types (3)");
+  expect(table.getByRole("checkbox", { name: "All items on" }).getAttribute("aria-checked")).toBe("true");
+
+  await pickOption(type, "Feats (1)");
+  expect(names()).toEqual(["Keen Mind"]);
+  fireEvent.click(table.getByRole("checkbox", { name: "All feats on" }));
+  await waitFor(() => expect(table.getByRole("checkbox", { name: "Keen Mind" }).getAttribute("aria-checked")).toBe("false"));
+  expect(table.getByRole("checkbox", { name: "All feats on" }).getAttribute("aria-checked")).toBe("false");
+  expect([isOn("keen-mind"), isOn("spy")]).toEqual([false, true]);
+  expect((await listPacks())[0]).toMatchObject({ disabledItems: [["~:orcpub.dnd.e5/feats", "~:keen-mind"]] });
+
+  await pickOption(type, "All types (3)");
+  expect(names()).toEqual(["Spy", "Dark Elf (Drow)", "Keen Mind"]);
+  const all = table.getByRole("checkbox", { name: "All items on" });
+  expect(all.getAttribute("aria-checked")).toBe("mixed");
+  fireEvent.click(all);
+  await waitFor(() => expect(all.getAttribute("aria-checked")).toBe("true"));
+  expect(useHomebrew.getState().packs[0].disabledItems).toEqual([]);
+  fireEvent.click(all);
+  await waitFor(() => expect(useHomebrew.getState().packs[0].disabledItems).toHaveLength(3));
+});
+
+test("a pack of one type has no Type filter", async () => {
+  await load("community-mezzoloth-race.orcbrew");
+  renderPage(packPage("community-mezzoloth-race"));
+  const table = await itemsTable("community-mezzoloth-race");
+  expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
+  expect(table.getByRole("checkbox", { name: "All items on" })).toBeTruthy();
 });
 
 test("a class shows its pack after its name", async () => {

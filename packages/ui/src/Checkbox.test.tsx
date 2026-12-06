@@ -94,3 +94,17 @@ test("a busy checkbox is aria-busy, and a box that is not busy has no such attri
   rerender(<Checkbox label="Strict" checked onCheckedChange={() => {}} />);
   expect(box.hasAttribute("aria-busy")).toBe(false);
 });
+
+test("a mixed checkbox is aria-checked mixed with a bar for its mark, and a click checks it (ORC-427)", () => {
+  function All() {
+    const [on, setOn] = useState<boolean | null>(null);
+    return <Checkbox label="All" checked={on === true} mixed={on === null} onCheckedChange={setOn} />;
+  }
+  render(<All />);
+  const box = screen.getByRole("checkbox", { name: "All" });
+  expect(box.getAttribute("aria-checked")).toBe("mixed");
+  expect(box.querySelector(".ui-check-mark")?.hasAttribute("data-indeterminate")).toBe(true);
+  fireEvent.click(box);
+  expect(box.getAttribute("aria-checked")).toBe("true");
+  expect(box.querySelector(".ui-check-mark")?.hasAttribute("data-indeterminate")).toBe(false);
+});
