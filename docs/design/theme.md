@@ -123,8 +123,9 @@ row to the test.
 * **Page title:** the `h1` of the first page, a list and an entry of the
   Compendium is Newsreader 28px,
   weight 560, line height 1.2. It is the largest text of the page, so the
-  name of the page is clear after each jump (ORC-407). My Content and
-  Import have it too (ORC-430). The other pages keep their titles for now.
+  name of the page is clear after each jump (ORC-407). My Content,
+  Import (ORC-430) and the guide to moving from Dungeon Master's Vault
+  (ORC-432) have it too. The other pages keep their titles for now.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
   `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
 * Self-host both fonts with `@fontsource-variable/newsreader` and
