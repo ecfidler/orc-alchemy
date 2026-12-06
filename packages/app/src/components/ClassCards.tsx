@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState } from "react";
 import type { BuilderOption } from "../engine/builder.ts";
 import { type ClassNeeds, needsText } from "../engine/class-block.ts";
 import { CLASS_TYPE } from "../engine/class-detail.ts";
+import { splitPack } from "../engine/content.ts";
 import { ClassDetail } from "./ClassDetail.tsx";
 import { classIcon } from "./class-icons.ts";
 import { useOptionPack } from "./OptionDetail.tsx";
@@ -72,16 +73,6 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
       {shown && <ClassModal option={shown} open={open} onOpenChange={setOpen} action={action(shown, () => setOpen(false))} />}
     </div>
   );
-}
-
-/**
- * The name of a class without the name of its pack at the end, and the pack: the engine names a pack class "Rune
- * Knight (Class Pack)", and a card shows "Rune Knight" with the pack small under it (ORC-429). A name that does not end
- * with its pack stays whole, with no pack.
- */
-export function splitPack(full: string, pack: string | undefined): { name: string; pack?: string } {
-  const suffix = pack === undefined ? "" : ` (${pack})`;
-  return suffix && full.endsWith(suffix) && full.length > suffix.length ? { name: full.slice(0, -suffix.length), pack } : { name: full };
 }
 
 /**

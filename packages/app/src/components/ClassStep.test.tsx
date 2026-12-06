@@ -8,13 +8,13 @@ import { answerConfirmDialog } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { storedHitPoints } from "../engine/classes.ts";
+import { splitPack } from "../engine/content.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
 import { CLASS_PACK, runeKnightOrcbrew } from "../engine/test-classes.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
-import { splitPack } from "./ClassCards.tsx";
 import { resetBuilder } from "./test-builder.tsx";
 import {
   addClass,

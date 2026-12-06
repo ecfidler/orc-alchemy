@@ -128,9 +128,9 @@ The builder does not say in a sentence how many picks are left.[^orc-330]
   in the rail shows the red mark too.
 * A selection with no pick left shows a check icon and "Done".
 * The three marks have the same fixed place at the right of the heading.
-* A selection heading does not show the name of its step again. On the
-  Class, Background and Race steps, the heading of the main selection
-  shows only the mark. The name stays in the heading for a screen
+* A selection heading with a mark does not show the name of its step
+  again. On the Class, Background and Race steps, the heading of the
+  main selection shows only the mark. The name stays in the heading for a screen
   reader: "Race, 1 left".[^orc-429]
 * The rail counts each pick one time, on the step where the player
   makes the pick.
@@ -448,7 +448,7 @@ no class equipment.
 * The width of the part counts, not the width of the page, as for the
   list with a detail panel. Each card has the same size, also a card with
   no icon.[^orc-349]
-* The engine adds the pack to the name of a pack class: "Rune Knight
+* The name of a pack class has its pack at the end: "Rune Knight
   (Class Pack)". The card shows the name without the pack, and the pack
   as small text under it. A long name makes its card higher, and all the
   cards of its row get that height. No text goes out of a card. The

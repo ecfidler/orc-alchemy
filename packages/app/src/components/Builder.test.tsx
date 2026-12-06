@@ -204,14 +204,18 @@ const shownName = (heading: HTMLElement) => {
   return copy.textContent?.split(",")[0].trim();
 };
 
-test("no section heading shows the name of its step again; a screen reader still reads it with the mark (ORC-429)", () => {
+test("no selection heading with a mark shows the name of its step again; a screen reader still reads it with the mark (ORC-429)", () => {
   for (const entity of [newCharacter(engine()), engine().emptyCharacter() as StrictEntity]) {
     for (const step of STEP_NAMES) {
       open(step, undefined, entity);
       const headings = builder()
         .queryAllByRole("heading")
         .filter((h) => h.tagName !== "H2");
-      expect(headings.map(shownName), step).not.toContain(step);
+      // A selection heading with a mark does not show the step name again.
+      const marked = headings.filter((h) => h.querySelector(".ui-left-mark"));
+      expect(marked.map(shownName), step).not.toContain(step);
+      // A heading with no mark keeps its name, such as the inventory list "Equipment" on the Equipment step.
+      expect(headings.map(shownName), step).not.toContain("");
       cleanup();
     }
   }

@@ -65,6 +65,16 @@ export const isSet = (value: unknown): boolean => value !== null && typeof value
 /** A class's name as the old class list shows it: with its pack after it, unless the pack is the default one. */
 export const classDisplayName = (name: string, pack: string) => (pack === DEFAULT_PACK ? name : `${name} (${pack})`);
 
+/**
+ * The name of a class without the name of its pack at the end, and the pack: classDisplayName names a pack class "Rune
+ * Knight (Class Pack)", and a card shows "Rune Knight" with the pack small under it (ORC-429). A name that does not end
+ * with its pack stays whole, with no pack.
+ */
+export function splitPack(full: string, pack: string | undefined): { name: string; pack?: string } {
+  const suffix = pack === undefined ? "" : ` (${pack})`;
+  return suffix && full.endsWith(suffix) && full.length > suffix.length ? { name: full.slice(0, -suffix.length), pack } : { name: full };
+}
+
 /** The field of an item that names its pack, its option source, Transit-encoded. */
 export const OPTION_PACK = "~:option-pack";
 

@@ -276,8 +276,9 @@ homebrew forms. They have no game words: the app gives the lists.
   of the Background and Race steps. The list is 250px wide at the left,
   the panel is at the right, and the two have one fixed height of 440px.
   A row has a 16px place for the check of the picked row or the lock,
-  the name in 14px Inter, and a short aside in 11px muted Inter at its
-  right, for example the pack. The current row has the ink fill of a
+  the name in 14px Inter, and a short aside in 11px muted Inter under
+  the name, for example the pack. The name has the full width of the
+  row, and a long aside wraps (ORC-429). The current row has the ink fill of a
   ListModal row. The panel content scrolls, and its action row stays at
   the bottom on a `--rule-strong` line. Both parts are `--paper-raised`
   with a `--rule-strong` border. A part narrower than 560px has the list

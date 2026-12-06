@@ -67,8 +67,8 @@ export function StepFrameProvider({ steps, step, children }: { steps: BuilderSte
     if (step?.name === PROFICIENCIES_STEP) return proficiencySectionNames(selections);
     return step?.name === FEATS_STEP ? featSectionNames(selections) : sectionNames(selections);
   }, [step]);
-  const open = step?.name;
-  const frame = useMemo(() => ({ step: open, steps, names, tops, picks }), [open, steps, names, tops, picks]);
+  const stepName = step?.name;
+  const frame = useMemo(() => ({ step: stepName, steps, names, tops, picks }), [stepName, steps, names, tops, picks]);
   return <StepFrameContext.Provider value={frame}>{children}</StepFrameContext.Provider>;
 }
 
