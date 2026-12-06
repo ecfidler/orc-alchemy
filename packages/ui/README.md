@@ -32,6 +32,7 @@ bun run test       # vitest
   fonts, the grain, the body defaults, the focus ring, the shell, flag
   tab and alert note styles (`src/shell.css`), the button, split button and
   toggle styles (`src/button.css`), the fieldset and field styles (`src/field.css`), the
+  file field styles (`src/file-field.css`), the
   flash (`src/flash.css`), the checkbox and radio styles
   (`src/check.css`), the number field styles (`src/number-field.css`), the
   alert dialog, modal dialog and small popup styles (`src/dialog.css`),
@@ -137,6 +138,14 @@ bun run test       # vitest
     `aria-label`. `TextArea` is the same for more than one line, as a
     native textarea with `rows`. It takes `onBlur` too, but no `onKeyDown`:
     Enter in it is a new line. Styles: `src/field.css`.
+  - `FileField`: a box that takes one file (ORC-430). Its `label` is the
+    text of a button that opens the file dialog, and the name of the
+    native file input in that button, which only a screen reader sees. A
+    file dropped on the box works too. `onFile` gets the file; while the
+    promise that it gives is on its way, the field is busy, says which
+    file it reads, and takes no other file. `accept` filters the dialog
+    only: a dropped file is not checked. `hint` is a line under the
+    button, and it describes the input. Styles: `src/file-field.css`.
   - `AmountField` and `useAmount()`: a NumberField for an amount of 0 or
     more, with its state. `useAmount(initial)` gives the state: `value`,
     `onValueChange`, `note`, and `submit(act)`, which gives the amount to

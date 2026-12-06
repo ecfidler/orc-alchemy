@@ -123,8 +123,8 @@ row to the test.
 * **Page title:** the `h1` of the first page, a list and an entry of the
   Compendium is Newsreader 28px,
   weight 560, line height 1.2. It is the largest text of the page, so the
-  name of the page is clear after each jump (ORC-407). The other pages
-  keep their titles for now.
+  name of the page is clear after each jump (ORC-407). My Content and
+  Import have it too (ORC-430). The other pages keep their titles for now.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
   `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
 * Self-host both fonts with `@fontsource-variable/newsreader` and
@@ -394,12 +394,24 @@ homebrew forms. They have no game words: the app gives the lists.
 **Test helpers** for these: `pickFromPicker` and `removeToken`, for Vitest
 and for Playwright.
 
+**FileField** (ORC-430) takes one file. It is a box on `--paper-raised`
+with a 1.5px dashed `--rule-strong` line. In the box are a ghost button
+with the `import` icon, "or drop the file here" in muted Inter 13px, and
+an optional hint in muted text under them, which describes the input.
+The button opens the file dialog. It is a label around a native file
+input that only a screen reader sees, so the input has the focus, the
+keys and the name, and a test finds the input by its label. When a file is over the box, the
+line is solid `--info` and the fill is `--bubble`. While the owner reads
+the file, the button has the busy look and the box says "Reading
+{file name}…". On a touch screen the drop line does not show. A dropped
+file is not checked against `accept`: the owner checks the content.
+
 Every Select, Combobox and NumberField in the app is boxed, not only in the
 homebrew forms: a 1px ink border on `--paper-raised`.
 
 These stay native and get the theme through Tailwind: the two `<details>`
-disclosures (style them with the `open:` variant), file inputs and
-links. The builder step bar becomes the step rail of the
+disclosures (style them with the `open:` variant) and links. The builder
+step bar becomes the step rail of the
 [Character builder spec](character-builder.md#the-step-rail). It stays a
 `<nav>` with `aria-current`.
 

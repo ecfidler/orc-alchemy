@@ -1,6 +1,7 @@
-import { Button, Checkbox } from "@orc-alchemy/ui";
-import { type ChangeEvent, useEffect, useState } from "react";
+import { Button, Checkbox, FieldLabel, FileField, TextArea } from "@orc-alchemy/ui";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { loadEngine } from "../engine/engine.ts";
 import { isBundleText, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "../engine/import.ts";
 import type { UnresolvedKey } from "../engine/reconcile.ts";
@@ -19,14 +20,28 @@ interface ChosenFile {
   text: string;
 }
 
-/** The text of the chosen file, or null with none. Clears the input, so choosing the same file again fires onChange. */
-async function chosenText(event: ChangeEvent<HTMLInputElement>): Promise<ChosenFile | null> {
-  const input = event.target;
-  const file = input.files?.[0];
-  if (!file) return null;
-  input.value = "";
-  return { name: file.name, text: await file.text() };
+/** The name and the text of a chosen file. */
+const textOf = async (file: File): Promise<ChosenFile> => ({ name: file.name, text: await file.text() });
+
+/** A step of the page: a rule above it, and space between its parts. */
+const STEP = "mt-8 space-y-3 border-t border-rule pt-6";
+/** The title of a step or of the result, one size under the page title. */
+const STEP_TITLE = "text-[21px] leading-[1.25] font-[560]";
+/** The title of a step, with its number muted. */
+function StepTitle({ number, children }: { number: number; children: string }) {
+  return (
+    <h2 className={STEP_TITLE}>
+      <span className="text-ink-muted tabular-nums">{number}.</span> {children}
+    </h2>
+  );
 }
+
+/** An error under a step. */
+const ErrorLine = ({ text }: { text: string }) => (
+  <p role="alert" className="text-danger">
+    {text}
+  </p>
+);
 
 /**
  * The Import page: homebrew first, then characters, as the old app's content
@@ -36,11 +51,11 @@ async function chosenText(event: ChangeEvent<HTMLInputElement>): Promise<ChosenF
 export function ImportPage() {
   return (
     <>
-      <h1 className="text-xl">Import</h1>
-      <p>Import your homebrew first, then your characters, so the characters find the content they use.</p>
-      <p>
+      <h1 className={PAGE_TITLE}>Import</h1>
+      <p className="mt-1 text-ink-muted">Import your homebrew first, then your characters, so the characters find the content they use.</p>
+      <p className="mt-3">
         Coming from Dungeon Master's Vault? Follow the{" "}
-        <Link to="/import/dmv" className="underline">
+        <Link to="/import/dmv" className="underline underline-offset-2">
           guide to moving from Dungeon Master's Vault
         </Link>
         .
@@ -72,11 +87,10 @@ function HomebrewImport() {
       .finally(() => setRestored(true));
   }, []);
 
-  async function onChange(event: ChangeEvent<HTMLInputElement>) {
+  async function onFile(chosen: File) {
     setError(null);
     try {
-      const file = await chosenText(event);
-      if (file === null) return;
+      const file = await textOf(chosen);
       await loadEngine();
       await useHomebrew.getState().load(file.name, file.text, { strict });
     } catch (e) {
@@ -85,19 +99,25 @@ function HomebrewImport() {
   }
 
   return (
-    <section aria-label="Homebrew" className="mt-4 space-y-2">
-      <h2 className="text-lg">1. Homebrew</h2>
-      <p>An .orcbrew file, such as all-content.orcbrew from My Content in Dungeon Master's Vault.</p>
-      <label className="block">
-        Load homebrew file <input type="file" accept=".orcbrew" onChange={onChange} className="block" />
-      </label>
+    <section aria-label="Homebrew" className={STEP}>
+      <StepTitle number={1}>Homebrew</StepTitle>
+      <FileField
+        label="Load homebrew file"
+        accept=".orcbrew"
+        hint="An .orcbrew file, such as all-content.orcbrew from My Content in Dungeon Master's Vault."
+        onFile={onFile}
+      />
       <Checkbox label="Strict: if an item is invalid, import nothing from the file" checked={strict} onCheckedChange={setStrict} className="flex" />
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorLine text={error} />}
       {pending && <ConflictResolution key={pending.id} pending={pending} />}
       {lastImport && <ImportLog result={lastImport} />}
-      {!restored && <p role="status">Reading the stored homebrew…</p>}
+      {!restored && (
+        <p role="status" className="text-ink-muted">
+          Reading the stored homebrew…
+        </p>
+      )}
       {quarantined.length > 0 && (
-        <div role="alert" aria-label="Unreadable homebrew packs">
+        <div role="alert" aria-label="Unreadable homebrew packs" className="text-danger">
           <ul>
             {quarantined.map(({ id, reason }) => (
               <li key={id}>
@@ -109,14 +129,14 @@ function HomebrewImport() {
       )}
       {packs.length > 0 && (
         <>
-          <p>
+          <p className="pt-2">
             These packs are loaded. To enable or disable packs or items, export them, or delete them, use{" "}
-            <Link to="/content" className="underline">
+            <Link to="/content" className="underline underline-offset-2">
               My Content
             </Link>
             .
           </p>
-          <ul aria-label="Homebrew packs" className="ml-4 list-disc">
+          <ul aria-label="Homebrew packs" className="ml-5 list-disc marker:text-ink-muted">
             {packs.map((pack) => (
               <li key={pack.id} aria-label={pack.id}>
                 {pack.id}
@@ -160,17 +180,16 @@ interface Imported {
 function CharacterImport() {
   const navigate = useNavigate();
   const [pasted, setPasted] = useState("");
+  const [pasting, setPasting] = useState(false);
   const [error, setError] = useState<{ step: ErrorPlace; text: string } | null>(null);
   const [imported, setImported] = useState<Imported | null>(null);
 
-  /** Imports the text that read gives, or nothing when it gives null; the file name is for the import log. */
-  async function importText(step: Step, read: () => Promise<ChosenFile | null>) {
+  /** Imports the text that read gives; the file name is for the import log. */
+  async function importText(step: Step, read: () => Promise<ChosenFile>) {
     setError(null);
     setImported(null);
     try {
-      const chosen = await read();
-      if (chosen === null) return;
-      const { name, text } = chosen;
+      const { name, text } = await read();
       if (step === "bundle" && !isBundleText(text)) {
         throw new Error("This is not a dmv-export bundle. To import one character, use step 3.");
       }
@@ -227,56 +246,74 @@ function CharacterImport() {
     if (failed.length > 0) setError({ step: "checked", text: `Could not check again. ${failed.join(" ")}` });
   }
 
-  const errorFor = (step: ErrorPlace) => error?.step === step && <p role="alert">{error.text}</p>;
+  const errorFor = (step: ErrorPlace) => error?.step === step && <ErrorLine text={error.text} />;
 
   return (
     <>
-      <section aria-label="Character bundle" className="mt-4 space-y-2">
-        <h2 className="text-lg">2. Character bundle</h2>
-        <p>
-          The dmv-export.json file from the{" "}
-          <Link to="/import/dmv" className="underline">
-            exporter bookmarklet
-          </Link>
-          , or from Export everything in this app. It can hold homebrew and magic items too.
-        </p>
-        <label className="block">
-          Import dmv-export bundle{" "}
-          <input type="file" accept=".json,application/json" onChange={(e) => importText("bundle", () => chosenText(e))} className="block" />
-        </label>
+      <section aria-label="Character bundle" className={STEP}>
+        <StepTitle number={2}>Character bundle</StepTitle>
+        <FileField
+          label="Import dmv-export bundle"
+          accept=".json,application/json"
+          hint={
+            <>
+              The dmv-export.json file from the{" "}
+              <Link to="/import/dmv" className="underline underline-offset-2">
+                exporter bookmarklet
+              </Link>
+              , or from Export everything in this app. It can hold homebrew and magic items too.
+            </>
+          }
+          onFile={(file) => importText("bundle", () => textOf(file))}
+        />
         {errorFor("bundle")}
       </section>
-      <section aria-label="One character" className="mt-4 space-y-2">
-        <h2 className="text-lg">3. One character</h2>
-        <p>A character file, or its text. The old app's public character link downloads a character file with no extension.</p>
-        <label className="block">
-          Import character file <input type="file" onChange={(e) => importText("character", () => chosenText(e))} className="block" />
-        </label>
-        <label className="block">
-          Paste the character's text
-          <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} rows={4} className="block w-full border border-ink p-1 font-mono text-xs" />
-        </label>
-        <Button icon="import" disabled={pasted.trim() === ""} onClick={() => importText("character", async () => ({ name: "pasted text", text: pasted }))}>
+      <section aria-label="One character" className={STEP}>
+        <StepTitle number={3}>One character</StepTitle>
+        <FileField
+          label="Import character file"
+          hint="A character file. The old app's public character link downloads a character file with no extension."
+          onFile={(file) => importText("character", () => textOf(file))}
+        />
+        <p
+          aria-hidden="true"
+          className="flex items-center gap-3 font-sans text-[12px] tracking-[0.08em] text-ink-muted uppercase before:flex-1 before:border-t before:border-rule after:flex-1 after:border-t after:border-rule"
+        >
+          or
+        </p>
+        <FieldLabel label="Paste the character's text">
+          <TextArea value={pasted} onValueChange={setPasted} rows={4} className="font-mono text-xs" />
+        </FieldLabel>
+        <Button
+          icon="import"
+          disabled={pasted.trim() === "" || pasting}
+          aria-busy={pasting || undefined}
+          onClick={async () => {
+            setPasting(true);
+            await importText("character", async () => ({ name: "pasted text", text: pasted }));
+            setPasting(false);
+          }}
+        >
           Import pasted character
         </Button>
         {errorFor("character")}
       </section>
       {imported && (
-        <section aria-label="Imported characters" className="mt-4">
-          <h2 className="text-lg">
+        <section aria-label="Imported characters" className={STEP}>
+          <h2 className={STEP_TITLE}>
             Imported {imported.characters.length} {imported.characters.length === 1 ? "character" : "characters"}
           </h2>
           {imported.packs > 0 && (
-            <p>
+            <p className="text-ink-muted">
               Loaded {imported.packs} homebrew {imported.packs === 1 ? "pack" : "packs"}
             </p>
           )}
           {imported.magicItems > 0 && (
-            <p>
+            <p className="text-ink-muted">
               Loaded {imported.magicItems} magic {imported.magicItems === 1 ? "item" : "items"}
             </p>
           )}
-          <ul>
+          <ul className="space-y-2">
             {imported.characters.map((character) => (
               <li key={character.id}>
                 <Button onClick={() => navigate(`/sheet/${character.id}`)} variant="link">
@@ -300,7 +337,7 @@ function CharacterImport() {
             </div>
           )}
           {imported.failures.length > 0 && (
-            <ul role="alert">
+            <ul role="alert" className="text-danger">
               {imported.failures.map((failure, i) => (
                 <li key={i}>{failure}</li>
               ))}
