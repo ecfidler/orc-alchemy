@@ -6,8 +6,9 @@
 // reads a pack and makes the changed items; the page shows the rows, and the
 // store saves the items (useHomebrew saveItems).
 import type { Choice } from "../../engine/builder-choices.ts";
-import { CONTENT_TYPES, tag, untag } from "../../engine/content.ts";
+import { CONTENT_TYPES, itemAt, tag, untag } from "../../engine/content.ts";
 import type { ContentType } from "../../engine/engine.ts";
+import type { ItemChange } from "../../state/homebrew.ts";
 import { FEATURE_LIST } from "./feature-fields.tsx";
 import { type Options, type Path, setIn } from "./fields.tsx";
 import { MONSTER_FEATURES } from "./MonsterForm.tsx";
@@ -160,6 +161,41 @@ export function usesRows(plugin: object): UsesRow[] {
 
 /** The number of rows of the pack that are not skipped: the "N features may have uses" of the import log and My Content. */
 export const usesCount = (plugin: object, skipped: readonly string[]) => usesRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+
+/**
+ * The rows of the pack that the offer of the import log adds (ORC-424): each row with a suggestion that is not
+ * skipped. A row with only a hint is not one of them: it stays for the Review uses page.
+ */
+export const suggestedRows = (plugin: object, skipped: readonly string[]) =>
+  usesRows(plugin).filter((row) => row.uses.kind === "suggestion" && !skipped.includes(row.id));
+
+/**
+ * The items of the pack with the choices of their rows, one change for each item, as the store saves them
+ * (useHomebrew saveItems). Throws when an item of a row is no longer in the pack.
+ */
+export function itemChanges(plugin: object, choices: readonly { row: UsesRow; choice: RowChoice }[]): ItemChange[] {
+  const byItem = new Map<string, { row: UsesRow; choice: RowChoice }[]>();
+  for (const choice of choices) {
+    const id = JSON.stringify([choice.row.contentType, choice.row.key]);
+    byItem.set(id, [...(byItem.get(id) ?? []), choice]);
+  }
+  return [...byItem.values()].map((ofItem) => {
+    const { contentType, key, itemName } = ofItem[0].row;
+    const item = itemAt(plugin, contentType, key);
+    if (item === undefined) throw new Error(`${itemName} is no longer in the pack`);
+    return { contentType, key, item: withChoices(item, ofItem) };
+  });
+}
+
+/**
+ * The items of the pack with the suggested uses of the rows, as Save on the Review uses page stores the checked rows
+ * that start with a suggestion.
+ */
+export const suggestedChanges = (plugin: object, rows: readonly UsesRow[]): ItemChange[] =>
+  itemChanges(
+    plugin,
+    rows.map((row) => ({ row, choice: startChoice(row) })),
+  );
 
 /** "1 feature may have uses", "3 features may have uses". */
 export const usesCountText = (n: number) => `${n} ${n === 1 ? "feature may" : "features may"} have uses`;

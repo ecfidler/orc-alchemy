@@ -130,6 +130,62 @@ test("a file with no such features shows no count; a file of two packs names eac
   expect(within(list).getByRole("link", { name: "Review uses in Pack A" }).getAttribute("href")).toBe("/content/review-uses/Pack%20A");
 });
 
+test("the import log offers the suggested uses: Add writes what Save on the Review uses page writes, and the hints stay (ORC-424)", async () => {
+  await importPack();
+  renderAt("/import");
+  const offer = await screen.findByRole("region", { name: "Add the suggested uses" });
+  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length} features have suggested uses`);
+  expect(offer.textContent).toContain(`${HINTS.length} more features need a look by hand.`);
+  expect(within(offer).getByRole("link", { name: "Review each one first" }).getAttribute("href")).toBe(PAGE);
+  fireEvent.click(within(offer).getByRole("button", { name: `Add the ${SUGGESTIONS.length} suggested uses` }));
+  expect((await screen.findByText(/^Added uses to/, {}, { timeout: 10_000 })).textContent).toBe(`Added uses to ${SUGGESTIONS.length} features.`);
+  // The offer goes, and the line counts the features that stay: the hints.
+  expect(screen.queryByRole("region", { name: "Add the suggested uses" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Suggested uses" }).textContent).toBe(`${HINTS.length} features may have uses. Review uses`);
+  const fromOffer = stored().plugin;
+  expect(usesRows(fromOffer).map((row) => row.name)).toEqual(HINTS);
+  expect(localStorage.getItem(SKIPPED_USES_KEY)).toBeNull();
+  cleanup();
+
+  // The same file, saved on the Review uses page with its rows as they start.
+  await useHomebrew.getState().remove(REVIEW_PACK);
+  await importPack();
+  await openPage();
+  await save();
+  expect(fromOffer).toEqual(stored().plugin);
+});
+
+test("the offer leaves out a skipped row, Not now hides it and stores nothing, and a file of two packs adds to each pack (ORC-424)", async () => {
+  await importPack();
+  skipSeaHag();
+  const before = stored().plugin;
+  renderAt("/import");
+  const offer = await screen.findByRole("region", { name: "Add the suggested uses" });
+  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length - 1} features have suggested uses`);
+  fireEvent.click(within(offer).getByRole("button", { name: "Not now" }));
+  expect(screen.queryByRole("region", { name: "Add the suggested uses" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Suggested uses" }).textContent).toBe(`${REVIEW_ROWS.length - 1} features may have uses. Review uses`);
+  expect(stored().plugin).toBe(before);
+  cleanup();
+
+  // A second pack with one race of its own, which has the features of the Tidecaller.
+  await useHomebrew.getState().remove(REVIEW_PACK);
+  const tidecaller = (reviewPlugin("Pack B") as Plugin)[RACES]["~:tidecaller"];
+  const packB = { [RACES]: { "~:reefborn": { ...tidecaller, "~:key": "~:reefborn", "~:name": "Reefborn" } } };
+  await useHomebrew.getState().load("two.orcbrew", toEdn({ "Pack A": reviewPlugin("Pack A"), "Pack B": packB }));
+  expect(useHomebrew.getState().lastImport?.packs).toEqual(["Pack A", "Pack B"]);
+  const suggested = (id: string) => usesRows(useHomebrew.getState().packs.find((p) => p.id === id)!.plugin).filter((row) => row.uses.kind === "suggestion");
+  const count = suggested("Pack A").length + suggested("Pack B").length;
+  expect(suggested("Pack B").length).toBeGreaterThan(0);
+  renderAt("/import");
+  const both = await screen.findByRole("region", { name: "Add the suggested uses" });
+  // With two packs, the lines below the offer are the links to review each pack.
+  expect(within(both).queryByRole("link", { name: "Review each one first" })).toBeNull();
+  fireEvent.click(within(both).getByRole("button", { name: `Add the ${count} suggested uses` }));
+  await screen.findByText(`Added uses to ${count} features.`, {}, { timeout: 10_000 });
+  expect([...suggested("Pack A"), ...suggested("Pack B")]).toEqual([]);
+});
+
 test("My Content and the page of the pack show the count and the link for a pack that has such features", async () => {
   await importPack();
   await useHomebrew.getState().saveItem("Other", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Other" });

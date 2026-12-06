@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { Button, ButtonLink } from "@orc-alchemy/ui";
+import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
 import { type LastImport, useHomebrew } from "../state/homebrew.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
-import { usesCount } from "./builders/review-uses.ts";
+import { reviewUsesPath, suggestedChanges, suggestedRows, usesCount } from "./builders/review-uses.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 
 /** One automatic fix from the importer's log, as the engine gives it. Keywords are "ns/name" strings. */
@@ -173,30 +175,104 @@ function Section({ title, open = true, warning = false, children }: { title: str
   );
 }
 
+const NO_PACKS: string[] = [];
+
+/** "1 feature has", "3 features have". */
+const featuresHave = (n: number) => `${n} ${n === 1 ? "feature has" : "features have"}`;
+
 /**
- * "N features may have uses" for each pack of the file that has such
- * features, with a link to its Review uses page (docs/design/homebrew-forms.md,
- * "Review uses page"). The count is of the stored pack, without its skipped
- * rows. With more than one pack, each line names its pack.
+ * The suggested uses of the packs of the file (docs/design/homebrew-forms.md, "Suggested uses", "After an import",
+ * ORC-424). While some features have a suggestion, a note offers to add them all in one step, with a link to review
+ * them first and a button that hides the note. The add writes each suggestion to its feature, as Save on the Review
+ * uses page writes a checked row, and then a line says how many features got uses. Below is "N features may have
+ * uses" for each pack that still has such features, with a link to its Review uses page. The count is of the stored
+ * pack, without its skipped rows. With more than one pack, each line names its pack.
  */
-function UsesLines({ packs }: { packs: string[] }) {
+function SuggestedUses({ result }: { result: LastImport }) {
+  const packs = result.packs ?? NO_PACKS;
   const stored = useHomebrew((state) => state.packs);
   const skipped = useSkippedUses();
-  const lines = packs.flatMap((id) => {
+  const [hidden, setHidden] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // A new import starts the note again, also when its file has the name of the last one.
+  const [seen, setSeen] = useState(result);
+  if (result !== seen) {
+    setSeen(result);
+    setHidden(false);
+    setAdded(null);
+    setError(null);
+  }
+  const found = packs.flatMap((id) => {
     const pack = stored.find((p) => p.id === id);
-    const n = pack ? usesCount(pack.plugin, skippedOf(skipped, id)) : 0;
-    return n > 0 ? [{ id, n }] : [];
+    if (pack === undefined) return [];
+    const skippedRows = skippedOf(skipped, id);
+    const n = usesCount(pack.plugin, skippedRows);
+    return n > 0 ? [{ id, n, rows: suggestedRows(pack.plugin, skippedRows) }] : [];
   });
-  if (lines.length === 0) return null;
+  const suggested = found.reduce((sum, { rows }) => sum + rows.length, 0);
+  const total = found.reduce((sum, { n }) => sum + n, 0);
+
+  async function add() {
+    setError(null);
+    setAdding(true);
+    let done = 0;
+    try {
+      for (const { id, rows } of found) {
+        if (rows.length === 0) continue;
+        // The pack as stored now.
+        const plugin = useHomebrew.getState().packs.find((p) => p.id === id)?.plugin;
+        if (plugin === undefined) throw new Error(`No pack named ${id}`);
+        await useHomebrew.getState().saveItems(id, suggestedChanges(plugin, rows));
+        done += rows.length;
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      // After a failure, the line counts the features of the packs that were saved before it.
+      if (done > 0) setAdded((before) => (before ?? 0) + done);
+      setAdding(false);
+    }
+  }
+
+  if (found.length === 0 && added === null) return null;
   return (
-    <ul aria-label="Suggested uses">
-      {lines.map(({ id, n }) => (
-        <li key={id}>
-          {packs.length > 1 && `${id}: `}
-          <ReviewUsesLink pack={id} count={n} namePack={packs.length > 1} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {suggested > 0 && !hidden && (
+        <section aria-label="Add the suggested uses" className="max-w-[720px] border border-rule-strong bg-panel p-3">
+          <h4 className="font-bold">{featuresHave(suggested)} suggested uses</h4>
+          <p className="text-[15px]">
+            {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With uses, a feature gets
+            its use bubbles on the sheet.
+            {total > suggested && ` ${total - suggested} more ${total - suggested === 1 ? "feature needs" : "features need"} a look by hand.`}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button variant="solid" icon="check" onClick={() => void add()} disabled={adding}>
+              {suggested === 1 ? "Add the suggested uses" : `Add the ${suggested} suggested uses`}
+            </Button>
+            {found.length === 1 && (
+              <ButtonLink render={<Link to={reviewUsesPath(found[0].id)} />}>{suggested === 1 ? "Review it first" : "Review each one first"}</ButtonLink>
+            )}
+            <Button variant="link" onClick={() => setHidden(true)}>
+              Not now
+            </Button>
+          </div>
+        </section>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {added !== null && <p role="status">Added uses to {added === 1 ? "1 feature" : `${added} features`}.</p>}
+      {found.length > 0 && (
+        <ul aria-label="Suggested uses">
+          {found.map(({ id, n }) => (
+            <li key={id}>
+              {packs.length > 1 && `${id}: `}
+              <ReviewUsesLink pack={id} count={n} namePack={packs.length > 1} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -205,11 +281,12 @@ function UsesLines({ packs }: { packs: string[] }) {
  * log panel: errors, skipped items, the automatic fixes by kind, and the
  * other changes under Advanced details, closed. It also lists the key
  * conflicts the import found, and the backgrounds in the loaded packs whose
- * key is not the key of their name. Under the notice, it says how many
- * features of each pack of the file may have uses.
+ * key is not the key of their name. Under the notice, it offers to add the
+ * suggested uses of the packs of the file, and says how many features of each
+ * pack may have uses.
  */
 export function ImportLog({ result }: { result: LastImport }) {
-  const { log, conflicts, skipped, fileName, backgroundKeyWarnings = [], packs = [] } = result;
+  const { log, conflicts, skipped, fileName, backgroundKeyWarnings = [] } = result;
   const changes = log.changes as Change[];
   const advanced = changes.filter((c) => !USER_TYPES.has(c.type ?? ""));
   // A parse error's line and hint, when the engine has them, are in log.message, which shows above.
@@ -222,7 +299,7 @@ export function ImportLog({ result }: { result: LastImport }) {
       <p role="status" className="whitespace-pre-line">
         {log.message}
       </p>
-      <UsesLines packs={packs} />
+      <SuggestedUses result={result} />
       {errors.length > 0 && (
         <Section title={`Errors (${errors.length})`}>
           <ul className="ml-6 list-disc">
