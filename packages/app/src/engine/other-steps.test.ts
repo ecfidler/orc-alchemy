@@ -22,31 +22,31 @@ const select = (entity: StrictEntity, path: string[], key: string, homebrew?: Ho
 test("Acolyte gives two languages on Proficiencies and its two equipment choices on Equipment; its step has no pick left", () => {
   const { steps, background } = build(select(fighter(), ["background"], "acolyte"));
   expect(otherStepLines(background, steps)).toEqual([
-    { kind: "Languages", step: "Proficiencies", picks: [], remaining: 2 },
-    { kind: "Starting equipment", step: "Equipment", picks: [], remaining: 2 },
+    { kind: "Languages", step: "Proficiencies", picks: [] },
+    { kind: "Starting equipment", step: "Equipment", picks: [] },
   ]);
   expect(stepMark([background])).toBe(0);
 });
 
-test("a picked language shows on its line, and the line counts what is left", () => {
+test("a picked language shows on its line", () => {
   let entity = select(fighter(), ["background"], "acolyte");
   const { background } = build(entity);
   const languages = background.moved.find((s) => lineKind(s) === "Languages")!;
   entity = select(entity, languages.actualPath, "elvish");
   const { steps, background: after } = build(entity);
-  expect(otherStepLines(after, steps)[0]).toEqual({ kind: "Languages", step: "Proficiencies", picks: ["Elvish"], remaining: 1 });
+  expect(otherStepLines(after, steps)[0]).toEqual({ kind: "Languages", step: "Proficiencies", picks: ["Elvish"] });
 });
 
 test("the pack background Sage gives a language and an artisan's tool; after the tool pick, the tool line has it", () => {
   let entity = select(fighter(), ["background"], "sage", SAGE_PACKS);
   let { steps, background } = build(entity, SAGE_PACKS);
-  expect(otherStepLines(background, steps).map(({ kind, step, remaining }) => [kind, step, remaining])).toEqual([
-    ["Languages", "Proficiencies", 1],
-    ["Tools", "Proficiencies", 1],
+  expect(otherStepLines(background, steps).map(({ kind, step }) => [kind, step])).toEqual([
+    ["Languages", "Proficiencies"],
+    ["Tools", "Proficiencies"],
   ]);
   entity = select(entity, ARTISAN, "smiths-tools", SAGE_PACKS);
   ({ steps, background } = build(entity, SAGE_PACKS));
-  expect(otherStepLines(background, steps)[1]).toEqual({ kind: "Tools", step: "Proficiencies", picks: ["Smith's Tools"], remaining: 0 });
+  expect(otherStepLines(background, steps)[1]).toEqual({ kind: "Tools", step: "Proficiencies", picks: ["Smith's Tools"] });
 });
 
 test("with no background, the list is empty and the step has 1 left", () => {

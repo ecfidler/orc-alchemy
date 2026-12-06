@@ -484,7 +484,7 @@ After the pick, each class is a **class block**.
 * The level control is a minus button, a number field and a plus
   button. The field takes 1 to 20. The buttons have an `aria-label`.
 * The body has three sections, in this order: Choices, Hit points,
-  "Also choose".
+  "You gain these choices in other steps".
 * The dialog of Change does not show the classes of the character. After
   a change, the focus goes to the Change button of the block. After
   Cancel of the question, the focus goes to the Change button of the old
@@ -621,17 +621,21 @@ Each class block has one Hit points section.
   the page below the section. A roll or a typed number moves nothing: the
   total keeps its place at the right.[^orc-351]
 
-## Also choose
+## You gain these choices in other steps
 
-Each class block has a list "Also choose". Until ORC-368 its heading
-was "Picked on other steps".[^orc-368]
+Each class block has a list "You gain these choices in other steps". Until ORC-368 its heading
+was "Picked on other steps", and until ORC-433 it was "Also
+choose".[^orc-368] [^orc-433]
 
 * The list has one line for each kind that the class gives: Skills,
   Expertise, Tools, Cantrip, Spells, Starting equipment. A class that
   picks cantrips, such as the Wizard, has a Cantrip line and a Spells
   line, as a race with a cantrip has a Cantrip line.[^orc-351]
-* A line shows the kind, then the picks or the left mark, then the name
-  of the step. The line is a button that opens that step.
+* A line shows the kind, then the picks made so far, then the name of
+  the step. A line has no left mark, and it does not open its step: it
+  is text. In a user test, users clicked the lines and left the
+  step-by-step flow. The step rail shows the picks left on each
+  step.[^orc-433]
 * The Class step shows that the class gives Expertise. The pick is on
   the Proficiencies step.[^orc-333]
 * A class that gives no pick on another step shows the line "This class
@@ -789,17 +793,18 @@ with the look of the class block.
   The picked option has a check icon in the list and is bold. A Cancel
   button puts the block back.
 * The body has the section Choices, when the option has a choice on
-  this step, and the section "Also choose".
+  this step, and the section "You gain these choices in other steps".
 * Choices has one part for each selection, for example Subrace or
   Draconic Ancestry, with the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
-* "Also choose" has one line for each kind: Ability scores to
+* "You gain these choices in other steps" has one line for each kind: Ability scores to
   Abilities, Skills, Languages and Tools to Proficiencies, Cantrip to
   Spells, Feat to Feats, Starting equipment to Equipment. An option that
   gives no pick on another step shows one line that says so.
-* A line shows the picks when no pick is left, and else the left mark.
+* A line shows the picks made so far and the name of the step, as on
+  the class block. It has no left mark and is not a link.[^orc-433]
   The Languages selection that a race and a background share is one
-  selection, so its line counts the picks of all its sources. Other
+  selection, so its line shows the picks of all its sources. Other
   kinds of line are Expertise and Other proficiencies to Proficiencies,
   and Spells to Spells.[^orc-347]
 * In the list that Change opens, the heading is "Background: Acolyte",
@@ -808,7 +813,7 @@ with the look of the class block.
   character" in the place of the Choose button. After Cancel, the focus
   goes to the Change button.[^orc-347]
 * The name in the header of the block is an `<h3>`. The titles Choices
-  and "Also choose" are `<h4>`. The modal of About has a Close
+  and "You gain these choices in other steps" are `<h4>`. The modal of About has a Close
   button and no Choose button.[^orc-347]
 
 ## Custom Origin
@@ -902,7 +907,8 @@ subrace or a feat.[^orc-345]
 
 The Proficiencies step holds each pick of a skill, a language or a
 tool.[^orc-332] [^orc-333] The Class, Background and Race steps do not
-show these selections. They show a line in "Also choose".
+show these selections. They show a line in
+"You gain these choices in other steps".
 
 * The step has three groups, each with a heading: Skills, Languages,
   Tools. A fourth group, "Other proficiencies", after Tools, shows only
@@ -1138,7 +1144,7 @@ parts that it could not use. A 2024 builder changes these parts:
 
 * The Race step becomes Species. The species gives no ability score.
 * The background gives the ability score increases and an origin feat.
-  "Also choose" of the background then has a line to Abilities
+  "You gain these choices in other steps" of the background then has a line to Abilities
   and a line to Feats.
 * The Proficiencies step has no change. The background gives two fixed
   skills and a tool.
@@ -1248,3 +1254,4 @@ one depends only on parts of the frame.
 [^orc-373]: Equipment step: add items with the Picker of the homebrew forms, <https://linear.app/orc-alchemy/issue/ORC-373>
 [^orc-374]: Equipment step: show the inventory lists as tables, <https://linear.app/orc-alchemy/issue/ORC-374>
 [^orc-429]: Builder: long class, background and race names fit in their cards and rows, <https://linear.app/orc-alchemy/issue/ORC-429>
+[^orc-433]: "Also choose" in the builder lists the choices of other steps, with no links and no marks, <https://linear.app/orc-alchemy/issue/ORC-433>

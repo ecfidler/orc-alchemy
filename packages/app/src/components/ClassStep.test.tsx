@@ -264,8 +264,8 @@ test("a character with two classes has a block for each, and Remove of the first
   }
   expect(levelField("Fighter").value).toBe("3");
   expect(levelField("Wizard").value).toBe("2");
-  // The body of each block has Choices, Hit points and Also choose.
-  for (const name of ["Choices", "Hit points", "Also choose"])
+  // The body of each block has Choices, Hit points and the choices on other steps.
+  for (const name of ["Choices", "Hit points", "You gain these choices in other steps"])
     expect(within(block("Wizard")).getByRole("region", { name: new RegExp(`^${name}`) })).toBeTruthy();
 
   // Removing the first class removes the picks of the fighter, and the engine returns the wizard to level 1.
@@ -444,19 +444,20 @@ test("a new level gets the average with the method Average, and an empty field, 
   expect(stored(["class", "fighter", "levels", "level-4", "hit-points"])).toBeNull();
 });
 
-test("Also choose: a line for each kind that the class gives, with the picks or the mark, opens its step", async () => {
+test("the choices on other steps (ORC-433): a line for each kind that the class gives, with the picks and the step, as text", () => {
   open(fixture("fighter-3-wizard-2"));
+  const list = (name: string) => within(block(name)).getByRole("list", { name: "You gain these choices in other steps" });
   const lines = (name: string) =>
-    within(within(block(name)).getByRole("list", { name: "Also choose" }))
-      .getAllByRole("button")
-      .map((line) => line.getAttribute("aria-label"));
+    within(list(name))
+      .getAllByRole("listitem")
+      .map((line) => line.textContent);
   expect(lines("Fighter")).toEqual([
-    "Skills, Athletics, Perception, Proficiencies",
-    "Starting equipment, Chain Mail, Martial Weapon and Shield, Longsword, Two Handaxes, Dungeoneer's Pack, Equipment",
+    "Skills,Athletics, Perception,Proficiencies",
+    "Starting equipment,Chain Mail, Martial Weapon and Shield, Longsword, Two Handaxes, Dungeoneer's Pack,Equipment",
   ]);
-  expect(lines("Wizard")[0]).toBe("Cantrip, Acid Splash, Chill Touch, Dancing Lights, Spells");
-  fireEvent.click(within(block("Wizard")).getByRole("button", { name: /^Spells, / }));
-  await waitFor(() => expect(within(screen.getByRole("region", { name: "Builder" })).getByRole("heading", { level: 2 }).textContent).toBe("Spells"));
+  expect(lines("Wizard")[0]).toBe("Cantrip,Acid Splash, Chill Touch, Dancing Lights,Spells");
+  // A line does not open its step.
+  expect(within(list("Wizard")).queryAllByRole("button")).toEqual([]);
 });
 
 test("Add a class: the cards of the other classes, a class that the character cannot take dimmed with its need, and Add", async () => {
