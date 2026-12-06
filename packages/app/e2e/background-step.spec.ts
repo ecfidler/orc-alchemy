@@ -54,6 +54,11 @@ test("a pack of more than 20 backgrounds: the search field has the count, filter
   await expect(search).toHaveAttribute("placeholder", "Search 25 backgrounds");
   await expect(list(page).locator(".ui-list-panel-name")).toHaveCount(25);
   await expect(row(page, "Weaver").locator(".ui-list-panel-aside")).toHaveText(VALE_PACK);
+  // The pack is under the name, so the name has the width of the row (ORC-429).
+  const [nameX, nameY, nameWidth] = await box(row(page, "Weaver").locator(".ui-list-panel-name"));
+  const [asideX, asideY] = await box(row(page, "Weaver").locator(".ui-list-panel-aside"));
+  // The name column of the 250px list is 200px: the border, the padding, the 16px mark and the gap take 50px.
+  expect([asideX, asideY > nameY, nameWidth > 180]).toEqual([nameX, true, true]);
   await search.fill("salt");
   await expect(list(page).locator(".ui-list-panel-name")).toHaveText(["Salt Trader"]);
   await search.fill("dragon");

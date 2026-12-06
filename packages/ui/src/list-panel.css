@@ -64,10 +64,13 @@
     padding: 0;
     list-style: none;
   }
-  /* A row: a 16px place for the check or the lock, the name, and the aside at the right. */
+  /*
+   * A row: a 16px place for the check or the lock, then the name with the aside under it (ORC-429). The name has the
+   * full width of the row, so a long pack name does not make it narrow.
+   */
   .ui-list-row.ui-list-panel-row {
-    grid-template-columns: 16px minmax(0, 1fr) auto;
-    gap: 8px;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 1px 8px;
     min-height: 38px;
     padding: 6px 12px;
     font-family: var(--font-sans);
@@ -89,8 +92,10 @@
     color: var(--ink-muted);
   }
   .ui-list-panel-aside {
+    grid-column: 2;
     font-size: 11px;
-    white-space: nowrap;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
     color: var(--ink-muted);
   }
   /* On the current row (the ink fill), the muted texts are a mix of the paper and the ink. */
