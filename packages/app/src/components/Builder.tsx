@@ -76,11 +76,12 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   const { selections, sheet, content } = useOpenCharacter();
   // The ten steps, with Name and Description. Before the character loads there are no steps at all.
   const steps = useBuilderSteps(selections, content, sheet);
-  // Without a step from the URL, the step that opens is set when the steps are there, in the same render, so
-  // nothing shows before it.
+  // Without a step, the step that opens is set when the steps are there, in the same render, so nothing shows before
+  // it. The builder keeps it, so a pick that completes the open step does not move to another step.
   const [ownStep, setOwnStep] = useState<string | null>(urlStep ?? null);
-  const chosen = onStepChange ? (urlStep ?? null) : ownStep;
-  const stepName = chosen ?? (steps.length > 0 ? openingStep(steps) : null);
+  if (!onStepChange && ownStep === null && steps.length > 0) setOwnStep(openingStep(steps));
+  // With onStepChange, the URL holds the step. Until the URL has the step that opens, each render reads it again.
+  const stepName = onStepChange ? (urlStep ?? (steps.length > 0 ? openingStep(steps) : null)) : ownStep;
   // The URL gets the step that opens, in the place of the URL without a step.
   useEffect(() => {
     if (onStepChange && urlStep === undefined && stepName !== null) onStepChange(stepName as StepName, true);

@@ -73,7 +73,14 @@ export const stepHash = (name: StepName) => name.toLowerCase().replaceAll(" ", "
  */
 export function stepFromUrl(value: string | null | undefined): StepName | undefined {
   if (!value) return undefined;
-  const hash = decodeURIComponent(value.replace(/^#/, "")).toLowerCase().replaceAll(" ", "-");
+  let text: string;
+  try {
+    text = decodeURIComponent(value.replace(/^#/, ""));
+  } catch {
+    // A hash such as "#%zz" is not a valid escape: it names no step.
+    return undefined;
+  }
+  const hash = text.toLowerCase().replaceAll(" ", "-");
   return STEP_NAMES.find((name) => stepHash(name) === hash);
 }
 

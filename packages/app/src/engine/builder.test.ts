@@ -525,5 +525,5 @@ test("the hash of each step in the URL, and the step that a hash or an old ?step
   // The old ?step= value is the step name.
   expect(stepFromUrl("Spells")).toBe("Spells");
   expect(stepFromUrl("Ability%20scores")).toBe("Ability scores");
-  for (const value of ["", "#", "#abilities", null, undefined]) expect(stepFromUrl(value)).toBeUndefined();
+  for (const value of ["", "#", "#abilities", "#%zz", null, undefined]) expect(stepFromUrl(value)).toBeUndefined();
 });

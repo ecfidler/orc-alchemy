@@ -348,7 +348,8 @@ function BuildPage() {
   const [params] = useSearchParams();
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const step = stepFromUrl(hash) ?? params.get("step") ?? undefined;
+  // A value that names no step gives the step that opens, which then takes its place in the URL.
+  const step = stepFromUrl(hash) ?? stepFromUrl(params.get("step"));
   const onStepChange = useCallback(
     (to: StepName, replace: boolean) => navigate({ pathname, search: "", hash: stepHash(to) }, { replace }),
     [navigate, pathname],
