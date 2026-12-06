@@ -196,7 +196,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
       )}
       <Table
         aria-label={`Items of ${id}`}
-        className={hasFilter ? "mt-3 max-w-[960px]" : "mt-6 max-w-[960px]"}
+        className={hasFilter ? "mt-3" : "mt-6"}
         rows={shown}
         rowKey={({ type, key }) => `${type}/${key}`}
         columns={[

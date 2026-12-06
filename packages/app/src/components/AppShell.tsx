@@ -5,6 +5,7 @@ import { useStorage } from "../storage/characters.ts";
 import { ExportEverythingAction } from "./Export.tsx";
 import { FeedbackLink } from "./FeedbackLink.tsx";
 import { Potion } from "./Potion.tsx";
+import { usePageWidth } from "./page-width.ts";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 
 /** The flag tabs. A tab is current on its sections: each section is a path and the paths under it. Home has no tab. `short` is the label on a phone (ORC-413). */
@@ -22,10 +23,12 @@ export function AppShell() {
   const { inMemory, outdated } = useStorage();
   const saveFailed = useSaveFailed();
   const { pathname } = useLocation();
+  const width = usePageWidth();
   // Why the export from the "not saving" note failed, or its notice.
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   return (
     <Shell
+      width={width}
       logo={
         // The feedback link of a beta build sits under the logo in the rail, and beside it in the phone strip.
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

@@ -214,7 +214,7 @@ function Rows({
   return (
     <>
       {guard.dialog}
-      <div className="sticky top-0 z-10 mt-4 flex max-w-[720px] flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule-strong bg-paper py-2">
+      <div className="sticky top-0 z-10 mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule-strong bg-paper py-2">
         <Checkbox label="All rows" checked={allChecked} onCheckedChange={checkAll} disabled={rows.length === 0} />
         <Checkbox label={`Show skipped (${skippedCount})`} name="Show skipped" checked={showSkipped} onCheckedChange={onShowSkipped} />
         <span className="text-sm text-ink-muted" aria-live="polite">
@@ -226,7 +226,7 @@ function Rows({
       </div>
       {error && <p role="alert">{error}</p>}
       {rows.length === 0 && <p className="mt-4">Every row is skipped. Turn on Show skipped to see them.</p>}
-      <div className="mt-4 max-w-[720px] space-y-6">
+      <div className="mt-4 space-y-6">
         {items.map((itemRows) => {
           const { one, itemName, contentType, key } = itemRows[0];
           return (

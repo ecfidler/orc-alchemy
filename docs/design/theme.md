@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-03T16:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-06T04:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -94,6 +94,7 @@ borders and marks. Every text pair passes in both modes.
 | `--stain` | Mug stain ring | #8C5A2B | #C8915A | — |
 | `--stain-wash` | Mug stain fill | #A87442 | #C8915A | — |
 | `--stain-op` | Mug stain opacity | .55 | .62 | — |
+| `--desk` | The window outside the shell on a wide screen (ORC-428) | #ECE5D8 | #141414 | — |
 
 The accent meanings are provisional. Ethan can change them later. Red is
 never a tab color, so red always means "failed".
@@ -606,7 +607,7 @@ the same yellow in dark mode.
 
 ## Alert note
 
-A flat note at the full width of the page column, above the page content
+A flat note at the full width of the page block, above the page content
 (ORC-147). It is not rotated. It has a folded bottom-right corner and a
 small shadow. Inter 13.5px, weight 500. The color gives the meaning:
 
@@ -678,7 +679,7 @@ for the logo, the navigation and the content. The app fills the slots.
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
   `/compendium` and on each address below it.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
-* **Storage alerts** become alert notes at the top of the page column. Each
+* **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
   * "Not saving" has "Export them now", which starts Export everything. A
     message of the export shows at the end of the note.
@@ -690,6 +691,50 @@ for the logo, the navigation and the content. The app fills the slots.
   in `--ink-muted` with an underline. It opens the form in a new tab. In the
   rail it sits under the logo. In the top strip it sits at the right end of
   the logo row. A build without a form has no link.
+
+## Page widths
+
+The site has a maximum width, so a page does not stretch across a wide
+screen (ORC-428). Ethan chose these rules in a decision round.
+
+* **The block:** the rail and the page column are one block. The page
+  column is 1200px wide at most, so the block is 1444px wide at most
+  (200px rail, 28px and 16px of page margin). On a wider window the block
+  is centered, and the window around it is the desk: `--desk`, with a
+  hairline and a soft shadow at the edge of the block. The paper and its
+  grain show only in the block. At 1444px and narrower the block fills the
+  window and no desk shows. In dark mode the paper is black, so the desk
+  is a little lighter than the paper, not darker.
+* **Three widths:** each page names one width for its page block. The
+  page block holds the alert notes and the page.
+  * **Text, 720px:** forms, settings and pages of prose. Home, Import,
+    Preferences, the homebrew forms, Review uses, the first page of the
+    Compendium, a Compendium entry, and Not found.
+  * **Standard, 960px:** lists and the sheet. Characters, My Content, a
+    pack page, the sheet, the 2024 rules preview, and a Compendium list
+    other than spells.
+  * **Full, the whole column:** wide tables and the builder. The builder,
+    the Compendium spells list, and the UI gallery.
+* **At the left:** a page that is narrower than the column sits at the
+  left of the column, next to the margin rule. All pages start at the same
+  left edge, so the title and the Back button do not move when the user
+  changes pages.
+* **A header row is as wide as the block under it.** Some rows have an
+  action at their end: a search box, Export and Delete, the sheet buttons.
+  That action ends where the content that it acts on ends. It does not end
+  at the edge of the window.
+* **Inside the page block,** a part can be narrower than the block, for
+  example a paragraph at about 36rem. A part is never wider than the
+  block.
+* **How a page names its width:** each route of a page has a handle with
+  its width (`page("text")` in `routes.tsx`). A route can pick the width
+  from the address, as the Compendium lists do. The `Shell` takes the width
+  as its `width` prop. A new page names its width.
+* On a narrow page (680px and below) the rail is the top strip, and the
+  page block has the full width of the page.
+* A side panel (for example the Spells panel) and a dialog open over the
+  window, not over the block, so a side panel stays at the right edge of
+  the window.
 
 ## Logo
 
@@ -783,6 +828,8 @@ ORC-149.
 # Character sheet
 
 Layout F (ORC-145, ORC-153). Two columns at about 1 : 2, max width 960px.
+The sheet is a standard-width page, at the left of the page column (see
+[Page widths](#page-widths)).
 Labels are under values. Under 720px, the sections go in tabs (see Small
 screens and motion).
 

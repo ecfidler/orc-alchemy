@@ -16,6 +16,7 @@ import { MyContent } from "../components/MyContent.tsx";
 import { NotFound } from "../components/NotFound.tsx";
 import { PackPage } from "../components/PackPage.tsx";
 import { Preferences } from "../components/Preferences.tsx";
+import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
@@ -354,16 +355,20 @@ function BuildPage() {
 }
 
 /** The lazy route of a page of Compendium.tsx. */
-const compendium = (page: "CompendiumLayout" | "TypeList" | "Entry") => () =>
-  import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[page] }));
+const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry") => () =>
+  import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[name] }));
+
+/** The handle of a page route: the width of the page (ORC-428, docs/design/theme.md "Page widths"). */
+const page = (width: PageHandle["width"]): PageHandle => ({ width });
 
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Home /> },
+      { index: true, element: <Home />, handle: page("text") },
       {
         path: "characters",
+        handle: page("standard"),
         element: (
           <>
             <h1 className="text-xl">Characters</h1>
@@ -381,13 +386,14 @@ export const routes: RouteObject[] = [
           </>
         ),
       },
-      { path: "import", element: <ImportPage /> },
-      { path: "import/dmv", element: <DmvExporter /> },
-      { path: "content", element: <MyContent /> },
-      { path: "content/pack/:pack", element: <PackPage /> },
-      { path: "preferences", element: <Preferences /> },
+      { path: "import", element: <ImportPage />, handle: page("text") },
+      { path: "import/dmv", element: <DmvExporter />, handle: page("text") },
+      { path: "content", element: <MyContent />, handle: page("standard") },
+      { path: "content/pack/:pack", element: <PackPage />, handle: page("standard") },
+      { path: "preferences", element: <Preferences />, handle: page("text") },
       ...["content/new/:type", "content/edit/:type/:key", "content/edit/:type/:pack/:key"].map((path) => ({
         path,
+        handle: page("text"),
         element: (
           <EngineGate>
             <HomebrewBuilder />
@@ -396,6 +402,7 @@ export const routes: RouteObject[] = [
       })),
       {
         path: "content/review-uses/:pack",
+        handle: page("text"),
         element: (
           <EngineGate>
             <ReviewUses />
@@ -404,6 +411,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: "sheet/:id",
+        handle: page("standard"),
         element: (
           <EngineGate>
             <SheetPage />
@@ -412,6 +420,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: "build/:id",
+        handle: page("full"),
         element: (
           <EngineGate>
             <BuildPage />
@@ -424,18 +433,28 @@ export const routes: RouteObject[] = [
         path: "compendium",
         lazy: compendium("CompendiumLayout"),
         children: [
-          { index: true, lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })) },
-          { path: ":type", lazy: compendium("TypeList") },
-          { path: ":type/srd/:key", lazy: compendium("Entry") },
-          { path: ":type/pack/:pack/:key", lazy: compendium("Entry") },
+          {
+            index: true,
+            handle: page("text"),
+            lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
+          },
+          // The spells table has eight columns, so it takes the full column; the other lists are standard.
+          { path: ":type", handle: page(({ type }) => (type === "spells" ? "full" : "standard")), lazy: compendium("TypeList") },
+          { path: ":type/srd/:key", handle: page("text"), lazy: compendium("Entry") },
+          { path: ":type/pack/:pack/:key", handle: page("text"), lazy: compendium("Entry") },
         ],
       },
       // The 2024 rules preview (ORC-238, ORC-308). Its own chunk; the page checks the flag of the preview.
-      { path: "dev/2024", lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })) },
+      {
+        path: "dev/2024",
+        handle: page("standard"),
+        lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
+      },
       // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
-      { path: "dev/ui", lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
+      { path: "dev/ui", handle: page("full"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
       {
         path: "*",
+        handle: page("text"),
         element: <NotFound />,
       },
     ],

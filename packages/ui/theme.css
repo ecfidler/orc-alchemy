@@ -75,6 +75,7 @@
   --stain: #8c5a2b;
   --stain-wash: #a87442;
   --stain-op: 0.55;
+  --desk: #ece5d8;
   --panel: color-mix(in srgb, var(--ink) 6%, var(--paper));
   --bubble: color-mix(in srgb, var(--info) 12%, var(--paper-raised));
   --note-edge: color-mix(in srgb, var(--note) 70%, #000);
@@ -106,6 +107,7 @@
     --stain: #c8915a;
     --stain-wash: #c8915a;
     --stain-op: 0.62;
+    --desk: #141414;
     --bubble: color-mix(in srgb, var(--info) 18%, var(--paper-raised));
     --note-edge: color-mix(in srgb, var(--note) 75%, #000);
     --grain-opacity: 0.07;
@@ -134,6 +136,7 @@
   --stain: #c8915a;
   --stain-wash: #c8915a;
   --stain-op: 0.62;
+  --desk: #141414;
   --bubble: color-mix(in srgb, var(--info) 18%, var(--paper-raised));
   --note-edge: color-mix(in srgb, var(--note) 75%, #000);
   --grain-opacity: 0.07;
@@ -167,6 +170,7 @@
   --color-flag-ink: var(--flag-ink);
   --color-stain: var(--stain);
   --color-stain-wash: var(--stain-wash);
+  --color-desk: var(--desk);
   --color-panel: var(--panel);
   --color-bubble: var(--bubble);
 

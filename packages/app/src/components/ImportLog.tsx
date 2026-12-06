@@ -240,7 +240,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
   return (
     <>
       {suggested > 0 && !hidden && (
-        <section aria-label="Add the suggested uses" className="max-w-[720px] border border-rule-strong bg-panel p-3">
+        <section aria-label="Add the suggested uses" className="border border-rule-strong bg-panel p-3">
           <h4 className="font-bold">{featuresHave(suggested)} suggested uses</h4>
           <p className="text-[15px]">
             {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With uses, a feature gets

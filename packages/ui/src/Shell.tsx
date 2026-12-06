@@ -1,17 +1,25 @@
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
+/** The width of a page in the page column (ORC-428): text 720px, standard 960px, or the full column. */
+export type PageWidth = "text" | "standard" | "full";
+
 /**
  * The binder shell: a margin rail with the logo and the navigation, then the
- * page column. At 680px and below the rail is a strip along the top.
+ * page column. At 680px and below the rail is a strip along the top. `width`
+ * is the width of the page, which sits at the left of the column.
  */
-export function Shell({ logo, nav, children }: { logo: ReactNode; nav: ReactNode; children: ReactNode }) {
+export function Shell({ logo, nav, width, children }: { logo: ReactNode; nav: ReactNode; width: PageWidth; children: ReactNode }) {
   return (
     <div className="ui-shell">
       <aside className="ui-shell-rail">
         {logo}
         {nav}
       </aside>
-      <main className="ui-shell-main">{children}</main>
+      <main className="ui-shell-main">
+        <div className="ui-shell-page" data-width={width}>
+          {children}
+        </div>
+      </main>
     </div>
   );
 }

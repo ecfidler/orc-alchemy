@@ -31,6 +31,7 @@ export const ROLE_TOKENS = [
   "flag-ink",
   "stain",
   "stain-wash",
+  "desk",
   "panel",
   "bubble",
 ] as const;

@@ -38,7 +38,7 @@ function SearchResults({ index, q }: { index: CompendiumIndex; q: string }) {
   return searchNames(index, q).map(({ type, items }) => {
     const shown = LIST_TYPES.includes(type) ? items.slice(0, SHOWN) : items;
     return (
-      <section key={type.word} aria-label={type.name} className="mt-5 max-w-[44rem]">
+      <section key={type.word} aria-label={type.name} className="mt-5">
         <h2 className="flex items-baseline gap-3 text-[19px] leading-tight font-[560]">
           {type.name}
           <span className="text-[15px] font-normal text-ink-muted">{items.length}</span>
@@ -97,7 +97,7 @@ export function CompendiumHome() {
       {searching ? (
         index && <SearchResults index={index} q={q} />
       ) : (
-        <ul aria-label="Types" className="mt-5 max-w-[40rem] border-t border-rule-strong">
+        <ul aria-label="Types" className="mt-5 border-t border-rule-strong">
           {CARD_TYPES.map((type) => {
             const counts = index?.counts(type.word);
             return (
