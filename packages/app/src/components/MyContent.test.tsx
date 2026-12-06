@@ -141,6 +141,26 @@ test("the Type filter shows the items of one type, and the box in the On heading
   await waitFor(() => expect(useHomebrew.getState().packs[0].disabledItems).toHaveLength(3));
 });
 
+test("the box in the On heading turns on an item with the old app's off flag, and the filter shows all types when its type has no item left (ORC-427)", async () => {
+  const text = orcbrew("warlock-test-content.orcbrew").replace("{:keen-mind\n  {:key :keen-mind", "{:keen-mind\n  {:disabled? true :key :keen-mind");
+  await useHomebrew.getState().load("warlock-test-content.orcbrew", text);
+  renderPage(packPage("warlock-test-content"));
+  const table = await itemsTable("warlock-test-content");
+  const type = screen.getByRole("combobox", { name: "Type" });
+  await pickOption(type, "Feats (1)");
+  const all = table.getByRole("checkbox", { name: "All feats on" });
+  expect(all.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(all);
+  await waitFor(() => expect(table.getByRole("checkbox", { name: "Keen Mind" })).toBeChecked());
+  const [stored] = (await listPacks()) as PackRecord[];
+  expect(JSON.stringify(stored.plugin)).not.toContain("disabled?");
+
+  fireEvent.click(table.getByRole("button", { name: "Delete Keen Mind" }));
+  await answerConfirmDialog("Delete");
+  await waitFor(() => expect(table.getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["Spy", "Dark Elf (Drow)"]));
+  expect(screen.getByRole("combobox", { name: "Type" }).textContent).toBe("All types (2)");
+});
+
 test("a pack of one type has no Type filter", async () => {
   await load("community-mezzoloth-race.orcbrew");
   renderPage(packPage("community-mezzoloth-race"));

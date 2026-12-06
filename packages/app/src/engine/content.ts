@@ -137,8 +137,8 @@ export function packItems(pack: string, plugin: object, type: ContentType): Pack
 }
 
 /** The items of a pack in the order of CONTENT_TYPES, each with its content type and the name of one item of the type. */
-export const allPackItems = (pack: string, plugin: object): (PackItem & { type: ContentType; one: string })[] =>
-  CONTENT_TYPES.flatMap(({ type, one }) => packItems(pack, plugin, type).map((item) => ({ ...item, type, one })));
+export const allPackItems = (pack: string, plugin: object): (PackItem & { type: ContentType; one: string; many: string })[] =>
+  CONTENT_TYPES.flatMap(({ type, one, many }) => packItems(pack, plugin, type).map((item) => ({ ...item, type, one, many })));
 
 /**
  * What a pack holds, as a text: "7 spells, 3 subclasses, 2 selections". A content type with no item is not in the

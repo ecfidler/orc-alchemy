@@ -15,7 +15,11 @@ export const packOn = ({ enabled, plugin }: PackRecord) => enabled && !disabledI
 export const itemOn = ({ plugin, disabledItems }: Pick<PackRecord, "plugin" | "disabledItems">, contentType: string, key: string) =>
   !disabledItems.some((item) => sameItem(item, contentType, key)) && !disabledInFile(itemAt(plugin, contentType, key));
 
-export const sameItem = ([t, k]: [string, string], contentType: string, key: string) => t === contentType && k === key;
+/** An item of a pack: its tagged content type and its tagged key, as in a pack's disabled items. */
+export type ItemRef = readonly [contentType: string, key: string];
+
+/** True if the item is the one of the content type and key. */
+export const sameItem = ([t, k]: ItemRef, contentType: string, key: string) => t === contentType && k === key;
 
 /**
  * The fields of a pack record with the items turned on or off, or null when each is already so. Turning an item on
@@ -23,7 +27,7 @@ export const sameItem = ([t, k]: [string, string], contentType: string, key: str
  */
 export function withItemsEnabled(
   record: PackRecord,
-  items: readonly (readonly [contentType: string, key: string])[],
+  items: readonly ItemRef[],
   enabled: boolean,
 ): (Pick<PackRecord, "disabledItems"> & Partial<PackRecord>) | null {
   let { disabledItems, plugin } = record;

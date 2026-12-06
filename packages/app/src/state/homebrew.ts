@@ -34,7 +34,7 @@ import {
   savePacks,
   shapeProblem,
 } from "../storage/packs.ts";
-import { packOn, sameItem, withItemsEnabled } from "./item-on.ts";
+import { type ItemRef, packOn, sameItem, withItemsEnabled } from "./item-on.ts";
 import { forgetSkipped } from "./skipped-uses.ts";
 
 interface HomebrewState {
@@ -159,7 +159,7 @@ interface HomebrewState {
    * Turns some items of a pack on or off in one write (ORC-427), as setItemEnabled does for each. An item is a pair
    * of its tagged content type and its tagged key.
    */
-  setItemsEnabled: (pack: string, items: readonly (readonly [contentType: string, key: string])[], enabled: boolean) => Promise<void>;
+  setItemsEnabled: (pack: string, items: readonly ItemRef[], enabled: boolean) => Promise<void>;
 }
 
 /** One item to store with saveItems: its tagged content type, its tagged key, and the item. */

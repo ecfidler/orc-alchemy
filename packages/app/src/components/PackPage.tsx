@@ -3,13 +3,13 @@
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
 // The Type filter shows the items of one type, and the box in the On heading turns the shown items on or off (ORC-427).
 import { Button, ButtonLink, Checkbox, Label, Select, Table, TextInput } from "@orc-alchemy/ui";
-import type { ContentType } from "@pubdoor/dmv";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
-import { allPackItems, CONTENT_TYPES, packContents, tag } from "../engine/content.ts";
+import { allPackItems, packContents, tag } from "../engine/content.ts";
+import type { ContentType } from "../engine/engine.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { itemOn, packOn } from "../state/item-on.ts";
@@ -60,7 +60,7 @@ export function PackPage() {
   // While Delete the pack runs, the pack leaves the store before My Content opens. The page shows nothing then.
   const [deleting, setDeleting] = useState(false);
 
-  if (record !== undefined) return <Pack pack={record} actions={actions} onDeleting={setDeleting} />;
+  if (record !== undefined) return <Pack key={record.id} pack={record} actions={actions} onDeleting={setDeleting} />;
   if (deleting) return null;
   return (
     <>
@@ -147,16 +147,16 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
 }
 
 /**
- * The Type filter's options: all the types, then each type that the pack holds, in the order of the content types,
- * each with its count.
+ * The Type filter's options: all the types, then each type that the pack holds, with its count. The items are in the
+ * order of the content types, so the options are too.
  */
-function typeOptions(items: readonly { type: ContentType }[]): [ContentType | null, string][] {
-  const options: [ContentType | null, string][] = [[null, `All types (${items.length})`]];
-  for (const { type, many } of CONTENT_TYPES) {
-    const n = items.filter((item) => item.type === type).length;
-    if (n > 0) options.push([type, `${capitalized(many)} (${n})`]);
-  }
-  return options;
+function typeOptions(items: readonly { type: ContentType; many: string }[]): [ContentType | null, string][] {
+  const counts = new Map<ContentType, { many: string; count: number }>();
+  for (const { type, many } of items) counts.set(type, { many, count: (counts.get(type)?.count ?? 0) + 1 });
+  return [
+    [null, `All types (${items.length})`],
+    ...[...counts].map(([type, { many, count }]): [ContentType, string] => [type, `${capitalized(many)} (${count})`]),
+  ];
 }
 
 /**
@@ -174,8 +174,9 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
   // A type whose last item was deleted is no longer an option, so the table shows all the types again.
   const type = options.some(([option]) => option === picked) ? picked : null;
   const shown = type === null ? items : items.filter((item) => item.type === type);
-  const on = shown.filter(({ type, tagged }) => itemOn(pack, tag(type), tagged)).length;
-  const many = type === null ? "items" : (CONTENT_TYPES.find((t) => t.type === type)?.many ?? "items");
+  const onCount = shown.filter(({ type, tagged }) => itemOn(pack, tag(type), tagged)).length;
+  const many = type === null ? "items" : shown[0].many;
+  const hasFilter = options.length > 2;
   const setShown = (next: boolean) =>
     report(
       useHomebrew.getState().setItemsEnabled(
@@ -187,7 +188,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
   const from: FromPack = { pack: id };
   return (
     <>
-      {options.length > 2 && (
+      {hasFilter && (
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <Label>Type</Label>
           <Select aria-label="Type" value={type} options={options} onValueChange={setPicked} />
@@ -195,7 +196,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
       )}
       <Table
         aria-label={`Items of ${id}`}
-        className={options.length > 2 ? "mt-3 max-w-[960px]" : "mt-6 max-w-[960px]"}
+        className={hasFilter ? "mt-3 max-w-[960px]" : "mt-6 max-w-[960px]"}
         rows={shown}
         rowKey={({ type, key }) => `${type}/${key}`}
         columns={[
@@ -217,7 +218,13 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
           {
             key: "on",
             heading: (
-              <Checkbox label="On" name={`All ${many} on`} checked={on === shown.length} mixed={on > 0 && on < shown.length} onCheckedChange={setShown} />
+              <Checkbox
+                label="On"
+                name={`All ${many} on`}
+                checked={onCount === shown.length}
+                mixed={onCount > 0 && onCount < shown.length}
+                onCheckedChange={setShown}
+              />
             ),
             cell: ({ type, tagged, name }) => (
               <Checkbox
