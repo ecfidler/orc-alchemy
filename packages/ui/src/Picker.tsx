@@ -102,7 +102,9 @@ export type PickerProps<T> = {
   /**
    * Why the picker takes no more picks, for example "Remove a choice first."
    * when it has its maximum. The add button is then disabled, with the reason
-   * (AddButton `blocked`). The tokens and their X stay (ORC-370).
+   * (AddButton `blocked`). The tokens and their X stay (ORC-370). When a pick
+   * blocks the picker, for example the last pick of a selection, the modal
+   * closes and the focus goes back to the add button (ORC-429).
    */
   blocked?: string;
   /**
@@ -129,6 +131,13 @@ export type PickerProps<T> = {
 export function Picker<T>({ label, title, options, value, onValueChange, search, pickedText, reserve, blocked, addFirst = false, className }: PickerProps<T>) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
+  // The picker becomes blocked while the modal is open, for example on the last pick: the modal closes (ORC-429).
+  const isBlocked = blocked !== undefined;
+  const [wasBlocked, setWasBlocked] = useState(isBlocked);
+  if (wasBlocked !== isBlocked) {
+    setWasBlocked(isBlocked);
+    if (isBlocked && open) setOpen(false);
+  }
   const has = (v: T) => value.some((picked) => Object.is(picked, v));
   // Each token keeps the place of its option in `options` as its key, so the X of a removed token unmounts.
   const picked = options.map((option, at) => ({ option, at })).filter(({ option }) => has(option.value));

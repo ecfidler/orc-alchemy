@@ -311,7 +311,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
             <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2.5">
               <h3 id={nameId} className="flex min-w-0 items-center gap-2.5 text-[24px] leading-tight font-semibold">
                 {icon && <PixelIcon name={icon} className="me-0 size-8" />}
-                <span className="min-w-0 truncate">{option.name}</span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.name}</span>
               </h3>
               {closed && <LeftMark left={blockMark(option)} />}
             </div>

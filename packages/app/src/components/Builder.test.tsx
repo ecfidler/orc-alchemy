@@ -197,6 +197,33 @@ test("a character with no class and no race shows in the card and in the full sh
   await closeSheetPanel();
 });
 
+/** The text of a heading that shows on the page: with no text for a screen reader only, and up to the comma before the mark. */
+const shownName = (heading: HTMLElement) => {
+  const copy = heading.cloneNode(true) as HTMLElement;
+  for (const hidden of copy.querySelectorAll(".sr-only")) hidden.remove();
+  return copy.textContent?.split(",")[0].trim();
+};
+
+test("no selection heading with a mark shows the name of its step again; a screen reader still reads it with the mark (ORC-429)", () => {
+  for (const entity of [newCharacter(engine()), engine().emptyCharacter() as StrictEntity]) {
+    for (const step of STEP_NAMES) {
+      open(step, undefined, entity);
+      const headings = builder()
+        .queryAllByRole("heading")
+        .filter((h) => h.tagName !== "H2");
+      // A selection heading with a mark does not show the step name again.
+      const marked = headings.filter((h) => h.querySelector(".ui-left-mark"));
+      expect(marked.map(shownName), step).not.toContain(step);
+      // A heading with no mark keeps its name, such as the inventory list "Equipment" on the Equipment step.
+      expect(headings.map(shownName), step).not.toContain("");
+      cleanup();
+    }
+  }
+  open("Race", undefined, newCharacter(engine()));
+  const race = within(section("Race")).getAllByRole("heading")[0];
+  expect([race.textContent, shownName(race)]).toEqual(["Race,1 left", "1 left"]);
+});
+
 test("the Class step of a new character shows 1 left in the rail and at its heading, and the first class can be added", async () => {
   open("Class", undefined, newCharacter(engine()));
   expect(rail().getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();

@@ -128,6 +128,10 @@ The builder does not say in a sentence how many picks are left.[^orc-330]
   in the rail shows the red mark too.
 * A selection with no pick left shows a check icon and "Done".
 * The three marks have the same fixed place at the right of the heading.
+* A selection heading with a mark does not show the name of its step
+  again. On the Class, Background and Race steps, the heading of the
+  main selection shows only the mark. The name stays in the heading for a screen
+  reader: "Race, 1 left".[^orc-429]
 * The rail counts each pick one time, on the step where the player
   makes the pick.
 
@@ -385,6 +389,8 @@ One rule gives the control of a selection.[^orc-332]
   In its list, each option that is not picked is locked with the same
   reason, as the boxes of the "Add spells" popup. The tokens keep their
   X, and a remove enables the button again.[^orc-370]
+* The pick that gives a picker its maximum closes the list. The focus
+  goes back to the add button.[^orc-429]
 * The selections that a pick opens are flat sections below the main
   pick. Each has its own heading and its own mark. Do not nest a block
   in a block, and do not use a rule at the left.
@@ -442,6 +448,11 @@ no class equipment.
 * The width of the part counts, not the width of the page, as for the
   list with a detail panel. Each card has the same size, also a card with
   no icon.[^orc-349]
+* The name of a pack class has its pack at the end: "Rune Knight
+  (Class Pack)". The card shows the name without the pack, and the pack
+  as small text under it. A long name makes its card higher, and all the
+  cards of its row get that height. No text goes out of a card. The
+  block of a class shows the full name on more lines, not cut.[^orc-429]
 * The facts and the features table come from a trial character that the
   engine builds with the class: at level 1 for the facts, and at each
   level from 1 to 20 for the table. The same rules thus give the text of
@@ -682,7 +693,8 @@ The main pick of each step is a list with a detail panel.[^orc-332]
 * The list is at the left, 250px wide. The **detail panel** is at the
   right. The two have the same fixed height, 440px.
 * The list shows the names in the order of the alphabet. An option from
-  a content pack shows the name of the pack as small text at the right.
+  a content pack shows the name of the pack as small text under the
+  name. The name has the full width of the row.[^orc-429]
 * A list of more than 20 options has a search field at its top. The
   placeholder gives the count: "Search 42 backgrounds". A search with no
   result shows one line in the list.
@@ -710,7 +722,7 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   each only when the background gives it. A choice of the player shows
   as "Two of your choice".[^orc-347]
 * A row of an option that is not available has the lock icon and a
-  dimmed name. The pack stays at the right of the row. The reason is the
+  dimmed name. The pack stays under the name. The reason is the
   description of the row, and the panel shows it beside the disabled
   Choose button. A click on the row shows the option in the
   panel.[^orc-347]
@@ -1235,3 +1247,4 @@ one depends only on parts of the frame.
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
 [^orc-373]: Equipment step: add items with the Picker of the homebrew forms, <https://linear.app/orc-alchemy/issue/ORC-373>
 [^orc-374]: Equipment step: show the inventory lists as tables, <https://linear.app/orc-alchemy/issue/ORC-374>
+[^orc-429]: Builder: long class, background and race names fit in their cards and rows, <https://linear.app/orc-alchemy/issue/ORC-429>

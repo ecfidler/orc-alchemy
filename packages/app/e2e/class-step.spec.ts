@@ -7,6 +7,8 @@
 // other steps, Add a class, Remove, and a block that closes.
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { RUNE_KNIGHT } from "../src/engine/test-classes.ts";
+import { toEdn } from "../src/engine/test-edn.ts";
 import {
   addClass,
   addFirstClass,
@@ -87,6 +89,36 @@ test("a new character picks its first class from the cards and the modal", async
   await expect(classLine(page)).toHaveText("Fighter 1");
   await expect(builder(page).getByRole("button", { name: "Change Fighter" })).toBeFocused();
   await expect(block(page, "Fighter").getByRole("heading", { level: 3 })).toHaveText("Fighter");
+});
+
+test("a class with a long name makes its card higher, and the cards of its row get the same height (ORC-429)", async ({ page }) => {
+  const name = "Rune Knight (Storm King's Thunder - Giants of the Frost Reaches)";
+  await page.goto("/import");
+  await page.getByLabel("Load homebrew file").setInputFiles({
+    name: "Class Pack.orcbrew",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(toEdn({ "~:orcpub.dnd.e5/classes": { "~:rune-knight": { ...RUNE_KNIGHT, "~:name": name } } })),
+  });
+  await expect(page.getByRole("region", { name: "Import log" })).toBeVisible();
+  await newCharacter(page);
+  await openStep(page, "Class");
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const card = classCard(builder(page), `${name} (Class Pack)`);
+    const [, top, , height] = await box(card);
+    // The name and, small under it, the pack are inside the card.
+    await expect(card.locator("[data-class-name]")).toHaveText(name);
+    expect(await card.evaluate((c) => [c.scrollHeight <= c.clientHeight, c.scrollWidth <= c.clientWidth])).toEqual([true, true]);
+    expect(height).toBeGreaterThan(92);
+    // Each card of its row has its height.
+    const row = await builder(page)
+      .locator("[data-class-card]")
+      .evaluateAll(
+        (all, y) => all.filter((c) => Math.round(c.getBoundingClientRect().top) === y).map((c) => Math.round(c.getBoundingClientRect().height)),
+        Math.round(top),
+      );
+    expect(new Set(row)).toEqual(new Set([Math.round(height)]));
+  }
 });
 
 test("Change to a class with picks asks first, then makes the change", async ({ page }) => {

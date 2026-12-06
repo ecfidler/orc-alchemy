@@ -338,7 +338,7 @@ bun run test       # vitest
     (`ListPanelItem`: `value`, `label`, `aside`, `unavailable`) is at the
     left, 250px wide, and the panel at the right; the two have one fixed
     height, 440px, so a change of the current row moves nothing. A row is
-    a ListRow named by its `label`; its `aside`, small at its right, for
+    a ListRow named by its `label`; its `aside`, small under the name, for
     example a pack name, and its `unavailable` text describe it. A row
     with `unavailable` has the lock icon and a dimmed name, and a click
     still shows it. The row of `picked` is bold with the check icon. A
@@ -398,7 +398,9 @@ bun run test       # vitest
     `pickedText` when the app gives them. `onValueChange` gets the new
     list: a pick goes at the end, and a value that is no option stays. An
     option with `unavailable` is a locked row, and it is not in the count
-    of the add button. `reserve` is a number of token lines (28px each)
+    of the add button. When a pick makes the picker `blocked`, for
+    example the last pick of a selection, the modal closes and the focus
+    goes back to the add button. `reserve` is a number of token lines (28px each)
     that the token line keeps, also with no pick, so a pick does not move
     what comes after the token line. An option with `busy` has a busy
     row, or a busy X on its token, and while an option that is not picked

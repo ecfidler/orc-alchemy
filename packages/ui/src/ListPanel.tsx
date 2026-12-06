@@ -10,7 +10,7 @@ export type ListPanelItem<T> = {
   value: T;
   /** The name. It shows on the row and names the row's button. The `aside` and the `unavailable` text describe the button. */
   label: string;
-  /** A short text small at the right of the row, for example the name of the collection that the item comes from. */
+  /** A short text, small under the name, for example the name of the collection that the item comes from. */
   aside?: string;
   /**
    * Why the option cannot be picked. The row then has the lock icon and a dimmed name, and the text describes its

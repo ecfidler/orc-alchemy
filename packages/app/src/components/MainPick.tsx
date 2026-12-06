@@ -25,7 +25,7 @@ import { useOpenStep, useSectionName, useStepFrame } from "./builder-context.tsx
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
 import { BackgroundDetail, type DetailProps, RaceDetail, useOptionPack } from "./OptionDetail.tsx";
 import { usePick, useUnavailable } from "./SelectionControl.tsx";
-import { Comma, HEADING_CLASSES } from "./selection-heading.tsx";
+import { Comma, HEADING_CLASSES, HeadingName } from "./selection-heading.tsx";
 
 /** The parts of a main pick that its kind gives: the word for one option, the content type, and the detail. */
 export type MainPickParts = Pick<MainPickProps, "noun" | "contentType" | "detail">;
@@ -139,10 +139,7 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
         <div className="space-y-2">
           <div className="flex items-center gap-3">
             <h3 className={`${HEADING_CLASSES} flex-1`}>
-              <span className="min-w-0">
-                {changing && picked ? `${name}: ${picked.name}` : name}
-                <Comma />
-              </span>
+              <HeadingName name={changing && picked ? `${name}: ${picked.name}` : name} />
               <span className="flex-1" />
               <LeftMark left={changing ? stepMark([selection]) : selection.remaining} />
             </h3>
