@@ -1,37 +1,18 @@
 import source from "@orc-alchemy/exporter-bookmarklet/bookmarklet.js?raw";
-import { ButtonLink, PixelIcon } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useRef } from "react";
+import { ButtonLink } from "@orc-alchemy/ui";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { Code } from "./ImportLog.tsx";
+import { STEP, STEP_TITLE, StepTitle } from "./ImportPage.tsx";
 
 /** The exporter bookmarklet as a javascript: URL. */
 const bookmarkletHref = `javascript:${encodeURIComponent(source)}`;
 
-/** A section of the guide: a rule above it, and space between its parts. */
-const SECTION = "mt-8 space-y-3 border-t border-rule pt-6";
 /** An ordered list of steps, with muted numbers. */
 const STEPS = "list-decimal space-y-1.5 pl-6 marker:text-ink-muted marker:tabular-nums";
 /** A note that applies only in some cases, under the steps. */
 const NOTE = "text-[15px] text-ink-muted";
-
-/** The title of a section. A leading "1. " is muted, and the text stays the heading of the Markdown copy. */
-function SectionTitle({ children }: { children: string }) {
-  const [, number, rest] = /^(\d+\.) (.*)$/.exec(children) ?? [];
-  return (
-    <h2 className="text-[21px] leading-[1.25] font-[560]">
-      {number ? (
-        <>
-          <span className="text-ink-muted tabular-nums">{number}</span> {rest}
-        </>
-      ) : (
-        children
-      )}
-    </h2>
-  );
-}
-
-/** A file name, an address or a part of one, as the user sees it in the browser. */
-const Code = ({ children }: { children: ReactNode }) => <code className="bg-panel px-1 text-[0.9em]">{children}</code>;
 
 /**
  * The guide to moving from Dungeon Master's Vault (ORC-68), with the
@@ -61,8 +42,8 @@ export function DmvExporter() {
         characters need the homebrew that they use.
       </p>
 
-      <section className={SECTION}>
-        <SectionTitle>1. Export your homebrew from Dungeon Master's Vault</SectionTitle>
+      <section className={STEP}>
+        <StepTitle number={1}>Export your homebrew from Dungeon Master's Vault</StepTitle>
         <ol className={STEPS}>
           <li>Open Dungeon Master's Vault.</li>
           <li>Go to My Content.</li>
@@ -77,14 +58,19 @@ export function DmvExporter() {
         </p>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>2. Export your characters and magic items</SectionTitle>
+      <section className={STEP}>
+        <StepTitle number={2}>Export your characters and magic items</StepTitle>
         <p className="py-1">
-          {/* biome-ignore lint/a11y/useValidAnchor: React refuses a javascript: href, so the effect above sets it on the element. */}
-          <a ref={link} className="ui-button cursor-grab" data-variant="solid" data-size="large">
-            <PixelIcon name="download" />
+          <ButtonLink
+            variant="solid"
+            size="large"
+            icon="download"
+            className="cursor-grab"
+            // biome-ignore lint/a11y/useValidAnchor: React refuses a javascript: href, so the effect above sets it on the element.
+            render={<a ref={link} />}
+          >
             Export from Dungeon Master's Vault
-          </a>
+          </ButtonLink>
         </p>
         <ol className={STEPS}>
           <li>Drag the link above to your bookmarks bar.</li>
@@ -100,8 +86,8 @@ export function DmvExporter() {
         </p>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>3. Import the homebrew first</SectionTitle>
+      <section className={STEP}>
+        <StepTitle number={3}>Import the homebrew first</StepTitle>
         <ol className={STEPS}>
           <li>Open the {importPage}.</li>
           <li>
@@ -116,8 +102,8 @@ export function DmvExporter() {
         </ol>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>4. Then import the characters</SectionTitle>
+      <section className={STEP}>
+        <StepTitle number={4}>Then import the characters</StepTitle>
         <ol className={STEPS}>
           <li>
             In step 2 of the {importPage}, Character bundle, choose <Code>dmv-export.json</Code>.
@@ -126,8 +112,8 @@ export function DmvExporter() {
         </ol>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>5. Check the sheets</SectionTitle>
+      <section className={STEP}>
+        <StepTitle number={5}>Check the sheets</StepTitle>
         <ol className={STEPS}>
           <li>Open each character.</li>
           <li>Compare its sheet with the sheet in Dungeon Master's Vault.</li>
@@ -135,8 +121,8 @@ export function DmvExporter() {
         </ol>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>If a character has unresolved content</SectionTitle>
+      <section className={STEP}>
+        <h2 className={STEP_TITLE}>If a character has unresolved content</h2>
         <p>
           A character can use a race, a class, a spell or another option that the app cannot find. The Imported characters section then shows "Unresolved
           content" under the character. The sheet leaves that content out.
@@ -148,10 +134,10 @@ export function DmvExporter() {
         </ul>
       </section>
 
-      <section className={SECTION}>
-        <SectionTitle>Without the bookmark</SectionTitle>
+      <section className={STEP}>
+        <h2 className={STEP_TITLE}>Without the bookmark</h2>
         <p>You can move one character at a time from its public link.</p>
-        <p className={NOTE}>This way does not move custom magic items. Import your homebrew first.</p>
+        <p>This way does not move custom magic items. Import your homebrew first.</p>
         <ol className={STEPS}>
           <li>Open Dungeon Master's Vault.</li>
           <li>Log in.</li>

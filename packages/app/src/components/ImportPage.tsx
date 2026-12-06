@@ -23,12 +23,12 @@ interface ChosenFile {
 /** The name and the text of a chosen file. */
 const textOf = async (file: File): Promise<ChosenFile> => ({ name: file.name, text: await file.text() });
 
-/** A step of the page: a rule above it, and space between its parts. */
-const STEP = "mt-8 space-y-3 border-t border-rule pt-6";
+/** A step of the page: a rule above it, and space between its parts. The guide to moving from Dungeon Master's Vault uses it too. */
+export const STEP = "mt-8 space-y-3 border-t border-rule pt-6";
 /** The title of a step or of the result, one size under the page title. */
-const STEP_TITLE = "text-[21px] leading-[1.25] font-[560]";
+export const STEP_TITLE = "text-[21px] leading-[1.25] font-[560]";
 /** The title of a step, with its number muted. */
-function StepTitle({ number, children }: { number: number; children: string }) {
+export function StepTitle({ number, children }: { number: number; children: string }) {
   return (
     <h2 className={STEP_TITLE}>
       <span className="text-ink-muted tabular-nums">{number}.</span> {children}

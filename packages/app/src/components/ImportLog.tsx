@@ -50,8 +50,9 @@ const show = (value: unknown) => (typeof value === "string" ? value : JSON.strin
 /** The name part of an "ns/name" keyword string. */
 const bare = (value: unknown) => show(value).replace(/^.*\//, "");
 
-function Code({ children }: { children: ReactNode }) {
-  return <code className="bg-panel px-1">{children}</code>;
+/** A key, a path, a file name or an address, as data. */
+export function Code({ children }: { children: ReactNode }) {
+  return <code className="bg-panel px-1 text-[0.9em]">{children}</code>;
 }
 
 /** One change, worded as the old import log words it (views/import_log.cljs, format-change-item). */
