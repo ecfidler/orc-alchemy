@@ -355,8 +355,8 @@ function BuildPage() {
 }
 
 /** The lazy route of a page of Compendium.tsx. */
-const compendium = (page: "CompendiumLayout" | "TypeList" | "Entry") => () =>
-  import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[page] }));
+const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry") => () =>
+  import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[name] }));
 
 /** The handle of a page route: the width of the page (ORC-428, docs/design/theme.md "Page widths"). */
 const page = (width: PageHandle["width"]): PageHandle => ({ width });

@@ -6,11 +6,14 @@
      block is transparent, so the paper and its grain show through it; the desk is a spread shadow, which covers the
      grain outside the block and makes no scroll. */
   .ui-shell {
+    --ui-shell-rail: 200px;
     --ui-shell-column: 1200px;
+    --ui-shell-margin-left: 28px;
+    --ui-shell-margin-right: 16px;
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-columns: var(--ui-shell-rail) minmax(0, 1fr);
     min-height: 100vh;
-    max-width: calc(200px + 28px + var(--ui-shell-column) + 16px);
+    max-width: calc(var(--ui-shell-rail) + var(--ui-shell-margin-left) + var(--ui-shell-column) + var(--ui-shell-margin-right));
     margin-inline: auto;
     box-shadow:
       0 0 0 1px color-mix(in srgb, var(--rule-strong) 35%, transparent),
@@ -38,7 +41,7 @@
 
   .ui-shell-main {
     min-width: 0;
-    padding: 20px max(16px, env(safe-area-inset-right, 0px)) 48px 28px;
+    padding: 20px max(var(--ui-shell-margin-right), env(safe-area-inset-right, 0px)) 48px var(--ui-shell-margin-left);
   }
 
   /* The page block: the alert notes and the page. Each page names one of three widths (docs/design/theme.md, "Page
@@ -180,7 +183,7 @@
     }
   }
 
-  /* Alert notes: flat, the full width of the page column, with a folded bottom-right corner. */
+  /* Alert notes: flat, the full width of the page block, with a folded bottom-right corner. */
   .ui-alert-notes {
     display: grid;
     gap: 10px;

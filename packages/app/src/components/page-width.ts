@@ -11,8 +11,8 @@ const isPage = (handle: unknown): handle is PageHandle => typeof handle === "obj
 
 /** The width that the deepest page route of the matches names; "full" when no route names one. */
 export function widthOf(matches: readonly Pick<UIMatch, "handle" | "params">[]): PageWidth {
-  const page = matches.findLast((match) => isPage(match.handle));
-  if (!page || !isPage(page.handle)) return "full";
+  const page = matches.findLast((match): match is { handle: PageHandle; params: Params } => isPage(match.handle));
+  if (!page) return "full";
   const { width } = page.handle;
   return typeof width === "function" ? width(page.params) : width;
 }

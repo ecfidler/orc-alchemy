@@ -606,7 +606,7 @@ the same yellow in dark mode.
 
 ## Alert note
 
-A flat note at the full width of the page column, above the page content
+A flat note at the full width of the page block, above the page content
 (ORC-147). It is not rotated. It has a folded bottom-right corner and a
 small shadow. Inter 13.5px, weight 500. The color gives the meaning:
 
@@ -678,7 +678,7 @@ for the logo, the navigation and the content. The app fills the slots.
   Preferences `--flag-orange` (ORC-391). The Compendium tab is current on
   `/compendium` and on each address below it.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
-* **Storage alerts** become alert notes at the top of the page column. Each
+* **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
   * "Not saving" has "Export them now", which starts Export everything. A
     message of the export shows at the end of the note.
@@ -702,22 +702,26 @@ screen (ORC-428). Ethan chose these rules in a decision round.
   is centered, and the window around it is the desk: `--desk`, with a
   hairline and a soft shadow at the edge of the block. The paper and its
   grain show only in the block. At 1444px and narrower the block fills the
-  window and no desk shows.
+  window and no desk shows. In dark mode the paper is black, so the desk
+  is a little lighter than the paper, not darker.
 * **Three widths:** each page names one width for its page block. The
   page block holds the alert notes and the page.
   * **Text, 720px:** forms, settings and pages of prose. Home, Import,
     Preferences, the homebrew forms, Review uses, the first page of the
     Compendium, a Compendium entry, and Not found.
   * **Standard, 960px:** lists and the sheet. Characters, My Content, a
-    pack page, the sheet, and a Compendium list other than spells.
+    pack page, the sheet, the 2024 rules preview, and a Compendium list
+    other than spells.
   * **Full, the whole column:** wide tables and the builder. The builder,
     the Compendium spells list, and the UI gallery.
 * **At the left:** a page that is narrower than the column sits at the
-  left of the column, by the rule. All pages start at the same left edge,
-  so the title and the Back button do not move when the user changes pages.
-* **A header row is as wide as the block under it.** An action at the end
-  of a row (a search box, Export and Delete, the sheet buttons) ends where
-  the content that it acts on ends, not at the edge of the window.
+  left of the column, next to the margin rule. All pages start at the same
+  left edge, so the title and the Back button do not move when the user
+  changes pages.
+* **A header row is as wide as the block under it.** Some rows have an
+  action at their end: a search box, Export and Delete, the sheet buttons.
+  That action ends where the content that it acts on ends. It does not end
+  at the edge of the window.
 * **Inside the page block,** a part can be narrower than the block, for
   example a paragraph at about 36rem. A part is never wider than the
   block.
@@ -727,6 +731,9 @@ screen (ORC-428). Ethan chose these rules in a decision round.
   as its `width` prop. A new page names its width.
 * On a narrow page (680px and below) the rail is the top strip, and the
   page block has the full width of the page.
+* A side panel (for example the Spells panel) and a dialog open over the
+  window, not over the block, so a side panel stays at the right edge of
+  the window.
 
 ## Logo
 
