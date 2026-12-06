@@ -1,11 +1,12 @@
-// The field sections of the gallery (ORC-417): Field and its parts, TextInput, TextArea, NumberField, AmountField and NoteSpace.
+// The field sections of the gallery (ORC-417): Field and its parts, TextInput, TextArea, NumberField, AmountField, NoteSpace and FileField.
 import { useState } from "react";
 import { AmountField, NoteSpace, useAmount } from "../../AmountField.tsx";
 import { Button } from "../../Button.tsx";
 import { Field, FieldErrors, FieldLabel, Fieldset } from "../../Field.tsx";
+import { FileField } from "../../FileField.tsx";
 import { NumberField } from "../../NumberField.tsx";
 import { TextArea, TextInput } from "../../TextInput.tsx";
-import { Example, Examples, type GallerySection } from "../parts.tsx";
+import { Example, Examples, type GallerySection, Said } from "../parts.tsx";
 
 function Fields() {
   const [city, setCity] = useState("");
@@ -183,9 +184,35 @@ function AmountFields() {
   );
 }
 
+function FileFields() {
+  const [said, setSaid] = useState("");
+  // The slow field reads for 1200 ms, so its busy state shows.
+  async function slow(file: File) {
+    await new Promise((done) => setTimeout(done, 1200));
+    setSaid(`Read ${file.name}.`);
+  }
+  return (
+    <>
+      <Examples stack>
+        <Example label="With a hint: choose a file, or drop one on the box">
+          <FileField label="Load a price list" accept=".csv" hint="A .csv file from the shop." onFile={(file) => setSaid(`Got ${file.name}.`)} />
+        </Example>
+        <Example label="Slow: busy while it reads the file">
+          <FileField label="Load a slow file" onFile={slow} />
+        </Example>
+        <Example label="Disabled">
+          <FileField label="Load a locked file" hint="The shop is closed today." onFile={() => {}} disabled />
+        </Example>
+      </Examples>
+      <Said>{said}</Said>
+    </>
+  );
+}
+
 export const FIELD_SECTIONS: readonly GallerySection[] = [
   { id: "field", title: "Field and fieldset", shows: ["Field", "FieldErrors", "FieldLabel", "Fieldset"], Body: Fields },
   { id: "text-input", title: "Text input and text area", shows: ["TextInput", "TextArea"], Body: TextInputs },
   { id: "number-field", title: "Number field", shows: ["NumberField"], Body: NumberFields },
   { id: "amount-field", title: "Amount field and note space", shows: ["AmountField", "NoteSpace"], Body: AmountFields },
+  { id: "file-field", title: "File field", shows: ["FileField"], Body: FileFields },
 ];
