@@ -35,6 +35,10 @@
     height: 8px;
     background: var(--ink);
   }
+  /* The mixed mark (ORC-427): a bar, for a box whose group is partly checked. */
+  .ui-check-mark:where([data-indeterminate]) {
+    height: 2px;
+  }
   .ui-radio-mark {
     width: 6px;
     height: 6px;

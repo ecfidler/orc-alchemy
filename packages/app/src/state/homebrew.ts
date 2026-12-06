@@ -9,7 +9,6 @@ import { applyResolutions, type Resolution } from "../engine/conflicts.ts";
 import {
   type BackgroundKeyWarning,
   backgroundKeyWarnings,
-  disabledInFile,
   isMap,
   itemAt,
   magicItemKey,
@@ -35,6 +34,7 @@ import {
   savePacks,
   shapeProblem,
 } from "../storage/packs.ts";
+import { type ItemRef, packOn, sameItem, withItemsEnabled } from "./item-on.ts";
 import { forgetSkipped } from "./skipped-uses.ts";
 
 interface HomebrewState {
@@ -155,6 +155,11 @@ interface HomebrewState {
    * flag from the item, if it has one (see itemOn).
    */
   setItemEnabled: (pack: string, contentType: string, key: string, enabled: boolean) => Promise<void>;
+  /**
+   * Turns some items of a pack on or off in one write (ORC-427), as setItemEnabled does for each. An item is a pair
+   * of its tagged content type and its tagged key.
+   */
+  setItemsEnabled: (pack: string, items: readonly ItemRef[], enabled: boolean) => Promise<void>;
 }
 
 /** One item to store with saveItems: its tagged content type, its tagged key, and the item. */
@@ -409,15 +414,8 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
       }),
     setPackDisplayName: (pack, name) =>
       update(pack, (record) => (record.displayName === displayNameOf(pack, name) ? null : { displayName: displayNameOf(pack, name) })),
-    setItemEnabled: (pack, contentType, key, enabled) =>
-      update(pack, (record) => {
-        if (itemOn(record, contentType, key) === enabled) return null;
-        const others = record.disabledItems.filter((item) => !sameItem(item, contentType, key));
-        if (!enabled) return { disabledItems: [...others, [contentType, key]] };
-        const item = itemAt(record.plugin, contentType, key);
-        if (item === undefined || !disabledInFile(item)) return { disabledItems: others };
-        return { disabledItems: others, plugin: withItem(record.plugin, contentType, key, withoutDisabledFlag(item)) };
-      }),
+    setItemEnabled: (pack, contentType, key, enabled) => get().setItemsEnabled(pack, [[contentType, key]], enabled),
+    setItemsEnabled: (pack, items, enabled) => update(pack, (record) => withItemsEnabled(record, items, enabled)),
   };
 });
 
@@ -468,21 +466,6 @@ export function restorePacks(): Promise<void> {
 function checkPackName(pack: string) {
   if (pack === CUSTOM_PACK) throw new Error(reservedPackMessage());
 }
-
-/**
- * True if the pack is on: its own flag is on, and its data does not carry
- * the old app's off flag, which an .orcbrew file can have.
- */
-export const packOn = ({ enabled, plugin }: PackRecord) => enabled && !disabledInFile(plugin);
-
-/**
- * True if the item is on: it is not in the pack's disabled items, and it
- * does not carry the old app's off flag. contentType and key are tagged.
- */
-export const itemOn = ({ plugin, disabledItems }: PackRecord, contentType: string, key: string) =>
-  !disabledItems.some((item) => sameItem(item, contentType, key)) && !disabledInFile(itemAt(plugin, contentType, key));
-
-const sameItem = ([t, k]: [string, string], contentType: string, key: string) => t === contentType && k === key;
 
 /**
  * The packs as the old app's .orcbrew export writes them: as stored, with

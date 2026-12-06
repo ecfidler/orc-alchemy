@@ -1164,6 +1164,13 @@ A relation and a marked link hold a type and a key, and no source.
   * A row of the items table has the name, the type, the On box, Edit for
     a type with a form, and Delete. The rows are in the order of the
     content types, then by key.
+  * A pack with two types or more has a "Type" filter above the table.
+    It shows "All types" and each type that the pack holds, with its
+    count, and the table shows only the items of the type.[^orc-427]
+  * The On heading has a box for the items that the table shows. It is
+    checked when all of them are on, and mixed when some are on. A click
+    turns all of them on, or off when all are on, in one write. Items
+    that the filter hides do not change.
   * "Delete the pack" asks first, and then opens My Content.
   * A form that opens from the Edit link returns to the page of the pack
     that holds the item after the save. Cancel returns to the page that
@@ -1344,3 +1351,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-421]: Compendium: the spells of a subclass entry are a table, <https://linear.app/orc-alchemy/issue/ORC-421>
 [^orc-422]: Compendium: a better not-found page for a link to a pack that is not there, <https://linear.app/orc-alchemy/issue/ORC-422>
 [^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>
+[^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>

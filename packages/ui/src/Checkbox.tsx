@@ -5,6 +5,12 @@ export type CheckboxProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /**
+   * True when the box stands for a group whose members are not all the same, for example "all the shown items on"
+   * when only some are on (ORC-427). The box has `aria-checked="mixed"` and a bar for its mark. Give `checked` false
+   * with it, so that a click gives true.
+   */
+  mixed?: boolean;
   /** True while the change of the box is on its way: the box is `aria-busy` and has the busy look, a solid fill, until `checked` changes. */
   busy?: boolean;
   /** Layout classes for the label, or for the box when there is no label. */
@@ -35,6 +41,7 @@ export function Checkbox({
   checked,
   onCheckedChange,
   disabled,
+  mixed,
   busy,
   className,
   tabIndex,
@@ -51,6 +58,7 @@ export function Checkbox({
       checked={checked}
       onCheckedChange={(next) => onCheckedChange(next)}
       disabled={disabled}
+      indeterminate={mixed}
       aria-busy={busy || undefined}
       aria-label={name ?? ariaLabel}
       aria-describedby={describedBy}

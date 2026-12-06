@@ -1,15 +1,18 @@
 // The page of one stored pack (ORC-423), from the packs table of My Content: its On box, its export, its Display
 // name field (ORC-412), Delete, the link to its Review uses page, and its items in one table. A content type that the
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
-import { Button, ButtonLink, Checkbox, Label, Table, TextInput } from "@orc-alchemy/ui";
+// The Type filter shows the items of one type, and the box in the On heading turns the shown items on or off (ORC-427).
+import { Button, ButtonLink, Checkbox, Label, Select, Table, TextInput } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
 import { allPackItems, packContents, tag } from "../engine/content.ts";
+import type { ContentType } from "../engine/engine.ts";
 import { capitalized } from "../engine/sheet-text.ts";
-import { itemOn, packOn, useHomebrew } from "../state/homebrew.ts";
+import { useHomebrew } from "../state/homebrew.ts";
+import { itemOn, packOn } from "../state/item-on.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { displayNameOf, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
@@ -57,7 +60,7 @@ export function PackPage() {
   // While Delete the pack runs, the pack leaves the store before My Content opens. The page shows nothing then.
   const [deleting, setDeleting] = useState(false);
 
-  if (record !== undefined) return <Pack pack={record} actions={actions} onDeleting={setDeleting} />;
+  if (record !== undefined) return <Pack key={record.id} pack={record} actions={actions} onDeleting={setDeleting} />;
   if (deleting) return null;
   return (
     <>
@@ -144,72 +147,119 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
 }
 
 /**
+ * The Type filter's options: all the types, then each type that the pack holds, with its count. The items are in the
+ * order of the content types, so the options are too.
+ */
+function typeOptions(items: readonly { type: ContentType; many: string }[]): [ContentType | null, string][] {
+  const counts = new Map<ContentType, { many: string; count: number }>();
+  for (const { type, many } of items) counts.set(type, { many, count: (counts.get(type)?.count ?? 0) + 1 });
+  return [
+    [null, `All types (${items.length})`],
+    ...[...counts].map(([type, { many, count }]): [ContentType, string] => [type, `${capitalized(many)} (${count})`]),
+  ];
+}
+
+/**
  * The items of the pack in one table, in the order of the content types: the name, the type, the On box, Edit for a
- * type with a form, and Delete. A name with an address in links is a link to its entry.
+ * type with a form, and Delete. A name with an address in links is a link to its entry. With two types or more, the
+ * Type filter shows the items of one type. The box in the On heading is checked when all the shown items are on,
+ * mixed when some are on, and a click turns all the shown items on, or off when all are on, in one write.
  */
 function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Map<string, string>; report: Report; askDelete: AskDelete }) {
   const { id, plugin } = pack;
+  const [picked, setPicked] = useState<ContentType | null>(null);
   const items = allPackItems(id, plugin);
   if (items.length === 0) return <p className="mt-6 text-ink-muted">This pack has no items.</p>;
+  const options = typeOptions(items);
+  // A type whose last item was deleted is no longer an option, so the table shows all the types again.
+  const type = options.some(([option]) => option === picked) ? picked : null;
+  const shown = type === null ? items : items.filter((item) => item.type === type);
+  const onCount = shown.filter(({ type, tagged }) => itemOn(pack, tag(type), tagged)).length;
+  const many = type === null ? "items" : shown[0].many;
+  const hasFilter = options.length > 2;
+  const setShown = (next: boolean) =>
+    report(
+      useHomebrew.getState().setItemsEnabled(
+        id,
+        shown.map(({ type, tagged }) => [tag(type), tagged] as const),
+        next,
+      ),
+    );
   const from: FromPack = { pack: id };
   return (
-    <Table
-      aria-label={`Items of ${id}`}
-      className="mt-6 max-w-[960px]"
-      rows={items}
-      rowKey={({ type, key }) => `${type}/${key}`}
-      columns={[
-        {
-          key: "name",
-          heading: "Name",
-          cell: ({ type, key, name }) => {
-            const entry = links.get(`${type}\n${key}`);
-            return entry === undefined ? (
-              name
-            ) : (
-              <Link to={entry} className="underline">
-                {name}
-              </Link>
-            );
+    <>
+      {hasFilter && (
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Label>Type</Label>
+          <Select aria-label="Type" value={type} options={options} onValueChange={setPicked} />
+        </div>
+      )}
+      <Table
+        aria-label={`Items of ${id}`}
+        className={hasFilter ? "mt-3 max-w-[960px]" : "mt-6 max-w-[960px]"}
+        rows={shown}
+        rowKey={({ type, key }) => `${type}/${key}`}
+        columns={[
+          {
+            key: "name",
+            heading: "Name",
+            cell: ({ type, key, name }) => {
+              const entry = links.get(`${type}\n${key}`);
+              return entry === undefined ? (
+                name
+              ) : (
+                <Link to={entry} className="underline">
+                  {name}
+                </Link>
+              );
+            },
           },
-        },
-        { key: "type", heading: "Type", nowrap: true, hideNarrow: true, cell: ({ one }) => capitalized(one) },
-        {
-          key: "on",
-          heading: "On",
-          cell: ({ type, tagged, name }) => (
-            <Checkbox
-              aria-label={name}
-              checked={itemOn(pack, tag(type), tagged)}
-              onCheckedChange={(next) => report(useHomebrew.getState().setItemEnabled(id, tag(type), tagged, next))}
-            />
-          ),
-        },
-        {
-          key: "edit",
-          heading: <span className="sr-only">Edit</span>,
-          nowrap: true,
-          cell: ({ type, key, name }) => {
-            const edit = editPath(type, id, key);
-            return edit && <EditLink to={edit} name={name} state={from} />;
+          { key: "type", heading: "Type", nowrap: true, hideNarrow: true, cell: ({ one }) => capitalized(one) },
+          {
+            key: "on",
+            heading: (
+              <Checkbox
+                label="On"
+                name={`All ${many} on`}
+                checked={onCount === shown.length}
+                mixed={onCount > 0 && onCount < shown.length}
+                onCheckedChange={setShown}
+              />
+            ),
+            cell: ({ type, tagged, name }) => (
+              <Checkbox
+                aria-label={name}
+                checked={itemOn(pack, tag(type), tagged)}
+                onCheckedChange={(next) => report(useHomebrew.getState().setItemEnabled(id, tag(type), tagged, next))}
+              />
+            ),
           },
-        },
-        {
-          key: "delete",
-          heading: <span className="sr-only">Delete</span>,
-          nowrap: true,
-          cell: ({ type, tagged, name }) => (
-            <Button
-              aria-label={`Delete ${name}`}
-              onClick={askDelete(`Delete ${name} from ${packName(pack)}?`, () => useHomebrew.getState().removeItem(id, tag(type), tagged))}
-              variant="link"
-              icon="trash"
-            >
-              Delete
-            </Button>
-          ),
-        },
-      ]}
-    />
+          {
+            key: "edit",
+            heading: <span className="sr-only">Edit</span>,
+            nowrap: true,
+            cell: ({ type, key, name }) => {
+              const edit = editPath(type, id, key);
+              return edit && <EditLink to={edit} name={name} state={from} />;
+            },
+          },
+          {
+            key: "delete",
+            heading: <span className="sr-only">Delete</span>,
+            nowrap: true,
+            cell: ({ type, tagged, name }) => (
+              <Button
+                aria-label={`Delete ${name}`}
+                onClick={askDelete(`Delete ${name} from ${packName(pack)}?`, () => useHomebrew.getState().removeItem(id, tag(type), tagged))}
+                variant="link"
+                icon="trash"
+              >
+                Delete
+              </Button>
+            ),
+          },
+        ]}
+      />
+    </>
   );
 }

@@ -32,6 +32,9 @@ function Checkboxes() {
           </tbody>
         </table>
       </Example>
+      <Example label="Mixed: some of a group are checked">
+        <Checkbox label="All fruit in the basket" checked={false} mixed onCheckedChange={() => {}} />
+      </Example>
       <Example label="Busy: the change is on its way">
         <Checkbox label="In the basket" checked={false} onCheckedChange={() => {}} busy />
       </Example>

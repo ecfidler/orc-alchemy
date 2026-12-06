@@ -137,6 +137,24 @@ test("a disabled item is left out of the homebrew and its selections", async () 
   expect(featOptions()).toBe(2);
 });
 
+test("setItemsEnabled turns some items off and on in one write, and a change that changes nothing writes nothing (ORC-427)", async () => {
+  const { useHomebrew, load, listPacks } = await reload();
+  await load("warlock-test-content");
+  const pack = "warlock-test-content";
+  const items = [
+    ["~:orcpub.dnd.e5/feats", "~:keen-mind"],
+    ["~:orcpub.dnd.e5/backgrounds", "~:spy"],
+  ] as const;
+  await useHomebrew.getState().setItemsEnabled(pack, items, false);
+  expect(useHomebrew.getState().packs[0].disabledItems).toEqual(items);
+  expect((await listPacks())[0]).toMatchObject({ disabledItems: items });
+  const before = useHomebrew.getState().packs[0];
+  await useHomebrew.getState().setItemsEnabled(pack, items, false);
+  expect(useHomebrew.getState().packs[0]).toBe(before);
+  await useHomebrew.getState().setItemsEnabled(pack, items, true);
+  expect(useHomebrew.getState().packs[0].disabledItems).toEqual([]);
+});
+
 test("changes started together each start from the last one's packs, and a failed one does not stop the next", async () => {
   const { useHomebrew, load, listPacks } = await reload();
   await Promise.all([load("warlock-test-content"), load("community-mezzoloth-race")]);
