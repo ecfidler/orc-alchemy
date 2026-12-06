@@ -59,7 +59,8 @@ The facade exposes these as follows:
   writes all packs as the multi-plugin map. `pretty` pretty-prints the text
   with `pprint`.
 - `renameKey(homebrew, { pack, contentType, from, to })` applies a conflict
-  rename (patch D4).
+  rename (patch D4). From 0.5.0, it also takes an array of renames and
+  applies them in order, in one call.
 - `buildTemplate(homebrew)` builds the template, and
   `reconcileMissingContent(entity, homebrew)` reports unresolved keys.
 

@@ -1,7 +1,7 @@
 // Key conflicts in an .orcbrew import (docs/CONFLICT_RESOLUTION.md in the
 // fork): the user's choice for each conflict the engine's parseOrcbrew
 // reports, applied to the homebrew it parsed, before anything is stored.
-import type { ContentType, KeyConflict } from "@pubdoor/dmv";
+import type { KeyConflict, KeyRename } from "@pubdoor/dmv";
 import { disabledInFile, tag, withoutItem } from "./content.ts";
 import { engine } from "./engine.ts";
 
@@ -92,11 +92,12 @@ export const conflictsToChoose = (conflicts: KeyConflict[], homebrew: Record<str
 /**
  * Applies a choice to each conflict that needs one, and returns the new
  * homebrew and the renames made. Renames go through the engine's renameKey,
- * which rewrites the references in the same pack. Throws, with the
- * conflict's key, in these cases:
- * - a conflict that needs a choice has none, or has one its type does not offer
- * - a conflict lacks a field that the engine sets for its type
- * - a rename fails
+ * which rewrites the references in the same pack. All the renames go in one
+ * call, after the items that a choice removes (ORC-425): with a large
+ * homebrew, a call for each rename took about 80 ms. Throws in these cases:
+ * - a conflict that needs a choice has none, or has one its type does not offer: with the conflict's key
+ * - a conflict lacks a field that the engine sets for its type: with the conflict's key
+ * - a rename fails: with the engine's message, which names the pack and the key
  */
 export function applyResolutions(
   homebrew: Record<string, object>,
@@ -107,14 +108,8 @@ export function applyResolutions(
   const renames: AppliedRename[] = [];
   const contentType = (c: KeyConflict) => c["content-type"];
 
-  function rename(c: KeyConflict, pack: string, to: string) {
-    try {
-      result = engine().renameKey(result, { pack, contentType: contentType(c) as ContentType, from: c.key, to });
-    } catch (e) {
-      throw new Error(`The key ${c.key} in ${pack} could not be renamed to ${to}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-    renames.push({ pack, contentType: contentType(c), from: c.key, to });
-  }
+  const rename = (c: KeyConflict, pack: string, to: string) => renames.push({ pack, contentType: contentType(c), from: c.key, to });
+  const renamed = (pack: string, type: string, key: string) => renames.some((r) => r.pack === pack && r.contentType === type && r.from === key);
 
   const toChoose = conflictsToChoose(conflicts, homebrew);
   for (const c of toChoose) {
@@ -129,7 +124,7 @@ export function applyResolutions(
       const imported = field(c, "import-source");
       // Two external conflicts can share one imported copy, when two loaded
       // packs have the key; after the first renames or skips it, the second has nothing to do.
-      if (!hasItem(result, imported, contentType(c), c.key)) continue;
+      if (!hasItem(result, imported, contentType(c), c.key) || renamed(imported, contentType(c), c.key)) continue;
       if (choice === "rename") rename(c, imported, field(c, "suggested-new-key"));
       else if (choice === "skip") result = withoutPackItem(result, imported, contentType(c), c.key);
       else result = withoutPackItem(result, field(c, "existing-source"), contentType(c), c.key);
@@ -142,7 +137,17 @@ export function applyResolutions(
       }
     }
   }
-  return { homebrew: result, renames };
+  return { homebrew: renamedAll(result, renames), renames };
+}
+
+/** The homebrew with all the renames, in one call of the engine; the same homebrew with none. */
+function renamedAll(homebrew: Record<string, object>, renames: AppliedRename[]): Record<string, object> {
+  if (renames.length === 0) return homebrew;
+  try {
+    return engine().renameKey(homebrew, renames as KeyRename[]);
+  } catch (e) {
+    throw new Error(`The keys could not be renamed: ${e instanceof Error ? e.message : String(e)}`);
+  }
 }
 
 /**

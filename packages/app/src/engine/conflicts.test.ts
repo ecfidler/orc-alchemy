@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 import { applyResolutions, conflictSources, conflictsToChoose, internalCopies, type KeyConflict, type Resolution, settledBy } from "./conflicts.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { missingContent } from "./reconcile.ts";
@@ -49,6 +49,17 @@ describe("Rename all on duplicate-external-a then -b", () => {
     expect(item(resolved, "duplicate-external-b", "subclasses", "artillerist-duplicate-external-b")?.["~:class"]).toBe("~:artificer-duplicate-external-b");
     expect(item(resolved, "duplicate-external-a", "races", "custom-lineage")).toBeDefined();
     expect(reparse(resolved).conflicts).toEqual([]);
+  });
+
+  test("makes all the renames in one call of the engine (ORC-425)", () => {
+    const { homebrew, conflicts } = aThenB();
+    const renameKey = vi.spyOn(engine(), "renameKey");
+    try {
+      applyResolutions(homebrew, conflicts, all(conflicts, "rename"));
+      expect(renameKey).toHaveBeenCalledTimes(1);
+    } finally {
+      renameKey.mockRestore();
+    }
   });
 });
 
