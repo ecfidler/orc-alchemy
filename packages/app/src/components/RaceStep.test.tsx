@@ -78,7 +78,7 @@ test("Half-Elf: no Choices, and three lines of choices on other steps, with no m
     within(list)
       .getAllByRole("listitem")
       .map((line) => line.textContent),
-  ).toEqual(["Ability scores,Abilities", "Skills,Proficiencies", "Languages,Proficiencies"]);
+  ).toEqual(["Ability scores,Ability scores", "Skills,Proficiencies", "Languages,Proficiencies"]);
   expect(within(list).queryAllByRole("button")).toEqual([]);
 });
 

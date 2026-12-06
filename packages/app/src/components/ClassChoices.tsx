@@ -2,7 +2,7 @@
 // choice of the class, in groups by level. A click on the head of a row opens or closes it; a row with picks left is
 // open when the step opens, and a row stays open after a pick. An open row has the control of its selection, the
 // subclass row a Choose button that opens the subclass dialog, and the row "Ability Score Improvement or Feat" its two
-// cards and a line to the Abilities step or the Feats step. The rules of the rows are in engine/class-choices.ts.
+// cards and a line to the Ability scores step or the Feats step. The rules of the rows are in engine/class-choices.ts.
 import { Button, Dialog, LeftMark, ListPanel, type ListPanelItem, type ListPanelPlace, Token } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
@@ -200,7 +200,7 @@ function SubclassList({ selection, classKey, options, current, onChoose }: Subcl
 
 /**
  * The line of the row "Ability Score Improvement or Feat" after its pick (improvementLine): a button to the step that
- * has the pick, "Place 2 points on the Abilities step", with the picks there or the left mark at the right. Its place,
+ * has the pick, "Place 2 points on the Ability scores step", with the picks there or the left mark at the right. Its place,
  * of a fixed height, is there before the pick, so the pick does not move the rows below.
  */
 function ImprovementLineView({ selection }: { selection: BuilderSelection }) {

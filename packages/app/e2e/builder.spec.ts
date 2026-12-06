@@ -67,7 +67,8 @@ test("a new character becomes a dwarf acolyte fighter 1, and the summary card fo
   await expect(page.getByLabel("Race", { exact: true })).toHaveText("Dwarf (Hill Dwarf)");
   // Edit opens the first step with a mark: the fighting style is still to pick.
   await page.getByRole("link", { name: "Edit" }).click();
-  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+$/);
+  // The step that opens takes the place of the URL without a step (ORC-434).
+  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#class$/);
   await expect(page.getByRole("region", { name: "Builder" }).getByRole("heading", { level: 2 })).toHaveText("Class");
 });
 
@@ -114,10 +115,10 @@ test("a half-elf fighter 3 adds wizard levels, then removes them", async ({ page
   const hp = preview.getByLabel("Hit points", { exact: true });
   const region = (name: string) => builder.getByRole("region", { name: new RegExp(`^${name}`) });
 
-  // The half-elf's improvement, on the Abilities step: INT 12 + 1 is 13, as a wizard needs.
+  // The half-elf's improvement, on the Ability scores step: INT 12 + 1 is 13, as a wizard needs.
   await openStep(page, "Race");
   await pickIn(section(page, "Race"), "Half-Elf");
-  await stepButton(page, "Abilities").click();
+  await stepButton(page, "Ability scores").click();
   const asi = region("Ability Score Increase: Half-Elf");
   await asi.getByRole("button", { name: "Increase Strength" }).click();
   await asi.getByRole("button", { name: "Increase Intelligence" }).click();
@@ -202,7 +203,7 @@ async function openClericSpells(page: Page) {
   await page.getByLabel("Import character file").setInputFiles(join(import.meta.dirname, "life-cleric-9.strict.json"));
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
   await page.getByRole("link", { name: "Edit" }).click();
-  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#[a-z-]+$/);
   await stepButton(page, "Spells").click();
   return page.getByRole("region", { name: "Builder" }).getByRole("region", { name: "Prepared spells: Cleric" });
 }
@@ -231,11 +232,11 @@ test("Random character opens a complete character in the builder", async ({ page
   await page.goto("/");
   await page.getByRole("button", { name: "Random character" }).click();
   // A random character is a new character too: it opens on Name.
-  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+\?step=Name$/);
+  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#name$/);
   // No step has a pick left: each step button is named by its step only.
   const buttons = page.getByRole("navigation", { name: "Steps" }).getByRole("button");
   await expect(buttons).toHaveCount(10);
-  for (const button of await buttons.all()) await expect(button).toHaveAccessibleName(/^[A-Z][a-z]+$/);
+  for (const button of await buttons.all()) await expect(button).toHaveAccessibleName(/^[A-Z][a-z]+( [a-z]+)?$/);
   await expect(summaryCard(page).getByLabel("Class", { exact: true })).toHaveText(/^\w.* \d+/);
 });
 
@@ -321,7 +322,7 @@ test("the Description step has no name field, and writes XP on blur as an int", 
 
   // Description is the last step of ten, and it has the alignment to pick.
   const buttons = page.getByRole("navigation", { name: "Steps" }).getByRole("button");
-  const order = ["Name", "Class", "Background", "Race", "Abilities", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
+  const order = ["Name", "Class", "Background", "Race", "Ability scores", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
   // Each button shows the number of its step, then its name.
   await expect(buttons).toHaveText(order.map((name, i) => new RegExp(`^${i + 1}${name}`)));
   const description = buttons.last();
@@ -333,4 +334,29 @@ test("the Description step has no name field, and writes XP on blur as an int", 
   await builder.getByRole("heading", { name: "Description" }).click();
   // The sheet does not show XP (theme spec, "Not on the sheet in M8"), so the field shows what is stored.
   await expect(builder.getByLabel("Experience Points")).toHaveValue("900");
+});
+
+test("each step has its hash in the URL; the browser Back and Forward move between the steps, and a reload keeps the step (ORC-434)", async ({ page }) => {
+  await newCharacter(page);
+  const builder = page.getByRole("region", { name: "Builder" });
+  const title = builder.getByRole("heading", { level: 2 });
+  await builder.getByRole("button", { name: "Next: Class" }).click();
+  await stepButton(page, "Ability scores").click();
+  await expect(page).toHaveURL(/#ability-scores$/);
+  await expect(title).toHaveText("Ability scores");
+  // Back goes to the step before, with the focus on its title, as the Back button of the builder does.
+  await page.goBack();
+  await expect(page).toHaveURL(/#class$/);
+  await expect(title).toHaveText("Class");
+  await expect(title).toBeFocused();
+  await page.goBack();
+  await expect(title).toHaveText("Name");
+  await page.goForward();
+  await page.goForward();
+  await expect(title).toHaveText("Ability scores");
+  await page.reload();
+  await expect(title).toHaveText("Ability scores");
+  // The old ?step= link still opens its step.
+  await page.goto(page.url().replace(/#.*$/, "?step=Spells"));
+  await expect(title).toHaveText("Spells");
 });

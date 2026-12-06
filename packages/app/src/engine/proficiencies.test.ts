@@ -42,7 +42,7 @@ function rogue(level = 1) {
 
 test("a rogue has its skills and then its Expertise in the Skills group, and no Languages or Tools group", () => {
   expect(shown(build(rogue()))).toEqual([{ group: "Skills", alreadyHas: [], sections: ["Skills: Rogue", "Expertise: Rogue"] }]);
-  // The Expertise of a class level has the level, as the Abilities step names an improvement.
+  // The Expertise of a class level has the level, as the Ability scores step names an improvement.
   expect(shown(build(rogue(6)))).toEqual([{ group: "Skills", alreadyHas: [], sections: ["Skills: Rogue", "Expertise: Rogue", "Expertise: Rogue 6"] }]);
 });
 

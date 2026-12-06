@@ -1,4 +1,4 @@
-// The Abilities step (ORC-57): the base scores and how they were set, read
+// The Ability scores step (ORC-57): the base scores and how they were set, read
 // from and written to the strict entity, with the old character_builder.cljs
 // rules for point buy, rolls and swaps, and the increases built adds to them.
 import type { AvailableSelection, Built2014 } from "@pubdoor/dmv";

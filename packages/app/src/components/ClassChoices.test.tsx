@@ -133,17 +133,17 @@ test("the rows that a subclass pick opens are after it, at its level", () => {
   ).toEqual(["Sorcerous Origin,Draconic Bloodline▾", "Draconic Ancestry Type,Red▾"]);
 });
 
-test("the improvement or feat: the two cards, then a line to the Abilities step or the Feats step with the mark", async () => {
+test("the improvement or feat: the two cards, then a line to the Ability scores step or the Feats step with the mark", async () => {
   open("fighter", 4);
   const improvement = () => row("Ability Score Improvement or Feat");
   // Before the pick, the place of the line is there, empty.
   expect(improvement().querySelector("[data-improvement-line]")?.textContent).toBe("");
   await pickIn(improvement(), "Ability Score Improvement");
-  const line = await within(improvement()).findByRole("button", { name: /^Place 2 points on the Abilities step/ });
-  expect(line.textContent).toBe("Place 2 points on the Abilities step,2 left");
+  const line = await within(improvement()).findByRole("button", { name: /^Place 2 points on the Ability scores step/ });
+  expect(line.textContent).toBe("Place 2 points on the Ability scores step,2 left");
   expect(expanded("Ability Score Improvement or Feat")).toBe("true");
   fireEvent.click(line);
-  await waitFor(() => expect(stepTitle()).toBe("Abilities"));
+  await waitFor(() => expect(stepTitle()).toBe("Ability scores"));
 });
 
 test("a pick of the feat shows the line to the Feats step; a change back asks nothing while no point or feat is picked", async () => {
@@ -186,14 +186,14 @@ test("a choice of 7 options or more and two picks has the picker: a Sorcerer's M
   expect(rowHead(row("Metamagic")).textContent).toBe("Metamagic,1 left▴");
 });
 
-test("the rail counts the improvement on the Class step, and its points on the Abilities step", async () => {
+test("the rail counts the improvement on the Class step, and its points on the Ability scores step", async () => {
   open("fighter", 4, [
     [FIGHTING_STYLE, "defense"],
     [ARCHETYPE, "champion"],
     [IMPROVEMENT, IMPROVEMENT_OPTION],
   ]);
   const rail = screen.getByRole("navigation", { name: "Steps" });
-  // The hit points of levels 2 to 4 are left on the Class step; the 2 points of the improvement are on Abilities.
+  // The hit points of levels 2 to 4 are left on the Class step; the 2 points of the improvement are on Ability scores.
   expect(within(rail).getByRole("button", { name: "Class, 3 picks left" })).toBeTruthy();
-  expect(within(rail).getByRole("button", { name: "Abilities, 2 picks left" })).toBeTruthy();
+  expect(within(rail).getByRole("button", { name: "Ability scores, 2 picks left" })).toBeTruthy();
 });

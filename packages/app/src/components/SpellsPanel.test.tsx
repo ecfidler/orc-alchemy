@@ -40,7 +40,7 @@ function renderPanel(sheet: Sheet, at?: SpellRef) {
             spellcasting={sheet.spellcasting!}
             classes={sheet.classes}
             at={at}
-            builderHref="/build/abc?step=Spells"
+            builderHref="/build/abc#spells"
             onSpendSlots={() => {}}
             onPrepare={() => {}}
           />
@@ -67,7 +67,7 @@ test("the header has the title, the class line and, with one source, the three b
   expect(within(dialog).getByRole("group", { name: "Spellcasting ability" }).textContent).toBe("WIS");
   // No character name in the header.
   expect(within(dialog).queryByText("Ilsa Brightwater")).toBeNull();
-  expect(within(dialog).getByRole("link", { name: "Change known spells in the builder" }).getAttribute("href")).toBe("/build/abc?step=Spells");
+  expect(within(dialog).getByRole("link", { name: "Change known spells in the builder" }).getAttribute("href")).toBe("/build/abc#spells");
 });
 
 test("with two sources the header has the class line of each class, and a line of numbers for each source in place of the boxes", async () => {

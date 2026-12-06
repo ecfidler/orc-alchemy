@@ -55,11 +55,27 @@ export interface BuilderSelection {
 }
 
 /** The ten steps of the builder, in the order of the step rail (spec, "The step rail"). */
-export const STEP_NAMES = ["Name", "Class", "Background", "Race", "Abilities", "Proficiencies", "Feats", "Spells", "Equipment", "Description"] as const;
+export const STEP_NAMES = ["Name", "Class", "Background", "Race", "Ability scores", "Proficiencies", "Feats", "Spells", "Equipment", "Description"] as const;
 export type StepName = (typeof STEP_NAMES)[number];
 
-/** The step that a new character opens on, with the focus in the name field (`/build/{id}?step=Name`). */
+/** The step that a new character opens on, with the focus in the name field (`/build/{id}#name`). */
 export const NAME_STEP: StepName = "Name";
+
+/**
+ * The hash of the step in the URL of the builder, without the "#" (ORC-434): its name in lower case, with a hyphen for
+ * each space. `/build/{id}#ability-scores` opens the Ability scores step.
+ */
+export const stepHash = (name: StepName) => name.toLowerCase().replaceAll(" ", "-");
+
+/**
+ * The step that a value of the URL names: a hash such as "ability-scores" (stepHash), or a step name such as "Spells",
+ * as the old `?step=` value. Undefined when it names no step.
+ */
+export function stepFromUrl(value: string | null | undefined): StepName | undefined {
+  if (!value) return undefined;
+  const hash = decodeURIComponent(value.replace(/^#/, "")).toLowerCase().replaceAll(" ", "-");
+  return STEP_NAMES.find((name) => stepHash(name) === hash);
+}
 
 /** The step that Enter in the name field goes to. */
 export const CLASS_STEP: StepName = "Class";
@@ -115,7 +131,7 @@ const MOVED_TO_STEP: [tag: string, step: StepName][] = [
   // The ability scores and each choice of increases (asi). The Ability Score
   // Improvement or Feat choice of a class level is tagged ability-scores
   // too, but also level, and it stays on the Class step.
-  ["ability-scores", "Abilities"],
+  ["ability-scores", "Ability scores"],
 ];
 
 // A top-level selection with no tag above shows on the step of its tag here.

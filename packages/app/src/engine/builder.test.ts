@@ -2,7 +2,19 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AvailableSelection, Homebrew, TemplateSelection } from "@pubdoor/dmv";
 import { beforeAll, expect, test } from "vitest";
-import { type BuilderSelection, builderSteps, openingStep, pickName, remainingByStep, remainingOf, unfilled, withSpellsToPrepare } from "./builder.ts";
+import {
+  type BuilderSelection,
+  builderSteps,
+  openingStep,
+  pickName,
+  remainingByStep,
+  remainingOf,
+  STEP_NAMES,
+  stepFromUrl,
+  stepHash,
+  unfilled,
+  withSpellsToPrepare,
+} from "./builder.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { newCharacter } from "./new-character.ts";
 import type { Spellcaster, Spellcasting } from "./sheet.ts";
@@ -21,7 +33,7 @@ const child = (selection: BuilderSelection, option: string, key: string) =>
 
 const LISTS = ["armor", "equipment", "magic-armor", "magic-weapons", "other-magic-items", "treasure", "weapons"];
 
-const STEP_ORDER = ["Name", "Class", "Background", "Race", "Abilities", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
+const STEP_ORDER = ["Name", "Class", "Background", "Race", "Ability scores", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
 /** Each step's name and the actual paths of its selections, with their sources. */
 const placed = (entity: StrictEntity) =>
   Object.fromEntries(stepsOf(entity).map((s) => [s.name, s.selections.map((x) => `${x.actualPath.join("/")} [${x.sources.join(", ")}]`)]));
@@ -35,7 +47,7 @@ test("emptyCharacter has the ten steps, and each selection is on its step with i
     Class: ["class []"],
     Background: ["background []"],
     Race: ["race []"],
-    Abilities: ["ability-scores []"],
+    "Ability scores": ["ability-scores []"],
     // The barbarian's two skills.
     Proficiencies: ["class/barbarian/skill-proficiency [Barbarian]"],
     // The top-level feats selection, which allows no pick at level 1.
@@ -99,7 +111,7 @@ test("wizard-20 has each selection on its step, with its source", () => {
   expect(steps.Background).toEqual(["background []"]);
   expect(steps.Race).toEqual(["race []"]);
   // The points of the Ability Score Improvement at levels 4, 8, 12, 16 and 19.
-  expect(steps.Abilities).toEqual([
+  expect(steps["Ability scores"]).toEqual([
     "ability-scores []",
     ...[4, 8, 12, 16, 19].map((level) => `class/wizard/levels/level-${level}/asi-or-feat/ability-score-improvement/asi [Wizard]`),
   ]);
@@ -123,7 +135,7 @@ test("fighter-3-wizard-2 has each selection on its step, with its source", () =>
   expect(steps.Background).toEqual(["background []"]);
   expect(steps.Race).toEqual(["race []"]);
   // The half-elf's two +1.
-  expect(steps.Abilities).toEqual(["ability-scores []", "race/half-elf/asi [Half-Elf]"]);
+  expect(steps["Ability scores"]).toEqual(["ability-scores []", "race/half-elf/asi [Half-Elf]"]);
   // A wizard taken second gives no skill.
   expect(steps.Proficiencies).toEqual([
     "race/half-elf/skill-proficiency [Half-Elf]",
@@ -150,7 +162,7 @@ test("a feat selection is on the Feats step with its source, and each pick count
   const feats = steps.find((s) => s.name === "Feats")!;
   expect(feats.selections).toEqual([expect.objectContaining({ actualPath: ["feats"], sources: ["Variant Human"], remaining: 1 })]);
   expect(feats.empty).toBe(false);
-  expect(steps.find((s) => s.name === "Abilities")!.selections.map((s) => [s.actualPath.join("/"), s.sources])).toContainEqual([
+  expect(steps.find((s) => s.name === "Ability scores")!.selections.map((s) => [s.actualPath.join("/"), s.sources])).toContainEqual([
     "race/human/variant/variant-human/asi",
     ["Variant Human"],
   ]);
@@ -161,9 +173,9 @@ test("a feat selection is on the Feats step with its source, and each pick count
   const [race] = steps.find((s) => s.name === "Race")!.selections;
   const variant = child(race, "human", "variant");
   expect(variant.options.find((o) => o.key === "variant-human")!.selections).toEqual([]);
-  // Feats 1, Abilities 2, Proficiencies: the human's language, the variant's skill and the barbarian's two skills.
+  // Feats 1, Ability scores 2, Proficiencies: the human's language, the variant's skill and the barbarian's two skills.
   const counts = Object.fromEntries(steps.map((s, i) => [s.name, remainingByStep(steps)[i].toDo]));
-  expect(counts).toMatchObject({ Feats: 1, Abilities: 2, Proficiencies: 4, Race: 1 });
+  expect(counts).toMatchObject({ Feats: 1, "Ability scores": 2, Proficiencies: 4, Race: 1 });
 });
 
 test("an expertise and a tool selection are on the Proficiencies step with their source", () => {
@@ -461,7 +473,7 @@ test("unfilled and remainingByStep count a merged selection once", () => {
     Class: 0,
     Background: 0,
     Race: 2,
-    Abilities: 0,
+    "Ability scores": 0,
     Proficiencies: 5,
     Feats: 0,
     Spells: 0,
@@ -494,4 +506,24 @@ test("the step that opens is the first step with picks to make or to remove, or 
   expect(openingStep(steps)).toBe("Class");
   const over = { ...stepsOf(engine().emptyCharacter()).find((s) => s.name === "Race")!.selections[0], remaining: -1 };
   expect(openingStep(steps.map((s) => (s.name === "Spells" ? { ...s, selections: [over] } : s)))).toBe("Spells");
+});
+
+test("the hash of each step in the URL, and the step that a hash or an old ?step= value names (ORC-434)", () => {
+  expect(STEP_NAMES.map(stepHash)).toEqual([
+    "name",
+    "class",
+    "background",
+    "race",
+    "ability-scores",
+    "proficiencies",
+    "feats",
+    "spells",
+    "equipment",
+    "description",
+  ]);
+  for (const name of STEP_NAMES) expect(stepFromUrl(`#${stepHash(name)}`)).toBe(name);
+  // The old ?step= value is the step name.
+  expect(stepFromUrl("Spells")).toBe("Spells");
+  expect(stepFromUrl("Ability%20scores")).toBe("Ability scores");
+  for (const value of ["", "#", "#abilities", null, undefined]) expect(stepFromUrl(value)).toBeUndefined();
 });

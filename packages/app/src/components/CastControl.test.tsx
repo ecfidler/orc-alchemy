@@ -39,7 +39,7 @@ async function renderPanel(at: SpellRef, onCast?: (action: CastAction) => void, 
             spellcasting={sheet.spellcasting!}
             classes={sheet.classes}
             at={at}
-            builderHref="/build/abc?step=Spells"
+            builderHref="/build/abc#spells"
             onSpendSlots={() => {}}
             onPrepare={() => {}}
             concentration={concentration}
@@ -133,7 +133,7 @@ test("a cast that disables each button of the control gives the focus to the hin
         spellcasting={sheet.spellcasting!}
         classes={sheet.classes}
         at={{ key: "guidance", source: "Cleric" }}
-        builderHref="/build/abc?step=Spells"
+        builderHref="/build/abc#spells"
         onSpendSlots={() => {}}
         onPrepare={() => {}}
         concentration={mark}

@@ -1,7 +1,7 @@
 import { AlertNote, AlertNotes, Button, ButtonLink, PixelIcon, useConfirm } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { RouteObject } from "react-router";
-import { Link, useBlocker, useParams, useSearchParams } from "react-router";
+import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { AppShell } from "../components/AppShell.tsx";
 import { Builder, SPELLS_STEP } from "../components/Builder.tsx";
 import { CharacterList, NewCharacter } from "../components/CharacterList.tsx";
@@ -21,6 +21,7 @@ import { RestButton } from "../components/RestButton.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
+import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
 import { applyCast } from "../engine/cast-apply.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
@@ -324,7 +325,7 @@ function SheetPage() {
               spellcasting={sheet.spellcasting}
               classes={sheet.classes}
               at={spells.at}
-              builderHref={`/build/${openId}?step=${SPELLS_STEP}`}
+              builderHref={`/build/${openId}#${stepHash(SPELLS_STEP)}`}
               onSpendSlots={(group, spent) => spend(sheet, group, spent)}
               onPrepare={prepareSpell}
               concentration={sheet.concentration}
@@ -338,9 +339,20 @@ function SheetPage() {
   );
 }
 
-/** The builder. `?step=Spells` opens it at that step, for example from the Spells panel (ORC-285). Its last step links to the sheet. */
+/**
+ * The builder. The hash of the URL names the step, `#spells` (stepHash), and each change of step is an entry of the
+ * browser history, so Back and Forward move between the steps (ORC-434). The old `?step=Spells` still opens its step.
+ * Its last step links to the sheet.
+ */
 function BuildPage() {
   const [params] = useSearchParams();
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const step = stepFromUrl(hash) ?? params.get("step") ?? undefined;
+  const onStepChange = useCallback(
+    (to: StepName, replace: boolean) => navigate({ pathname, search: "", hash: stepHash(to) }, { replace }),
+    [navigate, pathname],
+  );
   return (
     <OpenCharacter
       actions={(id) => (
@@ -349,7 +361,7 @@ function BuildPage() {
         </ButtonLink>
       )}
     >
-      {(id) => <Builder step={params.get("step") ?? undefined} sheetLink={<Link to={`/sheet/${id}`} />} />}
+      {(id) => <Builder step={step} onStepChange={onStepChange} sheetLink={<Link to={`/sheet/${id}`} />} />}
     </OpenCharacter>
   );
 }

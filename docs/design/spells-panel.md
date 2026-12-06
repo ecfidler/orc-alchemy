@@ -228,7 +228,7 @@ The bar is under the header. It always shows.
   button "Prepare spells". In prepare mode, the button is "Done". It is
   one button that changes its label. It has no pressed state.
 * On the right is the link "Change known spells in the builder". It goes
-  to the Spells step of the builder, `/build/{id}?step=Spells`. When
+  to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
 * A character with no class that prepares has no count and no button. The
   bar then has only the link.

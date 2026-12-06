@@ -255,7 +255,7 @@ test("the builder link goes to the Spells step of the builder", async ({ page })
   await importFile(page, "life-cleric-9.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();
   await panel(page).getByRole("link", { name: "Change known spells in the builder" }).click();
-  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+\?step=Spells$/);
+  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#spells$/);
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /^Spells/ })).toHaveAttribute("aria-current", "step");
   await expect(panel(page)).toBeHidden();
   // The full sheet panel of the builder has no Spells panel: no All spells button, and the names are plain text.

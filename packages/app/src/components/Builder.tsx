@@ -34,7 +34,7 @@ import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
 import { SummaryCard } from "./SummaryCard.tsx";
 import { Heading } from "./selection-heading.tsx";
 
-/** The name of the builder's Spells step, for example for a link to it (`/build/{id}?step=Spells`). */
+/** The name of the builder's Spells step, for example for a link to it (`/build/{id}#spells`, stepHash). */
 export const SPELLS_STEP: StepName = "Spells";
 
 /** The one line of a step that has nothing to pick for this character (spec, "The step rail"). */
@@ -42,30 +42,49 @@ const EMPTY_LINE: Partial<Record<StepName, string>> = {
   Class: "This character has no class to pick.",
   Background: "This character has no background to pick.",
   Race: "This character has no race to pick.",
-  Abilities: "This character has no ability score to pick.",
+  "Ability scores": "This character has no ability score to pick.",
   Proficiencies: "This character has no proficiency to pick.",
   Feats: "This character has no feat to pick.",
   Spells: "This character has no spell to pick.",
   Equipment: "This character has no equipment to pick.",
 };
 
-/**
- * `step`: the name of the step that shows first, for example `SPELLS_STEP`. Without it, the first step with picks to
- * make or to remove shows, or Class when no step has one (spec, "The step that opens"): the Edit button of a sheet. A
- * new character opens with `step` NAME_STEP, and then the name field has the focus. `step` is read only at the start: a
- * later change of step does not change it, so the URL keeps its `?step=` and a reload goes back to that step. A name
- * that is not a step gives the first step.
- * `sheetLink`: the link element of "Go to the sheet" on the Description step, for example the router's link to the
- * sheet of the character. Without it, the step has no "Go to the sheet".
- */
-export function Builder({ step: firstStep, sheetLink }: { step?: string; sheetLink?: ReactElement }) {
+interface BuilderProps {
+  /**
+   * The name of the step that shows, for example `SPELLS_STEP`. Without it, the first step with picks to make or to
+   * remove shows, or Class when no step has one (spec, "The step that opens"): the Edit button of a sheet. A new
+   * character opens with `step` NAME_STEP, and then the name field has the focus. A name that is not a step gives the
+   * first step.
+   */
+  step?: string;
+  /**
+   * With it, the URL holds the step (ORC-434, spec "The step rail"): the builder shows `step`, and gives each change of
+   * step to this function, which adds it to the browser history. The browser Back and Forward buttons then move
+   * between the steps. `replace` is true for the step that opens when `step` is not given: it takes the place of the
+   * URL without a step, so Back does not come back to it. Without it, the builder keeps the step itself, and `step` is
+   * only the first one.
+   */
+  onStepChange?: (step: StepName, replace: boolean) => void;
+  /**
+   * The link element of "Go to the sheet" on the Description step, for example the router's link to the sheet of the
+   * character. Without it, the step has no "Go to the sheet".
+   */
+  sheetLink?: ReactElement;
+}
+
+export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps) {
   const { selections, sheet, content } = useOpenCharacter();
   // The ten steps, with Name and Description. Before the character loads there are no steps at all.
   const steps = useBuilderSteps(selections, content, sheet);
   // Without a step from the URL, the step that opens is set when the steps are there, in the same render, so
   // nothing shows before it.
-  const [stepName, setStepName] = useState<string | null>(firstStep ?? null);
-  if (stepName === null && steps.length > 0) setStepName(openingStep(steps));
+  const [ownStep, setOwnStep] = useState<string | null>(urlStep ?? null);
+  const chosen = onStepChange ? (urlStep ?? null) : ownStep;
+  const stepName = chosen ?? (steps.length > 0 ? openingStep(steps) : null);
+  // The URL gets the step that opens, in the place of the URL without a step.
+  useEffect(() => {
+    if (onStepChange && urlStep === undefined && stepName !== null) onStepChange(stepName as StepName, true);
+  }, [onStepChange, urlStep, stepName]);
   const index = Math.max(
     steps.findIndex((s) => s.name === stepName),
     0,
@@ -74,20 +93,31 @@ export function Builder({ step: firstStep, sheetLink }: { step?: string; sheetLi
   const counts = remainingByStep(steps);
   const rail = steps.map((s, i) => ({ value: s.name, label: s.name, left: counts[i].toDo, over: counts[i].tooMany, dimmed: s.empty }));
 
-  // After Next or Back, the focus goes to the step title (spec, "Keyboard and screen reader").
+  // After Next, Back, or the browser's Back and Forward, the focus goes to the step title (spec, "Keyboard and screen
+  // reader"). After a click on the rail, the focus stays on the rail. The step that opens does not take the focus.
   const title = useRef<HTMLHeadingElement>(null);
-  const focusTitle = useRef(false);
+  const shown = useRef(stepName);
+  const fromRail = useRef(false);
   // The name field gets the focus only when the builder opens on Name, as a new character does.
-  const focusName = useRef(firstStep === NAME_STEP);
+  const focusName = useRef(urlStep === NAME_STEP);
   useEffect(() => {
     if (stepName !== NAME_STEP) focusName.current = false;
-    if (!focusTitle.current) return;
-    focusTitle.current = false;
+    const before = shown.current;
+    shown.current = stepName;
+    const rail = fromRail.current;
+    fromRail.current = false;
+    if (before === null || before === stepName || rail) return;
     title.current?.focus();
   }, [stepName]);
   const go = (to: StepName) => {
-    focusTitle.current = true;
-    setStepName(to);
+    if (to === stepName) return;
+    if (onStepChange) onStepChange(to, false);
+    else setOwnStep(to);
+  };
+  const pickOnRail = (to: string) => {
+    if (to === stepName) return;
+    fromRail.current = true;
+    go(to as StepName);
   };
 
   // The full sheet panel. Its two openers are the button below the summary card and, under 860px, the Sheet button.
@@ -98,7 +128,7 @@ export function Builder({ step: firstStep, sheetLink }: { step?: string; sheetLi
   return (
     <BuilderStatusToast>
       <div className="space-y-5">
-        {step && <StepRail steps={rail} current={step.name} onStepChange={setStepName} />}
+        {step && <StepRail steps={rail} current={step.name} onStepChange={pickOnRail} />}
         {/* The step at the left, and the summary card at the right. At 860px, beside the app rail and the card, the step
         is 338px wide, a little more than the 323px that its controls need. Under 860px the card does not show, so the
         step does not get narrower than its controls (ORC-353). */}

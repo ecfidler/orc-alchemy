@@ -1,5 +1,5 @@
-// The drag of a score chip of the Abilities step to a different box (ORC-345, docs/design/character-builder.md "The
-// Abilities step"), with pointer events. AbilityScores.tsx uses it.
+// The drag of a score chip of the Ability scores step to a different box (ORC-345, docs/design/character-builder.md "The
+// Ability scores step"), with pointer events. AbilityScores.tsx uses it.
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import type { Ability } from "../engine/sheet.ts";
 

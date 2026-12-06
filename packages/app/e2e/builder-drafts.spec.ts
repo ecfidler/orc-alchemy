@@ -57,11 +57,10 @@ test("Save stores the changes now, and leaving the builder saves them too", asyn
   await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
   // Nothing is pending, so a reload does not ask (Playwright would dismiss the prompt and stay). The reload opens
-  // the step of the URL, Name, and the field has the focus again.
+  // the step of the URL, Race (ORC-434).
   await page.reload();
   await expect(race).toHaveText("Dwarf (Hill Dwarf)");
-  await expect(builder.getByRole("textbox", { name: "Character name" })).toBeFocused();
-  await openStep(page, "Race");
+  await expect(builder.getByRole("heading", { level: 2 })).toHaveText("Race");
   await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
   await expect(page.getByText(/were recovered/)).toHaveCount(0);
 

@@ -95,7 +95,7 @@ export function asksBeforeClassPick({ actualPath, multiselect, max, tags }: Buil
 /** The line of the row "Ability Score Improvement or Feat" after its pick: the step that has the pick, and its state. */
 export interface ImprovementLine {
   step: StepName;
-  /** "Place 2 points on the Abilities step", or "Pick the feat on the Feats step" ("the feats" for more than one pick). */
+  /** "Place 2 points on the Ability scores step", or "Pick the feat on the Feats step" ("the feats" for more than one pick). */
   text: string;
   /** The picks on that step, such as ["+1 Strength", "+1 Dexterity"] or ["Grappler"]. */
   picks: string[];
@@ -112,7 +112,7 @@ export function pointsText(keys: string[]): string[] {
 
 /**
  * The line of the row "Ability Score Improvement or Feat" (IMPROVEMENT_KEY) after its pick, or null before the pick:
- * the selection that the pick opens on the Abilities step or the Feats step of `steps`, with its picks and the picks
+ * the selection that the pick opens on the Ability scores step or the Feats step of `steps`, with its picks and the picks
  * left. The feats of all sources are one selection of the engine, so the line of a feat shows the picks and the mark
  * of that one selection.
  */
