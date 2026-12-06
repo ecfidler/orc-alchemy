@@ -3,8 +3,8 @@
 // first (ORC-344), the level field and its buttons, the header of a block that does not move, a character with two
 // classes. ORC-350 ("Choices"): the choice rows open and closed, a pick that keeps its
 // row open and moves no row below, the subclass dialog, the row "Ability Score Improvement or Feat", and a class with
-// no choice. ORC-351 ("Hit points", "Also choose", "A second class"): Average and By level, the lines to other
-// steps (text since ORC-433), Add a class, Remove, and a block that closes.
+// no choice. ORC-351 ("Hit points", "A second class"): Average and By level, Add a class, Remove, and a block that
+// closes. The lines of the choices on other steps are text since ORC-433, and ClassStep.test.tsx checks them.
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RUNE_KNIGHT } from "../src/engine/test-classes.ts";
@@ -405,14 +405,6 @@ test("Hit points: Average, then By level with a roll, Roll all and a typed numbe
   await expect(levelHitPoints(page, "Fighter", 2)).toHaveCount(0);
   await expect(hitPointsTotal(page, "Fighter")).toHaveText("28");
   await expect(sheetHitPoints(page)).toHaveText("40");
-});
-
-test("the choices on other steps (ORC-433): the lines of each class are text with the step, no mark and no link", async ({ page }) => {
-  await newCharacter(page);
-  await addFirstClass(page, "Rogue");
-  const list = block(page, "Rogue").getByRole("list", { name: "You gain these choices in other steps" });
-  await expect(list.getByRole("listitem")).toHaveText(["Skills,Proficiencies", "Expertise,Proficiencies", "Starting equipment,Equipment"]);
-  await expect(list.getByRole("button")).toHaveCount(0);
 });
 
 test("Add a class: the cards in a dialog, a class that the character cannot take dimmed with its need, and Add", async ({ page }) => {

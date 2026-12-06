@@ -15,6 +15,7 @@ import { CLASS_PACK, runeKnightOrcbrew } from "../engine/test-classes.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
+import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { resetBuilder } from "./test-builder.tsx";
 import {
   addClass,
@@ -265,7 +266,7 @@ test("a character with two classes has a block for each, and Remove of the first
   expect(levelField("Fighter").value).toBe("3");
   expect(levelField("Wizard").value).toBe("2");
   // The body of each block has Choices, Hit points and the choices on other steps.
-  for (const name of ["Choices", "Hit points", "You gain these choices in other steps"])
+  for (const name of ["Choices", "Hit points", OTHER_STEPS_TITLE])
     expect(within(block("Wizard")).getByRole("region", { name: new RegExp(`^${name}`) })).toBeTruthy();
 
   // Removing the first class removes the picks of the fighter, and the engine returns the wizard to level 1.
@@ -323,7 +324,7 @@ test("after Remove of a class, the focus goes to the Change button of the block 
   await waitFor(() => expect(hitPointsTotal("Wizard")).toBe(built()["max-hit-points"]));
 });
 
-// ORC-351: the section Hit points, "Also choose", "Add a class", Remove and the button that closes a block.
+// ORC-351: the section Hit points, the other-steps list, "Add a class", Remove and the button that closes a block.
 
 const WIZARD_2 = ["class", "wizard", "levels", "level-2", "hit-points"];
 const stored = (path: string[]) => storedHitPoints(useCharacter.getState().entity!, path);
@@ -446,7 +447,7 @@ test("a new level gets the average with the method Average, and an empty field, 
 
 test("the choices on other steps (ORC-433): a line for each kind that the class gives, with the picks and the step, as text", () => {
   open(fixture("fighter-3-wizard-2"));
-  const list = (name: string) => within(block(name)).getByRole("list", { name: "You gain these choices in other steps" });
+  const list = (name: string) => within(block(name)).getByRole("list", { name: OTHER_STEPS_TITLE });
   const lines = (name: string) =>
     within(list(name))
       .getAllByRole("listitem")

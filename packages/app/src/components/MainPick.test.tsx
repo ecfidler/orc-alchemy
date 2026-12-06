@@ -9,6 +9,7 @@ import { engine, loadEngine } from "../engine/engine.ts";
 import { BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, VALE_BACKGROUNDS, VALE_PACK } from "../engine/test-backgrounds.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
+import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
@@ -67,8 +68,8 @@ test("Choose picks the background: the block takes the place of the list, and th
 
 test("the choices on other steps (ORC-433): a line for the languages and one for the equipment, as text with no mark", () => {
   open([[["background"], "acolyte"]]);
-  expect(within(background()).getByRole("heading", { level: 4, name: "You gain these choices in other steps" })).toBeTruthy();
-  const lines = within(background()).getByRole("list", { name: "You gain these choices in other steps" });
+  expect(within(background()).getByRole("heading", { level: 4, name: OTHER_STEPS_TITLE })).toBeTruthy();
+  const lines = within(background()).getByRole("list", { name: OTHER_STEPS_TITLE });
   expect(
     within(lines)
       .getAllByRole("listitem")

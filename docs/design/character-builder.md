@@ -623,9 +623,9 @@ Each class block has one Hit points section.
 
 ## You gain these choices in other steps
 
-Each class block has a list "You gain these choices in other steps". Until ORC-368 its heading
-was "Picked on other steps", and until ORC-433 it was "Also
-choose".[^orc-368] [^orc-433]
+Each class block has a list "You gain these choices in other steps".
+Until ORC-368 its heading was "Picked on other steps", and until
+ORC-433 it was "Also choose".[^orc-368] [^orc-433]
 
 * The list has one line for each kind that the class gives: Skills,
   Expertise, Tools, Cantrip, Spells, Starting equipment. A class that
@@ -797,9 +797,10 @@ with the look of the class block.
 * Choices has one part for each selection, for example Subrace or
   Draconic Ancestry, with the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
-* "You gain these choices in other steps" has one line for each kind: Ability scores to
-  Abilities, Skills, Languages and Tools to Proficiencies, Cantrip to
-  Spells, Feat to Feats, Starting equipment to Equipment. An option that
+* "You gain these choices in other steps" has one line for each kind:
+  Ability scores to Abilities, Skills, Languages and Tools to
+  Proficiencies, Cantrip to Spells, Feat to Feats, Starting equipment to
+  Equipment. An option that
   gives no pick on another step shows one line that says so.
 * A line shows the picks made so far and the name of the step, as on
   the class block. It has no left mark and is not a link.[^orc-433]
@@ -813,8 +814,8 @@ with the look of the class block.
   character" in the place of the Choose button. After Cancel, the focus
   goes to the Change button.[^orc-347]
 * The name in the header of the block is an `<h3>`. The titles Choices
-  and "You gain these choices in other steps" are `<h4>`. The modal of About has a Close
-  button and no Choose button.[^orc-347]
+  and "You gain these choices in other steps" are `<h4>`. The modal of
+  About has a Close button and no Choose button.[^orc-347]
 
 ## Custom Origin
 
@@ -1144,8 +1145,8 @@ parts that it could not use. A 2024 builder changes these parts:
 
 * The Race step becomes Species. The species gives no ability score.
 * The background gives the ability score increases and an origin feat.
-  "You gain these choices in other steps" of the background then has a line to Abilities
-  and a line to Feats.
+  "You gain these choices in other steps" of the background then has a
+  line to Abilities and a line to Feats.
 * The Proficiencies step has no change. The background gives two fixed
   skills and a tool.
 * The classes have Weapon Mastery choices. They are choice rows.

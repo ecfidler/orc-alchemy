@@ -8,6 +8,7 @@ import { engine, loadEngine } from "../engine/engine.ts";
 import { ASH_DWARF, RACE_PACK, TAGGED_SUBRACES } from "../engine/test-races.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
+import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
@@ -72,7 +73,7 @@ test("Half-Elf: no Choices, and three lines of choices on other steps, with no m
   open();
   await pickIn(race(), "Half-Elf");
   expect(within(race()).queryByRole("region", { name: "Choices" })).toBeNull();
-  const list = within(race()).getByRole("list", { name: "You gain these choices in other steps" });
+  const list = within(race()).getByRole("list", { name: OTHER_STEPS_TITLE });
   expect(
     within(list)
       .getAllByRole("listitem")

@@ -217,7 +217,7 @@ test("the other SRD races: the skills and the weapons that the engine gives are 
     { label: "Languages", value: "Common, Elvish; One of your choice" },
     { label: "Skills", value: "Perception" },
     { label: "Weapons", value: "Longbow, Longsword, Shortbow, Shortsword" },
-    // The cantrip choice of High Elf. Its line in "Also choose" has the kind Cantrip too.
+    // The cantrip choice of High Elf. Its line in the other-steps list has the kind Cantrip too.
     { label: "Cantrip", value: "One of your choice" },
     { label: "Subrace", value: "High Elf: Intelligence +1" },
   ]);

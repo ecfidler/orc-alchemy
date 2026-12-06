@@ -120,15 +120,11 @@ test("the panel shows the traits that the engine gives: the Breath Weapon, the h
   await expect(trait("Infernal Legacy")).toContainText("You get Hellish Rebuke at level 3 and Darkness at level 5.");
 });
 
-test("Half-Elf: three lines of choices on other steps, as text with no mark (ORC-433)", async ({ page }) => {
+test("Half-Elf: the panel shows the ability scores and the languages to choose", async ({ page }) => {
   await fighterOnRace(page);
   await show(page, "Half-Elf");
   await expect(fact(page, "Ability scores")).toHaveText("Charisma +2; +1 to two of your choice");
   await expect(fact(page, "Languages")).toHaveText("Common, Elvish; One of your choice");
-  await panel(page).getByRole("button", { name: "Choose Half-Elf" }).click();
-  const list = race(page).getByRole("list", { name: "You gain these choices in other steps" });
-  await expect(list.getByRole("listitem")).toHaveText(["Ability scores,Abilities", "Skills,Proficiencies", "Languages,Proficiencies"]);
-  await expect(list.getByRole("button")).toHaveCount(0);
 });
 
 test("the list and the panel keep their size while the shown race changes, also for the Custom Origin row, and nothing above them moves", async ({ page }) => {
