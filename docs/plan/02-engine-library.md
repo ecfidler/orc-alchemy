@@ -57,7 +57,7 @@ Clojure.
 | `parseOrcbrew(text, { name?, existing?, strict? })`, returning `{ success, data, log, conflicts, skipped }` | `import_validation/validate-import` and its helpers | Pure. See doc 04 |
 | `validateForExport(homebrew, { pack? })`, returning `{ valid, packs, filled }` | `import_validation/validate-before-export`, plus the facade's own item checks | Export. The paragraph after this table describes the result |
 | `orcbrewToEdn(homebrew, { pack?, pretty? })`, returning text | `pr-str`, or `pprint` with `pretty` | Export. With `pack`, one pack as a single-plugin map. Without it, all packs as the multi-plugin map. It validates nothing, so run `validateForExport` first |
-| `renameKey(homebrew, { pack, contentType, from, to })` | `import_validation/rename-key-in-plugin` | Applies a conflict rename in one pack and rewrites the pack's references (patch D4) |
+| `renameKey(homebrew, rename \| rename[])`, where a rename is `{ pack, contentType, from, to }` | `import_validation/rename-key-in-plugin` | Applies a conflict rename in one pack and rewrites the pack's references (patch D4). An array is applied in order, in one call (0.5.0) |
 | `reconcileMissingContent(entity, homebrew)` | `content_reconciliation.cljs` | Suggestions for unresolved keys |
 | The content lists, `@pubdoor/dmv/content/<name>.json` | The data namespaces plus the `magic-items` expansion, dumped to JSON at build time | 13 JSON files for the browse pages, such as `spells.json` and `magic-items.json`. A page that imports them never loads the engine chunk |
 | `keys.selectionKeys()` and `optionKeys()` | A walk of the built template | For the C3 identity test |
