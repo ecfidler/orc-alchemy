@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-02T02:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-06T04:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -402,7 +402,9 @@ contents page of a book.[^orc-410]
   [The search of the first page](#the-search-of-the-first-page).
 * The credit line of the SRD is at the foot of this page. See
   [The credit line](#the-credit-line).
-* The column is 40rem wide at most. At 390 it has the full width.
+* The page has the text width, 720px at most, and the search box ends
+  where the cards end (ORC-428, see the theme spec, Page widths). At 390
+  it has the full width.
 
 ## The search of the first page
 
@@ -679,7 +681,8 @@ spells that agree with the filters. It has no pages.
 
 * The first order is by level and then by name.
 * The heading row stays at the top of the page while the page scrolls.
-  The table is at most 72rem wide. Level, Casting time and Components
+  The spells list has the full width of the page column, 1200px at most
+  (ORC-428). Level, Casting time and Components
   stay on one line, and a Duration wraps at 16rem, so the spare width
   of a wide page does not go to one column.[^orc-407]
 * A sort by casting time uses the order of the times, not of the words:

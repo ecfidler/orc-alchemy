@@ -241,7 +241,7 @@ export function CharacterSheet({
   ];
 
   return (
-    <article ref={article} className="@container mx-auto grid max-w-[960px] gap-4">
+    <article ref={article} className="@container grid max-w-[960px] gap-4">
       <SheetHeader sheet={sheet} />
 
       {tabbed ? (

@@ -8,6 +8,7 @@ afterEach(cleanup);
 test("the shell puts the logo and the nav in the rail, and the children in main", () => {
   render(
     <Shell
+      width="standard"
       logo={<a href="/">Logo</a>}
       nav={
         <FlagTabs label="Main">
@@ -29,7 +30,9 @@ test("the shell puts the logo and the nav in the rail, and the children in main"
   const [one, two] = within(nav).getAllByRole("link");
   expect([one.textContent, one.getAttribute("href"), one.getAttribute("aria-current"), one.dataset.flag]).toEqual(["One", "/one", "page", "yellow"]);
   expect([two.textContent, two.getAttribute("aria-current"), two.dataset.flag]).toEqual(["Two", null, "blue"]);
-  expect(within(screen.getByRole("main")).getByRole("heading", { name: "Page" })).toBeTruthy();
+  const heading = within(screen.getByRole("main")).getByRole("heading", { name: "Page" });
+  // The page block carries the width that the page names (ORC-428).
+  expect(heading.parentElement?.dataset.width).toBe("standard");
 });
 
 test("a flag tab with a short label holds the two labels, for the wide and the narrow page (ORC-413)", () => {

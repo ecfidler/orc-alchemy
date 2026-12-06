@@ -86,7 +86,7 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
       </h2>
       <Table
         aria-labelledby="my-content-packs"
-        className="mt-2 max-w-[960px]"
+        className="mt-2"
         rows={packs}
         rowKey={(pack) => pack.id}
         columns={[
@@ -149,7 +149,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
       </p>
       <Table
         aria-labelledby="my-content-magic-items"
-        className="mt-2 max-w-[960px]"
+        className="mt-2"
         rows={named}
         rowKey={({ id }) => id}
         columns={[

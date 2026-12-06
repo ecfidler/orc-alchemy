@@ -221,7 +221,6 @@ export function SpellTable({ type, index }: { type: CompendiumType; index: Compe
         <Table
           aria-label={type.name}
           stickyHead
-          className="max-w-[72rem]"
           columns={COLUMNS}
           rows={sortItems(rows, sort, spellSortValue(sort.column))}
           rowKey={itemId}

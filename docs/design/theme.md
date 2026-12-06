@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-03T16:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-06T04:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -94,6 +94,7 @@ borders and marks. Every text pair passes in both modes.
 | `--stain` | Mug stain ring | #8C5A2B | #C8915A | — |
 | `--stain-wash` | Mug stain fill | #A87442 | #C8915A | — |
 | `--stain-op` | Mug stain opacity | .55 | .62 | — |
+| `--desk` | The window outside the shell on a wide screen (ORC-428) | #ECE5D8 | #141414 | — |
 
 The accent meanings are provisional. Ethan can change them later. Red is
 never a tab color, so red always means "failed".
@@ -690,6 +691,43 @@ for the logo, the navigation and the content. The app fills the slots.
   rail it sits under the logo. In the top strip it sits at the right end of
   the logo row. A build without a form has no link.
 
+## Page widths
+
+The site has a maximum width, so a page does not stretch across a wide
+screen (ORC-428). Ethan chose these rules in a decision round.
+
+* **The block:** the rail and the page column are one block. The page
+  column is 1200px wide at most, so the block is 1444px wide at most
+  (200px rail, 28px and 16px of page margin). On a wider window the block
+  is centered, and the window around it is the desk: `--desk`, with a
+  hairline and a soft shadow at the edge of the block. The paper and its
+  grain show only in the block. At 1444px and narrower the block fills the
+  window and no desk shows.
+* **Three widths:** each page names one width for its page block. The
+  page block holds the alert notes and the page.
+  * **Text, 720px:** forms, settings and pages of prose. Home, Import,
+    Preferences, the homebrew forms, Review uses, the first page of the
+    Compendium, a Compendium entry, and Not found.
+  * **Standard, 960px:** lists and the sheet. Characters, My Content, a
+    pack page, the sheet, and a Compendium list other than spells.
+  * **Full, the whole column:** wide tables and the builder. The builder,
+    the Compendium spells list, and the UI gallery.
+* **At the left:** a page that is narrower than the column sits at the
+  left of the column, by the rule. All pages start at the same left edge,
+  so the title and the Back button do not move when the user changes pages.
+* **A header row is as wide as the block under it.** An action at the end
+  of a row (a search box, Export and Delete, the sheet buttons) ends where
+  the content that it acts on ends, not at the edge of the window.
+* **Inside the page block,** a part can be narrower than the block, for
+  example a paragraph at about 36rem. A part is never wider than the
+  block.
+* **How a page names its width:** each route of a page has a handle with
+  its width (`page("text")` in `routes.tsx`). A route can pick the width
+  from the address, as the Compendium lists do. The `Shell` takes the width
+  as its `width` prop. A new page names its width.
+* On a narrow page (680px and below) the rail is the top strip, and the
+  page block has the full width of the page.
+
 ## Logo
 
 The logo is the potion only. Ethan drew it as 16 × 16 pixel art. The
@@ -782,6 +820,8 @@ ORC-149.
 # Character sheet
 
 Layout F (ORC-145, ORC-153). Two columns at about 1 : 2, max width 960px.
+The sheet is a standard-width page, at the left of the page column (see
+[Page widths](#page-widths)).
 Labels are under values. Under 720px, the sections go in tabs (see Small
 screens and motion).
 
