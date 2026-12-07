@@ -157,7 +157,8 @@ The 2024 engine has no `.orcbrew` function.
 - The species, the size, and the creature type.
 - Feats with their categories, and the Origin feat.
 - The Weapon Mastery choices, and the mastery property on each attack.
-- The Critical Hit range and the damage resistances.
+- The Critical Hit range, the damage resistances, and the condition
+  immunities (`conditionImmunities`, ORC-253).
 - Features with uses that can recover on two rests.
 - The class columns of the class table at each class level
   (`classColumns`), for example the Rage Damage of the Barbarian.
@@ -186,6 +187,9 @@ The 2024 engine has no `.orcbrew` function.
     its marks.
   - `spellSlots` has the shared slots of spell levels 1 to 9.
   - `pactSlots` has the Pact Magic slots apart, or is null.
+- The Beast Shapes row of Wild Shape (`wildShape`, ORC-253): the number
+  of known forms, the maximum Challenge Rating, and the Fly Speed rule, or
+  null without Wild Shape. The forms come with the monster data (ORC-236).
 - The equipment from the equipment records: the row of the worn armor
   (`wornArmorStats`, `wornArmorCategory`, and `stealthDisadvantage`),
   the weapon rows (`weapons`), the attack line of each weapon with its

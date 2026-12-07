@@ -141,6 +141,17 @@ export interface GrantedSpell extends SpellMarks, SpellNumbers {
   uses?: Uses;
 }
 
+/**
+ * The Beast Shapes row of Wild Shape at the class level (SRD 5.2.1 p42):
+ * how many Beast forms the character knows, the highest Challenge Rating of
+ * a form, and whether a form can have a Fly Speed. ORC-236 adds the forms.
+ */
+export interface WildShape {
+  knownForms: number;
+  maxChallengeRating: number;
+  flySpeed: boolean;
+}
+
 /** An attack that forces a saving throw, such as Breath Weapon (SRD 5.2.1 p84). */
 export interface SavingThrowAttack {
   key: string;
@@ -253,7 +264,10 @@ export interface Built2024 {
   armorTraining: readonly string[];
   /** Language references, for example `srd52:common`. */
   languages: readonly string[];
+  /** Damage type references, for example `srd52:fire`. */
   resistances: readonly string[];
+  /** Condition references, for example `srd52:poisoned`. */
+  conditionImmunities: readonly string[];
 
   /** Sizes above the character's size for the carrying capacity: 1 for Powerful Build (SRD 5.2.1 p86). */
   carryingSizeBonus: number;
@@ -273,6 +287,8 @@ export interface Built2024 {
   spellSlots: readonly number[];
   /** The Pact Magic slots, or null without Pact Magic. */
   pactSlots: PactSlots | null;
+  /** The Beast Shapes row of Wild Shape, or null without Wild Shape. */
+  wildShape: WildShape | null;
 
   /** The reference of the worn armor. */
   wornArmor: string | null;

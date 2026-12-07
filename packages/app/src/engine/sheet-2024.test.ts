@@ -236,3 +236,16 @@ describe("toSheet2024, the golden Monk at level 5 (ORC-251)", () => {
     expect(sheet.weaponAttacks.find((a) => a.name === "Unarmed Strike")).toMatchObject({ proficient: true, attackBonus: 7, damage: "1d8+4 Bludgeoning" });
   });
 });
+
+describe("toSheet2024, the golden Druid at level 20 (ORC-253)", () => {
+  const druid = GOLDEN_CHARACTERS.find((character) => character.name.startsWith("Druid"))!;
+  const check = druid.checks.find((c) => c.level === 20)!;
+  const sheet = toSheet2024(evaluate(check.entity, { rules: "2024" }).built);
+
+  test("names the resistance and the condition immunity of Nature's Ward, and Druidic", () => {
+    // Temperate land: Lightning; immune to the Poisoned condition (p46).
+    expect(sheet.resistances).toEqual(["Lightning"]);
+    expect(sheet.conditionImmunities).toEqual(["Poisoned"]);
+    expect(sheet.languages).toContain("Druidic");
+  });
+});
