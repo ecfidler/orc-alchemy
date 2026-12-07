@@ -152,6 +152,66 @@ describe("always-prepared-spells", () => {
   it("refuses an empty list", () => {
     expect(speciesWith({ hook: "always-prepared-spells", args: { abilities: [], spells } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
+
+  it("with `class`, gives each spell from that class level, not the character level (ORC-232)", () => {
+    const args = { abilities: ["wis"], class: "test:plain", spells: [{ spell: "test:shield", level: 3 }] };
+    const loaded = loadContentPack(
+      testPackFile({
+        classes: [testClass("plain"), testClass("other")],
+        species: [{ key: "thing", name: "Thing", creatureType: "humanoid", size: "medium", speed: 30, effects: [{ hook: "always-prepared-spells", args }] }],
+      }),
+    );
+    expect(loaded.issues).toEqual([]);
+    const template = loaded.pack && createTemplate({ packs: [loaded.pack] });
+    const levels = (n: number) => [{ key: "levels", options: Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` })) }];
+    const spellsAt = (plain: number, other: number) =>
+      template &&
+      buildWithContributions(
+        {
+          selections: [
+            {
+              key: "class",
+              options: [
+                { key: "test:plain", selections: levels(plain) },
+                { key: "test:other", selections: levels(other) },
+              ],
+            },
+            { key: "species", option: { key: "test:thing" } },
+          ],
+        },
+        template,
+      ).built.spells.map((s) => s.spell);
+    // Character level 5, but level 2 of the class: not yet.
+    expect(spellsAt(2, 3)).toEqual([]);
+    expect(spellsAt(3, 1)).toEqual(["test:shield"]);
+  });
+});
+
+describe("extra-cantrips", () => {
+  // cleric.test.ts has the cantrips of the Thaumaturge through the hook.
+  it("is in the registry, and refuses a count of 0 and a record that is not a class", () => {
+    expect(HOOKS.has("extra-cantrips")).toBe(true);
+    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More" } }] })]).issues).toEqual([]);
+    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More", count: 0 } }] })]).issues.map((i) => i.dropped)).toEqual([
+      "effects",
+    ]);
+    expect(speciesWith({ hook: "extra-cantrips", args: { name: "More" } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+});
+
+describe("skill-bonus", () => {
+  const bonus = { sum: [{ read: "abilityModifiers", entry: "wis" }], min: 1 };
+
+  it("adds the value to the skills, here Wis +0 with a minimum of +1", () => {
+    const { issues, build } = speciesWith({ hook: "skill-bonus", args: { name: "Lore", skills: ["arcana", "religion"], bonus } });
+    expect(issues).toEqual([]);
+    // Int 10: +0, + 1. Nature stays +0.
+    expect(build(1)?.skillBonuses).toMatchObject({ arcana: 1, religion: 1, nature: 0 });
+  });
+
+  it("refuses a skill that does not exist", () => {
+    expect(speciesWith({ hook: "skill-bonus", args: { name: "Lore", skills: ["alchemy"], bonus } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
 });
 
 describe("saving-throw-attack", () => {

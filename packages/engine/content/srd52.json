@@ -1377,6 +1377,63 @@
       "source": {
         "index": "cleric"
       },
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "wis",
+            "progression": "full",
+            "preparedChange": "long-rest-any"
+          }
+        },
+        {
+          "uses": {
+            "trait": "channel-divinity",
+            "amount": {
+              "steps": [
+                [
+                  2,
+                  2
+                ],
+                [
+                  6,
+                  3
+                ],
+                [
+                  18,
+                  4
+                ]
+              ],
+              "by": {
+                "read": "classLevels",
+                "entry": "srd52:cleric"
+              }
+            },
+            "recover": [
+              {
+                "on": "short-rest",
+                "amount": 1
+              },
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        },
+        {
+          "uses": {
+            "trait": "divine-intervention",
+            "amount": 1,
+            "recover": [
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        }
+      ],
       "hitDie": 8,
       "primaryAbility": [
         "wis"
@@ -1435,6 +1492,13 @@
           "gold": 110
         }
       ],
+      "multiclass": {
+        "armorTraining": [
+          "light",
+          "medium",
+          "shield"
+        ]
+      },
       "features": [
         {
           "key": "spellcasting",
@@ -1501,6 +1565,146 @@
           "name": "Greater Divine Intervention",
           "text": "You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose Wish when you select a spell.\nIf you do so, you can't use Divine Intervention again until you finish 2d4 Long Rests.",
           "level": 20
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "selection": {
+                "key": "divine-order",
+                "name": "Divine Order",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "protector",
+                    "name": "Protector",
+                    "effects": [
+                      {
+                        "push": "weaponProficiencies",
+                        "value": "martial",
+                        "name": "Protector"
+                      },
+                      {
+                        "push": "armorTraining",
+                        "value": "heavy",
+                        "name": "Protector"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "thaumaturge",
+                    "name": "Thaumaturge",
+                    "effects": [
+                      {
+                        "hook": "extra-cantrips",
+                        "args": {
+                          "name": "Thaumaturge"
+                        }
+                      },
+                      {
+                        "hook": "skill-bonus",
+                        "args": {
+                          "name": "Thaumaturge",
+                          "skills": [
+                            "arcana",
+                            "religion"
+                          ],
+                          "bonus": {
+                            "sum": [
+                              {
+                                "read": "abilityModifiers",
+                                "entry": "wis"
+                              }
+                            ],
+                            "min": 1
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "effects": [
+            {
+              "selection": {
+                "key": "blessed-strikes",
+                "name": "Blessed Strikes",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "divine-strike",
+                    "name": "Divine Strike"
+                  },
+                  {
+                    "key": "potent-spellcasting",
+                    "name": "Potent Spellcasting"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
         }
       ],
       "table": [
@@ -7894,6 +8098,59 @@
       "source": {
         "index": "life-domain"
       },
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "wis"
+            ],
+            "class": "srd52:cleric",
+            "spells": [
+              {
+                "spell": "srd52:aid",
+                "level": 3
+              },
+              {
+                "spell": "srd52:bless",
+                "level": 3
+              },
+              {
+                "spell": "srd52:cure-wounds",
+                "level": 3
+              },
+              {
+                "spell": "srd52:lesser-restoration",
+                "level": 3
+              },
+              {
+                "spell": "srd52:mass-healing-word",
+                "level": 5
+              },
+              {
+                "spell": "srd52:revivify",
+                "level": 5
+              },
+              {
+                "spell": "srd52:aura-of-life",
+                "level": 7
+              },
+              {
+                "spell": "srd52:death-ward",
+                "level": 7
+              },
+              {
+                "spell": "srd52:greater-restoration",
+                "level": 9
+              },
+              {
+                "spell": "srd52:mass-cure-wounds",
+                "level": 9
+              }
+            ]
+          }
+        }
+      ],
       "summary": "Soothe the Hurts of the World",
       "description": "The Life Domain focuses on the positive energy that helps sustain all life in the multiverse. Clerics who tap into this domain are masters of healing, using that life force to cure many hurts.\nExistence itself relies on the positive energy associated with this domain, so a Cleric of almost any religious tradition might choose it. This domain is particularly associated with agricultural deities, gods of healing or endurance, and gods of home and community. Religious orders of healing also seek the magic of this domain.",
       "class": "srd52:cleric",
