@@ -130,7 +130,7 @@ row to the test.
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
   the 17px body text, so each feature is easy to find in a long entry,
   and smaller than the 20px section title of its part (ORC-439). A
-  heading inside an SRD text stays at the body size, bold.
+  heading inside an SRD text stays at the body size, semibold.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
   `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
 * Self-host both fonts with `@fontsource-variable/newsreader` and
