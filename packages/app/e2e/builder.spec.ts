@@ -190,12 +190,26 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
   await openSheetPanel(page);
   await expect(firstLevel.getByRole("listitem")).toHaveCount(0);
   await closeSheetPanel(page);
-  await prepared.getByRole("checkbox", { name: "Prepared: Magic Missile" }).check();
+  // "Prepare spells" opens the Spells panel of the sheet in prepare mode (ORC-437); "Done" closes it.
+  await expect(prepared.getByText("Prepared: None")).toBeVisible();
+  const panel = await openPreparer(page);
+  await panel.getByRole("checkbox", { name: "Prepared: Magic Missile" }).check();
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(panel).toBeHidden();
   await expect(prepared).toContainText("1 of 2 prepared");
+  await expect(prepared.getByText("Prepared: Magic Missile")).toBeVisible();
   await openSheetPanel(page);
   await expect(firstLevel.getByRole("listitem")).toHaveText(["Magic Missile"]);
   await expect(spellTable.getByRole("row", { name: /^Cantrips / })).toContainText("Fire Bolt");
 });
+
+/** Clicks "Prepare spells" on the Spells step and returns the Spells panel that it opens. */
+async function openPreparer(page: Page) {
+  await page.getByRole("region", { name: "Builder" }).getByRole("button", { name: "Prepare spells" }).click();
+  const panel = page.getByRole("dialog", { name: "Spells" });
+  await expect(panel).toBeVisible();
+  return panel;
+}
 
 /** Imports the Life cleric 9 of e2e/life-cleric-9.strict.json (8 of 12 prepared) and opens the prepare section of its Spells step. */
 async function openClericSpells(page: Page) {
@@ -208,10 +222,16 @@ async function openClericSpells(page: Page) {
   return page.getByRole("region", { name: "Builder" }).getByRole("region", { name: "Prepared spells: Cleric" });
 }
 
-test("the Spells step has the prepare rules of the panel: no limit on the boxes, and a red count over the limit (ORC-288)", async ({ page }) => {
+test("the Spells step prepares in the panel: no limit on the boxes, and a red count over the limit (ORC-288, ORC-437)", async ({ page }) => {
   const prepared = await openClericSpells(page);
-  const count = prepared.locator("[data-prepare-count]");
-  const box = (name: string) => prepared.getByRole("checkbox", { name: `Prepared: ${name}` });
+  await expect(prepared.locator("[data-prepare-count]")).toHaveText("8 of 12 prepared");
+  // The step has no boxes, only the count and the names.
+  await expect(prepared.getByRole("checkbox")).toHaveCount(0);
+  await expect(prepared.getByText(/^Always prepared: .*Bless/)).toBeVisible();
+  const panel = await openPreparer(page);
+  // The count of the panel's prepare bar: the page behind the panel is hidden from the accessibility tree.
+  const count = panel.locator("[data-prepare-count]").first();
+  const box = (name: string) => panel.getByRole("checkbox", { name: `Prepared: ${name}` });
   await expect(count).toHaveText("8 of 12 prepared");
   await expect(count).toHaveAttribute("data-prepare-count", "under");
   // A domain spell is checked and cannot change.
@@ -226,6 +246,9 @@ test("the Spells step has the prepare rules of the panel: no limit on the boxes,
   await expect(count).toHaveText("13 of 12 prepared. Remove 1 spell.");
   await expect(count).toHaveAttribute("data-prepare-count", "over");
   await expect(box("Detect Magic")).toBeChecked();
+  // "Done" closes the panel, and the step shows the same count.
+  await panel.getByRole("button", { name: "Done" }).click();
+  await expect(prepared.locator("[data-prepare-count]")).toHaveText("13 of 12 prepared. Remove 1 spell.");
 });
 
 test("Random character opens a complete character in the builder", async ({ page }) => {

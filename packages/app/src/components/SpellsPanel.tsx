@@ -21,6 +21,10 @@
 // spell"). What a cast did shows in the status toast of the sheet page
 // (ORC-326).
 //
+// In the builder (ORC-437, "The builder"), the Spells step opens the panel
+// in prepare mode only: "Done" closes it, and it has no Spell slots block, no
+// Cast control and no builder link.
+//
 // A failed save (ORC-290, "A failed save") shows the alert note of the shell
 // under the header, with a "Try again" button. The sheet behind the panel
 // shows the same note.
@@ -51,10 +55,15 @@ export interface SpellsPanelProps {
   classes: Sheet["classes"];
   /** The spell to open the panel at; undefined opens it at the top of the list. */
   at?: SpellRef;
-  /** The link to the Spells step of the builder. */
-  builderHref: string;
-  /** The user changes the spent slots of a group. The sheet uses the same handler, so the two show the same state (ORC-286). */
-  onSpendSlots: SpendSlots;
+  /** The link to the Spells step of the builder. Without it, as in the builder, the bar has no link. */
+  builderHref?: string;
+  /**
+   * The user changes the spent slots of a group. The sheet uses the same handler, so the two show the same state
+   * (ORC-286). Without it, as in the builder, the panel has no Spell slots block and no slots on the level headings.
+   */
+  onSpendSlots?: SpendSlots;
+  /** The panel opens in prepare mode, and "Done" closes it: the builder's Spells step (ORC-437). */
+  prepareOnly?: boolean;
   /** The user prepares a spell, or stops preparing it. The change saves as a sheet change, and the sheet shows it (ORC-287). */
   onPrepare: PrepareSpell;
   /** The spell key of the concentration mark, or null (play state). */
@@ -84,6 +93,7 @@ export function SpellsPanel({
   builderHref,
   onSpendSlots,
   onPrepare,
+  prepareOnly = false,
   concentration = null,
   onCast,
   uses = [],
@@ -112,6 +122,7 @@ export function SpellsPanel({
         panes={panes}
         onSpendSlots={onSpendSlots}
         onPrepare={onPrepare}
+        onDone={prepareOnly ? () => onOpenChange(false) : undefined}
         concentration={concentration}
         onCast={onCast}
         uses={uses}
@@ -284,7 +295,7 @@ function prepareMark(spell: ListedSpell, kind: PrepareKind, withSource: boolean,
 
 /**
  * The bar and the two panes (SpellPanes). The state is new at each open, because the Dialog mounts its body at the
- * open: a close ends prepare mode.
+ * open: a close ends prepare mode. With `onDone`, the panel opens in prepare mode and "Done" calls it.
  */
 function PanelBody({
   spellcasting,
@@ -295,6 +306,7 @@ function PanelBody({
   panes,
   onSpendSlots,
   onPrepare,
+  onDone,
   concentration,
   onCast,
   uses,
@@ -304,16 +316,17 @@ function PanelBody({
   /** True with two or more sources: each row has a source tag. */
   withSource: boolean;
   at: SpellRef | undefined;
-  builderHref: string;
+  builderHref: string | undefined;
   panes: RefObject<HTMLDivElement>;
-  onSpendSlots: SpendSlots;
+  onSpendSlots: SpendSlots | undefined;
   onPrepare: PrepareSpell;
+  onDone: (() => void) | undefined;
   concentration: string | null;
   onCast: ((action: CastAction) => void) | undefined;
   uses: readonly FeatureUses[];
 }) {
   const lookup = useSpellLookup();
-  const [prepareMode, setPrepareMode] = useState(false);
+  const [prepareMode, setPrepareMode] = useState(onDone !== undefined);
   // In the order of the class line of the header.
   const counts = prepareCounts(spellcasting, classes);
   // With two classes that prepare, each count has the class name first.
@@ -371,15 +384,17 @@ function PanelBody({
               <CountText key={count.className} count={count} withClass={withClass} prepareMode={prepareMode} />
             ))}
             {/* One button that changes its label. It has no pressed state. */}
-            <Button size="small" icon={prepareMode ? "check" : "sparkles"} onClick={() => setPrepareMode((on) => !on)}>
+            <Button size="small" icon={prepareMode ? "check" : "sparkles"} onClick={onDone ?? (() => setPrepareMode((on) => !on))}>
               {prepareMode ? "Done" : "Prepare spells"}
             </Button>
           </div>
         )}
-        <Link to={builderHref} className="ml-auto underline underline-offset-2">
-          <PixelIcon name="pencil" />
-          Change known spells in the builder
-        </Link>
+        {builderHref && (
+          <Link to={builderHref} className="ml-auto underline underline-offset-2">
+            <PixelIcon name="pencil" />
+            Change known spells in the builder
+          </Link>
+        )}
       </div>
       <SpellPanes
         groups={groups}
@@ -393,17 +408,20 @@ function PanelBody({
         messages={counts.map((count) => prepareCountText(count, true))}
         scrollKey={prepareMode}
         // The Spell slots block is above the list and does not scroll with it. On a phone it is at the top of the two views.
-        top={({ goTo, shownLevels }) => (
-          <SpellSlotsBlock
-            spellcasting={spellcasting}
-            onSpendSlots={onSpendSlots}
-            folded={folded}
-            onFoldedChange={setFolded}
-            onGoTo={goTo}
-            shownLevels={shownLevels}
-          />
-        )}
-        headingSlots={(level) => <HeadingSlots spellcasting={spellcasting} level={level} onSpendSlots={onSpendSlots} copy={!folded} />}
+        top={
+          onSpendSlots &&
+          (({ goTo, shownLevels }) => (
+            <SpellSlotsBlock
+              spellcasting={spellcasting}
+              onSpendSlots={onSpendSlots}
+              folded={folded}
+              onFoldedChange={setFolded}
+              onGoTo={goTo}
+              shownLevels={shownLevels}
+            />
+          ))
+        }
+        headingSlots={onSpendSlots && ((level) => <HeadingSlots spellcasting={spellcasting} level={level} onSpendSlots={onSpendSlots} copy={!folded} />)}
         marks={prepareMode ? (spell) => prepareMark(spell, prepareKind(spell, spellcasting.casters), withSource, onPrepare) : undefined}
         withSource={withSource}
         view={(selected, { record, phone, kept }) => {

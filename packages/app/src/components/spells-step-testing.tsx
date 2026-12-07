@@ -32,9 +32,18 @@ export function open(id: string, entity: StrictEntity) {
 export const entity = () => useCharacter.getState().entity!;
 // With the popup open, the page behind it is hidden from a screen reader, so the step is found with its hidden parts.
 export const region = (name: string) => within(screen.getByRole("region", { name: new RegExp(`^${name}`), hidden: true }));
-/** The prepare counts of the Spells step: [state, text]. */
+/** The prepare counts of the Spells step, not those of an open Spells panel: [state, text]. */
 export const counts = () =>
-  [...document.querySelectorAll("[data-prepare-count]")].map((count) => [count.getAttribute("data-prepare-count"), count.textContent]);
+  [...document.querySelectorAll("[data-prepare-count]")]
+    .filter((count) => !count.closest('[role="dialog"]'))
+    .map((count) => [count.getAttribute("data-prepare-count"), count.textContent]);
+/** Clicks "Prepare spells" on the step (ORC-437) and returns the Spells panel, in prepare mode, after its rows load. */
+export async function openPreparer() {
+  fireEvent.click(screen.getByRole("button", { name: "Prepare spells" }));
+  const dialog = await screen.findByRole("dialog", { name: "Spells" });
+  await within(dialog).findAllByRole("heading", { level: 3 });
+  return within(dialog);
+}
 /** The "Add spells" popup of a selection, after a click on its button. */
 export function openPopup(name: string) {
   fireEvent.click(screen.getByRole("button", { name: `Add spells: ${name}` }));
