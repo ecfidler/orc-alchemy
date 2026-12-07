@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Key } from "../../core/modifiers.ts";
 import { Value } from "../../format/schema.ts";
 import { ADD_ORDER, type Built2024, m, SKILLS, type Skill } from "../built.ts";
-import { compileNumber, fromReader } from "../record-values.ts";
+import { compileHookNumber, fromReader } from "../record-values.ts";
 import { defineHook } from "./hook.ts";
 
 const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
@@ -23,7 +23,7 @@ export const skillBonusHook = defineHook({
     bonus: Value,
   }),
   apply: ({ name, skills, bonus }, call) => {
-    const value = compileNumber({ record: call.record, content: call.content, traits: [], uses: new Map(), via: [] }, bonus, ["args", "bonus"]);
+    const value = compileHookNumber(call, bonus, ["args", "bonus"]);
     return {
       modifiers: [
         m.update(

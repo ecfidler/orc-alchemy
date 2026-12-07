@@ -40,8 +40,8 @@ export const alwaysPreparedSpellsHook = defineHook({
     class: ContentReference.optional(),
   }),
   apply: ({ abilities, spells, class: classRef }, call) => {
-    const levelOf = (q: Reader<Built2024>) => (classRef === undefined ? q("totalLevel") : (q("classLevels")[classRef] ?? 0));
-    const levelDep = classRef === undefined ? "totalLevel" : "classLevels";
+    const [levelOf, levelDep]: [(q: Reader<Built2024>) => number, "totalLevel" | "classLevels"] =
+      classRef === undefined ? [(q) => q("totalLevel"), "totalLevel"] : [(q) => q("classLevels")[classRef] ?? 0, "classLevels"];
     const modifiers = (ability: AbilityKey): OptionModifier<Built2024>[] =>
       spells.map(({ spell, level, uses }) =>
         m.push(
