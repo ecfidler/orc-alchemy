@@ -16,7 +16,21 @@ import { TOOL_CHOICES } from "../engine/origin-detail.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
-import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, PAGE_TITLE, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
+import {
+  EditButton,
+  ENTRY_HEADING,
+  FactList,
+  type FactRow,
+  LOAD_PROBLEM,
+  mapsOf,
+  PAGE_TITLE,
+  Part,
+  plain,
+  type Rec,
+  Relation,
+  textOf,
+  useLoaded,
+} from "./entry-parts.tsx";
 import {
   type CompendiumIndex,
   type CompendiumItem,
@@ -380,7 +394,7 @@ function Parts({ view, type, index, subraces }: { view: View; type: TypeWord; in
           <div className="flex flex-col gap-4">
             {view.traits.map((trait, i) => (
               <div key={i} className="flex flex-col gap-1">
-                {trait.name !== "" && <h3 className="font-semibold">{trait.name}</h3>}
+                {trait.name !== "" && <h3 className={ENTRY_HEADING}>{trait.name}</h3>}
                 {trait.text}
               </div>
             ))}

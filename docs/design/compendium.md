@@ -573,8 +573,9 @@ The look of the frame:
 * Each part after the facts has its name as a section title on a rule:
   "Traits" for a race or a subrace, "Feature" or "Features" for a
   background or a feat, "Subraces", "Spells" and "Suggested
-  Characteristics". The name of a trait or a feature is a bold heading
-  below it.
+  Characteristics". The name of a trait or a feature is a heading
+  below it, in the entry heading style of
+  [theme.md](theme.md#type-and-texture) (ORC-439).
 * The text of an SRD entry loads after the frame. Until it loads, the
   place of the parts is empty. Nothing is below that place, so nothing
   moves. The load is short and has no wait line, so this is not the rule
@@ -795,7 +796,9 @@ One column, in the entry frame.[^orc-386] From the top:
    them.[^orc-404] The part is just below the level table, because after
    the table the subclass is what a reader looks for next.[^orc-407]
 7. **The features,** in the order of their levels. Each has its name as a
-   heading, its level, and its text.
+   heading in the entry heading style of
+   [theme.md](theme.md#type-and-texture) (ORC-439), its level, and its
+   text.
 8. **Spells,** only for a class with a spell list: one link to the spells
    table with the class filter set, for example
    `/compendium/spells?class=wizard`. The entry does not show the spell
