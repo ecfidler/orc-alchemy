@@ -15,7 +15,7 @@ import { descriptionParts } from "../engine/spell-text.ts";
 import { storeClassEntry, storedClassEntry } from "../state/class-tables.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
-import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
+import { EditButton, ENTRY_HEADING, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { loadSrdClass, type SrdFeature } from "./srd-text.ts";
@@ -124,7 +124,7 @@ function Features({ features }: { features: Feature[] }) {
           return (
             <section key={i} className="flex flex-col gap-1">
               {feature.name !== "" && (
-                <h3 id={first ? id : undefined} className="scroll-mt-4 text-[17px] font-semibold">
+                <h3 id={first ? id : undefined} className={`scroll-mt-4 ${ENTRY_HEADING}`}>
                   {feature.name}
                 </h3>
               )}
