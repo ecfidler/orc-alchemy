@@ -1470,52 +1470,6 @@
               {
                 "key": "saving-throws"
               }
-            ],
-            "selections": [
-              {
-                "key": "starting-equipment-druidic-focus",
-                "options": [
-                  {
-                    "key": "sprig-of-mistletoe",
-                    "modifiers": [
-                      {
-                        "key": "equipment"
-                      }
-                    ],
-                    "name": "Sprig of mistletoe"
-                  },
-                  {
-                    "key": "totem",
-                    "modifiers": [
-                      {
-                        "key": "equipment"
-                      }
-                    ],
-                    "name": "Totem"
-                  },
-                  {
-                    "key": "wooden-staff",
-                    "modifiers": [
-                      {
-                        "key": "equipment"
-                      }
-                    ],
-                    "name": "Wooden staff"
-                  },
-                  {
-                    "key": "yew-wand",
-                    "modifiers": [
-                      {
-                        "key": "equipment"
-                      }
-                    ],
-                    "name": "Yew wand"
-                  }
-                ],
-                "removed-options": [
-                  "druidic-focus"
-                ]
-              }
             ]
           },
           {

@@ -224,6 +224,17 @@ test("a Druid's Druidic Focus shows one time, on the Equipment step only (ORC-43
   expect(focus.options.map((o) => o.name)).toEqual(["<none>", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
 });
 
+test("a Druid picks a Druidic Focus with engine 0.5.1, and the pick shows on Equipment only (ORC-436)", () => {
+  // Engine 0.5.0 threw "More than one selection" here, because the Druid had two selections at the path.
+  const path = ["class", "druid", "starting-equipment-druidic-focus"];
+  const druid = engine().setClass(engine().emptyCharacter(), 0, "druid") as StrictEntity;
+  const picked = engine().select(druid, path, "yew-wand") as StrictEntity;
+  const nodes = stepsOf(picked).map((s) => ({ step: s.name, picks: treeNodes(s.selections).filter((node) => node.actualPath.join("/") === path.join("/")) }));
+  expect(nodes.filter(({ picks }) => picks.length > 0).map(({ step, picks }) => ({ step, selected: picks.map((p) => p.selected) }))).toEqual([
+    { step: "Equipment", selected: [["yew-wand"]] },
+  ]);
+});
+
 test("of two selections that are not ref selections at one path, only the first shows (ORC-436)", () => {
   // Each section has its path as its React key, so a second section with the same key stayed on the page when the
   // step changed. The template and the engine both had two Druidic Focus selections at one path before ORC-436.
