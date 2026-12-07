@@ -1,5 +1,5 @@
 // The Druid and the Circle of the Land (ORC-253), SRD 5.2.1 p41 to p46. The
-// character is the golden Druid: a Wood Elf Sage with Wis 17 at level 1, a
+// character is the golden Druid: a Rock Gnome Sage with Wis 17 at level 1, a
 // Magician, Temperate land. golden/characters/druid.ts has its full sheet at
 // levels 1, 5 and 20.
 
