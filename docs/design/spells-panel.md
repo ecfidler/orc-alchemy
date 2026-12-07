@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-06T22:52:37Z }
+generated: { by: claude-code/agent, at: 2026-12-07T03:55:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -185,12 +185,14 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * It has a header, a prepare bar, and the two panes. It has no footer.
 * The X, Esc and a click outside close it. The focus then goes back to
   the control that opened it.
-* A close always ends prepare mode. The panel opens with prepare mode
-  off.
+* A close always ends prepare mode. On the sheet, the panel opens with
+  prepare mode off. In the builder, it opens in prepare mode (see
+  [The builder](#the-builder)).
 * While the spell chunk loads, the list shows "Loading spells…". The
   spell view shows no spell, and on a phone it also says "Loading
-  spells…". The focus is on the first control of the body: the button
-  "Prepare spells" when the bar has it, else the builder link (on a touch
+  spells…". The focus is on the first control of the body: the prepare button
+  ("Prepare spells", or "Done" in the builder) when the bar has it, else
+  the builder link (on a touch
   screen, on the popup). When the spells show, the selected row gets the
   focus, if the focus is still on that control or the popup.
 
@@ -446,13 +448,28 @@ sheet change.
 
 ## The builder
 
-The Spells step of the builder keeps its prepare section. Since ORC-288,
-it has the same rules, and it uses the same shared function and the same
-count as the panel:
+The Spells step of the builder has a prepare section for each class that
+prepares. Since ORC-288, it has the same rules, and it uses the same shared
+function and the same count as the panel. Since ORC-437, the section has no
+boxes.[^orc-437] It shows:
 
-* The boxes are not disabled at the limit.
-* The count has the same colors and the "Remove n spells." text.
-* A class with no known limit gets a prepare section with no limit.
+* The prepare count of the class, with the same colors and the
+  "Remove n spells." text.
+* The line "Prepared:" with the names of the prepared spells that count, or
+  "None".
+* The line "Always prepared:" with the names of the always-prepared spells,
+  when the class has some.
+
+After the sections, a "Prepare spells" button opens this panel in prepare
+mode. The user prepares spells with the rules of the panel. The boxes are
+not disabled at the limit. A class with no known limit prepares with no
+limit. In the builder, the panel has these differences:
+
+* It opens in prepare mode. "Done" closes it.
+* It has no Spell slots block and no slots on the level headings. The
+  builder changes nothing in the spent slots.
+* It has no Cast control and no builder link.
+* A change saves as a builder change, not as a sheet change.
 
 The "Add spells" popup of a spell selection on the Spells step uses the
 parts of the panel: the list, the spell view, the keyboard rules and the
@@ -794,3 +811,4 @@ layout (ORC-359).
 [^orc-275]: Decide the last open details of the Spells panel, <https://linear.app/orc-alchemy/issue/ORC-275/decide-the-last-open-details-of-the-spells-panel>
 [^orc-357]: Spells step: an "Add spells" popup like the Spells panel of the sheet, <https://linear.app/orc-alchemy/issue/ORC-357>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
+[^orc-437]: Builder: open the spell preparer from the Spells step, not a grid of boxes, <https://linear.app/orc-alchemy/issue/ORC-437>

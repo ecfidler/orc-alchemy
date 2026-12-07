@@ -9,8 +9,10 @@ import { loadSpellContent, setPrepared } from "../engine/spells.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
+import { openPreparer } from "./spells-step-testing.tsx";
 
-// The prepare section of the builder's Spells step has the rules of the Spells panel (ORC-288, docs/design/spells-panel.md "The builder").
+// The prepare section of the builder's Spells step has the rules of the Spells panel (ORC-288, docs/design/spells-panel.md
+// "The builder"): it shows the count and the names, and its "Prepare spells" button opens the panel itself (ORC-437).
 // These tests are in their own file because a vi.mock applies to the whole file: the mocks of toSheet and of the
 // spell lookup below would otherwise touch the tests in Spells.test.tsx.
 
@@ -76,7 +78,11 @@ async function openBuilder(id: string, entity: StrictEntity) {
   return screen.findByRole("region", { name: /^Prepared spells: / });
 }
 
-/** The open panel of the entity, in prepare mode. */
+/** The text of the name lines of the section: "Prepared: …" and "Always prepared: …". */
+const nameLines = (section: HTMLElement) =>
+  [...section.querySelectorAll("p")].map((p) => p.textContent ?? "").filter((text) => /^(Always p|P)repared: /.test(text));
+
+/** The open panel of the entity on the sheet, in prepare mode. */
 async function openPanel(entity: StrictEntity) {
   const sheet = toSheet(engine().evaluate(entity).built, entity);
   const panel = (
@@ -97,17 +103,41 @@ async function openPanel(entity: StrictEntity) {
   return dialog;
 }
 
-test("while the spell records load, the section shows its count and no boxes, so no box shows a name from a key", async () => {
+test("while the spell records load, the section shows its count and no names, so no name comes from a key", async () => {
   noLookup.on = true;
   const section = await openBuilder("prepared-no-lookup", e2eFile("life-cleric-9"));
   expect(counts(section)).toEqual([["under", "8 of 12 prepared"]]);
-  expect(within(section).queryAllByRole("checkbox")).toEqual([]);
-  expect(within(section).queryByRole("list")).toBeNull();
-  // With the records, the boxes show, with the names of the records.
+  expect(nameLines(section)).toEqual([]);
+  // With the records, the names show, with the names of the records.
   noLookup.on = false;
   cleanup();
   const loaded = await openBuilder("prepared-lookup", e2eFile("life-cleric-9"));
-  expect(within(loaded).getByRole("checkbox", { name: "Prepared: Command" })).toBeTruthy();
+  expect(nameLines(loaded)).toHaveLength(2);
+  expect(nameLines(loaded)[1]).toMatch(/^Always prepared: .*Bless/);
+});
+
+test("the section has no boxes: the count, the prepared names and the always-prepared names", async () => {
+  const section = await openBuilder("prepared-names", prepareAll(e2eFile("life-cleric-9"), "Cleric", ["command"]));
+  expect(within(section).queryAllByRole("checkbox")).toEqual([]);
+  expect(counts(section)).toEqual([["under", "9 of 12 prepared"]]);
+  const [prepared, always] = nameLines(section);
+  expect(prepared).toMatch(/^Prepared: .*Command/);
+  expect(always).not.toMatch(/Command/);
+});
+
+test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the section, and 'Done' closes it", async () => {
+  await openBuilder("prepared-panel", e2eFile("life-cleric-9"));
+  const dialog = await openPreparer();
+  // The builder's panel has no Spell slots block, no builder link and no Cast control.
+  expect(dialog.querySelector("[data-slots-block]")).toBeNull();
+  expect(dialog.querySelector("[data-level-heading] [role=slider]")).toBeNull();
+  expect(within(dialog).queryByRole("link")).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: /^Cast/ })).toBeNull();
+  fireEvent.click(within(dialog).getByRole("checkbox", { name: "Prepared: Command" }));
+  expect(counts(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual([["under", "9 of 12 prepared"]]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+  await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Spells" })).toBeNull());
+  expect(nameLines(screen.getByRole("region", { name: "Prepared spells: Cleric" }))[0]).toMatch(/Command/);
 });
 
 test("a class that prepares with no known limit gets a prepare section with no limit: '8 prepared', and each box is on", async () => {
@@ -116,10 +146,11 @@ test("a class that prepares with no known limit gets a prepare section with no l
   expect(section.getAttribute("aria-label")).toBe("Prepared spells: Cleric");
   expect(counts(section)).toEqual([["no-limit", "8 prepared"]]);
   // No limit: nothing disables a box that can change, and a ninth spell counts.
-  const command = within(section).getByRole("checkbox", { name: "Prepared: Command" });
+  const dialog = await openPreparer();
+  const command = within(dialog).getByRole("checkbox", { name: "Prepared: Command" });
   expect(command).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(command);
-  expect(counts(screen.getByRole("region", { name: "Prepared spells: Cleric" }))).toEqual([["no-limit", "9 prepared"]]);
+  expect(counts(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual([["no-limit", "9 prepared"]]);
 });
 
 for (const [state, extra] of [
@@ -127,10 +158,10 @@ for (const [state, extra] of [
   ["at", ["command", "bane", "sanctuary", "guiding-bolt"]],
   ["over", ["command", "bane", "sanctuary", "guiding-bolt", "detect-magic"]],
 ] as const) {
-  test(`the panel and the builder give the same count and the same boxes for the same character (${state} the limit)`, async () => {
+  test(`the builder and the sheet give the same count and the same boxes for the same character (${state} the limit)`, async () => {
     const entity = prepareAll(e2eFile("life-cleric-9"), "Cleric", [...extra]);
     const section = await openBuilder(`prepared-same-${state}`, entity);
-    const builder = { counts: counts(section), boxes: boxes(section) };
+    const builder = { counts: counts(section), boxes: boxes(await openPreparer()) };
     cleanup();
     const dialog = await openPanel(entity);
     expect(builder.counts[0]![0]).toBe(state);

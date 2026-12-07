@@ -22,6 +22,7 @@ import { PrepareCountText } from "./PrepareCount.tsx";
 import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
 import { SpellPanes } from "./SpellPanes.tsx";
+import { SpellsPanel } from "./SpellsPanel.tsx";
 import { SpellView } from "./SpellView.tsx";
 import { Comma, HEADING_CLASSES, Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
@@ -403,24 +404,23 @@ function PickLine({ mark }: { mark: RowMark }) {
 }
 
 /**
- * The leveled spells of each class that prepares, with a box each, and the
- * prepare count of the class (ORC-288, docs/design/spells-panel.md
- * "Preparing spells"): the rules of the Spells panel. Nothing stops the user
- * at the limit; over it, the count says how many spells to remove. An
- * always-prepared spell, for example a domain spell, has a filled box that
- * cannot change, and it is not in the count. A class with no known limit
- * prepares with no limit.
+ * The prepare section of each class that prepares (ORC-437, docs/design/spells-panel.md "The builder"): its prepare
+ * count (ORC-288) and the names of its prepared spells, in place of a box for each spell. The "Prepare spells" button
+ * opens the Spells panel of the sheet in prepare mode, where the user prepares spells with the rules of the panel.
+ * An always-prepared spell, for example a domain spell, is on a line of its own, because it is not in the count.
  */
 export function PreparedSpells() {
   const { sheet } = useOpenCharacter();
   const lookup = useSpellLookup();
   const run = useMutation();
+  const [open, setOpen] = useState(false);
   const spellcasting = sheet?.spellcasting;
   if (!spellcasting) return null;
   // As the old known-mode-info: those classes know their whole spell list.
   const knowAll = Object.entries(spellcasting.knownModes)
     .filter(([, mode]) => mode === "all")
     .map(([className]) => `${className}s`);
+  const counts = prepareCounts(spellcasting, sheet.classes);
   return (
     <>
       {knowAll.length > 0 && (
@@ -429,34 +429,47 @@ export function PreparedSpells() {
           class spell lists.
         </p>
       )}
-      {prepareCounts(spellcasting, sheet.classes).map((count) => {
+      {counts.map((count) => {
         const name = count.className;
+        // The names wait for the spell records, so that they show the names of the records at once, as the panel does.
+        const spells = lookup ? prepareSpells(spellcasting, name, lookup).filter((spell) => spell.prepared) : null;
         return (
           <section key={name} aria-label={`Prepared spells: ${name}`} className="space-y-2">
             <h3 className={HEADING_CLASSES}>Prepared spells: {name}</h3>
             <p>
               <PrepareCountText count={count} withClass={false} />
             </p>
-            {/* The boxes wait for the spell records, so that they show the names of the records at once, as the panel does. */}
-            {lookup && (
-              <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                {prepareSpells(spellcasting, name, lookup).map((spell) => (
-                  <li key={spell.key}>
-                    <Checkbox
-                      label={spell.name}
-                      name={`Prepared: ${spell.name}`}
-                      checked={spell.prepared}
-                      disabled={spell.kind === "always"}
-                      onCheckedChange={(on) => run((e, entity) => setPrepared(e, entity, name, spell.key, on))}
-                      className="gap-2"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
+            {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.kind === "can-change")} />}
+            {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.kind === "always")} hideEmpty />}
           </section>
         );
       })}
+      {counts.length > 0 && (
+        <>
+          <Button icon="sparkles" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+            Prepare spells
+          </Button>
+          <SpellsPanel
+            open={open}
+            onOpenChange={setOpen}
+            spellcasting={spellcasting}
+            classes={sheet.classes}
+            prepareOnly
+            onPrepare={(spell, on) => run((e, entity) => setPrepared(e, entity, spell.source, spell.key, on))}
+          />
+        </>
+      )}
     </>
+  );
+}
+
+/** A line of prepared spell names, in level order: "Prepared: Bless, Cure Wounds". With no spell it says "None", or with `hideEmpty` it does not show. */
+function PreparedNames({ label, spells, hideEmpty = false }: { label: string; spells: readonly { name: string }[]; hideEmpty?: boolean }) {
+  if (spells.length === 0 && hideEmpty) return null;
+  return (
+    <p className="text-sm leading-6">
+      <span className="font-sans font-semibold">{label}: </span>
+      {spells.length > 0 ? spells.map((spell) => spell.name).join(", ") : <span className="text-ink-muted">None</span>}
+    </p>
   );
 }
