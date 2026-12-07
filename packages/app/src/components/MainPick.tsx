@@ -1,8 +1,19 @@
 // The main pick of the Background and Race steps (ORC-347, ORC-348, docs/design/character-builder.md "The Background
 // and Race steps"): the list with a detail panel (ui ListPanel), and after the pick the block that takes its place,
-// with About, Customize and Change, the Choices of the option, and the choices on other steps. The race has a fixed last
+// with About, Customize and Change, the Choices of the option, and "Also choose". The race has a fixed last
 // row, Custom Origin, and its guided edit.
-import { Button, Dialog, LeftMark, ListPanel, type ListPanelItem, type ListPanelPlace, LockIcon, PixelIcon, type PixelIconName } from "@orc-alchemy/ui";
+import {
+  Button,
+  Dialog,
+  LeftMark,
+  ListPanel,
+  type ListPanelItem,
+  type ListPanelPlace,
+  LockIcon,
+  leftMarkText,
+  PixelIcon,
+  type PixelIconName,
+} from "@orc-alchemy/ui";
 import { type ComponentType, type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { BACKGROUND_TYPE } from "../engine/content.ts";
@@ -10,7 +21,7 @@ import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { hasSearch, notAvailableText, shownOptions } from "../engine/selection-control.ts";
-import { useSectionName, useStepFrame } from "./builder-context.tsx";
+import { useOpenStep, useSectionName, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
 import { BackgroundDetail, type DetailProps, RaceDetail, useOptionPack } from "./OptionDetail.tsx";
 import { usePick, useUnavailable } from "./SelectionControl.tsx";
@@ -306,7 +317,7 @@ interface PickBlockProps {
 /**
  * The block of the picked option, with the look of the class block: the header has the name with the pack, the left
  * mark of the step, and the ghost buttons About, Customize and Change. The body has Choices, when the option has a
- * choice on this step, and the choices on other steps (OtherSteps).
+ * choice on this step, and "Also choose".
  */
 function PickBlock({ selection, option, name, noun, pack, detail, customizable, guided, changeButton, onChange, children }: PickBlockProps) {
   const block = useRef<HTMLDivElement>(null);
@@ -339,7 +350,7 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
       }
     >
       {hasChoices && <BlockSection title="Choices">{children}</BlockSection>}
-      <BlockSection title={OTHER_STEPS_TITLE}>
+      <BlockSection title="Also choose">
         <OtherSteps selection={selection} noun={noun} />
       </BlockSection>
       <Dialog open={about} onOpenChange={setAbout} title={option.name} footer={false}>
@@ -424,45 +435,40 @@ export function BlockSection({ title, mark, children }: { title: string; mark?: 
   );
 }
 
-/** The title of the section that lists the picks an option gives on other steps (ORC-433). */
-export const OTHER_STEPS_TITLE = "You gain these choices in other steps";
-
 /**
- * "You gain these choices in other steps" (ORC-433, was "Also choose"): one line for each kind of pick that the option
- * gives on another step (otherStepLines). A line shows the kind, the picks made so far, and the name of the step. It is
- * text, not a link, and it has no left mark: the step rail and the step itself show the picks left, so the builder
- * stays step by step. An option that gives no pick on another step has one line that says so. `lines` gives other
- * lines, such as those of one class of the Class step (classStepLines, ORC-351).
+ * "Also choose": one line for each kind of pick that the option gives on another step (otherStepLines). A
+ * line shows the kind, then the picks or the left mark, then the step, and opens that step. An option that gives no
+ * pick on another step has one line that says so. `lines` gives other lines, such as those of one class of the Class
+ * step (classStepLines, ORC-351).
  */
 export function OtherSteps({ selection, noun, lines: given }: { selection: BuilderSelection; noun: string; lines?: OtherStepLine[] }) {
   const { steps } = useStepFrame();
+  const open = useOpenStep();
   const own = useMemo(() => otherStepLines(selection, steps), [selection, steps]);
   const lines = given ?? own;
   if (lines.length === 0)
     return <p className="border-y border-rule-strong py-2 font-sans text-[13.5px] text-ink-muted">This {noun} gives no pick on another step.</p>;
   return (
     // The kind column is wider on a list 400px wide or more: the width of the list counts, not that of the page.
-    <ul aria-label={OTHER_STEPS_TITLE} className="@container divide-y divide-rule border-y border-rule-strong">
-      {lines.map((line) => (
-        <li
-          key={line.kind}
-          className="grid min-h-[38px] grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-2.5 py-1 pr-1 @min-[400px]:grid-cols-[150px_minmax(0,1fr)_auto]"
-        >
-          <span className="font-sans text-[14px] font-semibold">
-            {line.kind}
-            <Comma />
-          </span>
-          <span className="min-w-0 truncate text-[15.5px]">
-            {line.picks.length > 0 && (
-              <>
-                {line.picks.join(", ")}
-                <Comma />
-              </>
-            )}
-          </span>
-          <span className="font-sans text-[12.5px] whitespace-nowrap text-ink-muted">{line.step}</span>
-        </li>
-      ))}
+    <ul aria-label="Also choose" className="@container divide-y divide-rule border-y border-rule-strong">
+      {lines.map((line) => {
+        const picks = line.remaining === 0 && line.picks.length > 0 ? line.picks.join(", ") : null;
+        const value = picks ?? leftMarkText(line.remaining).toLowerCase();
+        return (
+          <li key={line.kind}>
+            <Button
+              variant="bare"
+              aria-label={`${line.kind}, ${value}, ${line.step}`}
+              onClick={() => open(line.step)}
+              className="grid min-h-[38px] w-full grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-2.5 py-1 pr-1 text-left hover:bg-panel @min-[400px]:grid-cols-[150px_minmax(0,1fr)_auto]"
+            >
+              <span className="font-sans text-[14px] font-semibold">{line.kind}</span>
+              <span className="min-w-0 truncate text-[15.5px]">{picks ?? <LeftMark left={line.remaining} />}</span>
+              <span className="font-sans text-[12.5px] whitespace-nowrap text-ink-muted underline underline-offset-3">{line.step}</span>
+            </Button>
+          </li>
+        );
+      })}
     </ul>
   );
 }

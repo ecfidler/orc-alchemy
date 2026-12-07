@@ -1,6 +1,6 @@
 // The list with a detail panel and the Background step (ORC-347, docs/design/character-builder.md "The Background and
 // Race steps"): the panel shows a background and picks nothing, Choose picks it, the block takes the place of the list
-// with the focus on Change, Change and Cancel, About, the choices on other steps, and the search of a long list.
+// with the focus on Change, Change and Cancel, About, "Also choose", and the search of a long list.
 import "fake-indexeddb/auto";
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -9,7 +9,6 @@ import { engine, loadEngine } from "../engine/engine.ts";
 import { BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, VALE_BACKGROUNDS, VALE_PACK } from "../engine/test-backgrounds.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, section } from "./test-pick.ts";
 
@@ -66,18 +65,17 @@ test("Choose picks the background: the block takes the place of the list, and th
   expect(screen.queryByRole("list", { name: "Customize Background" })).toBeNull();
 });
 
-test("the choices on other steps (ORC-433): a line for the languages and one for the equipment, as text with no mark", () => {
+test("Also choose: a line for the languages and one for the equipment, each opens its step", () => {
   open([[["background"], "acolyte"]]);
-  expect(within(background()).getByRole("heading", { level: 4, name: OTHER_STEPS_TITLE })).toBeTruthy();
-  const lines = within(background()).getByRole("list", { name: OTHER_STEPS_TITLE });
+  const lines = within(background()).getByRole("list", { name: "Also choose" });
   expect(
     within(lines)
-      .getAllByRole("listitem")
-      .map((line) => line.textContent),
-  ).toEqual(["Languages,Proficiencies", "Starting equipment,Equipment"]);
-  // A line is not a link to its step, and it has no left mark.
-  expect(within(lines).queryAllByRole("button")).toEqual([]);
-  expect(lines.textContent).not.toContain("left");
+      .getAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual(["Languages, 2 left, Proficiencies", "Starting equipment, 2 left, Equipment"]);
+  fireEvent.click(within(lines).getByRole("button", { name: "Languages, 2 left, Proficiencies" }));
+  expect(within(screen.getByRole("region", { name: "Builder" })).getByRole("heading", { level: 2 }).textContent).toBe("Proficiencies");
+  expect(document.activeElement).toBe(within(screen.getByRole("region", { name: "Builder" })).getByRole("heading", { level: 2 }));
 });
 
 test("a background that gives no pick on another step says so", async () => {

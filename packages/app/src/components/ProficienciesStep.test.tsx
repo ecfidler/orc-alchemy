@@ -7,7 +7,6 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
-import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
 beforeAll(() => loadEngine());
@@ -79,9 +78,9 @@ test("the rail counts these picks on the Proficiencies step only, and the Race a
   expect(rail().getByRole("button", { name: "Race" })).toBeTruthy();
   expect(rail().getByRole("button", { name: "Background" })).toBeTruthy();
   // The block of the race (ORC-348) has a line to Proficiencies in place of these sections.
-  expect(outline()).toEqual(["H3 Half-Elf", `H4 ${OTHER_STEPS_TITLE}`]);
+  expect(outline()).toEqual(["H3 Half-Elf", "H4 Also choose"]);
   cleanup();
   open("Background", select(["race"], "half-elf"), select(["background"], "acolyte"));
   // The block of the background (ORC-347) has a line to Proficiencies in place of these sections.
-  expect(outline()).toEqual(["H3 Acolyte", `H4 ${OTHER_STEPS_TITLE}`]);
+  expect(outline()).toEqual(["H3 Acolyte", "H4 Also choose"]);
 });

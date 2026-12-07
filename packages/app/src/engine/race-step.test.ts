@@ -47,7 +47,7 @@ test("Dwarf with one subrace: the pick picks Hill Dwarf too, Choices has no Subr
   expect(isSubraceFact(picked.selections.find((s) => s.key === "subrace")!)).toBe(true);
   expect(choiceSelections(picked)).toEqual([]);
   expect(race.remaining).toBe(0);
-  expect(otherStepLines(race, steps)).toEqual([{ kind: "Tools", step: "Proficiencies", picks: [] }]);
+  expect(otherStepLines(race, steps)).toEqual([{ kind: "Tools", step: "Proficiencies", picks: [], remaining: 1 }]);
 });
 
 test("Dwarf with two subraces (a pack subrace): the pick picks no subrace, and Choices has the Subrace row", () => {
@@ -85,13 +85,13 @@ test("Half-Elf: no choice on the Race step, and three lines to other steps, Abil
   const { steps, race, picked } = build(withRace("half-elf"));
   expect(choiceSelections(picked)).toEqual([]);
   expect(otherStepLines(race, steps)).toEqual([
-    { kind: "Ability scores", step: "Abilities", picks: [] },
-    { kind: "Skills", step: "Proficiencies", picks: [] },
-    { kind: "Languages", step: "Proficiencies", picks: [] },
+    { kind: "Ability scores", step: "Abilities", picks: [], remaining: 2 },
+    { kind: "Skills", step: "Proficiencies", picks: [], remaining: 2 },
+    { kind: "Languages", step: "Proficiencies", picks: [], remaining: 1 },
   ]);
 });
 
-/** The selection that the race opens on another step whose line in the other-steps list has the kind. */
+/** The selection that the race opens on another step whose line in "Also choose" has the kind. */
 const movedNode = (race: BuilderSelection, kind: string) =>
   treeNodes(treeNodes([race], { picked: true }).flatMap((node) => node.moved)).find((node) => lineKind(node) === kind)!;
 
@@ -99,31 +99,31 @@ test("High Elf: the cantrip is a Cantrip line to Spells, and after the pick the 
   let entity = withRace("elf");
   let { steps, race } = build(entity);
   expect(otherStepLines(race, steps)).toEqual([
-    { kind: "Languages", step: "Proficiencies", picks: [] },
-    { kind: "Cantrip", step: "Spells", picks: [] },
+    { kind: "Languages", step: "Proficiencies", picks: [], remaining: 1 },
+    { kind: "Cantrip", step: "Spells", picks: [], remaining: 1 },
   ]);
   const cantrip = movedNode(race, "Cantrip");
   const fireBolt = cantrip.options.find((o) => o.name === "Fire Bolt")!;
   entity = engine().select(entity, cantrip.actualPath, fireBolt.key) as StrictEntity;
   ({ steps, race } = build(entity));
-  expect(otherStepLines(race, steps)[1]).toEqual({ kind: "Cantrip", step: "Spells", picks: ["Fire Bolt"] });
+  expect(otherStepLines(race, steps)[1]).toEqual({ kind: "Cantrip", step: "Spells", picks: ["Fire Bolt"], remaining: 0 });
 });
 
 test("Variant Human: after the pick of the variant, the feat is a Feat line to Feats, and after the pick the line has the feat", () => {
   let entity = engine().select(withRace("human"), ["race", "human", "variant"], "variant-human") as StrictEntity;
   let { steps, race } = build(entity);
-  expect(otherStepLines(race, steps).map(({ kind, step }) => [kind, step])).toEqual([
-    ["Ability scores", "Abilities"],
-    ["Skills", "Proficiencies"],
-    ["Languages", "Proficiencies"],
-    ["Feat", "Feats"],
+  expect(otherStepLines(race, steps).map(({ kind, step, remaining }) => [kind, step, remaining])).toEqual([
+    ["Ability scores", "Abilities", 2],
+    ["Skills", "Proficiencies", 1],
+    ["Languages", "Proficiencies", 1],
+    ["Feat", "Feats", 1],
   ]);
   const feat = movedNode(race, "Feat");
   // Grappler is the one feat of the SRD.
   const grappler = feat.options.find((o) => o.name === "Grappler")!;
   entity = engine().select(entity, feat.actualPath, grappler.key) as StrictEntity;
   ({ steps, race } = build(entity));
-  expect(otherStepLines(race, steps).at(-1)).toEqual({ kind: "Feat", step: "Feats", picks: ["Grappler"] });
+  expect(otherStepLines(race, steps).at(-1)).toEqual({ kind: "Feat", step: "Feats", picks: ["Grappler"], remaining: 0 });
 });
 
 test("the panel of the SRD races: the facts, the one subrace as a fact, the choices after the fixed part, and the traits", async () => {
@@ -217,7 +217,7 @@ test("the other SRD races: the skills and the weapons that the engine gives are 
     { label: "Languages", value: "Common, Elvish; One of your choice" },
     { label: "Skills", value: "Perception" },
     { label: "Weapons", value: "Longbow, Longsword, Shortbow, Shortsword" },
-    // The cantrip choice of High Elf. Its line in the other-steps list has the kind Cantrip too.
+    // The cantrip choice of High Elf. Its line in "Also choose" has the kind Cantrip too.
     { label: "Cantrip", value: "One of your choice" },
     { label: "Subrace", value: "High Elf: Intelligence +1" },
   ]);

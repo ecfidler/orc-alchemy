@@ -1,17 +1,19 @@
 // What the block of the main pick of the Background and Race steps shows (ORC-347, docs/design/character-builder.md
-// "After the pick"): the left mark of the step, and the other-steps list ("You gain these choices in other steps",
-// ORC-433), one line for each kind of pick that the option gives on another step, with the picks and the step.
+// "After the pick"): the left mark of the step, and the list "Also choose", one line for each kind of pick
+// that the option gives on another step, with the picks or the left mark and the step.
 
 import { type BuilderSelection, type BuilderStep, type StepName, treeNodes } from "./builder.ts";
 import { groupOf, isExpertise } from "./proficiencies.ts";
 import { splitLevelPrefix } from "./spells.ts";
 
-/** One line of the other-steps list: the kind, the picks, and the step that has them. */
+/** One line of "Also choose": the kind, the picks, the picks left, and the step that has them. */
 export interface OtherStepLine {
   kind: string;
   step: StepName;
   /** The names of the picks, in the order of the selections. */
   picks: string[];
+  /** Picks still to make; negative for too many. */
+  remaining: number;
 }
 
 // The kinds of line, in their order in the list. The proficiency kinds are the groups of the Proficiencies step.
@@ -36,9 +38,9 @@ export function lineKind(selection: BuilderSelection): string {
 }
 
 /**
- * The lines of the other-steps list for the main pick of `selection`, a top-level selection such as the
+ * The lines of "Also choose" for the main pick of `selection`, a top-level selection such as the
  * background: each selection that its picked option opens on another step of `steps`, and the selections that those
- * open, in lines by kind. A line has the picks of all its selections. The lines are in the order of
+ * open, in lines by kind. A line has the picks and the picks left of all its selections. The lines are in the order of
  * KINDS, then of the names of the other kinds. A selection that two sources share, such as the Languages of a race and
  * a background, is on the line with all its picks. Empty when the option opens nothing on another step.
  *
@@ -65,10 +67,10 @@ export function otherStepLines(
     const step = stepOf.get(node);
     if (step === undefined || node.max === 0) continue;
     const kind = lineKind(node);
-    const line = lines.get(kind) ?? { kind, step, picks: [] };
+    const line = lines.get(kind) ?? { kind, step, picks: [], remaining: 0 };
     // The engine names a spell of a spell list with its level first, "1 - Alarm": the line shows the spell's name.
     const names = node.selected.map((key) => splitLevelPrefix(node.options.find((o) => o.key === key)?.name ?? key).name);
-    lines.set(kind, { ...line, picks: [...line.picks, ...names] });
+    lines.set(kind, { ...line, picks: [...line.picks, ...names], remaining: line.remaining + node.remaining });
   }
   const order = (kind: string) => {
     const i = KINDS.indexOf(kind);

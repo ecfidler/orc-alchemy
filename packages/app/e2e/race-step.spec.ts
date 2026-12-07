@@ -57,7 +57,7 @@ test("a race from the list: the panel shows its facts and traits, and Choose mak
   await expect(race(page).locator(".ui-list-panel")).toHaveCount(0);
   await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Tiefling");
   // The Tiefling has no choice: the block has no Choices, and one line says it gives no pick on another step.
-  await expect(race(page).getByRole("heading", { name: "Choices", exact: true })).toHaveCount(0);
+  await expect(race(page).getByRole("heading", { name: "Choices" })).toHaveCount(0);
   await expect(race(page)).toContainText("This race gives no pick on another step.");
 });
 
@@ -66,11 +66,11 @@ test("Dragonborn: Draconic Ancestry is in Choices with the control of its rule, 
   await pickIn(race(page), "Dragonborn");
   await expect(heading(page)).toHaveText("Dragonborn,1 left");
   const ancestry = section(page, "Draconic Ancestry");
-  await expect(race(page).getByRole("region", { name: "Choices", exact: true })).toContainText("Draconic Ancestry");
+  await expect(race(page).getByRole("region", { name: "Choices" })).toContainText("Draconic Ancestry");
   // Ten options and one pick: a Choose button that opens a list.
   await expect(ancestry.getByRole("button", { name: "Choose Draconic Ancestry" })).toBeVisible();
   const header = race(page).locator("h3");
-  const title = race(page).getByRole("heading", { name: "Choices", exact: true });
+  const title = race(page).getByRole("heading", { name: "Choices" });
   const before = [await box(header), await box(title), await box(ancestry.getByRole("heading").first())];
   await pickIn(ancestry, "Red");
   await expect(heading(page)).toHaveText("Dragonborn,Done");
@@ -87,7 +87,7 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, and the pick
   await expect(page.getByRole("region", { name: /^Subrace/ })).toHaveCount(0);
   await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Dwarf (Hill Dwarf)");
   // The tool of the Dwarf is a line to Proficiencies.
-  await expect(race(page).getByRole("list", { name: "You gain these choices in other steps" }).getByRole("listitem")).toHaveText(["Tools,Proficiencies"]);
+  await expect(race(page).getByRole("button", { name: "Tools, 1 left, Proficiencies" })).toBeVisible();
 });
 
 test("Dwarf with two subraces (a pack subrace): no Subrace fact, and a Subrace row in Choices after the pick", async ({ page }) => {
@@ -120,11 +120,25 @@ test("the panel shows the traits that the engine gives: the Breath Weapon, the h
   await expect(trait("Infernal Legacy")).toContainText("You get Hellish Rebuke at level 3 and Darkness at level 5.");
 });
 
-test("Half-Elf: the panel shows the ability scores and the languages to choose", async ({ page }) => {
+test("Half-Elf: three lines to other steps, and a line opens its step", async ({ page }) => {
   await fighterOnRace(page);
   await show(page, "Half-Elf");
   await expect(fact(page, "Ability scores")).toHaveText("Charisma +2; +1 to two of your choice");
   await expect(fact(page, "Languages")).toHaveText("Common, Elvish; One of your choice");
+  await panel(page).getByRole("button", { name: "Choose Half-Elf" }).click();
+  const lines = race(page).getByRole("list", { name: "Also choose" }).getByRole("button");
+  // evaluateAll does not wait: the lines come after the engine applies the pick.
+  await expect(lines).toHaveCount(3);
+  expect(await lines.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")))).toEqual([
+    "Ability scores, 2 left, Abilities",
+    "Skills, 2 left, Proficiencies",
+    "Languages, 1 left, Proficiencies",
+  ]);
+  await race(page).getByRole("button", { name: "Ability scores, 2 left, Abilities" }).click();
+  await expect(page.getByRole("region", { name: "Builder" }).getByRole("heading", { level: 2 })).toHaveText("Abilities");
+  await openStep(page, "Race");
+  await race(page).getByRole("button", { name: "Skills, 2 left, Proficiencies" }).click();
+  await expect(page.getByRole("region", { name: "Builder" }).getByRole("heading", { level: 2 })).toHaveText("Proficiencies");
 });
 
 test("the list and the panel keep their size while the shown race changes, also for the Custom Origin row, and nothing above them moves", async ({ page }) => {

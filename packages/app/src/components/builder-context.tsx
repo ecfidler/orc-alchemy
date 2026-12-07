@@ -39,7 +39,7 @@ export function BuilderStatusToast({ children }: { children: ReactNode }) {
 export interface StepFrame {
   /** The name of the open step. Its title is the h2 of the page. */
   step: StepName | undefined;
-  /** All the steps of the builder, for a part that names the step of a pick, such as the other-steps list. */
+  /** All the steps of the builder, for a part that names the step of a pick, such as "Also choose". */
   steps: BuilderStep[];
   /** The heading name of each section of the open step (sectionNames). A selection that is not in it has its own name. */
   names: Map<BuilderSelection, string>;
@@ -75,7 +75,7 @@ export function StepFrameProvider({ steps, step, children }: { steps: BuilderSte
 /** Opens a step of the builder, as Next and Back do: the focus goes to the step title. */
 const OpenStep = createContext<(step: StepName) => void>(() => {});
 
-/** Gives `open` to the parts in `children` that open a step, such as the line of an "Ability Score Improvement or Feat" row. */
+/** Gives `open` to the parts in `children` that open a step, such as a line of "Also choose". */
 export function OpenStepProvider({ open, children }: { open: (step: StepName) => void; children: ReactNode }) {
   return <OpenStep.Provider value={open}>{children}</OpenStep.Provider>;
 }
