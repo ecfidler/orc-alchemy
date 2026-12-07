@@ -137,6 +137,20 @@ test("a pick in a starting equipment selection does not move it, its cards or th
   expect(await boxes(parts)).toEqual(before);
 });
 
+test("a Druid picks a Druidic Focus with no error, and the section shows on Equipment only (ORC-436)", async ({ page }) => {
+  await newCharacter(page);
+  await addFirstClass(page, "Druid");
+  await openStep(page, "Equipment");
+  const focus = builder(page).getByRole("heading", { name: /^Starting Equipment: Druidic Focus/ });
+  await expect(focus).toHaveCount(1);
+  const yew = section(page, "Starting Equipment: Druidic Focus").getByRole("button", { name: "Yew wand", exact: true });
+  await yew.click();
+  await expect(yew).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await openStep(page, "Spells");
+  await expect(focus).toHaveCount(0);
+});
+
 test("at 390px the inventory tables fit with no page scroll, and an item from Add items shows in its table (ORC-373, ORC-374)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, "fighter-20", "Equipment");
