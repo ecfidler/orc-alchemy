@@ -324,15 +324,7 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
       frameRef={block}
       header={
         <>
-          <h3 className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
-            <span className="min-w-0 text-[24px] leading-tight font-semibold">
-              <span data-pick-name="">{option.name}</span>
-              {pack && <small className="ml-2.5 font-sans text-[12px] font-medium text-ink-muted">{pack}</small>}
-              <Comma />
-            </span>
-            <span className="flex-1" />
-            <LeftMark left={stepMark([selection])} />
-          </h3>
+          <BlockTitle name={option.name} pack={pack} left={stepMark([selection])} />
           <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
             <Button variant="ghost" size="small" aria-label={`About ${option.name}`} onClick={() => setAbout(true)}>
               About
@@ -353,6 +345,25 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
         {detail(option, pack, "modal")}
       </Dialog>
     </BlockFrame>
+  );
+}
+
+/**
+ * The title of the block of a pick, at the left of its header: the name with the pack small after it, and the left mark.
+ * It is an h3, or an h4 at 22px for a block under a section heading, such as a feat block (ORC-435).
+ */
+export function BlockTitle({ name, pack, left, level = 3 }: { name: string; pack: string | undefined; left: number; level?: 3 | 4 }) {
+  const H = level === 4 ? "h4" : "h3";
+  return (
+    <H className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
+      <span className={`min-w-0 leading-tight font-semibold ${level === 4 ? "text-[22px]" : "text-[24px]"}`}>
+        <span data-pick-name="">{name}</span>
+        {pack && <small className="ml-2.5 font-sans text-[12px] font-medium text-ink-muted">{pack}</small>}
+        <Comma />
+      </span>
+      <span className="flex-1" />
+      <LeftMark left={left} />
+    </H>
   );
 }
 

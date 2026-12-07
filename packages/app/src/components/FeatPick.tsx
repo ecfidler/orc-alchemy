@@ -1,31 +1,28 @@
 // The feat selection of the Feats step (ORC-435, docs/design/character-builder.md "The Feats step"): each picked feat as
 // a block, with About, Customize and Remove, its choices on this step and its choices on other steps. Below the blocks,
 // while the character has feats to pick, the list with a detail panel of the Background step (OptionList).
-import { Button, Dialog, LeftMark, type ListPanelPlace } from "@orc-alchemy/ui";
+import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EntryText } from "../compendium/EntryText.tsx";
 import { PlainText, useLoaded } from "../compendium/entry-parts.tsx";
 import { loadSrdText } from "../compendium/srd-text.ts";
-import { type BuilderOption, type BuilderSelection, templateShape } from "../engine/builder.ts";
-import { unqualify } from "../engine/content.ts";
+import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
+import { FEAT_TYPE, unqualify } from "../engine/content.ts";
 import { optionOrigin } from "../engine/custom.ts";
-import type { ContentType } from "../engine/engine.ts";
 import { featIncreaseText, featPrereqText } from "../engine/feat-text.ts";
 import type { DetailFact } from "../engine/origin-detail.ts";
 import { otherStepLines, stepMark } from "../engine/other-steps.ts";
+import { raceNames } from "../engine/race-step.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { useCharacter, useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, type Customize, CustomizeButton, customizableFor, useCustomize } from "./CustomizeDialog.tsx";
-import { BlockFrame, BlockSection, OptionList, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
+import { BlockFrame, BlockSection, BlockTitle, OptionList, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
 import { OptionDetailView, useOptionPack } from "./OptionDetail.tsx";
 import { usePick } from "./SelectionControl.tsx";
-import { Comma, Heading } from "./selection-heading.tsx";
-
-/** The content type of the feats. */
-const FEAT_TYPE: ContentType = "orcpub.dnd.e5/feats";
+import { Heading } from "./selection-heading.tsx";
 
 /** True when the selection is the feat selection of the character, which the engine has at the top: ["feats"]. */
 export const isFeatSelection = ({ actualPath }: BuilderSelection) => actualPath.length === 1 && actualPath[0] === "feats";
@@ -56,24 +53,24 @@ export function FeatPick({ selection, section }: { selection: BuilderSelection; 
   // makes, leave the focus to their own part.
   const heading = useRef<HTMLDivElement>(null);
   const aboutButtons = useRef(new Map<string, HTMLButtonElement>());
-  // The feat of the last Choose, or "" after Remove, until its change shows.
-  const asked = useRef<string | null>(null);
+  // The last Choose or Remove, until its change shows.
+  const asked = useRef<{ after: "choose"; key: string } | { after: "remove" } | null>(null);
   const keys = picked.map((option) => option.key).join(" ");
   // biome-ignore lint/correctness/useExhaustiveDependencies: a change of the picked feats is the trigger.
   useEffect(() => {
-    const key = asked.current;
-    if (key === null) return;
-    if (key === "") heading.current?.focus();
-    else if (aboutButtons.current.has(key)) aboutButtons.current.get(key)?.focus();
+    const last = asked.current;
+    if (last === null) return;
+    if (last.after === "remove") heading.current?.focus();
+    else if (aboutButtons.current.has(last.key)) aboutButtons.current.get(last.key)?.focus();
     else return;
     asked.current = null;
   }, [keys]);
   const choose = (key: string) => {
-    asked.current = key;
+    asked.current = { after: "choose", key };
     select(key);
   };
   const remove = (key: string) => {
-    asked.current = "";
+    asked.current = { after: "remove" };
     deselect(key);
   };
 
@@ -145,15 +142,7 @@ function FeatBlock({ selection, feat, customize, pack, aboutRef, onRemove, busy,
     <BlockFrame
       header={
         <>
-          <h4 className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
-            <span className="min-w-0 text-[22px] leading-tight font-semibold">
-              <span data-pick-name="">{feat.name}</span>
-              {pack && <small className="ml-2.5 font-sans text-[12px] font-medium text-ink-muted">{pack}</small>}
-              <Comma />
-            </span>
-            <span className="flex-1" />
-            <LeftMark left={stepMark(feat.selections)} />
-          </h4>
+          <BlockTitle name={feat.name} pack={pack} left={stepMark(feat.selections)} level={4} />
           <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
             <Button ref={aboutRef} variant="ghost" size="small" aria-label={`About ${feat.name}`} onClick={() => setAbout(true)}>
               About
@@ -199,28 +188,20 @@ function useFeatText(key: string): FeatText | null {
   const origin = optionOrigin(homebrew, custom, FEAT_TYPE, key);
   const builtIn = origin.from === "built-in";
   const { value: srdFeats } = useLoaded(builtIn ? "feats" : undefined, () => loadSrdText("feats"));
-  const raceNames = useMemo(
-    () =>
-      new Map(
-        templateShape(content)
-          .find((s) => s.key === "race")
-          ?.options.map((o) => [o.key, o.name]),
-      ),
-    [content],
-  );
+  const races = useMemo(() => raceNames(content), [content]);
   if (origin.from !== "built-in") {
     const { item } = origin;
     const description = item["~:description"];
     const facts: DetailFact[] = [];
-    const prerequisite = featPrereqText(item, (race) => raceNames.get(race) ?? keyToName(unqualify(race)));
+    const prerequisite = featPrereqText(item, (race) => races.get(race) ?? keyToName(unqualify(race)));
     const increase = featIncreaseText(item);
     if (prerequisite) facts.push({ label: "Prerequisite", value: prerequisite });
-    if (increase) facts.push({ label: "Ability score", value: increase });
+    if (increase) facts.push({ label: "Ability score increase", value: increase });
     return { facts, text: typeof description === "string" && description.trim() !== "" ? <PlainText text={description} /> : null };
   }
   const srd = srdFeats?.find((feat) => feat.key === key);
   if (srd === undefined) return null;
-  return { facts: [{ label: "Prerequisite", value: srd.prerequisite }], text: <EntryText blocks={srd.description} /> };
+  return { facts: srd.prerequisite ? [{ label: "Prerequisite", value: srd.prerequisite }] : [], text: <EntryText blocks={srd.description} /> };
 }
 
 /** The detail of the feat with the key and the name, in the panel, the modal of a narrow part, and About. */

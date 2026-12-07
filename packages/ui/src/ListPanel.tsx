@@ -35,8 +35,8 @@ export type ListPanelProps<T> = {
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
   /**
-   * The value of the picked row, or the values of the picked rows of a list with more than one pick, such as the feats of
-   * a character: each is bold and has the check icon. With a list, T must not be an array.
+   * The value of the picked row, or the values of the picked rows of a list with more than one pick: each is bold and has
+   * the check icon. With a list, T must not be an array.
    */
   picked?: T | null | readonly T[];
   /** A search field above the list, which filters by name. `placeholder` gives the count, for example "Search 42 recipes". */

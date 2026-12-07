@@ -2,6 +2,8 @@
 // section Choices of the block of a race, the facts of the detail panel, and the lines to other steps.
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps, treeNodes } from "./builder.ts";
+import { SUBRACE_TYPE, untag } from "./content.ts";
+import { packItemByOptionKey } from "./custom.ts";
 import { buildTemplate, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
 import { nameLookup, plainRecord, raceDetail, srdItemNames, srdRaces, subraceRows } from "./origin-detail.ts";
 import { lineKind, otherStepLines } from "./other-steps.ts";
@@ -10,7 +12,7 @@ import { raceDetailGives } from "./race-gives.ts";
 import { choiceSelections, isSubraceFact, pickableSubraces, soleSubrace, templateRace } from "./race-step.ts";
 import { picksUnder } from "./reconcile.ts";
 import { planChange } from "./removed-picks.ts";
-import { ASH_DWARF, ASH_DWARF_PACKS, RACE_PACK, SYLVAR, TAGGED_RACES } from "./test-races.ts";
+import { ASH_DWARF, ASH_DWARF_PACKS, RACE_PACK, SYLVAR, TAGGED_RACES, TAGGED_SUBRACES } from "./test-races.ts";
 
 beforeAll(() => loadEngine());
 
@@ -324,4 +326,13 @@ test("the subrace table (ORC-435): a row for each subrace, with the ability scor
   const humans = subraceRows(templateRace("human", { homebrew: undefined }), human);
   expect(humans).toHaveLength(9);
   expect(humans.every((row) => row.abilities.length === 0 && row.traits.length === 0)).toBe(true);
+});
+
+test("a pack subrace is found by the key of its name and its race: two races can each have a subrace of one name (ORC-435)", () => {
+  const forElf = { ...ASH_DWARF, "~:key": "~:ash-dwarf-2", "~:race": "~:elf", "~:traits": [{ "~:name": "Elf Ash" }] };
+  const homebrew = { [RACE_PACK]: { [TAGGED_SUBRACES]: { "~:ash-dwarf": ASH_DWARF, "~:ash-dwarf-2": forElf } } };
+  const of = (race: string) => packItemByOptionKey(homebrew, SUBRACE_TYPE, "ash-dwarf", (item) => untag(item["~:race"]) === race);
+  expect(of("dwarf")).toBe(ASH_DWARF);
+  expect(of("elf")).toBe(forElf);
+  expect(of("gnome")).toBeUndefined();
 });

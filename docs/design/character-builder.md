@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-06T22:52:37Z }
+generated: { by: claude-code/agent, at: 2026-12-07T02:57:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -992,9 +992,9 @@ show these selections. They show a line in
   the SRD text of the Compendium.[^orc-435]
 * A feat that the character cannot take shows as not available, with
   the reason.
-* The selections that a feat opens are flat sections below it. A skill,
-  a language or a tool is on the Proficiencies step. An ability score is
-  on the Ability scores step.
+* The selections that a feat opens on this step are in the Choices of
+  its block. A skill, a language or a tool is on the Proficiencies step.
+  An ability score is on the Ability scores step.[^orc-435]
 * The engine has one feat selection for all sources. Its heading names
   each source, also when no other section has its name, in the order
   class, background, race, feat: "Feats: Fighter, Variant Human". A feat

@@ -64,12 +64,15 @@ test("Dwarf with two subraces (a pack subrace): no Subrace fact, the subrace tab
   open();
   expect((await facts("Dwarf")).map(([term]) => term)).toEqual(["Ability scores", "Size, speed", "Languages", "Tools", "Weapons"]);
   // The panel shows the subraces as a table before the pick (ORC-435).
+  // The traits of the SRD Hill Dwarf come from the SRD text of the Compendium, once it loads.
   const table = within(within(race()).getByRole("region", { name: "Dwarf" })).getByRole("table", { name: "Subraces" });
-  expect([...table.querySelectorAll("tr")].map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
-    ["Subrace", "Ability scores", "Traits"],
-    ["Ash Dwarf", "Strength +1", "Ash Sight"],
-    ["Hill Dwarf", "Wisdom +1", "Hit Points"],
-  ]);
+  await waitFor(() =>
+    expect([...table.querySelectorAll("tr")].map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      ["Subrace", "Ability scores", "Traits"],
+      ["Ash Dwarf", "Strength +1", "Ash Sight"],
+      ["Hill Dwarf", "Wisdom +1", "Dwarven Toughness"],
+    ]),
+  );
   fireEvent.click(within(race()).getByRole("button", { name: "Choose Dwarf" }));
   await waitFor(() => expect(header()).toBe("Dwarf,1 left"));
   expect(subracePicks()).toEqual([[]]);

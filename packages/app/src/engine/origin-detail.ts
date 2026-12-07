@@ -281,7 +281,10 @@ function soleSubraceSelections(option: TemplateOption | undefined): TemplateSele
 /** The selections of a race option: its own, not those of its subraces, and those of its one subrace (soleSubrace). */
 const raceSelections = (option: TemplateOption | undefined) => [...(option?.selections ?? []), ...soleSubraceSelections(option)];
 
-/** The record of a pack subrace by its option key and its name, or undefined when no enabled pack has it. */
+/**
+ * The record of a subrace by its option key and its name: a pack subrace, or the traits of an SRD subrace, which the
+ * engine's race list does not have. undefined when there is none.
+ */
 export type SubraceRecordOf = (key: string, name: string) => Record<string, unknown> | undefined;
 
 /** The spells of a subrace record, as a pack stores them: [{:level 1 :value {:ability :cha :key :vicious-mockery}}]. */
@@ -302,8 +305,8 @@ interface SubraceParts {
 
 /**
  * The subraces of a race option that a player can pick (pickableSubraces), in the order of the names, as the cards, with
- * their records: the entry of the race record's :subraces with the name (an SRD race), or else `recordOf` (a pack
- * subrace).
+ * their records: the entry of the race record's :subraces with the name (an SRD race), with the fields of `recordOf`
+ * over it (a pack subrace, or the traits of an SRD subrace).
  */
 function subraceParts(option: TemplateOption | undefined, record: Record<string, unknown>, recordOf?: SubraceRecordOf): SubraceParts[] {
   const inline = (Array.isArray(record.subraces) ? record.subraces : []).filter(isMap);
@@ -312,8 +315,16 @@ function subraceParts(option: TemplateOption | undefined, record: Record<string,
     key,
     name,
     ofTemplate: subraceOptions(option).find((o) => o.key === key),
-    own: inline.find((s) => s.name === name) ?? recordOf?.(key, name),
+    own: ownRecord(
+      inline.find((s) => s.name === name),
+      recordOf?.(key, name),
+    ),
   }));
+}
+
+/** The record of a subrace from the race record and from `recordOf`, the second over the first; undefined with neither. */
+function ownRecord(inRace: Record<string, unknown> | undefined, given: Record<string, unknown> | undefined) {
+  return inRace === undefined && given === undefined ? undefined : { ...inRace, ...given };
 }
 
 /** The ability score increases of a subrace: from the modifiers of its option, or else from its record. */
@@ -334,8 +345,8 @@ const subraceHitPoints = ({ ofTemplate }: SubraceParts, traits: DetailTrait[]) =
  * The subrace table of a race option (ORC-435, docs/design/character-builder.md "The list and the panel"): a row for
  * each subrace that a player can pick (subraceParts). The traits are the names of the traits of its record, then "Hit
  * Points" for the hit points for each level that no trait names, then "Spells: …" for the spells of a pack subrace that
- * no trait names (unnamedSpells). []
- * for a race with fewer than two subraces: the Subrace fact shows the one subrace of a race with one.
+ * no trait names (unnamedSpells). [] for a race with fewer than two subraces: the Subrace fact shows the one subrace of
+ * a race with one.
  */
 export function subraceRows(option: TemplateOption | undefined, record: Record<string, unknown>, recordOf?: SubraceRecordOf): SubraceRow[] {
   const subraces = subraceParts(option, record, recordOf);

@@ -4,8 +4,10 @@
 // engine/origin-detail.ts. The detail of a class and of a subclass, which has the same parts, is in ClassDetail.tsx.
 import type { ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useLoaded } from "../compendium/entry-parts.tsx";
+import { blocksText, loadSrdText } from "../compendium/srd-text.ts";
 import { templateShape } from "../engine/builder.ts";
-import { BACKGROUND_TYPE, SUBRACE_TYPE } from "../engine/content.ts";
+import { BACKGROUND_TYPE, SUBRACE_TYPE, tag, untag } from "../engine/content.ts";
 import { CUSTOM_PACK, optionOrigin, packItemByOptionKey } from "../engine/custom.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
@@ -90,11 +92,15 @@ export function useBackgroundDetail(key: string): OptionDetail | null {
 }
 
 /** The function that gives the record of a pack subrace by its option key (raceDetail, subraceDetail), without the Transit marks. */
-function useSubraceRecordOf(): SubraceRecordOf {
+function useSubraceRecordOf(raceKey: string): SubraceRecordOf {
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  return (subrace) => {
-    const item = packItemByOptionKey(homebrew, SUBRACE_TYPE, subrace);
-    return item && (plainRecord(item) as Record<string, unknown>);
+  // The engine's race list has no traits for most SRD subraces: the SRD text of the Compendium has them.
+  const { value: srdText } = useLoaded("races", () => loadSrdText("races"));
+  return (subrace, name) => {
+    const item = packItemByOptionKey(homebrew, SUBRACE_TYPE, subrace, (i) => untag(i[tag("race")]) === raceKey);
+    if (item) return plainRecord(item) as Record<string, unknown>;
+    const srd = srdText?.find((race) => race.key === raceKey)?.subraces.find((s) => s.name === name);
+    return srd && { traits: srd.traits.map((trait) => ({ name: trait.name, description: blocksText(trait.text) })) };
   };
 }
 
@@ -110,7 +116,7 @@ export function useRaceDetail(key: string): OptionDetail | null {
   const option = useMemo(() => templateRace(key, content), [content, key]);
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
   const record = useRecord(RACE_TYPE, key, lists?.races);
-  const subraceRecordOf = useSubraceRecordOf();
+  const subraceRecordOf = useSubraceRecordOf(key);
   const hasRecord = record !== undefined;
   const gives = useMemo(() => (hasRecord ? raceDetailGives(key, content) : undefined), [hasRecord, key, content]);
   if (lists === null) return null;
@@ -126,7 +132,7 @@ export function useSubraceDetail(raceKey: string, subraceKey: string): OptionDet
   const lists = useSrdLists();
   const option = useMemo(() => templateRace(raceKey, content), [content, raceKey]);
   const record = useRecord(RACE_TYPE, raceKey, lists?.races);
-  const subraceRecordOf = useSubraceRecordOf();
+  const subraceRecordOf = useSubraceRecordOf(raceKey);
   if (lists === null || record === undefined) return null;
   return subraceDetail(option, record, subraceKey, subraceRecordOf);
 }

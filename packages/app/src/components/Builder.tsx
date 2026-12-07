@@ -16,7 +16,7 @@ import {
   type StepName,
   useBuilderSteps,
 } from "../engine/builder.ts";
-import { choiceSelections, SUBRACE_KEY } from "../engine/race-step.ts";
+import { choiceSelections, isSubraceChoice } from "../engine/race-step.ts";
 import { CUSTOM_KEY } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { AbilityIncreases, AbilityScores } from "./AbilityScores.tsx";
@@ -219,9 +219,6 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
 
 /** The alignment selection, which the Description step shows as a ui Select (ORC-352). */
 const isAlignment = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.key === "alignment";
-
-/** The Subrace choice of a race: ["race", <race>, "subrace"]. */
-const isSubraceChoice = ({ actualPath }: BuilderSelection) => actualPath.length === 3 && actualPath[0] === "race" && actualPath[2] === SUBRACE_KEY;
 
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");

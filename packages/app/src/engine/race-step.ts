@@ -32,6 +32,10 @@ export function soleSubrace(option: WithSelections<{ key: string; name: string }
   return subraces.length === 1 ? subraces[0] : null;
 }
 
+/** True when the selection is the Subrace choice of a race: ["race", <race>, "subrace"]. */
+export const isSubraceChoice = ({ actualPath }: { actualPath: string[] }) =>
+  actualPath.length === 3 && actualPath[0] === "race" && actualPath[2] === SUBRACE_KEY;
+
 /** The subrace pick among the paths of the picks under a race, such as ["race", "dwarf", "subrace", "hill-dwarf"]. */
 export const subracePick = (paths: string[][]) => paths.find((p) => p.length === 4 && p[2] === SUBRACE_KEY);
 
@@ -43,6 +47,14 @@ export const templateRace = (key: string, content: Content): TemplateOption | un
   templateShape(content)
     .find((s) => s.key === "race")
     ?.options.find((o) => o.key === key);
+
+/** The name of each race of the template of the content (templateShape), by its key. */
+export const raceNames = (content: Content): Map<string, string> =>
+  new Map(
+    templateShape(content)
+      .find((s) => s.key === "race")
+      ?.options.map((o) => [o.key, o.name]),
+  );
 
 /**
  * The entity after the pick of `race` at the path ["race"]: with the one subrace of the race picked too, when the race
