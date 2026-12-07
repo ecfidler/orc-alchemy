@@ -25,7 +25,7 @@ test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 in th
   // Int 10: a wizard 1 prepares 1 spell.
   const prepared = region("Prepared spells: Wizard");
   expect(prepared.getByText("0 of 1 prepared")).toBeTruthy();
-  const panel = await openPreparer();
+  const panel = within(await openPreparer());
   fireEvent.click(panel.getByRole("checkbox", { name: "Prepared: Alarm" }));
   expect(region("Prepared spells: Wizard").getByText("1 of 1 prepared")).toBeTruthy();
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set(["alarm"]) });
@@ -52,7 +52,7 @@ test("a Life cleric's domain spells are always prepared and take no place in its
   expect(prepared.getByText("0 of 2 prepared")).toBeTruthy();
   // The step names the domain spells on a line of their own (ORC-437).
   expect(screen.getByRole("region", { name: "Prepared spells: Cleric" }).textContent).toMatch(/Always prepared: .*Bless/);
-  const panel = await openPreparer();
+  const panel = within(await openPreparer());
   const bless = panel.getByRole("checkbox", { name: "Prepared: Bless" });
   expect(bless).toBeChecked();
   expect(bless).toHaveAttribute("aria-disabled", "true");
@@ -68,7 +68,7 @@ test("a Life cleric's domain spells are always prepared and take no place in its
 
 test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", async () => {
   open("spells-cleric-over", caster("cleric"));
-  const panel = await openPreparer();
+  const panel = within(await openPreparer());
   const box = (name: string) => panel.getByRole("checkbox", { name: `Prepared: ${name}` });
   // Under the limit: yellow.
   expect(counts()).toEqual([["under", "0 of 2 prepared"]]);

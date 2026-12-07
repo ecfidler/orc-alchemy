@@ -42,7 +42,7 @@ export async function openPreparer() {
   fireEvent.click(screen.getByRole("button", { name: "Prepare spells" }));
   const dialog = await screen.findByRole("dialog", { name: "Spells" });
   await within(dialog).findAllByRole("heading", { level: 3 });
-  return within(dialog);
+  return dialog;
 }
 /** The "Add spells" popup of a selection, after a click on its button. */
 export function openPopup(name: string) {

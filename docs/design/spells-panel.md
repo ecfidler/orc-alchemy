@@ -185,12 +185,14 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * It has a header, a prepare bar, and the two panes. It has no footer.
 * The X, Esc and a click outside close it. The focus then goes back to
   the control that opened it.
-* A close always ends prepare mode. The panel opens with prepare mode
-  off.
+* A close always ends prepare mode. On the sheet, the panel opens with
+  prepare mode off. In the builder, it opens in prepare mode (see
+  [The builder](#the-builder)).
 * While the spell chunk loads, the list shows "Loading spells…". The
   spell view shows no spell, and on a phone it also says "Loading
-  spells…". The focus is on the first control of the body: the button
-  "Prepare spells" when the bar has it, else the builder link (on a touch
+  spells…". The focus is on the first control of the body: the prepare button
+  ("Prepare spells", or "Done" in the builder) when the bar has it, else
+  the builder link (on a touch
   screen, on the popup). When the spells show, the selected row gets the
   focus, if the focus is still on that control or the popup.
 
@@ -459,8 +461,8 @@ boxes.[^orc-437] It shows:
   when the class has some.
 
 After the sections, a "Prepare spells" button opens this panel in prepare
-mode. The user prepares spells with the rules of the panel: the boxes are
-not disabled at the limit, and a class with no known limit prepares with no
+mode. The user prepares spells with the rules of the panel. The boxes are
+not disabled at the limit. A class with no known limit prepares with no
 limit. In the builder, the panel has these differences:
 
 * It opens in prepare mode. "Done" closes it.

@@ -9,6 +9,7 @@ import { loadSpellContent, setPrepared } from "../engine/spells.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
+import { openPreparer } from "./spells-step-testing.tsx";
 
 // The prepare section of the builder's Spells step has the rules of the Spells panel (ORC-288, docs/design/spells-panel.md
 // "The builder"): it shows the count and the names, and its "Prepare spells" button opens the panel itself (ORC-437).
@@ -77,16 +78,9 @@ async function openBuilder(id: string, entity: StrictEntity) {
   return screen.findByRole("region", { name: /^Prepared spells: / });
 }
 
-/** Clicks "Prepare spells" on the Spells step: the Spells panel opens in prepare mode, with its rows loaded. */
-async function openPreparer() {
-  fireEvent.click(screen.getByRole("button", { name: "Prepare spells" }));
-  const dialog = await screen.findByRole("dialog", { name: "Spells" });
-  await within(dialog).findAllByRole("heading", { level: 3 });
-  return dialog;
-}
-
 /** The text of the name lines of the section: "Prepared: …" and "Always prepared: …". */
-const nameLines = (section: HTMLElement) => [...section.querySelectorAll("p")].map((p) => p.textContent).filter((text) => text?.includes("repared: "));
+const nameLines = (section: HTMLElement) =>
+  [...section.querySelectorAll("p")].map((p) => p.textContent ?? "").filter((text) => /^(Always p|P)repared: /.test(text));
 
 /** The open panel of the entity on the sheet, in prepare mode. */
 async function openPanel(entity: StrictEntity) {

@@ -64,7 +64,10 @@ export interface SpellsPanelProps {
   onSpendSlots?: SpendSlots;
   /** The panel opens in prepare mode, and "Done" closes it: the builder's Spells step (ORC-437). */
   prepareOnly?: boolean;
-  /** The user prepares a spell, or stops preparing it. The change saves as a sheet change, and the sheet shows it (ORC-287). */
+  /**
+   * The user prepares a spell, or stops preparing it. On the sheet the change saves as a sheet change, and the sheet
+   * shows it (ORC-287); in the builder it is a builder change (ORC-437).
+   */
   onPrepare: PrepareSpell;
   /** The spell key of the concentration mark, or null (play state). */
   concentration?: string | null;

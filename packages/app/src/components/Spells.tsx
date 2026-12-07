@@ -464,7 +464,7 @@ export function PreparedSpells() {
 }
 
 /** A line of prepared spell names, in level order: "Prepared: Bless, Cure Wounds". With no spell it says "None", or with `hideEmpty` it does not show. */
-function PreparedNames({ label, spells, hideEmpty = false }: { label: string; spells: readonly { key: string; name: string }[]; hideEmpty?: boolean }) {
+function PreparedNames({ label, spells, hideEmpty = false }: { label: string; spells: readonly { name: string }[]; hideEmpty?: boolean }) {
   if (spells.length === 0 && hideEmpty) return null;
   return (
     <p className="text-sm leading-6">

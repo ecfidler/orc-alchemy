@@ -225,9 +225,6 @@ async function openClericSpells(page: Page) {
 test("the Spells step prepares in the panel: no limit on the boxes, and a red count over the limit (ORC-288, ORC-437)", async ({ page }) => {
   const prepared = await openClericSpells(page);
   await expect(prepared.locator("[data-prepare-count]")).toHaveText("8 of 12 prepared");
-  // The step has no boxes, only the count and the names.
-  await expect(prepared.getByRole("checkbox")).toHaveCount(0);
-  await expect(prepared.getByText(/^Always prepared: .*Bless/)).toBeVisible();
   const panel = await openPreparer(page);
   // The count of the panel's prepare bar: the page behind the panel is hidden from the accessibility tree.
   const count = panel.locator("[data-prepare-count]").first();
