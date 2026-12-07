@@ -2,19 +2,27 @@
 // "The seam to the app"): a character of the 2024 engine. toSheet in
 // sheet.ts adapts the 2014 engine. Only the 2024 path loads this module, so
 // the 2014 path loads no 2024 code. The names come from the records of the
-// content; the 2024 spells, slots and lists arrive with ORC-229.
+// content. The spells, the slots and the casters come from the spell values
+// of Built2024 (ORC-229).
 
 import { BUILT_IN, type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SRD_PACK } from "@orc-alchemy/engine";
 import { hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
-import type { Named, Sheet, SheetFeature, SheetItem } from "./sheet.ts";
-import { ABILITIES, byName, keyToName, SKILLS } from "./sheet-text.ts";
+import type { KnownSpell, Named, Sheet, SheetFeature, SheetItem, Spellcaster, Spellcasting } from "./sheet.ts";
+import { ABILITIES, byKey, byName, keyToName, SKILLS } from "./sheet-text.ts";
 
 type Feature2024 = Built2024["features"][number];
 
-/** The name of a reference from its record, or the key part as words when the content has no such record. */
-function nameOf(content: Content, type: RecordType, reference: string): string {
-  const record = findRecord(content, type, reference) as { name?: string } | undefined;
-  return record?.name ?? keyToName(reference.slice(reference.indexOf(":") + 1));
+/**
+ * The name of a reference from the first record of `types` that has it, or
+ * the key part as words when the content has no such record.
+ */
+function nameOf(content: Content, types: RecordType | readonly RecordType[], reference: string): string {
+  for (const type of typeof types === "string" ? [types] : types) {
+    const record = findRecord(content, type, reference) as { name?: string } | undefined;
+    if (record?.name) return record.name;
+  }
+  // keyToName drops a "ns/" part only; a 2024 reference is "pack:key".
+  return keyToName(reference.slice(reference.indexOf(":") + 1));
 }
 
 /** The Shield record: Built2024 says only whether the character uses a shield. */
@@ -59,6 +67,87 @@ const item = (content: Content, reference: string, quantity: number, equipped: b
   quantity,
   equipped,
 });
+
+/** The record types that can give a spell that is always prepared, in the order to look for the name of the source. */
+const SPELL_SOURCES: RecordType[] = ["species", "feats", "subclasses", "classes", "backgrounds"];
+
+/** "1/Long rest" for one cast without a slot each Long Rest. */
+const castNoteOf = (uses: Built2024["spells"][number]["uses"]) =>
+  uses ? `${uses.amount}/${uses.recover.map(({ on }) => REST_NAMES[on] ?? keyToName(on)).join(", ")}` : null;
+
+/**
+ * The spellcasting of the sheet (ORC-229): a caster for each caster class and
+ * for each source of spells that are always prepared, the slots, and the
+ * spells by level. The 2024 sheet has no play state, so no slot is spent.
+ */
+function toSpellcasting2024(built: Built2024, content: Content): Spellcasting | null {
+  if (built.spellcasting.length === 0 && built.spells.length === 0) return null;
+  const className = (reference: string) => nameOf(content, "classes", reference);
+  const classCasters: Spellcaster[] = built.spellcasting.map((entry) => ({
+    name: className(entry.class),
+    ability: entry.ability,
+    saveDc: entry.saveDc,
+    attackBonus: entry.attackBonus,
+    prepares: true,
+    canPrepare: entry.preparedCount,
+  }));
+  const sourceName = (reference: string) => nameOf(content, SPELL_SOURCES, reference);
+  // The engine gives each spell of a trait the DC and the attack bonus of its ability.
+  const traitCasters = new Map<string, Spellcaster>();
+  for (const spell of built.spells) {
+    const name = sourceName(spell.source);
+    traitCasters.set(`${name}/${spell.ability}`, {
+      name,
+      ability: spell.ability,
+      saveDc: spell.saveDc,
+      attackBonus: spell.attackBonus,
+      prepares: false,
+      canPrepare: null,
+    });
+  }
+
+  const spells: { level: number; spell: KnownSpell }[] = [
+    ...built.spellcasting.flatMap((entry) =>
+      [...entry.cantrips, ...entry.prepared].map((spell) => ({
+        level: spell.level,
+        spell: {
+          key: spell.spell,
+          name: spell.name,
+          source: className(entry.class),
+          ability: entry.ability,
+          alwaysPrepared: false,
+          prepared: spell.level > 0,
+          castNote: null,
+        },
+      })),
+    ),
+    ...built.spells.map((spell) => ({
+      level: spell.level,
+      spell: {
+        key: spell.spell,
+        name: spell.name,
+        source: sourceName(spell.source),
+        ability: spell.ability,
+        alwaysPrepared: spell.level > 0,
+        prepared: spell.level > 0,
+        castNote: castNoteOf(spell.uses),
+      },
+    })),
+  ];
+  const levels = [...new Set(spells.map(({ level }) => level))].sort((a, b) => a - b);
+
+  return {
+    slots: built.spellSlots.map((count, i) => ({ level: i + 1, count, spent: 0 })).filter(({ count }) => count > 0),
+    pact: built.pactSlots && { slotLevel: built.pactSlots.level, count: built.pactSlots.count, spent: 0 },
+    casters: [...classCasters, ...traitCasters.values()],
+    byLevel: levels.map((level) => ({
+      level,
+      spells: byKey(spells.filter((s) => s.level === level).map((s) => s.spell)),
+    })),
+    // Each 2024 caster class prepares spells from its list; none knows its whole list.
+    knownModes: {},
+  };
+}
 
 /** The Sheet of a built 2024 character. `content` names the records: the built-in pack unless the character has homebrew. */
 export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Sheet {
@@ -182,8 +271,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     weaponProficiencies: built.weaponProficiencies.map(keyToName),
     armorProficiencies: built.armorTraining.map(keyToName),
 
-    // The 2024 spellcasting arrives with ORC-229.
-    spellcasting: null,
+    spellcasting: toSpellcasting2024(built, content),
 
     features: {
       actions: [],

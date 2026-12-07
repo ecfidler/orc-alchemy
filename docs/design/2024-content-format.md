@@ -308,7 +308,7 @@ function in the engine with a name and typed arguments. A record calls it
 by name:
 
 ```json
-{ "hook": "spell-slots", "args": { "progression": "half" } }
+{ "hook": "spellcasting", "args": { "ability": "cha", "progression": "half" } }
 ```
 
 The registry is in `packages/engine/src/rules2024/hooks/`. Each hook has a
@@ -328,11 +328,26 @@ The real hooks:
 | `expertise` (ORC-252) | `count` | Adds a choice of `count` skills for Expertise, for example the Rogue at levels 1 and 6. An option needs the proficiency in the skill, and a skill has Expertise once (SRD 5.2.1 p182). |
 | `language-choice` (ORC-252) | `name`, `count` (default 1) | Adds a choice of `count` languages that the character does not know yet, from the language records of the loaded content, Rare languages too. For example the other language of Thieves' Cant. |
 | `magic-initiate` (ORC-227) | `lists` (class references), `abilities` (default `int`, `wis`, `cha`), `cantrips` (default 2), `spells` (default 1) | Adds a choice of a spell list, a spellcasting ability, the cantrips and the level 1 spells of that list: the spell records whose `classes` name the class. The level 1 spell has one cast without a slot each Long Rest. The `featSpellList` of a background fixes the list. The list choice does not offer a list that the feat gives already. |
+| `spellcasting` (ORC-229) | `ability`, `progression` (`full`, `half` or `pact`), `cantripChange` and `preparedChange` (each `level-one`, `long-rest-one` or `long-rest-any`; default `level-one`) | Gives the Spellcasting feature of a class. Put it in the `effects` of the class record. The slots come from the engine table of the progression. The counts come from the class table row. The hook adds a choice of cantrips and a choice of prepared spells from the class list. The values go in the sheet values `spellcasting`, `spellSlots` and `pactSlots`. |
+
+The rules of the `spellcasting` hook (SRD 5.2.1 p104):
+
+- `half` has slots from level 1. `pact` gives the Pact Magic slots apart
+  from the other slots.
+- The Cantrips and Prepared Spells counts come from the `spellcasting` of
+  the class table row at the class level.
+- The class list is the spell records whose `classes` name the class. A
+  prepared spell must be of a level for which the class has slots.
+- A spell that is always prepared is not an option, and it does not
+  count. Too many spells in a choice give a problem.
+- The DC is 8 plus the modifier of `ability` and the Proficiency Bonus.
+- The change arguments tell when the player can change the lists.
 
 The probable hooks are a judgment from the spike and from the 2014 code,
 not a measured list:
 
-- Spell slots: the multiclass slot table, and Pact Magic.
+- Spell slots: the multiclass slot table (ORC-234). The engine computes the
+  slots in one function, so the rule does not need a new hook argument.
 - Wild Shape forms: a list from monster data by Challenge Rating and level.
 
 Martial Arts is not a hook (ORC-251). A class sets the sheet value

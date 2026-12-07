@@ -146,15 +146,21 @@ describe("Origin feats", () => {
     it("gives two cantrips and one level 1 spell of the chosen list, with the chosen ability", () => {
       const { built, problems } = build(wizard(1, feat("magic-initiate", [wizardList()])));
       expect(problems).toEqual([]);
+      // The marks of each spell come from its record (ORC-229).
+      const marks = (name: string, level: number) => ({ name, level, ritual: false, concentration: false });
+      // Intelligence +2 and a PB of +2: DC 12, attack bonus +4.
+      const numbers = { saveDc: 12, attackBonus: 4 };
       expect(built.spells).toEqual([
-        { spell: "srd52:fire-bolt", source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int" },
-        { spell: "srd52:light", source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int" },
+        { spell: "srd52:fire-bolt", ...marks("Fire Bolt", 0), source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int", ...numbers },
+        { spell: "srd52:light", ...marks("Light", 0), source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int", ...numbers },
         // One cast without a spell slot, again after a Long Rest.
         {
           spell: "srd52:magic-missile",
+          ...marks("Magic Missile", 1),
           source: "srd52:magic-initiate",
           list: "srd52:wizard",
           ability: "int",
+          ...numbers,
           uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] },
         },
       ]);

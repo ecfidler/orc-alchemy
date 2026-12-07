@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { evaluate } from "@orc-alchemy/engine";
+import { type Built2024, evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { describe, expect, test } from "vitest";
 import { editionOf, loadSheet } from "./edition.ts";
@@ -134,6 +134,92 @@ describe("the edition of a character", () => {
     const sheet = await loadSheet({}, entity);
     expect(sheet.classes.map((c) => [c.name, c.level])).toEqual([["Ranger", 20]]);
     expect(sheet.weaponAttacks.every((attack) => attack.damage === undefined)).toBe(true);
+  });
+});
+
+describe("toSheet2024, the spell values (ORC-229)", () => {
+  // The golden Fighter with the spell values of a level 5 Wizard and an Elf trait. Built2024 gives these values;
+  // the engine tests have the rules that compute them.
+  const fighterBuilt = evaluate(fighter.checks[0].entity, { rules: "2024" }).built;
+  const marks = (spell: string, name: string, level: number, ritual = false, concentration = false) => ({
+    spell: `srd52:${spell}`,
+    name,
+    level,
+    ritual,
+    concentration,
+  });
+  const built: Built2024 = {
+    ...fighterBuilt,
+    proficiencyBonus: 3,
+    abilityModifiers: { ...fighterBuilt.abilityModifiers, int: 3, wis: 1 },
+    spellcasting: [
+      {
+        class: "srd52:wizard",
+        level: 5,
+        ability: "int",
+        progression: "full",
+        saveDc: 14,
+        attackBonus: 6,
+        cantripCount: 4,
+        preparedCount: 9,
+        maxSpellLevel: 3,
+        cantripChange: "long-rest-one",
+        preparedChange: "long-rest-any",
+        cantrips: [marks("fire-bolt", "Fire Bolt", 0)],
+        prepared: [marks("fireball", "Fireball", 3), marks("detect-magic", "Detect Magic", 1, true, true)],
+      },
+    ],
+    spellSlots: [4, 3, 2, 0, 0, 0, 0, 0, 0],
+    pactSlots: { count: 2, level: 3 },
+    // 8 + Wis 1 + PB 3.
+    spells: [
+      { ...marks("druidcraft", "Druidcraft", 0), source: "srd52:elf", ability: "wis", saveDc: 12, attackBonus: 4 },
+      {
+        ...marks("longstrider", "Longstrider", 1),
+        source: "srd52:elf",
+        ability: "wis",
+        saveDc: 12,
+        attackBonus: 4,
+        uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] },
+      },
+    ],
+  };
+  const spellcasting = toSheet2024(built).spellcasting;
+
+  test("gives a caster for the class and for the trait, with the DC and the attack bonus", () => {
+    expect(spellcasting?.casters).toEqual([
+      { name: "Wizard", ability: "int", saveDc: 14, attackBonus: 6, prepares: true, canPrepare: 9 },
+      { name: "Elf", ability: "wis", saveDc: 12, attackBonus: 4, prepares: false, canPrepare: null },
+    ]);
+  });
+
+  test("gives the shared slots and the pact slots apart, with nothing spent", () => {
+    expect(spellcasting?.slots).toEqual([
+      { level: 1, count: 4, spent: 0 },
+      { level: 2, count: 3, spent: 0 },
+      { level: 3, count: 2, spent: 0 },
+    ]);
+    expect(spellcasting?.pact).toEqual({ slotLevel: 3, count: 2, spent: 0 });
+  });
+
+  test("lists the spells by level, the trait spells always prepared", () => {
+    expect(spellcasting?.byLevel.map(({ level, spells }) => [level, spells.map((s) => s.key)])).toEqual([
+      [0, ["srd52:druidcraft", "srd52:fire-bolt"]],
+      [1, ["srd52:detect-magic", "srd52:longstrider"]],
+      [3, ["srd52:fireball"]],
+    ]);
+    const level1 = spellcasting?.byLevel[1].spells;
+    expect(level1?.[0]).toEqual({
+      key: "srd52:detect-magic",
+      name: "Detect Magic",
+      source: "Wizard",
+      ability: "int",
+      alwaysPrepared: false,
+      prepared: true,
+      castNote: null,
+    });
+    expect(level1?.[1]).toMatchObject({ source: "Elf", ability: "wis", alwaysPrepared: true, prepared: true, castNote: "1/Long rest" });
+    expect(spellcasting?.byLevel[0].spells.map((s) => s.prepared)).toEqual([false, false]);
   });
 });
 

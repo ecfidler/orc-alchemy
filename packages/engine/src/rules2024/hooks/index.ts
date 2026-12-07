@@ -14,6 +14,7 @@ import { type HookRegistry, registry } from "./hook.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
+import { spellcastingHook } from "./spellcasting.ts";
 import { weaponMasteryHook } from "./weapon-mastery.ts";
 
 export { defineHook, type Hook, type HookRegistry, registry } from "./hook.ts";
@@ -29,4 +30,5 @@ export const HOOKS: HookRegistry = registry([
   weaponMasteryHook,
   expertiseHook,
   languageChoiceHook,
+  spellcastingHook,
 ]);

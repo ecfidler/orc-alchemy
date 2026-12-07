@@ -16,6 +16,7 @@ import { Ability, ContentReference } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
 import { type Ability as AbilityKey, type Built2024, m, type Uses } from "../built.ts";
 import { type Content, findRecord, recordsOf } from "../content.ts";
+import { SPELL_NUMBER_DEPS, spellMarks, spellNumbers } from "../spellcasting.ts";
 import { defineHook } from "./hook.ts";
 
 /** One cast without a spell slot, regained on a Long Rest. */
@@ -35,10 +36,17 @@ function listParts(content: Content, record: string, list: string, { abilities, 
   // The key of the ability of this feat and this list in `spellcastingAbilities`.
   const slot = `${record}/${parseReference(list).key}`;
   const grant = (spell: string, uses?: Uses): OptionModifier<Built2024> =>
-    m.push("spells", (q) => ({ spell, source: record, list, ability: q("spellcastingAbilities")[slot], ...(uses ? { uses } : {}) }), {
-      deps: ["spellcastingAbilities"],
-      when: (q) => q("spellcastingAbilities")[slot] !== undefined,
-    });
+    m.push(
+      "spells",
+      (q) => {
+        const ability = q("spellcastingAbilities")[slot];
+        return { spell, ...spellMarks(content, spell), source: record, list, ability, ...spellNumbers(q, ability), ...(uses ? { uses } : {}) };
+      },
+      {
+        deps: ["spellcastingAbilities", ...SPELL_NUMBER_DEPS],
+        when: (q) => q("spellcastingAbilities")[slot] !== undefined,
+      },
+    );
   const choice = (name: string, level: number, count: number, uses?: Uses) =>
     selection<Built2024>({
       name,
