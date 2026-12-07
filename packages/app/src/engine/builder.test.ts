@@ -12,6 +12,7 @@ import {
   STEP_NAMES,
   stepFromUrl,
   stepHash,
+  treeNodes,
   unfilled,
   withSpellsToPrepare,
 } from "./builder.ts";
@@ -212,6 +213,17 @@ test("fighter-3-wizard-2's starting equipment is in the Equipment step, not unde
   expect(klass.options.find((o) => o.key === "fighter")!.selections.some((s) => s.tags.includes("starting-equipment"))).toBe(false);
   const background = steps.find((s) => s.name === "Background")!.selections.find((s) => s.key === "background")!;
   expect(background.options.find((o) => o.key === "acolyte")!.selections.some((s) => s.tags.includes("starting-equipment"))).toBe(false);
+});
+
+test("a Druid's Druidic Focus shows one time, on the Equipment step only (ORC-436)", () => {
+  // @pubdoor/dmv 0.5.0 gives the Druid two selections at this path. Each section has its path as its React key, so a
+  // second one stayed on the page when the step changed.
+  const path = "class/druid/starting-equipment-druidic-focus";
+  const steps = stepsOf(engine().setClass(engine().emptyCharacter(), 0, "druid") as StrictEntity);
+  const at = steps.map((s) => ({ step: s.name, count: treeNodes(s.selections).filter((node) => node.actualPath.join("/") === path).length }));
+  expect(at.filter(({ count }) => count > 0)).toEqual([{ step: "Equipment", count: 1 }]);
+  const focus = steps.find((s) => s.name === "Equipment")!.selections.find((s) => s.actualPath.join("/") === path)!;
+  expect(focus.options.map((o) => o.name)).toEqual(["<none>", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
 });
 
 test("each option comes from the template, with its selected state", () => {

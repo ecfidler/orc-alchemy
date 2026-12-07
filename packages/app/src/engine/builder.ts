@@ -184,6 +184,8 @@ export function remainingOf(min: number | null, max: number | null, count: numbe
  * options are the union. A selection shows under the option that opens it,
  * or on the step of MOVED_TO_STEP. Top-level selections whose tags match no
  * step are left out, and so are selections the template does not have.
+ * Of two selections that are not ref selections at one path, only the
+ * first shows.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
 export function builderSteps(selections: AvailableSelection[], shape: TemplateSelection[]): BuilderStep[] {
@@ -217,6 +219,12 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
       return option;
     });
     const shared = s.ref && byRef.get(JSON.stringify(s.actualPath));
+    // Two selections that are not ref selections at one path, such as the
+    // two Druidic Focus selections of @pubdoor/dmv 0.5.0 (ORC-436): show
+    // the first only. Each section of a step has its path as its React key,
+    // and a second section with the same key stays on the page when the
+    // step changes. The engine cannot fill either one.
+    if (!shared && byPath.has(JSON.stringify(s.path))) continue;
     let node: BuilderSelection;
     if (shared) {
       node = shared;
