@@ -2,7 +2,7 @@
 import type { Built2014, StrictEntity } from "@pubdoor/dmv";
 import { unqualify } from "./content.ts";
 import type { Ability, Spellcasting } from "./sheet.ts";
-import { named } from "./sheet-text.ts";
+import { byKey, named } from "./sheet-text.ts";
 import { preparedSpells, slotLayout, spentSlotGroups } from "./spells.ts";
 
 export function toSpellcasting(built: Built2014, entity: StrictEntity): Spellcasting | null {
@@ -25,8 +25,8 @@ export function toSpellcasting(built: Built2014, entity: StrictEntity): Spellcas
     byLevel: known
       .map(([level, spells]) => ({
         level: Number(level),
-        spells: (spells?.__entries ?? [])
-          .map(([[source, key], spell]) => {
+        spells: byKey(
+          (spells?.__entries ?? []).map(([[source, key], spell]) => {
             const caster = spell.class ?? source;
             // built marks a domain or oath spell always-prepared?, and the
             // old sheet shows it prepared.
@@ -40,8 +40,8 @@ export function toSpellcasting(built: Built2014, entity: StrictEntity): Spellcas
               prepared: always || (preparer && (prepared[caster]?.has(key) ?? false)),
               castNote: castNoteOf(spell.qualifier),
             };
-          })
-          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+          }),
+        ),
       }))
       .sort((a, b) => a.level - b.level),
     knownModes: built["spells-known-modes"] ?? {},

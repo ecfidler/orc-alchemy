@@ -71,6 +71,9 @@ export const sentence = (text: string) => {
 
 export const byName = <T extends { name: string }>(items: T[]) => items.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
+/** Sorts in place by key, in code-unit order: a stable order that does not depend on the locale. */
+export const byKey = <T extends { key: string }>(items: T[]) => items.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+
 /** The name that a custom item with a blank name shows (ORC-121). */
 export const UNNAMED_ITEM = "Unnamed item";
 

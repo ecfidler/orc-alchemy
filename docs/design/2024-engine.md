@@ -171,9 +171,21 @@ The 2024 engine has no `.orcbrew` function.
 - The Armor Class in two parts: the base calculation
   (`baseArmorClass`, with the formula in use in `armorClassFormula`),
   then `armorClass` with the Shield and other bonuses. Worn armor without
-  training sets `armorWithoutTraining`.
+  training sets `armorWithoutTraining`. Such armor blocks spellcasting
+  (SRD 5.2.1 p92, p104), but the engine does not apply that rule yet. A
+  later issue adds it.
 - The spells that a trait gives (`spells`) and the attacks that call
-  for a saving throw (`savingThrowAttacks`).
+  for a saving throw (`savingThrowAttacks`). Each spell has the ritual and
+  concentration marks of its record, and the save DC and attack bonus of
+  its ability.
+- The spellcasting of the classes (ORC-229):
+  - `spellcasting` has one entry for each caster class. The entry has the
+    ability, the save DC, the attack bonus, the Cantrips and Prepared
+    Spells counts, and the rules for a change of the lists.
+  - The entry also has the chosen cantrips and prepared spells, each with
+    its marks.
+  - `spellSlots` has the shared slots of spell levels 1 to 9.
+  - `pactSlots` has the Pact Magic slots apart, or is null.
 - The equipment from the equipment records: the row of the worn armor
   (`wornArmorStats`, `wornArmorCategory`, and `stealthDisadvantage`),
   the weapon rows (`weapons`), the attack line of each weapon with its

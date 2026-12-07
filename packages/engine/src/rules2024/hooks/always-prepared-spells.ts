@@ -5,7 +5,8 @@
 // opens that choice. A spell can have casts without a spell slot.
 //
 // A value of the content format cannot be an object, so the spell entry of
-// the sheet needs a hook. ORC-229 adds the slots and the spell lists.
+// the sheet needs a hook. The spells do not count against the prepared count
+// of a class, and a class does not offer them (ORC-229).
 
 import { z } from "zod";
 import type { OptionModifier } from "../../core/modifiers.ts";
@@ -13,6 +14,7 @@ import { option, selection } from "../../core/template.ts";
 import { Ability, ContentReference, Recovery } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
 import { type Ability as AbilityKey, type Built2024, m } from "../built.ts";
+import { SPELL_NUMBER_DEPS, spellMarks, spellNumbers } from "../spellcasting.ts";
 import { defineHook } from "./hook.ts";
 
 const Spell = z.strictObject({
@@ -37,11 +39,13 @@ export const alwaysPreparedSpellsHook = defineHook({
           "spells",
           (q) => ({
             spell,
+            ...spellMarks(call.content, spell),
             source: call.record,
             ability,
+            ...spellNumbers(q, ability),
             ...(uses ? { uses: { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover } } : {}),
           }),
-          { deps: ["totalLevel", "proficiencyBonus"], when: (q) => q("totalLevel") >= level },
+          { deps: ["totalLevel", ...SPELL_NUMBER_DEPS], when: (q) => q("totalLevel") >= level },
         ),
       );
     if (abilities.length === 1) return { modifiers: modifiers(abilities[0]), selections: [] };

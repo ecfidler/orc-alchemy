@@ -22,6 +22,7 @@ import {
   WORN_ARMOR,
   weaponAttack,
 } from "./built.ts";
+import { pactSlots, spellSlots } from "./spell-slots.ts";
 
 /** The unarmored formulas of a character, the base calculation first. */
 function unarmoredFormulas(formulas: readonly ArmorClassFormula[], shield: boolean): ArmorClassFormula[] {
@@ -114,6 +115,9 @@ export const base: Base<Built2024> = {
   features: [],
   spells: [],
   spellcastingAbilities: {},
+  spellcasting: [],
+  spellSlots: m.derived(["spellcasting"], (q) => spellSlots(q("spellcasting"))),
+  pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
 
   wornArmor: null,
   wornArmorStats: null,

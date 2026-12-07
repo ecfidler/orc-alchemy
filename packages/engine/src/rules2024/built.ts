@@ -17,6 +17,8 @@ import {
   type WEAPON_MASTERIES,
   type Weapon,
 } from "../format/schema.ts";
+import type { PactSlots } from "./spell-slots.ts";
+import type { ClassSpellcasting, SpellMarks, SpellNumbers } from "./spellcasting.ts";
 
 // The words that the content format also uses come from its schema, so that the two cannot differ.
 
@@ -123,9 +125,11 @@ export function formulaModifier(formula: ArmorClassFormula): Modifier<Built2024>
 
 /**
  * A spell that a trait gives, always prepared, with the ability of its
- * casts. ORC-229 adds the spells of the classes, the slots and the lists.
+ * casts, the save DC and attack bonus of that ability, and the marks of its
+ * record. It does not count against the prepared count of a class. The
+ * spells of the classes are in `spellcasting`.
  */
-export interface GrantedSpell {
+export interface GrantedSpell extends SpellMarks, SpellNumbers {
   /** The spell reference, for example `srd52:misty-step`. */
   spell: string;
   /** The reference of the record that gives it. */
@@ -263,6 +267,12 @@ export interface Built2024 {
   spells: readonly GrantedSpell[];
   /** The spellcasting ability that the player chose for the spells of a record, by a key of that record. */
   spellcastingAbilities: Readonly<Record<string, Ability>>;
+  /** One entry for each caster class, in the order of the classes: the save DC, the counts, the cantrips and the prepared spells (ORC-229). */
+  spellcasting: readonly ClassSpellcasting[];
+  /** The shared spell slots of spell levels 1 to 9. The Pact Magic slots are not in them. */
+  spellSlots: readonly number[];
+  /** The Pact Magic slots, or null without Pact Magic. */
+  pactSlots: PactSlots | null;
 
   /** The reference of the worn armor. */
   wornArmor: string | null;
@@ -276,8 +286,8 @@ export interface Built2024 {
   /**
    * True when the character wears Light, Medium or Heavy armor without
    * training: Disadvantage on D20 Tests with Strength or Dexterity, and no
-   * spellcasting (SRD 5.2.1 p92). The sheet shows it, and the spellcasting
-   * of ORC-229 reads it.
+   * spellcasting (SRD 5.2.1 p92). The sheet shows it. The values of
+   * `spellcasting` do not read it: the character keeps the spells.
    */
   armorWithoutTraining: boolean;
   /** The unarmored formulas that features give, beside `UNARMORED`. */

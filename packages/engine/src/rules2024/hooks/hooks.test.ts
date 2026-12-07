@@ -126,12 +126,18 @@ describe("always-prepared-spells", () => {
   it("gives each spell from its character level, with one ability and no choice", () => {
     const { issues, build } = speciesWith({ hook: "always-prepared-spells", args: { abilities: ["wis"], spells } });
     expect(issues).toEqual([]);
-    expect(build(1)?.spells).toEqual([{ spell: "test:light", source: "test:thing", ability: "wis" }]);
+    // The test pack has no spell records, so a spell has its key as its name, and no marks.
+    const marks = (name: string) => ({ name, level: 0, ritual: false, concentration: false });
+    // Wisdom +0 and a PB of +2: DC 10, attack bonus +2.
+    const numbers = { saveDc: 10, attackBonus: 2 };
+    expect(build(1)?.spells).toEqual([{ spell: "test:light", ...marks("light"), source: "test:thing", ability: "wis", ...numbers }]);
     // Level 3: the PB is +2, so two casts without a slot. Level 5: +3.
     expect(build(3)?.spells[1]).toEqual({
       spell: "test:shield",
+      ...marks("shield"),
       source: "test:thing",
       ability: "wis",
+      ...numbers,
       uses: { amount: 2, recover: [{ on: "long-rest", amount: "all" }] },
     });
     expect(build(5)?.spells[1].uses?.amount).toBe(3);
@@ -249,6 +255,21 @@ describe("feat-choice", () => {
 
   it("refuses a category that does not exist", () => {
     expect(withFeats({ name: "Gift", categories: ["heroic"] }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+});
+
+// spellcasting.test.ts has the slots, the counts and the lists of the hook on copies of the SRD classes.
+describe("spellcasting", () => {
+  it("is in the registry, and a class can call it", () => {
+    expect(HOOKS.has("spellcasting")).toBe(true);
+    const loaded = pack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "half" } }] })]);
+    expect(loaded.issues).toEqual([]);
+  });
+
+  it("refuses a progression that does not exist, and a record that is not a class", () => {
+    const third = pack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "third" } }] })]);
+    expect(third.issues.map((i) => i.dropped)).toEqual(["effects"]);
+    expect(speciesWith({ hook: "spellcasting", args: { ability: "int", progression: "full" } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
 });
 
