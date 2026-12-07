@@ -193,6 +193,9 @@ export const magicItemKey = (item: object): string => nameToKw(magicItemName(ite
 /** The content type of the subraces. */
 export const SUBRACE_TYPE: ContentType = "orcpub.dnd.e5/subraces";
 
+/** The content type of the feats. */
+export const FEAT_TYPE: ContentType = "orcpub.dnd.e5/feats";
+
 /**
  * The content types whose option key the engine makes from the name of the
  * item, and not from its stored key. The index test of the Compendium

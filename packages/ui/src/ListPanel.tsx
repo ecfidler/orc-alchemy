@@ -34,8 +34,11 @@ export type ListPanelProps<T> = {
   fixedRow?: ListPanelItem<T> & { icon?: PixelIconName };
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
-  /** The value of the picked row: it is bold and has the check icon. */
-  picked?: T | null;
+  /**
+   * The value of the picked row, or the values of the picked rows of a list with more than one pick: each is bold and has
+   * the check icon. With a list, T must not be an array.
+   */
+  picked?: T | null | readonly T[];
   /** A search field above the list, which filters by name. `placeholder` gives the count, for example "Search 42 recipes". */
   search?: { placeholder: string };
   /** The content of the panel for an item: the name, the text and the facts. It scrolls. In the modal, the title names the item. */
@@ -98,7 +101,7 @@ export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, pi
 
   const row = (i: ListPanelItem<T>, n: number, icon?: PixelIconName) => {
     const locked = i.unavailable !== undefined;
-    const isPicked = picked !== null && Object.is(i.value, picked);
+    const isPicked = Array.isArray(picked) ? picked.some((p) => Object.is(i.value, p)) : picked !== null && Object.is(i.value, picked);
     const reasonId = `${id}-r${n}`;
     const asideId = `${id}-a${n}`;
     const described = [i.aside && asideId, locked && reasonId].filter(Boolean).join(" ");

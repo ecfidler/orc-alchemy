@@ -78,6 +78,13 @@ test("the picked row is bold with the check, and defaultCurrent shows it and giv
   expect(screen.getByText("Apples in the panel")).toBeTruthy();
 });
 
+test("with a list of picked values, each picked row is bold with the check", () => {
+  render(<Fruits picked={["apple", "pear"]} />);
+  expect(rowOf("Apples").hasAttribute("data-picked")).toBe(true);
+  expect(rowOf("Pears").hasAttribute("data-picked")).toBe(true);
+  expect(rowOf("Plums").hasAttribute("data-picked")).toBe(false);
+});
+
 test("the search filters by name, and a search with no result shows one line", () => {
   render(<Fruits search={{ placeholder: "Search 3 fruits" }} />);
   const search = screen.getByRole("searchbox", { name: "Search" });

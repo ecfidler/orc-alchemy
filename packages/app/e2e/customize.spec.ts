@@ -73,15 +73,15 @@ test("Customize a feat, then add a modifier and a prerequisite in the dialog wit
   await expect(dialog).toBeVisible();
   await expect.poll(() => holdsFocus(page, "Customize Grappler")).toBe(true);
 
-  // Save writes the copy and selects it. The focus goes to the line's new button.
+  // Save writes the copy and selects it. The focus goes to the new button of the block.
   await dialog.getByRole("button", { name: "Save" }).focus();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
   const edit = builder.getByRole("button", { name: "Edit custom Grappler (Custom)" });
   await expect(edit).toBeFocused();
-  const cards = builder.getByRole("group", { name: "Feats" });
-  await expect(cards.getByRole("button", { name: "Grappler (Custom)", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(cards.getByRole("button", { name: "Grappler", exact: true })).toHaveAttribute("aria-pressed", "false");
+  // The block of the copy takes the place of the block of the original (ORC-435).
+  await expect(builder.getByRole("button", { name: "About Grappler (Custom)", exact: true })).toBeVisible();
+  await expect(builder.getByRole("button", { name: "About Grappler", exact: true })).toHaveCount(0);
 
   // Edit custom opens the copy, with its prerequisite. The modifier added with no value does not show.
   await page.keyboard.press("Enter");

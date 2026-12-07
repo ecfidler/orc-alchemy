@@ -15,6 +15,25 @@ export const MARKED_LINK = /\[\[([^:|\]]+):([^|\]]+)\|(.+?)\]\]/g;
  */
 export type Block = string | { lead: string; text: string } | { list: string[] } | { table: { columns: string[]; rows: string[][] } } | { heading: string };
 
+/** A string of a block without its marks: the text of each marked link, and italic text as plain text. */
+const unmarked = (text: string) => text.replace(MARKED_LINK, "$3").replace(/_(.+?)_/g, "$1");
+
+/**
+ * The blocks as one plain text, for a place that draws no blocks, such as the traits of an SRD subrace in the builder
+ * (ORC-435): each paragraph, a lead with its text, and the items of a list, without the marks. A table and a heading
+ * are left out.
+ */
+export function blocksText(blocks: readonly Block[]): string {
+  return blocks
+    .flatMap((block) => {
+      if (typeof block === "string") return [unmarked(block)];
+      if ("lead" in block) return [`${unmarked(block.lead)}. ${unmarked(block.text)}`];
+      if ("list" in block) return block.list.map(unmarked);
+      return [];
+    })
+    .join(" ");
+}
+
 /** A trait of a race, or the feature of a background: its name and its text. */
 export interface SrdTrait {
   name: string;

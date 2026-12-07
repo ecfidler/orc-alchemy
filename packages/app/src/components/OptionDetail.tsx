@@ -4,12 +4,26 @@
 // engine/origin-detail.ts. The detail of a class and of a subclass, which has the same parts, is in ClassDetail.tsx.
 import type { ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useLoaded } from "../compendium/entry-parts.tsx";
+import { blocksText, loadSrdText } from "../compendium/srd-text.ts";
 import { templateShape } from "../engine/builder.ts";
-import { BACKGROUND_TYPE } from "../engine/content.ts";
-import { CUSTOM_PACK, optionOrigin } from "../engine/custom.ts";
+import { BACKGROUND_TYPE, SUBRACE_TYPE, tag, untag } from "../engine/content.ts";
+import { CUSTOM_PACK, optionOrigin, packItemByOptionKey } from "../engine/custom.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
-import { backgroundDetail, nameLookup, type OptionDetail, plainRecord, raceDetail, srdBackgrounds, srdItemNames, srdRaces } from "../engine/origin-detail.ts";
+import {
+  backgroundDetail,
+  nameLookup,
+  type OptionDetail,
+  plainRecord,
+  raceDetail,
+  type SubraceRecordOf,
+  type SubraceRow,
+  srdBackgrounds,
+  srdItemNames,
+  srdRaces,
+  subraceDetail,
+} from "../engine/origin-detail.ts";
 import { proficiencyNames } from "../engine/proficiencies.ts";
 import { raceDetailGives } from "../engine/race-gives.ts";
 import { templateRace } from "../engine/race-step.ts";
@@ -77,10 +91,24 @@ export function useBackgroundDetail(key: string): OptionDetail | null {
   return record ? backgroundDetail(record, nameLookup(names, lists.items)) : null;
 }
 
+/** The function that gives the record of a pack subrace by its option key (raceDetail, subraceDetail), without the Transit marks. */
+function useSubraceRecordOf(raceKey: string): SubraceRecordOf {
+  const homebrew = useHomebrew((state) => state.content.homebrew);
+  // The engine's race list has no traits for most SRD subraces: the SRD text of the Compendium has them.
+  const { value: srdText } = useLoaded("races", () => loadSrdText("races"));
+  return (subrace, name) => {
+    const item = packItemByOptionKey(homebrew, SUBRACE_TYPE, subrace, (i) => untag(i[tag("race")]) === raceKey);
+    if (item) return plainRecord(item) as Record<string, unknown>;
+    const srd = srdText?.find((race) => race.key === raceKey)?.subraces.find((s) => s.name === name);
+    return srd && { traits: srd.traits.map((trait) => ({ name: trait.name, description: blocksText(trait.text) })) };
+  };
+}
+
 /**
  * The detail of the race with the key (ORC-348, ORC-355): from its record, as useBackgroundDetail finds it, its option
  * of the template, which has its choices and its subraces, and what the engine gives the race (raceDetailGives, made
- * once for each race and content). Null while the SRD lists load, and for a key with no record.
+ * once for each race and content). The subrace table reads a pack subrace from its pack (ORC-435). Null while the SRD
+ * lists load, and for a key with no record.
  */
 export function useRaceDetail(key: string): OptionDetail | null {
   const { content } = useOpenCharacter();
@@ -88,10 +116,25 @@ export function useRaceDetail(key: string): OptionDetail | null {
   const option = useMemo(() => templateRace(key, content), [content, key]);
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
   const record = useRecord(RACE_TYPE, key, lists?.races);
+  const subraceRecordOf = useSubraceRecordOf(key);
   const hasRecord = record !== undefined;
   const gives = useMemo(() => (hasRecord ? raceDetailGives(key, content) : undefined), [hasRecord, key, content]);
   if (lists === null) return null;
-  return record ? raceDetail(record, option, { engine: gives, nameOf: nameLookup(names, lists.items) }) : null;
+  return record ? raceDetail(record, option, { engine: gives, nameOf: nameLookup(names, lists.items), subraceRecordOf }) : null;
+}
+
+/**
+ * The full text of the subrace with the key of the race with the key (ORC-435, subraceDetail). Null while the SRD lists
+ * load, and for a race with no record or a key that is not one of its subraces.
+ */
+export function useSubraceDetail(raceKey: string, subraceKey: string): OptionDetail | null {
+  const { content } = useOpenCharacter();
+  const lists = useSrdLists();
+  const option = useMemo(() => templateRace(raceKey, content), [content, raceKey]);
+  const record = useRecord(RACE_TYPE, raceKey, lists?.races);
+  const subraceRecordOf = useSubraceRecordOf(raceKey);
+  if (lists === null || record === undefined) return null;
+  return subraceDetail(option, record, subraceKey, subraceRecordOf);
 }
 
 /**
@@ -141,6 +184,7 @@ export function OptionDetailView({
           ))}
         </dl>
       )}
+      {detail?.subraces && <SubraceTable rows={detail.subraces} />}
       {detail && detail.traits.length > 0 && (
         <ul className="border-b border-rule">
           {detail.traits.map(({ name: trait, text }, i) => (
@@ -155,6 +199,51 @@ export function OptionDetailView({
   );
 }
 
+/**
+ * The subrace table of a race with more than one subrace (ORC-435): the title "Subraces", and the column headings
+ * "Subrace", "Ability scores" and "Traits". A column that no row has a value for does not show, as for the SRD Human,
+ * whose subraces give nothing of their own. A cell with nothing to show has a dash.
+ */
+function SubraceTable({ rows }: { rows: SubraceRow[] }) {
+  const columns = (
+    [
+      ["Ability scores", (row: SubraceRow) => row.abilities],
+      ["Traits", (row: SubraceRow) => row.traits],
+    ] as const
+  ).filter(([, of]) => rows.some((row) => of(row).length > 0));
+  return (
+    <table className="w-full border-collapse text-left">
+      <caption className="pb-1 text-left font-sans text-[11px] tracking-[0.06em] text-ink-muted uppercase">Subraces</caption>
+      <thead>
+        <tr className="font-sans text-[12.5px] font-bold">
+          <th scope="col" className="pr-2.5 pb-1 font-bold">
+            Subrace
+          </th>
+          {columns.map(([heading]) => (
+            <th key={heading} scope="col" className="pr-2.5 pb-1 font-bold last:pr-0">
+              {heading}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.key} className="border-t border-rule align-top text-[15px]">
+            <th scope="row" className="py-1 pr-2.5 font-sans text-[13.5px] font-bold">
+              {row.name}
+            </th>
+            {columns.map(([heading, of]) => (
+              <td key={heading} className="py-1 pr-2.5 last:pr-0">
+                {of(row).length > 0 ? of(row).join(", ") : "—"}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** What the detail of an option of a main pick takes: the key and the name of the option, its pack, and the place. */
 export interface DetailProps {
   optionKey: string;
@@ -166,6 +255,20 @@ export interface DetailProps {
 /** The detail of the background option with the key and the name. */
 export function BackgroundDetail({ optionKey, name, pack, place }: DetailProps) {
   return <OptionDetailView name={name} pack={pack} detail={useBackgroundDetail(optionKey)} place={place} />;
+}
+
+/**
+ * The full text of the picked subrace, below the Subrace cards of the race block (ORC-435): the detail of the subrace
+ * without its name, which its card shows. Nothing while the SRD lists load, or for a subrace with nothing to show.
+ */
+export function SubraceText({ raceKey, subraceKey }: { raceKey: string; subraceKey: string }) {
+  const detail = useSubraceDetail(raceKey, subraceKey);
+  if (detail === null || (detail.description === "" && detail.facts.length === 0 && detail.traits.length === 0)) return null;
+  return (
+    <div data-subrace-text="" className="pt-1">
+      <OptionDetailView name="" detail={detail} place="modal" />
+    </div>
+  );
 }
 
 /** The detail of the race option with the key and the name (ORC-348). */

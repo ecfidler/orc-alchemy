@@ -64,7 +64,7 @@ export interface Customizable {
   signsHeld?: boolean;
 }
 
-/** The selections whose options have a Customize line. */
+/** The selections whose options have a Customize button: the feats (in their blocks, ORC-435), the background and the race. */
 const CUSTOMIZABLE: Customizable[] = [
   {
     selection: "feats",
@@ -486,31 +486,5 @@ export function CustomizeButton({
     >
       {label}
     </Button>
-  );
-}
-
-/**
- * Under a selection's option cards: one line for each selected option, with its name and a small Customize button, or
- * Edit custom for a copy (useCustomize). The button is not in the card, because a card is a toggle. The Feats step has
- * these lines; the Background and Race steps have the button in their block (ORC-347, ORC-348).
- */
-export function CustomizeLines({ selection, customizable }: { selection: BuilderSelection; customizable: Customizable }) {
-  const lines = useRef<HTMLUListElement>(null);
-  const customize = useCustomize(selection, customizable, lines);
-  const selected = selection.options.filter((o) => o.selected);
-  return (
-    <>
-      {selected.length > 0 && (
-        <ul ref={lines} aria-label={`Customize ${selection.name}`} className="space-y-1 text-[15px]">
-          {selected.map((option) => (
-            <li key={option.key} className="flex flex-wrap items-baseline gap-x-3">
-              <span>{option.name}</span>
-              <CustomizeButton customize={customize} option={option} variant="link" />
-            </li>
-          ))}
-        </ul>
-      )}
-      {customize.element}
-    </>
   );
 }

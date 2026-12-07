@@ -57,16 +57,33 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, the pick pic
   expect(within(race()).getByRole("listitem").textContent).toBe("Tools,Proficiencies");
 });
 
-test("Dwarf with two subraces (a pack subrace): no Subrace fact, and the Subrace row in Choices", async () => {
-  await useHomebrew.getState().saveItem(RACE_PACK, TAGGED_SUBRACES, ASH_DWARF);
+test("Dwarf with two subraces (a pack subrace): no Subrace fact, the subrace table, the Subrace row in Choices, and the text of the picked subrace", async () => {
+  await useHomebrew
+    .getState()
+    .saveItem(RACE_PACK, TAGGED_SUBRACES, { ...ASH_DWARF, "~:traits": [{ "~:name": "Ash Sight", "~:description": "You see through smoke." }] });
   open();
   expect((await facts("Dwarf")).map(([term]) => term)).toEqual(["Ability scores", "Size, speed", "Languages", "Tools", "Weapons"]);
+  // The panel shows the subraces as a table before the pick (ORC-435).
+  // The traits of the SRD Hill Dwarf come from the SRD text of the Compendium, once it loads.
+  const table = within(within(race()).getByRole("region", { name: "Dwarf" })).getByRole("table", { name: "Subraces" });
+  await waitFor(() =>
+    expect([...table.querySelectorAll("tr")].map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      ["Subrace", "Ability scores", "Traits"],
+      ["Ash Dwarf", "Strength +1", "Ash Sight"],
+      ["Hill Dwarf", "Wisdom +1", "Dwarven Toughness"],
+    ]),
+  );
   fireEvent.click(within(race()).getByRole("button", { name: "Choose Dwarf" }));
   await waitFor(() => expect(header()).toBe("Dwarf,1 left"));
   expect(subracePicks()).toEqual([[]]);
+  expect(section("Subrace").querySelector("[data-subrace-text]")).toBeNull();
   await pickIn(section("Subrace"), "Ash Dwarf");
   expect(header()).toBe("Dwarf,Done");
   expect(subracePicks()).toEqual([["ash-dwarf"]]);
+  // The full text of the picked subrace shows below the cards.
+  const text = await waitFor(() => section("Subrace").querySelector<HTMLElement>("[data-subrace-text]")!);
+  expect(text.textContent).toContain("Strength +1");
+  expect(text.textContent).toContain("Ash Sight. You see through smoke.");
 });
 
 test("Half-Elf: no Choices, and three lines of choices on other steps, with no mark and no link", async () => {

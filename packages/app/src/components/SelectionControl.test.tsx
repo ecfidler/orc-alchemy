@@ -153,9 +153,52 @@ test("an option with a prerequisite that the character does not meet shows the r
   }) as StrictEntity;
   useCharacter.getState().load("selection-control", entity);
   render(<Builder step="Feats" />);
+  // The feats are a list with a detail panel (ORC-435): the row has the lock, and the panel the reason and a disabled Choose.
   const grappler = within(section("Feats")).getByRole("button", { name: "Grappler" });
-  expect(grappler.hasAttribute("disabled")).toBe(true);
-  expect(grappler.querySelector("[data-reason]")?.textContent).toBe("It needs STR 13 or higher.");
+  expect(grappler.hasAttribute("data-unavailable")).toBe(true);
+  expect(grappler.textContent).toContain("It needs STR 13 or higher.");
+  fireEvent.click(grappler);
+  const panel = within(section("Feats")).getByRole("region", { name: "Grappler" });
+  expect(panel.textContent).toContain("Not available. It needs STR 13 or higher.");
+  expect(within(panel).getByRole("button", { name: "Choose Grappler" }).hasAttribute("disabled")).toBe(true);
+});
+
+test("the Feats step (ORC-435): the list with a detail panel, a block after the pick with About focused, and Remove puts the list back", async () => {
+  // A variant human with Str 15 takes one feat.
+  const e = engine();
+  let entity = e.select(e.emptyCharacter(), ["race"], "human") as StrictEntity;
+  entity = e.select(entity, ["race", "human", "variant"], "variant-human") as StrictEntity;
+  entity = e.setField(entity, ["ability-scores", "standard-scores"], {
+    "~:orcpub.dnd.e5.character/str": 15,
+    "~:orcpub.dnd.e5.character/dex": 14,
+    "~:orcpub.dnd.e5.character/con": 13,
+    "~:orcpub.dnd.e5.character/int": 12,
+    "~:orcpub.dnd.e5.character/wis": 10,
+    "~:orcpub.dnd.e5.character/cha": 8,
+  }) as StrictEntity;
+  useCharacter.getState().load("selection-control", entity);
+  render(<Builder step="Feats" />);
+  const feats = () => section("Feats");
+  expect(within(feats()).getByText("Select a feat to read about it.")).toBeTruthy();
+  fireEvent.click(within(feats()).getByRole("button", { name: "Grappler" }));
+  // The panel has the SRD text of the Compendium, once it loads.
+  const panel = within(feats()).getByRole("region", { name: "Grappler" });
+  await waitFor(() => expect(panel.textContent).toContain("You have advantage on attack rolls against a creature you are grappling."));
+  expect([...panel.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])).toEqual([
+    ["Prerequisite", "Strength 13 or higher"],
+  ]);
+  fireEvent.click(within(panel).getByRole("button", { name: "Choose Grappler" }));
+  await notBusy();
+  // The one feat is picked: the block shows, the list goes, and the focus is on About.
+  const about = await within(feats()).findByRole("button", { name: "About Grappler" });
+  await waitFor(() => expect(document.activeElement).toBe(about));
+  expect(within(feats()).queryByText("Select a feat to read about it.")).toBeNull();
+  expect(within(feats()).getByRole("button", { name: "Customize Grappler" })).toBeTruthy();
+  fireEvent.click(within(feats()).getByRole("button", { name: "Remove Grappler" }));
+  await notBusy();
+  await waitFor(() => expect(within(feats()).queryByRole("button", { name: "About Grappler" })).toBeNull());
+  expect(within(feats()).getByRole("button", { name: "Grappler" })).toBeTruthy();
+  await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
 });
 
 test("a refusal of the engine shows in the status toast, not in the page", async () => {

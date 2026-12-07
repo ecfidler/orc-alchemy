@@ -350,8 +350,9 @@ bun run test       # vitest
     a ListRow named by its `label`; its `aside`, small under the name, for
     example a pack name, and its `unavailable` text describe it. A row
     with `unavailable` has the lock icon and a dimmed name, and a click
-    still shows it. The row of `picked` is bold with the check icon. A
-    click on a row makes it current (`aria-current`) and shows it in the
+    still shows it. The row of `picked` is bold with the check icon.
+    `picked` can be a list of values, for a list with more than one pick.
+    A click on a row makes it current (`aria-current`) and shows it in the
     panel: `detail(item, place)` is the content, which scrolls, and
     `action(item, place)` is the row at the bottom, for example a reason
     and a Choose button. The part picks nothing itself. Before a click,
