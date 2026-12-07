@@ -153,13 +153,18 @@ test("at 390px the inventory tables fit with no page scroll, and an item from Ad
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test("the feat section names its source, with its mark, and the Customize line is below its control", async ({ page }) => {
+test("the feat section names its source, with its mark, and each feat is a block below it with Customize (ORC-435)", async ({ page }) => {
   await openFixture(page, "fighter-20", "Feats");
   const feats = section(page, "Feats: Fighter");
-  await expect(feats.getByRole("heading").first()).toHaveAccessibleName("Feats: Fighter, Done");
-  const control = (await feats.getByRole("group", { name: "Feats" }).boundingBox())!;
-  const line = (await feats.getByRole("list", { name: "Customize Feats" }).boundingBox())!;
-  expect(line.y).toBeGreaterThanOrEqual(control.y + control.height);
+  const heading = feats.getByRole("heading").first();
+  await expect(heading).toHaveAccessibleName("Feats: Fighter, Done");
+  const customize = feats.getByRole("button", { name: "Customize Grappler" });
+  await expect(customize).toBeVisible();
+  const top = (await heading.boundingBox())!;
+  const button = (await customize.boundingBox())!;
+  expect(button.y).toBeGreaterThanOrEqual(top.y + top.height);
+  // Each feat is picked, so the list with a detail panel does not show.
+  await expect(feats.locator(".ui-list-panel")).toHaveCount(0);
 });
 
 test("Alignment is the first field of the Description step, a select; a pick writes it, and the mark keeps its place", async ({ page }) => {
