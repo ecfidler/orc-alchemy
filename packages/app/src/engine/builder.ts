@@ -176,6 +176,95 @@ export function remainingOf(min: number | null, max: number | null, count: numbe
   return 0;
 }
 
+/** A node for the first position of a selection. */
+function newNode(s: AvailableSelection, tags: string[], options: BuilderOption[]): BuilderSelection {
+  return {
+    key: s.key,
+    name: s.name,
+    actualPath: s.actualPath,
+    min: s.min,
+    max: s.max,
+    remaining: s.remaining,
+    selected: s.selected,
+    multiselect: s.multiselect === true,
+    sequential: s.sequential === true,
+    requireValue: s.requireValue === true,
+    tags,
+    sources: [],
+    options,
+    moved: [],
+  };
+}
+
+/** Adds a position of a ref selection to its merged node: the sums of min and max, and the union of the options. */
+function mergePosition(node: BuilderSelection, s: AvailableSelection, options: BuilderOption[]) {
+  node.min = node.min === null && s.min === null ? null : (node.min ?? 0) + (s.min ?? 0);
+  node.max = node.max === null || s.max === null ? null : node.max + s.max;
+  node.remaining = remainingOf(node.min, node.max, node.selected.length);
+  for (const o of options) if (!node.options.some((n) => n.key === o.key)) node.options.push(o);
+}
+
+/**
+ * The sources of a position, with the rank of its top-level selection: the option above it if its selection is a
+ * source, or else the sources of the parent. None at the top level.
+ */
+function positionSources(
+  s: AvailableSelection,
+  parent: BuilderSelection | undefined,
+  sources: Map<BuilderSelection, { name: string; rank: number }[]>,
+): { name: string; rank: number }[] {
+  const rank = SOURCE_ORDER.indexOf(s.path[0]);
+  if (parent === undefined) return [];
+  if (isSource(parent)) return [{ name: parent.options.find((o) => o.key === s.path.at(-2))?.name ?? s.path.at(-2)!, rank }];
+  return sources.get(parent)!.map(({ name }) => ({ name, rank }));
+}
+
+/** The template of a position: from the shape at the top level, or else from the templates of its parent's option. */
+function templateOf(
+  s: AvailableSelection,
+  parent: BuilderSelection | undefined,
+  shape: TemplateSelection[],
+  templates: Map<BuilderSelection, TemplateSelection[]>,
+): TemplateSelection | undefined {
+  const siblings =
+    s.path.length === 1 ? shape : parent && templates.get(parent)!.flatMap((t) => t.options.find((o) => o.key === s.path.at(-2))?.selections ?? []);
+  return siblings?.find((t) => t.key === s.key);
+}
+
+/**
+ * Puts a position's node under the parent's option keyed optionKey, or on the step of its tags. homes gets the step
+ * that shows the node, the first time.
+ */
+function place(
+  node: BuilderSelection,
+  optionKey: string | undefined,
+  parent: BuilderSelection | undefined,
+  tags: string[],
+  steps: BuilderStep[],
+  homes: Map<BuilderSelection, StepName>,
+) {
+  const parentHome = parent && homes.get(parent);
+  const target = movedStep(tags) ?? (parent ? undefined : TOP_LEVEL_STEP.find(([tag]) => tags.includes(tag))?.[1]);
+  if (parent && (target === undefined || target === parentHome)) {
+    parent.options.find((o) => o.key === optionKey)?.selections.push(node);
+    if (parentHome && !homes.has(node)) homes.set(node, parentHome);
+  } else if (target) {
+    // A merged ref selection, such as Wizard Spells Known, moves from each
+    // of its positions, but shows on its step once.
+    const step = steps.find((x) => x.name === target)!;
+    if (!step.selections.includes(node)) step.selections.push(node);
+    if (parent && !parent.moved.includes(node)) parent.moved.push(node);
+    if (!homes.has(node)) homes.set(node, target);
+  }
+}
+
+/** The names of the sources of a node's positions, once each, in the order class, background, race, feat, other. */
+function orderedSources(list: { name: string; rank: number }[]): string[] {
+  const ranked = list.map((source, i) => ({ ...source, i, rank: source.rank === -1 ? SOURCE_ORDER.length : source.rank }));
+  ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
+  return [...new Set(ranked.map(({ name }) => name))];
+}
+
 /**
  * Builds the ten steps from evaluate's selections and the template shape. A
  * ref selection can appear at several tree positions, such as languages from
@@ -187,7 +276,6 @@ export function remainingOf(min: number | null, max: number | null, count: numbe
  * Of two selections that are not ref selections at one path, only the
  * first shows.
  */
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
 export function builderSteps(selections: AvailableSelection[], shape: TemplateSelection[]): BuilderStep[] {
   const byPath = new Map<string, BuilderSelection>();
   const byRef = new Map<string, BuilderSelection>();
@@ -207,9 +295,7 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     // evaluate lists a parent before its children.
     const parentKey = JSON.stringify(s.path.slice(0, -2));
     const parent = byPath.get(parentKey) ?? byRef.get(parentKey);
-    const siblings =
-      s.path.length === 1 ? shape : parent && templates.get(parent)!.flatMap((t) => t.options.find((o) => o.key === s.path.at(-2))?.selections ?? []);
-    const template = siblings?.find((t) => t.key === s.key);
+    const template = templateOf(s, parent, shape, templates);
     // Not in the template, or under a selection that is not: nowhere to show it.
     if (template === undefined) continue;
     const tags = template.tags ?? [];
@@ -220,36 +306,17 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     });
     const shared = s.ref && byRef.get(JSON.stringify(s.actualPath));
     // Two selections that are not ref selections at one path, such as the
-    // two Druidic Focus selections of @pubdoor/dmv 0.5.0 (ORC-436): show
-    // the first only. Each section of a step has its path as its React key,
-    // and a second section with the same key stays on the page when the
-    // step changes. The engine cannot fill either one.
-    if (!shared && byPath.has(JSON.stringify(s.path))) continue;
+    // two Druidic Focus selections of a Druid before ORC-436: show the first
+    // only. Each section of a step has its path as its React key. A second
+    // section with the same key stays on the page when the step changes.
+    if (!s.ref && byPath.has(JSON.stringify(s.path))) continue;
     let node: BuilderSelection;
     if (shared) {
       node = shared;
-      node.min = node.min === null && s.min === null ? null : (node.min ?? 0) + (s.min ?? 0);
-      node.max = node.max === null || s.max === null ? null : node.max + s.max;
-      node.remaining = remainingOf(node.min, node.max, node.selected.length);
-      for (const o of options) if (!node.options.some((n) => n.key === o.key)) node.options.push(o);
+      mergePosition(node, s, options);
       templates.get(node)!.push(template);
     } else {
-      node = {
-        key: s.key,
-        name: s.name,
-        actualPath: s.actualPath,
-        min: s.min,
-        max: s.max,
-        remaining: s.remaining,
-        selected: s.selected,
-        multiselect: s.multiselect === true,
-        sequential: s.sequential === true,
-        requireValue: s.requireValue === true,
-        tags,
-        sources: [],
-        options,
-        moved: [],
-      };
+      node = newNode(s, tags, options);
       orders.set(node, template.order);
       if (s.ref) byRef.set(JSON.stringify(s.actualPath), node);
       templates.set(node, [template]);
@@ -257,37 +324,12 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     }
     byPath.set(JSON.stringify(s.path), node);
 
-    // The source of this position: the option above it if its selection is a
-    // source, or else the sources of the parent.
-    const rank = SOURCE_ORDER.indexOf(s.path[0]);
-    const own =
-      parent === undefined
-        ? []
-        : isSource(parent)
-          ? [{ name: parent.options.find((o) => o.key === s.path.at(-2))?.name ?? s.path.at(-2)!, rank }]
-          : sources.get(parent)!.map(({ name }) => ({ name, rank }));
-    sources.get(node)!.push(...own);
+    sources.get(node)!.push(...positionSources(s, parent, sources));
 
-    const parentHome = parent && homes.get(parent);
-    const target = movedStep(tags) ?? (parent ? undefined : TOP_LEVEL_STEP.find(([tag]) => tags.includes(tag))?.[1]);
-    if (parent && (target === undefined || target === parentHome)) {
-      parent.options.find((o) => o.key === s.path.at(-2))?.selections.push(node);
-      if (parentHome && !homes.has(node)) homes.set(node, parentHome);
-    } else if (target) {
-      // A merged ref selection, such as Wizard Spells Known, moves from each
-      // of its positions, but shows on its step once.
-      const step = steps.find((x) => x.name === target)!;
-      if (!step.selections.includes(node)) step.selections.push(node);
-      if (parent && !parent.moved.includes(node)) parent.moved.push(node);
-      if (!homes.has(node)) homes.set(node, target);
-    }
+    place(node, s.path.at(-2), parent, tags, steps, homes);
   }
 
-  for (const [node, list] of sources) {
-    const ranked = list.map((source, i) => ({ ...source, i, rank: source.rank === -1 ? SOURCE_ORDER.length : source.rank }));
-    ranked.sort((a, b) => a.rank - b.rank || a.i - b.i);
-    node.sources = [...new Set(ranked.map(({ name }) => name))];
-  }
+  for (const [node, list] of sources) node.sources = orderedSources(list);
 
   // Sort once the tree is whole, because a merge adds options to a node.
   // Sort as the old builder: options by order, no order first, then by

@@ -216,14 +216,50 @@ test("fighter-3-wizard-2's starting equipment is in the Equipment step, not unde
 });
 
 test("a Druid's Druidic Focus shows one time, on the Equipment step only (ORC-436)", () => {
-  // @pubdoor/dmv 0.5.0 gives the Druid two selections at this path. Each section has its path as its React key, so a
-  // second one stayed on the page when the step changed.
   const path = "class/druid/starting-equipment-druidic-focus";
   const steps = stepsOf(engine().setClass(engine().emptyCharacter(), 0, "druid") as StrictEntity);
   const at = steps.map((s) => ({ step: s.name, count: treeNodes(s.selections).filter((node) => node.actualPath.join("/") === path).length }));
   expect(at.filter(({ count }) => count > 0)).toEqual([{ step: "Equipment", count: 1 }]);
   const focus = steps.find((s) => s.name === "Equipment")!.selections.find((s) => s.actualPath.join("/") === path)!;
   expect(focus.options.map((o) => o.name)).toEqual(["<none>", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
+});
+
+test("of two selections that are not ref selections at one path, only the first shows (ORC-436)", () => {
+  // Each section has its path as its React key, so a second section with the same key stayed on the page when the
+  // step changed. The template and the engine both had two Druidic Focus selections at one path before ORC-436.
+  const focus = (name: string): TemplateSelection => ({
+    key: "focus",
+    name,
+    min: 1,
+    max: 1,
+    tags: ["starting-equipment"],
+    options: [{ key: "totem", name: "Totem" }],
+  });
+  const shape: TemplateSelection[] = [
+    {
+      key: "class",
+      name: "Class",
+      min: 1,
+      max: null,
+      tags: ["class"],
+      options: [{ key: "druid", name: "Druid", selections: [focus("First"), focus("Second")] }],
+    },
+  ];
+  const at = (path: string[], name: string): AvailableSelection => ({
+    key: path.at(-1)!,
+    name,
+    path,
+    actualPath: path,
+    min: 1,
+    max: 1,
+    remaining: 1,
+    optionCount: 1,
+    selected: [],
+  });
+  const steps = builderSteps([at(["class"], "Class"), at(["class", "druid", "focus"], "First"), at(["class", "druid", "focus"], "Second")], shape);
+  const equipment = steps.find((s) => s.name === "Equipment")!.selections;
+  expect(equipment.map((s) => s.name)).toEqual(["First"]);
+  expect(steps.flatMap((s) => treeNodes(s.selections)).filter((node) => node.key === "focus")).toHaveLength(1);
 });
 
 test("each option comes from the template, with its selected state", () => {
