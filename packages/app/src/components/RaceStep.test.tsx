@@ -8,6 +8,7 @@ import { engine, loadEngine } from "../engine/engine.ts";
 import { ASH_DWARF, RACE_PACK, TAGGED_SUBRACES } from "../engine/test-races.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
+import { OTHER_STEPS_TITLE } from "./MainPick.tsx";
 import { openFighter, resetBuilder } from "./test-builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
 
@@ -53,7 +54,7 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, the pick pic
   await waitFor(() => expect(header()).toBe("Dwarf,Done"));
   expect(subracePicks()).toEqual([["hill-dwarf"]]);
   expect(within(race()).queryByRole("region", { name: "Choices" })).toBeNull();
-  expect(within(race()).getByRole("button", { name: "Tools, 1 left, Proficiencies" })).toBeTruthy();
+  expect(within(race()).getByRole("listitem").textContent).toBe("Tools,Proficiencies");
 });
 
 test("Dwarf with two subraces (a pack subrace): no Subrace fact, and the Subrace row in Choices", async () => {
@@ -68,18 +69,17 @@ test("Dwarf with two subraces (a pack subrace): no Subrace fact, and the Subrace
   expect(subracePicks()).toEqual([["ash-dwarf"]]);
 });
 
-test("Half-Elf: no Choices, three lines to other steps, and a line opens its step", async () => {
+test("Half-Elf: no Choices, and three lines of choices on other steps, with no mark and no link", async () => {
   open();
   await pickIn(race(), "Half-Elf");
   expect(within(race()).queryByRole("region", { name: "Choices" })).toBeNull();
-  const lines = within(within(race()).getByRole("list", { name: "Also choose" })).getAllByRole("button");
-  expect(lines.map((b) => b.getAttribute("aria-label"))).toEqual([
-    "Ability scores, 2 left, Abilities",
-    "Skills, 2 left, Proficiencies",
-    "Languages, 1 left, Proficiencies",
-  ]);
-  fireEvent.click(lines[1]);
-  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Proficiencies");
+  const list = within(race()).getByRole("list", { name: OTHER_STEPS_TITLE });
+  expect(
+    within(list)
+      .getAllByRole("listitem")
+      .map((line) => line.textContent),
+  ).toEqual(["Ability scores,Abilities", "Skills,Proficiencies", "Languages,Proficiencies"]);
+  expect(within(list).queryAllByRole("button")).toEqual([]);
 });
 
 test("Custom Origin is the fixed last row: its panel says what it is, and its button opens the dialog and picks nothing", async () => {

@@ -3,8 +3,8 @@
 // first (ORC-344), the level field and its buttons, the header of a block that does not move, a character with two
 // classes. ORC-350 ("Choices"): the choice rows open and closed, a pick that keeps its
 // row open and moves no row below, the subclass dialog, the row "Ability Score Improvement or Feat", and a class with
-// no choice. ORC-351 ("Hit points", "Also choose", "A second class"): Average and By level, the lines to
-// other steps, Add a class, Remove, and a block that closes.
+// no choice. ORC-351 ("Hit points", "A second class"): Average and By level, Add a class, Remove, and a block that
+// closes. The lines of the choices on other steps are text since ORC-433, and ClassStep.test.tsx checks them.
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { RUNE_KNIGHT } from "../src/engine/test-classes.ts";
@@ -250,7 +250,7 @@ const expanded = (page: Page, name: string) => rowHead(section(page, name));
 
 test("the choice rows of a Fighter 4: in groups by level, open with picks left, closed with the picks made", async ({ page }) => {
   await classAt(page, "Fighter", 4);
-  const choices = builder(page).getByRole("region", { name: "Choices" });
+  const choices = builder(page).getByRole("region", { name: "Choices", exact: true });
   await expect(choices.getByRole("group", { name: /^Level \d+$/ })).toHaveCount(3);
   for (const name of ["Fighting Style", "Martial Archetype", IMPROVEMENT]) await expect(expanded(page, name)).toHaveAttribute("aria-expanded", "true");
   await expect(choices.getByRole("heading", { level: 5 })).toHaveText([
@@ -348,7 +348,7 @@ test("the improvement or feat: two cards, then a line to the Abilities step or t
 
 test("a class with no choice at its levels shows: No choice at this level.", async ({ page }) => {
   await classAt(page, "Druid", 1);
-  await expect(builder(page).getByRole("region", { name: "Choices" })).toContainText("No choice at this level.");
+  await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("No choice at this level.");
 });
 
 test("at 390px, Choose in the modal of the subclass dialog gives the focus to the Change button of the row", async ({ page }) => {
@@ -407,15 +407,6 @@ test("Hit points: Average, then By level with a roll, Roll all and a typed numbe
   await expect(sheetHitPoints(page)).toHaveText("40");
 });
 
-test("Also choose: the lines of each class, with the picks or the mark, open their step", async ({ page }) => {
-  await newCharacter(page);
-  await addFirstClass(page, "Rogue");
-  const lines = block(page, "Rogue").getByRole("list", { name: "Also choose" }).getByRole("button");
-  await expect(lines).toHaveText([/^Skills\s*4 left\s*Proficiencies$/, /^Expertise\s*\d left\s*Proficiencies$/, /^Starting equipment\s*\d left\s*Equipment$/]);
-  await lines.filter({ hasText: "Expertise" }).click();
-  await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Proficiencies");
-});
-
 test("Add a class: the cards in a dialog, a class that the character cannot take dimmed with its need, and Add", async ({ page }) => {
   await importOnClass(page, "fighter-3-wizard-2.strict.json");
   await builder(page).getByRole("button", { name: "Add a class", exact: true }).click();
@@ -455,12 +446,12 @@ test("Remove asks first; a closed block shows its left mark, and the fixture has
   await close.click();
   const open = builder(page).getByRole("button", { name: "Open Rogue" });
   await expect(open).toHaveAttribute("aria-expanded", "false");
-  await expect(block(page, "Rogue").getByRole("region", { name: "Choices" })).toBeHidden();
+  await expect(block(page, "Rogue").getByRole("region", { name: "Choices", exact: true })).toBeHidden();
   const header = block(page, "Rogue").locator("h3").locator("..");
   await expect(header.locator(".ui-left-mark")).toHaveText("1 left");
   await open.click();
   await expect(header.locator(".ui-left-mark")).toHaveCount(0);
-  await expect(block(page, "Rogue").getByRole("region", { name: "Choices" })).toBeVisible();
+  await expect(block(page, "Rogue").getByRole("region", { name: "Choices", exact: true })).toBeVisible();
 
   // Remove of a class with picks asks first; Cancel keeps it, and the focus goes back to Remove.
   await removeClass(page, "Wizard");

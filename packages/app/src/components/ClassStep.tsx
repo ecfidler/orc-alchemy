@@ -2,7 +2,7 @@
 // class block" and "A second class"). A character with no class picks its first class from the class cards: a click on
 // a card opens the class in a modal, and "Choose {class}" picks it. After the pick, each class is a class block: the
 // header has the icon, the name, the level control, About and Change, and with two or more classes Remove and a button
-// that closes or opens the block. The body has Choices (ORC-350), Hit points and "Also choose". Change opens
+// that closes or opens the block. The body has Choices (ORC-350), Hit points and the other-steps list. Change opens
 // the cards in a dialog, and the modal of a card there has "Change to {class}". "Add a class" below the blocks opens the
 // cards of the other classes, and the modal has "Add {class}". A change of class, a lower level and Remove ask first
 // when they remove picks (useChangeQuestion, ORC-344).
@@ -41,7 +41,7 @@ import { ClassChoices } from "./ClassChoices.tsx";
 import { ClassHitPointsSection } from "./ClassHitPoints.tsx";
 import { classIcon } from "./class-icons.ts";
 import { LevelControl } from "./LevelControl.tsx";
-import { BlockFrame, BlockSection, ChooseAction, OtherSteps } from "./MainPick.tsx";
+import { BlockFrame, BlockSection, ChooseAction, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -267,7 +267,7 @@ function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (k
 }
 
 interface ClassBlockProps {
-  /** The class selection, for the lines of "Also choose". */
+  /** The class selection, for the lines of the other-steps list. */
   selection: BuilderSelection;
   option: BuilderOption;
   level: number;
@@ -289,7 +289,7 @@ interface ClassBlockProps {
 /**
  * A class block (spec, "The class block"): the header has the icon, the name (an h3), the level control, and the ghost
  * buttons About and Change; with two or more classes also Remove and a button that closes or opens the block. A closed
- * block shows its left mark after the name. The body has Choices, Hit points and "Also choose". The parts of
+ * block shows its left mark after the name. The body has Choices, Hit points and the other-steps list. The parts of
  * the header have fixed places, so a change of level or of class does not move it. The block keeps its closed state
  * while the step is open; with one class it is open, as it has no button to open it.
  */
@@ -349,7 +349,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
           <ClassChoices option={option} />
         </BlockSection>
         {hitPoints}
-        <BlockSection title="Also choose">
+        <BlockSection title={OTHER_STEPS_TITLE}>
           <ClassLines selection={selection} classKey={option.key} />
         </BlockSection>
       </BlockFrame>
@@ -376,7 +376,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
   );
 }
 
-/** "Also choose" of one class (classStepLines). */
+/** The other-steps list of one class (classStepLines). */
 function ClassLines({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
   const { steps } = useStepFrame();
   const lines = useMemo(() => classStepLines(selection, steps, classKey), [selection, steps, classKey]);
