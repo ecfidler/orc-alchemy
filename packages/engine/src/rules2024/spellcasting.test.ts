@@ -1,7 +1,7 @@
 // The shared spellcasting rules (ORC-229): the slot tables, the counts, the
-// class lists, the prepared spells and their problems. The SRD classes have
+// class lists, the prepared spells and their problems. Most SRD classes have
 // no `spellcasting` hook until their class tickets, so these tests give the
-// hook to copies of the SRD class records.
+// hook to copies of the SRD class records that do not have it.
 
 import { describe, expect, it } from "vitest";
 import { availableSelections, buildWithContributions, countRemaining, findProblems } from "../core/build.ts";
@@ -31,7 +31,8 @@ function srdWithHooks(more: Effect[] = []): Pack {
     ...SRD52,
     classes: SRD52.classes.map((record) => {
       const args = CASTERS[record.key];
-      if (!args) return record;
+      // A class that has the hook in its own record already, as the Cleric from ORC-232, keeps it.
+      if (!args || record.effects?.some((effect) => "hook" in effect && effect.hook === "spellcasting")) return record;
       const extra = record.key === "wizard" ? more : [];
       return { ...record, effects: [...(record.effects ?? []), { hook: "spellcasting", args }, ...extra] as Effect[] };
     }),

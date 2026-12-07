@@ -101,6 +101,14 @@ export function compileNumber(context: Context, value: Value, path: IssuePath): 
   };
 }
 
+/**
+ * `compileNumber` for a value in the arguments of a hook. A hook call has the
+ * record and the content, but no traits, uses or feat chain of the converter.
+ */
+export function compileHookNumber(call: Pick<Context, "record" | "content">, value: Value, path: IssuePath): Compiled<number> {
+  return compileNumber({ record: call.record, content: call.content, traits: [], uses: new Map(), via: [] }, value, path);
+}
+
 function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined || value === false || value === "" || value === 0) return true;
   if (Array.isArray(value)) return value.length === 0;

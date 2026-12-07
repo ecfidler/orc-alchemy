@@ -7,9 +7,14 @@
 // A value of the content format cannot be an object, so the spell entry of
 // the sheet needs a hook. The spells do not count against the prepared count
 // of a class, and a class does not offer them (ORC-229).
+//
+// The level of a spell is a character level, as for a species trait. With
+// the argument `class`, it is a level of that class, as for the domain
+// spells of a subclass (ORC-232): a multiclass character gets them at the
+// class level of the table, not before (SRD 5.2.1 p40).
 
 import { z } from "zod";
-import type { OptionModifier } from "../../core/modifiers.ts";
+import type { OptionModifier, Reader } from "../../core/modifiers.ts";
 import { option, selection } from "../../core/template.ts";
 import { Ability, ContentReference, Recovery } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
@@ -19,7 +24,7 @@ import { defineHook } from "./hook.ts";
 
 const Spell = z.strictObject({
   spell: ContentReference,
-  /** The character level from which the trait gives the spell. */
+  /** The character level, or with `class` the class level, from which the trait gives the spell. */
   level: z.int().min(1).max(20).default(1),
   /** The casts without a spell slot: a number, or the Proficiency Bonus. */
   uses: z.strictObject({ amount: z.union([z.int().min(1), z.literal("proficiency-bonus")]), recover: z.array(Recovery).min(1) }).optional(),
@@ -31,8 +36,12 @@ export const alwaysPreparedSpellsHook = defineHook({
     /** The abilities that the player can choose for the spells. One ability is no choice. */
     abilities: z.array(Ability).min(1),
     spells: z.array(Spell).min(1),
+    /** The class whose level gates the spells, for example `srd52:cleric`. Without it, the character level gates them. */
+    class: ContentReference.optional(),
   }),
-  apply: ({ abilities, spells }, call) => {
+  apply: ({ abilities, spells, class: classRef }, call) => {
+    const [levelOf, levelDep]: [(q: Reader<Built2024>) => number, "totalLevel" | "classLevels"] =
+      classRef === undefined ? [(q) => q("totalLevel"), "totalLevel"] : [(q) => q("classLevels")[classRef] ?? 0, "classLevels"];
     const modifiers = (ability: AbilityKey): OptionModifier<Built2024>[] =>
       spells.map(({ spell, level, uses }) =>
         m.push(
@@ -45,7 +54,7 @@ export const alwaysPreparedSpellsHook = defineHook({
             ...spellNumbers(q, ability),
             ...(uses ? { uses: { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover } } : {}),
           }),
-          { deps: ["totalLevel", ...SPELL_NUMBER_DEPS], when: (q) => q("totalLevel") >= level },
+          { deps: [levelDep, ...SPELL_NUMBER_DEPS], when: (q) => levelOf(q) >= level },
         ),
       );
     if (abilities.length === 1) return { modifiers: modifiers(abilities[0]), selections: [] };

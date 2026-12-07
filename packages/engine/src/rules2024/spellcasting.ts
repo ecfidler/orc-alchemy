@@ -190,6 +190,49 @@ function listSelections(
 /** The class levels. */
 const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
 
+/** The spell options of one list of the class. */
+function listOptions(content: Content, classRef: string, kind: ListKind): Option<Built2024>[] {
+  return recordsOf(content, "spells")
+    .filter(({ record: spell }) => spell.classes.includes(classRef) && (kind === "cantrips" ? spell.level === 0 : spell.level > 0))
+    .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell));
+}
+
+/**
+ * More cantrips of the class list, for example the Thaumaturge of the
+ * Cleric (SRD 5.2.1 p37): the Cantrips count of the class gets `count`
+ * more, and a selection in the pool of the class cantrips takes `count`
+ * more choices. The cantrips are class cantrips, so a class level can
+ * replace one of them as the other cantrips.
+ */
+export function extraCantripParts(content: Content, classRef: string, count: number, name: string): OptionParts<Built2024> {
+  const record = findRecord(content, "classes", classRef);
+  if (!record) throw new RecordError(classRef, ["effects"], `no class "${classRef}" is loaded for the extra cantrips`);
+  return {
+    modifiers: [
+      m.update(
+        "spellcasting",
+        (entries) => entries.map((entry) => (entry.class === classRef ? { ...entry, cantripCount: entry.cantripCount + count } : entry)),
+        {
+          order: ADD_ORDER,
+          name,
+        },
+      ),
+    ],
+    selections: [
+      selection<Built2024>({
+        key: "cantrips",
+        name: `${record.name} Cantrips`,
+        ref: ["class", classRef, "cantrips"],
+        min: count,
+        max: count,
+        multiselect: true,
+        tags: ["spells"],
+        options: listOptions(content, classRef, "cantrips"),
+      }),
+    ],
+  };
+}
+
 /** What the hook `spellcasting` gives to the class `classRef`: the entry of the class, and the two selections. */
 export function spellcastingParts(content: Content, classRef: string, args: SpellcastingArgs): OptionParts<Built2024> {
   const record = findRecord(content, "classes", classRef);
@@ -215,11 +258,7 @@ export function spellcastingParts(content: Content, classRef: string, args: Spel
     };
   };
 
-  const list = recordsOf(content, "spells").filter(({ record: spell }) => spell.classes.includes(classRef));
-  const options = (kind: ListKind) =>
-    list
-      .filter(({ record: spell }) => (kind === "cantrips" ? spell.level === 0 : spell.level > 0))
-      .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell));
+  const options = (kind: ListKind) => listOptions(content, classRef, kind);
 
   return {
     modifiers: [m.push("spellcasting", entry, { deps: ["classLevels", ...SPELL_NUMBER_DEPS], name: "Spellcasting" })],

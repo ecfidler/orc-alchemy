@@ -1,7 +1,7 @@
 // A test for each hook of the engine.
 
 import { describe, expect, it } from "vitest";
-import { availableSelections, buildWithContributions, canChoose, findProblems } from "../../core/build.ts";
+import { availableSelections, buildWithContributions, canChoose, countRemaining, findProblems } from "../../core/build.ts";
 import { SRD52 } from "../built-in.ts";
 import type { Entity2024 } from "../evaluate.ts";
 import { loadContentPack } from "../packs.ts";
@@ -151,6 +151,131 @@ describe("always-prepared-spells", () => {
 
   it("refuses an empty list", () => {
     expect(speciesWith({ hook: "always-prepared-spells", args: { abilities: [], spells } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+
+  it("with `class`, gives each spell from that class level, not the character level (ORC-232)", () => {
+    const args = { abilities: ["wis"], class: "test:plain", spells: [{ spell: "test:shield", level: 3 }] };
+    const loaded = loadContentPack(
+      testPackFile({
+        classes: [testClass("plain"), testClass("other")],
+        species: [{ key: "thing", name: "Thing", creatureType: "humanoid", size: "medium", speed: 30, effects: [{ hook: "always-prepared-spells", args }] }],
+      }),
+    );
+    expect(loaded.issues).toEqual([]);
+    const template = loaded.pack && createTemplate({ packs: [loaded.pack] });
+    const levels = (n: number) => [{ key: "levels", options: Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` })) }];
+    const spellsAt = (plain: number, other: number) =>
+      template &&
+      buildWithContributions(
+        {
+          selections: [
+            {
+              key: "class",
+              options: [
+                { key: "test:plain", selections: levels(plain) },
+                { key: "test:other", selections: levels(other) },
+              ],
+            },
+            { key: "species", option: { key: "test:thing" } },
+          ],
+        },
+        template,
+      ).built.spells.map((s) => s.spell);
+    // Character level 5, but level 2 of the class: not yet.
+    expect(spellsAt(2, 3)).toEqual([]);
+    expect(spellsAt(3, 1)).toEqual(["test:shield"]);
+  });
+});
+
+describe("extra-cantrips", () => {
+  // cleric.test.ts has the cantrips of the Thaumaturge through the hook.
+  it("is in the registry, and refuses a count of 0 and a record that is not a class", () => {
+    expect(HOOKS.has("extra-cantrips")).toBe(true);
+    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More" } }] })]).issues).toEqual([]);
+    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More", count: 0 } }] })]).issues.map((i) => i.dropped)).toEqual([
+      "effects",
+    ]);
+    expect(speciesWith({ hook: "extra-cantrips", args: { name: "More" } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+
+  it("adds `count` to the Cantrips count, and asks for and keeps that many more cantrips of the class list", () => {
+    const cantrip = (key: string, classes: string[]) => ({
+      key,
+      name: key,
+      level: 0,
+      school: "evocation",
+      classes,
+      castingTime: "Action",
+      ritual: false,
+      range: "Self",
+      components: { verbal: true, somatic: false },
+      duration: "Instantaneous",
+      concentration: false,
+    });
+    // One cantrip at level 1 in the class table, and two more from the hook.
+    const table = [{ level: 1, proficiencyBonus: 2, features: [], spellcasting: { cantrips: 1, preparedSpells: 0, slots: [0, 0, 0, 0, 0, 0, 0, 0, 0] } }];
+    const effects = [
+      { hook: "spellcasting", args: { ability: "int", progression: "full" } },
+      { hook: "extra-cantrips", args: { name: "More", count: 2 } },
+    ];
+    const loaded = loadContentPack(
+      testPackFile({
+        classes: [testClass("mage", { table, effects }), testClass("plain")],
+        spells: [...["spark", "glow", "chill", "hum"].map((key) => cantrip(key, ["test:mage"])), cantrip("other", ["test:plain"])],
+      }),
+    );
+    expect(loaded.issues).toEqual([]);
+    if (!loaded.pack) throw new Error("the test pack does not load");
+    const template = createTemplate({ packs: [loaded.pack] });
+    const evaluateWith = (cantrips: string[]) => {
+      const entity: Entity2024 = {
+        selections: [
+          {
+            key: "class",
+            options: [
+              {
+                key: "test:mage",
+                selections: [
+                  { key: "levels", options: [{ key: "level-1" }] },
+                  { key: "cantrips", options: cantrips.map((key) => ({ key: `test:${key}` })) },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      const { built } = buildWithContributions(entity, template);
+      return { entity, built, problems: findProblems(entity, built, template), selections: availableSelections(entity, built, template) };
+    };
+
+    // 1 + 2 = 3, and the choices of the class list are offered, not the cantrip of another class.
+    const one = evaluateWith(["spark"]);
+    expect(one.built.spellcasting[0].cantripCount).toBe(3);
+    const offered = one.selections.filter((s) => s.key === "cantrips").flatMap((s) => s.options.map((o) => o.key));
+    expect(new Set(offered)).toEqual(new Set(["test:spark", "test:glow", "test:chill", "test:hum"]));
+    // One cantrip of three: one selection of the pool, with two choices remaining.
+    const remaining = ({ entity, selections }: typeof one) => selections.filter((s) => s.key === "cantrips").map((s) => countRemaining(entity, s));
+    expect(remaining(one)).toEqual([2]);
+
+    const three = evaluateWith(["spark", "glow", "chill"]);
+    expect(remaining(three)).toEqual([0]);
+    expect(three.problems).toEqual([]);
+    expect(three.built.spellcasting[0].cantrips.map((c) => c.spell)).toEqual(["test:spark", "test:glow", "test:chill"]);
+  });
+});
+
+describe("skill-bonus", () => {
+  const bonus = { sum: [{ read: "abilityModifiers", entry: "wis" }], min: 1 };
+
+  it("adds the value to the skills, here Wis +0 with a minimum of +1", () => {
+    const { issues, build } = speciesWith({ hook: "skill-bonus", args: { name: "Lore", skills: ["arcana", "religion"], bonus } });
+    expect(issues).toEqual([]);
+    // Int 10: +0, + 1. Nature stays +0.
+    expect(build(1)?.skillBonuses).toMatchObject({ arcana: 1, religion: 1, nature: 0 });
+  });
+
+  it("refuses a skill that does not exist", () => {
+    expect(speciesWith({ hook: "skill-bonus", args: { name: "Lore", skills: ["alchemy"], bonus } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
 });
 
