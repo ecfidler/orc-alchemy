@@ -5,7 +5,7 @@ import { notBusy, pickFromPicker } from "@orc-alchemy/ui/testing/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The ten steps of the builder, in the order of the rail. */
-export const STEPS = ["Name", "Class", "Background", "Race", "Abilities", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
+export const STEPS = ["Name", "Class", "Background", "Race", "Ability scores", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
 
 /** The part of the page that holds the open step: the step title, its sections, Back and Next. */
 export const builder = (page: Page) => page.getByRole("region", { name: "Builder" });
@@ -24,7 +24,7 @@ export async function openStep(page: Page, name: string) {
 export async function newCharacter(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "New character" }).click();
-  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+\?step=Name$/);
+  await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#name$/);
   await expect(page.getByRole("region", { name: "Builder" }).getByRole("heading", { level: 2 })).toHaveText("Name");
 }
 

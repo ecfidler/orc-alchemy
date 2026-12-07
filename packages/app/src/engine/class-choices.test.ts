@@ -101,22 +101,22 @@ test("a class with no choice at its levels has no row", () => {
   expect(choiceLevels(build(character("druid", 1)).option)).toEqual([]);
 });
 
-test("the line of the improvement: before the pick none, then the points on Abilities or the feat on Feats", () => {
+test("the line of the improvement: before the pick none, then the points on Ability scores or the feat on Feats", () => {
   const before = build(character("fighter", 4));
   const row = (option: BuilderOption) => choiceLevels(option).at(-1)!.rows[0].selection;
   expect(improvementLine(row(before.option), before.steps)).toBeNull();
 
   let entity = character("fighter", 4, [[FIGHTER_4, IMPROVEMENT_OPTION]]);
   let { steps, option } = build(entity);
-  expect(improvementLine(row(option), steps)).toEqual({ step: "Abilities", text: "Place 2 points on the Abilities step", picks: [], remaining: 2 });
-  // The points placed on the Abilities step show on the line.
+  expect(improvementLine(row(option), steps)).toEqual({ step: "Ability scores", text: "Place 2 points on the Ability scores step", picks: [], remaining: 2 });
+  // The points placed on the Ability scores step show on the line.
   const asi = [...FIGHTER_4, IMPROVEMENT_OPTION, "asi"];
   entity = engine().increaseAbility(entity, asi, "orcpub.dnd.e5.character/dex", content) as StrictEntity;
   entity = engine().increaseAbility(entity, asi, "orcpub.dnd.e5.character/str", content) as StrictEntity;
   ({ steps, option } = build(entity));
   expect(improvementLine(row(option), steps)).toEqual({
-    step: "Abilities",
-    text: "Place 2 points on the Abilities step",
+    step: "Ability scores",
+    text: "Place 2 points on the Ability scores step",
     picks: ["+1 Strength", "+1 Dexterity"],
     remaining: 0,
   });

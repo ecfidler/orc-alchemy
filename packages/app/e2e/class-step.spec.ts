@@ -317,17 +317,17 @@ test("the subclass dialog has the names, the detail of the selected subclass, an
   await expect(row.getByRole("button", { name: "Change Martial Archetype" })).toBeFocused();
 });
 
-test("the improvement or feat: two cards, then a line to the Abilities step or the Feats step with the mark or the pick", async ({ page }) => {
+test("the improvement or feat: two cards, then a line to the Ability scores step or the Feats step with the mark or the pick", async ({ page }) => {
   await classAt(page, "Fighter", 4);
   const row = section(page, IMPROVEMENT);
   await expect(row.locator("[aria-pressed]")).toHaveText(["Ability Score Improvement", "Feat"]);
   await pickIn(row, "Ability Score Improvement");
-  const points = row.getByRole("button", { name: /^Place 2 points on the Abilities step/ });
+  const points = row.getByRole("button", { name: /^Place 2 points on the Ability scores step/ });
   await expect(points).toContainText("2 left");
-  // The rail counts the points on Abilities.
-  await expect(stepButton(page, "Abilities")).toHaveAccessibleName("Abilities, 2 picks left");
+  // The rail counts the points on Ability scores.
+  await expect(stepButton(page, "Ability scores")).toHaveAccessibleName("Ability scores, 2 picks left");
   await points.click();
-  await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Abilities");
+  await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Ability scores");
   const asi = section(page, "Ability Score Improvement: Fighter 4");
   await asi.getByRole("button", { name: "Increase Strength" }).click();
   await asi.getByRole("button", { name: "Increase Dexterity" }).click();

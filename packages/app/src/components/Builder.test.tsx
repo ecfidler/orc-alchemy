@@ -237,9 +237,13 @@ test("the Class step of a new character shows 1 left in the rail and at its head
   expect(rail().getByRole("button", { name: "Class" })).toBeTruthy();
 });
 
-test("without a step, the builder opens the first step with a mark, or Class when no step has one", () => {
+test("without a step, the builder opens the first step with a mark, or Class when no step has one", async () => {
   // The engine's barbarian has its class and no background.
   open();
+  expect(title().textContent).toBe("Background");
+  // The step stays open after a pick removes its mark.
+  await pickIn(section("Background"), "Acolyte");
+  await waitFor(() => expect(rail().getByRole("button", { name: "Background" })).toBeTruthy());
   expect(title().textContent).toBe("Background");
   cleanup();
   // The new character has a mark on Class; Name never has one.

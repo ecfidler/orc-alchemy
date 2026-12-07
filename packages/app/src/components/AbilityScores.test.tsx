@@ -17,11 +17,11 @@ afterEach(() => {
 
 const NAMES = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
 
-/** Opens the entity in the builder, on the Abilities step. */
+/** Opens the entity in the builder, on the Ability scores step. */
 function open(entity: StrictEntity) {
   useCharacter.getState().load("abilities", entity);
   render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Abilities/ }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Ability scores/ }));
 }
 
 const dwarf = () => engine().select(engine().emptyCharacter(), ["race"], "dwarf");

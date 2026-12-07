@@ -67,7 +67,7 @@ const headingLevel = (selection: BuilderSelection) => (selection.actualPath.leng
 
 /**
  * The heading name of a section of the step: what it gives and its sources, "Skills: Fighter", "Languages: Acolyte,
- * Half-Elf", "Expertise: Rogue". An expertise selection of a class level has the level too, as the Abilities step
+ * Half-Elf", "Expertise: Rogue". An expertise selection of a class level has the level too, as the Ability scores step
  * does: "Expertise: Rogue 6". A selection that gives no single kind, such as "Tool / Language Proficiencies", keeps
  * its own name before the sources. Without a source, the name alone.
  */

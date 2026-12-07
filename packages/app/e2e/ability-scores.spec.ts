@@ -1,4 +1,4 @@
-// The ability score control in a browser (ORC-345, docs/design/character-builder.md "The Abilities step", "No layout
+// The ability score control in a browser (ORC-345, docs/design/character-builder.md "The Ability scores step", "No layout
 // shift", "Keyboard and screen reader"): six boxes that do not move or change their size, a swap of two scores by a
 // drag (mouse and touch), by two clicks and by the keyboard, and the increases of a half-elf in a section below.
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -6,14 +6,14 @@ import { newCharacter, openStep, pickIn, section } from "./builder-helpers.ts";
 
 const ABILITIES = ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"];
 
-/** A new character on the Abilities step; with `halfElf`, a half-elf. */
+/** A new character on the Ability scores step; with `halfElf`, a half-elf. */
 async function abilitiesStep(page: Page, { halfElf = false } = {}) {
   await newCharacter(page);
   if (halfElf) {
     await openStep(page, "Race");
     await pickIn(section(page, "Race"), "Half-Elf");
   }
-  await openStep(page, "Abilities");
+  await openStep(page, "Ability scores");
 }
 
 const control = (page: Page) => section(page, "Base Ability Scores");

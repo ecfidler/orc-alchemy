@@ -19,7 +19,7 @@ test("fighter-1's scores by hand: a standard human with the standard scores, the
   await builder.getByRole("button", { name: "Standard Human", exact: true }).click();
   await expect(builder.getByRole("button", { name: "Standard Human", exact: true })).toHaveAttribute("aria-pressed", "true");
 
-  await stepButton(page, "Abilities").click();
+  await stepButton(page, "Ability scores").click();
   await expect(builder.getByRole("button", { name: "Standard Scores" })).toHaveAttribute("aria-pressed", "true");
   const scores = section(page, "Base Ability Scores");
   const total = scores.locator("[data-total]");
@@ -117,7 +117,7 @@ test("fighter-1 built from New character through the steps matches its expected 
   await expect(picksIn(section(page, "Languages"))).toHaveText(["Dwarvish", "Elvish", "Giant"]);
   await expect(picksIn(section(page, "Skills: Fighter"))).toHaveText(["Athletics", "Perception"]);
   // The standard scores are the default.
-  await stepButton(page, "Abilities").click();
+  await stepButton(page, "Ability scores").click();
   await expect(builder.getByRole("button", { name: "Standard Scores" })).toHaveAttribute("aria-pressed", "true");
   await stepButton(page, "Equipment").click();
   // The starting equipment of the class and the background is on this step.

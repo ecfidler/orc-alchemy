@@ -71,7 +71,7 @@ test("at 390px each step fits in the page, with the rail and the Sheet button be
     if (i > 0) expect((await builder(page).getByRole("button", { name: "Back", exact: true }).boundingBox())!.x, step).toBeLessThan(s.x);
   }
   // The six ability boxes are three in a row.
-  await openStep(page, "Abilities");
+  await openStep(page, "Ability scores");
   expect(await firstRow(section(page, "Base Ability Scores").locator("[data-total]"))).toBe(3);
 });
 
@@ -164,7 +164,7 @@ test("at 390px the picker list, the change question, Customize, the Race modal a
  * the Sheet button gives the sheet, as it does under 720px.
  */
 test("the summary card shows from 860px: at 720px and 800px the step has the Sheet button and the width of its controls", async ({ page }) => {
-  await openFixture(page, "fighter-3-wizard-2", "Abilities");
+  await openFixture(page, "fighter-3-wizard-2", "Ability scores");
   for (const [width, card] of [
     [720, false],
     [800, false],

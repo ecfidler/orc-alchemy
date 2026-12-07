@@ -61,9 +61,9 @@ test("a new character goes through the ten steps in order with Next, makes each 
   await pickIn(section(page, "Race"), "Dwarf");
   await expect(section(page, "Race").getByRole("button", { name: "Change Race" })).toBeFocused();
 
-  // The standard scores are the default: the Abilities step has no pick left.
-  await next(page, "Abilities");
-  await expect(stepButton(page, "Abilities")).toHaveAccessibleName("Abilities");
+  // The standard scores are the default: the Ability scores step has no pick left.
+  await next(page, "Ability scores");
+  await expect(stepButton(page, "Ability scores")).toHaveAccessibleName("Ability scores");
 
   await next(page, "Proficiencies");
   for (const skill of ["Athletics", "Perception"]) await pickIn(section(page, "Skills: Fighter"), skill);
@@ -104,14 +104,14 @@ test("the path of the research: a Cleric with Insight and Religion takes Acolyte
   await next(page, "Class");
   await chooseClassFocused(page, "Cleric");
   await pickIn(section(page, "Divine Domain"), "Life Domain");
-  for (const step of ["Background", "Race", "Abilities", "Proficiencies"]) await next(page, step);
+  for (const step of ["Background", "Race", "Ability scores", "Proficiencies"]) await next(page, step);
   const skills = section(page, "Skills: Cleric");
   await pickIn(skills, "Insight");
   await pickIn(skills, "Religion");
   await expect(picksIn(skills)).toHaveText(["Insight", "Religion"]);
 
   // Back to the Background step: Acolyte gives Insight and Religion. The question lists the two picks first.
-  for (const step of ["Abilities", "Race", "Background"]) {
+  for (const step of ["Ability scores", "Race", "Background"]) {
     await builder(page).getByRole("button", { name: "Back", exact: true }).click();
     await expect(title(page)).toHaveText(step);
     await expect(title(page)).toBeFocused();
@@ -128,7 +128,7 @@ test("the path of the research: a Cleric with Insight and Religion takes Acolyte
   await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 4 picks left");
   await next(page, "Race");
   await pickIn(section(page, "Race"), "Dwarf");
-  await next(page, "Abilities");
+  await next(page, "Ability scores");
   await next(page, "Proficiencies");
   await expect(picksIn(skills)).toHaveCount(0);
   await expect(skills.getByRole("button", { name: "Insight", exact: true })).toBeDisabled();

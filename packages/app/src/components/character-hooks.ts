@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { NAME_STEP } from "../engine/builder.ts";
+import { NAME_STEP, stepHash } from "../engine/builder.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { newCharacter } from "../engine/new-character.ts";
 import { addCharacter, refreshSummaries } from "../state/character.ts";
@@ -23,7 +23,7 @@ export function useCreateCharacter() {
       const e = await loadEngine();
       await restorePacks(); // so its summary builds with the stored packs
       const entity = random ? e.autofill(e.emptyCharacter(), useHomebrew.getState().content) : newCharacter(e);
-      navigate(`/build/${await addCharacter(entity, "2014", null)}?step=${NAME_STEP}`);
+      navigate(`/build/${await addCharacter(entity, "2014", null)}#${stepHash(NAME_STEP)}`);
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
     }

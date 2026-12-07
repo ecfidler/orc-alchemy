@@ -18,7 +18,7 @@ const title = () => builder().getByRole("heading", { level: 2 });
 const field = () => builder().getByRole("textbox", { name: "Character name" }) as HTMLInputElement;
 const stored = () => storedValue(useCharacter.getState().entity!, "character-name");
 
-/** A new character in the builder, at the step, as `/build/{id}?step=` opens it. */
+/** A new character in the builder, at the step, as `/build/{id}#name` opens it. */
 function open(id: string, step?: string) {
   useCharacter.getState().load(id, newCharacter(engine()));
   render(<Builder step={step} />);

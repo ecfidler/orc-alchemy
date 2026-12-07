@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-26T21:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-06T22:52:37Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -228,7 +228,7 @@ The bar is under the header. It always shows.
   button "Prepare spells". In prepare mode, the button is "Done". It is
   one button that changes its label. It has no pressed state.
 * On the right is the link "Change known spells in the builder". It goes
-  to the Spells step of the builder, `/build/{id}?step=Spells`. When
+  to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
 * A character with no class that prepares has no count and no button. The
   bar then has only the link.

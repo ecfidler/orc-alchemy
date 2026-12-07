@@ -90,7 +90,7 @@ test("a different race for a Half-Elf with its picks made: each Half-Elf pick go
     title: "Replace Half-Elf with Dwarf?",
     action: "Replace",
     rows: [
-      { place: "Abilities", selection: "Ability Score Improvement", picks: ["Strength", "Constitution"] },
+      { place: "Ability scores", selection: "Ability Score Improvement", picks: ["Strength", "Constitution"] },
       { place: "Proficiencies", selection: "Skills", picks: ["Perception", "Stealth"] },
       // The languages of the race and the background are one selection: Acolyte keeps two, and the last pick goes.
       { place: "Proficiencies", selection: "Languages", picks: ["Goblin"] },

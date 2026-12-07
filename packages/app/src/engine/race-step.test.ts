@@ -85,7 +85,7 @@ test("Half-Elf: no choice on the Race step, and three lines to other steps, Abil
   const { steps, race, picked } = build(withRace("half-elf"));
   expect(choiceSelections(picked)).toEqual([]);
   expect(otherStepLines(race, steps)).toEqual([
-    { kind: "Ability scores", step: "Abilities", picks: [] },
+    { kind: "Ability scores", step: "Ability scores", picks: [] },
     { kind: "Skills", step: "Proficiencies", picks: [] },
     { kind: "Languages", step: "Proficiencies", picks: [] },
   ]);
@@ -113,7 +113,7 @@ test("Variant Human: after the pick of the variant, the feat is a Feat line to F
   let entity = engine().select(withRace("human"), ["race", "human", "variant"], "variant-human") as StrictEntity;
   let { steps, race } = build(entity);
   expect(otherStepLines(race, steps).map(({ kind, step }) => [kind, step])).toEqual([
-    ["Ability scores", "Abilities"],
+    ["Ability scores", "Ability scores"],
     ["Skills", "Proficiencies"],
     ["Languages", "Proficiencies"],
     ["Feat", "Feats"],

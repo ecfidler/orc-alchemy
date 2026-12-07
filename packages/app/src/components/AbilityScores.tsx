@@ -1,4 +1,4 @@
-// The Abilities step (ORC-57, ORC-345; docs/design/character-builder.md "The Abilities step"): six boxes, one for
+// The Ability scores step (ORC-57, ORC-345; docs/design/character-builder.md "The Ability scores step"): six boxes, one for
 // each ability. Each box reads from the top: the name, the base score that the method sets, the increases from other
 // sources as source tags, and the total and the modifier on a shaded band. The four methods are a segmented toggle, with a
 // strip of fixed height below it. The boxes do not move and do not change their size when the method or a score

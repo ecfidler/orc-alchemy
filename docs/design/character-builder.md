@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Character builder spec
-description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Abilities and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
+description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-06T22:52:24Z }
+generated: { by: claude-code/agent, at: 2026-12-06T22:52:37Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -284,7 +284,7 @@ step.[^orc-330]
 | 2 | Class | The classes, their levels, the choices of the levels, the hit points |
 | 3 | Background | The background |
 | 4 | Race | The race and its choices |
-| 5 | Abilities | The ability scores |
+| 5 | Ability scores | The ability scores |
 | 6 | Proficiencies | Skills, expertise, languages and tools from each source |
 | 7 | Feats | The feats |
 | 8 | Spells | The spell selections and the prepared spells |
@@ -308,8 +308,15 @@ step.[^orc-330]
 * Back and Next are below the step. Next names the step that follows:
   "Next: Background". The Name step has no Back. The Description step
   has "Go to the sheet" in the place of Next.
-* The `?step=` value of the URL is the step name, as today. The link of
-  the Spells panel still opens Spells.
+* The step is the hash of the URL: the step name in lower case, with a
+  hyphen for each space, for example `/build/{id}#ability-scores`. Each
+  step change adds an entry to the browser history, so the Back and
+  Forward buttons of the browser move between the steps. A reload opens
+  the same step. The link of the Spells panel opens `#spells`. An old
+  `?step=Spells` link still opens its step.[^orc-434]
+* The step that opens when the URL has no step takes the place of that
+  URL in the history, so Back does not come back to it.[^orc-434]
+* Until ORC-434, step 5 was "Abilities".[^orc-434]
 
 The step that opens:[^orc-333]
 
@@ -565,9 +572,9 @@ After the pick, each class is a **class block**.
 **Ability Score Improvement or Feat.** The row has two option cards,
 "Ability Score Improvement" and "Feat". After the pick, the row shows
 one line with a button to the step that has the pick: "Place 2 points on
-the Abilities step" or "Pick the feat on the Feats step". The line shows
+the Ability scores step" or "Pick the feat on the Feats step". The line shows
 the left mark of that pick, or the pick. The points are placed in the
-boxes of [The Abilities step](#the-abilities-step). The feat is picked
+boxes of [The Ability scores step](#the-ability-scores-step). The feat is picked
 on [The Feats step](#the-feats-step).
 
 * The line is one button. The place of the line, of a fixed height, is
@@ -798,7 +805,7 @@ with the look of the class block.
   Draconic Ancestry, with the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
 * "You gain these choices in other steps" has one line for each kind:
-  Ability scores to Abilities, Skills, Languages and Tools to
+  Ability scores to Ability scores, Skills, Languages and Tools to
   Proficiencies, Cantrip to Spells, Feat to Feats, Starting equipment to
   Equipment. An option that
   gives no pick on another step shows one line that says so.
@@ -853,7 +860,7 @@ The page of the builder is narrow below 860px.[^orc-353]
   rail scrolls sideways, the ability score boxes and the class cards are
   three in a row, and each modal and dialog fits in the window.
 
-# The Abilities step
+# The Ability scores step
 
 The ability score control is six boxes, one for each ability.[^orc-331]
 They are six in a row on a wide control, and three in a row on a
@@ -967,7 +974,7 @@ show these selections. They show a line in
   the reason.
 * The selections that a feat opens are flat sections below it. A skill,
   a language or a tool is on the Proficiencies step. An ability score is
-  on the Abilities step.
+  on the Ability scores step.
 * The engine has one feat selection for all sources. Its heading names
   each source, also when no other section has its name, in the order
   class, background, race, feat: "Feats: Fighter, Variant Human". A feat
@@ -1136,7 +1143,9 @@ Treasure and Weapons, in the order of the step.
   focus goes back to the control that opened them.
 * After a pick closes the list of the Background or Race step, the
   focus goes to the Change button of the block.
-* After Next or Back, the focus goes to the step title.
+* After Next or Back, and after the Back or Forward button of the
+  browser, the focus goes to the step title. After a click on the rail,
+  the focus stays on the rail.[^orc-434]
 
 # What a 2024 builder changes
 
@@ -1146,7 +1155,7 @@ parts that it could not use. A 2024 builder changes these parts:
 * The Race step becomes Species. The species gives no ability score.
 * The background gives the ability score increases and an origin feat.
   "You gain these choices in other steps" of the background then has a
-  line to Abilities and a line to Feats.
+  line to Ability scores and a line to Feats.
 * The Proficiencies step has no change. The background gives two fixed
   skills and a tool.
 * The classes have Weapon Mastery choices. They are choice rows.
@@ -1256,3 +1265,4 @@ one depends only on parts of the frame.
 [^orc-374]: Equipment step: show the inventory lists as tables, <https://linear.app/orc-alchemy/issue/ORC-374>
 [^orc-429]: Builder: long class, background and race names fit in their cards and rows, <https://linear.app/orc-alchemy/issue/ORC-429>
 [^orc-433]: "Also choose" in the builder lists the choices of other steps, with no links and no marks, <https://linear.app/orc-alchemy/issue/ORC-433>
+[^orc-434]: Builder: rename Abilities to Ability scores, and the browser Back and Forward move between steps, <https://linear.app/orc-alchemy/issue/ORC-434>
