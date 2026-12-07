@@ -10,7 +10,7 @@
 import type { TemplateOption, TemplateSelection } from "@pubdoor/dmv";
 import { isMap, unqualify } from "./content.ts";
 import { breathWeaponText, breathWeaponUse, type RaceDetailGives, type RaceGives } from "./race-gives.ts";
-import { SUBRACE_KEY, soleSubrace, subraceOptions } from "./race-step.ts";
+import { pickableSubraces, SUBRACE_KEY, soleSubrace, subraceOptions } from "./race-step.ts";
 import { listText } from "./selection-control.ts";
 import { ABILITIES, ABILITY_NAMES, abilityOfKey, capitalized, keyToName } from "./sheet-text.ts";
 import { srdList } from "./srd-lists.ts";
@@ -28,11 +28,23 @@ export interface DetailTrait {
   text: string;
 }
 
+/** One row of the subrace table of a race (ORC-435): the name, the ability score increases, and the names of what it gives. */
+export interface SubraceRow {
+  key: string;
+  name: string;
+  /** The ability score increases, such as "Charisma +2". */
+  abilities: string[];
+  /** The names of the traits, and "Spells: …" for the spells that the subrace gives. */
+  traits: string[];
+}
+
 /** The content of the detail panel of an option, under its name and its pack. */
 export interface OptionDetail {
   description: string;
   facts: DetailFact[];
   traits: DetailTrait[];
+  /** The subrace table of a race with more than one subrace (ORC-435). Absent for a background and for another race. */
+  subraces?: SubraceRow[];
 }
 
 /** The name of a skill, a tool, a language or an item by its key. */
@@ -161,7 +173,8 @@ function abilityText(abilities: unknown): string[] {
 function modifierAbilities(option: TemplateOption): string[] {
   return (option.modifiers ?? []).flatMap(({ key, name, value }) => {
     const ability = key === "ability-increases" && typeof name === "string" ? abilityOfKey(name.toLowerCase()) : null;
-    return ability === null ? [] : [`${ABILITY_NAMES[ability]} ${value}`];
+    // A pack subrace can store an increase of 0, as the Standard (Feral) Tiefling has Charisma 0.
+    return ability === null || Number(value) === 0 ? [] : [`${ABILITY_NAMES[ability]} ${value}`];
   });
 }
 
@@ -268,8 +281,124 @@ function soleSubraceSelections(option: TemplateOption | undefined): TemplateSele
 /** The selections of a race option: its own, not those of its subraces, and those of its one subrace (soleSubrace). */
 const raceSelections = (option: TemplateOption | undefined) => [...(option?.selections ?? []), ...soleSubraceSelections(option)];
 
+/** The record of a pack subrace by its option key and its name, or undefined when no enabled pack has it. */
+export type SubraceRecordOf = (key: string, name: string) => Record<string, unknown> | undefined;
+
+/** The spells of a subrace record, as a pack stores them: [{:level 1 :value {:ability :cha :key :vicious-mockery}}]. */
+function subraceSpells(spells: unknown): { level: number; key: string }[] {
+  return (Array.isArray(spells) ? spells : []).flatMap((spell) => {
+    const value = isMap(spell) && isMap(spell.value) ? spell.value : undefined;
+    return value && typeof value.key === "string" ? [{ level: Number(isMap(spell) ? spell.level : 1) || 1, key: unqualify(value.key) }] : [];
+  });
+}
+
+/** A subrace of a race option: its key and name, its option of the template, and its record, when one is found. */
+interface SubraceParts {
+  key: string;
+  name: string;
+  ofTemplate: TemplateOption | undefined;
+  own: Record<string, unknown> | undefined;
+}
+
+/**
+ * The subraces of a race option that a player can pick (pickableSubraces), in the order of the names, as the cards, with
+ * their records: the entry of the race record's :subraces with the name (an SRD race), or else `recordOf` (a pack
+ * subrace).
+ */
+function subraceParts(option: TemplateOption | undefined, record: Record<string, unknown>, recordOf?: SubraceRecordOf): SubraceParts[] {
+  const inline = (Array.isArray(record.subraces) ? record.subraces : []).filter(isMap);
+  const subraces = [...pickableSubraces(option)].sort((a, b) => a.name.localeCompare(b.name));
+  return subraces.map(({ key, name }) => ({
+    key,
+    name,
+    ofTemplate: subraceOptions(option).find((o) => o.key === key),
+    own: inline.find((s) => s.name === name) ?? recordOf?.(key, name),
+  }));
+}
+
+/** The ability score increases of a subrace: from the modifiers of its option, or else from its record. */
+function subraceAbilities({ ofTemplate, own }: SubraceParts): string[] {
+  const fromModifiers = ofTemplate ? modifierAbilities(ofTemplate) : [];
+  return fromModifiers.length > 0 ? fromModifiers : own ? abilityText(own.abilities) : [];
+}
+
+/** The spells of a pack subrace that no text of its traits names: the trait Devil's Tongue names its three spells. */
+const unnamedSpells = ({ own }: SubraceParts, traits: DetailTrait[]) =>
+  (own ? subraceSpells(own.spells) : []).filter((spell) => !traits.some((t) => says(t.text, keyToName(spell.key))));
+
+/** True when the subrace gives hit points for each level (the Hill Dwarf), and no trait of its record names them. */
+const subraceHitPoints = ({ ofTemplate }: SubraceParts, traits: DetailTrait[]) =>
+  (ofTemplate?.modifiers ?? []).some((m) => m.key === "hit-point-level-bonus") && !traits.some((t) => says(t.text, "hit point"));
+
+/**
+ * The subrace table of a race option (ORC-435, docs/design/character-builder.md "The list and the panel"): a row for
+ * each subrace that a player can pick (subraceParts). The traits are the names of the traits of its record, then "Hit
+ * Points" for the hit points for each level that no trait names, then "Spells: …" for the spells of a pack subrace that
+ * no trait names (unnamedSpells). []
+ * for a race with fewer than two subraces: the Subrace fact shows the one subrace of a race with one.
+ */
+export function subraceRows(option: TemplateOption | undefined, record: Record<string, unknown>, recordOf?: SubraceRecordOf): SubraceRow[] {
+  const subraces = subraceParts(option, record, recordOf);
+  if (subraces.length < 2) return [];
+  return subraces.map((parts) => {
+    const traits = parts.own ? traitsOf(parts.own) : [];
+    const spells = unnamedSpells(parts, traits);
+    return {
+      key: parts.key,
+      name: parts.name,
+      abilities: subraceAbilities(parts),
+      traits: [
+        ...traits.flatMap((t) => (t.name ? [t.name] : [])),
+        ...(subraceHitPoints(parts, traits) ? ["Hit Points"] : []),
+        ...(spells.length > 0 ? [`Spells: ${spells.map((s) => keyToName(s.key)).join(", ")}`] : []),
+      ],
+    };
+  });
+}
+
+/**
+ * The full text of the subrace with the key of a race option (ORC-435), which shows below the Subrace cards after its
+ * pick: the description of its record, the facts Ability scores, Speed and Darkvision, each only when the subrace
+ * gives it, and the traits with their text, then "Hit Points" and "Spells" as in subraceRows. Null for a key that is
+ * not a subrace of the race.
+ */
+export function subraceDetail(
+  option: TemplateOption | undefined,
+  record: Record<string, unknown>,
+  key: string,
+  recordOf?: SubraceRecordOf,
+): OptionDetail | null {
+  const parts = subraceParts(option, record, recordOf).find((p) => p.key === key);
+  if (parts === undefined) return null;
+  const { own } = parts;
+  const facts: DetailFact[] = [];
+  const add = (label: string, value: string | null) => {
+    if (value !== null) facts.push({ label, value });
+  };
+  const abilities = subraceAbilities(parts);
+  add("Ability scores", abilities.length > 0 ? abilities.join(", ") : null);
+  add("Speed", own && Number(own.speed) > 0 ? `${own.speed} ft.` : null);
+  add("Darkvision", own && Number(own.darkvision) > 0 ? `${own.darkvision} ft.` : null);
+  const traits = own ? traitsOf(own) : [];
+  const spells = unnamedSpells(parts, traits);
+  const known = spells.filter((s) => s.level <= 1).map((s) => keyToName(s.key));
+  const later = spells.filter((s) => s.level > 1).map((s) => `${keyToName(s.key)} at level ${s.level}`);
+  const spellText = [...(known.length > 0 ? [`You know ${listText(known)}.`] : []), ...(later.length > 0 ? [`You get ${listText(later)}.`] : [])].join(" ");
+  return {
+    description: own ? String(own.help ?? own.description ?? "").trim() : "",
+    facts,
+    traits: [
+      ...traits,
+      ...(subraceHitPoints(parts, traits) ? [{ name: "Hit Points", text: "Your hit point maximum increases with each of your levels." }] : []),
+      ...(spellText ? [{ name: "Spells", text: spellText }] : []),
+    ],
+  };
+}
+
 /** What raceDetail takes besides the record and the option: what the engine gives the race, and the names of the keys. */
 export interface RaceDetailFrom {
+  /** The record of a pack subrace, for the subrace table (subraceRows). */
+  subraceRecordOf?: SubraceRecordOf;
   /** What the engine gives the race (raceDetailGives). Without it, the panel has only what the record has. */
   engine?: RaceDetailGives;
   /** The name of a skill, a tool or a weapon by its key. The name of the key without it. */
@@ -322,10 +451,12 @@ export function raceDetail(record: Record<string, unknown>, option: TemplateOpti
   const darkvision =
     Number(record.darkvision) > 0 ? [{ name: "Darkvision", text: `You see in dim light within ${record.darkvision} feet as in bright light.` }] : [];
   const listed = [...darkvision, ...traitsOf(record), ...(isMap(ofRecord) ? traitsOf(ofRecord) : [])];
+  const subraces = subraceRows(option, record, from.subraceRecordOf);
   return {
     description: String(record.help ?? "").trim(),
     facts,
     traits: from.engine === undefined ? listed : withEngineTraits(listed, option, from.engine),
+    ...(subraces.length > 0 && { subraces }),
   };
 }
 

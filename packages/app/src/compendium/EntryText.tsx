@@ -31,9 +31,12 @@ export function boonPath(index: CompendiumIndex, boon: CompendiumItem): string {
 /** The address that the name of an item opens: its entry, or boonPath for a pact boon. */
 export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.type === "boons" ? boonPath(index, item) : entryPath(item));
 
-/** The address that a marked link opens, or undefined when no item has the key. A mark of a pact boon opens boonPath. */
-function linkTo(index: CompendiumIndex, word: string, key: string): string | undefined {
-  if (!isTypeWord(word)) return undefined;
+/**
+ * The address that a marked link opens, or undefined when no item has the key, or with no index. A mark of a pact boon
+ * opens boonPath.
+ */
+function linkTo(index: CompendiumIndex | undefined, word: string, key: string): string | undefined {
+  if (index === undefined || !isTypeWord(word)) return undefined;
   if (word === "boons") {
     const boon = index.itemFor("boons", key);
     return boon && boonPath(index, boon);
@@ -43,7 +46,7 @@ function linkTo(index: CompendiumIndex, word: string, key: string): string | und
 }
 
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
-function Marked({ text, index }: { text: string; index: CompendiumIndex }) {
+function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
   const parts: ReactNode[] = [];
   let at = 0;
   for (const match of text.matchAll(MARK)) {
@@ -78,7 +81,7 @@ function Marked({ text, index }: { text: string; index: CompendiumIndex }) {
 const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
-function BlockView({ block, index, headingId, labelId }: { block: Block; index: CompendiumIndex; headingId: string; labelId?: string }) {
+function BlockView({ block, index, headingId, labelId }: { block: Block; index?: CompendiumIndex; headingId: string; labelId?: string }) {
   if (typeof block === "string") {
     return (
       <p>
@@ -125,9 +128,9 @@ function BlockView({ block, index, headingId, labelId }: { block: Block; index: 
 
 /**
  * The blocks of a text of an SRD item, in order. A table after a small heading has the heading as its name; another
- * table has the names of its columns.
+ * table has the names of its columns. Without `index`, as in the builder (ORC-435), each mark of a link is plain text.
  */
-export function EntryText({ blocks, index }: { blocks: readonly Block[]; index: CompendiumIndex }) {
+export function EntryText({ blocks, index }: { blocks: readonly Block[]; index?: CompendiumIndex }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-[0.55em]">

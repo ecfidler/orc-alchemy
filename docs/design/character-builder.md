@@ -723,6 +723,17 @@ The main pick of each step is a list with a detail panel.[^orc-332]
 * A race with one subrace has no Subrace choice. The panel shows the
   subrace as one of the facts. A race with more than one subrace gets a
   Subrace row in Choices.
+* The panel of a race with more than one subrace has the table
+  "Subraces" after the facts, so the player sees the subraces before the
+  pick. The columns are Subrace, Ability scores and Traits. Traits has
+  the names of the traits, "Hit Points" for hit points that no trait
+  names, and "Spells: …" for the spells that no trait names. The rows are
+  in the order of the names, as the cards of the Subrace row. A column
+  that no row has a value for does not show.[^orc-435]
+* After the pick of a subrace, the full text of the subrace shows below
+  the cards of the Subrace row: its ability scores, speed and darkvision
+  as facts, then its traits with their text. The cards show only the
+  names.[^orc-435]
 * The list and the panel are side by side only when the part is 560px
   wide or more. A narrower part is narrow, as in
   [A narrow page](#a-narrow-page). The width of the part counts, not the
@@ -965,11 +976,20 @@ show these selections. They show a line in
 * The step holds each feat selection of the character: from a class
   level, from a race, and from other sources.
 * Each selection is a section with the source in its heading and the
-  left mark, with the control of
-  [The control for each kind of selection](#the-control-for-each-kind-of-selection).
-* Each picked feat has the Customize line of the
-  [Homebrew forms spec](homebrew-forms.md#customize), below the control
-  of its section.
+  left mark. The feat selection works as the Background step: the list
+  with a detail panel of [The list and the panel](#the-list-and-the-panel),
+  whatever the number of feats.[^orc-435]
+* Each picked feat is a block above the list, with the look of the
+  background block: the name with the pack, the left mark of its own
+  choices, and the ghost buttons About, Customize and Remove. The body
+  has Choices, when the feat has a choice on this step, and "You gain
+  these choices in other steps". The list and the panel show below the
+  blocks until the character has each feat. A pick from the list moves
+  the focus to About of the new block. Remove moves it to the heading of
+  the section.[^orc-435]
+* The panel of a feat shows the prerequisite and the ability score
+  increase as facts, then the text: the description of a pack feat, or
+  the SRD text of the Compendium.[^orc-435]
 * A feat that the character cannot take shows as not available, with
   the reason.
 * The selections that a feat opens are flat sections below it. A skill,
@@ -1266,3 +1286,4 @@ one depends only on parts of the frame.
 [^orc-429]: Builder: long class, background and race names fit in their cards and rows, <https://linear.app/orc-alchemy/issue/ORC-429>
 [^orc-433]: "Also choose" in the builder lists the choices of other steps, with no links and no marks, <https://linear.app/orc-alchemy/issue/ORC-433>
 [^orc-434]: Builder: rename Abilities to Ability scores, and the browser Back and Forward move between steps, <https://linear.app/orc-alchemy/issue/ORC-434>
+[^orc-435]: Builder: show subraces before the race pick, subrace option text, and a feat list with a detail panel, <https://linear.app/orc-alchemy/issue/ORC-435>

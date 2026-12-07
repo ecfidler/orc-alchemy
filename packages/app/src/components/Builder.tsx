@@ -16,18 +16,21 @@ import {
   type StepName,
   useBuilderSteps,
 } from "../engine/builder.ts";
-import { choiceSelections } from "../engine/race-step.ts";
+import { choiceSelections, SUBRACE_KEY } from "../engine/race-step.ts";
+import { CUSTOM_KEY } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { AbilityIncreases, AbilityScores } from "./AbilityScores.tsx";
 import { BuilderStatusToast, OpenStepProvider, SectionLevelProvider, StepFrameProvider } from "./builder-context.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { ClassStep } from "./ClassStep.tsx";
-import { CustomizeLines, customizableFor } from "./CustomizeDialog.tsx";
+import { customizableFor } from "./CustomizeDialog.tsx";
 import { useCustomOrigin } from "./CustomOriginDialog.tsx";
 import { Description } from "./Description.tsx";
 import { AddItems, Hands, Inventory } from "./Equipment.tsx";
+import { FeatPick, isFeatSelection } from "./FeatPick.tsx";
 import { MainPick, mainPickParts } from "./MainPick.tsx";
 import { NameStep } from "./NameStep.tsx";
+import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
@@ -217,6 +220,9 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
 /** The alignment selection, which the Description step shows as a ui Select (ORC-352). */
 const isAlignment = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.key === "alignment";
 
+/** The Subrace choice of a race: ["race", <race>, "subrace"]. */
+const isSubraceChoice = ({ actualPath }: BuilderSelection) => actualPath.length === 3 && actualPath[0] === "race" && actualPath[2] === SUBRACE_KEY;
+
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");
 
@@ -236,7 +242,7 @@ function Options({ selection }: { selection: BuilderSelection }) {
   const { actualPath } = selection;
   // The classes are the class cards and the class blocks (ORC-349).
   const isClass = actualPath.length === 1 && actualPath[0] === "class";
-  // A feat has a Customize line under the control (ORC-134). A background and a race have the button in their block (ORC-347, ORC-348).
+  // A background and a race have the Customize button in their block (ORC-347, ORC-348), and a feat in its block (ORC-435).
   const customizable = customizableFor(selection);
   // The race has the Custom Origin row at the end of its list (ORC-138, ORC-348).
   const origin = useCustomOrigin(selection);
@@ -264,13 +270,17 @@ function Options({ selection }: { selection: BuilderSelection }) {
       </>
     );
   }
+  // The feats are blocks with the feat's choices in them, and the list with a detail panel below them (ORC-435).
+  if (isFeatSelection(selection)) return <FeatPick selection={selection} section={section} />;
   const sections = opened.flatMap((option) => option.selections.map(section));
+  // Below the Subrace cards of a race, the full text of the picked subrace (ORC-435).
+  const subrace = isSubraceChoice(selection) ? selection.options.find((o) => o.selected && o.key !== CUSTOM_KEY) : undefined;
   return (
     <>
       <section aria-labelledby={id} className="space-y-2">
         <Heading id={id} selection={selection} />
         {!selection.sequential && <SelectionControl selection={selection} />}
-        {customizable && <CustomizeLines selection={selection} customizable={customizable} />}
+        {subrace && <SubraceText raceKey={actualPath[1]} subraceKey={subrace.key} />}
       </section>
       {sections}
     </>

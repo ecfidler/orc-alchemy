@@ -1,5 +1,5 @@
 // Customize a feat (ORC-134), a background (ORC-135) or a race (ORC-136) for one character:
-// the Customize line under the builder's option cards, the type's form in a
+// the Customize button in the block of a feat (ORC-435), the type's form in a
 // dialog, and the save that writes the copy into the character's custom
 // content and selects it.
 // The background tests are in CustomizeDialogBackground.test.tsx.
@@ -43,26 +43,36 @@ async function open(pack = false) {
   act(() => useCharacter.getState().load("customize", entity));
   render(<Builder />);
   fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Feats/ }));
-  return screen.getByRole("list", { name: "Customize Feats" });
+  return screen.getByRole("region", { name: /^Feats/ });
 }
 
 const selectedFeats = () => evaluate().selections.find((s) => s.key === "feats")!.selected;
 const skills = () => Object.keys(evaluate().built["skill-profs"] ?? {});
-const cards = () => within(screen.getByRole("group", { name: "Feats" })).getAllByRole("button");
+/** The names of the feats that the character can pick: the options of the feat selection. */
+const featNames = () =>
+  buildTemplate(characterContent(useHomebrew.getState().content, useCharacter.getState().custom).homebrew)
+    .shape.find((s) => s.key === "feats")!
+    .options.map((o) => o.name);
 
-test("the Feats step has one section for the feat selection, with its source and left mark in its heading, and the Customize line below its control (ORC-352)", async () => {
-  const lines = await open();
-  const section = screen.getByRole("region", { name: /^Feats: Fighter/ });
+test("the Feats step has one section for the feat selection, with its source and left mark in its heading, and a block for each feat with Customize (ORC-352, ORC-435)", async () => {
+  const section = await open();
+  expect(section.getAttribute("aria-labelledby")).toBeTruthy();
   // (jsdom drops the space at the end of an inline span; a browser reads "Feats: Fighter, Done".)
   expect(within(section).getByRole("heading", { level: 3 }).textContent).toBe("Feats: Fighter,Done");
-  const control = within(section).getByRole("group", { name: "Feats" });
-  expect(section.contains(lines)).toBe(true);
-  expect(control.compareDocumentPosition(lines) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  for (const name of ["About Grappler", "Customize Grappler", "Remove Grappler"]) expect(within(section).getByRole("button", { name })).toBeTruthy();
+  // Each feat is picked, so the list does not show.
+  expect(within(section).queryByRole("searchbox")).toBeNull();
+  expect(within(section).queryByText("Select a feat to read about it.")).toBeNull();
 });
 
 test("Customize on a pack feat makes '<Name> (Custom)', selects it, and keeps the feat's choices; the original stays in the list", async () => {
   const lines = await open(true);
-  expect(within(lines).getByRole("listitem")).toHaveTextContent("Skill ExpertCustomize");
+  expect(within(lines).getAllByRole("heading", { level: 4 })[0]).toHaveTextContent("Skill Expert");
+  // About shows the text of the pack feat (ORC-435).
+  fireEvent.click(within(lines).getByRole("button", { name: "About Skill Expert" }));
+  expect(await screen.findByRole("dialog", { name: "Skill Expert" })).toHaveTextContent("You know skills.");
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "Skill Expert" }), { key: "Escape" });
+  await closed();
   fireEvent.click(within(lines).getByRole("button", { name: "Customize Skill Expert" }));
   const dialog = await dialogNamed("Customize Skill Expert");
   expect(field(dialog, "Name").value).toBe("Skill Expert (Custom)");
@@ -94,7 +104,7 @@ test("Customize on a pack feat makes '<Name> (Custom)', selects it, and keeps th
   const edit = within(lines).getByRole("button", { name: "Edit custom Skill Expert (Custom)" });
   await waitFor(() => expect(document.activeElement).toBe(edit));
   // The original is still in the list for this character, and the copy shows by its name only.
-  expect(cards().map((card) => card.textContent)).toEqual(expect.arrayContaining(["Skill Expert", "Skill Expert (Custom)"]));
+  expect(featNames()).toEqual(expect.arrayContaining(["Skill Expert", "Skill Expert (Custom)"]));
   // Another character, without this custom content, has the original and not the copy.
   const options = buildTemplate(useHomebrew.getState().content.homebrew)
     .shape.find((s) => s.key === "feats")!
@@ -115,7 +125,7 @@ test("Customize on the SRD feat opens a form with its name and description", asy
   fireEvent.click(save(dialog));
   await closed();
   expect(selectedFeats()).toEqual(["grappler-custom"]);
-  expect(cards().map((card) => card.textContent)).toEqual(expect.arrayContaining(["Grappler", "Grappler (Custom)"]));
+  expect(featNames()).toEqual(expect.arrayContaining(["Grappler", "Grappler (Custom)"]));
 });
 
 test("Edit custom changes the copy, and the sheet shows the change; a new name replaces the copy", async () => {
@@ -141,8 +151,8 @@ test("Edit custom changes the copy, and the sheet shows the change; a new name r
   });
   expect(within(lines).getByRole("button", { name: "Edit custom Skill Savant" })).toBeTruthy();
   // The original stays.
-  expect(cards().map((card) => card.textContent)).toEqual(expect.arrayContaining(["Skill Expert", "Skill Savant"]));
-  expect(cards().map((card) => card.textContent)).not.toContain("Skill Expert (Custom)");
+  expect(featNames()).toEqual(expect.arrayContaining(["Skill Expert", "Skill Savant"]));
+  expect(featNames()).not.toContain("Skill Expert (Custom)");
 });
 
 test("a name whose key another feat of the list has is a problem on Name, and Save is disabled", async () => {
@@ -202,7 +212,7 @@ test("a copy that the character no longer selects does not block its name: Custo
     }),
   );
   expect(selectedFeats()).toEqual(["skill-expert"]);
-  expect(cards().map((card) => card.textContent)).toContain("Skill Expert (Custom)");
+  expect(featNames()).toContain("Skill Expert (Custom)");
 
   fireEvent.click(within(lines).getByRole("button", { name: "Customize Skill Expert" }));
   const dialog = await dialogNamed("Customize Skill Expert");

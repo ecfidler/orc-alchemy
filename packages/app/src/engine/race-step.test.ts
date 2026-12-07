@@ -3,14 +3,14 @@
 import { beforeAll, expect, test } from "vitest";
 import { type BuilderSelection, builderSteps, treeNodes } from "./builder.ts";
 import { buildTemplate, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { nameLookup, plainRecord, raceDetail, srdItemNames, srdRaces } from "./origin-detail.ts";
+import { nameLookup, plainRecord, raceDetail, srdItemNames, srdRaces, subraceRows } from "./origin-detail.ts";
 import { lineKind, otherStepLines } from "./other-steps.ts";
 import { proficiencyNames } from "./proficiencies.ts";
 import { raceDetailGives } from "./race-gives.ts";
 import { choiceSelections, isSubraceFact, pickableSubraces, soleSubrace, templateRace } from "./race-step.ts";
 import { picksUnder } from "./reconcile.ts";
 import { planChange } from "./removed-picks.ts";
-import { ASH_DWARF_PACKS, RACE_PACK, SYLVAR, TAGGED_RACES } from "./test-races.ts";
+import { ASH_DWARF, ASH_DWARF_PACKS, RACE_PACK, SYLVAR, TAGGED_RACES } from "./test-races.ts";
 
 beforeAll(() => loadEngine());
 
@@ -300,4 +300,28 @@ test("a pack race: the Transit marks go, and the languages of its set show in th
       { name: "Leafstep", text: "You step from one tree to another." },
     ],
   });
+});
+
+test("the subrace table (ORC-435): a row for each subrace, with the ability scores and the traits of its record", async () => {
+  const dwarf = (await srdRaces()).find((r) => r.key === "dwarf")!;
+  const deep = {
+    ...(plainRecord(ASH_DWARF) as Record<string, unknown>),
+    traits: [{ name: "Ash Sight", description: "You see through smoke." }],
+    spells: [{ level: 3, value: { ability: "cha", key: "vicious-mockery" } }],
+  };
+  const rows = subraceRows(templateRace("dwarf", { homebrew: ASH_DWARF_PACKS }), dwarf, (key) => (key === "ash-dwarf" ? deep : undefined));
+  expect(rows).toEqual([
+    { key: "ash-dwarf", name: "Ash Dwarf", abilities: ["Strength +1"], traits: ["Ash Sight", "Spells: Vicious Mockery"] },
+    { key: "hill-dwarf", name: "Hill Dwarf", abilities: ["Wisdom +1"], traits: ["Hit Points"] },
+  ]);
+  // A spell that the text of a trait names is not in "Spells".
+  const named = { ...deep, traits: [{ name: "Ash Sight", description: "You know the vicious mockery cantrip." }] };
+  expect(subraceRows(templateRace("dwarf", { homebrew: ASH_DWARF_PACKS }), dwarf, () => named)[0].traits).toEqual(["Ash Sight"]);
+  // A race with one subrace has no table: the Subrace fact shows it.
+  expect(subraceRows(templateRace("dwarf", { homebrew: undefined }), dwarf)).toEqual([]);
+  // The SRD Human has nine subraces that give nothing of their own.
+  const human = (await srdRaces()).find((r) => r.key === "human")!;
+  const humans = subraceRows(templateRace("human", { homebrew: undefined }), human);
+  expect(humans).toHaveLength(9);
+  expect(humans.every((row) => row.abilities.length === 0 && row.traits.length === 0)).toBe(true);
 });

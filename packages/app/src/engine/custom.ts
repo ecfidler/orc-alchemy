@@ -165,6 +165,23 @@ export function optionOrigin(homebrew: Content["homebrew"], custom: object | und
   return { from: "built-in" };
 }
 
+/**
+ * The item of the last enabled pack that gives the option of the content type with the key, matched by the option key
+ * that the engine makes from the item (optionKeyOf), as for a subrace, which the engine keys by its name (ORC-435).
+ * undefined when no enabled pack has it.
+ */
+export function packItemByOptionKey(homebrew: Content["homebrew"], contentType: ContentType, key: string): Record<string, unknown> | undefined {
+  if (!isMap(homebrew)) return undefined;
+  for (const plugin of Object.values(homebrew).reverse()) {
+    if (!isMap(plugin) || disabledInFile(plugin)) continue;
+    const found = Object.entries(itemsAt(plugin, tag(contentType)) ?? {}).findLast(
+      ([tagged, item]) => isMap(item) && !disabledInFile(item) && optionKeyOf(contentType, item, tagged) === key,
+    )?.[1];
+    if (isMap(found)) return found;
+  }
+  return undefined;
+}
+
 const KEY = tag("key");
 
 /** The item as the form edits it: without its key and its option source, which the save sets. */

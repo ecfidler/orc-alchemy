@@ -141,7 +141,8 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
           <OptionList
             selection={selection}
             options={options}
-            picked={picked}
+            picked={picked ? [picked.key] : []}
+            pickedText={`The ${noun} of this character`}
             noun={noun}
             packOf={packOf}
             detail={detail}
@@ -174,10 +175,13 @@ export function MainPick({ selection, noun, contentType, detail, customizable, g
   );
 }
 
-interface OptionListProps {
+export interface OptionListProps {
   selection: BuilderSelection;
   options: BuilderOption[];
-  picked: BuilderOption | null;
+  /** The keys of the picked options. The list opens on the first one. */
+  picked: string[];
+  /** The text of the action row of a picked option, such as "The background of this character". */
+  pickedText: string;
   noun: string;
   packOf: (key: string) => string | undefined;
   detail: MainPickProps["detail"];
@@ -188,8 +192,11 @@ interface OptionListProps {
   pending: ReadonlySet<string>;
 }
 
-/** The options in the ui ListPanel, in the order of the names, with the action row of the panel, and the fixed row. */
-function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow, chooseButtons, onChoose, pending }: OptionListProps) {
+/**
+ * The options in the ui ListPanel, in the order of the names, with the action row of the panel, and the fixed row. The
+ * main pick and the Feats step (ORC-435) share it.
+ */
+export function OptionList({ selection, options, picked, pickedText, noun, packOf, detail, fixedRow, chooseButtons, onChoose, pending }: OptionListProps) {
   const unavailable = useUnavailable(selection);
   const id = useId();
   const byKey = new Map(options.map((option) => [option.key, option]));
@@ -206,7 +213,7 @@ function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow
       <ChooseAction
         item={item}
         reasonId={`${id}-${place}`}
-        pickedText={picked?.key === item.value ? `The ${noun} of this character` : null}
+        pickedText={picked.includes(item.value) ? pickedText : null}
         chooseRef={(button) => {
           chooseButtons.current[place] = button;
         }}
@@ -220,8 +227,8 @@ function OptionList({ selection, options, picked, noun, packOf, detail, fixedRow
     <ListPanel
       label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)}s`}
       items={items}
-      defaultCurrent={picked?.key ?? null}
-      picked={picked?.key ?? null}
+      defaultCurrent={picked[0] ?? null}
+      picked={picked}
       fixedRow={fixedRow && { value: FIXED_ROW, label: fixedRow.label, icon: fixedRow.icon }}
       search={hasSearch(options.length) ? { placeholder: `Search ${options.length} ${noun}s` } : undefined}
       detail={(item, place) => {

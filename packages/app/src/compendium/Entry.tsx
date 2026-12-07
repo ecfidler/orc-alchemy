@@ -11,8 +11,9 @@ import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
+import { featIncreaseText } from "../engine/feat-text.ts";
 import { TOOL_CHOICES } from "../engine/origin-detail.ts";
-import { ABILITY_NAMES, abilityOfKey, capitalized } from "../engine/sheet-text.ts";
+import { capitalized } from "../engine/sheet-text.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
 import { EditButton, FactList, type FactRow, LOAD_PROBLEM, mapsOf, PAGE_TITLE, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
@@ -297,17 +298,6 @@ function equipmentText(record: Rec): string | undefined {
   return joined([...items, ...namesOf(record[tag("equipment-choices")]), ...gp]);
 }
 
-/** The ability score increase of a pack feat: "+1 to Strength or Dexterity", and the saving throws when it gives them. */
-function increaseText(record: Rec): string | undefined {
-  const keys = setItems(record[tag("ability-increases")]).map(untag);
-  const names = keys.flatMap((key) => {
-    const ability = abilityOfKey(key);
-    return ability === null ? [] : [ABILITY_NAMES[ability]];
-  });
-  if (names.length === 0) return undefined;
-  return `+1 to ${names.join(" or ")}${keys.includes("saves?") ? ", and proficiency in saving throws with that ability" : ""}`;
-}
-
 /** The facts of a pack race, or of a pack subrace: only its facts that differ from the race that a character gets. */
 function raceFacts(item: CompendiumItem, record: Rec, index: CompendiumIndex): FactRow[] {
   const darkvision = feetText(record[tag("darkvision")]);
@@ -366,7 +356,7 @@ function packView(item: CompendiumItem, index: CompendiumIndex): View {
   if (item.type === "invocations") view.facts = warlockFact(index);
   if (item.type === "feats") {
     view.before = given([["Prerequisite", item.prerequisite]]);
-    view.facts = given([["Ability score increase", increaseText(record)]]);
+    view.facts = given([["Ability score increase", featIncreaseText(record)]]);
   }
   return view;
 }

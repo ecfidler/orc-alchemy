@@ -8,7 +8,8 @@
 
 import { CONTENT_TYPES, disabledInFile, isMap, itemsAt, optionKeyOf, setItems, tag, untag } from "../engine/content.ts";
 import type { ContentType } from "../engine/engine.ts";
-import { abilityOfKey, capitalized, FEAT_PREREQS, racePrereq, SKILLS } from "../engine/sheet-text.ts";
+import { featPrereqText } from "../engine/feat-text.ts";
+import { abilityOfKey, capitalized, SKILLS } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spell-records.ts";
 import { srdList } from "../engine/srd-lists.ts";
 
@@ -164,23 +165,6 @@ function skillText(profs: unknown): string | undefined {
   return names.length === 0 ? undefined : names.join(", ");
 }
 
-/**
- * The prerequisite of a pack feat as text, in the words of the feat form: each of its :prereqs in the order of the form,
- * then each race of :path-prereqs, by the name of the race that a character gets. Absent without any.
- */
-function prereqText(record: Record<string, unknown>, raceName: (key: string) => string): string | undefined {
-  const keys = setItems(record[tag("prereqs")]).map(untag);
-  const paths = record[tag("path-prereqs")];
-  const raceMap = isMap(paths) ? paths[tag("race")] : undefined;
-  const races = isMap(raceMap) ? raceMap : {};
-  const words = [
-    ...FEAT_PREREQS.filter((prereq) => keys.includes(prereq.key)).map((prereq) => prereq.name),
-    ...keys.filter((key) => !FEAT_PREREQS.some((prereq) => prereq.key === key)),
-    ...Object.entries(races).flatMap(([key, on]) => (on === true ? [racePrereq(raceName(untag(key)))] : [])),
-  ];
-  return words.length === 0 ? undefined : words.join(", ");
-}
-
 /** A distance of a pack record, such as "30 ft.", or undefined for a value that is not a number above 0. */
 export const feetText = (value: unknown) => (typeof value === "number" && value > 0 ? `${value} ft.` : undefined);
 
@@ -204,7 +188,7 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
     fields.darkvision = feetText(field("darkvision"));
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
-  if (type === "feats") fields.prerequisite = prereqText(record, raceName);
+  if (type === "feats") fields.prerequisite = featPrereqText(record, raceName);
   return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 }
 
