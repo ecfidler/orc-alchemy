@@ -79,7 +79,7 @@ export function usePick(
 ): {
   select: (key: string) => void;
   deselect: (key: string) => void;
-  replace: (old: string | undefined, key: string) => void;
+  replace: (key: string) => void;
   dialog: ReactNode;
   pending: ReadonlySet<string>;
 } {
@@ -95,19 +95,27 @@ export function usePick(
   return {
     select,
     deselect: (key: string) => later(key, (e, entity, opts) => e.deselect(entity, actualPath, key, opts)),
-    /** The pick of a selection of one pick in the place of the old one. */
-    replace: (old: string | undefined, key: string) =>
+    /**
+     * The pick of a selection of one pick in the place of the old one. A multiselect with a max of 1 loses each old
+     * pick first: an imported character can have more than one.
+     */
+    replace: (key: string) =>
       asks
         ? select(key)
         : later(key, (e, entity, opts) =>
-            e.select(old !== undefined && selection.multiselect ? e.deselect(entity, actualPath, old, opts) : entity, actualPath, key, opts),
+            e.select(
+              selection.multiselect ? selection.selected.reduce((next, old) => e.deselect(next, actualPath, old, opts), entity) : entity,
+              actualPath,
+              key,
+              opts,
+            ),
           ),
     dialog,
     pending,
   };
 }
 
-/** The reason of the add button and of the rows of a picker whose selection has its maximum (ORC-370). */
+/** The reason of the add button and of the rows of a picker, and of the option cards, whose selection has its maximum (ORC-370, ORC-442). */
 const FULL_SELECTION = "Remove a choice first.";
 
 /**
@@ -117,6 +125,9 @@ const FULL_SELECTION = "Remove a choice first.";
 const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
   selection.max !== null && selection.selected.length + [...pending].filter((key) => !selection.selected.includes(key)).length >= selection.max;
 
+/** True when the option is locked because its selection is full: it is not picked, and its pick is not on its way. */
+const lockedByFull = (full: boolean, option: BuilderOption, pending: ReadonlySet<string>) => full && !option.selected && !pending.has(option.key);
+
 /**
  * A selection's option cards: a pick selects the option, or deselects it from a multiselect. A card shows only the
  * name. A card that the character cannot take is disabled, with its name dimmed and the reason small below it. In a
@@ -124,23 +135,24 @@ const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
  * comes or goes does not move the page.
  *
  * In a selection of one pick, such as a Fighting Style, a click on another card changes the pick (ORC-442). In a
- * selection of more than one pick, the cards that are not picked are disabled when it has its maximum (isFull), as
- * the rows of the Picker are (ORC-370); a click on a picked card still removes it.
+ * selection of more than one pick, the cards that are not picked are disabled when it has its maximum (isFull), with
+ * the reason "Remove a choice first.", as the rows of the Picker are (ORC-370); a click on a picked card still removes
+ * it.
  */
 function OptionCards({ selection, options, unavailable }: ControlProps) {
   const id = useId();
   const { select, deselect, replace, dialog, pending } = usePick(selection);
-  // A reason can come and go in this selection, so each card keeps its line.
-  const reasonLine = selection.options.some((option) => option.prereqs > 0);
   const many = picksMany(selection);
   const full = many && isFull(selection, pending);
+  // A reason can come and go in this selection, so each card keeps its line: a prerequisite, or the maximum.
+  const reasonLine = selection.options.some((option) => option.prereqs > 0) || (many && selection.max !== null);
 
   function pick(option: BuilderOption) {
     if (option.selected && !selection.multiselect) return;
     if (option.selected) deselect(option.key);
     else if (many) select(option.key);
     // A second click before the first pick shows would replace a pick that is already gone.
-    else if (pending.size === 0) replace(selection.selected[0], option.key);
+    else if (pending.size === 0) replace(option.key);
   }
 
   return (
@@ -152,13 +164,13 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
         className="grid grid-cols-2 gap-2 sm:grid-cols-3"
       >
         {options.map((option, i) => {
-          const reason = unavailable.get(option.key);
+          const reason = unavailable.get(option.key) ?? (lockedByFull(full, option, pending) ? FULL_SELECTION : undefined);
           const reasonId = `${id}-${i}`;
           return (
             <Toggle
               key={option.key}
               value={option.key}
-              disabled={reason !== undefined || (full && !option.selected && !pending.has(option.key))}
+              disabled={reason !== undefined}
               aria-busy={pending.has(option.key) || undefined}
               aria-label={reasonLine ? option.name : undefined}
               aria-describedby={reason !== undefined ? reasonId : undefined}
@@ -205,9 +217,7 @@ function PickerControl({ selection, options, unavailable }: ControlProps) {
   const full = isFull(selection, pending);
   // At the maximum, each option that is not picked and not on its way is locked; a reason that the option has stays.
   const locked = full
-    ? new Map(
-        options.filter((option) => !option.selected && !pending.has(option.key)).map((option) => [option.key, unavailable.get(option.key) ?? FULL_SELECTION]),
-      )
+    ? new Map(options.filter((option) => lockedByFull(full, option, pending)).map((option) => [option.key, unavailable.get(option.key) ?? FULL_SELECTION]))
     : unavailable;
   return (
     <>
@@ -270,7 +280,7 @@ function ChooseControl({ selection, options, unavailable }: ControlProps) {
           options.filter((option) => !option.selected),
           unavailable,
         )}
-        onPick={(key) => replace(current?.key, key)}
+        onPick={(key) => replace(key)}
         mark="Choose"
         search={hasSearch(options.length)}
         finalFocus={button}

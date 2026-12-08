@@ -210,6 +210,9 @@ test("a full selection of more than one pick disables the cards that are not pic
   // The barbarian picks 2 skills: the other 4 cards are disabled, and the picks are not.
   expect(["Animal Handling", "Nature", "Perception", "Survival"].map((skill) => card(skill).hasAttribute("disabled"))).toEqual([true, true, true, true]);
   expect(["Athletics", "Intimidation"].map((skill) => card(skill).hasAttribute("disabled"))).toEqual([false, false]);
+  // Each disabled card has the reason of a full Picker below its name, as its description.
+  expect(card("Nature").querySelector("[data-reason]")?.textContent).toBe("Remove a choice first.");
+  expect(document.getElementById(card("Nature").getAttribute("aria-describedby")!)?.textContent).toBe("Remove a choice first.");
   fireEvent.click(card("Survival"));
   await notBusy();
   expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["athletics", "intimidation"]);

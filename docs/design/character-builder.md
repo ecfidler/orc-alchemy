@@ -384,6 +384,11 @@ One rule gives the control of a selection.[^orc-332]
 | The hands, the prepared spells | As today |
 
 * An option card shows only the name. It is a toggle, as today.
+* In a selection of one pick, a click on another option card changes the
+  pick. In a selection of more than one pick that has its maximum, each
+  option card that is not picked is disabled, with the reason "Remove a
+  choice first." below the name. A click on a picked card removes it,
+  and enables the other cards again.[^orc-442]
 * A picker and a list have a search field above 20 options, as in the
   homebrew forms.
 * In a picker, the add button is right under the heading of the
@@ -1287,3 +1292,4 @@ one depends only on parts of the frame.
 [^orc-433]: "Also choose" in the builder lists the choices of other steps, with no links and no marks, <https://linear.app/orc-alchemy/issue/ORC-433>
 [^orc-434]: Builder: rename Abilities to Ability scores, and the browser Back and Forward move between steps, <https://linear.app/orc-alchemy/issue/ORC-434>
 [^orc-435]: Builder: show subraces before the race pick, subrace option text, and a feat list with a detail panel, <https://linear.app/orc-alchemy/issue/ORC-435>
+[^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
