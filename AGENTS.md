@@ -80,9 +80,9 @@ their names. Each skill is a folder with a `SKILL.md` file. An agent tool
 that does not load the skills can read that file by its path. A name with a
 slash, for example `/impeccable document`, is a command of a skill.
 
-The skills in `.claude/skills/` other than `antigravity`, `decision-rounds`,
-`impeccable`, `linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of
-[mattpocock/skills](https://github.com/mattpocock/skills) at tag `v1.3.2`
+The skills in `.claude/skills/` other than `antigravity`,
+`decision-rounds`, `impeccable`, `linear-cleanup`, `linear-issue-workflow`
+and `project-workflow` are copies of [mattpocock/skills](https://github.com/mattpocock/skills) at tag `v1.3.2`
 (ORC-259). Do not edit the copies. To update them, copy the folders under
 `skills/engineering/` and `skills/productivity/` from a newer tag.
 
