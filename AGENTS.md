@@ -45,6 +45,7 @@ You are the owner and long-term maintainer of this codebase, and its design is u
 package.json             private root; workspaces: packages/*, tools/*
 AGENTS.md                this file: the rules for each agent tool (ORC-420)
 CLAUDE.md                imports AGENTS.md and adds the rules for Claude Code alone
+.agents/skills.json      points Antigravity to .claude/skills (ORC-440)
 tsconfig.base.json       shared compiler options; each package extends it
 docs/                    OKF bundle: plan, reports, kb, conventions
 docs/plan/               the plan
@@ -76,9 +77,10 @@ refuses a commit on a branch when its message names no `ORC-nn` issue.
 
 The skills are in `.claude/skills/`, and the agent definitions are in
 `.claude/agents/`. Claude Code reads only those paths, thus the folders keep
-their names. Each skill is a folder with a `SKILL.md` file. An agent tool
-that does not load the skills can read that file by its path. A name with a
-slash, for example `/impeccable document`, is a command of a skill.
+their names. In Antigravity, `.agents/skills.json` loads `.claude/skills/`.
+Each skill is a folder with a `SKILL.md` file. An agent tool that does not
+load the skills can read that file by its path. A name with a slash, for
+example `/impeccable document`, is a command of a skill.
 
 The skills in `.claude/skills/` other than `decision-rounds`, `impeccable`,
 `linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of

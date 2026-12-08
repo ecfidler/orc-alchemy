@@ -4,7 +4,7 @@ title: How this project uses the Open Knowledge Format
 description: The project rules for OKF v0.2 bundles, frontmatter, types, actors, links, indexes, and logs in orc-alchemy and the orcpub fork.
 tags: [docs, okf, conventions]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-04T17:10:00Z }
+generated: { by: antigravity/agent, at: 2026-12-08T05:18:20Z }
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -123,10 +123,11 @@ this table in the same change.
 `generated.by` and `verified[].by` use the OKF actor format.
 
 - A person: `human:<github-login>`, for example `human:ecfidler`.
-- A Claude Code agent: `claude-code/agent`. Do not put a model name in the
-  actor. The repositories do not record model names, so the version part
-  of the actor is `agent`. This is a deliberate difference from the spec
-  example, which puts a model version there.
+- An agent: `claude-code/agent` for Claude Code, or `antigravity/agent` for
+  Antigravity. Do not put a model name in either actor. The repositories do
+  not record model names, so the version part of each actor is `agent`. This
+  is a deliberate difference from the spec example, which puts a model
+  version there.
 - An automated process: `process:<name>`, for example `process:ci`.
 
 # Links
