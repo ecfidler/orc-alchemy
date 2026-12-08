@@ -77,6 +77,14 @@ test("a row stays open after a pick and shows the pick; a click on the head clos
   expect(document.activeElement).toBe(rowHead(row("Fighting Style")));
 });
 
+test("a click on another Fighting Style changes the pick (ORC-442)", async () => {
+  open("fighter", 1, [[FIGHTING_STYLE, "defense"]]);
+  fireEvent.click(rowHead(row("Fighting Style")));
+  await pickIn(row("Fighting Style"), "Dueling");
+  await waitFor(() => expect(picksIn(row("Fighting Style"))).toEqual(["Dueling"]));
+  expect(document.querySelector("[data-toast-status]")?.textContent ?? "").toBe("");
+});
+
 test("a row that goes with a lower level gets its state fresh when it shows again", async () => {
   open("fighter", 4);
   fireEvent.click(rowHead(row("Ability Score Improvement or Feat")));

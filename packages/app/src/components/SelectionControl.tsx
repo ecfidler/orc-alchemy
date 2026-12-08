@@ -9,7 +9,7 @@ import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { asksBeforeClassPick } from "../engine/class-choices.ts";
 import { engine } from "../engine/engine.ts";
-import { controlKind, hasSearch, shownOptions, unavailableOptions } from "../engine/selection-control.ts";
+import { controlKind, hasSearch, picksMany, shownOptions, unavailableOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useSectionName, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
@@ -107,22 +107,40 @@ export function usePick(
   };
 }
 
+/** The reason of the add button and of the rows of a picker whose selection has its maximum (ORC-370). */
+const FULL_SELECTION = "Remove a choice first.";
+
+/**
+ * True when the selection has a maximum and its picks reach it. A pick that is on its way counts, so a fast second
+ * click in the open list cannot go over the maximum.
+ */
+const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
+  selection.max !== null && selection.selected.length + [...pending].filter((key) => !selection.selected.includes(key)).length >= selection.max;
+
 /**
  * A selection's option cards: a pick selects the option, or deselects it from a multiselect. A card shows only the
  * name. A card that the character cannot take is disabled, with its name dimmed and the reason small below it. In a
  * selection with an option that has a prerequisite, each card keeps the place of the reason line, so a reason that
  * comes or goes does not move the page.
+ *
+ * In a selection of one pick, such as a Fighting Style, a click on another card changes the pick (ORC-442). In a
+ * selection of more than one pick, the cards that are not picked are disabled when it has its maximum (isFull), as
+ * the rows of the Picker are (ORC-370); a click on a picked card still removes it.
  */
 function OptionCards({ selection, options, unavailable }: ControlProps) {
   const id = useId();
-  const { select, deselect, dialog, pending } = usePick(selection);
+  const { select, deselect, replace, dialog, pending } = usePick(selection);
   // A reason can come and go in this selection, so each card keeps its line.
   const reasonLine = selection.options.some((option) => option.prereqs > 0);
+  const many = picksMany(selection);
+  const full = many && isFull(selection, pending);
 
   function pick(option: BuilderOption) {
     if (option.selected && !selection.multiselect) return;
     if (option.selected) deselect(option.key);
-    else select(option.key);
+    else if (many) select(option.key);
+    // A second click before the first pick shows would replace a pick that is already gone.
+    else if (pending.size === 0) replace(selection.selected[0], option.key);
   }
 
   return (
@@ -140,7 +158,7 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
             <Toggle
               key={option.key}
               value={option.key}
-              disabled={reason !== undefined}
+              disabled={reason !== undefined || (full && !option.selected && !pending.has(option.key))}
               aria-busy={pending.has(option.key) || undefined}
               aria-label={reasonLine ? option.name : undefined}
               aria-describedby={reason !== undefined ? reasonId : undefined}
@@ -171,16 +189,6 @@ const listItems = (options: BuilderOption[], unavailable: Map<string, string>, p
     const reason = unavailable.get(option.key);
     return { value: option.key, label: option.name, ...(reason !== undefined && { unavailable: reason }), ...(pending.has(option.key) && { busy: true }) };
   });
-
-/** The reason of the add button and of the rows of a picker whose selection has its maximum (ORC-370). */
-const FULL_SELECTION = "Remove a choice first.";
-
-/**
- * True when the selection has a maximum and its picks reach it. A pick that is on its way counts, so a fast second
- * click in the open list cannot go over the maximum.
- */
-const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
-  selection.max !== null && selection.selected.length + [...pending].filter((key) => !selection.selected.includes(key)).length >= selection.max;
 
 /**
  * The ui Picker for a selection of 7 options or more and more than one pick: the add button that opens the list, right
