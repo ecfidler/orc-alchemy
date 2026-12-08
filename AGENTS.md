@@ -80,8 +80,8 @@ their names. Each skill is a folder with a `SKILL.md` file. An agent tool
 that does not load the skills can read that file by its path. A name with a
 slash, for example `/impeccable document`, is a command of a skill.
 
-The skills in `.claude/skills/` other than `decision-rounds`, `impeccable`,
-`linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of
+The skills in `.claude/skills/` other than `antigravity`, `decision-rounds`,
+`impeccable`, `linear-cleanup`, `linear-issue-workflow` and `project-workflow` are copies of
 [mattpocock/skills](https://github.com/mattpocock/skills) at tag `v1.3.2`
 (ORC-259). Do not edit the copies. To update them, copy the folders under
 `skills/engineering/` and `skills/productivity/` from a newer tag.
@@ -109,6 +109,10 @@ code after the last change to `DESIGN.md`. It does not examine `theme.md`.
 folder also holds the source of the round page, an Artifact.
 
 `.claude/skills/linear-cleanup/` belongs to this project (ORC-292).
+
+`.claude/skills/antigravity/` belongs to this project (ORC-441). It gives a
+task to Google Antigravity through its headless CLI, `agy -p`, which runs only
+on the machine of the owner.
 
 ### Issue tracker
 
