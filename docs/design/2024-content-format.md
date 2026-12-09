@@ -4,7 +4,7 @@ title: 2024 content format
 description: The 2024 content format - JSON packs, two layers in each record, rules as data with named hooks, the record types and their fields, the value forms and conditions, the loader, the key scheme, the source data, attribution, and monsters - with an example species, background, feat, and spell.
 tags: [rules-2024, engine, content-format, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-09T17:50:00Z }
+generated: { by: antigravity/agent, at: 2026-12-09T22:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-96
 sources:
   - id: orc-96
@@ -92,12 +92,11 @@ A pack has an envelope and one list for each record type.
 | `pack.modified` | `true` when the content differs from its source. CC-BY-4.0 requires that we say so. |
 
 The record types are `classes`, `subclasses`, `species`, `backgrounds`,
-`feats`, `spells`, `equipment`, `monsters`, and `metamagic` (ORC-255). The
-reference data types are `abilities`, `skills`, `languages`, `conditions`,
-`damageTypes`, `weaponMasteries`, and `weaponProperties` (ORC-224). A list that
-is empty can be left out. To make a complete pack, put each record in the list
-of its type. ORC-223 adds a type when the content needs one, for example for
-Eldritch Invocations.
+`feats`, `spells`, `equipment`, `monsters`, `metamagic` (ORC-255), and
+`invocations` (ORC-256). The reference data types are `abilities`, `skills`,
+`languages`, `conditions`, `damageTypes`, `weaponMasteries`, and
+`weaponProperties` (ORC-224). A list that is empty can be left out. To make
+a complete pack, put each record in the list of its type.
 
 ## The schema and the version
 
@@ -194,11 +193,12 @@ Every record has `key`, `name`, and the optional fields `source`
 | `species` | `creatureType`, `size` (a size, or a choice of sizes), and `speed` in feet. |
 | `backgrounds` | `abilityScores` (three abilities), `feat` (a reference), `skills` (two skill keys), `tool` (a reference, or a choice), and the optional `featSpellList` (for Magic Initiate, the class whose spell list the feat uses) and `startingEquipment`. |
 | `feats` | `category` (`origin`, `general`, `fighting-style`, or `epic-boon`), `repeatable`, and the optional `prerequisites`. |
-| `spells` | `level` (0 to 9), `school`, `classes` (references), `castingTime`, `ritual`, `range`, `components`, `duration`, `concentration`, and the optional `higherLevels`. |
+| `spells` | `level` (0 to 9), `school`, `classes` (references), `castingTime`, `ritual`, `range`, `components`, `duration`, `concentration`, and the optional `higherLevels`, `dealsDamage` (boolean; ORC-256), and `attackRoll` (boolean; ORC-256). |
 | `equipment` | `category`, for example `weapon` or `gaming-set`, and the optional `cost` (gp), `weight` (lb), `weapon`, `armor`, and `contents` (the items in a pack, as in starting equipment). A `weapon` has `category`, `ranged`, `damage`, `properties`, `mastery`, and the optional `range` and `versatile` (the damage with two hands). |
 | `abilities`, `skills`, `languages`, `conditions`, `damageTypes`, `weaponMasteries`, `weaponProperties` | Reference data: `key`, `name`, and the optional `source` and `description`. A skill also has `ability`, and a language has `rare`. The key of an ability is `str` to `cha`, and the key of a mastery property is one of the eight in the SRD. |
 | `monsters` | `size`, `creatureType`, `challengeRating`, `armorClass`, `hitPoints`, `speed` (feet for each kind), and `abilities`. ORC-236 adds the rest. |
 | `metamagic` | `cost` (Sorcery Points, an integer of at least 1; ORC-255). |
+| `invocations` | `repeatable` (boolean, default `false`), and the optional `prerequisites` and `cantripRequirement` (`damage`, `damage-range-10`, or `damage-attack`; ORC-256). |
 
 A feat with no traits, or with only the trait `repeatable`, shows its
 `description` as one feature. The typed field `repeatable` already says
@@ -321,8 +321,8 @@ The real hooks:
 | Hook | Arguments | What it does |
 |---|---|---|
 | `armor-class` (ORC-225) | `name`, `base`, `abilities` (default none), `shield` (default `true`) | Adds a way to calculate the base Armor Class without armor: `base` plus the modifiers of `abilities`, for example Unarmored Defense. With `shield: false`, the formula does not apply with a Shield. A character uses one base calculation (SRD 5.2.1 p177): the worn armor, or else the best formula that applies. The Shield and the other bonuses add to it. |
-| `always-prepared-spells` (ORC-226) | `abilities` (one or more), `spells`: each `{ spell, level, uses }`, `class` (optional, ORC-232) | Gives the spells of a trait, always prepared, each from a character level (default 1). With `class`, a class reference, `level` is a level of that class, as for the domain spells of a subclass: a multiclass character gets a spell at the class level of the table (SRD 5.2.1 p40). With more than one ability, it opens the choice "Spellcasting Ability". `uses` is the casts without a spell slot: `amount` is a number or `"proficiency-bonus"`, and `recover` is as in the `uses` effect. The spells go in the sheet value `spells`. |
-| `always-prepared-choice` (ORC-233) | `name`, `class` (default the record that calls the hook), `lists` (one or more class references), `count` (default 1), `includeCantrips` (default `false`) | Adds a choice of `count` always-prepared spells from `lists`. They use the spellcasting ability of `class`, as for College of Lore Magical Discoveries (SRD 5.2.1 p35). Each chosen spell must be of a level for which `class` has spell slots, or a cantrip when `includeCantrips` is `true`. The spells go in the sheet value `spells` and do not count against the prepared spells of the class. |
+| `always-prepared-spells` (ORC-226, ORC-256) | `abilities` (one or more), `spells`: each `{ spell, level, atWill, uses }`, `class` (optional, ORC-232) | Gives the spells of a trait, always prepared, each from a character level (default 1). With `class`, a class reference, `level` is a level of that class, as for the domain spells of a subclass: a multiclass character gets a spell at the class level of the table (SRD 5.2.1 p40). With more than one ability, it opens the choice "Spellcasting Ability". Set `atWill: true` for at-will casts without a spell slot. `uses` is the casts without a spell slot: `amount` is a number or `"proficiency-bonus"`, and `recover` is as in the `uses` effect. The spells go in the sheet value `spells`. |
+| `always-prepared-choice` (ORC-233, ORC-256) | `name`, `class` (default the record that calls the hook), `lists` (optional list of class references), `count` (default 1), `includeCantrips` (default `false`), `exactLevel` (optional, 0 to 9), `ritualOnly` (optional boolean), `uses` (optional) | Adds a choice of `count` always-prepared spells from `lists` (or all loaded spells when `lists` is omitted). They use the spellcasting ability of `class`, as for College of Lore Magical Discoveries (SRD 5.2.1 p35). Without `exactLevel`, each chosen spell must be of a level for which `class` has spell slots, or a cantrip when `includeCantrips` is `true`. With `exactLevel`, it offers only spells of that level and ignores the class slot level cap (for example Mystic Arcanum and Pact of the Tome, SRD 5.2.1 p71, p74). With `ritualOnly: true`, it offers only Ritual spells. With `uses`, each chosen spell gets those limited casts without a spell slot. Chosen spells cannot duplicate a spell the character already knows or has prepared. The spells go in the sheet value `spells` and do not count against the prepared spells of the class. |
 | `saving-throw-attack` (ORC-226) | `name`, `save`, `dcAbility`, `die`, `dice`, `damageType` | Gives an attack that forces a saving throw, for example Breath Weapon. The DC is 8 plus the modifier of `dcAbility` and the Proficiency Bonus. `dice` is a list of `[character level, number of dice]` from level 1. The attack goes in the sheet value `savingThrowAttacks`. |
 | `ability-score-increase` (ORC-227) | `abilities` (default all six), `amount` (default 1), `choose` (default 1), `max` (default 20) | Increases `choose` different abilities of the list by `amount`, to at most `max`. When `choose` is the whole list, there is no choice. An Epic Boon has `max: 30`. The Ability Score Improvement feat is a `selection` of two options that call it. |
 | `feat-choice` (ORC-227) | `name`, `categories` (default every category) | Adds a choice of one feat from the feat records of the categories in the loaded content, for example the Origin feat of Human Versatile. A homebrew feat of the category is an option too. |
@@ -340,6 +340,7 @@ The real hooks:
 | `skill-bonus` (ORC-232) | `name`, `skills`, `bonus` (a value) | Adds `bonus` to the checks of `skills`, for example the Thaumaturge: the Wisdom modifier, minimum +1, to Arcana and Religion (SRD 5.2.1 p37). An `add` effect cannot change one entry of the sheet value `skillBonuses`. |
 | `wild-shape` (ORC-253) | `shapes`: each `{ level, knownForms, maxChallengeRating, flySpeed }`, the lowest level first; `class` (default the record that calls the hook) | Gives the Beast Shapes table of Wild Shape (SRD 5.2.1 p42). At a class level, the row of the highest `level` that is not more than the class level goes in the sheet value `wildShape`; below the first row, the value is null. `maxChallengeRating` is a number, for example `0.25` for 1/4. The uses of Wild Shape are a `uses` effect. |
 | `metamagic` (ORC-255) | `count` | Adds `count` Metamagic options to the Metamagic choice of the character (SRD 5.2.1 p66). The options are the `metamagic` records in the loaded content. Every call adds to one pool, so a class calls the hook at each level that gives more options. The chosen references go in the sheet value `metamagic`. |
+| `eldritch-invocations` (ORC-256) | `count` | Opens `count` single-select Eldritch Invocation choices from the `invocations` records in the loaded content (SRD 5.2.1 p70 to p74). Each option checks its `prerequisites`, blocks duplicate picks unless `repeatable` is `true`, applies its `effects`, adds a feature, and records `{ key, name, cantrip? }` in the sheet value `invocations`. When `cantripRequirement` is set, the option requires an eligible known Warlock cantrip (class cantrips or Pact of the Tome cantrips) and opens a child cantrip choice bound to that entry. |
 
 The rules of the `spellcasting` hook (SRD 5.2.1 p104):
 

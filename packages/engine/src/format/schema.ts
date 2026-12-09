@@ -25,6 +25,7 @@ export const RECORD_TYPES = [
   "equipment",
   "monsters",
   "metamagic",
+  "invocations",
   "abilities",
   "skills",
   "languages",
@@ -316,6 +317,10 @@ export const SpellRecord = z.strictObject({
   duration: z.string().min(1),
   concentration: z.boolean(),
   higherLevels: z.string().optional(),
+  /** True when the spell deals damage (used by Warlock invocations such as Agonizing Blast). */
+  dealsDamage: z.boolean().optional(),
+  /** True when the spell involves an attack roll (used by Warlock invocations such as Repelling Blast). */
+  attackRoll: z.boolean().optional(),
 });
 
 export const WEAPON_MASTERIES = ["cleave", "graze", "nick", "push", "sap", "slow", "topple", "vex"] as const;
@@ -374,6 +379,15 @@ export const MetamagicRecord = z.strictObject({
   cost: z.int().min(1),
 });
 
+export const InvocationRecord = z.strictObject({
+  ...recordFields,
+  /** True when a Warlock can choose this invocation more than once (SRD 5.2.1 p71). */
+  repeatable: z.boolean().default(false),
+  prerequisites: z.array(Prerequisite).optional(),
+  /** When set, requires a Warlock cantrip meeting this criterion and binds one to the invocation. */
+  cantripRequirement: z.enum(["damage", "damage-range-10", "damage-attack"]).optional(),
+});
+
 // The reference data. Display only: a record has no effects, and the rules
 // records name it by its key, for example "poison" in `resistances`.
 
@@ -398,6 +412,7 @@ export const RECORD_SCHEMAS = {
   equipment: EquipmentRecord,
   monsters: MonsterRecord,
   metamagic: MetamagicRecord,
+  invocations: InvocationRecord,
   abilities: AbilityRecord,
   skills: SkillRecord,
   languages: LanguageRecord,
@@ -416,6 +431,7 @@ export type SpellRecord = z.infer<typeof SpellRecord>;
 export type EquipmentRecord = z.infer<typeof EquipmentRecord>;
 export type MonsterRecord = z.infer<typeof MonsterRecord>;
 export type MetamagicRecord = z.infer<typeof MetamagicRecord>;
+export type InvocationRecord = z.infer<typeof InvocationRecord>;
 export type ClassLevelRow = z.infer<typeof ClassLevelRow>;
 export type Trait = z.infer<typeof Trait>;
 export type Prerequisite = z.infer<typeof Prerequisite>;
@@ -432,6 +448,7 @@ export interface Records {
   equipment: EquipmentRecord;
   monsters: MonsterRecord;
   metamagic: MetamagicRecord;
+  invocations: InvocationRecord;
   abilities: z.infer<typeof AbilityRecord>;
   skills: z.infer<typeof SkillRecord>;
   languages: z.infer<typeof LanguageRecord>;

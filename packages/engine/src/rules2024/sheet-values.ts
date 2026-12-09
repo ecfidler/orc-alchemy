@@ -55,6 +55,7 @@ export const SHEET_VALUES = {
   spellcastingBlocked: "boolean",
   wildShape: "nullable",
   metamagic: "list",
+  invocations: "list",
   wornArmor: "nullable",
   wornArmorStats: "nullable",
   wornArmorCategory: "nullable",

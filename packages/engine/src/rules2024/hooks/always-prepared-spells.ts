@@ -26,6 +26,8 @@ const Spell = z.strictObject({
   spell: ContentReference,
   /** The character level, or with `class` the class level, from which the trait gives the spell. */
   level: z.int().min(1).max(20).default(1),
+  /** True when the trait lets the character cast the spell at will without a spell slot. */
+  atWill: z.boolean().optional(),
   /** The casts without a spell slot: a number, or the Proficiency Bonus. */
   uses: SpellUses.optional(),
 });
@@ -43,7 +45,7 @@ export const alwaysPreparedSpellsHook = defineHook({
     const [levelOf, levelDep]: [(q: Reader<Built2024>) => number, "totalLevel" | "classLevels"] =
       classRef === undefined ? [(q) => q("totalLevel"), "totalLevel"] : [(q) => q("classLevels")[classRef] ?? 0, "classLevels"];
     const modifiers = (ability: AbilityKey): OptionModifier<Built2024>[] =>
-      spells.map(({ spell, level, uses }) =>
+      spells.map(({ spell, level, atWill, uses }) =>
         m.push(
           "spells",
           (q) => ({
@@ -52,6 +54,7 @@ export const alwaysPreparedSpellsHook = defineHook({
             source: call.record,
             ability,
             ...spellNumbers(q, ability),
+            ...(atWill ? { atWill: true as const } : {}),
             ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
           }),
           { deps: [levelDep, ...SPELL_NUMBER_DEPS], when: (q) => levelOf(q) >= level },

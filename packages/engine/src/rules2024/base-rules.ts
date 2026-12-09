@@ -122,6 +122,7 @@ export const base: Base<Built2024> = {
   spellcastingBlocked: false,
   wildShape: null,
   metamagic: [],
+  invocations: [],
 
   wornArmor: null,
   wornArmorStats: null,

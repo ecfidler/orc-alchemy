@@ -9,6 +9,7 @@ import { abilityScoreIncreaseHook } from "./ability-score-increase.ts";
 import { alwaysPreparedChoiceHook } from "./always-prepared-choice.ts";
 import { alwaysPreparedSpellsHook } from "./always-prepared-spells.ts";
 import { armorClassHook } from "./armor-class.ts";
+import { eldritchInvocationsHook } from "./eldritch-invocations.ts";
 import { expertiseHook } from "./expertise.ts";
 import { extraCantripsHook } from "./extra-cantrips.ts";
 import { extraSpellListsHook } from "./extra-spell-lists.ts";
@@ -51,4 +52,5 @@ export const HOOKS: HookRegistry = registry([
   memorizeSpellHook,
   spellbookAlwaysPreparedHook,
   metamagicHook,
+  eldritchInvocationsHook,
 ]);

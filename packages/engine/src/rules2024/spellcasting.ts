@@ -16,11 +16,12 @@
 
 import type { Reader } from "../core/modifiers.ts";
 import { type Option, type OptionParts, option, type Prereq, type Selection, selection } from "../core/template.ts";
-import { parseReference } from "../format/keys.ts";
+import { keyFromName, parseReference } from "../format/keys.ts";
 import type { SpellRecord } from "../format/schema.ts";
 import { type Ability, ADD_ORDER, type Built2024, m } from "./built.ts";
 import { notAlready } from "./choices.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
+import { resolveSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
 import { RecordError } from "./record-values.ts";
 import { highestSpellLevel, type SpellProgression } from "./spell-slots.ts";
 
@@ -358,31 +359,57 @@ export function extraSpellListParts(content: Content, recordRef: string, classRe
 
 export interface AlwaysPreparedChoiceArgs {
   name: string;
-  lists: readonly string[];
+  lists?: readonly string[];
   count: number;
   includeCantrips: boolean;
+  exactLevel?: number;
+  ritualOnly?: boolean;
+  uses?: SpellUsesArg;
+}
+
+/** All spells the character already knows or has prepared across granted spells and class spellcasting. */
+function knownSpells(built: Built2024): string[] {
+  return [
+    ...built.spells.map((s) => s.spell),
+    ...built.spellcasting.flatMap((entry) => [...entry.cantrips.map((s) => s.spell), ...entry.prepared.map((s) => s.spell)]),
+  ];
 }
 
 /**
- * A choice of spells from one or more class lists that are always prepared
- * with a class's spellcasting ability, capped by that class's own highest
- * spell slot level, for example College of Lore Magical Discoveries (SRD
- * 5.2.1 p35).
+ * A choice of spells from one or more class lists (or all loaded spells when
+ * `lists` is omitted) that are always prepared with a class's spellcasting
+ * ability. Without `exactLevel`, options are capped by that class's own
+ * highest spell slot level (for example College of Lore Magical Discoveries,
+ * SRD 5.2.1 p35). With `exactLevel`, only spells of that level are offered
+ * regardless of slot level (for example Mystic Arcanum and Pact of the Tome,
+ * SRD 5.2.1 p71, p74).
  */
 export function alwaysPreparedChoiceParts(
   content: Content,
   recordRef: string,
   classRef: string,
-  { name, lists, count, includeCantrips }: AlwaysPreparedChoiceArgs,
+  { name, lists, count, includeCantrips, exactLevel, ritualOnly, uses }: AlwaysPreparedChoiceArgs,
 ): OptionParts<Built2024> {
   const record = findRecord(content, "classes", classRef);
   if (!record) throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for always-prepared spell choice`);
   const fallbackAbility: Ability = Array.isArray(record.primaryAbility) ? record.primaryAbility[0] : "cha";
   const minLevel = includeCantrips ? 0 : 1;
+  const matchesFilter = (spell: SpellRecord) =>
+    (exactLevel === undefined ? spell.level >= minLevel : spell.level === exactLevel) &&
+    (!ritualOnly || spell.ritual) &&
+    (lists === undefined || spell.classes.some((c) => lists.includes(c)));
+
   const options = recordsOf(content, "spells")
-    .filter(({ record: spell }) => spell.level >= minLevel && spell.classes.some((c) => lists.includes(c)))
+    .filter(({ record: spell }) => matchesFilter(spell))
     .map(({ reference, record: spell }) => {
       const marks = marksOf(spell);
+      const prereqs: Prereq<Built2024>[] = [
+        ...(exactLevel === undefined ? [slotLevelPrereq(classRef, spell.level)] : []),
+        {
+          ...notAlready("Not always prepared already", knownSpells, reference),
+          hideIfFail: true,
+        },
+      ];
       return option<Built2024>({
         key: reference,
         name: spell.name,
@@ -397,24 +424,19 @@ export function alwaysPreparedChoiceParts(
                 source: recordRef,
                 ability,
                 ...spellNumbers(q, ability),
+                ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
               };
             },
             { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
           ),
         ],
-        prereqs: [
-          slotLevelPrereq(classRef, spell.level),
-          {
-            ...notAlready("Not always prepared already", (built) => built.spells.map((s) => s.spell), reference),
-            hideIfFail: true,
-          },
-        ],
+        prereqs,
       });
     });
 
   return {
     modifiers: [],
-    selections: [selection<Built2024>({ name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
+    selections: [selection<Built2024>({ key: keyFromName(name), name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
   };
 }
 

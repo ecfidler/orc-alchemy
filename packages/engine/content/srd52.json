@@ -7523,6 +7523,11 @@
           "gold": 100
         }
       ],
+      "multiclass": {
+        "armorTraining": [
+          "light"
+        ]
+      },
       "features": [
         {
           "key": "eldritch-invocations",
@@ -8074,6 +8079,292 @@
               0
             ]
           }
+        }
+      ],
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "cha",
+            "progression": "pact",
+            "cantripChange": "level-one",
+            "preparedChange": "level-one"
+          }
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 2
+              }
+            },
+            {
+              "uses": {
+                "trait": "magical-cunning",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            },
+            {
+              "hook": "always-prepared-spells",
+              "args": {
+                "abilities": [
+                  "cha"
+                ],
+                "class": "srd52:warlock",
+                "spells": [
+                  {
+                    "spell": "srd52:contact-other-plane",
+                    "level": 9,
+                    "uses": {
+                      "amount": 1,
+                      "recover": [
+                        {
+                          "on": "long-rest",
+                          "amount": "all"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 11,
+          "effects": [
+            {
+              "hook": "always-prepared-choice",
+              "args": {
+                "name": "Mystic Arcanum (Level 6)",
+                "class": "srd52:warlock",
+                "lists": [
+                  "srd52:warlock"
+                ],
+                "count": 1,
+                "exactLevel": 6,
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            },
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 13,
+          "effects": [
+            {
+              "hook": "always-prepared-choice",
+              "args": {
+                "name": "Mystic Arcanum (Level 7)",
+                "class": "srd52:warlock",
+                "lists": [
+                  "srd52:warlock"
+                ],
+                "count": 1,
+                "exactLevel": 7,
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 15,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            },
+            {
+              "hook": "always-prepared-choice",
+              "args": {
+                "name": "Mystic Arcanum (Level 8)",
+                "class": "srd52:warlock",
+                "lists": [
+                  "srd52:warlock"
+                ],
+                "count": 1,
+                "exactLevel": 8,
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 17,
+          "effects": [
+            {
+              "hook": "always-prepared-choice",
+              "args": {
+                "name": "Mystic Arcanum (Level 9)",
+                "class": "srd52:warlock",
+                "lists": [
+                  "srd52:warlock"
+                ],
+                "count": 1,
+                "exactLevel": 9,
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 18,
+          "effects": [
+            {
+              "hook": "eldritch-invocations",
+              "args": {
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
         }
       ]
     },
@@ -10027,6 +10318,249 @@
           "name": "Hurl Through Hell",
           "text": "Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or the target disappears and hurtles through a nightmare landscape. The target takes 8d10 Psychic damage if it isn't a Fiend, and it has the Incapacitated condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space.\nOnce you use this feature, you can't use it again until you finish a Long Rest unless you expend a Pact Magic spell slot (no action required) to restore your use of it.",
           "level": 14
+        }
+      ],
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "class": "srd52:warlock",
+            "spells": [
+              {
+                "spell": "srd52:burning-hands",
+                "level": 3
+              },
+              {
+                "spell": "srd52:command",
+                "level": 3
+              },
+              {
+                "spell": "srd52:scorching-ray",
+                "level": 3
+              },
+              {
+                "spell": "srd52:suggestion",
+                "level": 3
+              },
+              {
+                "spell": "srd52:fireball",
+                "level": 5
+              },
+              {
+                "spell": "srd52:stinking-cloud",
+                "level": 5
+              },
+              {
+                "spell": "srd52:fire-shield",
+                "level": 7
+              },
+              {
+                "spell": "srd52:wall-of-fire",
+                "level": 7
+              },
+              {
+                "spell": "srd52:geas",
+                "level": 9
+              },
+              {
+                "spell": "srd52:insect-plague",
+                "level": 9
+              }
+            ]
+          }
+        }
+      ],
+      "levels": [
+        {
+          "level": 6,
+          "effects": [
+            {
+              "uses": {
+                "trait": "dark-ones-own-luck",
+                "amount": {
+                  "sum": [
+                    {
+                      "read": "abilityModifiers",
+                      "entry": "cha"
+                    }
+                  ],
+                  "min": 1
+                },
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "effects": [
+            {
+              "selection": {
+                "key": "fiendish-resilience",
+                "name": "Fiendish Resilience",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "acid",
+                    "name": "Acid",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:acid",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "bludgeoning",
+                    "name": "Bludgeoning",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:bludgeoning",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "cold",
+                    "name": "Cold",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:cold",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "fire",
+                    "name": "Fire",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:fire",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "lightning",
+                    "name": "Lightning",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:lightning",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "necrotic",
+                    "name": "Necrotic",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:necrotic",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "piercing",
+                    "name": "Piercing",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:piercing",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "poison",
+                    "name": "Poison",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:poison",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "psychic",
+                    "name": "Psychic",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:psychic",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "radiant",
+                    "name": "Radiant",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:radiant",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "slashing",
+                    "name": "Slashing",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:slashing",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "thunder",
+                    "name": "Thunder",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:thunder",
+                        "name": "Fiendish Resilience"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 14,
+          "effects": [
+            {
+              "uses": {
+                "trait": "hurl-through-hell",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -13350,7 +13884,8 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true
     },
     {
       "key": "aid",
@@ -14327,7 +14862,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "chromatic-orb",
@@ -15797,7 +16334,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "elementalism",
@@ -16332,7 +16871,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "fire-shield",
@@ -19031,7 +19572,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "polymorph",
@@ -19271,7 +19814,9 @@
         "somatic": true
       },
       "duration": "10 minutes",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "programmed-illusion",
@@ -19492,7 +20037,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "regenerate",
@@ -19754,7 +20301,8 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true
     },
     {
       "key": "sanctuary",
@@ -20136,7 +20684,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "silence",
@@ -20305,7 +20855,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "spare-the-dying",
@@ -20522,7 +21074,9 @@
         "somatic": true
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "stinking-cloud",
@@ -21113,7 +21667,9 @@
         "material": "a weapon with which you have proficiency and that is worth 1+ CP"
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true,
+      "attackRoll": true
     },
     {
       "key": "tsunami",
@@ -21207,7 +21763,8 @@
         "somatic": false
       },
       "duration": "Instantaneous",
-      "concentration": false
+      "concentration": false,
+      "dealsDamage": true
     },
     {
       "key": "vitriolic-sphere",
@@ -24555,6 +25112,751 @@
       "name": "Twinned Spell",
       "cost": 1,
       "description": "When you cast a spell, such as Charm Person, that can be cast with a higher-level spell slot to target an additional creature, you can spend 1 Sorcery Point to increase the spell's effective level by 1."
+    }
+  ],
+  "invocations": [
+    {
+      "key": "agonizing-blast",
+      "name": "Agonizing Blast",
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "cantripRequirement": "damage",
+      "description": "Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell's damage rolls. Repeatable. You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
+    },
+    {
+      "key": "armor-of-shadows",
+      "name": "Armor of Shadows",
+      "description": "You can cast Mage Armor on yourself without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:mage-armor",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "ascendant-step",
+      "name": "Ascendant Step",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Levitate on yourself without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:levitate",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "devils-sight",
+      "name": "Devil's Sight",
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You can see normally in Dim Light and Darkness—both magical and nonmagical—within 120 feet of yourself."
+    },
+    {
+      "key": "devouring-blade",
+      "name": "Devouring Blade",
+      "prerequisites": [
+        {
+          "label": "Warlock level 12",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              12
+            ]
+          }
+        },
+        {
+          "label": "Thirsting Blade invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:thirsting-blade"
+          }
+        }
+      ],
+      "description": "The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one."
+    },
+    {
+      "key": "eldritch-mind",
+      "name": "Eldritch Mind",
+      "description": "You have Advantage on Constitution saving throws that you make to maintain Concentration."
+    },
+    {
+      "key": "eldritch-smite",
+      "name": "Eldritch Smite",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        },
+        {
+          "label": "Pact of the Blade invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:pact-of-the-blade"
+          }
+        }
+      ],
+      "description": "Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage to the target, plus another 1d8 per level of the spell slot, and you can give the target the Prone condition if it is Huge or smaller."
+    },
+    {
+      "key": "eldritch-spear",
+      "name": "Eldritch Spear",
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "cantripRequirement": "damage-range-10",
+      "description": "Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast that spell, its range increases by a number of feet equal to 30 times your Warlock level. Repeatable. You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
+    },
+    {
+      "key": "fiendish-vigor",
+      "name": "Fiendish Vigor",
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You can cast False Life on yourself without expending a spell slot. When you cast the spell with this feature, you don't roll the die for the Temporary Hit Points; you automatically get the highest number on the die.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:false-life",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "gaze-of-two-minds",
+      "name": "Gaze of Two Minds",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        }
+      ],
+      "description": "You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn. As long as the creature is on the same plane of existence as you, you can take a Bonus Action on subsequent turns to maintain this connection, extending the duration until the end of your next turn. The connection ends if you don't maintain it in this way. While perceiving through the other creature's senses, you benefit from any special senses possessed by that creature, and you can cast spells as if you were in your space or the other creature's space if the two of you are within 60 feet of each other."
+    },
+    {
+      "key": "gift-of-the-depths",
+      "name": "Gift of the Depths",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        }
+      ],
+      "description": "You can breathe underwater, and you gain a Swim Speed equal to your Speed. You can also cast Water Breathing once without expending a spell slot. You regain the ability to cast it in this way again when you finish a Long Rest.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:water-breathing",
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "gift-of-the-protectors",
+      "name": "Gift of the Protectors",
+      "prerequisites": [
+        {
+          "label": "Warlock level 9",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              9
+            ]
+          }
+        },
+        {
+          "label": "Pact of the Tome invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:pact-of-the-tome"
+          }
+        }
+      ],
+      "description": "A new page appears in your Book of Shadows when you conjure it. With your permission, a creature can take an action to write its name on that page, which can contain a number of names equal to your Charisma modifier (minimum of one name). When any creature whose name is on the page is reduced to 0 Hit Points but not killed outright, the creature magically drops to 1 Hit Point instead. Once this magic is triggered, no creature can benefit from it until you finish a Long Rest. As a Magic action, you can erase a name on the page by touching it."
+    },
+    {
+      "key": "investment-of-the-chain-master",
+      "name": "Investment of the Chain Master",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        },
+        {
+          "label": "Pact of the Chain invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:pact-of-the-chain"
+          }
+        }
+      ],
+      "description": "When you cast Find Familiar, you infuse the summoned familiar with a measure of your eldritch power, granting the creature Aerial or Aquatic (a Fly Speed or Swim Speed of 40 feet), Quick Attack (command it to take the Attack action as a Bonus Action), Necrotic or Radiant Damage, Your Save DC, and Resistance (use your Reaction to grant it Resistance against damage it takes)."
+    },
+    {
+      "key": "lessons-of-the-first-ones",
+      "name": "Lessons of the First Ones",
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You have received knowledge from an elder entity of the multiverse, allowing you to gain one Origin feat of your choice. Repeatable. You can gain this invocation more than once. Each time you do so, choose a different Origin feat.",
+      "effects": [
+        {
+          "hook": "feat-choice",
+          "args": {
+            "name": "Lessons of the First Ones",
+            "categories": [
+              "origin"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "lifedrinker",
+      "name": "Lifedrinker",
+      "prerequisites": [
+        {
+          "label": "Warlock level 9",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              9
+            ]
+          }
+        },
+        {
+          "label": "Pact of the Blade invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:pact-of-the-blade"
+          }
+        }
+      ],
+      "description": "Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage (your choice) to the creature, and you can expend one of your Hit Point Dice to roll it and regain a number of Hit Points equal to the roll plus your Constitution modifier (minimum of 1 Hit Point)."
+    },
+    {
+      "key": "mask-of-many-faces",
+      "name": "Mask of Many Faces",
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Disguise Self without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:disguise-self",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "master-of-myriad-forms",
+      "name": "Master of Myriad Forms",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Alter Self without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:alter-self",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "misty-visions",
+      "name": "Misty Visions",
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Silent Image without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:silent-image",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "one-with-shadows",
+      "name": "One with Shadows",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        }
+      ],
+      "description": "While you're in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:invisibility",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "otherworldly-leap",
+      "name": "Otherworldly Leap",
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Jump on yourself without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:jump",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "pact-of-the-blade",
+      "name": "Pact of the Blade",
+      "description": "As a Bonus Action, you can conjure a pact weapon in your hand—a Simple or Martial Melee weapon of your choice with which you bond—or create a bond with a magic weapon you touch. Until the bond ends, you have proficiency with the weapon, can use it as a Spellcasting Focus, can use your Charisma modifier for its attack and damage rolls, and can cause it to deal Necrotic, Psychic, or Radiant damage or its normal damage type."
+    },
+    {
+      "key": "pact-of-the-chain",
+      "name": "Pact of the Chain",
+      "description": "You learn the Find Familiar spell and can cast it as a Magic action without expending a spell slot. You can choose a normal form or Imp, Pseudodragon, Quasit, Skeleton, Slaad Tadpole, Sphinx of Wonder, Sprite, or Venomous Snake. When you take the Attack action, you can forgo one of your own attacks to allow your familiar to make one attack with its Reaction.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:find-familiar",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "pact-of-the-tome",
+      "name": "Pact of the Tome",
+      "description": "Stitching together strands of shadow, you conjure forth a Book of Shadows at the end of a Short or Long Rest. Choose three cantrips and two level 1 Ritual spells from any class's spell list that you don't already have prepared. While the book is on your person, you have the chosen spells prepared, they function as Warlock spells for you, and you can use the book as a Spellcasting Focus.",
+      "effects": [
+        {
+          "hook": "always-prepared-choice",
+          "args": {
+            "name": "Book of Shadows Cantrips",
+            "class": "srd52:warlock",
+            "count": 3,
+            "exactLevel": 0
+          }
+        },
+        {
+          "hook": "always-prepared-choice",
+          "args": {
+            "name": "Book of Shadows Rituals",
+            "class": "srd52:warlock",
+            "count": 2,
+            "exactLevel": 1,
+            "ritualOnly": true
+          }
+        }
+      ]
+    },
+    {
+      "key": "repelling-blast",
+      "name": "Repelling Blast",
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "label": "Warlock level 2",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              2
+            ]
+          }
+        }
+      ],
+      "cantripRequirement": "damage-attack",
+      "description": "Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with that cantrip, you can push the creature up to 10 feet straight away from you. Repeatable. You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip."
+    },
+    {
+      "key": "thirsting-blade",
+      "name": "Thirsting Blade",
+      "prerequisites": [
+        {
+          "label": "Warlock level 5",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              5
+            ]
+          }
+        },
+        {
+          "label": "Pact of the Blade invocation",
+          "test": {
+            "has": "invocations",
+            "item": "srd52:pact-of-the-blade"
+          }
+        }
+      ],
+      "description": "You gain the Extra Attack feature for your pact weapon only. With that feature, you can attack twice with the weapon instead of once when you take the Attack action on your turn."
+    },
+    {
+      "key": "visions-of-distant-realms",
+      "name": "Visions of Distant Realms",
+      "prerequisites": [
+        {
+          "label": "Warlock level 9",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              9
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Arcane Eye without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:arcane-eye",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "whispers-of-the-grave",
+      "name": "Whispers of the Grave",
+      "prerequisites": [
+        {
+          "label": "Warlock level 7",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              7
+            ]
+          }
+        }
+      ],
+      "description": "You can cast Speak with Dead without expending a spell slot.",
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "spells": [
+              {
+                "spell": "srd52:speak-with-dead",
+                "atWill": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "witch-sight",
+      "name": "Witch Sight",
+      "prerequisites": [
+        {
+          "label": "Warlock level 15",
+          "test": {
+            "atLeast": [
+              {
+                "read": "classLevels",
+                "entry": "srd52:warlock"
+              },
+              15
+            ]
+          }
+        }
+      ],
+      "description": "You have Truesight with a range of 30 feet."
     }
   ],
   "abilities": [

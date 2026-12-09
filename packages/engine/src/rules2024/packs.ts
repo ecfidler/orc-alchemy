@@ -14,7 +14,7 @@ import type { Built2024 } from "./built.ts";
 import type { Content } from "./content.ts";
 import { HOOKS } from "./hooks/index.ts";
 import { RecordError } from "./record-values.ts";
-import { backgroundOption, classOption, featOption, speciesOption, subclassOption } from "./records.ts";
+import { backgroundOption, classOption, featOption, invocationOption, speciesOption, subclassOption } from "./records.ts";
 
 export interface ContentPackOptions {
   /** The loaded packs that this pack refers to, for example the built-in pack `srd52` for a homebrew pack. */
@@ -30,6 +30,7 @@ const CONVERTERS: { [T in RecordType]?: Converter<T> } = {
   backgrounds: backgroundOption,
   feats: featOption,
   subclasses: subclassOption,
+  invocations: invocationOption,
 };
 
 /** Reads a pack file that `JSON.parse` gave, for the 2024 engine. */

@@ -11,13 +11,24 @@
 import type { Key, Modifier, OptionModifier, Reader } from "../core/modifiers.ts";
 import { type Option, type OptionParts, option, type Selection, selection } from "../core/template.ts";
 import type { IssuePath } from "../format/load.ts";
-import type { BackgroundRecord, ClassRecord, Effect, FeatRecord, SelectionOption, SpeciesRecord, SubclassRecord, Trait } from "../format/schema.ts";
+import type {
+  BackgroundRecord,
+  ClassRecord,
+  Effect,
+  FeatRecord,
+  InvocationRecord,
+  SelectionOption,
+  SpeciesRecord,
+  SubclassRecord,
+  Trait,
+} from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
 import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, type Skill, traitKey } from "./built.ts";
 import { skillName } from "./choices.ts";
 import { classLevelModifiers } from "./class-frame.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import { equipmentInCategory, startingEquipmentSelection } from "./equipment.ts";
+import { invocationOption as convertInvocation } from "./hooks/eldritch-invocations.ts";
 import { HOOKS } from "./hooks/index.ts";
 import {
   type Compiled,
@@ -152,6 +163,7 @@ function hookEffect(context: Context, effect: Extract<Effect, { hook: string }>,
       if (loop) throw new RecordError(context.record, [...at, "args"], `the feats offer each other in a loop: ${[...chain, loop.reference].join(" > ")}`);
       return featSelection(context.content, name, categories, chain);
     },
+    effectParts: (record, effects, path) => effectParts({ record, content: context.content, traits: [], uses: new Map(), via: context.via }, effects, path),
   });
 }
 
@@ -233,6 +245,13 @@ export function featParts(
     { modifiers: [m.push("feats", { key: reference, name: feat.name, category: feat.category })], selections: [] },
     recordParts(content, reference, shown, { via, featSpellList }),
     description,
+  );
+}
+
+/** An Eldritch Invocation record as an option, for pack rule validation. */
+export function invocationOption(content: Content, reference: string, record: InvocationRecord): Option<Built2024> {
+  return convertInvocation(content, reference, record, "", (rec, effects, path) =>
+    effectParts({ record: rec, content, traits: [], uses: new Map(), via: [] }, effects, path),
   );
 }
 

@@ -68,6 +68,15 @@ export interface FeatTaken {
   category: FeatCategory;
 }
 
+/** An Eldritch Invocation that the character knows (SRD 5.2.1 p70 to p74). */
+export interface InvocationTaken {
+  /** The reference of the invocation record, for example `srd52:agonizing-blast`. */
+  key: string;
+  name: string;
+  /** The reference of the chosen Warlock cantrip, when the invocation binds to a cantrip. */
+  cantrip?: string;
+}
+
 /** What a rest restores: a number of uses, or all of them (the `recover` of the content format). */
 export type Recovery = z.infer<typeof RecoverySchema>;
 
@@ -299,6 +308,8 @@ export interface Built2024 {
   wildShape: WildShape | null;
   /** The references of the Metamagic options that the character knows (SRD 5.2.1 p66). */
   metamagic: readonly string[];
+  /** The Eldritch Invocations that the character knows (SRD 5.2.1 p70 to p74). */
+  invocations: readonly InvocationTaken[];
 
   /** The reference of the worn armor. */
   wornArmor: string | null;
