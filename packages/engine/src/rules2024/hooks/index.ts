@@ -14,8 +14,11 @@ import { featChoiceHook } from "./feat-choice.ts";
 import { type HookRegistry, registry } from "./hook.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
+import { memorizeSpellHook } from "./memorize-spell.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
+import { spellbookAlwaysPreparedHook } from "./spellbook-always-prepared.ts";
+import { spellbookSpellsHook } from "./spellbook-spells.ts";
 import { spellcastingHook } from "./spellcasting.ts";
 import { weaponMasteryHook } from "./weapon-mastery.ts";
 import { wildShapeHook } from "./wild-shape.ts";
@@ -37,4 +40,7 @@ export const HOOKS: HookRegistry = registry([
   extraCantripsHook,
   skillBonusHook,
   wildShapeHook,
+  spellbookSpellsHook,
+  memorizeSpellHook,
+  spellbookAlwaysPreparedHook,
 ]);

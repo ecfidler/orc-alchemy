@@ -16,24 +16,35 @@ function skillPrereqs(skill: Skill, name: string): Prereq<Built2024>[] {
   ];
 }
 
+const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
+
 export const expertiseHook = defineHook({
   name: "expertise",
-  args: z.strictObject({
-    /** The number of skills. */
-    count: z.int().min(1),
-  }),
-  apply: ({ count }, call) => ({
-    modifiers: [],
-    selections: [
-      selection<Built2024>({
-        name: "Expertise",
-        min: count,
-        max: count,
-        options: (Object.keys(SKILLS) as Skill[]).map((skill) => {
-          const name = skillName(call.content, skill);
-          return option<Built2024>({ key: skill, name, modifiers: [m.push("expertise", skill)], prereqs: skillPrereqs(skill, name) });
+  args: z
+    .strictObject({
+      /** The number of skills. */
+      count: z.int().min(1),
+      /** The skills that the choice offers, for example the six skills of Wizard Scholar (SRD 5.2.1 p78). Without it, every skill. */
+      skills: z.array(SkillKey).min(1).optional(),
+      /** The name of the choice. Default: "Expertise". */
+      name: z.string().min(1).optional(),
+    })
+    .refine(({ count, skills }) => !skills || count <= skills.length, "count cannot exceed the number of skills"),
+  apply: ({ count, skills, name }, call) => {
+    const list = skills ?? (Object.keys(SKILLS) as Skill[]);
+    return {
+      modifiers: [],
+      selections: [
+        selection<Built2024>({
+          name: name ?? "Expertise",
+          min: count,
+          max: count,
+          options: list.map((skill) => {
+            const label = skillName(call.content, skill);
+            return option<Built2024>({ key: skill, name: label, modifiers: [m.push("expertise", skill)], prereqs: skillPrereqs(skill, label) });
+          }),
         }),
-      }),
-    ],
-  }),
+      ],
+    };
+  },
 });

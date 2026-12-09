@@ -19,6 +19,7 @@ import { type Option, type OptionParts, option, type Prereq, type Selection, sel
 import { parseReference } from "../format/keys.ts";
 import type { SpellRecord } from "../format/schema.ts";
 import { type Ability, ADD_ORDER, type Built2024, m } from "./built.ts";
+import { notAlready } from "./choices.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import { RecordError } from "./record-values.ts";
 import { highestSpellLevel, type SpellProgression } from "./spell-slots.ts";
@@ -63,6 +64,33 @@ export function spellNumbers(q: Reader<Built2024>, ability: Ability): SpellNumbe
   return { saveDc: 8 + modifier + proficiency, attackBonus: modifier + proficiency };
 }
 
+/**
+ * The spellbook of a class that prepares spells from one, such as the Wizard
+ * (SRD 5.2.1 p77 to p79).
+ */
+export interface Spellbook {
+  /** The number of spells that the class and its features add to the book by this class level. */
+  count: number;
+  /** The spells in the spellbook, apart from the prepared list. */
+  spells: readonly ClassSpell[];
+  /** True when Ritual Adept lets the caster cast Ritual spells in the spellbook without preparing them (SRD 5.2.1 p78). */
+  ritualAdept: boolean;
+  /** The Ritual spells in the spellbook that can be cast as Rituals from the book. Empty without Ritual Adept. */
+  ritualSpells: readonly ClassSpell[];
+  /** The number of prepared spells the caster can replace from the spellbook on a Short Rest (Memorize Spell, SRD 5.2.1 p79). */
+  shortRestPreparedSwap: number;
+}
+
+/** The spellbook configuration of the hook `spellcasting`. */
+export interface SpellbookArgs {
+  /** The number of level 1 spells in the spellbook at class level 1. */
+  initial: number;
+  /** The number of spells added to the spellbook on each subsequent class level. */
+  perLevel: number;
+  /** True when Ritual Adept lets the caster cast any Ritual spell in the spellbook without preparing it. */
+  ritualAdept?: boolean;
+}
+
 /** The spellcasting of one caster class. */
 export interface ClassSpellcasting extends SpellNumbers {
   /** The class reference. */
@@ -81,6 +109,8 @@ export interface ClassSpellcasting extends SpellNumbers {
   preparedChange: SpellChange;
   cantrips: readonly ClassSpell[];
   prepared: readonly ClassSpell[];
+  /** Present for a spellbook caster, such as the Wizard (SRD 5.2.1 p77). */
+  spellbook?: Spellbook;
 }
 
 /** The arguments of the hook `spellcasting`. */
@@ -89,6 +119,7 @@ export interface SpellcastingArgs {
   progression: SpellProgression;
   cantripChange: SpellChange;
   preparedChange: SpellChange;
+  spellbook?: SpellbookArgs;
 }
 
 /** The marks of a spell record. */
@@ -102,16 +133,60 @@ export function spellMarks(content: Content, reference: string): SpellMarks {
 
 type ListKind = "cantrips" | "prepared";
 
-const entryOf = (built: Built2024, classRef: string) => built.spellcasting.find((entry) => entry.class === classRef);
+/** The `spellcasting` entry of `classRef`, if the character has levels in that caster class. */
+export const entryOf = (built: Built2024, classRef: string) => built.spellcasting.find((entry) => entry.class === classRef);
 const countOf = (entry: ClassSpellcasting, kind: ListKind) => (kind === "cantrips" ? entry.cantripCount : entry.preparedCount);
+
+/** Whether `reference` is in the spellbook of `classRef`. */
+export const inSpellbook = (built: Built2024, classRef: string, reference: string): boolean =>
+  entryOf(built, classRef)?.spellbook?.spells.some((s) => s.spell === reference) ?? false;
+
+/** Adds `added` to the spellbook of `classRef`, and to `ritualSpells` when Ritual Adept applies. */
+export function addToSpellbook(entries: readonly ClassSpellcasting[], classRef: string, added: ClassSpell): ClassSpellcasting[] {
+  return entries.map((entry) => {
+    if (entry.class !== classRef || !entry.spellbook) return entry;
+    const { spellbook } = entry;
+    const ritualSpells = spellbook.ritualAdept && added.ritual ? [...spellbook.ritualSpells, added] : spellbook.ritualSpells;
+    return { ...entry, spellbook: { ...spellbook, spells: [...spellbook.spells, added], ritualSpells } };
+  });
+}
+
+/** A spell of the class list as a spellbook option. */
+export function spellbookOption(classRef: string, reference: string, spell: SpellRecord): Option<Built2024> {
+  const added: ClassSpell = { spell: reference, ...marksOf(spell) };
+  return option<Built2024>({
+    key: reference,
+    name: spell.name,
+    modifiers: [m.update("spellcasting", (entries) => addToSpellbook(entries, classRef, added), { order: ADD_ORDER })],
+    prereqs: [
+      {
+        label: "A spell level for which the class has spell slots",
+        canChoose: (built) => spell.level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
+        hideIfFail: true,
+      },
+      notAlready("Not in your spellbook already", (built) => entryOf(built, classRef)?.spellbook?.spells.map((s) => s.spell) ?? [], reference),
+      {
+        label: "No more spells than the Spellbook count",
+        canChoose: (built) => {
+          const book = entryOf(built, classRef)?.spellbook;
+          return book !== undefined && book.spells.length < book.count;
+        },
+        stillValid: (built) => {
+          const book = entryOf(built, classRef)?.spellbook;
+          return book !== undefined && book.spells.findIndex((s) => s.spell === reference) < book.count;
+        },
+      },
+    ],
+  });
+}
 
 /**
  * The prerequisites of a spell option. A prepared spell needs a spell level
- * for which the class has slots. A spell that is always prepared is not an
- * option. Too many spells in a list give a problem on each spell after the
- * count.
+ * for which the class has slots, and for a spellbook caster it must be in
+ * the spellbook. A spell that is always prepared is not an option. Too many
+ * spells in a list give a problem on each spell after the count.
  */
-function spellPrereqs(classRef: string, kind: ListKind, reference: string, level: number): Prereq<Built2024>[] {
+function spellPrereqs(classRef: string, kind: ListKind, reference: string, level: number, usesSpellbook: boolean): Prereq<Built2024>[] {
   const prereqs: Prereq<Built2024>[] = [
     { label: "Not always prepared already", canChoose: (built) => !built.spells.some((s) => s.spell === reference), hideIfFail: true },
     {
@@ -133,12 +208,13 @@ function spellPrereqs(classRef: string, kind: ListKind, reference: string, level
       canChoose: (built) => level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
       hideIfFail: true,
     },
+    ...(usesSpellbook ? [{ label: "In your spellbook", canChoose: (built: Built2024) => inSpellbook(built, classRef, reference), hideIfFail: true }] : []),
     ...prereqs,
   ];
 }
 
 /** A spell of the class list as an option. It adds the spell to the list of the class entry. */
-function spellOption(classRef: string, kind: ListKind, reference: string, spell: SpellRecord): Option<Built2024> {
+function spellOption(classRef: string, kind: ListKind, reference: string, spell: SpellRecord, usesSpellbook: boolean): Option<Built2024> {
   const added: ClassSpell = { spell: reference, ...marksOf(spell) };
   return option<Built2024>({
     key: reference,
@@ -149,7 +225,7 @@ function spellOption(classRef: string, kind: ListKind, reference: string, spell:
         order: ADD_ORDER,
       }),
     ],
-    prereqs: spellPrereqs(classRef, kind, reference, spell.level),
+    prereqs: spellPrereqs(classRef, kind, reference, spell.level, usesSpellbook),
   });
 }
 
@@ -159,15 +235,13 @@ function spellOption(classRef: string, kind: ListKind, reference: string, spell:
  * at one ref under the class, so the choices stay when the class level
  * changes, and the count follows the class level.
  */
-function listSelections(
+export function leveledSpellSelections(
   classRef: string,
-  className: string,
-  kind: ListKind,
+  key: string,
+  name: string,
   counts: readonly number[],
   options: readonly Option<Built2024>[],
 ): Selection<Built2024>[] {
-  const key = kind === "cantrips" ? "cantrips" : "prepared-spells";
-  const name = kind === "cantrips" ? `${className} Cantrips` : `${className} Prepared Spells`;
   return counts.flatMap((count, i) =>
     count > 0
       ? [
@@ -188,13 +262,13 @@ function listSelections(
 }
 
 /** The class levels. */
-const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
+export const CLASS_LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
 
 /** The spell options of one list of the class. */
-function listOptions(content: Content, classRef: string, kind: ListKind): Option<Built2024>[] {
+function listOptions(content: Content, classRef: string, kind: ListKind, usesSpellbook = false): Option<Built2024>[] {
   return recordsOf(content, "spells")
     .filter(({ record: spell }) => spell.classes.includes(classRef) && (kind === "cantrips" ? spell.level === 0 : spell.level > 0))
-    .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell));
+    .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell, usesSpellbook));
 }
 
 /**
@@ -233,12 +307,13 @@ export function extraCantripParts(content: Content, classRef: string, count: num
   };
 }
 
-/** What the hook `spellcasting` gives to the class `classRef`: the entry of the class, and the two selections. */
+/** What the hook `spellcasting` gives to the class `classRef`: the entry of the class, and its spell selections. */
 export function spellcastingParts(content: Content, classRef: string, args: SpellcastingArgs): OptionParts<Built2024> {
   const record = findRecord(content, "classes", classRef);
   if (!record) throw new RecordError(classRef, ["effects"], "the hook spellcasting is for the effects of a class");
   const row = (level: number) => record.table?.find((r) => r.level === level)?.spellcasting;
-  const { ability, progression, cantripChange, preparedChange } = args;
+  const { ability, progression, cantripChange, preparedChange, spellbook } = args;
+  const bookCountAt = (level: number) => (spellbook && level >= 1 ? spellbook.initial + spellbook.perLevel * (level - 1) : 0);
 
   const entry = (q: Reader<Built2024>): ClassSpellcasting => {
     const level = q("classLevels")[classRef] ?? 0;
@@ -255,27 +330,49 @@ export function spellcastingParts(content: Content, classRef: string, args: Spel
       preparedChange,
       cantrips: [],
       prepared: [],
+      ...(spellbook
+        ? {
+            spellbook: {
+              count: bookCountAt(level),
+              spells: [],
+              ritualAdept: Boolean(spellbook.ritualAdept),
+              ritualSpells: [],
+              shortRestPreparedSwap: 0,
+            },
+          }
+        : {}),
     };
   };
 
-  const options = (kind: ListKind) => listOptions(content, classRef, kind);
+  const spellbookSelections = spellbook
+    ? leveledSpellSelections(
+        classRef,
+        "spellbook",
+        `${record.name} Spellbook`,
+        CLASS_LEVELS.map(bookCountAt),
+        recordsOf(content, "spells")
+          .filter(({ record: spell }) => spell.classes.includes(classRef) && spell.level > 0)
+          .map(({ reference, record: spell }) => spellbookOption(classRef, reference, spell)),
+      )
+    : [];
 
   return {
     modifiers: [m.push("spellcasting", entry, { deps: ["classLevels", ...SPELL_NUMBER_DEPS], name: "Spellcasting" })],
     selections: [
-      ...listSelections(
+      ...leveledSpellSelections(
         classRef,
-        record.name,
         "cantrips",
-        LEVELS.map((level) => row(level)?.cantrips ?? 0),
-        options("cantrips"),
+        `${record.name} Cantrips`,
+        CLASS_LEVELS.map((level) => row(level)?.cantrips ?? 0),
+        listOptions(content, classRef, "cantrips"),
       ),
-      ...listSelections(
+      ...spellbookSelections,
+      ...leveledSpellSelections(
         classRef,
-        record.name,
-        "prepared",
-        LEVELS.map((level) => row(level)?.preparedSpells ?? 0),
-        options("prepared"),
+        "prepared-spells",
+        `${record.name} Prepared Spells`,
+        CLASS_LEVELS.map((level) => row(level)?.preparedSpells ?? 0),
+        listOptions(content, classRef, "prepared", Boolean(spellbook)),
       ),
     ],
   };
