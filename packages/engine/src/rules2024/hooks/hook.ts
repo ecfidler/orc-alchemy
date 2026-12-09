@@ -1,9 +1,27 @@
-// The shape of a hook, and the registry type.
+// The shape of a hook, the registry type, and shared hook argument schemas.
 
-import type { z } from "zod";
+import { z } from "zod";
+import type { Reader } from "../../core/modifiers.ts";
 import type { OptionParts, Selection } from "../../core/template.ts";
-import type { Built2024, FeatCategory } from "../built.ts";
+import { Recovery } from "../../format/schema.ts";
+import { type Built2024, type FeatCategory, SKILLS, type Skill, type Uses } from "../built.ts";
 import type { Content } from "../content.ts";
+
+/** A skill key of the 2024 rules, as a hook argument schema. */
+export const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
+
+/** Casts without a spell slot: a number, or the Proficiency Bonus. */
+export const SpellUses = z.strictObject({
+  amount: z.union([z.int().min(1), z.literal("proficiency-bonus")]),
+  recover: z.array(Recovery).min(1),
+});
+
+export type SpellUsesArg = z.infer<typeof SpellUses>;
+
+/** Resolves a `SpellUses` hook argument into sheet `Uses`, reading `proficiencyBonus` when needed. */
+export function resolveSpellUses(uses: SpellUsesArg, q: Reader<Built2024>): Uses {
+  return { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover };
+}
 
 /** Where a hook is called from, and what the converter gives it. */
 export interface HookCall {

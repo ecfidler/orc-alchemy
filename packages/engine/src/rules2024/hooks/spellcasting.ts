@@ -11,6 +11,15 @@ import { PROGRESSIONS } from "../spell-slots.ts";
 import { SPELL_CHANGES, spellcastingParts } from "../spellcasting.ts";
 import { defineHook } from "./hook.ts";
 
+const Spellbook = z.strictObject({
+  /** The number of level 1 spells in the spellbook at class level 1. */
+  initial: z.int().min(1),
+  /** The number of spells added to the spellbook on each subsequent class level. */
+  perLevel: z.int().min(0),
+  /** True when Ritual Adept lets the caster cast any Ritual spell in the spellbook without preparing it (SRD 5.2.1 p78). */
+  ritualAdept: z.boolean().default(false),
+});
+
 export const spellcastingHook = defineHook({
   name: "spellcasting",
   args: z.strictObject({
@@ -21,6 +30,8 @@ export const spellcastingHook = defineHook({
     cantripChange: z.enum(SPELL_CHANGES).default("level-one"),
     /** When the player can change the prepared spells. */
     preparedChange: z.enum(SPELL_CHANGES).default("level-one"),
+    /** Present for a spellbook caster, such as the Wizard (SRD 5.2.1 p77). */
+    spellbook: Spellbook.optional(),
   }),
   apply: (args, call) => spellcastingParts(call.content, call.record, args),
 });

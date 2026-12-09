@@ -7765,6 +7765,7 @@
           "gold": 55
         }
       ],
+      "multiclass": {},
       "features": [
         {
           "key": "spellcasting",
@@ -8257,6 +8258,171 @@
               1
             ]
           }
+        }
+      ],
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "int",
+            "progression": "full",
+            "cantripChange": "long-rest-one",
+            "preparedChange": "long-rest-any",
+            "spellbook": {
+              "initial": 6,
+              "perLevel": 2,
+              "ritualAdept": true
+            }
+          }
+        },
+        {
+          "uses": {
+            "trait": "arcane-recovery",
+            "amount": 1,
+            "recover": [
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        }
+      ],
+      "levels": [
+        {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "expertise",
+              "args": {
+                "count": 1,
+                "name": "Scholar",
+                "skills": [
+                  "arcana",
+                  "history",
+                  "investigation",
+                  "medicine",
+                  "nature",
+                  "religion"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "hook": "memorize-spell",
+              "args": {
+                "count": 1
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 18,
+          "effects": [
+            {
+              "hook": "spellbook-always-prepared",
+              "args": {
+                "name": "Spell Mastery, Level 1",
+                "level": 1,
+                "castingTime": "Action",
+                "atWill": true
+              }
+            },
+            {
+              "hook": "spellbook-always-prepared",
+              "args": {
+                "name": "Spell Mastery, Level 2",
+                "level": 2,
+                "castingTime": "Action",
+                "atWill": true
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "effects": [
+            {
+              "hook": "spellbook-always-prepared",
+              "args": {
+                "name": "Signature Spells",
+                "count": 2,
+                "level": 3,
+                "uses": {
+                  "amount": 1,
+                  "recover": [
+                    {
+                      "on": "short-rest",
+                      "amount": "all"
+                    },
+                    {
+                      "on": "long-rest",
+                      "amount": "all"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -9134,6 +9300,50 @@
           "name": "Overchannel",
           "text": "You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1–5 that deals damage, you can deal maximum damage with that spell on the turn you cast it.\nThe first time you do so, you suffer no adverse effect.\nIf you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it.\nThis damage ignores Resistance and Immunity.\nEach time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.",
           "level": 14
+        }
+      ],
+      "effects": [
+        {
+          "hook": "spellbook-spells",
+          "args": {
+            "name": "Evocation Savant",
+            "class": "srd52:wizard",
+            "school": "evocation",
+            "counts": [
+              [
+                3,
+                2
+              ],
+              [
+                5,
+                3
+              ],
+              [
+                7,
+                4
+              ],
+              [
+                9,
+                5
+              ],
+              [
+                11,
+                6
+              ],
+              [
+                13,
+                7
+              ],
+              [
+                15,
+                8
+              ],
+              [
+                17,
+                9
+              ]
+            ]
+          }
         }
       ]
     }

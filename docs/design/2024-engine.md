@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-07T23:26:00Z }
+generated: { by: claude-code/agent, at: 2026-12-09T16:15:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -178,13 +178,22 @@ The 2024 engine has no `.orcbrew` function.
 - The spells that a trait gives (`spells`) and the attacks that call
   for a saving throw (`savingThrowAttacks`). Each spell has the ritual and
   concentration marks of its record, and the save DC and attack bonus of
-  its ability.
+  its ability. A spell that the character can cast at will without a spell
+  slot sets `atWill: true` (ORC-254, for Spell Mastery).
 - The spellcasting of the classes (ORC-229):
   - `spellcasting` has one entry for each caster class. The entry has the
     ability, the save DC, the attack bonus, the Cantrips and Prepared
     Spells counts, and the rules for a change of the lists.
   - The entry also has the chosen cantrips and prepared spells, each with
     its marks.
+  - A spellbook caster, such as the Wizard, adds `spellbook` to its entry
+    (ORC-254). It holds the spell count (`count`) and the spells in the
+    book (`spells`). An extra pool, such as Evocation Savant, marks its
+    spells with `from`. With `ritualAdept`, `ritualSpells` lists the Ritual
+    spells in the book that need no preparation. `shortRestPreparedSwap`
+    gives how many prepared spells the caster can replace from the book on
+    a Short Rest. Prepared spells of a spellbook caster must come from the
+    book.
   - `spellSlots` has the shared slots of spell levels 1 to 9.
   - `pactSlots` has the Pact Magic slots apart, or is null.
 - The Beast Shapes row of Wild Shape (`wildShape`, ORC-253): the number

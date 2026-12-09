@@ -2,7 +2,7 @@
 // them (docs/design/2024-content-format.md, section "Hooks"). Only the engine
 // defines a hook. Any pack can call one by name with its own arguments.
 //
-// Each hook is in a file of its own here, with a test in hooks.test.ts. The
+// Each hook is in a file of its own here, with a test in hooks.test.ts or a sibling *.test.ts file. The
 // ticket that adds a hook puts it in the list of the format doc.
 
 import { abilityScoreIncreaseHook } from "./ability-score-increase.ts";
@@ -14,8 +14,11 @@ import { featChoiceHook } from "./feat-choice.ts";
 import { type HookRegistry, registry } from "./hook.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
+import { memorizeSpellHook } from "./memorize-spell.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
+import { spellbookAlwaysPreparedHook } from "./spellbook-always-prepared.ts";
+import { spellbookSpellsHook } from "./spellbook-spells.ts";
 import { spellcastingHook } from "./spellcasting.ts";
 import { weaponMasteryHook } from "./weapon-mastery.ts";
 import { wildShapeHook } from "./wild-shape.ts";
@@ -37,4 +40,7 @@ export const HOOKS: HookRegistry = registry([
   extraCantripsHook,
   skillBonusHook,
   wildShapeHook,
+  spellbookSpellsHook,
+  memorizeSpellHook,
+  spellbookAlwaysPreparedHook,
 ]);

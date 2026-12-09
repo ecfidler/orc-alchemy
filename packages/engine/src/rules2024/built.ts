@@ -137,6 +137,8 @@ export interface GrantedSpell extends SpellMarks, SpellNumbers {
   /** The class whose spell list the spell came from, when the record lets the player choose a list (Magic Initiate). */
   list?: string;
   ability: Ability;
+  /** True when the trait lets the character cast the spell at will without a spell slot, as with Spell Mastery (SRD 5.2.1 p79). */
+  atWill?: true;
   /** The casts without a spell slot, when the trait gives some. */
   uses?: Uses;
 }

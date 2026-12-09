@@ -130,7 +130,7 @@ function toSpellcasting2024(built: Built2024, content: Content): Spellcasting | 
         ability: spell.ability,
         alwaysPrepared: spell.level > 0,
         prepared: spell.level > 0,
-        castNote: castNoteOf(spell.uses),
+        castNote: spell.atWill ? "At will" : castNoteOf(spell.uses),
       },
     })),
   ];

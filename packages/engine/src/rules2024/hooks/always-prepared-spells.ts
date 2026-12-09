@@ -16,18 +16,18 @@
 import { z } from "zod";
 import type { OptionModifier, Reader } from "../../core/modifiers.ts";
 import { option, selection } from "../../core/template.ts";
-import { Ability, ContentReference, Recovery } from "../../format/schema.ts";
+import { Ability, ContentReference } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
 import { type Ability as AbilityKey, type Built2024, m } from "../built.ts";
 import { SPELL_NUMBER_DEPS, spellMarks, spellNumbers } from "../spellcasting.ts";
-import { defineHook } from "./hook.ts";
+import { defineHook, resolveSpellUses, SpellUses } from "./hook.ts";
 
 const Spell = z.strictObject({
   spell: ContentReference,
   /** The character level, or with `class` the class level, from which the trait gives the spell. */
   level: z.int().min(1).max(20).default(1),
   /** The casts without a spell slot: a number, or the Proficiency Bonus. */
-  uses: z.strictObject({ amount: z.union([z.int().min(1), z.literal("proficiency-bonus")]), recover: z.array(Recovery).min(1) }).optional(),
+  uses: SpellUses.optional(),
 });
 
 export const alwaysPreparedSpellsHook = defineHook({
@@ -52,7 +52,7 @@ export const alwaysPreparedSpellsHook = defineHook({
             source: call.record,
             ability,
             ...spellNumbers(q, ability),
-            ...(uses ? { uses: { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover } } : {}),
+            ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
           }),
           { deps: [levelDep, ...SPELL_NUMBER_DEPS], when: (q) => levelOf(q) >= level },
         ),

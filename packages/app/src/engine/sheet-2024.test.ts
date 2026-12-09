@@ -249,3 +249,17 @@ describe("toSheet2024, the golden Druid at level 20 (ORC-253)", () => {
     expect(sheet.languages).toContain("Druidic");
   });
 });
+
+describe("toSheet2024, the golden Wizard at level 20 (ORC-254)", () => {
+  const wizard = GOLDEN_CHARACTERS.find((character) => character.name.startsWith("Wizard"))!;
+  const check = wizard.checks.find((c) => c.level === 20)!;
+  const sheet = toSheet2024(evaluate(check.entity, { rules: "2024" }).built);
+
+  test("shows Spell Mastery as At will and Signature Spells as 1/Short rest, Long rest", () => {
+    const spell = (level: number, key: string) => sheet.spellcasting?.byLevel.find((g) => g.level === level)?.spells.find((s) => s.key === key);
+    expect(spell(1, "srd52:magic-missile")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "At will" });
+    expect(spell(2, "srd52:scorching-ray")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "At will" });
+    expect(spell(3, "srd52:fireball")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
+    expect(spell(3, "srd52:counterspell")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
+  });
+});

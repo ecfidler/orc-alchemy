@@ -31,9 +31,11 @@ function srdWithHooks(more: Effect[] = []): Pack {
     ...SRD52,
     classes: SRD52.classes.map((record) => {
       const args = CASTERS[record.key];
-      // A class that has the hook in its own record already, as the Cleric from ORC-232, keeps it.
-      if (!args || record.effects?.some((effect) => "hook" in effect && effect.hook === "spellcasting")) return record;
       const extra = record.key === "wizard" ? more : [];
+      // A class that has the hook in its own record already, as the Cleric from ORC-232, keeps it.
+      if (!args || record.effects?.some((effect) => "hook" in effect && effect.hook === "spellcasting")) {
+        return extra.length > 0 ? { ...record, effects: [...(record.effects ?? []), ...extra] as Effect[] } : record;
+      }
       return { ...record, effects: [...(record.effects ?? []), { hook: "spellcasting", args }, ...extra] as Effect[] };
     }),
   };
@@ -45,6 +47,7 @@ const ref = (key: string) => `srd52:${key}`;
 
 interface Spells {
   cantrips?: string[];
+  spellbook?: string[];
   prepared?: string[];
 }
 
@@ -56,9 +59,10 @@ function character(classes: Record<string, number>, spellsByClass: Record<string
       {
         key: "class",
         options: Object.entries(classes).map(([key, level]) => {
-          const { cantrips, prepared } = spellsByClass[key] ?? {};
+          const { cantrips, spellbook, prepared } = spellsByClass[key] ?? {};
           const lists: StrictSelection[] = [
             ...(cantrips ? [{ key: "cantrips", options: cantrips.map((k) => ({ key: ref(k) })) }] : []),
+            ...(spellbook ? [{ key: "spellbook", options: spellbook.map((k) => ({ key: ref(k) })) }] : []),
             ...(prepared ? [{ key: "prepared-spells", options: prepared.map((k) => ({ key: ref(k) })) }] : []),
           ];
           return { key: ref(key), selections: [{ key: "levels", options: Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` })) }, ...lists] };
@@ -170,11 +174,17 @@ describe("the class lists", () => {
   it("give the prepared spells with their class, their ability and the marks of their records", () => {
     const entity = character(
       { wizard: 1 },
-      { wizard: { cantrips: ["fire-bolt", "light", "mage-hand"], prepared: ["detect-magic", "magic-missile", "shield", "sleep"] } },
+      {
+        wizard: {
+          cantrips: ["fire-bolt", "light", "mage-hand"],
+          spellbook: ["detect-magic", "find-familiar", "mage-armor", "magic-missile", "shield", "sleep"],
+          prepared: ["detect-magic", "magic-missile", "shield", "sleep"],
+        },
+      },
     );
     const { built, problems, selections } = evaluateWith(entity);
     expect(problems).toEqual([]);
-    expect(selections.filter((s) => s.tags.includes("spells")).map((s) => countRemaining(entity, s))).toEqual([0, 0]);
+    expect(selections.filter((s) => s.tags.includes("spells")).map((s) => countRemaining(entity, s))).toEqual([0, 0, 0]);
     const [entry] = built.spellcasting;
     expect(entry).toMatchObject({ class: ref("wizard"), level: 1, ability: "int", progression: "full", maxSpellLevel: 1 });
     expect(entry).toMatchObject({ cantripChange: "long-rest-one", preparedChange: "long-rest-any" });
@@ -184,7 +194,7 @@ describe("the class lists", () => {
   });
 
   it("give a problem for a spell of a level without slots", () => {
-    const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { prepared: ["misty-step"] } }));
+    const { problems } = evaluateWith(character({ sorcerer: 1 }, { sorcerer: { prepared: ["misty-step"] } }));
     expect(problems.map((p) => p.reason)).toEqual(['"Misty Step" needs: A spell level for which the class has spell slots']);
   });
 
@@ -196,7 +206,9 @@ describe("the class lists", () => {
   });
 
   it("keep one entry and one list for each class", () => {
-    const { built, problems } = evaluateWith(character({ wizard: 3, cleric: 1 }, { wizard: { prepared: ["shield"] }, cleric: { prepared: ["bless"] } }));
+    const { built, problems } = evaluateWith(
+      character({ wizard: 3, cleric: 1 }, { wizard: { spellbook: ["shield"], prepared: ["shield"] }, cleric: { prepared: ["bless"] } }),
+    );
     expect(problems).toEqual([]);
     expect(built.spellcasting.map((e) => [e.class, e.ability, e.prepared.map((s) => s.spell)])).toEqual([
       [ref("wizard"), "int", [ref("shield")]],
@@ -208,7 +220,7 @@ describe("the class lists", () => {
 describe("the prepared count", () => {
   it("gives a problem for each spell after the count", () => {
     const prepared = ["alarm", "burning-hands", "charm-person", "magic-missile", "shield"];
-    const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { prepared } }));
+    const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { spellbook: prepared, prepared } }));
     expect(problems).toEqual([
       {
         kind: "prerequisite",
@@ -230,7 +242,7 @@ describe("the prepared count", () => {
 
     it("does not count it, and does not offer it", () => {
       const prepared = ["alarm", "burning-hands", "charm-person", "magic-missile"];
-      const { built, problems, selections } = evaluateWith(character({ wizard: 1 }, { wizard: { prepared } }), withShield);
+      const { built, problems, selections } = evaluateWith(character({ wizard: 1 }, { wizard: { spellbook: [...prepared, "shield"], prepared } }), withShield);
       expect(problems).toEqual([]);
       expect(built.spells.map((s) => [s.spell, s.level])).toEqual([[ref("shield"), 1]]);
       expect(built.spellcasting[0].prepared).toHaveLength(4);
@@ -239,7 +251,7 @@ describe("the prepared count", () => {
     });
 
     it("gives a problem when the list has it too", () => {
-      const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { prepared: ["shield"] } }), withShield);
+      const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { spellbook: ["shield"], prepared: ["shield"] } }), withShield);
       expect(problems.map((p) => p.reason)).toEqual(['"Shield" needs: Not always prepared already']);
     });
   });
