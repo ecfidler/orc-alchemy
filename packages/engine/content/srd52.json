@@ -729,6 +729,35 @@
       "source": {
         "index": "bard"
       },
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "cha",
+            "progression": "full"
+          }
+        },
+        {
+          "uses": {
+            "trait": "bardic-inspiration",
+            "amount": {
+              "sum": [
+                {
+                  "read": "abilityModifiers",
+                  "entry": "cha"
+                }
+              ],
+              "min": 1
+            },
+            "recover": [
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        }
+      ],
       "hitDie": 8,
       "primaryAbility": [
         "cha"
@@ -800,6 +829,40 @@
           "gold": 90
         }
       ],
+      "multiclass": {
+        "armorTraining": [
+          "light"
+        ],
+        "skills": {
+          "choose": 1,
+          "from": [
+            "acrobatics",
+            "animal-handling",
+            "arcana",
+            "athletics",
+            "deception",
+            "history",
+            "insight",
+            "intimidation",
+            "investigation",
+            "medicine",
+            "nature",
+            "perception",
+            "performance",
+            "persuasion",
+            "religion",
+            "sleight-of-hand",
+            "stealth",
+            "survival"
+          ]
+        },
+        "tools": {
+          "choose": 1,
+          "from": {
+            "category": "musical-instrument"
+          }
+        }
+      },
       "features": [
         {
           "key": "bardic-inspiration",
@@ -872,6 +935,158 @@
           "name": "Words of Creation",
           "text": "You have mastered two of the Words of Creation: the words of life and death. You therefore always have the Power Word Heal and Power Word Kill spells prepared. When you cast either spell, you can target a second creature with it if that creature is within 10 feet of the first target.",
           "level": 20
+        }
+      ],
+      "levels": [
+        {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "expertise",
+              "args": {
+                "count": 2
+              }
+            },
+            {
+              "hook": "jack-of-all-trades"
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "uses": {
+                "trait": "bardic-inspiration",
+                "amount": {
+                  "sum": [
+                    {
+                      "read": "abilityModifiers",
+                      "entry": "cha"
+                    }
+                  ],
+                  "min": 1
+                },
+                "recover": [
+                  {
+                    "on": "short-rest",
+                    "amount": "all"
+                  },
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              },
+              "name": "Font of Inspiration"
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "effects": [
+            {
+              "hook": "expertise",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "effects": [
+            {
+              "hook": "extra-spell-lists",
+              "args": {
+                "lists": [
+                  "srd52:cleric",
+                  "srd52:druid",
+                  "srd52:wizard"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "effects": [
+            {
+              "hook": "always-prepared-spells",
+              "args": {
+                "abilities": [
+                  "cha"
+                ],
+                "class": "srd52:bard",
+                "spells": [
+                  {
+                    "spell": "srd52:power-word-heal",
+                    "level": 20
+                  },
+                  {
+                    "spell": "srd52:power-word-kill",
+                    "level": 20
+                  }
+                ]
+              },
+              "name": "Words of Creation"
+            }
+          ]
         }
       ],
       "table": [
@@ -8516,6 +8731,221 @@
           "name": "Peerless Skill",
           "text": "When you make an ability check or attack roll and fail, you can expend one use of Bardic Inspiration; roll the Bardic Inspiration die, and add the number rolled to the d20, potentially turning a failure into a success. On a failure, the Bardic Inspiration isn't expended.",
           "level": 14
+        }
+      ],
+      "levels": [
+        {
+          "level": 3,
+          "effects": [
+            {
+              "selection": {
+                "key": "bonus-proficiencies",
+                "name": "Bonus Proficiencies",
+                "choose": 3,
+                "from": [
+                  {
+                    "key": "acrobatics",
+                    "name": "Acrobatics",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "acrobatics"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "animal-handling",
+                    "name": "Animal Handling",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "animal-handling"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "arcana",
+                    "name": "Arcana",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "arcana"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "athletics",
+                    "name": "Athletics",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "athletics"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "deception",
+                    "name": "Deception",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "deception"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "history",
+                    "name": "History",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "history"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "insight",
+                    "name": "Insight",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "insight"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "intimidation",
+                    "name": "Intimidation",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "intimidation"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "investigation",
+                    "name": "Investigation",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "investigation"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "medicine",
+                    "name": "Medicine",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "medicine"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "nature",
+                    "name": "Nature",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "nature"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "perception",
+                    "name": "Perception",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "perception"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "performance",
+                    "name": "Performance",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "performance"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "persuasion",
+                    "name": "Persuasion",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "persuasion"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "religion",
+                    "name": "Religion",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "religion"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "sleight-of-hand",
+                    "name": "Sleight of Hand",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "sleight-of-hand"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "stealth",
+                    "name": "Stealth",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "stealth"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "survival",
+                    "name": "Survival",
+                    "effects": [
+                      {
+                        "push": "skillProficiencies",
+                        "value": "survival"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "effects": [
+            {
+              "hook": "always-prepared-choice",
+              "args": {
+                "name": "Magical Discoveries",
+                "class": "srd52:bard",
+                "lists": [
+                  "srd52:cleric",
+                  "srd52:druid",
+                  "srd52:wizard"
+                ],
+                "count": 2,
+                "includeCantrips": true
+              }
+            }
+          ]
         }
       ]
     },

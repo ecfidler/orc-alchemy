@@ -6,12 +6,15 @@
 // ticket that adds a hook puts it in the list of the format doc.
 
 import { abilityScoreIncreaseHook } from "./ability-score-increase.ts";
+import { alwaysPreparedChoiceHook } from "./always-prepared-choice.ts";
 import { alwaysPreparedSpellsHook } from "./always-prepared-spells.ts";
 import { armorClassHook } from "./armor-class.ts";
 import { expertiseHook } from "./expertise.ts";
 import { extraCantripsHook } from "./extra-cantrips.ts";
+import { extraSpellListsHook } from "./extra-spell-lists.ts";
 import { featChoiceHook } from "./feat-choice.ts";
 import { type HookRegistry, registry } from "./hook.ts";
+import { jackOfAllTradesHook } from "./jack-of-all-trades.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
 import { memorizeSpellHook } from "./memorize-spell.ts";
@@ -29,15 +32,18 @@ export { defineHook, type Hook, type HookRegistry, registry } from "./hook.ts";
 export const HOOKS: HookRegistry = registry([
   armorClassHook,
   alwaysPreparedSpellsHook,
+  alwaysPreparedChoiceHook,
   savingThrowAttackHook,
   abilityScoreIncreaseHook,
   featChoiceHook,
   magicInitiateHook,
   weaponMasteryHook,
   expertiseHook,
+  jackOfAllTradesHook,
   languageChoiceHook,
   spellcastingHook,
   extraCantripsHook,
+  extraSpellListsHook,
   skillBonusHook,
   wildShapeHook,
   spellbookSpellsHook,

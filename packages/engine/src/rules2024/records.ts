@@ -37,7 +37,7 @@ import { SHEET_VALUES, type SheetValueKind } from "./sheet-values.ts";
 export interface Context {
   record: string;
   content: Content;
-  traits: readonly Trait[];
+  traits: readonly (Trait & { level?: number })[];
   /** The uses that `uses` effects give to traits, by trait key. */
   uses: Map<string, Compiled<NonNullable<Feature["uses"]>>>;
   /** The feats that grant this record, through `grantFeat`. A feat that grants one of them makes a loop. */
@@ -46,6 +46,8 @@ export interface Context {
   featSpellList?: string;
   /** True in the effects of an option of a `selection` effect. */
   inOption?: true;
+  /** The class level of the `levels` entry being converted, when inside `levels`. */
+  atLevel?: number;
 }
 
 // Effects.
@@ -93,58 +95,81 @@ function selectionOption(context: Context, from: SelectionOption, path: IssuePat
   });
 }
 
+function usesEffect(context: Context, effect: Extract<Effect, { uses: unknown }>, at: IssuePath): Parts {
+  const { trait, amount, recover } = effect.uses;
+  // The uses of a trait apply whatever the character chooses, so an option cannot give them.
+  if (context.inOption) throw new RecordError(context.record, [...at, "uses"], "an option of a selection cannot give uses to a trait");
+  const traitRecord = context.traits.find((t) => t.key === trait);
+  if (!traitRecord) throw new RecordError(context.record, [...at, "uses", "trait"], `the record has no trait "${trait}"`);
+  const value = compileNumber(context, amount, [...at, "uses", "amount"]);
+  // A `uses` effect at a later level (such as Font of Inspiration at Bard level 5) replaces the trait's uses from that level on.
+  if (context.uses.has(trait) || (context.atLevel !== undefined && context.atLevel > (traitRecord.level ?? 1))) {
+    const key = `${context.record}/${trait}`;
+    return {
+      modifiers: [
+        m.update(
+          "features",
+          (features, q) => {
+            const updated = { amount: value.get(fromReader(q)), recover };
+            return features.map((f) => (f.key === key ? { ...f, uses: updated } : f));
+          },
+          { deps: value.deps as Key<Built2024>[], order: ADD_ORDER, name: effect.name },
+        ),
+      ],
+      selections: [],
+    };
+  }
+  context.uses.set(trait, { kind: "record", deps: value.deps, get: (read) => ({ amount: value.get(read), recover }) });
+  return EMPTY;
+}
+
+function grantFeatEffect(context: Context, grantFeat: string, at: IssuePath): Parts {
+  const feat = findRecord(context.content, "feats", grantFeat);
+  if (!feat) throw new RecordError(context.record, [...at, "grantFeat"], `no feat "${grantFeat}" is loaded`);
+  const chain = [...context.via, context.record];
+  if (chain.includes(grantFeat)) {
+    throw new RecordError(context.record, [...at, "grantFeat"], `the feats grant each other in a loop: ${[...chain, grantFeat].join(" > ")}`);
+  }
+  return featParts(context.content, grantFeat, feat, { via: chain });
+}
+
+function hookEffect(context: Context, effect: Extract<Effect, { hook: string }>, at: IssuePath): Parts {
+  const hooks = context.content.hooks ?? HOOKS;
+  const hook = hooks.get(effect.hook);
+  if (!hook) throw new RecordError(context.record, [...at, "hook"], `the engine has no hook "${effect.hook}"`);
+  const args = hook.args.safeParse(effect.args ?? {});
+  if (!args.success) throw new RecordError(context.record, [...at, "args"], args.error.issues.map((issue) => issue.message).join("; "));
+  return hook.apply(args.data, {
+    record: context.record,
+    content: context.content,
+    featSpellList: context.featSpellList,
+    featSelection: (name, categories) => {
+      // A feat that offers a choice of feats is on the chain, like a granted feat. A loop is an error of this record.
+      const chain = [...context.via, context.record];
+      const loop = recordsOf(context.content, "feats").find(
+        ({ reference, record }) => chain.includes(reference) && (!categories || categories.includes(record.category)),
+      );
+      if (loop) throw new RecordError(context.record, [...at, "args"], `the feats offer each other in a loop: ${[...chain, loop.reference].join(" > ")}`);
+      return featSelection(context.content, name, categories, chain);
+    },
+  });
+}
+
+function singleEffect(context: Context, effect: Effect, at: IssuePath): Parts {
+  if ("set" in effect || "add" in effect || "push" in effect) return { modifiers: [changeModifier(context, effect, at)], selections: [] };
+  if ("uses" in effect) return usesEffect(context, effect, at);
+  if ("grantFeat" in effect) return grantFeatEffect(context, effect.grantFeat, at);
+  if ("selection" in effect) {
+    const { key, name, choose, from } = effect.selection;
+    const options = from.map((o, j) => selectionOption(context, o, [...at, "selection", "from", j]));
+    return { modifiers: [], selections: [selection({ key, name, min: choose, max: choose, multiselect: choose > 1, options })] };
+  }
+  return hookEffect(context, effect, at);
+}
+
 /** The modifiers and selections of a list of effects. */
 export function effectParts(context: Context, effects: readonly Effect[], path: IssuePath): Parts {
-  return merge(
-    EMPTY,
-    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: ORC-364, over the limit before the rule came. Split it when you change it.
-    ...effects.map((effect, i): Parts => {
-      const at = [...path, i];
-      if ("set" in effect || "add" in effect || "push" in effect) return { modifiers: [changeModifier(context, effect, at)], selections: [] };
-      if ("uses" in effect) {
-        const { trait, amount, recover } = effect.uses;
-        // The uses of a trait apply whatever the character chooses, so an option cannot give them.
-        if (context.inOption) throw new RecordError(context.record, [...at, "uses"], "an option of a selection cannot give uses to a trait");
-        if (!context.traits.some((t) => t.key === trait)) throw new RecordError(context.record, [...at, "uses", "trait"], `the record has no trait "${trait}"`);
-        const value = compileNumber(context, amount, [...at, "uses", "amount"]);
-        context.uses.set(trait, { kind: "record", deps: value.deps, get: (read) => ({ amount: value.get(read), recover }) });
-        return EMPTY;
-      }
-      if ("grantFeat" in effect) {
-        const feat = findRecord(context.content, "feats", effect.grantFeat);
-        if (!feat) throw new RecordError(context.record, [...at, "grantFeat"], `no feat "${effect.grantFeat}" is loaded`);
-        const chain = [...context.via, context.record];
-        if (chain.includes(effect.grantFeat)) {
-          throw new RecordError(context.record, [...at, "grantFeat"], `the feats grant each other in a loop: ${[...chain, effect.grantFeat].join(" > ")}`);
-        }
-        return featParts(context.content, effect.grantFeat, feat, { via: chain });
-      }
-      if ("selection" in effect) {
-        const { key, name, choose, from } = effect.selection;
-        const options = from.map((o, j) => selectionOption(context, o, [...at, "selection", "from", j]));
-        return { modifiers: [], selections: [selection({ key, name, min: choose, max: choose, multiselect: choose > 1, options })] };
-      }
-      const hooks = context.content.hooks ?? HOOKS;
-      const hook = hooks.get(effect.hook);
-      if (!hook) throw new RecordError(context.record, [...at, "hook"], `the engine has no hook "${effect.hook}"`);
-      const args = hook.args.safeParse(effect.args ?? {});
-      if (!args.success) throw new RecordError(context.record, [...at, "args"], args.error.issues.map((issue) => issue.message).join("; "));
-      return hook.apply(args.data, {
-        record: context.record,
-        content: context.content,
-        featSpellList: context.featSpellList,
-        featSelection: (name, categories) => {
-          // A feat that offers a choice of feats is on the chain, like a granted feat. A loop is an error of this record.
-          const chain = [...context.via, context.record];
-          const loop = recordsOf(context.content, "feats").find(
-            ({ reference, record }) => chain.includes(reference) && (!categories || categories.includes(record.category)),
-          );
-          if (loop) throw new RecordError(context.record, [...at, "args"], `the feats offer each other in a loop: ${[...chain, loop.reference].join(" > ")}`);
-          return featSelection(context.content, name, categories, chain);
-        },
-      });
-    }),
-  );
+  return merge(EMPTY, ...effects.map((effect, i) => singleEffect(context, effect, [...path, i])));
 }
 
 /**
@@ -367,14 +392,14 @@ export function subclassOption(content: Content, reference: string, subclass: Su
       options: choice.options.map((chosen) => gateOption(level, chosen)),
     };
   };
+  const own = effectParts(context, subclass.effects ?? [], ["effects"]);
   const levelParts = (subclass.levels ?? []).map((entry, i) => {
-    const parts = effectParts(context, entry.effects, ["levels", i, "effects"]);
+    const parts = effectParts({ ...context, atLevel: entry.level }, entry.effects, ["levels", i, "effects"]);
     return {
       modifiers: parts.modifiers.map((modifier) => gate(entry.level, modifier)),
       selections: parts.selections.map((choice) => gateSelection(entry.level, choice)),
     };
   });
-  const own = effectParts(context, subclass.effects ?? [], ["effects"]);
   const features = traitFeatures(context, subclass.features ?? []).map((modifier, i) => gate(subclass.features?.[i].level ?? 1, modifier));
   return option({
     key: reference,
@@ -420,7 +445,10 @@ export function classOption(content: Content, reference: string, record: ClassRe
   const context: Context = { record: reference, content, traits: record.features ?? [], uses: new Map(), via: [] };
   const own = effectParts(context, record.effects ?? [], ["effects"]);
   // The effects of each level first, so that `uses` effects reach the features of their traits.
-  const levelEffects = (record.levels ?? []).map((entry, i) => ({ level: entry.level, parts: effectParts(context, entry.effects, ["levels", i, "effects"]) }));
+  const levelEffects = (record.levels ?? []).map((entry, i) => ({
+    level: entry.level,
+    parts: effectParts({ ...context, atLevel: entry.level }, entry.effects, ["levels", i, "effects"]),
+  }));
   const features = traitFeatures(context, record.features ?? []).map((modifier, i) => ({ level: record.features?.[i].level ?? 1, modifier }));
   const subclasses = recordsOf(content, "subclasses").filter(({ record: subclass }) => subclass.class === reference);
 

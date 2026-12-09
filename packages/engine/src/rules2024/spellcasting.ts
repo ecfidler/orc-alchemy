@@ -321,6 +321,107 @@ export function extraCantripParts(content: Content, classRef: string, count: num
   };
 }
 
+/**
+ * Adds the leveled spells of other class lists to a class's prepared spells
+ * pool, for example Bard Magical Secrets at level 10 (SRD 5.2.1 p33). The
+ * selection joins the class's `prepared-spells` pool with count 0, so the
+ * class's Prepared Spells count and slot level cap still apply.
+ */
+export function extraSpellListParts(content: Content, recordRef: string, classRef: string, lists: readonly string[]): OptionParts<Built2024> {
+  const record = findRecord(content, "classes", classRef);
+  if (!record) throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for extra spell lists`);
+  const usesSpellbook = Boolean(
+    record.effects?.some(
+      (effect) => "hook" in effect && effect.hook === "spellcasting" && Boolean((effect.args as { spellbook?: unknown } | undefined)?.spellbook),
+    ),
+  );
+  const options = recordsOf(content, "spells")
+    .filter(({ record: spell }) => spell.level > 0 && !spell.classes.includes(classRef) && spell.classes.some((c) => lists.includes(c)))
+    .map(({ reference, record: spell }) => spellOption(classRef, "prepared", reference, spell, usesSpellbook));
+  return {
+    modifiers: [],
+    selections: [
+      selection<Built2024>({
+        key: "prepared-spells",
+        name: `${record.name} Prepared Spells`,
+        ref: ["class", classRef, "prepared-spells"],
+        min: 0,
+        max: 0,
+        multiselect: true,
+        tags: ["spells"],
+        options,
+        prereq: (built) => (entryOf(built, classRef)?.preparedCount ?? 0) > 0,
+      }),
+    ],
+  };
+}
+
+export interface AlwaysPreparedChoiceArgs {
+  name: string;
+  lists: readonly string[];
+  count: number;
+  includeCantrips: boolean;
+}
+
+/**
+ * A choice of spells from one or more class lists that are always prepared
+ * with a class's spellcasting ability, capped by that class's own highest
+ * spell slot level, for example College of Lore Magical Discoveries (SRD
+ * 5.2.1 p35).
+ */
+export function alwaysPreparedChoiceParts(
+  content: Content,
+  recordRef: string,
+  classRef: string,
+  { name, lists, count, includeCantrips }: AlwaysPreparedChoiceArgs,
+): OptionParts<Built2024> {
+  const record = findRecord(content, "classes", classRef);
+  if (!record) throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for always-prepared spell choice`);
+  const fallbackAbility: Ability = Array.isArray(record.primaryAbility) ? record.primaryAbility[0] : "cha";
+  const minLevel = includeCantrips ? 0 : 1;
+  const options = recordsOf(content, "spells")
+    .filter(({ record: spell }) => spell.level >= minLevel && spell.classes.some((c) => lists.includes(c)))
+    .map(({ reference, record: spell }) => {
+      const marks = marksOf(spell);
+      return option<Built2024>({
+        key: reference,
+        name: spell.name,
+        modifiers: [
+          m.push(
+            "spells",
+            (q) => {
+              const ability = q("spellcasting").find((entry) => entry.class === classRef)?.ability ?? fallbackAbility;
+              return {
+                spell: reference,
+                ...marks,
+                source: recordRef,
+                ability,
+                ...spellNumbers(q, ability),
+              };
+            },
+            { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
+          ),
+        ],
+        prereqs: [
+          {
+            label: "A spell level for which the class has spell slots",
+            canChoose: (built) => spell.level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
+            hideIfFail: true,
+          },
+          {
+            ...notAlready("Not always prepared already", (built) => built.spells.map((s) => s.spell), reference),
+            hideIfFail: true,
+          },
+        ],
+      });
+    });
+
+  return {
+    modifiers: [],
+    selections: [selection<Built2024>({ name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
+  };
+}
+
 /** What the hook `spellcasting` gives to the class `classRef`: the entry of the class, and its spell selections. */
 export function spellcastingParts(content: Content, classRef: string, args: SpellcastingArgs): OptionParts<Built2024> {
   const record = findRecord(content, "classes", classRef);
