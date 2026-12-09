@@ -72,18 +72,6 @@ test("a new character becomes a dwarf acolyte fighter 1, and the summary card fo
   await expect(page.getByRole("region", { name: "Builder" }).getByRole("heading", { level: 2 })).toHaveText("Class");
 });
 
-test("a pick the engine refuses shows its reason in the status toast", async ({ page }) => {
-  await newCharacter(page);
-  const builder = page.getByRole("region", { name: "Builder" });
-  // A barbarian picks 2 skills: a third is refused.
-  await addFirstClass(page, "Barbarian");
-  await openStep(page, "Proficiencies");
-  for (const skill of ["Athletics", "Intimidation", "Survival"]) await builder.getByRole("button", { name: skill, exact: true }).click();
-  await expect(page.getByRole("status").and(page.locator("[data-toast-status]"))).toHaveText(/no selections remain/);
-  await expect(builder.getByRole("alert")).toHaveCount(0);
-  await expect(summaryCard(page).getByLabel("Class", { exact: true })).toHaveText("Barbarian 1");
-});
-
 test("replacing a class with more than level 1 asks first", async ({ page }) => {
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "fighter-5.strict.json"));

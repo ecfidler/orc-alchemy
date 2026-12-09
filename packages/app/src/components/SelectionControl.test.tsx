@@ -22,7 +22,6 @@ function open(step: string, picks: [path: string[], key: string][] = []) {
 }
 
 const built = () => engine().evaluate(useCharacter.getState().entity!).built;
-const toast = () => document.querySelector<HTMLElement>("[data-toast-status]")!;
 
 test("a selection of 6 options has option cards that show only the name", async () => {
   open("Proficiencies");
@@ -201,16 +200,27 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
 });
 
-test("a refusal of the engine shows in the status toast, not in the page", async () => {
+test("a full selection of more than one pick disables the cards that are not picked (ORC-442)", async () => {
   open("Proficiencies");
-  const skills = section("Skills: Barbarian");
-  for (const skill of ["Athletics", "Intimidation", "Survival"]) {
-    fireEvent.click(within(skills).getByRole("button", { name: skill }));
+  const card = (skill: string) => within(section("Skills: Barbarian")).getByRole("button", { name: skill });
+  for (const skill of ["Athletics", "Intimidation"]) {
+    fireEvent.click(card(skill));
     await notBusy();
   }
-  expect([toast().getAttribute("role"), toast().textContent]).toEqual(["status", expect.stringMatching(/no selections remain/)]);
-  // A refused pick is an error (ORC-372).
-  expect(toast().dataset.tone).toBe("error");
+  // The barbarian picks 2 skills: the other 4 cards are disabled, and the picks are not.
+  expect(["Animal Handling", "Nature", "Perception", "Survival"].map((skill) => card(skill).hasAttribute("disabled"))).toEqual([true, true, true, true]);
+  expect(["Athletics", "Intimidation"].map((skill) => card(skill).hasAttribute("disabled"))).toEqual([false, false]);
+  // Each disabled card has the reason of a full Picker below its name, as its description.
+  expect(card("Nature").querySelector("[data-reason]")?.textContent).toBe("Remove a choice first.");
+  expect(document.getElementById(card("Nature").getAttribute("aria-describedby")!)?.textContent).toBe("Remove a choice first.");
+  fireEvent.click(card("Survival"));
+  await notBusy();
+  expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["athletics", "intimidation"]);
+  expect(document.querySelector("[data-toast-status]")?.textContent ?? "").toBe("");
+  // A click on a pick removes it, and the other cards are enabled again.
+  fireEvent.click(card("Athletics"));
+  await notBusy();
+  expect(card("Survival").hasAttribute("disabled")).toBe(false);
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
