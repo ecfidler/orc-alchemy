@@ -146,6 +146,7 @@ function toSpellcasting2024(built: Built2024, content: Content): Spellcasting | 
     })),
     // Each 2024 caster class prepares spells from its list; none knows its whole list.
     knownModes: {},
+    ...(built.spellcastingBlocked ? { blocked: true as const } : {}),
   };
 }
 

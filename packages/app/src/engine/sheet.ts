@@ -213,6 +213,8 @@ export interface Spellcasting extends SpentSlotGroups {
   byLevel: { level: number; spells: KnownSpell[] }[];
   /** Class name to how it gets known spells; "all" when it knows its whole spell list, as a cleric. */
   knownModes: Record<string, string>;
+  /** 2024: true when a rule blocks spellcasting, such as wearing armor without training (SRD 5.2.1 p92, p104). */
+  blocked?: true;
 }
 
 export interface Sheet {

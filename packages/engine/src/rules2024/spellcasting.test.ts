@@ -4,11 +4,13 @@
 // hook to copies of the SRD class records that do not have it.
 
 import { describe, expect, it } from "vitest";
+import { druidAt } from "../../golden/characters/druid.ts";
+import { wizardAt } from "../../golden/characters/wizard.ts";
 import { availableSelections, buildWithContributions, countRemaining, findProblems } from "../core/build.ts";
 import type { StrictSelection } from "../core/entity.ts";
 import type { Effect, Pack } from "../format/schema.ts";
 import { SRD52 } from "./built-in.ts";
-import type { Entity2024 } from "./evaluate.ts";
+import { type Entity2024, evaluate, select } from "./evaluate.ts";
 import { classPactSlots, classSpellSlots } from "./spell-slots.ts";
 import type { SpellcastingArgs } from "./spellcasting.ts";
 import { createTemplate } from "./template.ts";
@@ -254,5 +256,45 @@ describe("the prepared count", () => {
       const { problems } = evaluateWith(character({ wizard: 1 }, { wizard: { spellbook: ["shield"], prepared: ["shield"] } }), withShield);
       expect(problems.map((p) => p.reason)).toEqual(['"Shield" needs: Not always prepared already']);
     });
+  });
+});
+
+describe("casting in armor without training (ORC-438)", () => {
+  it("blocks spellcasting for a Wizard wearing Chain Mail while keeping spells, save DC, and attack bonus", () => {
+    const unarmored = evaluate(wizardAt(1), { rules: "2024" });
+    const armored = evaluate(select(wizardAt(1), ["armor"], "srd52:chain-mail"), { rules: "2024" });
+
+    expect(armored.built.armorWithoutTraining).toBe(true);
+    expect(armored.built.spellcastingBlocked).toBe(true);
+    expect(armored.contributions.spellcastingBlocked).toEqual([{ name: "Armor without training", source: [], from: false, to: true }]);
+    expect(armored.built.spellcasting).toEqual(unarmored.built.spellcasting);
+    expect(armored.built.spells).toEqual(unarmored.built.spells);
+    expect(armored.built.spellSlots).toEqual(unarmored.built.spellSlots);
+  });
+
+  it("does not block spellcasting for a Wizard without armor", () => {
+    const { built, contributions } = evaluate(wizardAt(1), { rules: "2024" });
+
+    expect(built.armorWithoutTraining).toBe(false);
+    expect(built.spellcastingBlocked).toBe(false);
+    expect(contributions.spellcastingBlocked).toBeUndefined();
+  });
+
+  it("does not block spellcasting for a caster wearing trained armor", () => {
+    const { built, contributions } = evaluate(druidAt(1), { rules: "2024" });
+
+    expect(built.wornArmor).toBe("srd52:leather-armor");
+    expect(built.armorWithoutTraining).toBe(false);
+    expect(built.spellcastingBlocked).toBe(false);
+    expect(contributions.spellcastingBlocked).toBeUndefined();
+  });
+
+  it("does not block spellcasting for a Wizard carrying a Shield without training", () => {
+    const { built, contributions } = evaluate(select(wizardAt(1), ["shield"], "srd52:shield"), { rules: "2024" });
+
+    expect(built.shield).toBe(true);
+    expect(built.armorWithoutTraining).toBe(false);
+    expect(built.spellcastingBlocked).toBe(false);
+    expect(contributions.spellcastingBlocked).toBeUndefined();
   });
 });
