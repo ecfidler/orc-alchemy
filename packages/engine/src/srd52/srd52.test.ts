@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import pack from "../../content/srd52.json" with { type: "json" };
 import provenance from "../../content/srd52.provenance.json" with { type: "json" };
 import { CORRECTION_LIST } from "../../scripts/srd-corrections.ts";
-import { referenceTo, SRD_PACK } from "../format/keys.ts";
+import { keyFromName, referenceTo, SRD_PACK } from "../format/keys.ts";
 import { loadPack } from "../format/load.ts";
 import type { EquipmentRecord, SpellRecord } from "../format/schema.ts";
 import { loadContentPack } from "../rules2024/packs.ts";
@@ -28,9 +28,13 @@ const nameOf = (records: { key: string; name: string }[]) => {
 describe("the srd52 pack", () => {
   it("has the record counts of SRD 5.2.1", () => {
     const counts = Object.fromEntries(
-      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "weaponMasteries"] as const).map((type) => [type, content[type].length]),
+      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "metamagic", "weaponMasteries"] as const).map((type) => [
+        type,
+        content[type].length,
+      ]),
     );
-    expect(counts).toEqual({ classes: 12, subclasses: 12, species: 9, backgrounds: 4, feats: 17, spells: 339, weaponMasteries: 8 });
+    expect(counts).toEqual({ classes: 12, subclasses: 12, species: 9, backgrounds: 4, feats: 17, spells: 339, metamagic: 10, weaponMasteries: 8 });
+    expect(content.metamagic.every((option) => option.key === keyFromName(option.name))).toBe(true);
   });
 
   it("loads with no issue, in the schema and in the engine", () => {

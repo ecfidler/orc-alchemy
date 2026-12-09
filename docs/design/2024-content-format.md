@@ -4,7 +4,7 @@ title: 2024 content format
 description: The 2024 content format - JSON packs, two layers in each record, rules as data with named hooks, the record types and their fields, the value forms and conditions, the loader, the key scheme, the source data, attribution, and monsters - with an example species, background, feat, and spell.
 tags: [rules-2024, engine, content-format, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-09T17:20:00Z }
+generated: { by: antigravity/agent, at: 2026-12-09T17:50:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-96
 sources:
   - id: orc-96
@@ -92,12 +92,12 @@ A pack has an envelope and one list for each record type.
 | `pack.modified` | `true` when the content differs from its source. CC-BY-4.0 requires that we say so. |
 
 The record types are `classes`, `subclasses`, `species`, `backgrounds`,
-`feats`, `spells`, `equipment`, and `monsters`, and the reference data
-`abilities`, `skills`, `languages`, `conditions`, `damageTypes`,
-`weaponMasteries`, and `weaponProperties` (ORC-224). A list that is empty can be
-left out. To make a complete pack, put each record in the list of its
-type. ORC-223 adds a type when the content needs one, for example for
-Eldritch Invocations and Metamagic options.
+`feats`, `spells`, `equipment`, `monsters`, and `metamagic` (ORC-255). The
+reference data types are `abilities`, `skills`, `languages`, `conditions`,
+`damageTypes`, `weaponMasteries`, and `weaponProperties` (ORC-224). A list that
+is empty can be left out. To make a complete pack, put each record in the list
+of its type. ORC-223 adds a type when the content needs one, for example for
+Eldritch Invocations.
 
 ## The schema and the version
 
@@ -198,6 +198,7 @@ Every record has `key`, `name`, and the optional fields `source`
 | `equipment` | `category`, for example `weapon` or `gaming-set`, and the optional `cost` (gp), `weight` (lb), `weapon`, `armor`, and `contents` (the items in a pack, as in starting equipment). A `weapon` has `category`, `ranged`, `damage`, `properties`, `mastery`, and the optional `range` and `versatile` (the damage with two hands). |
 | `abilities`, `skills`, `languages`, `conditions`, `damageTypes`, `weaponMasteries`, `weaponProperties` | Reference data: `key`, `name`, and the optional `source` and `description`. A skill also has `ability`, and a language has `rare`. The key of an ability is `str` to `cha`, and the key of a mastery property is one of the eight in the SRD. |
 | `monsters` | `size`, `creatureType`, `challengeRating`, `armorClass`, `hitPoints`, `speed` (feet for each kind), and `abilities`. ORC-236 adds the rest. |
+| `metamagic` | `cost` (Sorcery Points, an integer of at least 1; ORC-255). |
 
 A feat with no traits, or with only the trait `repeatable`, shows its
 `description` as one feature. The typed field `repeatable` already says
@@ -338,6 +339,7 @@ The real hooks:
 | `spellbook-always-prepared` (ORC-254) | `name`, `class` (default the record that calls the hook), `count` (default 1), `level`, `castingTime` (optional), `atWill` (default `false`), `uses` (optional) | Adds a choice of `count` spells of `level` from the class spellbook. When `castingTime` is set, it offers only spells with that casting time. Each chosen spell goes in `spells`, always prepared with the class spellcasting ability. Set `atWill: true` for at-will casts (Spell Mastery, SRD 5.2.1 p79), or `uses` for limited casts (Signature Spells, p80). |
 | `skill-bonus` (ORC-232) | `name`, `skills`, `bonus` (a value) | Adds `bonus` to the checks of `skills`, for example the Thaumaturge: the Wisdom modifier, minimum +1, to Arcana and Religion (SRD 5.2.1 p37). An `add` effect cannot change one entry of the sheet value `skillBonuses`. |
 | `wild-shape` (ORC-253) | `shapes`: each `{ level, knownForms, maxChallengeRating, flySpeed }`, the lowest level first; `class` (default the record that calls the hook) | Gives the Beast Shapes table of Wild Shape (SRD 5.2.1 p42). At a class level, the row of the highest `level` that is not more than the class level goes in the sheet value `wildShape`; below the first row, the value is null. `maxChallengeRating` is a number, for example `0.25` for 1/4. The uses of Wild Shape are a `uses` effect. |
+| `metamagic` (ORC-255) | `count` | Adds `count` Metamagic options to the Metamagic choice of the character (SRD 5.2.1 p66). The options are the `metamagic` records in the loaded content. Every call adds to one pool, so a class calls the hook at each level that gives more options. The chosen references go in the sheet value `metamagic`. |
 
 The rules of the `spellcasting` hook (SRD 5.2.1 p104):
 

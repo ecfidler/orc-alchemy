@@ -121,6 +121,7 @@ export const base: Base<Built2024> = {
   pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
   spellcastingBlocked: false,
   wildShape: null,
+  metamagic: [],
 
   wornArmor: null,
   wornArmorStats: null,

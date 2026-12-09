@@ -18,6 +18,7 @@ import { jackOfAllTradesHook } from "./jack-of-all-trades.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
 import { memorizeSpellHook } from "./memorize-spell.ts";
+import { metamagicHook } from "./metamagic.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
 import { spellbookAlwaysPreparedHook } from "./spellbook-always-prepared.ts";
@@ -49,4 +50,5 @@ export const HOOKS: HookRegistry = registry([
   spellbookSpellsHook,
   memorizeSpellHook,
   spellbookAlwaysPreparedHook,
+  metamagicHook,
 ]);
