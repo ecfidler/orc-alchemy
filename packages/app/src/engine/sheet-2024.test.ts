@@ -3,7 +3,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Built2024, evaluate } from "@orc-alchemy/engine";
+import { type Built2024, evaluate, select } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { describe, expect, test } from "vitest";
 import { editionOf, loadSheet } from "./edition.ts";
@@ -261,5 +261,15 @@ describe("toSheet2024, the golden Wizard at level 20 (ORC-254)", () => {
     expect(spell(2, "srd52:scorching-ray")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "At will" });
     expect(spell(3, "srd52:fireball")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
     expect(spell(3, "srd52:counterspell")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
+  });
+
+  test("sets spellcasting.blocked only when wearing armor without training (ORC-438)", () => {
+    expect(sheet.spellcasting?.blocked).toBeUndefined();
+
+    const armored = toSheet2024(evaluate(select(check.entity, ["armor"], "srd52:chain-mail"), { rules: "2024" }).built);
+    expect(armored.spellcasting?.blocked).toBe(true);
+    expect(armored.spellcasting?.casters).toEqual(sheet.spellcasting?.casters);
+    expect(armored.spellcasting?.slots).toEqual(sheet.spellcasting?.slots);
+    expect(armored.spellcasting?.byLevel).toEqual(sheet.spellcasting?.byLevel);
   });
 });

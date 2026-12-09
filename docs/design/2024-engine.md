@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-09T16:15:00Z }
+generated: { by: antigravity/agent, at: 2026-12-09T16:50:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -172,9 +172,9 @@ The 2024 engine has no `.orcbrew` function.
 - The Armor Class in two parts: the base calculation
   (`baseArmorClass`, with the formula in use in `armorClassFormula`),
   then `armorClass` with the Shield and other bonuses. Worn armor without
-  training sets `armorWithoutTraining`. Such armor blocks spellcasting
-  (SRD 5.2.1 p92, p104), but the engine does not apply that rule yet. A
-  later issue adds it.
+  training sets `armorWithoutTraining` and sets `spellcastingBlocked`
+  (SRD 5.2.1 p92, p104; ORC-438). The character keeps the spells, the
+  save DC, and the attack bonus.
 - The spells that a trait gives (`spells`) and the attacks that call
   for a saving throw (`savingThrowAttacks`). Each spell has the ritual and
   concentration marks of its record, and the save DC and attack bonus of

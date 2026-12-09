@@ -289,6 +289,12 @@ export interface Built2024 {
   spellSlots: readonly number[];
   /** The Pact Magic slots, or null without Pact Magic. */
   pactSlots: PactSlots | null;
+  /**
+   * True when a rule blocks spellcasting, such as wearing armor without
+   * training (SRD 5.2.1 p92, p104). The character keeps the spells, save DC,
+   * and attack bonus.
+   */
+  spellcastingBlocked: boolean;
   /** The Beast Shapes row of Wild Shape, or null without Wild Shape. */
   wildShape: WildShape | null;
 
@@ -304,8 +310,8 @@ export interface Built2024 {
   /**
    * True when the character wears Light, Medium or Heavy armor without
    * training: Disadvantage on D20 Tests with Strength or Dexterity, and no
-   * spellcasting (SRD 5.2.1 p92). The sheet shows it. The values of
-   * `spellcasting` do not read it: the character keeps the spells.
+   * spellcasting (SRD 5.2.1 p92, p104). Sets `spellcastingBlocked`, while
+   * `spellcasting` and `spells` keep the spells, save DC, and attack bonus.
    */
   armorWithoutTraining: boolean;
   /** The unarmored formulas that features give, beside `UNARMORED`. */

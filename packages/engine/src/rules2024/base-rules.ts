@@ -119,6 +119,7 @@ export const base: Base<Built2024> = {
   spellcasting: [],
   spellSlots: m.derived(["spellcasting"], (q) => spellSlots(q("spellcasting"))),
   pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
+  spellcastingBlocked: false,
   wildShape: null,
 
   wornArmor: null,
@@ -211,4 +212,10 @@ export const RULES: readonly Modifier<Built2024>[] = [
     },
   ),
   formulaModifier(UNARMORED),
+  // SRD 5.2.1 p92, p104: armor without training blocks spellcasting.
+  m.set("spellcastingBlocked", true, {
+    deps: ["armorWithoutTraining"],
+    when: (q) => q("armorWithoutTraining"),
+    name: "Armor without training",
+  }),
 ];
