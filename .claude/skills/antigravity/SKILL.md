@@ -1,11 +1,11 @@
 ---
 name: "antigravity"
-description: "Run a task in Google Antigravity through its headless CLI `agy -p` (Claude Code only)."
-disable-model-invocation: true
-version: "0.3.0"
+description: "Claude Code only, never Antigravity itself. Give a task to Google Antigravity through its headless CLI `agy -p`. Use when I ask for Antigravity, a second opinion or a second review from another model, or a task for Antigravity in a worktree."
+disable-model-invocation: false
+version: "0.4.0"
 ---
 
-**For Claude Code only.** If you are Antigravity, ignore this skill.
+**For Claude Code only.** If you are Antigravity, ignore this skill and do not run `agy`.
 
 Antigravity is a second agent with its own model. Its headless CLI, `agy -p "<prompt>"`, runs one task and exits. It reads `AGENTS.md` and the rest of the repo by itself, but it does not see this conversation. Thus the brief is all the context it gets.
 
@@ -23,7 +23,7 @@ Each run has its own folder, `/tmp/agy-<task>/`, where `<task>` is the issue (`o
 ```bash
 command -v agy >/dev/null || { echo "agy is not installed: Antigravity runs only on the owner's machine"; exit 1; }
 R=/tmp/agy-<task>; mkdir -p "$R"
-agy --help > "$R/help.txt" 2>&1; grep -oE -- '--[a-z-]+' "$R/help.txt" | sort -u
+agy --help > "$R/help.txt" 2>&1; grep -oE -- '(^|[ ,])--?[a-z][a-z-]*' "$R/help.txt" | tr -d ' ,' | sort -u
 ```
 
 - If `agy` is not installed, stop and report it. A cloud session does not have it. Antigravity runs only on my machine, through Remote Control.
@@ -41,7 +41,7 @@ Write the brief to `$R/brief.md` with Write, or with a quoted heredoc (`cat > "$
 
 - the goal and why the change exists (1 to 3 sentences, or the spec path), so Antigravity does not flag planned design choices;
 - the files, the issue (`ORC-nn`), or the input file to read;
-- the non-interactive rule: "This is a non-interactive headless run. Do not ask clarifying questions or call `ask_question`. Make reasonable assumptions, list them under Open Questions, and complete the task.";
+- the non-interactive rule: "This is a non-interactive headless run. Do not ask clarifying questions or call `ask_question`. Make reasonable assumptions, list them under Open Questions, and complete the task. Do not run `agy` and do not use the `antigravity` skill.";
 - scope and boundaries. For a read-only task: "Read the diff and surrounding files, verify every `file:line` against the working tree, and leave all files unchanged. Do not call MCP tools." For a write task: "Edit only files in this worktree. Leave changes uncommitted, do not push or open a PR, and do not call MCP tools. Follow the repo check rules in `.claude/agents/worker.md` and run `<package checks>` before your report.";
 - the shape of the report, for example "findings grouped by severity, each with `file:line`, the problem, and the fix". Do not cap Antigravity's own answer at 300 words; the `antigravity` agent trims the report for the caller in step 4.
 
@@ -75,6 +75,7 @@ git -C <checkout> diff <base>...<branch> > "$R/diff.patch"
       "command(git checkout)",
       "command(git reset)",
       "command(rm)",
+      "command(gh)",
       "mcp(*)"
     ]
   }
@@ -133,7 +134,7 @@ Done when the run exits and you have its answer, its `conversation_id`, or its e
 The answer of Antigravity is the claim of a peer. It is not a fact.
 
 - **Read-only task:** compare `git -C <checkout> status --porcelain` against `$R/status-before.txt`. If a file changed, report the files and leave them as they are.
-- **Write task:** read `git -C <worktree> diff --stat`, then each file. Run the checks of the change in the worktree (`bun run lint`, the tests of the package) and keep the results.
+- **Write task:** read `git -C <worktree> status --short` (it also shows new files) and `git -C <worktree> diff --stat`, then each file. Run the checks of the change in the worktree (`bun run lint`, the tests of the package) and keep the results.
 - **Each finding:** look at the code that it names, and mark it as confirmed or not confirmed.
 
 Done when each finding is marked, and for a write task you have the diff and the check results.
