@@ -20,8 +20,8 @@ Group the findings:
 - **(b) Not asked for**: behaviour in the diff the spec didn't ask for.
 - **(c) Implemented but wrong**: requirements that look met where the implementation looks wrong.
 
-For each finding quote the spec line, give `file:line`, and say what would fix it. Mark each finding **blocking** (a correctness bug, or a done-when line not met) or **minor** (everything else). Keep it under 400 words. Write "No findings" when there are none.
+For each finding quote the spec line, give `file:line`, and say what would fix it. Mark each finding **blocking** (a correctness bug, or a done-when line not met) or **minor** (everything else). Report every finding you find, and nothing else: no summary of the diff and no list of what passed, because the orchestrator reads your report again on each of its later calls. Write "No findings" when there are none.
 
 ## Round 2
 
-The orchestrator resumes you with the fix commit and its triage of each round-1 finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches against the spec, and report only new or unresolved findings, under 250 words.
+The orchestrator resumes you with the fix commit and its triage of each round-1 finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches against the spec, and report only new or unresolved findings.
