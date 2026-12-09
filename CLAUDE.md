@@ -15,3 +15,6 @@ the UI files. `/impeccable hooks off` stops it for the project.
 Each agent definition in `.claude/agents/` that belongs to this project has a
 `tools:` line (ORC-406). An agent without one loads the definition of each
 tool and connector of the session, about 40K tokens on each call.
+
+The `antigravity` agent runs the steps of the `antigravity` skill in its
+own context (ORC-441).
