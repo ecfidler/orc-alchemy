@@ -5,11 +5,8 @@
 // is a hook.
 
 import { z } from "zod";
-import type { Key } from "../../core/modifiers.ts";
 import { ABILITY_KEYS, Ability, Value } from "../../format/schema.ts";
-import { ADD_ORDER, type Built2024, m } from "../built.ts";
-import { compileHookNumber, fromReader } from "../record-values.ts";
-import { defineHook } from "./hook.ts";
+import { defineHook, recordBonusParts } from "./hook.ts";
 
 export const saveBonusHook = defineHook({
   name: "save-bonus",
@@ -21,22 +18,5 @@ export const saveBonusHook = defineHook({
     /** A number, or a value form, for example `{ "sum": [{ "read": "abilityModifiers", "entry": "cha" }], "min": 1 }`. */
     bonus: Value,
   }),
-  apply: ({ name, abilities, bonus }, call) => {
-    const targets = abilities ?? ABILITY_KEYS;
-    const value = compileHookNumber(call, bonus, ["args", "bonus"]);
-    return {
-      modifiers: [
-        m.update(
-          "saveBonuses",
-          (bonuses, q) => {
-            const amount = value.get(fromReader(q));
-            return { ...bonuses, ...Object.fromEntries(targets.map((ability) => [ability, bonuses[ability] + amount])) };
-          },
-          // After the Proficiency Bonus, as an `add`.
-          { deps: value.deps as Key<Built2024>[], order: ADD_ORDER, name },
-        ),
-      ],
-      selections: [],
-    };
-  },
+  apply: ({ name, abilities, bonus }, call) => recordBonusParts("saveBonuses", abilities ?? ABILITY_KEYS, bonus, name, call),
 });

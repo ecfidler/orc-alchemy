@@ -9,7 +9,7 @@
 //   Paladin skills: Insight, Persuasion. Starting equipment A with an Emblem (9 GP) (p53).
 //   Languages: Orc and Dwarvish (p20).
 //   Weapon Mastery: Longsword (Sap) and Javelin (Slow) (p54). Chain Mail, Shield, Longsword, Javelin.
-//   Prepared spells: the first ones of PREPARED, as many as the Prepared Spells column (p53).
+//   Prepared spells: the first ones of PREPARED_SPELLS, as many as the Prepared Spells column (p53).
 //   Level 2, Fighting Style: Fighting Style Feat -> Defense (+1 AC in armor, p54, p87).
 //   Level 3: Oath of Devotion (p56).
 //   Level 4, Ability Score Improvement: Cha +2 (Cha 16).
@@ -23,7 +23,8 @@
 
 import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import { classLevels, keyOptions, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
+import { classLevels, keyOptions, plusTwo, spellMarks, spellNumbers, spellOptions } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /**
@@ -31,17 +32,27 @@ import { defineGolden } from "../define.ts";
  * spells, and each has a spell level for which the Paladin has slots at that
  * level (p53). None duplicates Divine Smite, Find Steed, or Oath of Devotion Spells.
  */
-const PREPARED = [
-  // Level 1 spells: 2 at level 1, 3 at 2, 4 at 3, 5 at 4.
-  ...["heroism", "searing-smite", "bless", "cure-wounds", "command"],
-  // Level 2 spells from Paladin level 5 (6 prepared) and 7 (7 prepared).
-  ...["lesser-restoration", "shining-smite"],
-  // Level 3 spells from Paladin level 9 (9 prepared) and 11 (10 prepared).
-  ...["revivify", "remove-curse", "daylight"],
-  // Level 4 spells from Paladin level 13 (11 prepared) and 15 (12 prepared).
-  ...["aura-of-life", "death-ward"],
-  // Level 5 spells from Paladin level 17 (14 prepared) and 19 (15 prepared).
-  ...["greater-restoration", "raise-dead", "dispel-evil-and-good"],
+const PREPARED_SPELLS: readonly ClassSpell[] = [
+  // Level 1 spells (2 at level 1, 3 at 2, 4 at 3, 5 at 4): Heroism (p140, Conc), Searing Smite (p160), Bless (p113, Conc), Cure Wounds (p121), Command (p116).
+  spellMarks("heroism", "Heroism", 1, true),
+  spellMarks("searing-smite", "Searing Smite", 1),
+  spellMarks("bless", "Bless", 1, true),
+  spellMarks("cure-wounds", "Cure Wounds", 1),
+  spellMarks("command", "Command", 1),
+  // Level 2 spells (6 at level 5, 7 at 7): Lesser Restoration (p144), Shining Smite (p162, Conc).
+  spellMarks("lesser-restoration", "Lesser Restoration", 2),
+  spellMarks("shining-smite", "Shining Smite", 2, true),
+  // Level 3 spells (9 at level 9, 10 at 11): Revivify (p159), Remove Curse (p158), Daylight (p122).
+  spellMarks("revivify", "Revivify", 3),
+  spellMarks("remove-curse", "Remove Curse", 3),
+  spellMarks("daylight", "Daylight", 3),
+  // Level 4 spells (11 at level 13, 12 at 15): Aura of Life (p111, Conc), Death Ward (p122).
+  spellMarks("aura-of-life", "Aura of Life", 4, true),
+  spellMarks("death-ward", "Death Ward", 4),
+  // Level 5 spells (14 at level 17, 15 at 19): Greater Restoration (p137), Raise Dead (p157), Dispel Evil and Good (p124, Conc).
+  spellMarks("greater-restoration", "Greater Restoration", 5),
+  spellMarks("raise-dead", "Raise Dead", 5),
+  spellMarks("dispel-evil-and-good", "Dispel Evil and Good", 5, true),
 ];
 
 /** The Prepared Spells column of the Paladin Features table (p53). */
@@ -93,7 +104,7 @@ export function paladinAt(level: number, { blessedWarrior, scores }: PaladinOpti
               { key: "skill-proficiencies", options: [{ key: "insight" }, { key: "persuasion" }] },
               { key: "starting-equipment", option: { key: "a", selections: [{ key: "holy-symbol", option: { key: "srd52:emblem" } }] } },
               { key: "levels", options: levels },
-              { key: "prepared-spells", options: keyOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
+              { key: "prepared-spells", options: spellOptions(PREPARED_SPELLS.slice(0, PREPARED_COUNT[level - 1])) },
             ],
           },
         ],
@@ -191,18 +202,6 @@ const weapons = (bonus: number) => [
 
 const ONE_LONG_REST = { amount: 1, recover: [{ on: "long-rest", amount: "all" }] } as const;
 
-/** Level 1 prepared spells: Heroism (p140, Concentration), Searing Smite (p160). */
-const LEVEL_1_PREPARED = [spellMarks("heroism", "Heroism", 1, true), spellMarks("searing-smite", "Searing Smite", 1)];
-
-/** Level 5 prepared spells (6 total): adds Bless (p113, Conc), Cure Wounds (p121), Command (p116), Lesser Restoration (p144). */
-const LEVEL_5_PREPARED = [
-  ...LEVEL_1_PREPARED,
-  spellMarks("bless", "Bless", 1, true),
-  spellMarks("cure-wounds", "Cure Wounds", 1),
-  spellMarks("command", "Command", 1),
-  spellMarks("lesser-restoration", "Lesser Restoration", 2),
-];
-
 /** Oath of Devotion Spells at Paladin levels 3 and 5 (p56). */
 const OATH_SPELLS_5 = [
   // Protection from Evil and Good (p157, Conc), Shield of Faith (p162, Conc), Aid (p107), Zone of Truth (p175).
@@ -226,7 +225,7 @@ const OATH_SPELLS_20 = [
   spellMarks("flame-strike", "Flame Strike", 5),
 ];
 
-/** Always-prepared spells at level 5 or 20: Divine Smite (p54, p125), Oath of Devotion Spells (p56), Find Steed (p54, p130). */
+/** Always-prepared spells at level 5 or 20: Divine Smite (p54, p125), Oath of Devotion Spells (p56), Find Steed (p55, p130). */
 const grantedSpells = (oathSpells: typeof OATH_SPELLS_5, cha: number, proficiency: number) => {
   const numbers = { ability: "cha" as const, ...spellNumbers(cha, proficiency) };
   return [
@@ -256,7 +255,7 @@ export const paladin = defineGolden({
         hitPointDice: { d10: 1 },
         // Chain Mail 16 + Shield 2 = 18; no Defense Fighting Style until level 2 (p92, p54).
         armorClass: 18,
-        // No Extra Attack before level 5 (p54).
+        // No Extra Attack before level 5 (p55).
         attacksPerAction: 1,
         // No Aura of Devotion (7) or Aura of Courage (10) yet.
         conditionImmunities: [],
@@ -307,7 +306,7 @@ export const paladin = defineGolden({
             cantripChange: "level-one",
             preparedChange: "long-rest-one",
             cantrips: [],
-            prepared: LEVEL_1_PREPARED,
+            prepared: PREPARED_SPELLS.slice(0, 2),
           },
         ],
         // No Paladin's Smite (2), Oath spells (3), or Faithful Steed (5) yet.
@@ -332,7 +331,7 @@ export const paladin = defineGolden({
         hitPointDice: { d10: 5 },
         // Chain Mail 16 + Shield 2 + Defense 1 = 19 (p92, p87).
         armorClass: 19,
-        // Extra Attack at level 5: 2 attacks per Attack action (p54).
+        // Extra Attack at level 5: 2 attacks per Attack action (p55).
         attacksPerAction: 2,
         // No Aura of Devotion (7) or Aura of Courage (10) yet.
         conditionImmunities: [],
@@ -382,10 +381,10 @@ export const paladin = defineGolden({
             cantripChange: "level-one",
             preparedChange: "long-rest-one",
             cantrips: [],
-            prepared: LEVEL_5_PREPARED,
+            prepared: PREPARED_SPELLS.slice(0, 6),
           },
         ],
-        // Divine Smite (p54), Oath of Devotion Spells at 3 and 5 (p56), Find Steed (p54), with Cha +3 and PB +3.
+        // Divine Smite (p54), Oath of Devotion Spells at 3 and 5 (p56), Find Steed (p55), with Cha +3 and PB +3.
         spells: grantedSpells(OATH_SPELLS_5, 3, 3),
         // Longsword and Javelin: Str 3 + PB 3 = +6 (p91).
         weaponAttacks: weapons(6),
@@ -407,7 +406,7 @@ export const paladin = defineGolden({
         hitPointDice: { d10: 20 },
         // Chain Mail 16 + Shield 2 + Defense 1 = 19 (p92, p87).
         armorClass: 19,
-        // Extra Attack: 2 attacks per Attack action (p54).
+        // Extra Attack: 2 attacks per Attack action (p55).
         attacksPerAction: 2,
         // Aura of Devotion at 7 (Charmed, p56) and Aura of Courage at 10 (Frightened, p55).
         conditionImmunities: ["srd52:charmed", "srd52:frightened"],
@@ -458,20 +457,7 @@ export const paladin = defineGolden({
             cantripChange: "level-one",
             preparedChange: "long-rest-one",
             cantrips: [],
-            prepared: [
-              ...LEVEL_5_PREPARED,
-              // Shining Smite (p162, Conc), Revivify (p159), Remove Curse (p158), Daylight (p122).
-              spellMarks("shining-smite", "Shining Smite", 2, true),
-              spellMarks("revivify", "Revivify", 3),
-              spellMarks("remove-curse", "Remove Curse", 3),
-              spellMarks("daylight", "Daylight", 3),
-              // Aura of Life (p111, Conc), Death Ward (p122), Greater Restoration (p137), Raise Dead (p157), Dispel Evil and Good (p124, Conc).
-              spellMarks("aura-of-life", "Aura of Life", 4, true),
-              spellMarks("death-ward", "Death Ward", 4),
-              spellMarks("greater-restoration", "Greater Restoration", 5),
-              spellMarks("raise-dead", "Raise Dead", 5),
-              spellMarks("dispel-evil-and-good", "Dispel Evil and Good", 5, true),
-            ],
+            prepared: PREPARED_SPELLS,
           },
         ],
         // Divine Smite, all ten Oath of Devotion Spells, and Find Steed with Cha +5 and PB +6.
