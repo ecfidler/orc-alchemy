@@ -64,6 +64,12 @@ export function spellNumbers(q: Reader<Built2024>, ability: Ability): SpellNumbe
   return { saveDc: 8 + modifier + proficiency, attackBonus: modifier + proficiency };
 }
 
+/** A spell in a class spellbook. `from` names an extra spellbook pool, or is omitted for base spellbook spells. */
+export interface SpellbookSpell extends ClassSpell {
+  /** The key of the `spellbook-spells` selection that added the spell; omitted for base spellbook spells. */
+  from?: string;
+}
+
 /**
  * The spellbook of a class that prepares spells from one, such as the Wizard
  * (SRD 5.2.1 p77 to p79).
@@ -72,11 +78,11 @@ export interface Spellbook {
   /** The number of spells that the class and its features add to the book by this class level. */
   count: number;
   /** The spells in the spellbook, apart from the prepared list. */
-  spells: readonly ClassSpell[];
+  spells: readonly SpellbookSpell[];
   /** True when Ritual Adept lets the caster cast Ritual spells in the spellbook without preparing them (SRD 5.2.1 p78). */
   ritualAdept: boolean;
   /** The Ritual spells in the spellbook that can be cast as Rituals from the book. Empty without Ritual Adept. */
-  ritualSpells: readonly ClassSpell[];
+  ritualSpells: readonly SpellbookSpell[];
   /** The number of prepared spells the caster can replace from the spellbook on a Short Rest (Memorize Spell, SRD 5.2.1 p79). */
   shortRestPreparedSwap: number;
 }
@@ -123,7 +129,7 @@ export interface SpellcastingArgs {
 }
 
 /** The marks of a spell record. */
-const marksOf = ({ name, level, ritual, concentration }: SpellRecord): SpellMarks => ({ name, level, ritual, concentration });
+export const marksOf = ({ name, level, ritual, concentration }: SpellRecord): SpellMarks => ({ name, level, ritual, concentration });
 
 /** The marks of a spell from its record. A reference with no record gives its key and no marks. */
 export function spellMarks(content: Content, reference: string): SpellMarks {
@@ -142,7 +148,7 @@ export const inSpellbook = (built: Built2024, classRef: string, reference: strin
   entryOf(built, classRef)?.spellbook?.spells.some((s) => s.spell === reference) ?? false;
 
 /** Adds `added` to the spellbook of `classRef`, and to `ritualSpells` when Ritual Adept applies. */
-export function addToSpellbook(entries: readonly ClassSpellcasting[], classRef: string, added: ClassSpell): ClassSpellcasting[] {
+export function addToSpellbook(entries: readonly ClassSpellcasting[], classRef: string, added: SpellbookSpell): ClassSpellcasting[] {
   return entries.map((entry) => {
     if (entry.class !== classRef || !entry.spellbook) return entry;
     const { spellbook } = entry;
@@ -151,9 +157,15 @@ export function addToSpellbook(entries: readonly ClassSpellcasting[], classRef: 
   });
 }
 
-/** A spell of the class list as a spellbook option. */
-export function spellbookOption(classRef: string, reference: string, spell: SpellRecord): Option<Built2024> {
-  const added: ClassSpell = { spell: reference, ...marksOf(spell) };
+/** A spell of the class list as a spellbook option. `cap` gives the pool's spell count at the class level, and `pool` names an extra pool. */
+export function spellbookOption(classRef: string, reference: string, spell: SpellRecord, cap: (level: number) => number, pool?: string): Option<Built2024> {
+  const added: SpellbookSpell = { spell: reference, ...marksOf(spell), ...(pool ? { from: pool } : {}) };
+  const inPool = (built: Built2024) => {
+    const entry = entryOf(built, classRef);
+    const book = entry?.spellbook;
+    if (!entry || !book) return undefined;
+    return { spells: book.spells.filter((s) => s.from === pool), limit: cap(entry.level) };
+  };
   return option<Built2024>({
     key: reference,
     name: spell.name,
@@ -168,12 +180,14 @@ export function spellbookOption(classRef: string, reference: string, spell: Spel
       {
         label: "No more spells than the Spellbook count",
         canChoose: (built) => {
-          const book = entryOf(built, classRef)?.spellbook;
-          return book !== undefined && book.spells.length < book.count;
+          const p = inPool(built);
+          return p !== undefined && p.spells.length < p.limit;
         },
         stillValid: (built) => {
-          const book = entryOf(built, classRef)?.spellbook;
-          return book !== undefined && book.spells.findIndex((s) => s.spell === reference) < book.count;
+          const p = inPool(built);
+          if (!p) return false;
+          const index = p.spells.findIndex((s) => s.spell === reference);
+          return index >= 0 && index < p.limit;
         },
       },
     ],
@@ -352,7 +366,7 @@ export function spellcastingParts(content: Content, classRef: string, args: Spel
         CLASS_LEVELS.map(bookCountAt),
         recordsOf(content, "spells")
           .filter(({ record: spell }) => spell.classes.includes(classRef) && spell.level > 0)
-          .map(({ reference, record: spell }) => spellbookOption(classRef, reference, spell)),
+          .map(({ reference, record: spell }) => spellbookOption(classRef, reference, spell, bookCountAt)),
       )
     : [];
 

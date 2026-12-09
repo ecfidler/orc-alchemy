@@ -4,7 +4,7 @@
 // 1, 5 and 20.
 
 import { describe, expect, it } from "vitest";
-import { wizardAt } from "../../golden/characters/wizard.ts";
+import { savantCount, wizardAt } from "../../golden/characters/wizard.ts";
 import { SRD52 } from "./built-in.ts";
 import { type Entity2024, evaluate } from "./evaluate.ts";
 
@@ -18,9 +18,6 @@ const shortOrLongRest = [
   { on: "short-rest", amount: "all" },
   { on: "long-rest", amount: "all" },
 ];
-
-/** Evocation Savant count by Wizard level: 0 below 3, 2 at 3, +1 at each new slot level (p82). */
-const savantCount = (level: number) => (level < 3 ? 0 : 2 + Math.floor((Math.min(level, 17) - 3) / 2));
 
 /** The Wizard Features table (p77): the counts, spellbook size with Evoker, and spell slots at the checked levels. */
 const TABLE = {
@@ -162,22 +159,18 @@ describe("levels 18 and 20: Spell Mastery and Signature Spells", () => {
   });
 
   it("refuses a non-Action spell or a spell outside the spellbook for Spell Mastery", () => {
-    const nonAction = structuredClone(wizardAt(18));
-    const level18 = wizardSelection(nonAction)
-      ?.find((s) => s.key === "levels")
-      ?.options?.find((o) => o.key === "level-18");
-    const mastery1 = level18?.selections?.find((s) => s.key === "spell-mastery-level-1");
-    if (mastery1) mastery1.option = { key: "srd52:shield" };
+    const withMastery1 = (key: string) => {
+      const entity = structuredClone(wizardAt(18));
+      const level18 = wizardSelection(entity)
+        ?.find((s) => s.key === "levels")
+        ?.options?.find((o) => o.key === "level-18");
+      const mastery1 = level18?.selections?.find((s) => s.key === "spell-mastery-level-1");
+      if (mastery1) mastery1.option = { key };
+      return entity;
+    };
     // Shield is a Reaction, not an Action (p79, p161).
-    expect(build(nonAction).problems.map((p) => p.reason)).toEqual(['"srd52:shield" is not an option of "Spell Mastery, Level 1"']);
-
-    const notInBook = structuredClone(wizardAt(18));
-    const l18 = wizardSelection(notInBook)
-      ?.find((s) => s.key === "levels")
-      ?.options?.find((o) => o.key === "level-18");
-    const m1 = l18?.selections?.find((s) => s.key === "spell-mastery-level-1");
-    if (m1) m1.option = { key: "srd52:burning-hands" };
-    expect(build(notInBook).problems.map((p) => p.reason)).toEqual(['"Burning Hands" needs: In your spellbook']);
+    expect(build(withMastery1("srd52:shield")).problems.map((p) => p.reason)).toEqual(['"srd52:shield" is not an option of "Spell Mastery, Level 1"']);
+    expect(build(withMastery1("srd52:burning-hands")).problems.map((p) => p.reason)).toEqual(['"Burning Hands" needs: In your spellbook']);
   });
 
   it("at level 20, Signature Spells keeps two level 3 spellbook spells always prepared with 1 free cast per Short or Long Rest", () => {

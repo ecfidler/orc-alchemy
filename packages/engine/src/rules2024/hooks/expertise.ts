@@ -7,7 +7,7 @@ import { z } from "zod";
 import { option, type Prereq, selection } from "../../core/template.ts";
 import { type Built2024, m, SKILLS, type Skill } from "../built.ts";
 import { notAlready, skillName } from "../choices.ts";
-import { defineHook } from "./hook.ts";
+import { defineHook, SkillKey } from "./hook.ts";
 
 function skillPrereqs(skill: Skill, name: string): Prereq<Built2024>[] {
   return [
@@ -15,8 +15,6 @@ function skillPrereqs(skill: Skill, name: string): Prereq<Built2024>[] {
     notAlready("Not Expertise already", (built) => built.expertise, skill),
   ];
 }
-
-const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
 
 export const expertiseHook = defineHook({
   name: "expertise",

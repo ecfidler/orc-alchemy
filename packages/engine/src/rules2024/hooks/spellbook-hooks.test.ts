@@ -125,6 +125,8 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     spell("mist", 1, ["test:mage"], { school: "conjuration" }),
     spell("blast", 2, ["test:mage"], { school: "evocation" }),
     spell("veil", 2, ["test:mage"], { school: "illusion" }),
+    spell("haze", 2, ["test:mage"], { school: "conjuration" }),
+    spell("charm", 2, ["test:mage"], { school: "enchantment" }),
     spell("nova", 3, ["test:mage"], { school: "evocation" }),
     spell("snare", 3, ["test:mage"], { school: "abjuration" }),
   ];
@@ -135,7 +137,17 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
         hook: "spellcasting",
         args: { ability: "int", progression: "full", preparedChange: "long-rest-any", spellbook: { initial: 2, perLevel: 1, ritualAdept: true } },
       },
-      { hook: "spellbook-spells", args: { name: "School Savant", school: "evocation", counts: [[3, 1]] } },
+      {
+        hook: "spellbook-spells",
+        args: {
+          name: "School Savant",
+          school: "evocation",
+          counts: [
+            [3, 1],
+            [5, 2],
+          ],
+        },
+      },
     ],
     levels: [
       { level: 2, effects: [{ hook: "memorize-spell", args: { count: 1 } }] },
@@ -215,8 +227,33 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
         }),
       ]).issues.map((i) => i.dropped),
     ).toEqual(["effects"]);
+    expect(
+      pack([testClass("bad", { effects: [{ hook: "spellbook-spells", args: { name: "Bad", school: "chronurgy", counts: [[3, 1]] } }] })]).issues.map(
+        (i) => i.dropped,
+      ),
+    ).toEqual(["effects"]);
     expect(speciesWith({ hook: "memorize-spell", args: {} }).issues.map((i) => i.dropped)).toEqual(["effects"]);
     expect(speciesWith({ hook: "spellbook-always-prepared", args: { name: "M", level: 1 } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+
+    // A missing `class` reference on a subclass attributes the LoadIssue to the subclass's own effects.
+    const missingClassHooks = [
+      { hook: "spellbook-spells", args: { name: "Savant", class: "test:missing", counts: [[3, 1]] } },
+      { hook: "memorize-spell", args: { class: "test:missing", count: 1 } },
+      { hook: "spellbook-always-prepared", args: { name: "Mastered", class: "test:missing", level: 1 } },
+    ];
+    for (const effect of missingClassHooks) {
+      const result = pack([testClass("mage")], {
+        subclasses: [{ key: "sub", name: "Sub", class: "test:mage", effects: [effect] }],
+      });
+      expect(result.issues).toEqual([
+        {
+          path: ["subclasses", 0, "effects"],
+          dropped: "effects",
+          message: expect.stringContaining('no class "test:missing"'),
+        },
+      ]);
+      expect(result.issues[0].message.startsWith("test:missing")).toBe(false);
+    }
   });
 
   it("tracks spellbook count, unprepared ritual spells, and requires prepared spells to be in the spellbook", () => {
@@ -244,10 +281,36 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     expect(dup.problems.map((p) => p.reason)).toEqual(['"bolt" needs: Not in your spellbook already', '"bolt" needs: Not in your spellbook already']);
   });
 
+  it("enforces base spellbook and spellbook-spells caps independently, including on level drop", () => {
+    // At level 3: base cap is 4, savant cap is 1 (total 5). Putting 5 base spells and 0 savant spells
+    // flags the 5th base spell and does not block picking a savant spell.
+    const excessBase = buildMage(3, { book: ["ward", "rite", "mist", "veil", "haze"], prepared: ["ward", "mist"] });
+    expect(excessBase.problems.map((p) => p.reason)).toEqual(['"haze" needs: No more spells than the Spellbook count']);
+    const savantOptions = excessBase.selections.find((s) => s.key === "school-savant")?.options ?? [];
+    const blastOption = savantOptions.find((o) => o.key === "test:blast");
+    expect(blastOption && canChoose(blastOption, excessBase.built)).toBe(true);
+
+    const excessBaseWithSavant = buildMage(3, { book: ["ward", "rite", "mist", "veil", "haze"], savant: ["blast"], prepared: ["ward", "blast"] });
+    expect(excessBaseWithSavant.problems.map((p) => p.reason)).toEqual(['"haze" needs: No more spells than the Spellbook count']);
+    expect(excessBaseWithSavant.built.spellcasting[0].spellbook?.spells.find((s) => s.spell === "test:blast")?.from).toBe("school-savant");
+    expect(excessBaseWithSavant.built.spellcasting[0].spellbook?.spells.find((s) => s.spell === "test:ward")?.from).toBeUndefined();
+
+    // Level 5 (base cap 6, savant cap 2) dropped to level 3 (base cap 4, savant cap 1) with level <= 2 spells:
+    // flags only the 2 excess base spells and 1 excess savant spell independently.
+    const choices = { book: ["ward", "rite", "mist", "veil", "haze", "charm"], savant: ["bolt", "blast"], prepared: ["ward", "bolt"] };
+    expect(buildMage(5, choices).problems).toEqual([]);
+    const dropped = buildMage(3, choices);
+    expect(dropped.problems.map((p) => p.reason)).toEqual([
+      '"haze" needs: No more spells than the Spellbook count',
+      '"charm" needs: No more spells than the Spellbook count',
+      '"blast" needs: No more spells than the Spellbook count',
+    ]);
+  });
+
   it("grants always-prepared spells from the spellbook with atWill or uses, filtering by level and castingTime", () => {
     const level5 = buildMage(5, {
       book: ["bolt", "ward", "rite", "mist", "veil", "snare"],
-      savant: ["nova"],
+      savant: ["blast", "nova"],
       prepared: ["ward", "mist"],
       levelChoices: {
         4: [{ key: "mastered", option: { key: "test:bolt" } }],
@@ -297,5 +360,44 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     // Mastered only offers Action level-1 spells that are in the spellbook (bolt, rite, mist — not Reaction `ward`).
     const masteredChoice = level5.selections.find((s) => s.key === "mastered");
     expect(masteredChoice?.options.filter((o) => canChoose(o, level5.built)).map((o) => o.key)).toEqual(["test:bolt", "test:rite", "test:mist"]);
+  });
+
+  it("resolves proficiency-bonus uses on spellbook-always-prepared", () => {
+    const pbMage = testClass("mage", {
+      table,
+      effects: [
+        { hook: "spellcasting", args: { ability: "int", progression: "full", spellbook: { initial: 2, perLevel: 1 } } },
+        {
+          hook: "spellbook-always-prepared",
+          args: { name: "PB Spell", level: 1, uses: { amount: "proficiency-bonus", recover: [{ on: "long-rest", amount: "all" }] } },
+        },
+      ],
+    });
+    const pbLoaded = pack([pbMage], { spells });
+    expect(pbLoaded.issues).toEqual([]);
+    if (!pbLoaded.pack) throw new Error("the test pack does not load");
+    const pbTemplate = createTemplate({ packs: [pbLoaded.pack] });
+    const atLevel = (level: number) => {
+      const entity: Entity2024 = {
+        selections: [
+          {
+            key: "class",
+            options: [
+              {
+                key: "test:mage",
+                selections: [
+                  { key: "levels", options: Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` })) },
+                  { key: "spellbook", options: [{ key: "test:bolt" }, { key: "test:ward" }] },
+                  { key: "pb-spell", option: { key: "test:bolt" } },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      return buildWithContributions(entity, pbTemplate).built;
+    };
+    expect(atLevel(1).spells[0].uses).toEqual({ amount: 2, recover: [{ on: "long-rest", amount: "all" }] });
+    expect(atLevel(5).spells[0].uses).toEqual({ amount: 3, recover: [{ on: "long-rest", amount: "all" }] });
   });
 });

@@ -24,5 +24,6 @@ export const spellbookSpellsHook = defineHook({
       .min(1)
       .refine((steps) => steps.every((step, i) => i === 0 || step[0] > steps[i - 1][0]), "The steps go from the lowest class level to the highest"),
   }),
-  apply: ({ name, class: classRef, school, counts }, call) => spellbookSpellsParts(call.content, classRef ?? call.record, { name, school, counts }),
+  apply: ({ name, class: classRef, school, counts }, call) =>
+    spellbookSpellsParts(call.content, call.record, classRef ?? call.record, { name, school, counts }),
 });

@@ -6,10 +6,11 @@
 
 import { nameToKey, type OptionParts, option, selection } from "../core/template.ts";
 import type { SPELL_SCHOOLS } from "../format/schema.ts";
-import { ADD_ORDER, type Built2024, m, type Recovery } from "./built.ts";
+import { ADD_ORDER, type Built2024, m } from "./built.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
+import { resolveSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
 import { RecordError } from "./record-values.ts";
-import { CLASS_LEVELS, inSpellbook, leveledSpellSelections, SPELL_NUMBER_DEPS, spellbookOption, spellMarks, spellNumbers } from "./spellcasting.ts";
+import { CLASS_LEVELS, inSpellbook, leveledSpellSelections, marksOf, SPELL_NUMBER_DEPS, spellbookOption, spellNumbers } from "./spellcasting.ts";
 
 export type SpellSchool = (typeof SPELL_SCHOOLS)[number];
 
@@ -26,7 +27,7 @@ export interface SpellbookAlwaysPreparedArgs {
   level: number;
   castingTime?: string;
   atWill: boolean;
-  uses?: { amount: number | "proficiency-bonus"; recover: readonly Recovery[] };
+  uses?: SpellUsesArg;
 }
 
 /** The count for `level` from sorted `[classLevel, count]` steps, or 0 below the first step. */
@@ -42,19 +43,26 @@ function stepCount(counts: readonly (readonly [number, number])[], level: number
  * count at the class level, and opens a selection of class spells (filtered
  * by `school` when given) stored at its own ref under the class.
  */
-export function spellbookSpellsParts(content: Content, classRef: string, { name, school, counts }: SpellbookSpellsArgs): OptionParts<Built2024> {
+export function spellbookSpellsParts(
+  content: Content,
+  recordRef: string,
+  classRef: string,
+  { name, school, counts }: SpellbookSpellsArgs,
+): OptionParts<Built2024> {
   if (!findRecord(content, "classes", classRef)) {
-    throw new RecordError(classRef, ["effects"], `no class "${classRef}" is loaded for spellbook spells`);
+    throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for spellbook spells`);
   }
+  const pool = nameToKey(name);
+  const cap = (level: number) => stepCount(counts, level);
   const options = recordsOf(content, "spells")
     .filter(({ record: spell }) => spell.classes.includes(classRef) && spell.level > 0 && (!school || spell.school === school))
-    .map(({ reference, record: spell }) => spellbookOption(classRef, reference, spell));
+    .map(({ reference, record: spell }) => spellbookOption(classRef, reference, spell, cap, pool));
   return {
     modifiers: [
       m.update(
         "spellcasting",
         (entries, q) => {
-          const extra = stepCount(counts, q("classLevels")[classRef] ?? 0);
+          const extra = cap(q("classLevels")[classRef] ?? 0);
           if (extra === 0) return entries;
           return entries.map((entry) =>
             entry.class === classRef && entry.spellbook ? { ...entry, spellbook: { ...entry.spellbook, count: entry.spellbook.count + extra } } : entry,
@@ -63,13 +71,7 @@ export function spellbookSpellsParts(content: Content, classRef: string, { name,
         { deps: ["classLevels"], order: ADD_ORDER, name },
       ),
     ],
-    selections: leveledSpellSelections(
-      classRef,
-      nameToKey(name),
-      name,
-      CLASS_LEVELS.map((level) => stepCount(counts, level)),
-      options,
-    ),
+    selections: leveledSpellSelections(classRef, pool, name, CLASS_LEVELS.map(cap), options),
   };
 }
 
@@ -77,9 +79,9 @@ export function spellbookSpellsParts(content: Content, classRef: string, { name,
  * Lets a spellbook caster replace `count` prepared spells from their
  * spellbook on a Short Rest, as with Memorize Spell (SRD 5.2.1 p79).
  */
-export function memorizeSpellParts(content: Content, classRef: string, count: number, name: string): OptionParts<Built2024> {
+export function memorizeSpellParts(content: Content, recordRef: string, classRef: string, count: number, name: string): OptionParts<Built2024> {
   if (!findRecord(content, "classes", classRef)) {
-    throw new RecordError(classRef, ["effects"], `no class "${classRef}" is loaded for Memorize Spell`);
+    throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for Memorize Spell`);
   }
   return {
     modifiers: [
@@ -110,12 +112,13 @@ export function spellbookAlwaysPreparedParts(
   { name, count, level, castingTime, atWill, uses }: SpellbookAlwaysPreparedArgs,
 ): OptionParts<Built2024> {
   if (!findRecord(content, "classes", classRef)) {
-    throw new RecordError(classRef, ["effects"], `no class "${classRef}" is loaded for spellbook mastery`);
+    throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for spellbook mastery`);
   }
   const options = recordsOf(content, "spells")
     .filter(({ record: spell }) => spell.classes.includes(classRef) && spell.level === level && (!castingTime || spell.castingTime === castingTime))
-    .map(({ reference, record: spell }) =>
-      option<Built2024>({
+    .map(({ reference, record: spell }) => {
+      const marks = marksOf(spell);
+      return option<Built2024>({
         key: reference,
         name: spell.name,
         modifiers: [
@@ -125,20 +128,20 @@ export function spellbookAlwaysPreparedParts(
               const ability = q("spellcasting").find((entry) => entry.class === classRef)?.ability ?? "int";
               return {
                 spell: reference,
-                ...spellMarks(content, reference),
+                ...marks,
                 source: recordRef,
                 ability,
                 ...spellNumbers(q, ability),
                 ...(atWill ? { atWill: true as const } : {}),
-                ...(uses ? { uses: { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover } } : {}),
+                ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
               };
             },
             { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
           ),
         ],
         prereqs: [{ label: "In your spellbook", canChoose: (built) => inSpellbook(built, classRef, reference), hideIfFail: true }],
-      }),
-    );
+      });
+    });
 
   return {
     modifiers: [],

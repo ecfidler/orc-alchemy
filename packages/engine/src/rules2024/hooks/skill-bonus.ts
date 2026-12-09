@@ -7,11 +7,9 @@
 import { z } from "zod";
 import type { Key } from "../../core/modifiers.ts";
 import { Value } from "../../format/schema.ts";
-import { ADD_ORDER, type Built2024, m, SKILLS, type Skill } from "../built.ts";
+import { ADD_ORDER, type Built2024, m } from "../built.ts";
 import { compileHookNumber, fromReader } from "../record-values.ts";
-import { defineHook } from "./hook.ts";
-
-const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
+import { defineHook, SkillKey } from "./hook.ts";
 
 export const skillBonusHook = defineHook({
   name: "skill-bonus",

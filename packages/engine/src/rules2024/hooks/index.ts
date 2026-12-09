@@ -2,7 +2,7 @@
 // them (docs/design/2024-content-format.md, section "Hooks"). Only the engine
 // defines a hook. Any pack can call one by name with its own arguments.
 //
-// Each hook is in a file of its own here, with a test in hooks.test.ts. The
+// Each hook is in a file of its own here, with a test in hooks.test.ts or a sibling *.test.ts file. The
 // ticket that adds a hook puts it in the list of the format doc.
 
 import { abilityScoreIncreaseHook } from "./ability-score-increase.ts";

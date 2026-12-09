@@ -15,5 +15,5 @@ export const memorizeSpellHook = defineHook({
     class: ContentReference.optional(),
     count: z.int().min(1).default(1),
   }),
-  apply: ({ name, class: classRef, count }, call) => memorizeSpellParts(call.content, classRef ?? call.record, count, name),
+  apply: ({ name, class: classRef, count }, call) => memorizeSpellParts(call.content, call.record, classRef ?? call.record, count, name),
 });

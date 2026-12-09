@@ -3,9 +3,9 @@
 // Spell Mastery (SRD 5.2.1 p79) and Signature Spells (p80).
 
 import { z } from "zod";
-import { ContentReference, Recovery } from "../../format/schema.ts";
+import { ContentReference } from "../../format/schema.ts";
 import { spellbookAlwaysPreparedParts } from "../spellbook.ts";
-import { defineHook } from "./hook.ts";
+import { defineHook, SpellUses } from "./hook.ts";
 
 export const spellbookAlwaysPreparedHook = defineHook({
   name: "spellbook-always-prepared",
@@ -20,7 +20,7 @@ export const spellbookAlwaysPreparedHook = defineHook({
     /** True when the spells can be cast at will at their lowest level without a spell slot. */
     atWill: z.boolean().default(false),
     /** The casts without a spell slot, when limited per rest. */
-    uses: z.strictObject({ amount: z.union([z.int().min(1), z.literal("proficiency-bonus")]), recover: z.array(Recovery).min(1) }).optional(),
+    uses: SpellUses.optional(),
   }),
   apply: ({ class: classRef, ...rest }, call) => spellbookAlwaysPreparedParts(call.content, call.record, classRef ?? call.record, rest),
 });

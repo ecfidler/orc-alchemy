@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-09T15:50:00Z }
+generated: { by: claude-code/agent, at: 2026-12-09T16:15:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -187,13 +187,13 @@ The 2024 engine has no `.orcbrew` function.
   - The entry also has the chosen cantrips and prepared spells, each with
     its marks.
   - A spellbook caster, such as the Wizard, adds `spellbook` to its entry
-    (ORC-254): the spellbook count, the spells in the book, whether
-    Ritual Adept applies (`ritualAdept`), the Ritual spells in the book
-    that the character can cast as Rituals without preparing them
-    (`ritualSpells`), and how many prepared spells the character can
-    replace from the book on a Short Rest (`shortRestPreparedSwap`, for
-    Memorize Spell). Prepared spells of a spellbook caster must come from
-    the book.
+    (ORC-254). It holds the spell count (`count`) and the spells in the
+    book (`spells`). An extra pool, such as Evocation Savant, marks its
+    spells with `from`. With `ritualAdept`, `ritualSpells` lists the Ritual
+    spells in the book that need no preparation. `shortRestPreparedSwap`
+    gives how many prepared spells the caster can replace from the book on
+    a Short Rest. Prepared spells of a spellbook caster must come from the
+    book.
   - `spellSlots` has the shared slots of spell levels 1 to 9.
   - `pactSlots` has the Pact Magic slots apart, or is null.
 - The Beast Shapes row of Wild Shape (`wildShape`, ORC-253): the number

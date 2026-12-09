@@ -28,7 +28,7 @@
 
 import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
+import type { ClassSpell, SpellbookSpell } from "../../src/rules2024/spellcasting.ts";
 import { classLevels, plusOneAndOne, plusTwo } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
@@ -153,7 +153,9 @@ const CANTRIP_COUNT = [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 
 const PREPARED_COUNT = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 24, 25];
 
 /** Evocation Savant count by Wizard level: 0 below 3, 2 at 3, +1 at each odd level up to 17 (p82). */
-const savantCount = (level: number) => (level < 3 ? 0 : 2 + Math.floor((Math.min(level, 17) - 3) / 2));
+export const savantCount = (level: number) => (level < 3 ? 0 : 2 + Math.floor((Math.min(level, 17) - 3) / 2));
+
+const asSavant = (spell: ClassSpell): SpellbookSpell => ({ ...spell, from: "evocation-savant" });
 
 const preparedKeysAt = (level: number) =>
   PREPARED_KEYS.filter((key) => !(level >= 18 && key === "magic-missile") && !(level >= 20 && (key === "counterspell" || key === "fireball"))).slice(
@@ -480,7 +482,7 @@ export const wizard = defineGolden({
             spellbook: {
               // 6 + 4 x 2 = 14 base + Evocation Savant (2 at 3 + 1 at 5 = 3) = 17 (p77, p82).
               count: 17,
-              spells: [...SPELLBOOK_SPELLS.slice(0, 14), ...SAVANT_SPELLS.slice(0, 3)],
+              spells: [...SPELLBOOK_SPELLS.slice(0, 14), ...SAVANT_SPELLS.slice(0, 3).map(asSavant)],
               ritualAdept: true,
               ritualSpells: ritualSpellsAt(5),
               // Memorize Spell at level 5: replace 1 prepared spell on a Short Rest (p79).
@@ -558,7 +560,7 @@ export const wizard = defineGolden({
             spellbook: {
               // 6 + 19 x 2 = 44 base + Evocation Savant (2 at 3 + 7 at 5..17 = 9) = 53 (p77, p82).
               count: 53,
-              spells: [...SPELLBOOK_SPELLS, ...SAVANT_SPELLS],
+              spells: [...SPELLBOOK_SPELLS, ...SAVANT_SPELLS.map(asSavant)],
               ritualAdept: true,
               ritualSpells: ritualSpellsAt(20),
               shortRestPreparedSwap: 1,
