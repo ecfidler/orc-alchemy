@@ -114,6 +114,9 @@ folder also holds the source of the round page, an Artifact.
 only). It gives a task to Google Antigravity through its headless CLI,
 `agy -p`, which runs only on the machine of the owner.
 
+`.agents/skills.json` gives Antigravity the skills in `.claude/skills/`,
+without the `antigravity` skill.
+
 ### Issue tracker
 
 Issues live in Linear, team "Orc Alchemy", accessed via the Linear MCP tools. See `docs/agents/issue-tracker.md`.

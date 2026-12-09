@@ -7,6 +7,8 @@ version: "0.4.0"
 
 **For Claude Code only.** If you are Antigravity, ignore this skill and do not run `agy`.
 
+`.agents/skills.json` gives Antigravity the skills in `.claude/skills/` without this one, and the `deny` lists below block `agy` in each run.
+
 Antigravity is a second agent with its own model. Its headless CLI, `agy -p "<prompt>"`, runs one task and exits. It reads `AGENTS.md` and the rest of the repo by itself, but it does not see this conversation. Thus the brief is all the context it gets.
 
 Use it for:
@@ -76,6 +78,7 @@ git -C <checkout> diff <base>...<branch> > "$R/diff.patch"
       "command(git reset)",
       "command(rm)",
       "command(gh)",
+      "command(agy)",
       "mcp(*)"
     ]
   }
@@ -98,6 +101,7 @@ cd <checkout>-agy-<task> && bun install
       "command(git commit)",
       "command(git push)",
       "command(gh)",
+      "command(agy)",
       "mcp(*)"
     ]
   }
