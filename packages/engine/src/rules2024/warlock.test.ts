@@ -13,7 +13,7 @@ const feature = (built: Built, name: string) => built.features.find((f) => f.nam
 const warlock = (built: Built) => built.spellcasting.find((entry) => entry.class === "srd52:warlock");
 const longRest = [{ on: "long-rest", amount: "all" }];
 
-/** The Warlock Features table (p70): Pact Magic slots, counts, and Eldritch Invocations at the checked levels. */
+/** The Warlock Features table (p71): Pact Magic slots, counts, and Eldritch Invocations at the checked levels. */
 const TABLE = {
   1: { cantrips: 2, prepared: 2, invocations: 1, pact: { count: 1, level: 1 } },
   3: { cantrips: 2, prepared: 4, invocations: 3, pact: { count: 2, level: 2 } },
@@ -219,12 +219,37 @@ describe("Eldritch Invocations prerequisites, repeatable choices, and Pact of th
       '"Eldritch Blast" needs: Not already chosen for this invocation',
       '"Eldritch Blast" needs: Not already chosen for this invocation',
     ]);
+
+    // Picking a repeatable Origin feat (Skilled) twice via Lessons of the First Ones reports a prerequisite problem (p73).
+    const skilledChoice = (skills: readonly string[]) => ({
+      key: "srd52:lessons-of-the-first-ones",
+      selections: [
+        {
+          key: "lessons-of-the-first-ones",
+          option: { key: "srd52:skilled", selections: [{ key: "skilled", options: skills.map((key) => ({ key })) }] },
+        },
+      ],
+    });
+    const dupSkilled = build(
+      warlockAt(2, {
+        levelChoices: {
+          2: [
+            { key: "eldritch-invocation-1", option: skilledChoice(["acrobatics", "athletics", "stealth"]) },
+            { key: "eldritch-invocation-2", option: skilledChoice(["history", "nature", "perception"]) },
+          ],
+        },
+      }),
+    );
+    expect(dupSkilled.problems.map((p) => p.reason)).toEqual([
+      '"Skilled" needs: Not already chosen for this invocation',
+      '"Skilled" needs: Not already chosen for this invocation',
+    ]);
   });
 
-  it("supports Pact of the Tome cantrips and level 1 rituals from any class, including qualifying for Agonizing Blast", () => {
+  it("supports Pact of the Tome cantrips and level 1 rituals from any class, Gift of the Protectors uses, and qualifying for Agonizing Blast", () => {
     const tome = build(
-      warlockAt(2, {
-        cantrips: ["mage-hand", "minor-illusion"],
+      warlockAt(9, {
+        cantrips: ["mage-hand", "minor-illusion", "chill-touch"],
         levelChoices: {
           1: [
             {
@@ -245,6 +270,11 @@ describe("Eldritch Invocations prerequisites, repeatable choices, and Pact of th
             },
             { key: "eldritch-invocation-2", option: { key: "srd52:armor-of-shadows" } },
           ],
+          5: [
+            { key: "eldritch-invocation-1", option: { key: "srd52:eldritch-mind" } },
+            { key: "eldritch-invocation-2", option: { key: "srd52:devils-sight" } },
+          ],
+          9: [{ key: "eldritch-invocation", option: { key: "srd52:gift-of-the-protectors" } }],
         },
       }),
     );
@@ -259,6 +289,7 @@ describe("Eldritch Invocations prerequisites, repeatable choices, and Pact of th
     ]);
     expect(tome.built.spells.find((s) => s.source === "srd52:armor-of-shadows")).toMatchObject({ spell: "srd52:mage-armor", atWill: true });
     expect(tome.built.invocations.find((i) => i.key === "srd52:agonizing-blast")?.cantrip).toBe("srd52:vicious-mockery");
+    expect(feature(tome.built, "Gift of the Protectors")?.uses).toEqual({ amount: 1, recover: longRest });
   });
 });
 

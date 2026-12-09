@@ -382,7 +382,7 @@ function knownSpells(built: Built2024): string[] {
  * highest spell slot level (for example College of Lore Magical Discoveries,
  * SRD 5.2.1 p35). With `exactLevel`, only spells of that level are offered
  * regardless of slot level (for example Mystic Arcanum and Pact of the Tome,
- * SRD 5.2.1 p71, p74).
+ * SRD 5.2.1 p72, p74).
  */
 export function alwaysPreparedChoiceParts(
   content: Content,

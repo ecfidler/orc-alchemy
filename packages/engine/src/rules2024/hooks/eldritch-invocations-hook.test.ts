@@ -49,6 +49,7 @@ describe("eldritch-invocations", () => {
       feats: [
         { key: "alert", name: "Alert", category: "origin", repeatable: false },
         { key: "tough", name: "Tough", category: "origin", repeatable: false },
+        { key: "skilled", name: "Skilled", category: "origin", repeatable: true },
         { key: "war-caster", name: "War Caster", category: "general", repeatable: false },
       ],
       spells: [
@@ -112,6 +113,12 @@ describe("eldritch-invocations", () => {
           prerequisites: [levelPrereq(2)],
           description: "Gain an Origin feat.",
           effects: [{ hook: "feat-choice", args: { name: "Lessons of the First Ones", categories: ["origin"] } }],
+        },
+        {
+          key: "ward-of-shadows",
+          name: "Ward of Shadows",
+          description: "Protect once per Long Rest.",
+          effects: [{ uses: { trait: "ward-of-shadows", amount: 1, recover: [{ on: "long-rest", amount: "all" }] } }],
         },
       ],
     },
@@ -313,6 +320,34 @@ describe("eldritch-invocations", () => {
     );
     expect(twoLessons.problems).toEqual([]);
     expect(twoLessons.built.feats.map((f) => f.key)).toEqual(["test:alert", "test:tough"]);
+    expect(twoLessons.built.invocations).toEqual([
+      { key: "test:eldritch-mind", name: "Eldritch Mind" },
+      { key: "test:lessons-of-the-first-ones", name: "Lessons of the First Ones", feat: "test:alert" },
+      { key: "test:lessons-of-the-first-ones", name: "Lessons of the First Ones", feat: "test:tough" },
+    ]);
+
+    // Picking a repeatable Origin feat (Skilled) twice via Lessons of the First Ones fails.
+    const dupRepeatableFeat = inspect(
+      entityAt(2, {
+        byLevel: {
+          1: [{ key: "eldritch-invocation", option: { key: "test:eldritch-mind" } }],
+          2: [
+            {
+              key: "eldritch-invocation-1",
+              option: { key: "test:lessons-of-the-first-ones", selections: [{ key: "lessons-of-the-first-ones", option: { key: "test:skilled" } }] },
+            },
+            {
+              key: "eldritch-invocation-2",
+              option: { key: "test:lessons-of-the-first-ones", selections: [{ key: "lessons-of-the-first-ones", option: { key: "test:skilled" } }] },
+            },
+          ],
+        },
+      }),
+    );
+    expect(dupRepeatableFeat.problems.map((p) => p.reason)).toEqual([
+      '"Skilled" needs: Not already chosen for this invocation',
+      '"Skilled" needs: Not already chosen for this invocation',
+    ]);
 
     // Repeatable Agonizing Blast picked twice with two different cantrips passes and binds both cantrips.
     const twoAb = inspect(
@@ -367,5 +402,63 @@ describe("eldritch-invocations", () => {
     expect(result.problems).toEqual([]);
     expect(result.invSelections.map((s) => countRemaining(entity, s))).toEqual([0]);
     expect(result.built.invocations).toEqual([{ key: "hb-pact:void-step", name: "Void Step" }]);
+  });
+
+  it("attaches uses effects on an invocation to its feature and rejects cyclic eldritch-invocations hooks", () => {
+    const withUses = inspect(entityAt(1, { byLevel: { 1: [{ key: "eldritch-invocation", option: { key: "test:ward-of-shadows" } }] } }));
+    expect(withUses.problems).toEqual([]);
+    expect(withUses.built.features.find((f) => f.key === "test:ward-of-shadows/ward-of-shadows")?.uses).toEqual({
+      amount: 1,
+      recover: [{ on: "long-rest", amount: "all" }],
+    });
+
+    // Direct loop: an invocation that calls eldritch-invocations loses its effects without overflowing the stack.
+    const directLoop = loadContentPack(
+      {
+        ...testPackEnvelope("hb-direct"),
+        invocations: [
+          {
+            key: "self-loop",
+            name: "Self Loop",
+            description: "Looping invocation.",
+            effects: [{ hook: "eldritch-invocations", args: { count: 1 } }],
+          },
+        ],
+      },
+      { packs: [basePack] },
+    );
+    expect(directLoop.issues).toEqual([
+      {
+        path: ["invocations", 0, "effects", 0, "args"],
+        message: expect.stringContaining("offer each other in a loop"),
+        dropped: "effects",
+      },
+    ]);
+    expect(directLoop.pack?.invocations[0].effects).toBeUndefined();
+
+    // Indirect loop: an Origin feat calling eldritch-invocations loops via Lessons of the First Ones -> feat-choice.
+    const featLoop = loadContentPack(
+      {
+        ...testPackEnvelope("hb-adept"),
+        feats: [
+          {
+            key: "eldritch-adept",
+            name: "Eldritch Adept",
+            category: "origin",
+            repeatable: false,
+            effects: [{ hook: "eldritch-invocations", args: { count: 1 } }],
+          },
+        ],
+      },
+      { packs: [basePack] },
+    );
+    expect(featLoop.issues).toEqual([
+      {
+        path: ["feats", 0],
+        message: expect.stringContaining("offer each other in a loop"),
+        dropped: "effects",
+      },
+    ]);
+    expect(featLoop.pack?.feats[0].effects).toBeUndefined();
   });
 });

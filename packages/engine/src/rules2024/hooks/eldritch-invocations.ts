@@ -1,17 +1,19 @@
 // The hook `eldritch-invocations`: the Eldritch Invocation choices of a
-// Warlock (SRD 5.2.1 p70 to p74). Each call opens `count` single-select
+// Warlock (SRD 5.2.1 p71 to p74). Each call opens `count` single-select
 // slots so repeatable invocations (Agonizing Blast, Eldritch Spear, Lessons
 // of the First Ones, Repelling Blast) can be taken more than once with their
 // own child choices, and any slot can be replaced on a higher Warlock level.
 
 import { z } from "zod";
-import { type Option, option, type Prereq, type Selection, selection } from "../../core/template.ts";
+import type { OptionModifier } from "../../core/modifiers.ts";
+import { type Option, type OptionParts, option, type Prereq, type Selection, selection } from "../../core/template.ts";
 import type { InvocationRecord, SpellRecord } from "../../format/schema.ts";
-import { ADD_ORDER, type Built2024, m, traitKey } from "../built.ts";
+import { ADD_ORDER, type Built2024, m } from "../built.ts";
 import { notAlready } from "../choices.ts";
 import { type Content, recordsOf } from "../content.ts";
 import { prerequisite } from "../record-values.ts";
-import { defineHook, type HookCall } from "./hook.ts";
+import { entryOf } from "../spellcasting.ts";
+import { defineHook } from "./hook.ts";
 
 type CantripRequirement = NonNullable<InvocationRecord["cantripRequirement"]>;
 
@@ -42,48 +44,50 @@ function matchesCantripRequirement(spell: SpellRecord, requirement: CantripRequi
  * (such as Pact of the Tome, SRD 5.2.1 p74).
  */
 function warlockCantrips(built: Built2024, classRef: string): string[] {
-  const classCantrips = built.spellcasting.find((entry) => entry.class === classRef)?.cantrips.map((c) => c.spell) ?? [];
+  const classCantrips = entryOf(built, classRef)?.cantrips.map((c) => c.spell) ?? [];
   const invocationKeys = new Set(built.invocations.map((i) => i.key));
   const invocationCantrips = built.spells.filter((s) => s.level === 0 && invocationKeys.has(s.source)).map((s) => s.spell);
   return [...new Set([...classCantrips, ...invocationCantrips])];
 }
 
 /** Child selection choosing one eligible Warlock cantrip and binding it to this invocation entry in `built.invocations`. */
-function cantripSelection(content: Content, invocationRef: string, classRef: string, requirement: CantripRequirement): Selection<Built2024> {
-  const options = recordsOf(content, "spells")
-    .filter(({ record: spell }) => spell.level === 0 && matchesCantripRequirement(spell, requirement))
-    .map(({ reference: spellRef, record: spell }) =>
-      option<Built2024>({
-        key: spellRef,
-        name: spell.name,
-        modifiers: [
-          m.update(
-            "invocations",
-            (list) => {
-              const index = list.findIndex((entry) => entry.key === invocationRef && entry.cantrip === undefined);
-              if (index === -1) return list;
-              return list.map((entry, i) => (i === index ? { ...entry, cantrip: spellRef } : entry));
-            },
-            { order: ADD_ORDER },
+function cantripSelection(
+  eligibleSpells: readonly { reference: string; record: SpellRecord }[],
+  invocationRef: string,
+  classRef: string,
+): Selection<Built2024> {
+  const options = eligibleSpells.map(({ reference: spellRef, record: spell }) =>
+    option<Built2024>({
+      key: spellRef,
+      name: spell.name,
+      modifiers: [
+        m.update(
+          "invocations",
+          (list) => {
+            const index = list.findIndex((entry) => entry.key === invocationRef && entry.cantrip === undefined);
+            if (index === -1) return list;
+            return list.map((entry, i) => (i === index ? { ...entry, cantrip: spellRef } : entry));
+          },
+          { order: ADD_ORDER },
+        ),
+      ],
+      prereqs: [
+        {
+          label: "Known as a Warlock cantrip",
+          canChoose: (built) => warlockCantrips(built, classRef).includes(spellRef),
+          hideIfFail: true,
+        },
+        {
+          ...notAlready(
+            "Not already chosen for this invocation",
+            (built) => built.invocations.filter((i) => i.key === invocationRef && i.cantrip !== undefined).map((i) => i.cantrip as string),
+            spellRef,
           ),
-        ],
-        prereqs: [
-          {
-            label: "Known as a Warlock cantrip",
-            canChoose: (built) => warlockCantrips(built, classRef).includes(spellRef),
-            hideIfFail: true,
-          },
-          {
-            ...notAlready(
-              "Not already chosen for this invocation",
-              (built) => built.invocations.filter((i) => i.key === invocationRef && i.cantrip !== undefined).map((i) => i.cantrip as string),
-              spellRef,
-            ),
-            hideIfFail: true,
-          },
-        ],
-      }),
-    );
+          hideIfFail: true,
+        },
+      ],
+    }),
+  );
   return selection<Built2024>({
     key: "cantrip",
     name: "Cantrip",
@@ -92,13 +96,48 @@ function cantripSelection(content: Content, invocationRef: string, classRef: str
   });
 }
 
-/** One Eldritch Invocation record as a template option. */
-export function invocationOption(
+/**
+ * Wraps a child feat selection on a repeatable invocation (such as Lessons of
+ * the First Ones, SRD 5.2.1 p73) so each pick binds `feat` on its invocation
+ * entry and blocks choosing the same feat twice via that invocation.
+ */
+function wrapRepeatableFeatSelection(invocationRef: string, featSel: Selection<Built2024>): Selection<Built2024> {
+  return {
+    ...featSel,
+    options: featSel.options.map((opt) => ({
+      ...opt,
+      modifiers: [
+        ...opt.modifiers,
+        m.update(
+          "invocations",
+          (list) => {
+            const index = list.findIndex((entry) => entry.key === invocationRef && entry.feat === undefined);
+            if (index === -1) return list;
+            return list.map((entry, i) => (i === index ? { ...entry, feat: opt.key } : entry));
+          },
+          { order: ADD_ORDER },
+        ),
+      ],
+      prereqs: [
+        ...opt.prereqs,
+        notAlready(
+          "Not already chosen for this invocation",
+          (built) => built.invocations.filter((i) => i.key === invocationRef && i.feat !== undefined).map((i) => i.feat as string),
+          opt.key,
+        ),
+      ],
+    })),
+  };
+}
+
+/** Builds one Eldritch Invocation option from its converted effects and feature modifiers. */
+export function buildInvocationOption(
   content: Content,
   reference: string,
   record: InvocationRecord,
   classRef: string,
-  convertEffects: HookCall["effectParts"],
+  effects: OptionParts<Built2024>,
+  featureModifiers: readonly OptionModifier<Built2024>[],
 ): Option<Built2024> {
   const prereqContext = { record: reference, content, traits: [], uses: new Map(), via: [] };
   const prereqs: Prereq<Built2024>[] = (record.prerequisites ?? []).map((p, i) => prerequisite(prereqContext, p, ["prerequisites", i]));
@@ -109,11 +148,8 @@ export function invocationOption(
   const selections: Selection<Built2024>[] = [];
   if (record.cantripRequirement) {
     const requirement = record.cantripRequirement;
-    const eligible = new Set(
-      recordsOf(content, "spells")
-        .filter(({ record: spell }) => spell.level === 0 && matchesCantripRequirement(spell, requirement))
-        .map(({ reference: spellRef }) => spellRef),
-    );
+    const eligibleSpells = recordsOf(content, "spells").filter(({ record: spell }) => spell.level === 0 && matchesCantripRequirement(spell, requirement));
+    const eligible = new Set(eligibleSpells.map(({ reference: spellRef }) => spellRef));
     const eligibleKnownCount = (built: Built2024) => warlockCantrips(built, classRef).filter((ref) => eligible.has(ref)).length;
     const takenCount = (built: Built2024) => built.invocations.filter((i) => i.key === reference).length;
     prereqs.push({
@@ -121,19 +157,18 @@ export function invocationOption(
       canChoose: (built) => eligibleKnownCount(built) > takenCount(built),
       stillValid: (built) => eligibleKnownCount(built) >= takenCount(built),
     });
-    selections.push(cantripSelection(content, reference, classRef, requirement));
+    selections.push(cantripSelection(eligibleSpells, reference, classRef));
   }
 
-  const effects = convertEffects(reference, record.effects ?? [], ["effects"]);
+  const effectSelections = record.repeatable
+    ? effects.selections.map((sel) => (sel.tags.includes("feat") ? wrapRepeatableFeatSelection(reference, sel) : sel))
+    : effects.selections;
+
   return option<Built2024>({
     key: reference,
     name: record.name,
-    modifiers: [
-      m.push("invocations", { key: reference, name: record.name }),
-      m.push("features", { key: traitKey(reference, record.name), name: record.name, summary: record.description ?? "", source: reference }),
-      ...effects.modifiers,
-    ],
-    selections: [...selections, ...effects.selections],
+    modifiers: [m.push("invocations", { key: reference, name: record.name }), ...featureModifiers, ...effects.modifiers],
+    selections: [...selections, ...effectSelections],
     prereqs,
   });
 }
@@ -145,9 +180,7 @@ export const eldritchInvocationsHook = defineHook({
     count: z.int().min(1),
   }),
   apply: ({ count }, call) => {
-    const options = recordsOf(call.content, "invocations").map(({ reference, record }) =>
-      invocationOption(call.content, reference, record, call.record, call.effectParts),
-    );
+    const options = call.invocationOptions(call.record);
     const selections = Array.from({ length: count }, (_, i) =>
       selection<Built2024>({
         name: count === 1 ? "Eldritch Invocation" : `Eldritch Invocation ${i + 1}`,

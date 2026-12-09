@@ -12,9 +12,9 @@
 //   Warlock skills: Arcana, Deception.
 //   Starting equipment A (p70): Leather Armor, Sickle, 2 Daggers, Orb, Book, Scholar's Pack, 15 GP.
 //   Languages: Draconic and Elvish (p20).
-//   Warlock cantrips: Eldritch Blast, Chill Touch; Mage Hand at 4; Minor Illusion at 10 (p70).
-//   Prepared spells: first n of PREPARED_SPELLS, matching the Prepared Spells column (p70).
-//   Eldritch Invocations (p70 to p74):
+//   Warlock cantrips: Eldritch Blast, Chill Touch; Mage Hand at 4; Minor Illusion at 10 (p71).
+//   Prepared spells: first n of PREPARED_SPELLS, matching the Prepared Spells column (p71).
+//   Eldritch Invocations (p71 to p74):
 //     L1: Pact of the Blade
 //     L2: Agonizing Blast (Eldritch Blast), Lessons of the First Ones (Alert)
 //     L5: Thirsting Blade, Repelling Blast (Eldritch Blast)
@@ -26,11 +26,11 @@
 //   Level 3: Fiend Patron (Fiend Spells at 3, 5, 7, 9; L6 Dark One's Own Luck; L10 Fiendish Resilience: Cold; L14 Hurl Through Hell; p76).
 //   Level 4 ASI: Cha +1, Con +1 (Cha 18, Con 14).
 //   Level 8 ASI: Cha +2 (Cha 20).
-//   Level 9: Contact Patron (Contact Other Plane, 1/Long Rest; p71).
-//   Levels 11/13/15/17 Mystic Arcanum (p71): True Seeing (6), Plane Shift (7), Dominate Monster (8), Foresight (9).
+//   Level 9: Contact Patron (Contact Other Plane, 1/Long Rest; p72).
+//   Levels 11/13/15/17 Mystic Arcanum (p72): True Seeing (6), Plane Shift (7), Dominate Monster (8), Foresight (9).
 //   Level 12 ASI: Dex +2 (Dex 16).
 //   Level 16 ASI: Con +2 (Con 16).
-//   Level 19 Epic Boon (p71): Boon of Fate, Cha +1 (Cha 21; max 30).
+//   Level 19 Epic Boon (p72): Boon of Fate, Cha +1 (Cha 21; max 30).
 //
 // Hit Points (p70, p23): 8 at level 1, then the fixed 5 for each level,
 // + the current Con modifier for each level.
@@ -42,7 +42,7 @@ import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
 import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers, spellOptions } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
-/** The Warlock cantrips in the order learned: 2 at level 1, 3 at 4, 4 at 10 (p70). */
+/** The Warlock cantrips in the order learned: 2 at level 1, 3 at 4, 4 at 10 (p71). */
 const WARLOCK_CANTRIPS: readonly ClassSpell[] = [
   // Eldritch Blast (p127), Chill Touch (p115), Mage Hand (p145), Minor Illusion (p149).
   spellMarks("eldritch-blast", "Eldritch Blast", 0),
@@ -54,7 +54,7 @@ const WARLOCK_CANTRIPS: readonly ClassSpell[] = [
 /**
  * The prepared spells in the order learned: the first n are the list at a
  * level with n prepared spells, and each spell has a level at most the Pact
- * Magic Slot Level at that Warlock level (p70). None overlaps Fiend Spells,
+ * Magic Slot Level at that Warlock level (p71). None overlaps Fiend Spells,
  * Contact Patron, Mystic Arcanum, Tiefling Infernal, or Acolyte Magic Initiate.
  */
 const PREPARED_SPELLS: readonly ClassSpell[] = [
@@ -80,7 +80,7 @@ const PREPARED_SPELLS: readonly ClassSpell[] = [
   spellMarks("spider-climb", "Spider Climb", 2, true),
 ];
 
-/** The Cantrips and Prepared Spells columns of the Warlock Features table (p70). */
+/** The Cantrips and Prepared Spells columns of the Warlock Features table (p71). */
 const CANTRIP_COUNT = [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
 const PREPARED_COUNT = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15];
 
@@ -243,7 +243,7 @@ const ALWAYS = {
   dragLiftPush: 240,
   // Warlock starting equipment A: 15 GP. Acolyte B: 50 GP (p70, p83). 15 + 50 = 65.
   gold: 65,
-  // Pact Magic gives no shared Spellcasting slots (p70, p25).
+  // Pact Magic gives no shared Spellcasting slots (p71, p25).
   spellSlots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
 } as const;
 
@@ -312,17 +312,17 @@ const fiendSpells = (level: number, cha: number, proficiency: number) =>
     ...spellNumbers(cha, proficiency),
   }));
 
-/** Expected Eldritch Invocations taken through level 20 (p70 to p74). */
+/** Expected Eldritch Invocations taken through level 20 (p71 to p74). */
 const INVOCATIONS: readonly InvocationTaken[] = [
   { key: "srd52:pact-of-the-blade", name: "Pact of the Blade" },
   { key: "srd52:agonizing-blast", name: "Agonizing Blast", cantrip: "srd52:eldritch-blast" },
-  { key: "srd52:lessons-of-the-first-ones", name: "Lessons of the First Ones" },
+  { key: "srd52:lessons-of-the-first-ones", name: "Lessons of the First Ones", feat: "srd52:alert" },
   { key: "srd52:thirsting-blade", name: "Thirsting Blade" },
   { key: "srd52:repelling-blast", name: "Repelling Blast", cantrip: "srd52:eldritch-blast" },
   { key: "srd52:mask-of-many-faces", name: "Mask of Many Faces" },
   { key: "srd52:agonizing-blast", name: "Agonizing Blast", cantrip: "srd52:chill-touch" },
   { key: "srd52:devouring-blade", name: "Devouring Blade" },
-  { key: "srd52:lessons-of-the-first-ones", name: "Lessons of the First Ones" },
+  { key: "srd52:lessons-of-the-first-ones", name: "Lessons of the First Ones", feat: "srd52:savage-attacker" },
   { key: "srd52:witch-sight", name: "Witch Sight" },
 ];
 
@@ -338,7 +338,7 @@ export const warlock = defineGolden({
         abilities: { str: 8, dex: 14, con: 13, int: 10, wis: 13, cha: 17 },
         // (score - 10) / 2, rounded down (p6).
         abilityModifiers: { str: -1, dex: 2, con: 1, int: 0, wis: 1, cha: 3 },
-        // Warlock Features table, levels 1 to 4: +2 (p70).
+        // Warlock Features table, levels 1 to 4: +2 (p71).
         proficiencyBonus: 2,
         // Level 1: d8 max 8 + Con 1 = 9 (p70, p23).
         maxHitPoints: 9,
@@ -377,12 +377,12 @@ export const warlock = defineGolden({
         resistances: ["srd52:fire"],
         // Dex 2 + PB 2 = +4, 1d4+2 Piercing (p91).
         weaponAttacks: dagger(2, 2),
-        // Eldritch Invocations column at level 1: 1 (p70).
+        // Eldritch Invocations column at level 1: 1 (p71).
         classColumns: { "srd52:warlock": { "eldritch-invocations": 1 } },
         invocations: INVOCATIONS.slice(0, 1),
-        // Level 1 Pact Magic: 1 level-1 slot (p70).
+        // Level 1 Pact Magic: 1 level-1 slot (p71).
         pactSlots: { count: 1, level: 1 },
-        // Cha 3, PB 2: DC 8 + 3 + 2 = 13, attack 3 + 2 = +5; 2 cantrips, 2 prepared, max level 1 (p70, p106).
+        // Cha 3, PB 2: DC 8 + 3 + 2 = 13, attack 3 + 2 = +5; 2 cantrips, 2 prepared, max level 1 (p71, p106).
         spellcasting: [
           {
             class: "srd52:warlock",
@@ -408,10 +408,10 @@ export const warlock = defineGolden({
       entity: warlockAt(5),
       expected: {
         ...ALWAYS,
-        // Level 4 ASI: Cha 17 + 1 = 18, Con 13 + 1 = 14 (p71, p87).
+        // Level 4 ASI: Cha 17 + 1 = 18, Con 13 + 1 = 14 (p72, p87).
         abilities: { str: 8, dex: 14, con: 14, int: 10, wis: 13, cha: 18 },
         abilityModifiers: { str: -1, dex: 2, con: 2, int: 0, wis: 1, cha: 4 },
-        // Warlock Features table, levels 5 to 8: +3 (p70).
+        // Warlock Features table, levels 5 to 8: +3 (p71).
         proficiencyBonus: 3,
         // Level 1 (8) + 4 levels x fixed 5 (20) + 5 x Con 2 (10) = 38 (p70, p23).
         maxHitPoints: 38,
@@ -450,12 +450,12 @@ export const warlock = defineGolden({
         // Dex 2 + PB 3 = +5, 1d4+2 Piercing (p91).
         weaponAttacks: dagger(2, 3),
         subclasses: { "srd52:warlock": "srd52:fiend-patron" },
-        // Eldritch Invocations column at level 5: 5 (p70).
+        // Eldritch Invocations column at level 5: 5 (p71).
         classColumns: { "srd52:warlock": { "eldritch-invocations": 5 } },
         invocations: INVOCATIONS.slice(0, 5),
-        // Level 5 Pact Magic: 2 level-3 slots (p70).
+        // Level 5 Pact Magic: 2 level-3 slots (p71).
         pactSlots: { count: 2, level: 3 },
-        // Cha 4, PB 3: DC 8 + 4 + 3 = 15, attack 4 + 3 = +7; 3 cantrips, 6 prepared, max level 3 (p70, p106).
+        // Cha 4, PB 3: DC 8 + 4 + 3 = 15, attack 4 + 3 = +7; 3 cantrips, 6 prepared, max level 3 (p71, p106).
         spellcasting: [
           {
             class: "srd52:warlock",
@@ -484,7 +484,7 @@ export const warlock = defineGolden({
         // L4 Cha+1/Con+1 (18, 14), L8 Cha+2 (20), L12 Dex+2 (16), L16 Con+2 (16), L19 Boon of Fate Cha+1 (21, max 30).
         abilities: { str: 8, dex: 16, con: 16, int: 10, wis: 13, cha: 21 },
         abilityModifiers: { str: -1, dex: 3, con: 3, int: 0, wis: 1, cha: 5 },
-        // Warlock Features table, levels 17 to 20: +6 (p70).
+        // Warlock Features table, levels 17 to 20: +6 (p71).
         proficiencyBonus: 6,
         // Level 1 (8) + 19 levels x fixed 5 (95) + 20 x Con 3 (60) = 163 (p70, p23).
         maxHitPoints: 163,
@@ -523,12 +523,12 @@ export const warlock = defineGolden({
         // Dex 3 + PB 6 = +9, 1d4+3 Piercing (p91).
         weaponAttacks: dagger(3, 6),
         subclasses: { "srd52:warlock": "srd52:fiend-patron" },
-        // Eldritch Invocations column at level 20: 10 (p70).
+        // Eldritch Invocations column at level 20: 10 (p71).
         classColumns: { "srd52:warlock": { "eldritch-invocations": 10 } },
         invocations: INVOCATIONS,
-        // Level 20 Pact Magic: 4 level-5 slots (p70).
+        // Level 20 Pact Magic: 4 level-5 slots (p71).
         pactSlots: { count: 4, level: 5 },
-        // Cha 5, PB 6: DC 8 + 5 + 6 = 19, attack 5 + 6 = +11; 4 cantrips, 15 prepared, max level 5 (p70, p106).
+        // Cha 5, PB 6: DC 8 + 5 + 6 = 19, attack 5 + 6 = +11; 4 cantrips, 15 prepared, max level 5 (p71, p106).
         spellcasting: [
           {
             class: "srd52:warlock",

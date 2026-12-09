@@ -202,8 +202,8 @@ The 2024 engine has no `.orcbrew` function.
 - The Metamagic options that the character knows (`metamagic`, ORC-255):
   references to `metamagic` records (SRD 5.2.1 p66).
 - The Eldritch Invocations that the character knows (`invocations`, ORC-256):
-  entries with `key`, `name`, and optional bound `cantrip` reference
-  (SRD 5.2.1 p70 to p74).
+  entries with `key`, `name`, and an optional `cantrip` or `feat` reference
+  (SRD 5.2.1 p71 to p74).
 - The equipment from the equipment records: the row of the worn armor
   (`wornArmorStats`, `wornArmorCategory`, and `stealthDisadvantage`),
   the weapon rows (`weapons`), the attack line of each weapon with its
