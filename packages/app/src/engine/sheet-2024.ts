@@ -263,7 +263,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
 
     resistances: built.resistances.map(name("damageTypes")),
     immunities: [],
-    conditionImmunities: [],
+    conditionImmunities: built.conditionImmunities.map(name("conditions")),
     vulnerabilities: [],
 
     languages: built.languages.map(name("languages")),

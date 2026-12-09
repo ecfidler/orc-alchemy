@@ -18,6 +18,7 @@ import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
 import { spellcastingHook } from "./spellcasting.ts";
 import { weaponMasteryHook } from "./weapon-mastery.ts";
+import { wildShapeHook } from "./wild-shape.ts";
 
 export { defineHook, type Hook, type HookRegistry, registry } from "./hook.ts";
 
@@ -35,4 +36,5 @@ export const HOOKS: HookRegistry = registry([
   spellcastingHook,
   extraCantripsHook,
   skillBonusHook,
+  wildShapeHook,
 ]);
