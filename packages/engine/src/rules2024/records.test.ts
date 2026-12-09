@@ -14,7 +14,7 @@ import { type Built2024, m } from "./built.ts";
 import { type Content, findRecord } from "./content.ts";
 import { defineHook, registry } from "./hooks/index.ts";
 import { RecordError } from "./record-values.ts";
-import { backgroundOption, featOption, subclassOption } from "./records.ts";
+import { backgroundOption, classOption, featOption, subclassOption } from "./records.ts";
 import { template2024 } from "./template.ts";
 import { testPackEnvelope } from "./testing.ts";
 
@@ -285,5 +285,70 @@ describe("subclasses", () => {
     expect(findProblems(early, build(early, template), template).map((p) => p.path.join("/"))).toEqual(["subclass/hb:thing/boon/fast"]);
     // Level 7: 30 + Swift 10 + Fast 5.
     expect(build(entity(7, "fast"), template).speed).toBe(45);
+  });
+});
+
+describe("class level uses upgrades", () => {
+  const pack = loaded({
+    ...homebrew,
+    classes: [
+      {
+        key: "skald",
+        name: "Skald",
+        hitDie: 8,
+        savingThrows: ["dex", "cha"],
+        skills: { choose: 1, from: ["performance"] },
+        effects: [{ uses: { trait: "song", amount: 2, recover: [{ on: "long-rest", amount: "all" }] } }],
+        features: [
+          { key: "song", name: "Song", level: 1, text: "Inspire allies." },
+          { key: "encore", name: "Encore", level: 5, text: "Recover on Short Rest too." },
+        ],
+        levels: [
+          {
+            level: 5,
+            effects: [
+              {
+                uses: {
+                  trait: "song",
+                  amount: 3,
+                  recover: [
+                    { on: "short-rest", amount: "all" },
+                    { on: "long-rest", amount: "all" },
+                  ],
+                },
+                name: "Encore",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const template: Template<Built2024> = {
+    ...template2024,
+    selections: [selection({ name: "Class", options: [classOption({ packs: [pack] }, "hb:skald", pack.classes[0])] })],
+  };
+  const usesAt = (level: number) =>
+    build(
+      {
+        selections: [
+          {
+            key: "class",
+            option: { key: "hb:skald", selections: [{ key: "levels", options: Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` })) }] },
+          },
+        ],
+      },
+      template,
+    ).features.find((f) => f.key === "hb:skald/song")?.uses;
+
+  it("keeps the base uses below the upgrade level and replaces them from the upgrade level on", () => {
+    expect(usesAt(4)).toEqual({ amount: 2, recover: [{ on: "long-rest", amount: "all" }] });
+    expect(usesAt(5)).toEqual({
+      amount: 3,
+      recover: [
+        { on: "short-rest", amount: "all" },
+        { on: "long-rest", amount: "all" },
+      ],
+    });
   });
 });

@@ -157,6 +157,15 @@ export function addToSpellbook(entries: readonly ClassSpellcasting[], classRef: 
   });
 }
 
+/** A prerequisite that `classRef` has spell slots of at least `level` (cantrips are level 0 and always pass). */
+function slotLevelPrereq(classRef: string, level: number): Prereq<Built2024> {
+  return {
+    label: "A spell level for which the class has spell slots",
+    canChoose: (built) => level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
+    hideIfFail: true,
+  };
+}
+
 /** A spell of the class list as a spellbook option. `cap` gives the pool's spell count at the class level, and `pool` names an extra pool. */
 export function spellbookOption(classRef: string, reference: string, spell: SpellRecord, cap: (level: number) => number, pool?: string): Option<Built2024> {
   const added: SpellbookSpell = { spell: reference, ...marksOf(spell), ...(pool ? { from: pool } : {}) };
@@ -171,11 +180,7 @@ export function spellbookOption(classRef: string, reference: string, spell: Spel
     name: spell.name,
     modifiers: [m.update("spellcasting", (entries) => addToSpellbook(entries, classRef, added), { order: ADD_ORDER })],
     prereqs: [
-      {
-        label: "A spell level for which the class has spell slots",
-        canChoose: (built) => spell.level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
-        hideIfFail: true,
-      },
+      slotLevelPrereq(classRef, spell.level),
       notAlready("Not in your spellbook already", (built) => entryOf(built, classRef)?.spellbook?.spells.map((s) => s.spell) ?? [], reference),
       {
         label: "No more spells than the Spellbook count",
@@ -200,7 +205,7 @@ export function spellbookOption(classRef: string, reference: string, spell: Spel
  * the spellbook. A spell that is always prepared is not an option. Too many
  * spells in a list give a problem on each spell after the count.
  */
-function spellPrereqs(classRef: string, kind: ListKind, reference: string, level: number, usesSpellbook: boolean): Prereq<Built2024>[] {
+function spellPrereqs(classRef: string, kind: ListKind, reference: string, level: number): Prereq<Built2024>[] {
   const prereqs: Prereq<Built2024>[] = [
     { label: "Not always prepared already", canChoose: (built) => !built.spells.some((s) => s.spell === reference), hideIfFail: true },
     {
@@ -217,18 +222,18 @@ function spellPrereqs(classRef: string, kind: ListKind, reference: string, level
   ];
   if (kind === "cantrips") return prereqs;
   return [
+    slotLevelPrereq(classRef, level),
     {
-      label: "A spell level for which the class has spell slots",
-      canChoose: (built) => level <= (entryOf(built, classRef)?.maxSpellLevel ?? 0),
+      label: "In your spellbook",
+      canChoose: (built) => !entryOf(built, classRef)?.spellbook || inSpellbook(built, classRef, reference),
       hideIfFail: true,
     },
-    ...(usesSpellbook ? [{ label: "In your spellbook", canChoose: (built: Built2024) => inSpellbook(built, classRef, reference), hideIfFail: true }] : []),
     ...prereqs,
   ];
 }
 
 /** A spell of the class list as an option. It adds the spell to the list of the class entry. */
-function spellOption(classRef: string, kind: ListKind, reference: string, spell: SpellRecord, usesSpellbook: boolean): Option<Built2024> {
+function spellOption(classRef: string, kind: ListKind, reference: string, spell: SpellRecord): Option<Built2024> {
   const added: ClassSpell = { spell: reference, ...marksOf(spell) };
   return option<Built2024>({
     key: reference,
@@ -239,7 +244,7 @@ function spellOption(classRef: string, kind: ListKind, reference: string, spell:
         order: ADD_ORDER,
       }),
     ],
-    prereqs: spellPrereqs(classRef, kind, reference, spell.level, usesSpellbook),
+    prereqs: spellPrereqs(classRef, kind, reference, spell.level),
   });
 }
 
@@ -279,10 +284,10 @@ export function leveledSpellSelections(
 export const CLASS_LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
 
 /** The spell options of one list of the class. */
-function listOptions(content: Content, classRef: string, kind: ListKind, usesSpellbook = false): Option<Built2024>[] {
+function listOptions(content: Content, classRef: string, kind: ListKind): Option<Built2024>[] {
   return recordsOf(content, "spells")
     .filter(({ record: spell }) => spell.classes.includes(classRef) && (kind === "cantrips" ? spell.level === 0 : spell.level > 0))
-    .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell, usesSpellbook));
+    .map(({ reference, record: spell }) => spellOption(classRef, kind, reference, spell));
 }
 
 /**
@@ -318,6 +323,98 @@ export function extraCantripParts(content: Content, classRef: string, count: num
         options: listOptions(content, classRef, "cantrips"),
       }),
     ],
+  };
+}
+
+/**
+ * Adds the leveled spells of other class lists to a class's prepared spells
+ * pool, for example Bard Magical Secrets at level 10 (SRD 5.2.1 p33). The
+ * selection joins the class's `prepared-spells` pool with count 0, so the
+ * class's Prepared Spells count and slot level cap still apply.
+ */
+export function extraSpellListParts(content: Content, recordRef: string, classRef: string, lists: readonly string[]): OptionParts<Built2024> {
+  const record = findRecord(content, "classes", classRef);
+  if (!record) throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for extra spell lists`);
+  const options = recordsOf(content, "spells")
+    .filter(({ record: spell }) => spell.level > 0 && !spell.classes.includes(classRef) && spell.classes.some((c) => lists.includes(c)))
+    .map(({ reference, record: spell }) => spellOption(classRef, "prepared", reference, spell));
+  return {
+    modifiers: [],
+    selections: [
+      selection<Built2024>({
+        key: "prepared-spells",
+        name: `${record.name} Prepared Spells`,
+        ref: ["class", classRef, "prepared-spells"],
+        min: 0,
+        max: 0,
+        multiselect: true,
+        tags: ["spells"],
+        options,
+        prereq: (built) => (entryOf(built, classRef)?.preparedCount ?? 0) > 0,
+      }),
+    ],
+  };
+}
+
+export interface AlwaysPreparedChoiceArgs {
+  name: string;
+  lists: readonly string[];
+  count: number;
+  includeCantrips: boolean;
+}
+
+/**
+ * A choice of spells from one or more class lists that are always prepared
+ * with a class's spellcasting ability, capped by that class's own highest
+ * spell slot level, for example College of Lore Magical Discoveries (SRD
+ * 5.2.1 p35).
+ */
+export function alwaysPreparedChoiceParts(
+  content: Content,
+  recordRef: string,
+  classRef: string,
+  { name, lists, count, includeCantrips }: AlwaysPreparedChoiceArgs,
+): OptionParts<Built2024> {
+  const record = findRecord(content, "classes", classRef);
+  if (!record) throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for always-prepared spell choice`);
+  const fallbackAbility: Ability = Array.isArray(record.primaryAbility) ? record.primaryAbility[0] : "cha";
+  const minLevel = includeCantrips ? 0 : 1;
+  const options = recordsOf(content, "spells")
+    .filter(({ record: spell }) => spell.level >= minLevel && spell.classes.some((c) => lists.includes(c)))
+    .map(({ reference, record: spell }) => {
+      const marks = marksOf(spell);
+      return option<Built2024>({
+        key: reference,
+        name: spell.name,
+        modifiers: [
+          m.push(
+            "spells",
+            (q) => {
+              const ability = q("spellcasting").find((entry) => entry.class === classRef)?.ability ?? fallbackAbility;
+              return {
+                spell: reference,
+                ...marks,
+                source: recordRef,
+                ability,
+                ...spellNumbers(q, ability),
+              };
+            },
+            { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
+          ),
+        ],
+        prereqs: [
+          slotLevelPrereq(classRef, spell.level),
+          {
+            ...notAlready("Not always prepared already", (built) => built.spells.map((s) => s.spell), reference),
+            hideIfFail: true,
+          },
+        ],
+      });
+    });
+
+  return {
+    modifiers: [],
+    selections: [selection<Built2024>({ name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
   };
 }
 
@@ -386,7 +483,7 @@ export function spellcastingParts(content: Content, classRef: string, args: Spel
         "prepared-spells",
         `${record.name} Prepared Spells`,
         CLASS_LEVELS.map((level) => row(level)?.preparedSpells ?? 0),
-        listOptions(content, classRef, "prepared", Boolean(spellbook)),
+        listOptions(content, classRef, "prepared"),
       ),
     ],
   };

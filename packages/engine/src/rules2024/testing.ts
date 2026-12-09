@@ -8,6 +8,7 @@
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { Built2024 } from "./built.ts";
 import { type Entity2024, evaluate } from "./evaluate.ts";
+import { loadContentPack } from "./packs.ts";
 
 export interface Choices {
   level: number;
@@ -129,5 +130,32 @@ export function testClass(key: string, more: Record<string, unknown> = {}) {
     savingThrows: ["dex", "int"],
     skills: { choose: 2, from: ["stealth", "perception", "arcana"] },
     ...more,
+  };
+}
+
+/** Loads a test pack with `classes` and optional extra record groups. */
+export function loadTestPack(classes: unknown[], extra: Record<string, unknown[]> = {}) {
+  return loadContentPack(testPackFile({ classes, ...extra }));
+}
+
+/** A minimal spell record for tests. Defaults to an Evocation Action spell with a verbal component. */
+export function testSpell(
+  key: string,
+  level: number,
+  classes: string[],
+  { school = "evocation", castingTime = "Action", ritual = false }: { school?: string; castingTime?: string; ritual?: boolean } = {},
+) {
+  return {
+    key,
+    name: key,
+    level,
+    school,
+    classes,
+    castingTime,
+    ritual,
+    range: "Self",
+    components: { verbal: true, somatic: false },
+    duration: "Instantaneous",
+    concentration: false,
   };
 }

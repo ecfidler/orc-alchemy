@@ -6,49 +6,24 @@ import { describe, expect, it } from "vitest";
 import { availableSelections, buildWithContributions, canChoose, countRemaining, findProblems } from "../../core/build.ts";
 import type { StrictSelection } from "../../core/entity.ts";
 import type { Entity2024 } from "../evaluate.ts";
-import { loadContentPack } from "../packs.ts";
 import { createTemplate } from "../template.ts";
-import { testClass, testPackFile } from "../testing.ts";
+import { loadTestPack, testClass, testSpell } from "../testing.ts";
 import { HOOKS } from "./index.ts";
 
-const pack = (classes: unknown[], extra: Record<string, unknown> = {}) => loadContentPack(testPackFile({ classes, ...extra }));
-
-const spell = (
-  key: string,
-  level: number,
-  classes: string[],
-  { school = "evocation", castingTime = "Action", ritual = false }: { school?: string; castingTime?: string; ritual?: boolean } = {},
-) => ({
-  key,
-  name: key,
-  level,
-  school,
-  classes,
-  castingTime,
-  ritual,
-  range: "Self",
-  components: { verbal: true, somatic: false },
-  duration: "Instantaneous",
-  concentration: false,
-});
-
 const speciesWith = (effect: unknown) =>
-  loadContentPack(
-    testPackFile({
-      classes: [testClass("plain")],
-      species: [{ key: "thing", name: "Thing", creatureType: "humanoid", size: "medium", speed: 30, effects: [effect] }],
-    }),
-  );
+  loadTestPack([testClass("plain")], {
+    species: [{ key: "thing", name: "Thing", creatureType: "humanoid", size: "medium", speed: 30, effects: [effect] }],
+  });
 
 describe("spellcasting", () => {
   it("is in the registry, and a class can call it", () => {
     expect(HOOKS.has("spellcasting")).toBe(true);
-    const loaded = pack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "half" } }] })]);
+    const loaded = loadTestPack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "half" } }] })]);
     expect(loaded.issues).toEqual([]);
   });
 
   it("refuses a progression that does not exist, and a record that is not a class", () => {
-    const third = pack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "third" } }] })]);
+    const third = loadTestPack([testClass("mage", { effects: [{ hook: "spellcasting", args: { ability: "int", progression: "third" } }] })]);
     expect(third.issues.map((i) => i.dropped)).toEqual(["effects"]);
     expect(speciesWith({ hook: "spellcasting", args: { ability: "int", progression: "full" } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
@@ -57,10 +32,10 @@ describe("spellcasting", () => {
 describe("extra-cantrips", () => {
   it("is in the registry, and refuses a count of 0 and a record that is not a class", () => {
     expect(HOOKS.has("extra-cantrips")).toBe(true);
-    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More" } }] })]).issues).toEqual([]);
-    expect(pack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More", count: 0 } }] })]).issues.map((i) => i.dropped)).toEqual([
-      "effects",
-    ]);
+    expect(loadTestPack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More" } }] })]).issues).toEqual([]);
+    expect(loadTestPack([testClass("mage", { effects: [{ hook: "extra-cantrips", args: { name: "More", count: 0 } }] })]).issues.map((i) => i.dropped)).toEqual(
+      ["effects"],
+    );
     expect(speciesWith({ hook: "extra-cantrips", args: { name: "More" } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
 
@@ -70,8 +45,8 @@ describe("extra-cantrips", () => {
       { hook: "spellcasting", args: { ability: "int", progression: "full" } },
       { hook: "extra-cantrips", args: { name: "More", count: 2 } },
     ];
-    const loaded = pack([testClass("mage", { table, effects }), testClass("plain")], {
-      spells: [...["spark", "glow", "chill", "hum"].map((key) => spell(key, 0, ["test:mage"])), spell("other", 0, ["test:plain"])],
+    const loaded = loadTestPack([testClass("mage", { table, effects }), testClass("plain")], {
+      spells: [...["spark", "glow", "chill", "hum"].map((key) => testSpell(key, 0, ["test:mage"])), testSpell("other", 0, ["test:plain"])],
     });
     expect(loaded.issues).toEqual([]);
     if (!loaded.pack) throw new Error("the test pack does not load");
@@ -119,16 +94,16 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     spellcasting: { cantrips: 0, preparedSpells: 2, slots: [2, i >= 2 ? 2 : 0, i >= 4 ? 2 : 0, 0, 0, 0, 0, 0, 0] },
   }));
   const spells = [
-    spell("bolt", 1, ["test:mage"], { school: "evocation" }),
-    spell("ward", 1, ["test:mage"], { school: "abjuration", castingTime: "Reaction" }),
-    spell("rite", 1, ["test:mage"], { school: "divination", ritual: true }),
-    spell("mist", 1, ["test:mage"], { school: "conjuration" }),
-    spell("blast", 2, ["test:mage"], { school: "evocation" }),
-    spell("veil", 2, ["test:mage"], { school: "illusion" }),
-    spell("haze", 2, ["test:mage"], { school: "conjuration" }),
-    spell("charm", 2, ["test:mage"], { school: "enchantment" }),
-    spell("nova", 3, ["test:mage"], { school: "evocation" }),
-    spell("snare", 3, ["test:mage"], { school: "abjuration" }),
+    testSpell("bolt", 1, ["test:mage"], { school: "evocation" }),
+    testSpell("ward", 1, ["test:mage"], { school: "abjuration", castingTime: "Reaction" }),
+    testSpell("rite", 1, ["test:mage"], { school: "divination", ritual: true }),
+    testSpell("mist", 1, ["test:mage"], { school: "conjuration" }),
+    testSpell("blast", 2, ["test:mage"], { school: "evocation" }),
+    testSpell("veil", 2, ["test:mage"], { school: "illusion" }),
+    testSpell("haze", 2, ["test:mage"], { school: "conjuration" }),
+    testSpell("charm", 2, ["test:mage"], { school: "enchantment" }),
+    testSpell("nova", 3, ["test:mage"], { school: "evocation" }),
+    testSpell("snare", 3, ["test:mage"], { school: "abjuration" }),
   ];
   const mage = testClass("mage", {
     table,
@@ -163,7 +138,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
       },
     ],
   });
-  const loaded = pack([mage], { spells });
+  const loaded = loadTestPack([mage], { spells });
   if (!loaded.pack) throw new Error("the test pack does not load");
   const template = createTemplate({ packs: [loaded.pack] });
 
@@ -210,7 +185,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     expect(["spellbook-spells", "memorize-spell", "spellbook-always-prepared"].every((name) => HOOKS.has(name))).toBe(true);
     // Out-of-order steps and non-class targets drop effects.
     expect(
-      pack([
+      loadTestPack([
         testClass("bad", {
           effects: [
             {
@@ -228,7 +203,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
       ]).issues.map((i) => i.dropped),
     ).toEqual(["effects"]);
     expect(
-      pack([testClass("bad", { effects: [{ hook: "spellbook-spells", args: { name: "Bad", school: "chronurgy", counts: [[3, 1]] } }] })]).issues.map(
+      loadTestPack([testClass("bad", { effects: [{ hook: "spellbook-spells", args: { name: "Bad", school: "chronurgy", counts: [[3, 1]] } }] })]).issues.map(
         (i) => i.dropped,
       ),
     ).toEqual(["effects"]);
@@ -242,7 +217,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
       { hook: "spellbook-always-prepared", args: { name: "Mastered", class: "test:missing", level: 1 } },
     ];
     for (const effect of missingClassHooks) {
-      const result = pack([testClass("mage")], {
+      const result = loadTestPack([testClass("mage")], {
         subclasses: [{ key: "sub", name: "Sub", class: "test:mage", effects: [effect] }],
       });
       expect(result.issues).toEqual([
@@ -373,7 +348,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
         },
       ],
     });
-    const pbLoaded = pack([pbMage], { spells });
+    const pbLoaded = loadTestPack([pbMage], { spells });
     expect(pbLoaded.issues).toEqual([]);
     if (!pbLoaded.pack) throw new Error("the test pack does not load");
     const pbTemplate = createTemplate({ packs: [pbLoaded.pack] });
