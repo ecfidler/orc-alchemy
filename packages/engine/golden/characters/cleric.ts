@@ -26,7 +26,7 @@
 
 import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import { classLevels, plusOneAndOne, plusTwo } from "../choices.ts";
+import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Cleric cantrips in the order that the character learns them: 3 at level 1, 4 at 4, 5 at 10 (p37). */
@@ -177,42 +177,30 @@ const mace = (bonus: number) => [
   },
 ];
 
-/** A spell with its marks from its description (p107 to p175): its level, Concentration, and Ritual. */
-const marks = (key: string, name: string, level: number, concentration = false, ritual = false) => ({
-  spell: `srd52:${key}`,
-  name,
-  level,
-  ritual,
-  concentration,
-});
-
-/** Spell save DC 8 + Wis + PB, spell attack Wis + PB (p106, p23). */
-const numbers = (wis: number, proficiency: number) => ({ saveDc: 8 + wis + proficiency, attackBonus: wis + proficiency });
-
 /** The spells of Magic Initiate (Cleric) with Wisdom: Guidance (p138, Concentration), Light (p144), Healing Word (p139), one cast each Long Rest (p87). */
 const magicInitiate = (wis: number, proficiency: number) => {
-  const from = { source: "srd52:magic-initiate", list: "srd52:cleric", ability: "wis" as const, ...numbers(wis, proficiency) };
+  const from = { source: "srd52:magic-initiate", list: "srd52:cleric", ability: "wis" as const, ...spellNumbers(wis, proficiency) };
   return [
-    { ...marks("guidance", "Guidance", 0, true), ...from },
-    { ...marks("light", "Light", 0), ...from },
-    { ...marks("healing-word", "Healing Word", 1), ...from, uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] } as const },
+    { ...spellMarks("guidance", "Guidance", 0, true), ...from },
+    { ...spellMarks("light", "Light", 0), ...from },
+    { ...spellMarks("healing-word", "Healing Word", 1), ...from, uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] } as const },
   ];
 };
 
 /** The Cleric cantrips: Sacred Flame (p159), Thaumaturgy (p169), Spare the Dying (p163), Mending (p148). */
 const CLERIC_CANTRIPS = [
-  marks("sacred-flame", "Sacred Flame", 0),
-  marks("thaumaturgy", "Thaumaturgy", 0),
-  marks("spare-the-dying", "Spare the Dying", 0),
-  marks("mending", "Mending", 0),
+  spellMarks("sacred-flame", "Sacred Flame", 0),
+  spellMarks("thaumaturgy", "Thaumaturgy", 0),
+  spellMarks("spare-the-dying", "Spare the Dying", 0),
+  spellMarks("mending", "Mending", 0),
 ];
 
 /** The first prepared spells: Command (p116), Guiding Bolt (p138), Shield of Faith (p162, Concentration), Sanctuary (p159). */
 const FIRST_PREPARED = [
-  marks("command", "Command", 1),
-  marks("guiding-bolt", "Guiding Bolt", 1),
-  marks("shield-of-faith", "Shield of Faith", 1, true),
-  marks("sanctuary", "Sanctuary", 1),
+  spellMarks("command", "Command", 1),
+  spellMarks("guiding-bolt", "Guiding Bolt", 1),
+  spellMarks("shield-of-faith", "Shield of Faith", 1, true),
+  spellMarks("sanctuary", "Sanctuary", 1),
 ];
 
 /** The prepared spells at level 5, after FIRST_PREPARED. */
@@ -220,28 +208,28 @@ const LEVEL_5_PREPARED = [
   ...FIRST_PREPARED,
   // Protection from Evil and Good (p157), Spiritual Weapon (p165), Spirit Guardians (p164): Concentration.
   // Prayer of Healing (p154), Dispel Magic (p124).
-  marks("protection-from-evil-and-good", "Protection from Evil and Good", 1, true),
-  marks("spiritual-weapon", "Spiritual Weapon", 2, true),
-  marks("prayer-of-healing", "Prayer of Healing", 2),
-  marks("spirit-guardians", "Spirit Guardians", 3, true),
-  marks("dispel-magic", "Dispel Magic", 3),
+  spellMarks("protection-from-evil-and-good", "Protection from Evil and Good", 1, true),
+  spellMarks("spiritual-weapon", "Spiritual Weapon", 2, true),
+  spellMarks("prayer-of-healing", "Prayer of Healing", 2),
+  spellMarks("spirit-guardians", "Spirit Guardians", 3, true),
+  spellMarks("dispel-magic", "Dispel Magic", 3),
 ];
 
 /** The Life Domain Spells at Cleric levels 3 and 5 (p40). */
 const LIFE_DOMAIN_5 = [
   // Aid (p107), Bless (p113, Concentration), Cure Wounds (p121), Lesser Restoration (p144).
-  marks("aid", "Aid", 2),
-  marks("bless", "Bless", 1, true),
-  marks("cure-wounds", "Cure Wounds", 1),
-  marks("lesser-restoration", "Lesser Restoration", 2),
+  spellMarks("aid", "Aid", 2),
+  spellMarks("bless", "Bless", 1, true),
+  spellMarks("cure-wounds", "Cure Wounds", 1),
+  spellMarks("lesser-restoration", "Lesser Restoration", 2),
   // Mass Healing Word (p148), Revivify (p159).
-  marks("mass-healing-word", "Mass Healing Word", 3),
-  marks("revivify", "Revivify", 3),
+  spellMarks("mass-healing-word", "Mass Healing Word", 3),
+  spellMarks("revivify", "Revivify", 3),
 ];
 
 /** A Life Domain spell with Wisdom and its numbers (p40). */
-const lifeDomain = (spells: ReturnType<typeof marks>[], wis: number, proficiency: number) =>
-  spells.map((spell) => ({ ...spell, source: "srd52:life-domain", ability: "wis" as const, ...numbers(wis, proficiency) }));
+const lifeDomain = (spells: ReturnType<typeof spellMarks>[], wis: number, proficiency: number) =>
+  spells.map((spell) => ({ ...spell, source: "srd52:life-domain", ability: "wis" as const, ...spellNumbers(wis, proficiency) }));
 
 export const cleric = defineGolden({
   name: "Cleric (Dwarf Acolyte, Life Domain)",
@@ -299,7 +287,7 @@ export const cleric = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 3 + PB 2 = 13; Wis 3 + PB 2 = +5 (p106).
-            ...numbers(3, 2),
+            ...spellNumbers(3, 2),
             // Cantrips 3, Prepared Spells 4 (p37).
             cantripCount: 3,
             preparedCount: 4,
@@ -368,7 +356,7 @@ export const cleric = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 4 + PB 3 = 15; Wis 4 + PB 3 = +7 (p106).
-            ...numbers(4, 3),
+            ...spellNumbers(4, 3),
             // Cantrips 4, Prepared Spells 9; slots to level 3 (p37).
             cantripCount: 4,
             preparedCount: 9,
@@ -437,7 +425,7 @@ export const cleric = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 5 + PB 6 = 19; Wis 5 + PB 6 = +11 (p106).
-            ...numbers(5, 6),
+            ...spellNumbers(5, 6),
             // Cantrips 5, Prepared Spells 22; slots to level 9 (p37).
             cantripCount: 5,
             preparedCount: 22,
@@ -445,28 +433,28 @@ export const cleric = defineGolden({
             cantripChange: "level-one",
             preparedChange: "long-rest-any",
             // Resistance (p158, Concentration) at level 10.
-            cantrips: [...CLERIC_CANTRIPS, marks("resistance", "Resistance", 0, true)],
+            cantrips: [...CLERIC_CANTRIPS, spellMarks("resistance", "Resistance", 0, true)],
             prepared: [
               ...LEVEL_5_PREPARED,
               // Beacon of Hope (p112), Banishment (p112), Holy Aura (p141), Blade Barrier (p113): Concentration.
-              marks("beacon-of-hope", "Beacon of Hope", 3, true),
-              marks("banishment", "Banishment", 4, true),
+              spellMarks("beacon-of-hope", "Beacon of Hope", 3, true),
+              spellMarks("banishment", "Banishment", 4, true),
               // Guardian of Faith (p137), Flame Strike (p132), Raise Dead (p157).
-              marks("guardian-of-faith", "Guardian of Faith", 4),
-              marks("flame-strike", "Flame Strike", 5),
-              marks("raise-dead", "Raise Dead", 5),
+              spellMarks("guardian-of-faith", "Guardian of Faith", 4),
+              spellMarks("flame-strike", "Flame Strike", 5),
+              spellMarks("raise-dead", "Raise Dead", 5),
               // Commune (p116): "1 minute or Ritual", a Ritual.
-              marks("commune", "Commune", 5, false, true),
+              spellMarks("commune", "Commune", 5, false, true),
               // Heal (p139), Regenerate (p158).
-              marks("heal", "Heal", 6),
-              marks("regenerate", "Regenerate", 7),
-              marks("holy-aura", "Holy Aura", 8, true),
+              spellMarks("heal", "Heal", 6),
+              spellMarks("regenerate", "Regenerate", 7),
+              spellMarks("holy-aura", "Holy Aura", 8, true),
               // Mass Heal (p147), True Resurrection (p170).
-              marks("mass-heal", "Mass Heal", 9),
-              marks("true-resurrection", "True Resurrection", 9),
-              marks("blade-barrier", "Blade Barrier", 6, true),
+              spellMarks("mass-heal", "Mass Heal", 9),
+              spellMarks("true-resurrection", "True Resurrection", 9),
+              spellMarks("blade-barrier", "Blade Barrier", 6, true),
               // Divine Word (p125).
-              marks("divine-word", "Divine Word", 7),
+              spellMarks("divine-word", "Divine Word", 7),
             ],
           },
         ],
@@ -476,10 +464,10 @@ export const cleric = defineGolden({
           ...lifeDomain(
             [
               ...LIFE_DOMAIN_5,
-              marks("aura-of-life", "Aura of Life", 4, true),
-              marks("death-ward", "Death Ward", 4),
-              marks("greater-restoration", "Greater Restoration", 5),
-              marks("mass-cure-wounds", "Mass Cure Wounds", 5),
+              spellMarks("aura-of-life", "Aura of Life", 4, true),
+              spellMarks("death-ward", "Death Ward", 4),
+              spellMarks("greater-restoration", "Greater Restoration", 5),
+              spellMarks("mass-cure-wounds", "Mass Cure Wounds", 5),
             ],
             5,
             6,

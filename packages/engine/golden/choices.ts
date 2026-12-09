@@ -1,7 +1,9 @@
-// The choices that several golden characters make: the Ability Score
-// Improvement feat (SRD 5.2.1 p87) and the level options of a class.
+// The choices and spell helpers that several golden characters share: the
+// Ability Score Improvement feat (SRD 5.2.1 p87), the level options of a
+// class, and expected spell marks and numbers.
 
 import type { StrictOption, StrictSelection } from "../src/core/entity.ts";
+import type { ClassSpell, SpellNumbers } from "../src/rules2024/spellcasting.ts";
 
 const asi = (increase: StrictOption): StrictOption => ({ key: "srd52:ability-score-improvement", selections: [{ key: "increase", option: increase }] });
 
@@ -19,3 +21,18 @@ export function classLevels(level: number, choicesAt: (n: number) => StrictSelec
     return { key: `level-${i + 1}`, ...(choices.length ? { selections: choices } : {}) };
   });
 }
+
+/** A spell with its marks from its SRD 5.2.1 description (p107 to p175): its level, Concentration, and Ritual. */
+export const spellMarks = (key: string, name: string, level: number, concentration = false, ritual = false): ClassSpell => ({
+  spell: `srd52:${key}`,
+  name,
+  level,
+  ritual,
+  concentration,
+});
+
+/** Spell save DC (8 + ability modifier + PB) and spell attack bonus (ability modifier + PB) (SRD 5.2.1 p106, p23). */
+export const spellNumbers = (abilityModifier: number, proficiency: number): SpellNumbers => ({
+  saveDc: 8 + abilityModifier + proficiency,
+  attackBonus: abilityModifier + proficiency,
+});

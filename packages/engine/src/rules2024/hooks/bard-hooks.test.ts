@@ -6,26 +6,9 @@ import { availableSelections, buildWithContributions, countRemaining, findProble
 import type { StrictSelection } from "../../core/entity.ts";
 import { SKILLS } from "../built.ts";
 import type { Entity2024 } from "../evaluate.ts";
-import { loadContentPack } from "../packs.ts";
 import { createTemplate } from "../template.ts";
-import { testClass, testPackFile } from "../testing.ts";
+import { loadTestPack, testClass, testSpell } from "../testing.ts";
 import { HOOKS } from "./index.ts";
-
-const pack = (classes: unknown[], extra: Record<string, unknown> = {}) => loadContentPack(testPackFile({ classes, ...extra }));
-
-const spell = (key: string, level: number, classes: string[]) => ({
-  key,
-  name: key,
-  level,
-  school: "evocation",
-  classes,
-  castingTime: "Action",
-  ritual: false,
-  range: "Self",
-  components: { verbal: true, somatic: false },
-  duration: "Instantaneous",
-  concentration: false,
-});
 
 const fullTable = (levels: number, prepared: number) =>
   Array.from({ length: levels }, (_, i) => {
@@ -46,7 +29,7 @@ const fullTable = (levels: number, prepared: number) =>
 const levelOpts = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` }));
 
 describe("jack-of-all-trades", () => {
-  const loaded = pack([
+  const loaded = loadTestPack([
     testClass("minstrel", {
       skills: { choose: 1, from: ["acrobatics", "perception"] },
       levels: [{ level: 2, effects: [{ hook: "jack-of-all-trades" }] }],
@@ -83,7 +66,9 @@ describe("jack-of-all-trades", () => {
   it("is in the registry and rejects invalid arguments", () => {
     expect(HOOKS.has("jack-of-all-trades")).toBe(true);
     expect(loaded.issues).toEqual([]);
-    expect(pack([testClass("bad", { effects: [{ hook: "jack-of-all-trades", args: { name: "" } }] })]).issues.map((i) => i.dropped)).toEqual(["effects"]);
+    expect(loadTestPack([testClass("bad", { effects: [{ hook: "jack-of-all-trades", args: { name: "" } }] })]).issues.map((i) => i.dropped)).toEqual([
+      "effects",
+    ]);
   });
 
   it("adds floor(PB / 2) to non-proficient skills only, and never to Initiative", () => {
@@ -138,7 +123,7 @@ describe("jack-of-all-trades", () => {
 });
 
 describe("extra-spell-lists", () => {
-  const loaded = pack(
+  const loaded = loadTestPack(
     [
       testClass("singer", {
         table: fullTable(5, 2),
@@ -150,13 +135,13 @@ describe("extra-spell-lists", () => {
     ],
     {
       spells: [
-        spell("chord", 0, ["test:singer"]),
-        spell("spark", 0, ["test:mage"]),
-        spell("hum", 1, ["test:singer"]),
-        spell("lullaby", 1, ["test:singer"]),
-        spell("bolt", 1, ["test:mage"]),
-        spell("flare", 2, ["test:mage"]),
-        spell("nova", 3, ["test:mage"]),
+        testSpell("chord", 0, ["test:singer"]),
+        testSpell("spark", 0, ["test:mage"]),
+        testSpell("hum", 1, ["test:singer"]),
+        testSpell("lullaby", 1, ["test:singer"]),
+        testSpell("bolt", 1, ["test:mage"]),
+        testSpell("flare", 2, ["test:mage"]),
+        testSpell("nova", 3, ["test:mage"]),
       ],
     },
   );
@@ -182,22 +167,21 @@ describe("extra-spell-lists", () => {
   it("is in the registry and rejects empty lists or non-class targets", () => {
     expect(HOOKS.has("extra-spell-lists")).toBe(true);
     expect(loaded.issues).toEqual([]);
-    expect(pack([testClass("bad", { effects: [{ hook: "extra-spell-lists", args: { lists: [] } }] })]).issues.map((i) => i.dropped)).toEqual(["effects"]);
-    const onSpecies = loadContentPack(
-      testPackFile({
-        classes: [testClass("mage")],
-        species: [
-          {
-            key: "s",
-            name: "S",
-            creatureType: "humanoid",
-            size: "medium",
-            speed: 30,
-            effects: [{ hook: "extra-spell-lists", args: { lists: ["test:mage"] } }],
-          },
-        ],
-      }),
-    );
+    expect(loadTestPack([testClass("bad", { effects: [{ hook: "extra-spell-lists", args: { lists: [] } }] })]).issues.map((i) => i.dropped)).toEqual([
+      "effects",
+    ]);
+    const onSpecies = loadTestPack([testClass("mage")], {
+      species: [
+        {
+          key: "s",
+          name: "S",
+          creatureType: "humanoid",
+          size: "medium",
+          speed: 30,
+          effects: [{ hook: "extra-spell-lists", args: { lists: ["test:mage"] } }],
+        },
+      ],
+    });
     expect(onSpecies.issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
 
@@ -220,7 +204,7 @@ describe("extra-spell-lists", () => {
 });
 
 describe("always-prepared-choice", () => {
-  const loaded = pack(
+  const loaded = loadTestPack(
     [
       testClass("singer", {
         table: fullTable(6, 1),
@@ -245,12 +229,12 @@ describe("always-prepared-choice", () => {
     ],
     {
       spells: [
-        spell("spark", 0, ["test:mage"]),
-        spell("ward", 1, ["test:priest"]),
-        spell("bolt", 1, ["test:mage"]),
-        spell("flare", 2, ["test:priest"]),
-        spell("nova", 3, ["test:mage"]),
-        spell("hum", 1, ["test:singer"]),
+        testSpell("spark", 0, ["test:mage"]),
+        testSpell("ward", 1, ["test:priest"]),
+        testSpell("bolt", 1, ["test:mage"]),
+        testSpell("flare", 2, ["test:priest"]),
+        testSpell("nova", 3, ["test:mage"]),
+        testSpell("hum", 1, ["test:singer"]),
       ],
     },
   );
@@ -287,10 +271,12 @@ describe("always-prepared-choice", () => {
     expect(HOOKS.has("always-prepared-choice")).toBe(true);
     expect(loaded.issues).toEqual([]);
     expect(
-      pack([testClass("bad", { effects: [{ hook: "always-prepared-choice", args: { name: "X", lists: [], count: 1 } }] })]).issues.map((i) => i.dropped),
+      loadTestPack([testClass("bad", { effects: [{ hook: "always-prepared-choice", args: { name: "X", lists: [], count: 1 } }] })]).issues.map(
+        (i) => i.dropped,
+      ),
     ).toEqual(["effects"]);
     expect(
-      pack([testClass("bad", { effects: [{ hook: "always-prepared-choice", args: { name: "X", lists: ["test:mage"], count: 0 } }] })]).issues.map(
+      loadTestPack([testClass("bad", { effects: [{ hook: "always-prepared-choice", args: { name: "X", lists: ["test:mage"], count: 0 } }] })]).issues.map(
         (i) => i.dropped,
       ),
     ).toEqual(["effects"]);

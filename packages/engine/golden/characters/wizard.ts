@@ -29,86 +29,77 @@
 import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
 import type { ClassSpell, SpellbookSpell } from "../../src/rules2024/spellcasting.ts";
-import { classLevels, plusOneAndOne, plusTwo } from "../choices.ts";
+import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
-
-/** A spell with its marks from its description (p107 to p175): its level, Concentration, and Ritual. */
-const marks = (key: string, name: string, level: number, concentration = false, ritual = false): ClassSpell => ({
-  spell: `srd52:${key}`,
-  name,
-  level,
-  ritual,
-  concentration,
-});
 
 /** The Wizard cantrips in the order learned: 3 at level 1, 4 at 4, 5 at 10 (p77). */
 const WIZARD_CANTRIPS: readonly ClassSpell[] = [
   // Fire Bolt (p132), Mage Hand (p145), Ray of Frost (p157), Shocking Grasp (p162), Mending (p148).
-  marks("fire-bolt", "Fire Bolt", 0),
-  marks("mage-hand", "Mage Hand", 0),
-  marks("ray-of-frost", "Ray of Frost", 0),
-  marks("shocking-grasp", "Shocking Grasp", 0),
-  marks("mending", "Mending", 0),
+  spellMarks("fire-bolt", "Fire Bolt", 0),
+  spellMarks("mage-hand", "Mage Hand", 0),
+  spellMarks("ray-of-frost", "Ray of Frost", 0),
+  spellMarks("shocking-grasp", "Shocking Grasp", 0),
+  spellMarks("mending", "Mending", 0),
 ];
 
 /** The base Spellbook spells: 6 level-1 spells at level 1, then 2 each Wizard level (p77). */
 const SPELLBOOK_SPELLS: readonly ClassSpell[] = [
   // Level 1 (6): Mage Armor (p145), Magic Missile (p146), Shield (p161), Sleep (p163, C),
   // Find Familiar (p130, R), Comprehend Languages (p117, R).
-  marks("mage-armor", "Mage Armor", 1),
-  marks("magic-missile", "Magic Missile", 1),
-  marks("shield", "Shield", 1),
-  marks("sleep", "Sleep", 1, true),
-  marks("find-familiar", "Find Familiar", 1, false, true),
-  marks("comprehend-languages", "Comprehend Languages", 1, false, true),
+  spellMarks("mage-armor", "Mage Armor", 1),
+  spellMarks("magic-missile", "Magic Missile", 1),
+  spellMarks("shield", "Shield", 1),
+  spellMarks("sleep", "Sleep", 1, true),
+  spellMarks("find-familiar", "Find Familiar", 1, false, true),
+  spellMarks("comprehend-languages", "Comprehend Languages", 1, false, true),
   // Level 2 (+2): Grease (p137), Identify (p142, R).
-  marks("grease", "Grease", 1),
-  marks("identify", "Identify", 1, false, true),
+  spellMarks("grease", "Grease", 1),
+  spellMarks("identify", "Identify", 1, false, true),
   // Level 3 (+2): Web (p174, C), Invisibility (p143, C). Level 4 (+2): Mirror Image (p150), Hold Person (p141, C).
-  marks("web", "Web", 2, true),
-  marks("invisibility", "Invisibility", 2, true),
-  marks("mirror-image", "Mirror Image", 2),
-  marks("hold-person", "Hold Person", 2, true),
+  spellMarks("web", "Web", 2, true),
+  spellMarks("invisibility", "Invisibility", 2, true),
+  spellMarks("mirror-image", "Mirror Image", 2),
+  spellMarks("hold-person", "Hold Person", 2, true),
   // Level 5 (+2): Counterspell (p120), Fly (p133, C). Level 6 (+2): Dispel Magic (p124), Hypnotic Pattern (p141, C).
-  marks("counterspell", "Counterspell", 3),
-  marks("fly", "Fly", 3, true),
-  marks("dispel-magic", "Dispel Magic", 3),
-  marks("hypnotic-pattern", "Hypnotic Pattern", 3, true),
+  spellMarks("counterspell", "Counterspell", 3),
+  spellMarks("fly", "Fly", 3, true),
+  spellMarks("dispel-magic", "Dispel Magic", 3),
+  spellMarks("hypnotic-pattern", "Hypnotic Pattern", 3, true),
   // Level 7 (+2): Dimension Door (p123), Polymorph (p153, C). Level 8 (+2): Greater Invisibility (p137, C), Banishment (p112, C).
-  marks("dimension-door", "Dimension Door", 4),
-  marks("polymorph", "Polymorph", 4, true),
-  marks("greater-invisibility", "Greater Invisibility", 4, true),
-  marks("banishment", "Banishment", 4, true),
+  spellMarks("dimension-door", "Dimension Door", 4),
+  spellMarks("polymorph", "Polymorph", 4, true),
+  spellMarks("greater-invisibility", "Greater Invisibility", 4, true),
+  spellMarks("banishment", "Banishment", 4, true),
   // Level 9 (+2): Animate Objects (p108, C), Hold Monster (p140, C). Level 10 (+2): Scrying (p160, C), Telekinesis (p167, C).
-  marks("animate-objects", "Animate Objects", 5, true),
-  marks("hold-monster", "Hold Monster", 5, true),
-  marks("scrying", "Scrying", 5, true),
-  marks("telekinesis", "Telekinesis", 5, true),
+  spellMarks("animate-objects", "Animate Objects", 5, true),
+  spellMarks("hold-monster", "Hold Monster", 5, true),
+  spellMarks("scrying", "Scrying", 5, true),
+  spellMarks("telekinesis", "Telekinesis", 5, true),
   // Level 11 (+2): Disintegrate (p124), Globe of Invulnerability (p136, C). Level 12 (+2): True Seeing (p171), Contingency (p119).
-  marks("disintegrate", "Disintegrate", 6),
-  marks("globe-of-invulnerability", "Globe of Invulnerability", 6, true),
-  marks("true-seeing", "True Seeing", 6),
-  marks("contingency", "Contingency", 6),
+  spellMarks("disintegrate", "Disintegrate", 6),
+  spellMarks("globe-of-invulnerability", "Globe of Invulnerability", 6, true),
+  spellMarks("true-seeing", "True Seeing", 6),
+  spellMarks("contingency", "Contingency", 6),
   // Level 13 (+2): Teleport (p168), Plane Shift (p153). Level 14 (+2): Simulacrum (p162), Magnificent Mansion (p147).
-  marks("teleport", "Teleport", 7),
-  marks("plane-shift", "Plane Shift", 7),
-  marks("simulacrum", "Simulacrum", 7),
-  marks("magnificent-mansion", "Magnificent Mansion", 7),
+  spellMarks("teleport", "Teleport", 7),
+  spellMarks("plane-shift", "Plane Shift", 7),
+  spellMarks("simulacrum", "Simulacrum", 7),
+  spellMarks("magnificent-mansion", "Magnificent Mansion", 7),
   // Level 15 (+2): Maze (p148, C), Mind Blank (p149). Level 16 (+2): Antimagic Field (p109, C), Dominate Monster (p125, C).
-  marks("maze", "Maze", 8, true),
-  marks("mind-blank", "Mind Blank", 8),
-  marks("antimagic-field", "Antimagic Field", 8, true),
-  marks("dominate-monster", "Dominate Monster", 8, true),
+  spellMarks("maze", "Maze", 8, true),
+  spellMarks("mind-blank", "Mind Blank", 8),
+  spellMarks("antimagic-field", "Antimagic Field", 8, true),
+  spellMarks("dominate-monster", "Dominate Monster", 8, true),
   // Level 17 (+2): Wish (p175), Foresight (p134). Level 18 (+2): Time Stop (p169), True Polymorph (p170, C).
-  marks("wish", "Wish", 9),
-  marks("foresight", "Foresight", 9),
-  marks("time-stop", "Time Stop", 9),
-  marks("true-polymorph", "True Polymorph", 9, true),
+  spellMarks("wish", "Wish", 9),
+  spellMarks("foresight", "Foresight", 9),
+  spellMarks("time-stop", "Time Stop", 9),
+  spellMarks("true-polymorph", "True Polymorph", 9, true),
   // Level 19 (+2): Gate (p135, C), Shapechange (p161, C). Level 20 (+2): Prismatic Wall (p155), Weird (p174, C).
-  marks("gate", "Gate", 9, true),
-  marks("shapechange", "Shapechange", 9, true),
-  marks("prismatic-wall", "Prismatic Wall", 9),
-  marks("weird", "Weird", 9, true),
+  spellMarks("gate", "Gate", 9, true),
+  spellMarks("shapechange", "Shapechange", 9, true),
+  spellMarks("prismatic-wall", "Prismatic Wall", 9),
+  spellMarks("weird", "Weird", 9, true),
 ];
 
 /** Evocation Savant spells (p82): 2 at level 3 (<= lvl 2), then 1 at levels 5, 7, 9, 11, 13, 15 and 17. */
@@ -116,15 +107,15 @@ const SAVANT_SPELLS: readonly ClassSpell[] = [
   // Scorching Ray (p159), Shatter (p161) at 3; Fireball (p131) at 5; Wall of Fire (p172, C) at 7;
   // Wall of Force (p172, C) at 9; Chain Lightning (p114) at 11; Forcecage (p134, C) at 13;
   // Sunburst (p167) at 15; Meteor Swarm (p149) at 17.
-  marks("scorching-ray", "Scorching Ray", 2),
-  marks("shatter", "Shatter", 2),
-  marks("fireball", "Fireball", 3),
-  marks("wall-of-fire", "Wall of Fire", 4, true),
-  marks("wall-of-force", "Wall of Force", 5, true),
-  marks("chain-lightning", "Chain Lightning", 6),
-  marks("forcecage", "Forcecage", 7, true),
-  marks("sunburst", "Sunburst", 8),
-  marks("meteor-swarm", "Meteor Swarm", 9),
+  spellMarks("scorching-ray", "Scorching Ray", 2),
+  spellMarks("shatter", "Shatter", 2),
+  spellMarks("fireball", "Fireball", 3),
+  spellMarks("wall-of-fire", "Wall of Fire", 4, true),
+  spellMarks("wall-of-force", "Wall of Force", 5, true),
+  spellMarks("chain-lightning", "Chain Lightning", 6),
+  spellMarks("forcecage", "Forcecage", 7, true),
+  spellMarks("sunburst", "Sunburst", 8),
+  spellMarks("meteor-swarm", "Meteor Swarm", 9),
 ];
 
 const BY_KEY = new Map([...SPELLBOOK_SPELLS, ...SAVANT_SPELLS].map((spell) => [spell.spell.replace("srd52:", ""), spell]));
@@ -295,9 +286,6 @@ const dagger = (bonus: number) => [
   },
 ];
 
-/** Spell save DC 8 + Int + PB, spell attack Int + PB (p106, p23). */
-const numbers = (int: number, proficiency: number) => ({ saveDc: 8 + int + proficiency, attackBonus: int + proficiency });
-
 const longRest = [{ on: "long-rest", amount: "all" }] as const;
 const shortOrLongRest = [
   { on: "short-rest", amount: "all" },
@@ -307,24 +295,24 @@ const shortOrLongRest = [
 /** High Elf spells to `level`, with Intelligence (p85): Prestidigitation (p154), Detect Magic (p123, C, R), Misty Step (p150). */
 const highElf = (level: number, int: number, proficiency: number) =>
   [
-    marks("prestidigitation", "Prestidigitation", 0),
-    ...(level >= 3 ? [{ ...marks("detect-magic", "Detect Magic", 1, true, true), uses: { amount: 1, recover: longRest } }] : []),
-    ...(level >= 5 ? [{ ...marks("misty-step", "Misty Step", 2), uses: { amount: 1, recover: longRest } }] : []),
-  ].map((spell) => ({ ...spell, source: "srd52:elf", ability: "int" as const, ...numbers(int, proficiency) }));
+    spellMarks("prestidigitation", "Prestidigitation", 0),
+    ...(level >= 3 ? [{ ...spellMarks("detect-magic", "Detect Magic", 1, true, true), uses: { amount: 1, recover: longRest } }] : []),
+    ...(level >= 5 ? [{ ...spellMarks("misty-step", "Misty Step", 2), uses: { amount: 1, recover: longRest } }] : []),
+  ].map((spell) => ({ ...spell, source: "srd52:elf", ability: "int" as const, ...spellNumbers(int, proficiency) }));
 
 /** Magic Initiate (Wizard) with Intelligence (p87): Light (p144), Minor Illusion (p149), Feather Fall (p130, 1/Long Rest). */
 const magicInitiate = (int: number, proficiency: number) => {
-  const from = { source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int" as const, ...numbers(int, proficiency) };
+  const from = { source: "srd52:magic-initiate", list: "srd52:wizard", ability: "int" as const, ...spellNumbers(int, proficiency) };
   return [
-    { ...marks("light", "Light", 0), ...from },
-    { ...marks("minor-illusion", "Minor Illusion", 0), ...from },
-    { ...marks("feather-fall", "Feather Fall", 1), ...from, uses: { amount: 1, recover: longRest } },
+    { ...spellMarks("light", "Light", 0), ...from },
+    { ...spellMarks("minor-illusion", "Minor Illusion", 0), ...from },
+    { ...spellMarks("feather-fall", "Feather Fall", 1), ...from, uses: { amount: 1, recover: longRest } },
   ];
 };
 
 /** Spell Mastery (level 18, p79) and Signature Spells (level 20, p80), with Intelligence. */
 const wizardAlwaysPrepared = (int: number, proficiency: number) => {
-  const from = { source: "srd52:wizard", ability: "int" as const, ...numbers(int, proficiency) };
+  const from = { source: "srd52:wizard", ability: "int" as const, ...spellNumbers(int, proficiency) };
   return [
     { ...spellOf("magic-missile"), ...from, atWill: true as const },
     { ...spellOf("scorching-ray"), ...from, atWill: true as const },
@@ -392,7 +380,7 @@ export const wizard = defineGolden({
             ability: "int",
             progression: "full",
             // 8 + Int 3 + PB 2 = 13; Int 3 + PB 2 = +5 (p106).
-            ...numbers(3, 2),
+            ...spellNumbers(3, 2),
             // Cantrips 3, Prepared Spells 4, Spellbook 6 level-1 spells (p77).
             cantripCount: 3,
             preparedCount: 4,
@@ -470,7 +458,7 @@ export const wizard = defineGolden({
             ability: "int",
             progression: "full",
             // 8 + Int 4 + PB 3 = 15; Int 4 + PB 3 = +7 (p106).
-            ...numbers(4, 3),
+            ...spellNumbers(4, 3),
             // Cantrips 4, Prepared Spells 9; slots to level 3 (p77).
             cantripCount: 4,
             preparedCount: 9,
@@ -548,7 +536,7 @@ export const wizard = defineGolden({
             ability: "int",
             progression: "full",
             // 8 + Int 5 + PB 6 = 19; Int 5 + PB 6 = +11 (p106).
-            ...numbers(5, 6),
+            ...spellNumbers(5, 6),
             // Cantrips 5, Prepared Spells 25; slots to level 9 (p77).
             cantripCount: 5,
             preparedCount: 25,

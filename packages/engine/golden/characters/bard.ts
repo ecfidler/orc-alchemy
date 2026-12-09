@@ -33,25 +33,16 @@
 import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
 import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
-import { classLevels, plusOneAndOne, plusTwo } from "../choices.ts";
+import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
-
-/** A spell with its marks from its description (p107 to p175): its level, Concentration, and Ritual. */
-const marks = (key: string, name: string, level: number, concentration = false, ritual = false): ClassSpell => ({
-  spell: `srd52:${key}`,
-  name,
-  level,
-  ritual,
-  concentration,
-});
 
 /** The Bard cantrips in the order learned: 2 at level 1, 3 at 4, 4 at 10 (p31). */
 const BARD_CANTRIPS: readonly ClassSpell[] = [
   // Vicious Mockery (p171), Minor Illusion (p149), Mage Hand (p145), Prestidigitation (p154).
-  marks("vicious-mockery", "Vicious Mockery", 0),
-  marks("minor-illusion", "Minor Illusion", 0),
-  marks("mage-hand", "Mage Hand", 0),
-  marks("prestidigitation", "Prestidigitation", 0),
+  spellMarks("vicious-mockery", "Vicious Mockery", 0),
+  spellMarks("minor-illusion", "Minor Illusion", 0),
+  spellMarks("mage-hand", "Mage Hand", 0),
+  spellMarks("prestidigitation", "Prestidigitation", 0),
 ];
 
 /**
@@ -63,37 +54,37 @@ const BARD_CANTRIPS: readonly ClassSpell[] = [
  */
 const PREPARED_SPELLS: readonly ClassSpell[] = [
   // Level 1 (4): Charm Person (p115), Dissonant Whispers (p124), Healing Word (p139), Faerie Fire (p129, C).
-  marks("charm-person", "Charm Person", 1),
-  marks("dissonant-whispers", "Dissonant Whispers", 1),
-  marks("healing-word", "Healing Word", 1),
-  marks("faerie-fire", "Faerie Fire", 1, true),
+  spellMarks("charm-person", "Charm Person", 1),
+  spellMarks("dissonant-whispers", "Dissonant Whispers", 1),
+  spellMarks("healing-word", "Healing Word", 1),
+  spellMarks("faerie-fire", "Faerie Fire", 1, true),
   // Level 2 (+1): Thunderwave (p169).
-  marks("thunderwave", "Thunderwave", 1),
+  spellMarks("thunderwave", "Thunderwave", 1),
   // Level 3 (+1): Invisibility (p143, C). Level 4 (+1): Shatter (p161).
-  marks("invisibility", "Invisibility", 2, true),
-  marks("shatter", "Shatter", 2),
+  spellMarks("invisibility", "Invisibility", 2, true),
+  spellMarks("shatter", "Shatter", 2),
   // Level 5 (+2): Hypnotic Pattern (p141, C), Dispel Magic (p124). Level 6 (+1): Plant Growth (p153).
-  marks("hypnotic-pattern", "Hypnotic Pattern", 3, true),
-  marks("dispel-magic", "Dispel Magic", 3),
-  marks("plant-growth", "Plant Growth", 3),
+  spellMarks("hypnotic-pattern", "Hypnotic Pattern", 3, true),
+  spellMarks("dispel-magic", "Dispel Magic", 3),
+  spellMarks("plant-growth", "Plant Growth", 3),
   // Level 7 (+1): Dimension Door (p123). Level 8 (+1): Polymorph (p153, C).
-  marks("dimension-door", "Dimension Door", 4),
-  marks("polymorph", "Polymorph", 4, true),
+  spellMarks("dimension-door", "Dimension Door", 4),
+  spellMarks("polymorph", "Polymorph", 4, true),
   // Level 9 (+2): Hold Monster (p140, C), Greater Restoration (p137).
-  marks("hold-monster", "Hold Monster", 5, true),
-  marks("greater-restoration", "Greater Restoration", 5),
+  spellMarks("hold-monster", "Hold Monster", 5, true),
+  spellMarks("greater-restoration", "Greater Restoration", 5),
   // Level 10 (+1, Magical Secrets, Wizard): Wall of Force (p172, C).
-  marks("wall-of-force", "Wall of Force", 5, true),
+  spellMarks("wall-of-force", "Wall of Force", 5, true),
   // Level 11 (+1): Mass Suggestion (p148). Level 13 (+1): Forcecage (p134, C). Level 15 (+1): Mind Blank (p149).
-  marks("mass-suggestion", "Mass Suggestion", 6),
-  marks("forcecage", "Forcecage", 7, true),
-  marks("mind-blank", "Mind Blank", 8),
+  spellMarks("mass-suggestion", "Mass Suggestion", 6),
+  spellMarks("forcecage", "Forcecage", 7, true),
+  spellMarks("mind-blank", "Mind Blank", 8),
   // Level 17 (+1): Foresight (p134). Level 18 (+1, Magical Secrets, Wizard): Wish (p175).
-  marks("foresight", "Foresight", 9),
-  marks("wish", "Wish", 9),
+  spellMarks("foresight", "Foresight", 9),
+  spellMarks("wish", "Wish", 9),
   // Level 19 (+1): True Polymorph (p170, C). Level 20 (+1): Teleport (p168).
-  marks("true-polymorph", "True Polymorph", 9, true),
-  marks("teleport", "Teleport", 7),
+  spellMarks("true-polymorph", "True Polymorph", 9, true),
+  spellMarks("teleport", "Teleport", 7),
 ];
 
 /** The Cantrips and Prepared Spells columns of the Bard Features table (p31). */
@@ -226,37 +217,34 @@ const dagger = (dex: number, proficiency: number) => [
   },
 ];
 
-/** Spell save DC 8 + Cha + PB, spell attack Cha + PB (p106, p23). */
-const numbers = (cha: number, proficiency: number) => ({ saveDc: 8 + cha + proficiency, attackBonus: cha + proficiency });
-
 const longRest = [{ on: "long-rest", amount: "all" }] as const;
 
 /** Acolyte Magic Initiate (Cleric) with Charisma: Guidance (p138, C), Sacred Flame (p159), Bless (p113, C, 1/Long Rest) (p87). */
 const magicInitiate = (cha: number, proficiency: number) => {
-  const from = { source: "srd52:magic-initiate", list: "srd52:cleric", ability: "cha" as const, ...numbers(cha, proficiency) };
+  const from = { source: "srd52:magic-initiate", list: "srd52:cleric", ability: "cha" as const, ...spellNumbers(cha, proficiency) };
   return [
-    { ...marks("guidance", "Guidance", 0, true), ...from },
-    { ...marks("sacred-flame", "Sacred Flame", 0), ...from },
-    { ...marks("bless", "Bless", 1, true), ...from, uses: { amount: 1, recover: longRest } },
+    { ...spellMarks("guidance", "Guidance", 0, true), ...from },
+    { ...spellMarks("sacred-flame", "Sacred Flame", 0), ...from },
+    { ...spellMarks("bless", "Bless", 1, true), ...from, uses: { amount: 1, recover: longRest } },
   ];
 };
 
 /** College of Lore Magical Discoveries (level 6, p35): Counterspell (p120) and Revivify (p159), always prepared with Charisma. */
 const magicalDiscoveries = (cha: number, proficiency: number) =>
-  [marks("counterspell", "Counterspell", 3), marks("revivify", "Revivify", 3)].map((spell) => ({
+  [spellMarks("counterspell", "Counterspell", 3), spellMarks("revivify", "Revivify", 3)].map((spell) => ({
     ...spell,
     source: "srd52:college-of-lore",
     ability: "cha" as const,
-    ...numbers(cha, proficiency),
+    ...spellNumbers(cha, proficiency),
   }));
 
 /** Words of Creation (level 20, p33): Power Word Heal (p154) and Power Word Kill (p154), always prepared with Charisma. */
 const wordsOfCreation = (cha: number, proficiency: number) =>
-  [marks("power-word-heal", "Power Word Heal", 9), marks("power-word-kill", "Power Word Kill", 9)].map((spell) => ({
+  [spellMarks("power-word-heal", "Power Word Heal", 9), spellMarks("power-word-kill", "Power Word Kill", 9)].map((spell) => ({
     ...spell,
     source: "srd52:bard",
     ability: "cha" as const,
-    ...numbers(cha, proficiency),
+    ...spellNumbers(cha, proficiency),
   }));
 
 export const bard = defineGolden({
@@ -324,7 +312,7 @@ export const bard = defineGolden({
             level: 1,
             ability: "cha",
             progression: "full",
-            ...numbers(3, 2),
+            ...spellNumbers(3, 2),
             cantripCount: 2,
             preparedCount: 4,
             maxSpellLevel: 1,
@@ -401,7 +389,7 @@ export const bard = defineGolden({
             level: 6,
             ability: "cha",
             progression: "full",
-            ...numbers(4, 3),
+            ...spellNumbers(4, 3),
             cantripCount: 3,
             preparedCount: 10,
             maxSpellLevel: 3,
@@ -477,7 +465,7 @@ export const bard = defineGolden({
             level: 20,
             ability: "cha",
             progression: "full",
-            ...numbers(5, 6),
+            ...spellNumbers(5, 6),
             cantripCount: 4,
             preparedCount: 22,
             maxSpellLevel: 9,

@@ -6,16 +6,14 @@ import { SRD52 } from "../built-in.ts";
 import type { Entity2024 } from "../evaluate.ts";
 import { loadContentPack } from "../packs.ts";
 import { createTemplate } from "../template.ts";
-import { testClass, testPackFile } from "../testing.ts";
+import { loadTestPack, testClass, testPackFile } from "../testing.ts";
 import { HOOKS } from "./index.ts";
 
 const unarmoredClass = (key: string, args: Record<string, unknown>) =>
   testClass(key, { armorTraining: ["light", "shield"], effects: [{ hook: "armor-class", args }] });
 
-const pack = (classes: unknown[]) => loadContentPack(testPackFile({ classes }));
-
 describe("armor-class", () => {
-  const loaded = pack([
+  const loaded = loadTestPack([
     unarmoredClass("brute", { name: "Unarmored Defense", base: 10, abilities: ["dex", "con"] }),
     unarmoredClass("sage", { name: "Calm Defense", base: 10, abilities: ["dex", "wis"], shield: false }),
   ]);
@@ -83,7 +81,7 @@ describe("armor-class", () => {
   });
 
   it("refuses arguments that are not valid, so the record loads without its effects", () => {
-    const { issues } = pack([unarmoredClass("bad", { name: "Bad", base: "ten" })]);
+    const { issues } = loadTestPack([unarmoredClass("bad", { name: "Bad", base: "ten" })]);
     expect(issues).toEqual([
       { path: ["classes", 0, "effects", 0, "args"], message: expect.stringContaining("so the record loads without its effects"), dropped: "effects" },
     ]);
@@ -425,7 +423,7 @@ describe("weapon-mastery", () => {
 
 // The hooks of the Rogue (ORC-252), on a test class with the skills Stealth and Perception and the Simple weapons.
 describe("expertise, language-choice, and weapon-mastery with proficient", () => {
-  const loaded = pack([
+  const loaded = loadTestPack([
     testClass("sneak", {
       weaponProficiencies: ["simple"],
       levels: [
@@ -507,7 +505,7 @@ describe("expertise, language-choice, and weapon-mastery with proficient", () =>
   });
 
   it("restricts Expertise options to `skills` and names the choice with `name` (ORC-254)", () => {
-    const limited = pack([
+    const limited = loadTestPack([
       testClass("scholar", {
         levels: [{ level: 1, effects: [{ hook: "expertise", args: { count: 1, name: "Scholar", skills: ["arcana", "history"] } }] }],
       }),
@@ -536,11 +534,11 @@ describe("expertise, language-choice, and weapon-mastery with proficient", () =>
     expect(choice?.options.map((o) => o.key)).toEqual(["arcana", "history"]);
     expect(choice?.options.filter((o) => canChoose(o, built)).map((o) => o.key)).toEqual(["arcana"]);
     // Refuses count > skills.length or an unknown skill.
-    expect(pack([testClass("bad", { levels: [{ level: 1, effects: [{ hook: "expertise", args: { count: 2, skills: ["arcana"] } }] }] })]).issues).toHaveLength(
-      1,
-    );
-    expect(pack([testClass("bad", { levels: [{ level: 1, effects: [{ hook: "expertise", args: { count: 1, skills: ["alchemy"] } }] }] })]).issues).toHaveLength(
-      1,
-    );
+    expect(
+      loadTestPack([testClass("bad", { levels: [{ level: 1, effects: [{ hook: "expertise", args: { count: 2, skills: ["arcana"] } }] }] })]).issues,
+    ).toHaveLength(1);
+    expect(
+      loadTestPack([testClass("bad", { levels: [{ level: 1, effects: [{ hook: "expertise", args: { count: 1, skills: ["alchemy"] } }] }] })]).issues,
+    ).toHaveLength(1);
   });
 });

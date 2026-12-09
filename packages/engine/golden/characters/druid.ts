@@ -27,7 +27,7 @@
 
 import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import { classLevels, plusOneAndOne, plusTwo } from "../choices.ts";
+import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Druid cantrips in the order that the character learns them. The third is the cantrip of the Magician (p42). */
@@ -185,23 +185,16 @@ const quarterstaff = (bonus: number) => [
   },
 ];
 
-/** A spell with its marks from its description (p107 to p175): its level, Concentration, and Ritual. */
-const marks = (key: string, name: string, level: number, concentration = false, ritual = false) => ({
-  spell: `srd52:${key}`,
-  name,
-  level,
-  ritual,
-  concentration,
-});
-
-/** Spell save DC 8 + Wis + PB, spell attack Wis + PB (p106, p23). */
-const numbers = (wis: number, proficiency: number) => ({ saveDc: 8 + wis + proficiency, attackBonus: wis + proficiency });
-
 const longRest = [{ on: "long-rest", amount: "all" }] as const;
 
 /** Druidic: Speak with Animals (p164, Ritual), always prepared, a Druid spell with Wisdom (p42). */
 const druidic = (wis: number, proficiency: number) => [
-  { ...marks("speak-with-animals", "Speak with Animals", 1, false, true), source: "srd52:druid", ability: "wis" as const, ...numbers(wis, proficiency) },
+  {
+    ...spellMarks("speak-with-animals", "Speak with Animals", 1, false, true),
+    source: "srd52:druid",
+    ability: "wis" as const,
+    ...spellNumbers(wis, proficiency),
+  },
 ];
 
 /**
@@ -211,57 +204,59 @@ const druidic = (wis: number, proficiency: number) => [
  */
 const temperate = (level: number, wis: number, proficiency: number) =>
   [
-    ...(level >= 3 ? [marks("misty-step", "Misty Step", 2), marks("shocking-grasp", "Shocking Grasp", 0), marks("sleep", "Sleep", 1, true)] : []),
-    ...(level >= 5 ? [marks("lightning-bolt", "Lightning Bolt", 3)] : []),
-    ...(level >= 7 ? [marks("freedom-of-movement", "Freedom of Movement", 4)] : []),
-    ...(level >= 9 ? [marks("tree-stride", "Tree Stride", 5, true)] : []),
-  ].map((spell) => ({ ...spell, source: "srd52:circle-of-the-land", ability: "wis" as const, ...numbers(wis, proficiency) }));
+    ...(level >= 3
+      ? [spellMarks("misty-step", "Misty Step", 2), spellMarks("shocking-grasp", "Shocking Grasp", 0), spellMarks("sleep", "Sleep", 1, true)]
+      : []),
+    ...(level >= 5 ? [spellMarks("lightning-bolt", "Lightning Bolt", 3)] : []),
+    ...(level >= 7 ? [spellMarks("freedom-of-movement", "Freedom of Movement", 4)] : []),
+    ...(level >= 9 ? [spellMarks("tree-stride", "Tree Stride", 5, true)] : []),
+  ].map((spell) => ({ ...spell, source: "srd52:circle-of-the-land", ability: "wis" as const, ...spellNumbers(wis, proficiency) }));
 
 /** The Rock Gnome cantrips, with Wisdom (p85): Mending (p148) and Prestidigitation (p154). */
 const rockGnome = (wis: number, proficiency: number) =>
-  [marks("mending", "Mending", 0), marks("prestidigitation", "Prestidigitation", 0)].map((spell) => ({
+  [spellMarks("mending", "Mending", 0), spellMarks("prestidigitation", "Prestidigitation", 0)].map((spell) => ({
     ...spell,
     source: "srd52:gnome",
     ability: "wis" as const,
-    ...numbers(wis, proficiency),
+    ...spellNumbers(wis, proficiency),
   }));
 
 /** The spells of Magic Initiate (Wizard) with Wisdom: Mage Hand (p145), Minor Illusion (p149), Magic Missile (p146), one cast each Long Rest (p87). */
 const magicInitiate = (wis: number, proficiency: number) => {
-  const from = { source: "srd52:magic-initiate", list: "srd52:wizard", ability: "wis" as const, ...numbers(wis, proficiency) };
+  const from = { source: "srd52:magic-initiate", list: "srd52:wizard", ability: "wis" as const, ...spellNumbers(wis, proficiency) };
   return [
-    { ...marks("mage-hand", "Mage Hand", 0), ...from },
-    { ...marks("minor-illusion", "Minor Illusion", 0), ...from },
-    { ...marks("magic-missile", "Magic Missile", 1), ...from, uses: { amount: 1, recover: longRest } },
+    { ...spellMarks("mage-hand", "Mage Hand", 0), ...from },
+    { ...spellMarks("minor-illusion", "Minor Illusion", 0), ...from },
+    { ...spellMarks("magic-missile", "Magic Missile", 1), ...from, uses: { amount: 1, recover: longRest } },
   ];
 };
 
 /** The Druid cantrips: Produce Flame (p156), Shillelagh (p162), Starry Wisp (p165), Poison Spray (p153). */
 const DRUID_CANTRIPS = [
-  marks("produce-flame", "Produce Flame", 0),
-  marks("shillelagh", "Shillelagh", 0),
-  marks("starry-wisp", "Starry Wisp", 0),
-  marks("poison-spray", "Poison Spray", 0),
+  spellMarks("produce-flame", "Produce Flame", 0),
+  spellMarks("shillelagh", "Shillelagh", 0),
+  spellMarks("starry-wisp", "Starry Wisp", 0),
+  spellMarks("poison-spray", "Poison Spray", 0),
 ];
 
 /** The first prepared spells: Cure Wounds (p121), Faerie Fire (p129, Concentration), Thunderwave (p169), Entangle (p128, Concentration). */
 const FIRST_PREPARED = [
-  marks("cure-wounds", "Cure Wounds", 1),
-  marks("faerie-fire", "Faerie Fire", 1, true),
-  marks("thunderwave", "Thunderwave", 1),
-  marks("entangle", "Entangle", 1, true),
+  spellMarks("cure-wounds", "Cure Wounds", 1),
+  spellMarks("faerie-fire", "Faerie Fire", 1, true),
+  spellMarks("thunderwave", "Thunderwave", 1),
+  spellMarks("entangle", "Entangle", 1, true),
 ];
 
 /** The prepared spells at level 5, after FIRST_PREPARED. */
 const LEVEL_5_PREPARED = [
   ...FIRST_PREPARED,
   // Goodberry (p137), Moonbeam (p150, Concentration), Barkskin (p112).
-  marks("goodberry", "Goodberry", 1),
-  marks("moonbeam", "Moonbeam", 2, true),
-  marks("barkskin", "Barkskin", 2),
+  spellMarks("goodberry", "Goodberry", 1),
+  spellMarks("moonbeam", "Moonbeam", 2, true),
+  spellMarks("barkskin", "Barkskin", 2),
   // Call Lightning (p114, Concentration), Dispel Magic (p124).
-  marks("call-lightning", "Call Lightning", 3, true),
-  marks("dispel-magic", "Dispel Magic", 3),
+  spellMarks("call-lightning", "Call Lightning", 3, true),
+  spellMarks("dispel-magic", "Dispel Magic", 3),
 ];
 
 export const druid = defineGolden({
@@ -329,7 +324,7 @@ export const druid = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 3 + PB 2 = 13; Wis 3 + PB 2 = +5 (p106).
-            ...numbers(3, 2),
+            ...spellNumbers(3, 2),
             // Cantrips 2, and 1 for the Magician; Prepared Spells 4 (p41, p42).
             cantripCount: 3,
             preparedCount: 4,
@@ -409,7 +404,7 @@ export const druid = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 4 + PB 3 = 15; Wis 4 + PB 3 = +7 (p106).
-            ...numbers(4, 3),
+            ...spellNumbers(4, 3),
             // Cantrips 3 + 1, Prepared Spells 9; slots to level 3 (p41).
             cantripCount: 4,
             preparedCount: 9,
@@ -488,7 +483,7 @@ export const druid = defineGolden({
             ability: "wis",
             progression: "full",
             // 8 + Wis 5 + PB 6 = 19; Wis 5 + PB 6 = +11 (p106).
-            ...numbers(5, 6),
+            ...spellNumbers(5, 6),
             // Cantrips 4 + 1, Prepared Spells 22; slots to level 9 (p41).
             cantripCount: 5,
             preparedCount: 22,
@@ -496,27 +491,27 @@ export const druid = defineGolden({
             cantripChange: "level-one",
             preparedChange: "long-rest-any",
             // Resistance (p158, Concentration) at level 10.
-            cantrips: [...DRUID_CANTRIPS, marks("resistance", "Resistance", 0, true)],
+            cantrips: [...DRUID_CANTRIPS, spellMarks("resistance", "Resistance", 0, true)],
             prepared: [
               ...LEVEL_5_PREPARED,
               // Revivify (p159). Stoneskin (p165) and Wall of Fire (p172): Concentration.
-              marks("revivify", "Revivify", 3),
-              marks("stoneskin", "Stoneskin", 4, true),
-              marks("wall-of-fire", "Wall of Fire", 4, true),
+              spellMarks("revivify", "Revivify", 3),
+              spellMarks("stoneskin", "Stoneskin", 4, true),
+              spellMarks("wall-of-fire", "Wall of Fire", 4, true),
               // Mass Cure Wounds (p147), Greater Restoration (p137).
-              marks("mass-cure-wounds", "Mass Cure Wounds", 5),
-              marks("greater-restoration", "Greater Restoration", 5),
+              spellMarks("mass-cure-wounds", "Mass Cure Wounds", 5),
+              spellMarks("greater-restoration", "Greater Restoration", 5),
               // Commune with Nature (p116): "1 minute or Ritual", a Ritual.
-              marks("commune-with-nature", "Commune with Nature", 5, false, true),
+              spellMarks("commune-with-nature", "Commune with Nature", 5, false, true),
               // Heal (p139), Regenerate (p158), Sunburst (p167), Foresight (p134), True Resurrection (p170),
               // Fire Storm (p132), Heroes' Feast (p140).
-              marks("heal", "Heal", 6),
-              marks("regenerate", "Regenerate", 7),
-              marks("sunburst", "Sunburst", 8),
-              marks("foresight", "Foresight", 9),
-              marks("true-resurrection", "True Resurrection", 9),
-              marks("fire-storm", "Fire Storm", 7),
-              marks("heroes-feast", "Heroes' Feast", 6),
+              spellMarks("heal", "Heal", 6),
+              spellMarks("regenerate", "Regenerate", 7),
+              spellMarks("sunburst", "Sunburst", 8),
+              spellMarks("foresight", "Foresight", 9),
+              spellMarks("true-resurrection", "True Resurrection", 9),
+              spellMarks("fire-storm", "Fire Storm", 7),
+              spellMarks("heroes-feast", "Heroes' Feast", 6),
             ],
           },
         ],
