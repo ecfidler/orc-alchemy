@@ -97,12 +97,12 @@ function speciesWith(effect: unknown) {
     }),
   );
   const template = loaded.pack && createTemplate({ packs: [loaded.pack] });
-  const build = (level: number, speciesSelections: Entity2024["selections"] = []) =>
+  const evalWith = (level: number, speciesSelections: Entity2024["selections"] = [], abilities?: Record<string, number>) =>
     template &&
     buildWithContributions(
       {
         selections: [
-          { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 10 } } },
+          { key: "ability-scores", option: { key: "manual", value: abilities ?? { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 10 } } },
           {
             key: "class",
             options: [{ key: "test:plain", selections: [{ key: "levels", options: Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` })) }] }],
@@ -111,8 +111,9 @@ function speciesWith(effect: unknown) {
         ],
       },
       template,
-    ).built;
-  return { issues: loaded.issues, build };
+    );
+  const build = (level: number, speciesSelections: Entity2024["selections"] = []) => evalWith(level, speciesSelections)?.built;
+  return { issues: loaded.issues, build, evalWith };
 }
 
 describe("always-prepared-spells", () => {
@@ -209,6 +210,38 @@ describe("skill-bonus", () => {
 
   it("refuses a skill that does not exist", () => {
     expect(speciesWith({ hook: "skill-bonus", args: { name: "Lore", skills: ["alchemy"], bonus } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+});
+
+describe("save-bonus", () => {
+  const chaMinOne = { sum: [{ read: "abilityModifiers", entry: "cha" }], min: 1 };
+
+  it("defaults to all six abilities, clamps min: 1 for Cha <= 0, and records the named contribution", () => {
+    const { issues, evalWith } = speciesWith({ hook: "save-bonus", args: { name: "Aura of Protection", bonus: chaMinOne } });
+    expect(issues).toEqual([]);
+    expect(HOOKS.has("save-bonus")).toBe(true);
+    // Cha 16 (+3), PB +2 on dex/int, Con 14 (+2): +3 to all six saves.
+    const high = evalWith(1, [], { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 16 });
+    expect(high?.built.saveBonuses).toEqual({ str: 3, dex: 5, con: 5, int: 5, wis: 3, cha: 6 });
+    expect(high?.contributions.saveBonuses?.map((c) => c.name)).toEqual(["Proficiency Bonus", "Aura of Protection"]);
+    // Cha 8 (-1) and Cha 10 (+0) both clamp to +1.
+    expect(evalWith(1, [], { str: 10, dex: 10, con: 14, int: 10, wis: 10, cha: 8 })?.built.saveBonuses).toEqual({
+      str: 1,
+      dex: 3,
+      con: 3,
+      int: 3,
+      wis: 1,
+      cha: 0,
+    });
+    expect(evalWith(1)?.built.saveBonuses).toEqual({ str: 1, dex: 3, con: 3, int: 3, wis: 1, cha: 1 });
+  });
+
+  it("applies to a specific subset of abilities and refuses invalid abilities", () => {
+    const { issues, build } = speciesWith({ hook: "save-bonus", args: { name: "Mind Shield", abilities: ["wis", "cha"], bonus: 2 } });
+    expect(issues).toEqual([]);
+    expect(build(1)?.saveBonuses).toEqual({ str: 0, dex: 2, con: 2, int: 2, wis: 2, cha: 2 });
+    expect(speciesWith({ hook: "save-bonus", args: { name: "Bad", abilities: ["luck"], bonus: 1 } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
+    expect(speciesWith({ hook: "save-bonus", args: { name: "Empty", abilities: [], bonus: 1 } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });
 });
 
