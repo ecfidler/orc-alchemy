@@ -2,7 +2,7 @@
 name: "project-workflow"
 description: "Run a Linear project to done: order its issues, build them in slices of stacked PRs, take my feedback on the finished feature, then close the project. Use when asked to work on, finish, or pick up a project or one of its milestones (e.g. Spells panel, or an older name such as M9 or E1)."
 disable-model-invocation: false
-version: "0.8.1"
+version: "0.8.2"
 ---
 
 Each issue goes through `linear-issue-workflow`. This skill owns what sits around it: the **run plan**, the **slices**, the **feedback stage**, and closing the project.
@@ -13,7 +13,7 @@ A **slice** is one to four issues that go in one PR, most often two to four. The
 
 A project is one feature, and a milestone is a stage inside it. `docs/agents/issue-tracker.md`, section "Products, projects and milestones", gives the terms. Find the Linear project with `get_project` and its name. A project from before 2026-11-20 can have a number in its name or summary, for example "M9 — Homebrew forms": if the name is not found, use `list_projects` with `query`.
 
-Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `docs/handoffs/`. That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
+Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` (section "Stopping Mid-Project"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
 
 PubDoor issues are worked in `ecfidler/orcpub`, and an engine build needs my machine. In a cloud session, ask at the start of the run for a separate Remote Control thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. Engine issues are outside the slices.
 
@@ -135,4 +135,8 @@ In a project thread, keep the run state in project memory: one file for the Line
 
 ## Stopping Mid-Project
 
-In a session that is not a project thread, write a handoff at `docs/handoffs/<project-branch>.md`, modeled on `docs/handoffs/m3-homebrew-in-the-app.md`, and add it to `docs/handoffs/index.md`. Run `bun run docs:check`, then commit and push it straight to the base branch. A handoff needs no PR.
+In a session that is not a project thread, write a handoff at `.handoffs/<project-branch>.md` in the checkout. Git ignores `.handoffs/`. A handoff is ephemeral (ORC-445): never commit it, and do not put it in `docs/`.
+
+- Give the state of the run, the next step, the open decisions and the traps. Give a path or a link for what Linear, a PR or a doc already records, and do not copy it.
+- Tell me the path. When the next session runs on a different machine, I paste the handoff into its first message.
+- The session that reads a handoff deletes the file after it reads it. When the run stops again, that session writes a new one.
