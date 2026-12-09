@@ -37,8 +37,8 @@ Fowler's smells (_Refactoring_, ch. 3). A documented standard overrides the base
 
 ## Report
 
-For each finding give `file:line`, quote the hunk, cite the rule (source file and rule, or the smell's name), and give the fix. Mark each finding **blocking** (a correctness bug, or a breach of a documented hard rule) or **minor** (everything else, including every smell). Keep it under 400 words. Write "No findings" when there are none.
+For each finding give `file:line`, quote the hunk, cite the rule (source file and rule, or the smell's name), and give the fix. Mark each finding **blocking** (a correctness bug, or a breach of a documented hard rule) or **minor** (everything else, including every smell). Report every finding you find, and nothing else: no summary of the diff and no list of what passed, because the orchestrator reads your report again on each of its later calls. Write "No findings" when there are none.
 
 ## Round 2
 
-The orchestrator resumes you with the fix commit and its triage of each round-1 finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches, and report only new or unresolved findings, under 250 words.
+The orchestrator resumes you with the fix commit and its triage of each round-1 finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches, and report only new or unresolved findings.

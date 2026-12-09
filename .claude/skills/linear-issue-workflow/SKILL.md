@@ -25,6 +25,7 @@ version: "1.5.0"
 Each call reads your full context again. Code that you write yourself costs more tokens than the same code from a worker, because your context is larger and stays for all of the run. In the Compendium build, threads that wrote the code themselves grew from 70K to 360K tokens in one slice (ORC-426).
 
 - Give each issue to a `worker`. Write code yourself only for a change of a few lines in one file, such as a small review fix. A larger fix goes to a new worker.
+- Brief a worker fully the first time. When it reports, use its report: do not do its work again.
 - Read enough to write the brief: find the files with Grep, and find the spec section by its headings. The worker reads the code and the spec in full.
 - Read a diff as `git diff --stat`, with the report of the worker. The reviewers read the full diff. To triage a finding, read the hunk that the finding cites.
 - The rules "Small output" in `.claude/agents/worker.md` apply to you also.
