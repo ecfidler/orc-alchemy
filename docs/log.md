@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-09
+
+* **Deprecation**: Removed the `handoffs/` directory with the M3, M4 and M5 handoffs. A handoff is ephemeral: the session that it is for reads it, then deletes it. The `project-workflow` skill now writes a handoff to the git-ignored `.handoffs/` directory (ORC-445).
+
 ## 2026-12-02
 
 * **Creation**: Added the [Compendium spec](design/compendium.md), the settled design of the reference pages for the SRD content and the homebrew content (ORC-387).
@@ -59,7 +63,7 @@
 
 ## 2026-10-06
 
-* **Creation**: Added the `handoffs/` directory and the [M3 handoff: homebrew in the app](handoffs/m3-homebrew-in-the-app.md) (ORC-54).
+* **Creation**: Added the `handoffs/` directory and the M3 handoff, "homebrew in the app" (ORC-54). ORC-445 removed the directory.
 * **Creation**: Added [Review of the linear-issue-workflow skill](reports/linear-issue-workflow-review-2026-10-02.md) to the bundle (ORC-112).
 
 ## 2026-10-05

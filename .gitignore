@@ -63,3 +63,6 @@ fixtures/orcbrew/private/*.orcbrew
 
 # Impeccable: the developer's own config (hook consent, private ignores)
 .impeccable/config.local.json
+
+# Ephemeral agent handoffs: read once, then deleted (ORC-445)
+.handoffs/
