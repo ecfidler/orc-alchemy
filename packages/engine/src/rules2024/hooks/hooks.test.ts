@@ -147,6 +147,18 @@ describe("always-prepared-spells", () => {
     expect(build(1, [{ key: "spellcasting-ability", option: { key: "cha" } }])?.spells.map((s) => s.ability)).toEqual(["cha"]);
   });
 
+  it("marks atWill spells on the granted spell when atWill is true", () => {
+    const { issues, build } = speciesWith({
+      hook: "always-prepared-spells",
+      args: { abilities: ["cha"], spells: [{ spell: "test:mage-armor", atWill: true }, { spell: "test:light" }] },
+    });
+    expect(issues).toEqual([]);
+    expect(build(1)?.spells.map((s) => ({ spell: s.spell, atWill: s.atWill }))).toEqual([
+      { spell: "test:mage-armor", atWill: true },
+      { spell: "test:light", atWill: undefined },
+    ]);
+  });
+
   it("refuses an empty list", () => {
     expect(speciesWith({ hook: "always-prepared-spells", args: { abilities: [], spells } }).issues.map((i) => i.dropped)).toEqual(["effects"]);
   });

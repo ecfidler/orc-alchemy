@@ -28,13 +28,24 @@ const nameOf = (records: { key: string; name: string }[]) => {
 describe("the srd52 pack", () => {
   it("has the record counts of SRD 5.2.1", () => {
     const counts = Object.fromEntries(
-      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "metamagic", "weaponMasteries"] as const).map((type) => [
+      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "metamagic", "invocations", "weaponMasteries"] as const).map((type) => [
         type,
         content[type].length,
       ]),
     );
-    expect(counts).toEqual({ classes: 12, subclasses: 12, species: 9, backgrounds: 4, feats: 17, spells: 339, metamagic: 10, weaponMasteries: 8 });
+    expect(counts).toEqual({
+      classes: 12,
+      subclasses: 12,
+      species: 9,
+      backgrounds: 4,
+      feats: 17,
+      spells: 339,
+      metamagic: 10,
+      invocations: 28,
+      weaponMasteries: 8,
+    });
     expect(content.metamagic.every((option) => option.key === keyFromName(option.name))).toBe(true);
+    expect(content.invocations.every((invocation) => invocation.key === keyFromName(invocation.name))).toBe(true);
   });
 
   it("loads with no issue, in the schema and in the engine", () => {

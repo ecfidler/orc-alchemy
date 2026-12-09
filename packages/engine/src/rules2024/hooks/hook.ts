@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { Reader } from "../../core/modifiers.ts";
-import type { OptionParts, Selection } from "../../core/template.ts";
+import type { Option, OptionParts, Selection } from "../../core/template.ts";
 import { Recovery } from "../../format/schema.ts";
 import { type Built2024, type FeatCategory, SKILLS, type Skill, type Uses } from "../built.ts";
 import type { Content } from "../content.ts";
@@ -33,6 +33,8 @@ export interface HookCall {
   featSpellList?: string;
   /** A choice of one feat of the categories, as the converter makes it. */
   featSelection: (name: string, categories?: readonly FeatCategory[]) => Selection<Built2024>;
+  /** The Eldritch Invocation options, as the converter makes them, with loop detection. */
+  invocationOptions: (classRef: string) => Option<Built2024>[];
 }
 
 export interface Hook<A = unknown> {

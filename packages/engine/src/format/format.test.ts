@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import examplePack from "./fixtures/example-pack.json" with { type: "json" };
 import { isKey, isReference, keyFromName, parseReference } from "./keys.ts";
 import { checkReferences, loadPack, type Upgrade } from "./load.ts";
-import { BackgroundRecord, FeatRecord, MetamagicRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
+import { BackgroundRecord, FeatRecord, InvocationRecord, MetamagicRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const noHooks = new Set<string>();
@@ -116,6 +116,48 @@ describe("validation", () => {
       ["metamagic.1.cost", "record"],
       ["metamagic.2", "record"],
     ]);
+  });
+
+  it("validates invocation records and rejects invalid cantripRequirement, prerequisites, or unknown fields", () => {
+    const valid = {
+      key: "agonizing-blast",
+      name: "Agonizing Blast",
+      repeatable: true,
+      prerequisites: [{ label: "Warlock level 2", test: { atLeast: [{ read: "classLevels", entry: "srd52:warlock" }, 2] } }],
+      cantripRequirement: "damage",
+      description: "Add your Charisma modifier to the cantrip's damage rolls.",
+    };
+    const minimal = { key: "eldritch-mind", name: "Eldritch Mind" };
+    expect(InvocationRecord.safeParse(valid).success).toBe(true);
+    expect(InvocationRecord.parse(minimal).repeatable).toBe(false);
+
+    const pack = {
+      format: "alchemy-content",
+      version: 1,
+      rules: "2024",
+      pack: { id: "hb-inv", name: "Invocations" },
+      invocations: [
+        valid,
+        minimal,
+        { key: "bad-req", name: "Bad Req", cantripRequirement: "healing" },
+        { key: "bad-prereq", name: "Bad Prereq", prerequisites: [{ label: "", test: { has: "invocations" } }] },
+        { ...minimal, key: "extra-field", bonus: 1 },
+      ],
+    };
+    const { pack: loaded, issues } = loadPack(pack, { hooks: noHooks });
+    expect(loaded?.invocations.map((i) => i.key)).toEqual(["agonizing-blast", "eldritch-mind"]);
+    expect(issues.map((issue) => [issue.path.join("."), issue.dropped])).toEqual([
+      ["invocations.2.cantripRequirement", "record"],
+      ["invocations.3.prerequisites.0.label", "record"],
+      ["invocations.4", "record"],
+    ]);
+  });
+
+  it("accepts optional dealsDamage and attackRoll booleans on spell records and rejects non-booleans", () => {
+    const base = clone(examplePack.spells[0]);
+    expect(SpellRecord.safeParse({ ...base, dealsDamage: true, attackRoll: true }).success).toBe(true);
+    expect(SpellRecord.safeParse({ ...base, dealsDamage: "yes" }).success).toBe(false);
+    expect(SpellRecord.safeParse({ ...base, attackRoll: 1 }).success).toBe(false);
   });
 });
 

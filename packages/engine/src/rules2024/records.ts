@@ -11,13 +11,24 @@
 import type { Key, Modifier, OptionModifier, Reader } from "../core/modifiers.ts";
 import { type Option, type OptionParts, option, type Selection, selection } from "../core/template.ts";
 import type { IssuePath } from "../format/load.ts";
-import type { BackgroundRecord, ClassRecord, Effect, FeatRecord, SelectionOption, SpeciesRecord, SubclassRecord, Trait } from "../format/schema.ts";
+import type {
+  BackgroundRecord,
+  ClassRecord,
+  Effect,
+  FeatRecord,
+  InvocationRecord,
+  SelectionOption,
+  SpeciesRecord,
+  SubclassRecord,
+  Trait,
+} from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
 import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, type Skill, traitKey } from "./built.ts";
 import { skillName } from "./choices.ts";
 import { classLevelModifiers } from "./class-frame.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import { equipmentInCategory, startingEquipmentSelection } from "./equipment.ts";
+import { buildInvocationOption } from "./hooks/eldritch-invocations.ts";
 import { HOOKS } from "./hooks/index.ts";
 import {
   type Compiled,
@@ -152,6 +163,14 @@ function hookEffect(context: Context, effect: Extract<Effect, { hook: string }>,
       if (loop) throw new RecordError(context.record, [...at, "args"], `the feats offer each other in a loop: ${[...chain, loop.reference].join(" > ")}`);
       return featSelection(context.content, name, categories, chain);
     },
+    invocationOptions: (classRef) => {
+      const chain = [...context.via, context.record];
+      const loop = recordsOf(context.content, "invocations").find(({ reference }) => chain.includes(reference));
+      if (loop) {
+        throw new RecordError(context.record, [...at, "args"], `the invocations offer each other in a loop: ${[...chain, loop.reference].join(" > ")}`);
+      }
+      return recordsOf(context.content, "invocations").map(({ reference, record }) => invocationOption(context.content, reference, record, classRef, chain));
+    },
   });
 }
 
@@ -234,6 +253,14 @@ export function featParts(
     recordParts(content, reference, shown, { via, featSpellList }),
     description,
   );
+}
+
+/** An Eldritch Invocation record as an option. `via` is the chain of records that offer the choice. */
+export function invocationOption(content: Content, reference: string, record: InvocationRecord, classRef = "", via: readonly string[] = []): Option<Built2024> {
+  const trait: Trait = { key: record.key, name: record.name, text: record.description ?? "" };
+  const context: Context = { record: reference, content, traits: [trait], uses: new Map(), via };
+  const effects = effectParts(context, record.effects ?? [], ["effects"]);
+  return buildInvocationOption(content, reference, record, classRef, effects, traitFeatures(context, [trait]));
 }
 
 /**

@@ -11,6 +11,7 @@ import { monk } from "./monk.ts";
 import { rogue } from "./rogue.ts";
 import { sorcerer } from "./sorcerer.ts";
 import { tester } from "./tester.ts";
+import { warlock } from "./warlock.ts";
 import { wizard } from "./wizard.ts";
 
-export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [tester, fighter, barbarian, monk, rogue, cleric, druid, wizard, bard, sorcerer];
+export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [tester, fighter, barbarian, monk, rogue, cleric, druid, wizard, bard, sorcerer, warlock];

@@ -297,4 +297,129 @@ describe("always-prepared-choice", () => {
     expect(evalSecrets(3, ["spark", "ward"]).problems.map((p) => p.reason)).toEqual(['"ward" needs: Not always prepared already']);
     expect(evalSecrets(3, ["spark", "hum"]).problems.map((p) => p.reason)).toEqual(['"test:hum" is not an option of "Secrets"']);
   });
+
+  it("supports exactLevel, ritualOnly, uses, omitted lists, and rejects spells already in class cantrips or prepared", () => {
+    const ext = loadTestPack(
+      [
+        testClass("pactcaster", {
+          table: fullTable(5, 1),
+          effects: [{ hook: "spellcasting", args: { ability: "cha", progression: "pact" } }],
+          levels: [
+            {
+              level: 1,
+              effects: [
+                { hook: "always-prepared-choice", args: { name: "Tome Cantrips", count: 1, exactLevel: 0 } },
+                { hook: "always-prepared-choice", args: { name: "Tome Rituals", count: 1, exactLevel: 1, ritualOnly: true } },
+                {
+                  hook: "always-prepared-choice",
+                  args: {
+                    name: "Arcanum",
+                    lists: ["test:pactcaster"],
+                    count: 1,
+                    exactLevel: 6,
+                    uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] },
+                  },
+                },
+              ],
+            },
+          ],
+        }),
+        testClass("cleric"),
+      ],
+      {
+        spells: [
+          testSpell("zap", 0, ["test:pactcaster"]),
+          testSpell("glow", 0, ["test:cleric"]),
+          testSpell("detect", 1, ["test:cleric"], { ritual: true }),
+          testSpell("blast", 1, ["test:cleric"]),
+          testSpell("shield", 1, ["test:pactcaster"]),
+          testSpell("doom", 6, ["test:pactcaster"]),
+        ],
+      },
+    );
+    expect(ext.issues).toEqual([]);
+    if (!ext.pack) throw new Error("the test pack does not load");
+    const tmpl = createTemplate({ packs: [ext.pack] });
+
+    const run = (tomeCantrip: string, tomeRitual: string, arcanum: string) => {
+      const entity: Entity2024 = {
+        selections: [
+          { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 16 } } },
+          {
+            key: "class",
+            options: [
+              {
+                key: "test:pactcaster",
+                selections: [
+                  { key: "cantrips", options: [{ key: "test:zap" }] },
+                  { key: "prepared-spells", options: [{ key: "test:shield" }] },
+                  {
+                    key: "levels",
+                    options: [
+                      {
+                        key: "level-1",
+                        selections: [
+                          { key: "tome-cantrips", option: { key: `test:${tomeCantrip}` } },
+                          { key: "tome-rituals", option: { key: `test:${tomeRitual}` } },
+                          { key: "arcanum", option: { key: `test:${arcanum}` } },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      const { built } = buildWithContributions(entity, tmpl);
+      return { built, problems: findProblems(entity, built, tmpl) };
+    };
+
+    // Omitted lists allow spells from any class; exactLevel 6 works even when Pact Magic maxSpellLevel is 1; uses attach.
+    const ok = run("glow", "detect", "doom");
+    expect(ok.problems).toEqual([]);
+    expect(ok.built.spells).toEqual([
+      {
+        spell: "test:glow",
+        name: "glow",
+        level: 0,
+        ritual: false,
+        concentration: false,
+        source: "test:pactcaster",
+        ability: "cha",
+        saveDc: 13,
+        attackBonus: 5,
+      },
+      {
+        spell: "test:detect",
+        name: "detect",
+        level: 1,
+        ritual: true,
+        concentration: false,
+        source: "test:pactcaster",
+        ability: "cha",
+        saveDc: 13,
+        attackBonus: 5,
+      },
+      {
+        spell: "test:doom",
+        name: "doom",
+        level: 6,
+        ritual: false,
+        concentration: false,
+        source: "test:pactcaster",
+        ability: "cha",
+        saveDc: 13,
+        attackBonus: 5,
+        uses: { amount: 1, recover: [{ on: "long-rest", amount: "all" }] },
+      },
+    ]);
+
+    // Non-ritual spell is excluded when ritualOnly is true.
+    expect(run("glow", "blast", "doom").problems.map((p) => p.reason)).toEqual(['"test:blast" is not an option of "Tome Rituals"']);
+
+    // Already-known class cantrip is rejected in both directions.
+    expect(run("zap", "detect", "doom").problems.map((p) => p.reason)).toContain('"zap" needs: Not always prepared already');
+  });
 });
