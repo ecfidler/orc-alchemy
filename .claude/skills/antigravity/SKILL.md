@@ -52,7 +52,7 @@ git -C <checkout> status --porcelain > "$R/status-before.txt"
 git -C <checkout> diff <base>...<branch> > "$R/diff.patch"
 ```
 
-`agy` has no built-in `Grep` or `Glob` tool; it searches through `run_command`. On Linux and macOS, `agy -p` also defaults to `auto` mode, which approves workspace edits unless denied. For a read-only task, write `$R/settings.json` to allow search commands inside the sandbox and block edits and MCP tools:
+`agy` has no built-in `Grep` or `Glob` tool; it searches through `run_command`. A headless run in the default mode also runs commands that no rule names (agy 1.5.27 ran `ls`, `cat` and `date` that way). Thus the `deny` list is the guard that counts. For a read-only task, write `$R/settings.json` to allow search commands inside the sandbox and block edits and MCP tools:
 
 ```json
 {
@@ -119,13 +119,14 @@ cd <folder> && agy -p "$(cat "$R/brief.md")" \
   > "$R/out.json" 2> "$R/err.txt"; echo "exit $?"
 ```
 
-When the exit code is 0, check `jq -r '.status' "$R/out.json"`. When `.status` is `SUCCESS`, read `.response` (or `.structured_output` when you passed `--json-schema`) and keep `.conversation_id` for follow-ups. If the JSON has no `.response`, read `jq 'keys' "$R/out.json"` and pick the field with the answer. When the help does not list `--output-format`, send stdout to `$R/out.txt` and read that.
+When the exit code is 0, check `jq -r '.status' "$R/out.json"`, then `jq '.denied_actions' "$R/out.json"`. A refused action ("headless cannot prompt") still gives `SUCCESS` and exit 0, but `.response` can be empty: report the refused actions, and treat an empty `.response` as a failure. When `.status` is `SUCCESS` and `.response` is not empty, read `.response` (or `.structured_output` when you passed `--json-schema`) and keep `.conversation_id` for follow-ups. If the JSON has no `.response`, read `jq 'keys' "$R/out.json"` and pick the field with the answer. When the help does not list `--output-format`, send stdout to `$R/out.txt` and read that.
 
 - **Effort and model.** Pass `--effort high` for reviews or hard bugs, and `--effort medium` for routine tasks. Pass `--model <slug>` to pin a model (`agy models` lists the slugs). Without it, Antigravity uses its default model.
 - **Structured reviews.** For reviews that need a fixed shape, pass `--json-schema <path>` and read `.structured_output`.
+- **Auto mode.** Some accounts do not have `--mode auto`. Then agy writes a warning to `$R/err.txt`, runs in the default mode, and exits 0. Read `$R/err.txt` after each run, and say in the report which mode ran.
 - **Permissions fallback.** `--mode auto --sandbox` approves workspace edits and sandboxed commands in the worktree while keeping OS containment. Use `--dangerously-skip-permissions` only when a worktree task needs an unsandboxed command that `auto` mode denies, and keep `--settings "$R/settings.json"` so the `deny` rules still hold. Never pass `--dangerously-skip-permissions` in the main checkout or in a checkout that other agents use.
 - **Follow-up.** To ask a follow-up question in the same session, pass `--conversation <id>` with the `.conversation_id` from `$R/out.json`.
-- **Failure.** When the exit code is not 0 or `.status` is not `SUCCESS`, read `.error` from `$R/out.json` and the last 20 lines of `$R/err.txt`. Do not run it again more than one time.
+- **Failure.** When the exit code is not 0 or `.status` is not `SUCCESS`, read `.error` and `.finished_reason` (for example `print_timeout`, with exit 3) from `$R/out.json` and the last 20 lines of `$R/err.txt`. Do not run it again more than one time.
 
 Done when the run exits and you have its answer, its `conversation_id`, or its error.
 

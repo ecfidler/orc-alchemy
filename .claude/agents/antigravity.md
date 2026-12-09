@@ -19,7 +19,7 @@ Read `.claude/skills/antigravity/SKILL.md` first, and do its steps 1 to 4. Step 
 
 Report, in at most 300 words:
 
-- the `agy` command that you ran (without the brief text), its exit code, `.status`, and `.conversation_id`;
+- the `agy` command that you ran (without the brief text), its exit code, `.status`, `.conversation_id`, the mode that ran, and any `.denied_actions`;
 - the answer of Antigravity, cut to the shape that the caller asked for;
 - for each finding, whether you confirmed it in the code;
 - for a write task: the worktree path, `git diff --stat`, and the check results;
