@@ -6741,6 +6741,7 @@
           "gold": 50
         }
       ],
+      "multiclass": {},
       "features": [
         {
           "key": "spellcasting",
@@ -7297,6 +7298,162 @@
               1
             ]
           }
+        }
+      ],
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "cha",
+            "progression": "full",
+            "cantripChange": "level-one",
+            "preparedChange": "level-one"
+          }
+        },
+        {
+          "uses": {
+            "trait": "innate-sorcery",
+            "amount": 2,
+            "recover": [
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        },
+        {
+          "uses": {
+            "trait": "font-of-magic",
+            "amount": {
+              "steps": [
+                [
+                  2,
+                  {
+                    "read": "classLevels",
+                    "entry": "srd52:sorcerer"
+                  }
+                ]
+              ],
+              "by": {
+                "read": "classLevels",
+                "entry": "srd52:sorcerer"
+              }
+            },
+            "recover": [
+              {
+                "on": "long-rest",
+                "amount": "all"
+              }
+            ]
+          }
+        }
+      ],
+      "levels": [
+        {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "metamagic",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "uses": {
+                "trait": "sorcerous-restoration",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "effects": [
+            {
+              "hook": "metamagic",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 17,
+          "effects": [
+            {
+              "hook": "metamagic",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
         }
       ]
     },
@@ -9646,6 +9803,188 @@
           "name": "Dragon Companion",
           "text": "You can cast Summon Dragon without a Material component. You can also cast it once without a spell slot, and you regain the ability to cast it in this way when you finish a Long Rest.\nWhenever you start casting the spell, you can modify it so that it doesn’t require Concentration. If you do so, the spell’s duration becomes 1 minute for that casting.",
           "level": 18
+        }
+      ],
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "class": "srd52:sorcerer",
+            "spells": [
+              {
+                "spell": "srd52:alter-self",
+                "level": 3
+              },
+              {
+                "spell": "srd52:chromatic-orb",
+                "level": 3
+              },
+              {
+                "spell": "srd52:command",
+                "level": 3
+              },
+              {
+                "spell": "srd52:dragons-breath",
+                "level": 3
+              },
+              {
+                "spell": "srd52:fear",
+                "level": 5
+              },
+              {
+                "spell": "srd52:fly",
+                "level": 5
+              },
+              {
+                "spell": "srd52:arcane-eye",
+                "level": 7
+              },
+              {
+                "spell": "srd52:charm-monster",
+                "level": 7
+              },
+              {
+                "spell": "srd52:legend-lore",
+                "level": 9
+              },
+              {
+                "spell": "srd52:summon-dragon",
+                "level": 9
+              }
+            ]
+          }
+        }
+      ],
+      "levels": [
+        {
+          "level": 3,
+          "effects": [
+            {
+              "add": "maxHitPoints",
+              "value": {
+                "read": "classLevels",
+                "entry": "srd52:sorcerer"
+              },
+              "name": "Draconic Resilience"
+            },
+            {
+              "hook": "armor-class",
+              "args": {
+                "name": "Draconic Resilience",
+                "base": 10,
+                "abilities": [
+                  "dex",
+                  "cha"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "effects": [
+            {
+              "selection": {
+                "key": "elemental-affinity",
+                "name": "Elemental Affinity",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "acid",
+                    "name": "Acid",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:acid",
+                        "name": "Elemental Affinity"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "cold",
+                    "name": "Cold",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:cold",
+                        "name": "Elemental Affinity"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "fire",
+                    "name": "Fire",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:fire",
+                        "name": "Elemental Affinity"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "lightning",
+                    "name": "Lightning",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:lightning",
+                        "name": "Elemental Affinity"
+                      }
+                    ]
+                  },
+                  {
+                    "key": "poison",
+                    "name": "Poison",
+                    "effects": [
+                      {
+                        "push": "resistances",
+                        "value": "srd52:poison",
+                        "name": "Elemental Affinity"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 14,
+          "effects": [
+            {
+              "uses": {
+                "trait": "dragon-wings",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 18,
+          "effects": [
+            {
+              "uses": {
+                "trait": "dragon-companion",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -24154,6 +24493,68 @@
       "category": "druidic-focus",
       "cost": 10,
       "weight": 1
+    }
+  ],
+  "metamagic": [
+    {
+      "key": "careful-spell",
+      "name": "Careful Spell",
+      "cost": 1,
+      "description": "When you cast a spell that forces other creatures to make a saving throw, you can protect some of those creatures from the spell's full force. To do so, spend 1 Sorcery Point and choose a number of those creatures up to your Charisma modifier (minimum of one creature). A chosen creature automatically succeeds on its saving throw against the spell, and it takes no damage if it would normally take half damage on a successful save."
+    },
+    {
+      "key": "distant-spell",
+      "name": "Distant Spell",
+      "cost": 1,
+      "description": "When you cast a spell that has a range of at least 5 feet, you can spend 1 Sorcery Point to double the spell's range. Or when you cast a spell that has a range of Touch, you can spend 1 Sorcery Point to make the spell's range 30 feet."
+    },
+    {
+      "key": "empowered-spell",
+      "name": "Empowered Spell",
+      "cost": 1,
+      "description": "When you roll damage for a spell, you can spend 1 Sorcery Point to reroll a number of the damage dice up to your Charisma modifier (minimum of one), and you must use the new rolls. You can use Empowered Spell even if you've already used a different Metamagic option during the casting of the spell."
+    },
+    {
+      "key": "extended-spell",
+      "name": "Extended Spell",
+      "cost": 1,
+      "description": "When you cast a spell that has a duration of 1 minute or longer, you can spend 1 Sorcery Point to double its duration to a maximum duration of 24 hours. If the affected spell requires Concentration, you have Advantage on any saving throw you make to maintain that Concentration."
+    },
+    {
+      "key": "heightened-spell",
+      "name": "Heightened Spell",
+      "cost": 2,
+      "description": "When you cast a spell that forces a creature to make a saving throw, you can spend 2 Sorcery Points to give one target of the spell Disadvantage on saves against the spell."
+    },
+    {
+      "key": "quickened-spell",
+      "name": "Quickened Spell",
+      "cost": 2,
+      "description": "When you cast a spell that has a casting time of an action, you can spend 2 Sorcery Points to change the casting time to a Bonus Action for this casting. You can't modify a spell in this way if you've already cast a level 1+ spell on the current turn, nor can you cast a level 1+ spell on this turn after modifying a spell in this way."
+    },
+    {
+      "key": "seeking-spell",
+      "name": "Seeking Spell",
+      "cost": 1,
+      "description": "If you make an attack roll for a spell and miss, you can spend 1 Sorcery Point to reroll the d20, and you must use the new roll. You can use Seeking Spell even if you've already used a different Metamagic option during the casting of the spell."
+    },
+    {
+      "key": "subtle-spell",
+      "name": "Subtle Spell",
+      "cost": 1,
+      "description": "When you cast a spell, you can spend 1 Sorcery Point to cast it without any Verbal, Somatic, or Material components, except Material components that are consumed by the spell or that have a cost specified in the spell."
+    },
+    {
+      "key": "transmuted-spell",
+      "name": "Transmuted Spell",
+      "cost": 1,
+      "description": "When you cast a spell that deals a type of damage from the following list, you can spend 1 Sorcery Point to change that damage type to one of the other listed types: Acid, Cold, Fire, Lightning, Poison, Thunder."
+    },
+    {
+      "key": "twinned-spell",
+      "name": "Twinned Spell",
+      "cost": 1,
+      "description": "When you cast a spell, such as Charm Person, that can be cast with a higher-level spell slot to target an additional creature, you can spend 1 Sorcery Point to increase the spell's effective level by 1."
     }
   ],
   "abilities": [

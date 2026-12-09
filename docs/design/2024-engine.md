@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-09T16:50:00Z }
+generated: { by: antigravity/agent, at: 2026-12-09T17:50:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -199,6 +199,8 @@ The 2024 engine has no `.orcbrew` function.
 - The Beast Shapes row of Wild Shape (`wildShape`, ORC-253): the number
   of known forms, the maximum Challenge Rating, and the Fly Speed rule, or
   null without Wild Shape. The forms come with the monster data (ORC-236).
+- The Metamagic options that the character knows (`metamagic`, ORC-255):
+  references to `metamagic` records (SRD 5.2.1 p66).
 - The equipment from the equipment records: the row of the worn armor
   (`wornArmorStats`, `wornArmorCategory`, and `stealthDisadvantage`),
   the weapon rows (`weapons`), the attack line of each weapon with its

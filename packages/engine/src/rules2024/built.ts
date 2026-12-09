@@ -297,6 +297,8 @@ export interface Built2024 {
   spellcastingBlocked: boolean;
   /** The Beast Shapes row of Wild Shape, or null without Wild Shape. */
   wildShape: WildShape | null;
+  /** The references of the Metamagic options that the character knows (SRD 5.2.1 p66). */
+  metamagic: readonly string[];
 
   /** The reference of the worn armor. */
   wornArmor: string | null;

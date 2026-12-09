@@ -30,10 +30,10 @@
 // Hit Points (p31, p23): 8 at level 1, then the fixed 5 for each level,
 // + the current Con modifier for each level.
 
-import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
+import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
 import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
-import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers, spellOptions } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Bard cantrips in the order learned: 2 at level 1, 3 at 4, 4 at 10 (p31). */
@@ -90,9 +90,6 @@ const PREPARED_SPELLS: readonly ClassSpell[] = [
 /** The Cantrips and Prepared Spells columns of the Bard Features table (p31). */
 const CANTRIP_COUNT = [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4];
 const PREPARED_COUNT = [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22];
-
-const spellOptions = (spells: readonly ClassSpell[]): StrictOption[] => spells.map((spell) => ({ key: spell.spell }));
-const keyOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
 
 /** The choices at each Bard level that has one, aside from the level 3 subclass which carries level 6 Magical Discoveries. */
 const LEVEL_CHOICES: Record<number, StrictSelection[]> = {

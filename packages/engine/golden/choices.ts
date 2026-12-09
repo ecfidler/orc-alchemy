@@ -31,6 +31,12 @@ export const spellMarks = (key: string, name: string, level: number, concentrati
   concentration,
 });
 
+/** StrictOption entries for a list of ClassSpell objects, keyed by each spell's reference. */
+export const spellOptions = (spells: readonly ClassSpell[]): StrictOption[] => spells.map((spell) => ({ key: spell.spell }));
+
+/** StrictOption entries for a list of bare SRD keys, prefixed with `srd52:`. */
+export const keyOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
+
 /** Spell save DC (8 + ability modifier + PB) and spell attack bonus (ability modifier + PB) (SRD 5.2.1 p106, p23). */
 export const spellNumbers = (abilityModifier: number, proficiency: number): SpellNumbers => ({
   saveDc: 8 + abilityModifier + proficiency,

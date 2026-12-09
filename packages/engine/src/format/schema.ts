@@ -24,6 +24,7 @@ export const RECORD_TYPES = [
   "spells",
   "equipment",
   "monsters",
+  "metamagic",
   "abilities",
   "skills",
   "languages",
@@ -367,6 +368,12 @@ export const MonsterRecord = z.strictObject({
   abilities: z.strictObject(Object.fromEntries(ABILITY_KEYS.map((a) => [a, z.int().min(1).max(30)])) as Record<(typeof ABILITY_KEYS)[number], z.ZodInt>),
 });
 
+export const MetamagicRecord = z.strictObject({
+  ...recordFields,
+  /** Sorcery Point cost (SRD 5.2.1 p66 to p67). */
+  cost: z.int().min(1),
+});
+
 // The reference data. Display only: a record has no effects, and the rules
 // records name it by its key, for example "poison" in `resistances`.
 
@@ -390,6 +397,7 @@ export const RECORD_SCHEMAS = {
   spells: SpellRecord,
   equipment: EquipmentRecord,
   monsters: MonsterRecord,
+  metamagic: MetamagicRecord,
   abilities: AbilityRecord,
   skills: SkillRecord,
   languages: LanguageRecord,
@@ -407,6 +415,7 @@ export type FeatRecord = z.infer<typeof FeatRecord>;
 export type SpellRecord = z.infer<typeof SpellRecord>;
 export type EquipmentRecord = z.infer<typeof EquipmentRecord>;
 export type MonsterRecord = z.infer<typeof MonsterRecord>;
+export type MetamagicRecord = z.infer<typeof MetamagicRecord>;
 export type ClassLevelRow = z.infer<typeof ClassLevelRow>;
 export type Trait = z.infer<typeof Trait>;
 export type Prerequisite = z.infer<typeof Prerequisite>;
@@ -422,6 +431,7 @@ export interface Records {
   spells: SpellRecord;
   equipment: EquipmentRecord;
   monsters: MonsterRecord;
+  metamagic: MetamagicRecord;
   abilities: z.infer<typeof AbilityRecord>;
   skills: z.infer<typeof SkillRecord>;
   languages: z.infer<typeof LanguageRecord>;

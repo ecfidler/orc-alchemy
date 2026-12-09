@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import examplePack from "./fixtures/example-pack.json" with { type: "json" };
 import { isKey, isReference, keyFromName, parseReference } from "./keys.ts";
 import { checkReferences, loadPack, type Upgrade } from "./load.ts";
-import { BackgroundRecord, FeatRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
+import { BackgroundRecord, FeatRecord, MetamagicRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const noHooks = new Set<string>();
@@ -98,6 +98,24 @@ describe("validation", () => {
     const pack = clone(examplePack);
     (pack.species[0].effects[3] as Record<string, unknown>).uses = { trait: "stonecunning", amount: 2, recover: [{ on: "dawn", amount: "all" }] };
     expect(loadPack(pack, { hooks: noHooks }).issues.map((issue) => issue.path.join("."))).toEqual(["species.0.effects.3.uses.recover.0.on"]);
+  });
+
+  it("validates metamagic records and rejects a cost below 1 or unknown fields", () => {
+    const valid = { key: "quickened-spell", name: "Quickened Spell", cost: 2, description: "Change an Action casting time to a Bonus Action." };
+    expect(MetamagicRecord.safeParse(valid).success).toBe(true);
+    const pack = {
+      format: "alchemy-content",
+      version: 1,
+      rules: "2024",
+      pack: { id: "hb-mm", name: "Metamagic" },
+      metamagic: [valid, { key: "free-spell", name: "Free Spell", cost: 0 }, { ...valid, key: "extra-field", bonus: true }],
+    };
+    const { pack: loaded, issues } = loadPack(pack, { hooks: noHooks });
+    expect(loaded?.metamagic).toEqual([valid]);
+    expect(issues.map((issue) => [issue.path.join("."), issue.dropped])).toEqual([
+      ["metamagic.1.cost", "record"],
+      ["metamagic.2", "record"],
+    ]);
   });
 });
 
