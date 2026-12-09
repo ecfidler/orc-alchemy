@@ -12,13 +12,14 @@ Read `.claude/skills/antigravity/SKILL.md` first, and do its steps 1 to 4. Step 
 
 - If `agy` is not installed or is not signed in, stop at once and report that.
 - Use Write only for files in the run folder, `/tmp/agy-<task>/`. Do not edit the files of the repo or the worktree.
-- When the caller allows edits, give `--dangerously-skip-permissions`, and only in the worktree of the task.
+- Always pass `--add-dir "$R"`, `--mode auto`, `--sandbox`, and `--settings "$R/settings.json"` (read-only or write rules from `SKILL.md`). Use `--dangerously-skip-permissions` only as a last-resort fallback in the task worktree, paired with `--settings "$R/settings.json"`.
+- Do not cap Antigravity's own answer at 300 words in `brief.md`. Trim your report below to at most 300 words instead.
 - Do not commit, push, open a PR or remove the worktree. The caller does that.
 - Keep the output of each command small: send long output to a file in the run folder and read only the part you need.
 
 Report, in at most 300 words:
 
-- the `agy` command that you ran (without the brief text) and its exit code;
+- the `agy` command that you ran (without the brief text), its exit code, `.status`, and `.conversation_id`;
 - the answer of Antigravity, cut to the shape that the caller asked for;
 - for each finding, whether you confirmed it in the code;
 - for a write task: the worktree path, `git diff --stat`, and the check results;

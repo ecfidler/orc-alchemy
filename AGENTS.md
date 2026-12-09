@@ -110,9 +110,9 @@ folder also holds the source of the round page, an Artifact.
 
 `.claude/skills/linear-cleanup/` belongs to this project (ORC-292).
 
-`.claude/skills/antigravity/` belongs to this project (ORC-441). It gives a
-task to Google Antigravity through its headless CLI, `agy -p`, which runs only
-on the machine of the owner.
+`.claude/skills/antigravity/` belongs to this project (ORC-441, Claude Code
+only). It gives a task to Google Antigravity through its headless CLI,
+`agy -p`, which runs only on the machine of the owner.
 
 ### Issue tracker
 
