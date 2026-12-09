@@ -13,7 +13,7 @@ A **slice** is one to four issues that go in one PR, most often two to four. The
 
 A project is one feature, and a milestone is a stage inside it. `docs/agents/issue-tracker.md`, section "Products, projects and milestones", gives the terms. Find the Linear project with `get_project` and its name. A project from before 2026-11-20 can have a number in its name or summary, for example "M9 — Homebrew forms": if the name is not found, use `list_projects` with `query`.
 
-Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` (section "Stopping Mid-Project"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
+Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
 
 PubDoor issues are worked in `ecfidler/orcpub`, and an engine build needs my machine. In a cloud session, ask at the start of the run for a separate Remote Control thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. Engine issues are outside the slices.
 
@@ -46,7 +46,7 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
 
 Each call reads the full context of the thread again, and one thread that runs every slice grows to more than 300K tokens (ORC-406). So each slice gets its own thread.
 
-1. After the hand-over of a slice, write the record of the run: the run state in a project thread (section "Run State"), or the handoff in a session that has no thread (section "Stopping Mid-Project").
+1. After the hand-over of a slice, write the record of the run: the run state in a project thread (section "Run State"), or the handoff in a session that has no thread (section "Handoff").
 2. In a project thread, ask the project chat for a new thread for the next slice (the `message_coordinator` tool). In a session that has no thread, ask me to start a new session. In each case, give the name of the Linear project, the number of the slice, and the path of the record.
 3. The new thread reads the record and section 1, then starts at section 3 with its slice.
 4. The thread of a slice stays open for that slice only: its CI, its review fixes and my questions about its PR. It does not start the next slice. The thread of the last slice continues with sections 4 to 6.
@@ -133,10 +133,11 @@ Done when the Linear project is Completed.
 
 In a project thread, keep the run state in project memory: one file for the Linear project with the run plan, the branch and PR of each slice, the next slice with its issues, the `-wip` branch of each issue that waits on a question, the stage of the run (build, feedback or close), the feedback issue, and the open decisions, under 4 KB. Write it at each hand-over: the thread of the next slice starts from it. Per-issue detail goes in the PR description and the Linear issue, where it does not fill the file.
 
-## Stopping Mid-Project
+## Handoff
 
-In a session that is not a project thread, write a handoff at `.handoffs/<project-branch>.md` in the checkout. Git ignores `.handoffs/`. A handoff is ephemeral (ORC-445): never commit it, and do not put it in `docs/`.
+A session that is not a project thread keeps the record of the run in a handoff, at each hand-over and when it stops. A handoff is ephemeral (ORC-445): it lives until the next session has used it, and it is never committed.
 
+- Write it at `.handoffs/<project-branch>.md` in the main checkout, not in a worker worktree.
 - Give the state of the run, the next step, the open decisions and the traps. Give a path or a link for what Linear, a PR or a doc already records, and do not copy it.
-- Tell me the path. When the next session runs on a different machine, I paste the handoff into its first message.
-- The session that reads a handoff deletes the file after it reads it. When the run stops again, that session writes a new one.
+- In a local checkout, tell me the path. In a checkout that ends with the session, such as a cloud session, also put the full handoff in your last message, so that I can paste it into the first message of the next session.
+- The session that reads a handoff deletes the file when it writes its own record of the run, or when the project closes.
