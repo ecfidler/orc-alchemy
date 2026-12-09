@@ -25,9 +25,9 @@
 // Hit Points (p41, p23): 8 at level 1, then the fixed 5 for each level,
 // + the current Con modifier for each level.
 
-import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
+import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Druid cantrips in the order that the character learns them. The third is the cantrip of the Magician (p42). */
@@ -63,8 +63,6 @@ const LEVEL_CHOICES: Record<number, StrictSelection[]> = {
   19: [{ key: "epic-boon", option: { key: "srd52:boon-of-dimensional-travel", selections: [{ key: "ability", option: { key: "con" } }] } }],
 };
 
-const spellOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
-
 /**
  * The golden Druid at `level`. With `warden`, the Primal Order is the
  * Warden in place of the Magician (p42), so the Druid has one cantrip less.
@@ -93,8 +91,8 @@ export function druidAt(level: number, { warden = false, land = "temperate" }: {
               { key: "skill-proficiencies", options: [{ key: "nature" }, { key: "perception" }] },
               { key: "starting-equipment", option: { key: "a" } },
               { key: "levels", options: classLevels(level, choicesAt) },
-              { key: "cantrips", options: spellOptions(cantrips) },
-              { key: "prepared-spells", options: spellOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
+              { key: "cantrips", options: keyOptions(cantrips) },
+              { key: "prepared-spells", options: keyOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
             ],
           },
         ],
@@ -122,7 +120,7 @@ export function druidAt(level: number, { warden = false, land = "temperate" }: {
               },
             },
             { key: "spellcasting-ability", option: { key: "wis" } },
-            { key: "cantrips", options: spellOptions(["mage-hand", "minor-illusion"]) },
+            { key: "cantrips", options: keyOptions(["mage-hand", "minor-illusion"]) },
             { key: "level-1-spell", option: { key: "srd52:magic-missile" } },
             { key: "starting-equipment", option: { key: "b" } },
           ],

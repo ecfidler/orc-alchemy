@@ -1,6 +1,6 @@
 // The golden Sorcerer (ORC-255): a Dragonborn Acolyte Sorcerer, Draconic
 // Sorcery, at levels 1, 6 and 20. The Sorcerer is SRD 5.2.1 p65 to p67,
-// Draconic Sorcery p68 to p69, the Dragonborn p84, the Acolyte p83, the
+// Draconic Sorcery p69, the Dragonborn p84, the Acolyte p83, the
 // feats p87 to p88, the weapons p89 to p91, the spellcasting rules p104 to
 // p106, the spell descriptions p107 to p175.
 //
@@ -15,21 +15,21 @@
 //   Sorcerer cantrips: Fire Bolt, Light, Prestidigitation, Sorcerous Burst; Ray of Frost at 4; Mage Hand at 10 (p65).
 //   Prepared spells: first n of PREPARED_SPELLS, matching the Prepared Spells column (p65).
 //   Metamagic (p66 to p67): Quickened Spell and Subtle Spell at 2; Twinned Spell and Heightened Spell at 10; Careful Spell and Transmuted Spell at 17.
-//   Level 3: Draconic Sorcery (Draconic Resilience +1 HP/Sorcerer level and AC 10 + Dex + Cha; Draconic Spells at 3, 5, 7, 9; p68).
+//   Level 3: Draconic Sorcery (Draconic Resilience +1 HP/Sorcerer level and AC 10 + Dex + Cha; Draconic Spells at 3, 5, 7, 9; p69).
 //   Level 4, Ability Score Improvement: Cha +2 (Cha 19).
-//   Level 6, Elemental Affinity (p68): Cold resistance.
+//   Level 6, Elemental Affinity (p69): Cold resistance.
 //   Level 8, Ability Score Improvement: Cha +1, Con +1 (Cha 20, Con 14).
 //   Level 12, Ability Score Improvement: Dex +2 (Dex 16).
 //   Level 16, Ability Score Improvement: Con +2 (Con 16).
 //   Level 19, Epic Boon (p66): Boon of Dimensional Travel, Cha +1 (Cha 21; max 30).
 //
-// Hit Points (p65, p23, p68): 6 at level 1, then the fixed 4 for each level,
+// Hit Points (p65, p23, p69): 6 at level 1, then the fixed 4 for each level,
 // + the current Con modifier for each level, + Draconic Resilience (+1 per Sorcerer level from level 3).
 
-import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
+import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
 import type { ClassSpell } from "../../src/rules2024/spellcasting.ts";
-import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers, spellOptions } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Sorcerer cantrips in the order learned: 4 at level 1, 5 at 4, 6 at 10 (p65). */
@@ -90,9 +90,6 @@ const PREPARED_COUNT = [2, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 1
 const METAMAGIC = ["quickened-spell", "subtle-spell", "twinned-spell", "heightened-spell", "careful-spell", "transmuted-spell"] as const;
 
 const metamagicCount = (level: number) => (level >= 17 ? 6 : level >= 10 ? 4 : level >= 2 ? 2 : 0);
-
-const spellOptions = (spells: readonly ClassSpell[]): StrictOption[] => spells.map((spell) => ({ key: spell.spell }));
-const keyOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
 
 /** The choices at each Sorcerer level that has one, aside from the level 3 subclass which carries level 6 Elemental Affinity. */
 const LEVEL_CHOICES: Record<number, StrictSelection[]> = {
@@ -189,7 +186,7 @@ const ALWAYS = {
   toolProficiencies: ["srd52:calligraphers-supplies"],
   // Common and the two Standard Languages of the choice (p20).
   languages: ["srd52:common", "srd52:draconic", "srd52:elvish"],
-  // No worn armor or Shield (p65, p68).
+  // No worn armor or Shield (p65, p69).
   wornArmor: null,
   wornArmorCategory: null,
   shield: false,
@@ -248,7 +245,7 @@ const magicInitiate = (cha: number, proficiency: number) => {
   ];
 };
 
-/** Draconic Spells unlocked at Sorcerer levels 3, 5, 7, and 9 (p68), always prepared with Charisma. */
+/** Draconic Spells unlocked at Sorcerer levels 3, 5, 7, and 9 (p69), always prepared with Charisma. */
 const DRACONIC_SPELLS: readonly { minLevel: number; spell: ClassSpell }[] = [
   // Level 3: Alter Self (p107, C), Chromatic Orb (p115), Command (p116), Dragon's Breath (p126, C).
   { minLevel: 3, spell: spellMarks("alter-self", "Alter Self", 2, true) },
@@ -321,7 +318,7 @@ export const sorcerer = defineGolden({
           stealth: 2,
           survival: 1,
         },
-        // 10 + Perception 1 = 11 (p188).
+        // 10 + Perception 1 = 11 (p22, p186).
         passivePerception: 11,
         // Gold Dragonborn Damage Resistance: Fire (p84).
         resistances: ["srd52:fire"],
@@ -367,10 +364,10 @@ export const sorcerer = defineGolden({
         abilityModifiers: { str: -1, dex: 2, con: 1, int: 0, wis: 1, cha: 4 },
         // Sorcerer Features table, levels 5 to 8: +3 (p65).
         proficiencyBonus: 3,
-        // Level 1 (6) + 5 levels x fixed 4 (20) + 6 x Con 1 (6) + Draconic Resilience 6 (p68) = 38 (p65, p23).
+        // Level 1 (6) + 5 levels x fixed 4 (20) + 6 x Con 1 (6) + Draconic Resilience 6 (p69) = 38 (p65, p23).
         maxHitPoints: 38,
         hitPointDice: { d6: 6 },
-        // Draconic Resilience: 10 + Dex 2 + Cha 4 = 16 (p68).
+        // Draconic Resilience: 10 + Dex 2 + Cha 4 = 16 (p69).
         armorClassFormula: "srd52:draconic-sorcery/draconic-resilience",
         unarmoredArmorClass: 16,
         armorClass: 16,
@@ -399,9 +396,9 @@ export const sorcerer = defineGolden({
           stealth: 2,
           survival: 1,
         },
-        // 10 + Perception 1 = 11 (p188).
+        // 10 + Perception 1 = 11 (p22, p186).
         passivePerception: 11,
-        // Elemental Affinity Cold (level 6, p68) and Gold Dragonborn Fire (p84).
+        // Elemental Affinity Cold (level 6, p69) and Gold Dragonborn Fire (p84).
         resistances: ["srd52:cold", "srd52:fire"],
         // Gold Dragonborn Breath Weapon: DC 8 + Con 1 + PB 3 = 12, 2d10 Fire at character level 5+ (p84).
         savingThrowAttacks: breathWeapon(1, 3, "2d10"),
@@ -432,7 +429,7 @@ export const sorcerer = defineGolden({
             prepared: PREPARED_SPELLS.slice(0, 10),
           },
         ],
-        // Draconic Spells (levels 3 and 5: 6 spells, p68) + Acolyte Magic Initiate (Cleric), Cha DC 15 / +7.
+        // Draconic Spells (levels 3 and 5: 6 spells, p69) + Acolyte Magic Initiate (Cleric), Cha DC 15 / +7.
         spells: [...draconicSpells(6, 4, 3), ...magicInitiate(4, 3)],
       },
     },
@@ -446,10 +443,10 @@ export const sorcerer = defineGolden({
         abilityModifiers: { str: -1, dex: 3, con: 3, int: 0, wis: 1, cha: 5 },
         // Sorcerer Features table, levels 17 to 20: +6 (p65).
         proficiencyBonus: 6,
-        // Level 1 (6) + 19 levels x fixed 4 (76) + 20 x Con 3 (60) + Draconic Resilience 20 (p68) = 162 (p65, p23).
+        // Level 1 (6) + 19 levels x fixed 4 (76) + 20 x Con 3 (60) + Draconic Resilience 20 (p69) = 162 (p65, p23).
         maxHitPoints: 162,
         hitPointDice: { d6: 20 },
-        // Draconic Resilience: 10 + Dex 3 + Cha 5 = 18 (p68).
+        // Draconic Resilience: 10 + Dex 3 + Cha 5 = 18 (p69).
         armorClassFormula: "srd52:draconic-sorcery/draconic-resilience",
         unarmoredArmorClass: 18,
         armorClass: 18,
@@ -478,9 +475,9 @@ export const sorcerer = defineGolden({
           stealth: 3,
           survival: 1,
         },
-        // 10 + Perception 1 = 11 (p188).
+        // 10 + Perception 1 = 11 (p22, p186).
         passivePerception: 11,
-        // Elemental Affinity Cold (level 6, p68) and Gold Dragonborn Fire (p84).
+        // Elemental Affinity Cold (level 6, p69) and Gold Dragonborn Fire (p84).
         resistances: ["srd52:cold", "srd52:fire"],
         // Gold Dragonborn Breath Weapon: DC 8 + Con 3 + PB 6 = 17, 4d10 Fire at character level 17+ (p84).
         savingThrowAttacks: breathWeapon(3, 6, "4d10"),
@@ -518,7 +515,7 @@ export const sorcerer = defineGolden({
             prepared: PREPARED_SPELLS,
           },
         ],
-        // Draconic Spells (all 10, p68) + Acolyte Magic Initiate (Cleric), Cha DC 19 / +11.
+        // Draconic Spells (all 10, p69) + Acolyte Magic Initiate (Cleric), Cha DC 19 / +11.
         spells: [...draconicSpells(20, 5, 6), ...magicInitiate(5, 6)],
       },
     },

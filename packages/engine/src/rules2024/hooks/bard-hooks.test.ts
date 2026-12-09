@@ -7,7 +7,7 @@ import type { StrictSelection } from "../../core/entity.ts";
 import { SKILLS } from "../built.ts";
 import type { Entity2024 } from "../evaluate.ts";
 import { createTemplate } from "../template.ts";
-import { loadTestPack, testClass, testSpell } from "../testing.ts";
+import { levelOptions, loadTestPack, testClass, testSpell } from "../testing.ts";
 import { HOOKS } from "./index.ts";
 
 const fullTable = (levels: number, prepared: number) =>
@@ -25,8 +25,6 @@ const fullTable = (levels: number, prepared: number) =>
       },
     };
   });
-
-const levelOpts = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` }));
 
 describe("jack-of-all-trades", () => {
   const loaded = loadTestPack([
@@ -53,7 +51,7 @@ describe("jack-of-all-trades", () => {
               key: "test:minstrel",
               selections: [
                 { key: "skill-proficiencies", option: { key: skill } },
-                { key: "levels", options: levelOpts(level) },
+                { key: "levels", options: levelOptions(level) },
               ],
             },
           ],
@@ -155,7 +153,7 @@ describe("extra-spell-lists", () => {
           key: "class",
           options: Object.entries(classes).map(([key, level]) => {
             const extra: StrictSelection[] = key === "singer" ? [{ key: "prepared-spells", options: prepared.map((p) => ({ key: `test:${p}` })) }] : [];
-            return { key: `test:${key}`, selections: [{ key: "levels", options: levelOpts(level) }, ...extra] };
+            return { key: `test:${key}`, selections: [{ key: "levels", options: levelOptions(level) }, ...extra] };
           }),
         },
       ],
@@ -253,7 +251,7 @@ describe("always-prepared-choice", () => {
               selections: [
                 {
                   key: "levels",
-                  options: levelOpts(level).map((o) =>
+                  options: levelOptions(level).map((o) =>
                     o.key === "level-3" ? { ...o, selections: [{ key: "secrets", options: picks.map((p) => ({ key: `test:${p}` })) }] } : o,
                   ),
                 },

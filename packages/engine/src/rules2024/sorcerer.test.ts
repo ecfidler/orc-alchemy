@@ -93,9 +93,9 @@ describe("level 3: Draconic Sorcery", () => {
     const { built, problems } = build(sorcererAt(3));
     expect(problems).toEqual([]);
     expect(built.subclasses).toEqual({ "srd52:sorcerer": "srd52:draconic-sorcery" });
-    // Level 3 HP: L1 (6) + 2 x fixed 4 (8) + 3 x Con 1 (3) + Draconic Resilience 3 = 20 (p65, p68).
+    // Level 3 HP: L1 (6) + 2 x fixed 4 (8) + 3 x Con 1 (3) + Draconic Resilience 3 = 20 (p65, p69).
     expect(built.maxHitPoints).toBe(20);
-    // Draconic Resilience AC: 10 + Dex 2 + Cha 3 = 15 (p68).
+    // Draconic Resilience AC: 10 + Dex 2 + Cha 3 = 15 (p69).
     expect(built.armorClassFormula).toBe("srd52:draconic-sorcery/draconic-resilience");
     expect(built.unarmoredArmorClass).toBe(15);
     expect(built.armorClass).toBe(15);
@@ -149,7 +149,7 @@ describe("level 3: Draconic Sorcery", () => {
       "srd52:summon-dragon",
     ]);
 
-    // Draconic Spells do not count against the prepared count and are refused in the prepared pool (p65, p68).
+    // Draconic Spells do not count against the prepared count and are refused in the prepared pool (p65, p69).
     const l3 = build(sorcererAt(3));
     expect(sorcerer(l3.built)?.prepared).toHaveLength(6);
     const dupPrepared = build(sorcererAt(3, { prepared: ["burning-hands", "detect-magic", "magic-missile", "shield", "misty-step", "chromatic-orb"] }));

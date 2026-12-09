@@ -1,16 +1,14 @@
 // Unit tests for the `metamagic` hook (ORC-255, SRD 5.2.1 p66).
 
 import { describe, expect, it } from "vitest";
-import { availableSelections, buildWithContributions, countRemaining, findProblems } from "../../core/build.ts";
+import { actualPath, availableSelections, buildWithContributions, countRemaining, findProblems } from "../../core/build.ts";
 import type { Entity2024 } from "../evaluate.ts";
 import { loadContentPack } from "../packs.ts";
 import { createTemplate } from "../template.ts";
-import { loadTestPack, testClass, testPackEnvelope } from "../testing.ts";
+import { levelOptions, loadTestPack, testClass, testPackEnvelope } from "../testing.ts";
 import { HOOKS } from "./index.ts";
 
 const metamagicRecord = (key: string, name: string, cost = 1) => ({ key, name, cost });
-
-const levelOpts = (n: number) => Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` }));
 
 describe("metamagic", () => {
   const loaded = loadTestPack(
@@ -47,7 +45,7 @@ describe("metamagic", () => {
             key: "test:caster",
             selections: [
               { key: "skill-proficiencies", options: [{ key: "stealth" }, { key: "arcana" }] },
-              { key: "levels", options: levelOpts(level) },
+              { key: "levels", options: levelOptions(level) },
             ],
           },
         ],
@@ -60,7 +58,7 @@ describe("metamagic", () => {
     const { built } = buildWithContributions(entity, tmpl);
     const selections = availableSelections(entity, built, tmpl);
     const problems = findProblems(entity, built, tmpl);
-    const metamagic = selections.find((s) => (s.ref ?? s.path).join("/") === "metamagic");
+    const metamagic = selections.find((s) => actualPath(s).join("/") === "metamagic");
     return { built, problems, metamagic, remaining: metamagic ? countRemaining(entity, metamagic) : undefined };
   };
 

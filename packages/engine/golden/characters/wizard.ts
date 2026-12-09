@@ -26,10 +26,10 @@
 // Hit Points (p77, p23): 6 at level 1, then the fixed 4 for each level,
 // + the current Con modifier for each level.
 
-import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
+import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
 import type { ClassSpell, SpellbookSpell } from "../../src/rules2024/spellcasting.ts";
-import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers, spellOptions } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Wizard cantrips in the order learned: 3 at level 1, 4 at 4, 5 at 10 (p77). */
@@ -169,9 +169,6 @@ const LEVEL_CHOICES: Record<number, StrictSelection[]> = {
   19: [{ key: "epic-boon", option: { key: "srd52:boon-of-spell-recall", selections: [{ key: "ability", option: { key: "int" } }] } }],
   20: [{ key: "signature-spells", options: [{ key: "srd52:counterspell" }, { key: "srd52:fireball" }] }],
 };
-
-const spellOptions = (spells: readonly ClassSpell[]): StrictOption[] => spells.map((spell) => ({ key: spell.spell }));
-const keyOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
 
 /** The golden Wizard at `level`. With `scholar`, chooses that skill for Scholar Expertise at level 2 (p78). */
 export function wizardAt(level: number, { scholar = "arcana" }: { scholar?: string } = {}): Entity2024 {

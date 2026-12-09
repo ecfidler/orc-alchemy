@@ -24,9 +24,9 @@
 // + the current Con modifier for each level, + 1 for each level from
 // Dwarven Toughness (p84).
 
-import type { StrictOption, StrictSelection } from "../../src/core/entity.ts";
+import type { StrictSelection } from "../../src/core/entity.ts";
 import type { Entity2024 } from "../../src/rules2024/evaluate.ts";
-import { classLevels, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
+import { classLevels, keyOptions, plusOneAndOne, plusTwo, spellMarks, spellNumbers } from "../choices.ts";
 import { defineGolden } from "../define.ts";
 
 /** The Cleric cantrips in the order that the character learns them: 3 at level 1, 4 at 4, 5 at 10 (p37). */
@@ -62,8 +62,6 @@ const LEVEL_CHOICES: Record<number, StrictSelection[]> = {
   19: [{ key: "epic-boon", option: { key: "srd52:boon-of-fate", selections: [{ key: "ability", option: { key: "wis" } }] } }],
 };
 
-const spellOptions = (keys: readonly string[]): StrictOption[] => keys.map((key) => ({ key: `srd52:${key}` }));
-
 /**
  * The golden Cleric at `level`. With the Thaumaturge in place of the
  * Protector, `extraCantrip` is the cantrip of the Thaumaturge (p37). The
@@ -87,8 +85,8 @@ export function clericAt(level: number, { extraCantrip }: { extraCantrip?: strin
               { key: "skill-proficiencies", options: [{ key: "history" }, { key: "medicine" }] },
               { key: "starting-equipment", option: { key: "a", selections: [{ key: "holy-symbol", option: { key: "srd52:emblem" } }] } },
               { key: "levels", options: levels },
-              { key: "cantrips", options: spellOptions(cantrips) },
-              { key: "prepared-spells", options: spellOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
+              { key: "cantrips", options: keyOptions(cantrips) },
+              { key: "prepared-spells", options: keyOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
             ],
           },
         ],
@@ -110,7 +108,7 @@ export function clericAt(level: number, { extraCantrip }: { extraCantrip?: strin
               },
             },
             { key: "spellcasting-ability", option: { key: "wis" } },
-            { key: "cantrips", options: spellOptions(["guidance", "light"]) },
+            { key: "cantrips", options: keyOptions(["guidance", "light"]) },
             { key: "level-1-spell", option: { key: "srd52:healing-word" } },
             { key: "starting-equipment", option: { key: "b" } },
           ],
