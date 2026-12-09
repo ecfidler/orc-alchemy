@@ -4,9 +4,10 @@
 import type { GoldenCharacter } from "../define.ts";
 import { barbarian } from "./barbarian.ts";
 import { cleric } from "./cleric.ts";
+import { druid } from "./druid.ts";
 import { fighter } from "./fighter.ts";
 import { monk } from "./monk.ts";
 import { rogue } from "./rogue.ts";
 import { tester } from "./tester.ts";
 
-export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [tester, fighter, barbarian, monk, rogue, cleric];
+export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [tester, fighter, barbarian, monk, rogue, cleric, druid];

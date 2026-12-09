@@ -106,6 +106,7 @@ export const base: Base<Built2024> = {
   // Every character knows Common (SRD 5.2.1 p20).
   languages: [referenceTo(SRD_PACK, "common")],
   resistances: [],
+  conditionImmunities: [],
 
   carryingSizeBonus: 0,
   carryingCapacity: m.derived(["abilities", "size", "carryingSizeBonus"], (q) => q("abilities").str * carryFactor(q("size"), q("carryingSizeBonus"))),
@@ -118,6 +119,7 @@ export const base: Base<Built2024> = {
   spellcasting: [],
   spellSlots: m.derived(["spellcasting"], (q) => spellSlots(q("spellcasting"))),
   pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
+  wildShape: null,
 
   wornArmor: null,
   wornArmorStats: null,

@@ -331,7 +331,6 @@ function spellMark(
   // A pick on its way counts, so a fast second click cannot go over the maximum.
   const adding = selection.options.filter((option) => !option.selected && pending.has(option.key)).length;
   const full = selection.max !== null && selection.remaining - adding <= 0;
-  const current = selection.options.find((option) => option.selected)?.key;
   return (spell) => {
     const reason = unavailable.get(spell.key);
     if (reason !== undefined) return { kind: "locked", reason, state: "not available" };
@@ -346,7 +345,7 @@ function spellMark(
           busy: pending.has(spell.key),
           disabled: spell.selected,
           description: spell.selected ? ONE_PICK_REASON : undefined,
-          onChange: (on) => on && replace(current, spell.key),
+          onChange: (on) => on && replace(spell.key),
         },
         state,
       };

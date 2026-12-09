@@ -143,7 +143,7 @@ function SubclassControl({ selection, classKey }: { selection: BuilderSelection;
             current={current}
             onChoose={(key) => {
               setOpen(false);
-              replace(current?.key, key);
+              replace(key);
             }}
           />
         )}

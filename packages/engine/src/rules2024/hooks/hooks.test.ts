@@ -279,6 +279,33 @@ describe("skill-bonus", () => {
   });
 });
 
+describe("wild-shape", () => {
+  // druid.test.ts has the Beast Shapes of the Druid, where the class record calls the hook.
+  const shapes = [
+    { level: 2, knownForms: 4, maxChallengeRating: 0.25, flySpeed: false },
+    { level: 4, knownForms: 6, maxChallengeRating: 0.5, flySpeed: true },
+  ];
+
+  it("gives the row of the highest level at most the class level, and null below the first row", () => {
+    const { issues, build } = speciesWith({ hook: "wild-shape", args: { shapes, class: "test:plain" } });
+    expect(issues).toEqual([]);
+    expect(HOOKS.has("wild-shape")).toBe(true);
+    expect(build(1)?.wildShape).toBeNull();
+    expect(build(3)?.wildShape).toEqual({ knownForms: 4, maxChallengeRating: 0.25, flySpeed: false });
+    expect(build(5)?.wildShape).toEqual({ knownForms: 6, maxChallengeRating: 0.5, flySpeed: true });
+  });
+
+  it("is null when the character has no level in the class", () => {
+    const { build } = speciesWith({ hook: "wild-shape", args: { shapes, class: "test:other" } });
+    expect(build(5)?.wildShape).toBeNull();
+  });
+
+  it("refuses rows that are not in the order of their levels", () => {
+    const { issues } = speciesWith({ hook: "wild-shape", args: { shapes: [...shapes].reverse(), class: "test:plain" } });
+    expect(issues.map((i) => i.dropped)).toEqual(["effects"]);
+  });
+});
+
 describe("saving-throw-attack", () => {
   const args = {
     name: "Spit",

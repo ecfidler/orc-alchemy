@@ -67,7 +67,7 @@ function AlignmentField({ selection }: { selection: BuilderSelection }) {
         <Select
           value={current}
           options={shownOptions(selection).map((option): [string, string] => [option.key, option.name])}
-          onValueChange={(key) => key !== current && replace(current ?? undefined, key)}
+          onValueChange={(key) => key !== current && replace(key)}
           placeholder="Choose"
           className="w-64 max-w-full"
         />
