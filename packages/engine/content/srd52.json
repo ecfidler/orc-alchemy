@@ -4752,6 +4752,16 @@
       "source": {
         "index": "paladin"
       },
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "cha",
+            "progression": "half",
+            "preparedChange": "long-rest-one"
+          }
+        }
+      ],
       "hitDie": 10,
       "primaryAbility": [
         "str",
@@ -4818,6 +4828,16 @@
           "gold": 150
         }
       ],
+      "multiclass": {
+        "weaponProficiencies": [
+          "martial"
+        ],
+        "armorTraining": [
+          "light",
+          "medium",
+          "shield"
+        ]
+      },
       "features": [
         {
           "key": "lay-on-hands",
@@ -4920,6 +4940,280 @@
           "name": "Epic Boon",
           "text": "You gain an Epic Boon feat (see \"Feats\") or another feat of your choice for which you qualify. Boon of Truesight is recommended.",
           "level": 19
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "uses": {
+                "trait": "lay-on-hands",
+                "amount": {
+                  "sum": [
+                    {
+                      "read": "classLevels",
+                      "entry": "srd52:paladin"
+                    },
+                    {
+                      "read": "classLevels",
+                      "entry": "srd52:paladin"
+                    },
+                    {
+                      "read": "classLevels",
+                      "entry": "srd52:paladin"
+                    },
+                    {
+                      "read": "classLevels",
+                      "entry": "srd52:paladin"
+                    },
+                    {
+                      "read": "classLevels",
+                      "entry": "srd52:paladin"
+                    }
+                  ]
+                },
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            },
+            {
+              "hook": "weapon-mastery",
+              "args": {
+                "count": 2,
+                "proficient": true
+              }
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "selection": {
+                "key": "fighting-style",
+                "name": "Fighting Style",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "fighting-style-feat",
+                    "name": "Fighting Style Feat",
+                    "effects": [
+                      {
+                        "hook": "feat-choice",
+                        "args": {
+                          "name": "Fighting Style",
+                          "categories": [
+                            "fighting-style"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "blessed-warrior",
+                    "name": "Blessed Warrior",
+                    "effects": [
+                      {
+                        "hook": "always-prepared-choice",
+                        "args": {
+                          "name": "Blessed Warrior",
+                          "lists": [
+                            "srd52:cleric"
+                          ],
+                          "count": 2,
+                          "exactLevel": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "hook": "always-prepared-spells",
+              "args": {
+                "abilities": [
+                  "cha"
+                ],
+                "class": "srd52:paladin",
+                "spells": [
+                  {
+                    "spell": "srd52:divine-smite",
+                    "level": 2,
+                    "uses": {
+                      "amount": 1,
+                      "recover": [
+                        {
+                          "on": "long-rest",
+                          "amount": "all"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "effects": [
+            {
+              "uses": {
+                "trait": "channel-divinity",
+                "amount": {
+                  "steps": [
+                    [
+                      3,
+                      2
+                    ],
+                    [
+                      11,
+                      3
+                    ]
+                  ],
+                  "by": {
+                    "read": "classLevels",
+                    "entry": "srd52:paladin"
+                  }
+                },
+                "recover": [
+                  {
+                    "on": "short-rest",
+                    "amount": 1
+                  },
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "set": "attacksPerAction",
+              "value": 2,
+              "name": "Extra Attack"
+            },
+            {
+              "hook": "always-prepared-spells",
+              "args": {
+                "abilities": [
+                  "cha"
+                ],
+                "class": "srd52:paladin",
+                "spells": [
+                  {
+                    "spell": "srd52:find-steed",
+                    "level": 5,
+                    "uses": {
+                      "amount": 1,
+                      "recover": [
+                        {
+                          "on": "long-rest",
+                          "amount": "all"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "effects": [
+            {
+              "hook": "save-bonus",
+              "args": {
+                "name": "Aura of Protection",
+                "bonus": {
+                  "sum": [
+                    {
+                      "read": "abilityModifiers",
+                      "entry": "cha"
+                    }
+                  ],
+                  "min": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "effects": [
+            {
+              "push": "conditionImmunities",
+              "value": "srd52:frightened",
+              "name": "Aura of Courage"
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
         }
       ],
       "table": [
@@ -9935,6 +10229,59 @@
       "source": {
         "index": "oath-of-devotion"
       },
+      "effects": [
+        {
+          "hook": "always-prepared-spells",
+          "args": {
+            "abilities": [
+              "cha"
+            ],
+            "class": "srd52:paladin",
+            "spells": [
+              {
+                "spell": "srd52:protection-from-evil-and-good",
+                "level": 3
+              },
+              {
+                "spell": "srd52:shield-of-faith",
+                "level": 3
+              },
+              {
+                "spell": "srd52:aid",
+                "level": 5
+              },
+              {
+                "spell": "srd52:zone-of-truth",
+                "level": 5
+              },
+              {
+                "spell": "srd52:beacon-of-hope",
+                "level": 9
+              },
+              {
+                "spell": "srd52:dispel-magic",
+                "level": 9
+              },
+              {
+                "spell": "srd52:freedom-of-movement",
+                "level": 13
+              },
+              {
+                "spell": "srd52:guardian-of-faith",
+                "level": 13
+              },
+              {
+                "spell": "srd52:commune",
+                "level": 17
+              },
+              {
+                "spell": "srd52:flame-strike",
+                "level": 17
+              }
+            ]
+          }
+        }
+      ],
       "summary": "Uphold the Ideals of Justice and Order",
       "description": "The Oath of Devotion binds Paladins to the ideals of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold themselves to the highest standards of conduct, and some-for better or worse-hold the rest of the world to the same standards.\nMany who swear this oath are devoted to gods of law and good and use their gods' tenets as the measure of personal devotion. Others hold angels as their ideals and incorporate images of angelic wings into their helmets or coats of arms.\nThese paladins share the following tenets:\n- Let your word be your promise.\n- Protect the weak and never fear to act.\n- Let your honorable deeds be an example.",
       "class": "srd52:paladin",
@@ -9968,6 +10315,35 @@
           "name": "Holy Nimbus",
           "text": "As a Bonus Action, you can imbue your Aura of Protection with holy power, granting the benefits below for 10 minutes or until you end them (no action required). Once you use this feature, you can't use it again until you finish a Long Rest. You can also restore your use of it by expending a level 5 spell slot (no action required).\nHoly Ward. You have Advantage on any saving throw you are forced to make by a Fiend or an Undead.\nRadiant Damage. Whenever an enemy starts its turn in the aura, that creature takes Radiant damage equal to your Charisma modifier plus your Proficiency Bonus.\nSunlight. The aura is filled with Bright Light that is sunlight.",
           "level": 20
+        }
+      ],
+      "levels": [
+        {
+          "level": 7,
+          "effects": [
+            {
+              "push": "conditionImmunities",
+              "value": "srd52:charmed",
+              "name": "Aura of Devotion"
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "effects": [
+            {
+              "uses": {
+                "trait": "holy-nimbus",
+                "amount": 1,
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },

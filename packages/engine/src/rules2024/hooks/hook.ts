@@ -1,11 +1,12 @@
 // The shape of a hook, the registry type, and shared hook argument schemas.
 
 import { z } from "zod";
-import type { Reader } from "../../core/modifiers.ts";
+import type { Key, Reader } from "../../core/modifiers.ts";
 import type { Option, OptionParts, Selection } from "../../core/template.ts";
-import { Recovery } from "../../format/schema.ts";
-import { type Built2024, type FeatCategory, SKILLS, type Skill, type Uses } from "../built.ts";
+import { Recovery, type Value } from "../../format/schema.ts";
+import { ADD_ORDER, type Built2024, type FeatCategory, m, SKILLS, type Skill, type Uses } from "../built.ts";
 import type { Content } from "../content.ts";
+import { compileHookNumber, fromReader } from "../record-values.ts";
 
 /** A skill key of the 2024 rules, as a hook argument schema. */
 export const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
@@ -21,6 +22,36 @@ export type SpellUsesArg = z.infer<typeof SpellUses>;
 /** Resolves a `SpellUses` hook argument into sheet `Uses`, reading `proficiencyBonus` when needed. */
 export function resolveSpellUses(uses: SpellUsesArg, q: Reader<Built2024>): Uses {
   return { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover };
+}
+
+type BonusRecordField = "saveBonuses" | "skillBonuses";
+
+/** Compiles a hook `bonus` value into a modifier that adds it to `keys` of a bonus record field. */
+export function recordBonusParts<F extends BonusRecordField>(
+  field: F,
+  keys: readonly (keyof Built2024[F] & string)[],
+  bonus: Value,
+  name: string,
+  call: HookCall,
+): OptionParts<Built2024> {
+  const value = compileHookNumber(call, bonus, ["args", "bonus"]);
+  return {
+    modifiers: [
+      m.update(
+        field,
+        (bonuses, q) => {
+          const amount = value.get(fromReader(q));
+          return {
+            ...bonuses,
+            ...Object.fromEntries(keys.map((key) => [key, (bonuses as Record<string, number>)[key] + amount])),
+          };
+        },
+        // After the Proficiency Bonus (and Expertise for skills), as an `add`.
+        { deps: value.deps as Key<Built2024>[], order: ADD_ORDER, name },
+      ),
+    ],
+    selections: [],
+  };
 }
 
 /** Where a hook is called from, and what the converter gives it. */

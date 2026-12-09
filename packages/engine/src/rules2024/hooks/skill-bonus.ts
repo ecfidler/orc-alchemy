@@ -5,11 +5,8 @@
 // record, and an `add` effect needs a number, so the rule is a hook.
 
 import { z } from "zod";
-import type { Key } from "../../core/modifiers.ts";
 import { Value } from "../../format/schema.ts";
-import { ADD_ORDER, type Built2024, m } from "../built.ts";
-import { compileHookNumber, fromReader } from "../record-values.ts";
-import { defineHook, SkillKey } from "./hook.ts";
+import { defineHook, recordBonusParts, SkillKey } from "./hook.ts";
 
 export const skillBonusHook = defineHook({
   name: "skill-bonus",
@@ -20,21 +17,5 @@ export const skillBonusHook = defineHook({
     /** A number, or a value form, for example `{ "sum": [{ "read": "abilityModifiers", "entry": "wis" }], "min": 1 }`. */
     bonus: Value,
   }),
-  apply: ({ name, skills, bonus }, call) => {
-    const value = compileHookNumber(call, bonus, ["args", "bonus"]);
-    return {
-      modifiers: [
-        m.update(
-          "skillBonuses",
-          (bonuses, q) => {
-            const amount = value.get(fromReader(q));
-            return { ...bonuses, ...Object.fromEntries(skills.map((skill) => [skill, bonuses[skill] + amount])) };
-          },
-          // After the Proficiency Bonus and Expertise, as an `add`.
-          { deps: value.deps as Key<Built2024>[], order: ADD_ORDER, name },
-        ),
-      ],
-      selections: [],
-    };
-  },
+  apply: ({ name, skills, bonus }, call) => recordBonusParts("skillBonuses", skills, bonus, name, call),
 });
