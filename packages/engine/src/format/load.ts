@@ -7,8 +7,19 @@
 // each bad value.
 
 import type { z } from "zod";
-import { isReference, parseReference } from "./keys.ts";
-import { type AnyRecord, CURRENT_VERSION, Envelope, FORMAT, type Pack, RECORD_SCHEMAS, RECORD_TYPES, type RecordType } from "./schema.ts";
+import { isReference, keyFromName, parseReference } from "./keys.ts";
+import {
+  type AnyRecord,
+  CURRENT_VERSION,
+  Envelope,
+  type FeatRecord,
+  FORMAT,
+  type Pack,
+  RECORD_SCHEMAS,
+  RECORD_TYPES,
+  type RecordType,
+  type Trait,
+} from "./schema.ts";
 
 /** The path of a value in a pack file or a record: `["feats", 2, "effects", 0, "add"]`. */
 export type IssuePath = (string | number)[];
@@ -178,52 +189,185 @@ export function withoutRules(record: AnyRecord): AnyRecord {
 // References.
 
 /**
- * Each reference field of a record type, with the record type that it
+ * Each reference field of a record type, with the record type(s) that it
  * points to. The field of a reference gives the type, so "srd52:shield"
  * can be a spell and an item of equipment.
  */
-interface ReferenceAt {
+interface ReferenceCheck {
   path: IssuePath;
   reference: string;
-  type: RecordType;
+  types: readonly RecordType[];
+  /** For `has: "features"` with `<ref>/<trait>`, the feature or trait key to check on the target record. Empty string when missing `/<trait>`. */
+  featureKey?: string;
+  /** The full item string of a `has: "features"` condition, for clear issue messages. */
+  rawItem?: string;
 }
 
-function referencesInEffects(value: unknown, path: IssuePath): ReferenceAt[] {
-  return fieldsNamed(value, "grantFeat", path).map((found) => ({ path: found.path, reference: found.value, type: "feats" }));
+const FEATURE_RECORD_TYPES: readonly RecordType[] = ["classes", "subclasses", "species", "backgrounds", "feats", "invocations"];
+
+const READ_ENTRY_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
+  classLevels: ["classes"],
+  subclasses: ["classes"],
+  hitDice: ["classes"],
+  classColumns: ["classes"],
+  chosenTools: ["classes", "backgrounds"],
+};
+
+const HAS_ITEM_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
+  classes: ["classes"],
+  species: ["species"],
+  background: ["backgrounds"],
+  feats: ["feats"],
+  spells: ["spells"],
+  languages: ["languages"],
+  resistances: ["damageTypes"],
+  conditionImmunities: ["conditions"],
+  toolProficiencies: ["equipment"],
+  weaponMasteries: ["equipment"],
+  weapons: ["equipment"],
+  wornArmor: ["equipment"],
+  inventory: ["equipment"],
+  weaponProficiencies: ["equipment"],
+  metamagic: ["metamagic"],
+  invocations: ["invocations"],
+};
+
+function hasConditionReference(has: string, item: string, path: IssuePath): ReferenceCheck[] {
+  if (has === "features") {
+    const slash = item.indexOf("/");
+    if (slash !== -1) {
+      const ref = item.slice(0, slash);
+      if (isReference(ref)) return [{ path, reference: ref, types: FEATURE_RECORD_TYPES, featureKey: item.slice(slash + 1), rawItem: item }];
+      return [];
+    }
+    return isReference(item) ? [{ path, reference: item, types: FEATURE_RECORD_TYPES, featureKey: "", rawItem: item }] : [];
+  }
+  return isReference(item) ? [{ path, reference: item, types: HAS_ITEM_TYPES[has] ?? RECORD_TYPES }] : [];
 }
 
-function equipmentReferences(options: unknown, path: IssuePath): ReferenceAt[] {
-  if (!Array.isArray(options)) return [];
-  return options.flatMap((option, i) =>
-    isObject(option) && Array.isArray(option.items)
-      ? option.items.flatMap((item, j) =>
-          isObject(item) && typeof item.item === "string" ? [{ path: [...path, i, "items", j, "item"], reference: item.item, type: "equipment" as const }] : [],
-        )
-      : [],
+function ownRuleReferences(node: Record<string, unknown>, path: IssuePath): ReferenceCheck[] {
+  const found: ReferenceCheck[] = [];
+  if (typeof node.grantFeat === "string") {
+    found.push({ path: [...path, "grantFeat"], reference: node.grantFeat, types: ["feats"] });
+  }
+  if (typeof node.read === "string" && typeof node.entry === "string" && isReference(node.entry)) {
+    found.push({ path: [...path, "entry"], reference: node.entry, types: READ_ENTRY_TYPES[node.read] ?? RECORD_TYPES });
+  }
+  if (typeof node.has === "string" && typeof node.item === "string") {
+    found.push(...hasConditionReference(node.has, node.item, [...path, "item"]));
+  }
+  return found;
+}
+
+function walkRuleReferences(value: unknown, path: IssuePath): ReferenceCheck[] {
+  if (Array.isArray(value)) return value.flatMap((item, i) => walkRuleReferences(item, [...path, i]));
+  if (!isObject(value)) return [];
+  const children = Object.entries(value).flatMap(([key, child]) => (Array.isArray(child) || isObject(child) ? walkRuleReferences(child, [...path, key]) : []));
+  return [...ownRuleReferences(value, path), ...children];
+}
+
+function equipmentItems(items: unknown, path: IssuePath): ReferenceCheck[] {
+  if (!Array.isArray(items)) return [];
+  return items.flatMap((entry, j) =>
+    isObject(entry) && typeof entry.item === "string" ? [{ path: [...path, j, "item"], reference: entry.item, types: ["equipment" as const] }] : [],
   );
 }
 
-function referenceList(value: unknown, path: IssuePath, type: RecordType): ReferenceAt[] {
-  if (typeof value === "string") return [{ path, reference: value, type }];
+function equipmentReferences(options: unknown, path: IssuePath): ReferenceCheck[] {
+  if (!Array.isArray(options)) return [];
+  return options.flatMap((option, i) => (isObject(option) ? equipmentItems(option.items, [...path, i, "items"]) : []));
+}
+
+function referenceList(value: unknown, path: IssuePath, type: RecordType): ReferenceCheck[] {
+  if (typeof value === "string") return [{ path, reference: value, types: [type] }];
   if (Array.isArray(value)) return value.flatMap((item, i) => referenceList(item, [...path, i], type));
   if (isObject(value) && Array.isArray(value.from)) return referenceList(value.from, [...path, "from"], type);
   return [];
 }
 
-/** The references that a record holds, with the type that each must point to. */
-export function referencesOf(type: RecordType, record: AnyRecord, path: IssuePath = []): ReferenceAt[] {
+/** The references that a record holds, with the type(s) that each must point to. */
+export function referencesOf(type: RecordType, record: AnyRecord, path: IssuePath = []): ReferenceCheck[] {
   const r = record as Record<string, unknown>;
-  const found = [...referencesInEffects(r.effects, [...path, "effects"]), ...referencesInEffects(r.levels, [...path, "levels"])];
-  if (type === "subclasses") found.push({ path: [...path, "class"], reference: String(r.class), type: "classes" });
+  const found: ReferenceCheck[] = [
+    ...walkRuleReferences(r.effects, [...path, "effects"]),
+    ...walkRuleReferences(r.levels, [...path, "levels"]),
+    ...walkRuleReferences(r.prerequisites, [...path, "prerequisites"]),
+  ];
+  if (type === "subclasses") found.push({ path: [...path, "class"], reference: String(r.class), types: ["classes"] });
   if (type === "spells") found.push(...referenceList(r.classes, [...path, "classes"], "classes"));
   if (type === "backgrounds") {
-    found.push({ path: [...path, "feat"], reference: String(r.feat), type: "feats" });
-    if (r.featSpellList) found.push({ path: [...path, "featSpellList"], reference: String(r.featSpellList), type: "classes" });
+    found.push({ path: [...path, "feat"], reference: String(r.feat), types: ["feats"] });
+    if (r.featSpellList) found.push({ path: [...path, "featSpellList"], reference: String(r.featSpellList), types: ["classes"] });
     found.push(...referenceList(r.tool, [...path, "tool"], "equipment"));
   }
-  if (type === "classes") found.push(...referenceList(r.tools, [...path, "tools"], "equipment"));
+  if (type === "classes") {
+    found.push(...referenceList(r.tools, [...path, "tools"], "equipment"));
+    if (isObject(r.multiclass)) found.push(...referenceList(r.multiclass.tools, [...path, "multiclass", "tools"], "equipment"));
+  }
+  if (type === "equipment") found.push(...equipmentItems(r.contents, [...path, "contents"]));
   found.push(...equipmentReferences(r.startingEquipment, [...path, "startingEquipment"]));
   return found.filter((ref) => isReference(ref.reference));
+}
+
+/**
+ * The traits of a feat that show as features. A Repeatable trait alone
+ * repeats the typed field `repeatable`, so the feat shows its description
+ * as one feature instead (ORC-238). Next to other traits, Repeatable stays.
+ */
+export function featDisplayTraits(feat: Pick<FeatRecord, "traits">): readonly Trait[] {
+  const onlyRepeatable = feat.traits?.length === 1 && feat.traits[0].key === "repeatable";
+  return onlyRepeatable ? [] : (feat.traits ?? []);
+}
+
+/** The trait key for a feat whose description stands as its single feature. */
+export function featDescriptionKey(feat: Pick<FeatRecord, "name">): string {
+  return keyFromName(feat.name);
+}
+
+function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): boolean {
+  if (type === "classes" || type === "subclasses") {
+    return (record as { features?: readonly { key: string }[] }).features?.some((f) => f.key === trait) ?? false;
+  }
+  if (type === "species" || type === "backgrounds") {
+    return (record as { traits?: readonly { key: string }[] }).traits?.some((t) => t.key === trait) ?? false;
+  }
+  if (type === "feats") {
+    const feat = record as FeatRecord;
+    const traits = featDisplayTraits(feat);
+    return traits.length > 0 ? traits.some((t) => t.key === trait) : featDescriptionKey(feat) === trait;
+  }
+  if (type === "invocations") return record.key === trait;
+  return false;
+}
+
+function missingRecordMessage(ref: ReferenceCheck, target: Pack, targetPackId: string, key: string): string {
+  if (ref.types.length === RECORD_TYPES.length) return `"${ref.reference}" is not a record in "${targetPackId}"`;
+  const elsewhere = RECORD_TYPES.find((t) => (target[t] as AnyRecord[]).some((r) => r.key === key));
+  const expected = ref.types.length === 1 ? ref.types[0] : ref.types.join(" or ");
+  return elsewhere
+    ? `"${ref.reference}" is a record of ${elsewhere}, and this field needs a record of ${expected}`
+    : `"${ref.reference}" is not a record of ${expected} in "${targetPackId}"`;
+}
+
+function checkOneReference(packId: string, ref: ReferenceCheck, byPack: ReadonlyMap<string, Pack>): LoadIssue | null {
+  const path = [packId, ...ref.path];
+  if (ref.featureKey === "") {
+    return { path, message: `"${ref.rawItem ?? ref.reference}" must name a feature or trait as "pack:key/trait"`, dropped: "none" };
+  }
+  const { pack: targetPackId, key } = parseReference(ref.reference);
+  const target = byPack.get(targetPackId);
+  if (!target) {
+    return { path, message: `"${ref.reference}" refers to the pack "${targetPackId}", which is not loaded`, dropped: "none" };
+  }
+  const matches = ref.types.flatMap((t) => (target[t] as AnyRecord[]).filter((r) => r.key === key).map((record) => ({ type: t, record })));
+  if (matches.length === 0) {
+    return { path, message: missingRecordMessage(ref, target, targetPackId, key), dropped: "none" };
+  }
+  const trait = ref.featureKey;
+  if (trait !== undefined && !matches.some(({ type, record }) => hasFeatureKey(type, record, trait))) {
+    return { path, message: `"${ref.rawItem}" names no feature or trait "${trait}" on "${ref.reference}"`, dropped: "none" };
+  }
+  return null;
 }
 
 /**
@@ -238,25 +382,8 @@ export function checkReferences(packs: readonly Pack[]): LoadIssue[] {
     for (const type of RECORD_TYPES) {
       pack[type].forEach((record, index) => {
         for (const ref of referencesOf(type, record, [type, index])) {
-          const { pack: packId, key } = parseReference(ref.reference);
-          const target = byPack.get(packId);
-          if (!target) {
-            issues.push({
-              path: [pack.pack.id, ...ref.path],
-              message: `"${ref.reference}" refers to the pack "${packId}", which is not loaded`,
-              dropped: "none",
-            });
-            continue;
-          }
-          if ((target[ref.type] as AnyRecord[]).some((r) => r.key === key)) continue;
-          const elsewhere = RECORD_TYPES.find((t) => (target[t] as AnyRecord[]).some((r) => r.key === key));
-          issues.push({
-            path: [pack.pack.id, ...ref.path],
-            message: elsewhere
-              ? `"${ref.reference}" is a record of ${elsewhere}, and this field needs a record of ${ref.type}`
-              : `"${ref.reference}" is not a record of ${ref.type} in "${packId}"`,
-            dropped: "none",
-          });
+          const issue = checkOneReference(pack.pack.id, ref, byPack);
+          if (issue) issues.push(issue);
         }
       });
     }

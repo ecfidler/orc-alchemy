@@ -2,9 +2,16 @@
 // rules of each record, and a bad record loses its effects or is dropped
 // with an issue, so that the pack still loads.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { build } from "../core/build.ts";
+import { selection } from "../core/template.ts";
 import examplePack from "../format/fixtures/example-pack.json" with { type: "json" };
+import { base } from "./base-rules.ts";
+import { HOOKS } from "./hooks/index.ts";
 import { loadContentPack } from "./packs.ts";
+import { featOption } from "./records.ts";
 import { testPackEnvelope } from "./testing.ts";
 
 const homebrew = testPackEnvelope("hb");
@@ -107,5 +114,81 @@ describe("loadContentPack", () => {
     const { pack, issues } = loadContentPack({ ...homebrew, spells: [spell] });
     expect(issues).toEqual([{ path: ["spells", 0, "classes", 0], message: '"hb:nobody" is not a record of classes in "hb"', dropped: "none" }]);
     expect(pack?.spells).toHaveLength(1);
+  });
+
+  it("reports bad read.entry and has.item references and rejects invalid skill keys", () => {
+    const srd = loadContentPack(examplePack).pack;
+    if (!srd) throw new Error("The example pack does not load");
+    const { pack, issues } = loadContentPack(
+      {
+        ...homebrew,
+        backgrounds: [{ ...examplePack.backgrounds[0], key: "bad-bg", skills: ["athletics", "flying"] }],
+        feats: [
+          {
+            ...feat("bad-refs", [{ add: "speed", value: { read: "classLevels", entry: "srd52:nobody" } }]),
+            prerequisites: [{ label: "Missing trait", test: { has: "features", item: "srd52:dwarf/missing-trait" } }],
+          },
+        ],
+      },
+      { packs: [srd] },
+    );
+    expect(pack?.backgrounds).toEqual([]);
+    expect(pack?.feats).toHaveLength(1);
+    expect(issues).toEqual([
+      expect.objectContaining({ path: ["backgrounds", 0, "skills", 1], dropped: "record" }),
+      {
+        path: ["feats", 0, "effects", 0, "value", "entry"],
+        message: '"srd52:nobody" is not a record of classes in "srd52"',
+        dropped: "none",
+      },
+      {
+        path: ["feats", 0, "prerequisites", 0, "test", "item"],
+        message: '"srd52:dwarf/missing-trait" names no feature or trait "missing-trait" on "srd52:dwarf"',
+        dropped: "none",
+      },
+    ]);
+  });
+
+  it("matches runtime description feature keys for feats with punctuation and allows non-class spellcastingAbilities entries", () => {
+    const srd = loadContentPack(examplePack).pack;
+    if (!srd) throw new Error("The example pack does not load");
+    const { pack, issues } = loadContentPack(
+      {
+        ...homebrew,
+        feats: [
+          {
+            key: "boon-2024",
+            name: "Boon (2024)",
+            category: "general",
+            repeatable: false,
+            description: "A boon with punctuation in its name.",
+          },
+          {
+            ...feat("uses-both", [{ set: "darkvision", value: 60, when: { equals: [{ read: "spellcastingAbilities", entry: "srd52:dwarf" }, "wis"] } }]),
+            prerequisites: [{ label: "Has Boon (2024)", test: { has: "features", item: "hb:boon-2024/boon-2024" } }],
+          },
+        ],
+      },
+      { packs: [srd] },
+    );
+    expect(issues).toEqual([]);
+    if (!pack) throw new Error("Expected homebrew pack to load");
+    const option = featOption({ packs: [srd, pack] }, "hb:boon-2024", pack.feats[0]);
+    const built = build(
+      { selections: [{ key: "feat", option: { key: "hb:boon-2024" } }] },
+      { base, selections: [selection({ name: "Feat", options: [option] })] },
+    );
+    expect(built.features.map((f) => f.key)).toEqual(["hb:boon-2024/boon-2024"]);
+  });
+
+  it("documents every registered hook in docs/design/2024-content-format.md", () => {
+    const doc = readFileSync(join(import.meta.dirname, "../../../../docs/design/2024-content-format.md"), "utf8");
+    const start = doc.indexOf("The real hooks:");
+    const end = doc.indexOf("The rules of the `spellcasting` hook", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const table = doc.slice(start, end);
+    const documented = [...table.matchAll(/^\| `([a-z0-9-]+)` /gm)].map((match) => match[1]).sort();
+    expect(documented).toEqual([...HOOKS.keys()].sort());
   });
 });
