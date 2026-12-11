@@ -5,10 +5,12 @@
 // the Standard Array: Str 15, Dex 13, Con 14, Int 8, Wis 12, Cha 10. The
 // background gives Str +2 and Con +1.
 
+import { availableSelections } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { Built2024 } from "./built.ts";
 import { type Entity2024, evaluate } from "./evaluate.ts";
 import { loadContentPack } from "./packs.ts";
+import { template2024 } from "./template.ts";
 
 export interface Choices {
   level: number;
@@ -110,6 +112,13 @@ export const buildFighter = (choices: Choices) => evaluate(fighterCharacter(choi
 
 /** The attack line of a weapon, by the `weapon` of the line. */
 export const weaponAttackOf = (built: Built2024, weapon: string) => built.weaponAttacks.find((a) => a.weapon === weapon);
+
+/** The failing `hideIfFail` prerequisite label for `spell` in `prepared-spells`, if hidden. */
+export const hiddenPrepareReason = (entity: Entity2024, built: Built2024, spell: string) =>
+  availableSelections(entity, built, template2024)
+    .find((s) => s.key === "prepared-spells")
+    ?.options.find((o) => o.key === spell)
+    ?.prereqs.find((p) => p.hideIfFail && !p.canChoose(built))?.label;
 
 /** The envelope of a test pack file, without records. */
 export function testPackEnvelope(id = "test") {

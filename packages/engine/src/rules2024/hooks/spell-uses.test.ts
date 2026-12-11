@@ -4,21 +4,7 @@ import { describe, expect, it } from "vitest";
 import { buildWithContributions } from "../../core/build.ts";
 import type { Entity2024 } from "../evaluate.ts";
 import { createTemplate } from "../template.ts";
-import { levelOptions, loadTestPack, testClass } from "../testing.ts";
-
-const testSpell = (key: string, name: string, level: number, classes: string[] = ["test:tracker"]) => ({
-  key,
-  name,
-  level,
-  school: "divination",
-  classes,
-  castingTime: "Bonus Action",
-  ritual: false,
-  range: "90 feet",
-  components: { verbal: true, somatic: false },
-  duration: "up to 1 hour",
-  concentration: true,
-});
+import { levelOptions, loadTestPack, testClass, testSpell } from "../testing.ts";
 
 const LONG_REST = [{ on: "long-rest", amount: "all" }] as const;
 
@@ -63,7 +49,7 @@ describe("SpellUses with Value expressions", () => {
         }),
         testClass("other"),
       ],
-      { spells: [testSpell("mark", "Mark", 1)] },
+      { spells: [testSpell("mark", 1, ["test:tracker"])] },
     );
     expect(loaded.issues).toEqual([]);
     if (!loaded.pack) throw new Error("the test pack does not load");
@@ -121,7 +107,7 @@ describe("SpellUses with Value expressions", () => {
         }),
       ],
       {
-        spells: [testSpell("fixed", "Fixed", 1), testSpell("pb", "PB", 1), testSpell("wis", "Wis", 1)],
+        spells: [testSpell("fixed", 1, ["test:tracker"]), testSpell("pb", 1, ["test:tracker"]), testSpell("wis", 1, ["test:tracker"])],
       },
     );
     expect(loaded.issues).toEqual([]);
@@ -203,7 +189,7 @@ describe("SpellUses with Value expressions", () => {
           ],
         }),
       ],
-      { spells: [testSpell("mark", "Mark", 1, ["test:scholar"]), testSpell("spark", "Spark", 1, ["test:scholar"])] },
+      { spells: [testSpell("mark", 1, ["test:scholar"]), testSpell("spark", 1, ["test:scholar"])] },
     );
     expect(loaded.issues).toEqual([]);
     if (!loaded.pack) throw new Error("the test pack does not load");
@@ -259,7 +245,7 @@ describe("SpellUses with Value expressions", () => {
             ],
           }),
         ],
-        { spells: [testSpell("mark", "Mark", 1, ["test:bad"])] },
+        { spells: [testSpell("mark", 1, ["test:bad"])] },
       );
 
     for (const bad of [0, -1, "twice", true, { read: "size" }, { read: "notAField" }]) {

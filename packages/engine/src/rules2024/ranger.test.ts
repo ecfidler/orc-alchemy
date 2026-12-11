@@ -4,22 +4,15 @@
 
 import { describe, expect, it } from "vitest";
 import { rangerAt } from "../../golden/characters/ranger.ts";
-import { availableSelections } from "../core/build.ts";
 import { SRD52 } from "./built-in.ts";
 import { type Entity2024, evaluate } from "./evaluate.ts";
-import { template2024 } from "./template.ts";
-import { stepAt } from "./testing.ts";
+import { hiddenPrepareReason, stepAt } from "./testing.ts";
 
 const build = (entity: Entity2024) => evaluate(entity, { rules: "2024" });
 type Built = ReturnType<typeof build>["built"];
 const feature = (built: Built, name: string) => built.features.find((f) => f.name === name);
 const ranger = (built: Built) => built.spellcasting.find((entry) => entry.class === "srd52:ranger");
 const huntersMark = (built: Built) => built.spells.find((s) => s.spell === "srd52:hunters-mark");
-const hiddenPrepareReason = (entity: Entity2024, built: Built, spell: string) =>
-  availableSelections(entity, built, template2024)
-    .find((s) => s.key === "prepared-spells")
-    ?.options.find((o) => o.key === spell)
-    ?.prereqs.find((p) => p.hideIfFail && !p.canChoose(built))?.label;
 
 /** The Favored Enemy column (p58): 2 at 1–4, 3 at 5–8, 4 at 9–12, 5 at 13–16, 6 at 17–20. */
 const favoredEnemyUses = (level: number) =>
