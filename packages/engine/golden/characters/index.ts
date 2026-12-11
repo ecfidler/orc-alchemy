@@ -9,10 +9,25 @@ import { druid } from "./druid.ts";
 import { fighter } from "./fighter.ts";
 import { monk } from "./monk.ts";
 import { paladin } from "./paladin.ts";
+import { ranger } from "./ranger.ts";
 import { rogue } from "./rogue.ts";
 import { sorcerer } from "./sorcerer.ts";
 import { tester } from "./tester.ts";
 import { warlock } from "./warlock.ts";
 import { wizard } from "./wizard.ts";
 
-export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [tester, fighter, barbarian, monk, rogue, cleric, druid, wizard, bard, paladin, sorcerer, warlock];
+export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [
+  tester,
+  fighter,
+  barbarian,
+  monk,
+  rogue,
+  cleric,
+  druid,
+  wizard,
+  bard,
+  paladin,
+  ranger,
+  sorcerer,
+  warlock,
+];

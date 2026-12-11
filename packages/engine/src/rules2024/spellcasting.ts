@@ -14,15 +14,15 @@
 // against the counts. The rules for a change of the lists are data of the
 // class: the entity stores only the current lists.
 
-import type { Reader } from "../core/modifiers.ts";
+import type { Key, Reader } from "../core/modifiers.ts";
 import { type Option, type OptionParts, option, type Prereq, type Selection, selection } from "../core/template.ts";
 import { keyFromName, parseReference } from "../format/keys.ts";
 import type { SpellRecord } from "../format/schema.ts";
 import { type Ability, ADD_ORDER, type Built2024, m } from "./built.ts";
 import { notAlready } from "./choices.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
-import { resolveSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
-import { RecordError } from "./record-values.ts";
+import { compileSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
+import { RecordError, unique } from "./record-values.ts";
 import { highestSpellLevel, type SpellProgression } from "./spell-slots.ts";
 
 /**
@@ -399,6 +399,9 @@ export function alwaysPreparedChoiceParts(
     (!ritualOnly || spell.ritual) &&
     (lists === undefined || spell.classes.some((c) => lists.includes(c)));
 
+  const compiledUses = uses ? compileSpellUses(uses, { content, record: recordRef }) : undefined;
+  const spellDeps = unique<Key<Built2024>>(["spellcasting", ...SPELL_NUMBER_DEPS, ...(compiledUses?.deps ?? [])]);
+
   const options = recordsOf(content, "spells")
     .filter(({ record: spell }) => matchesFilter(spell))
     .map(({ reference, record: spell }) => {
@@ -424,10 +427,10 @@ export function alwaysPreparedChoiceParts(
                 source: recordRef,
                 ability,
                 ...spellNumbers(q, ability),
-                ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
+                ...(compiledUses ? { uses: compiledUses.resolve(q) } : {}),
               };
             },
-            { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
+            { deps: spellDeps, name },
           ),
         ],
         prereqs,
