@@ -23,7 +23,7 @@ import type {
   Trait,
 } from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
-import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, type Skill, traitKey } from "./built.ts";
+import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, traitKey } from "./built.ts";
 import { classLevelModifiers, classMulticlassPrereqs, classProficiencyParts, maxTotalLevelPrereq, toolParts } from "./class-frame.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import { startingEquipmentSelection } from "./equipment.ts";
@@ -349,7 +349,7 @@ export function backgroundOption(content: Content, reference: string, background
     name: background.name,
     ...merge(
       {
-        modifiers: [m.set("background", reference), ...background.skills.map((skill) => m.push("skillProficiencies", skill as Skill))],
+        modifiers: [m.set("background", reference), ...background.skills.map((skill) => m.push("skillProficiencies", skill))],
         selections: [backgroundAbilitySelection(background.abilityScores, reference)],
       },
       toolParts(content, reference, "Tool", background.tool),

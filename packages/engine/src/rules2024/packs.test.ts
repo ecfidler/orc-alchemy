@@ -2,8 +2,11 @@
 // rules of each record, and a bad record loses its effects or is dropped
 // with an issue, so that the pack still loads.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import examplePack from "../format/fixtures/example-pack.json" with { type: "json" };
+import { HOOKS } from "./hooks/index.ts";
 import { loadContentPack } from "./packs.ts";
 import { testPackEnvelope } from "./testing.ts";
 
@@ -107,5 +110,49 @@ describe("loadContentPack", () => {
     const { pack, issues } = loadContentPack({ ...homebrew, spells: [spell] });
     expect(issues).toEqual([{ path: ["spells", 0, "classes", 0], message: '"hb:nobody" is not a record of classes in "hb"', dropped: "none" }]);
     expect(pack?.spells).toHaveLength(1);
+  });
+
+  it("reports bad read.entry and has.item references and rejects invalid skill keys", () => {
+    const srd = loadContentPack(examplePack).pack;
+    if (!srd) throw new Error("The example pack does not load");
+    const { pack, issues } = loadContentPack(
+      {
+        ...homebrew,
+        backgrounds: [{ ...examplePack.backgrounds[0], key: "bad-bg", skills: ["athletics", "flying"] }],
+        feats: [
+          {
+            ...feat("bad-refs", [{ add: "speed", value: { read: "classLevels", entry: "srd52:nobody" } }]),
+            prerequisites: [{ label: "Missing trait", test: { has: "features", item: "srd52:dwarf/missing-trait" } }],
+          },
+        ],
+      },
+      { packs: [srd] },
+    );
+    expect(pack?.backgrounds).toEqual([]);
+    expect(pack?.feats).toHaveLength(1);
+    expect(issues).toEqual([
+      expect.objectContaining({ path: ["backgrounds", 0, "skills", 1], dropped: "record" }),
+      {
+        path: ["feats", 0, "effects", 0, "value", "entry"],
+        message: '"srd52:nobody" is not a record of classes in "srd52"',
+        dropped: "none",
+      },
+      {
+        path: ["feats", 0, "prerequisites", 0, "test", "item"],
+        message: '"srd52:dwarf/missing-trait" names no feature or trait "missing-trait" on "srd52:dwarf"',
+        dropped: "none",
+      },
+    ]);
+  });
+
+  it("documents every registered hook in docs/design/2024-content-format.md", () => {
+    const doc = readFileSync(join(import.meta.dirname, "../../../../docs/design/2024-content-format.md"), "utf8");
+    const start = doc.indexOf("The real hooks:");
+    const end = doc.indexOf("The rules of the `spellcasting` hook", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const table = doc.slice(start, end);
+    const documented = [...table.matchAll(/^\| `([a-z0-9-]+)` /gm)].map((match) => match[1]).sort();
+    expect(documented).toEqual([...HOOKS.keys()].sort());
   });
 });

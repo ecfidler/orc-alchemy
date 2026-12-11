@@ -4,13 +4,13 @@ import { z } from "zod";
 import type { Key, Reader } from "../../core/modifiers.ts";
 import type { Option, OptionParts, Selection } from "../../core/template.ts";
 import type { IssuePath } from "../../format/load.ts";
-import { Recovery, Value } from "../../format/schema.ts";
-import { ADD_ORDER, type Built2024, type FeatCategory, m, SKILLS, type Skill, type Uses } from "../built.ts";
+import { Recovery, SkillKey, Value } from "../../format/schema.ts";
+import { ADD_ORDER, type Built2024, type FeatCategory, m, type Uses } from "../built.ts";
 import type { Content } from "../content.ts";
 import { compileHookNumber, fromReader } from "../record-values.ts";
 
 /** A skill key of the 2024 rules, as a hook argument schema. */
-export const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
+export { SkillKey };
 
 /** Casts without a spell slot: a positive integer, `"proficiency-bonus"`, or a numeric `Value` expression. */
 export const SpellUses = z.strictObject({

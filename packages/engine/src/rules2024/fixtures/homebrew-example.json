@@ -1,0 +1,369 @@
+{
+  "format": "alchemy-content",
+  "version": 1,
+  "rules": "2024",
+  "pack": {
+    "id": "hb-example",
+    "name": "Starlight Homebrew Example"
+  },
+  "classes": [
+    {
+      "key": "warden",
+      "name": "Warden",
+      "description": "A watchful guardian who weaves primal wards with steel.",
+      "hitDie": 10,
+      "primaryAbility": ["str", "wis"],
+      "savingThrows": ["str", "wis"],
+      "skills": { "choose": 2, "from": ["athletics", "insight", "nature", "perception", "survival"] },
+      "weaponProficiencies": ["simple", "martial"],
+      "armorTraining": ["light", "medium", "shield"],
+      "tools": ["srd52:herbalism-kit"],
+      "startingEquipment": [
+        {
+          "items": [
+            { "item": "srd52:scale-mail", "quantity": 1 },
+            { "item": "srd52:quarterstaff", "quantity": 1 },
+            { "item": "srd52:herbalism-kit", "quantity": 1 }
+          ],
+          "gold": 10
+        },
+        { "gold": 100 }
+      ],
+      "multiclass": {
+        "armorTraining": ["light", "medium", "shield"],
+        "weaponProficiencies": ["martial"]
+      },
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "wis",
+            "progression": "half",
+            "cantripChange": "level-one",
+            "preparedChange": "long-rest-one"
+          }
+        }
+      ],
+      "features": [
+        { "level": 1, "key": "spellcasting", "name": "Spellcasting", "text": "You prepare spells from the Warden spell list using Wisdom." },
+        { "level": 1, "key": "ward-stance", "name": "Ward Stance", "text": "You channel your Ward Die to blunt incoming blows." },
+        { "level": 2, "key": "fighting-style", "name": "Fighting Style", "text": "You gain a Fighting Style feat of your choice." },
+        { "level": 5, "key": "extra-attack", "name": "Extra Attack", "text": "You can attack twice instead of once whenever you take the Attack action." }
+      ],
+      "levels": [
+        { "level": 2, "effects": [{ "hook": "feat-choice", "args": { "name": "Fighting Style", "categories": ["fighting-style"] } }] },
+        { "level": 5, "effects": [{ "set": "attacksPerAction", "value": 2, "name": "Extra Attack" }] }
+      ],
+      "table": [
+        {
+          "level": 1,
+          "proficiencyBonus": 2,
+          "features": ["spellcasting", "ward-stance"],
+          "columns": { "ward-die": "1d4" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 1, "slots": [2, 0, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 2,
+          "proficiencyBonus": 2,
+          "features": ["fighting-style"],
+          "columns": { "ward-die": "1d4" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 1, "slots": [2, 0, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [],
+          "columns": { "ward-die": "1d4" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 1, "slots": [3, 0, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 4,
+          "proficiencyBonus": 2,
+          "features": [],
+          "columns": { "ward-die": "1d4" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 1, "slots": [3, 0, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 5,
+          "proficiencyBonus": 3,
+          "features": ["extra-attack"],
+          "columns": { "ward-die": "1d6" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 2, "slots": [4, 2, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [],
+          "columns": { "ward-die": "1d6" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 2, "slots": [4, 2, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 7,
+          "proficiencyBonus": 3,
+          "features": [],
+          "columns": { "ward-die": "1d6" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 3, "slots": [4, 3, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 8,
+          "proficiencyBonus": 3,
+          "features": [],
+          "columns": { "ward-die": "1d6" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 3, "slots": [4, 3, 0, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 9,
+          "proficiencyBonus": 4,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 4, "slots": [4, 3, 2, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 10,
+          "proficiencyBonus": 4,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 4, "slots": [4, 3, 2, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 11,
+          "proficiencyBonus": 4,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 5, "slots": [4, 3, 3, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 12,
+          "proficiencyBonus": 4,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 5, "slots": [4, 3, 3, 0, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 13,
+          "proficiencyBonus": 5,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 6, "slots": [4, 3, 3, 1, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 14,
+          "proficiencyBonus": 5,
+          "features": [],
+          "columns": { "ward-die": "1d8" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 6, "slots": [4, 3, 3, 1, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 15,
+          "proficiencyBonus": 5,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 7, "slots": [4, 3, 3, 2, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 16,
+          "proficiencyBonus": 5,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 7, "slots": [4, 3, 3, 2, 0, 0, 0, 0, 0] }
+        },
+        {
+          "level": 17,
+          "proficiencyBonus": 6,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 8, "slots": [4, 3, 3, 3, 1, 0, 0, 0, 0] }
+        },
+        {
+          "level": 18,
+          "proficiencyBonus": 6,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 8, "slots": [4, 3, 3, 3, 1, 0, 0, 0, 0] }
+        },
+        {
+          "level": 19,
+          "proficiencyBonus": 6,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 9, "slots": [4, 3, 3, 3, 2, 0, 0, 0, 0] }
+        },
+        {
+          "level": 20,
+          "proficiencyBonus": 6,
+          "features": [],
+          "columns": { "ward-die": "1d10" },
+          "spellcasting": { "cantrips": 0, "preparedSpells": 9, "slots": [4, 3, 3, 3, 2, 0, 0, 0, 0] }
+        }
+      ]
+    }
+  ],
+  "subclasses": [
+    {
+      "key": "runeguard",
+      "name": "Runeguard",
+      "class": "srd52:fighter",
+      "summary": "Inscribe protective runes into your arms and armor.",
+      "features": [
+        {
+          "level": 3,
+          "key": "rune-ward",
+          "name": "Rune Ward",
+          "text": "Your runes sharpen your reflexes and shield you from Force damage. You can invoke a ward a number of times equal to your Proficiency Bonus, regaining all uses on a Long Rest."
+        },
+        {
+          "level": 7,
+          "key": "steadfast-mind",
+          "name": "Steadfast Mind",
+          "text": "Your runes fortify your mind, granting a +1 bonus to Wisdom saving throws."
+        }
+      ],
+      "levels": [
+        {
+          "level": 3,
+          "effects": [
+            { "add": "initiative", "value": 2, "name": "Rune Ward" },
+            { "push": "resistances", "value": "srd52:force", "name": "Rune Ward" },
+            {
+              "uses": {
+                "trait": "rune-ward",
+                "amount": { "read": "proficiencyBonus" },
+                "recover": [{ "on": "long-rest", "amount": "all" }]
+              }
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "effects": [{ "hook": "save-bonus", "args": { "name": "Steadfast Mind", "abilities": ["wis"], "bonus": 1 } }]
+        }
+      ]
+    }
+  ],
+  "species": [
+    {
+      "key": "starborn",
+      "name": "Starborn",
+      "creatureType": "celestial",
+      "size": "medium",
+      "speed": 35,
+      "description": "Touched by the radiance of distant stars.",
+      "traits": [
+        { "key": "darkvision", "name": "Darkvision", "text": "You have Darkvision with a range of 60 feet." },
+        { "key": "radiant-ward", "name": "Radiant Ward", "text": "You have Resistance to Radiant damage." },
+        {
+          "key": "starlight-flash",
+          "name": "Starlight Flash",
+          "text": "As a Bonus Action, you emit a brief burst of starlight. You can use this trait a number of times equal to your Proficiency Bonus, regaining all uses on a Long Rest."
+        }
+      ],
+      "effects": [
+        { "set": "darkvision", "value": 60 },
+        { "push": "resistances", "value": "srd52:radiant" },
+        {
+          "uses": {
+            "trait": "starlight-flash",
+            "amount": { "read": "proficiencyBonus" },
+            "recover": [{ "on": "long-rest", "amount": "all" }]
+          }
+        }
+      ]
+    }
+  ],
+  "backgrounds": [
+    {
+      "key": "wayfarer",
+      "name": "Wayfarer",
+      "description": "You have walked roads beyond every mapped frontier.",
+      "abilityScores": ["str", "con", "wis"],
+      "feat": "srd52:alert",
+      "skills": ["insight", "survival"],
+      "tool": "srd52:cartographer-tools",
+      "startingEquipment": [
+        {
+          "items": [
+            { "item": "srd52:cartographer-tools", "quantity": 1 },
+            { "item": "srd52:bedroll", "quantity": 1 },
+            { "item": "srd52:clothes-travelers", "quantity": 1 },
+            { "item": "srd52:rations", "quantity": 2 }
+          ],
+          "gold": 15
+        },
+        { "gold": 50 }
+      ]
+    }
+  ],
+  "feats": [
+    {
+      "key": "iron-resolve",
+      "name": "Iron Resolve",
+      "category": "general",
+      "repeatable": false,
+      "description": "Hardship has tempered your body and stride.",
+      "prerequisites": [{ "label": "Level 4+", "test": { "atLeast": [{ "read": "totalLevel" }, 4] } }],
+      "traits": [
+        { "key": "ability-score-increase", "name": "Ability Score Increase", "text": "Increase your Constitution or Wisdom score by 1, to a maximum of 20." },
+        { "key": "steady-stride", "name": "Steady Stride", "text": "Your Speed increases by 5 feet." }
+      ],
+      "effects": [
+        { "hook": "ability-score-increase", "args": { "abilities": ["con", "wis"], "amount": 1, "choose": 1, "max": 20 } },
+        { "add": "speed", "value": 5, "name": "Iron Resolve" }
+      ]
+    }
+  ],
+  "spells": [
+    {
+      "key": "starlight-bolt",
+      "name": "Starlight Bolt",
+      "level": 1,
+      "school": "evocation",
+      "classes": ["srd52:wizard", "hb-example:warden"],
+      "castingTime": "Action",
+      "ritual": false,
+      "range": "90 feet",
+      "components": { "verbal": true, "somatic": true },
+      "duration": "Instantaneous",
+      "concentration": false,
+      "description": "A spear of starlight streaks toward one creature within range. Make a ranged spell attack; on a hit, the target takes 2d8 Radiant damage.",
+      "higherLevels": "The damage increases by 1d8 for each spell slot level above 1.",
+      "dealsDamage": true,
+      "attackRoll": true
+    }
+  ],
+  "equipment": [
+    {
+      "key": "starsteel-blade",
+      "name": "Starsteel Blade",
+      "category": "weapon",
+      "cost": 50,
+      "weight": 3,
+      "description": "A finely balanced blade forged from meteoric iron.",
+      "weapon": {
+        "category": "martial",
+        "ranged": false,
+        "damage": { "count": 1, "die": 8, "type": "radiant" },
+        "properties": ["finesse", "versatile"],
+        "versatile": { "count": 1, "die": 10 },
+        "mastery": "vex"
+      }
+    }
+  ],
+  "metamagic": [
+    {
+      "key": "prismatic-spell",
+      "name": "Prismatic Spell",
+      "cost": 1,
+      "description": "Spend 1 Sorcery Point to shift a spell's damage type to Radiant."
+    }
+  ],
+  "invocations": [
+    {
+      "key": "star-sight",
+      "name": "Star Sight",
+      "repeatable": false,
+      "description": "You gain Darkvision out to a range of 120 feet.",
+      "prerequisites": [{ "label": "Warlock level 2", "test": { "atLeast": [{ "read": "classLevels", "entry": "srd52:warlock" }, 2] } }],
+      "effects": [{ "set": "darkvision", "value": 120 }]
+    }
+  ]
+}
