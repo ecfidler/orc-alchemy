@@ -9,6 +9,8 @@ import { druid } from "./druid.ts";
 import { fighter } from "./fighter.ts";
 import { monk } from "./monk.ts";
 import { paladin } from "./paladin.ts";
+import { paladinSorcerer } from "./paladin-sorcerer.ts";
+import { paladinWarlock } from "./paladin-warlock.ts";
 import { ranger } from "./ranger.ts";
 import { rogue } from "./rogue.ts";
 import { sorcerer } from "./sorcerer.ts";
@@ -30,4 +32,6 @@ export const GOLDEN_CHARACTERS: readonly GoldenCharacter[] = [
   ranger,
   sorcerer,
   warlock,
+  paladinSorcerer,
+  paladinWarlock,
 ];

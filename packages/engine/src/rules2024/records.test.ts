@@ -97,7 +97,7 @@ describe("values and conditions", () => {
       single(
         feat([
           {
-            set: "attacksPerAction",
+            set: "martialArtsDie",
             value: {
               steps: [
                 [5, 2],
@@ -109,7 +109,7 @@ describe("values and conditions", () => {
           },
           { set: "darkvision", value: level },
         ]),
-      )().attacksPerAction;
+      )().martialArtsDie;
     // The darkvision stands in for a level here. Below the first step: 0.
     expect([steps(1), steps(5), steps(10), steps(11), steps(20)]).toEqual([0, 2, 2, 3, 4]);
   });
