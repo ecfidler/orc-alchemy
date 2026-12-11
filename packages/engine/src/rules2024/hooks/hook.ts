@@ -3,7 +3,8 @@
 import { z } from "zod";
 import type { Key, Reader } from "../../core/modifiers.ts";
 import type { Option, OptionParts, Selection } from "../../core/template.ts";
-import { Recovery, type Value } from "../../format/schema.ts";
+import type { IssuePath } from "../../format/load.ts";
+import { Recovery, Value } from "../../format/schema.ts";
 import { ADD_ORDER, type Built2024, type FeatCategory, m, SKILLS, type Skill, type Uses } from "../built.ts";
 import type { Content } from "../content.ts";
 import { compileHookNumber, fromReader } from "../record-values.ts";
@@ -11,17 +12,39 @@ import { compileHookNumber, fromReader } from "../record-values.ts";
 /** A skill key of the 2024 rules, as a hook argument schema. */
 export const SkillKey = z.enum(Object.keys(SKILLS) as [Skill, ...Skill[]]);
 
-/** Casts without a spell slot: a number, or the Proficiency Bonus. */
+/** Casts without a spell slot: a positive integer, `"proficiency-bonus"`, or a numeric `Value` expression. */
 export const SpellUses = z.strictObject({
-  amount: z.union([z.int().min(1), z.literal("proficiency-bonus")]),
+  amount: z.union([
+    z.int().min(1),
+    z.literal("proficiency-bonus"),
+    Value.refine((v) => typeof v === "object", "must be a positive integer, 'proficiency-bonus', or a value expression"),
+  ]),
   recover: z.array(Recovery).min(1),
 });
 
 export type SpellUsesArg = z.infer<typeof SpellUses>;
 
-/** Resolves a `SpellUses` hook argument into sheet `Uses`, reading `proficiencyBonus` when needed. */
-export function resolveSpellUses(uses: SpellUsesArg, q: Reader<Built2024>): Uses {
-  return { amount: uses.amount === "proficiency-bonus" ? q("proficiencyBonus") : uses.amount, recover: uses.recover };
+/** A compiled `SpellUses` argument: the sheet values its amount reads, and its resolver. */
+export interface CompiledSpellUses {
+  deps: Key<Built2024>[];
+  resolve: (q: Reader<Built2024>) => Uses;
+}
+
+/**
+ * Compiles a `SpellUses` hook argument into its sheet-value dependencies and a
+ * resolver. `"proficiency-bonus"` is shorthand for `{ read: "proficiencyBonus" }`.
+ */
+export function compileSpellUses(
+  uses: SpellUsesArg,
+  call: Pick<HookCall, "record" | "content">,
+  path: IssuePath = ["effects", "args", "uses", "amount"],
+): CompiledSpellUses {
+  const expr: Value = uses.amount === "proficiency-bonus" ? { read: "proficiencyBonus" } : uses.amount;
+  const compiled = compileHookNumber(call, expr, path);
+  return {
+    deps: compiled.deps as Key<Built2024>[],
+    resolve: (q) => ({ amount: compiled.get(fromReader(q)), recover: uses.recover }),
+  };
 }
 
 type BonusRecordField = "saveBonuses" | "skillBonuses";

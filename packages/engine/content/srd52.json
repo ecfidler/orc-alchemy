@@ -5726,6 +5726,16 @@
       "source": {
         "index": "ranger"
       },
+      "effects": [
+        {
+          "hook": "spellcasting",
+          "args": {
+            "ability": "wis",
+            "progression": "half",
+            "preparedChange": "long-rest-one"
+          }
+        }
+      ],
       "hitDie": 10,
       "primaryAbility": [
         "dex",
@@ -5799,6 +5809,29 @@
           "gold": 150
         }
       ],
+      "multiclass": {
+        "weaponProficiencies": [
+          "martial"
+        ],
+        "armorTraining": [
+          "light",
+          "medium",
+          "shield"
+        ],
+        "skills": {
+          "choose": 1,
+          "from": [
+            "animal-handling",
+            "athletics",
+            "insight",
+            "investigation",
+            "nature",
+            "perception",
+            "stealth",
+            "survival"
+          ]
+        }
+      },
       "features": [
         {
           "key": "spellcasting",
@@ -5901,6 +5934,276 @@
           "name": "Foe Slayer",
           "text": "The damage die of your Hunter's Mark is a d10 rather than a d6.",
           "level": 20
+        }
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "effects": [
+            {
+              "hook": "always-prepared-spells",
+              "args": {
+                "abilities": [
+                  "wis"
+                ],
+                "class": "srd52:ranger",
+                "spells": [
+                  {
+                    "spell": "srd52:hunters-mark",
+                    "level": 1,
+                    "uses": {
+                      "amount": {
+                        "steps": [
+                          [
+                            1,
+                            2
+                          ],
+                          [
+                            5,
+                            3
+                          ],
+                          [
+                            9,
+                            4
+                          ],
+                          [
+                            13,
+                            5
+                          ],
+                          [
+                            17,
+                            6
+                          ]
+                        ],
+                        "by": {
+                          "read": "classLevels",
+                          "entry": "srd52:ranger"
+                        }
+                      },
+                      "recover": [
+                        {
+                          "on": "long-rest",
+                          "amount": "all"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "hook": "weapon-mastery",
+              "args": {
+                "count": 2,
+                "proficient": true
+              }
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "expertise",
+              "args": {
+                "count": 1
+              }
+            },
+            {
+              "hook": "language-choice",
+              "args": {
+                "name": "Deft Explorer",
+                "count": 2
+              }
+            },
+            {
+              "selection": {
+                "key": "fighting-style",
+                "name": "Fighting Style",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "fighting-style-feat",
+                    "name": "Fighting Style Feat",
+                    "effects": [
+                      {
+                        "hook": "feat-choice",
+                        "args": {
+                          "name": "Fighting Style",
+                          "categories": [
+                            "fighting-style"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "key": "druidic-warrior",
+                    "name": "Druidic Warrior",
+                    "effects": [
+                      {
+                        "hook": "always-prepared-choice",
+                        "args": {
+                          "name": "Druidic Warrior",
+                          "lists": [
+                            "srd52:druid"
+                          ],
+                          "count": 2,
+                          "exactLevel": 0
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 4,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 5,
+          "effects": [
+            {
+              "set": "attacksPerAction",
+              "value": 2,
+              "name": "Extra Attack"
+            }
+          ]
+        },
+        {
+          "level": 6,
+          "effects": [
+            {
+              "add": "speed",
+              "value": 10,
+              "name": "Roving",
+              "when": {
+                "not": {
+                  "equals": [
+                    {
+                      "read": "wornArmorCategory"
+                    },
+                    "heavy"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "level": 8,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 9,
+          "effects": [
+            {
+              "hook": "expertise",
+              "args": {
+                "count": 2
+              }
+            }
+          ]
+        },
+        {
+          "level": 10,
+          "effects": [
+            {
+              "uses": {
+                "trait": "tireless",
+                "amount": {
+                  "sum": [
+                    {
+                      "read": "abilityModifiers",
+                      "entry": "wis"
+                    }
+                  ],
+                  "min": 1
+                },
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 12,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 14,
+          "effects": [
+            {
+              "uses": {
+                "trait": "natures-veil",
+                "amount": {
+                  "sum": [
+                    {
+                      "read": "abilityModifiers",
+                      "entry": "wis"
+                    }
+                  ],
+                  "min": 1
+                },
+                "recover": [
+                  {
+                    "on": "long-rest",
+                    "amount": "all"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Ability Score Improvement"
+              }
+            }
+          ]
+        },
+        {
+          "level": 19,
+          "effects": [
+            {
+              "hook": "feat-choice",
+              "args": {
+                "name": "Epic Boon"
+              }
+            }
+          ]
         }
       ],
       "table": [
@@ -10386,6 +10689,52 @@
           "name": "Superior Hunter's Defense",
           "text": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type until the end of the current turn.",
           "level": 15
+        }
+      ],
+      "levels": [
+        {
+          "level": 3,
+          "effects": [
+            {
+              "selection": {
+                "key": "hunters-prey",
+                "name": "Hunter's Prey",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "colossus-slayer",
+                    "name": "Colossus Slayer"
+                  },
+                  {
+                    "key": "horde-breaker",
+                    "name": "Horde Breaker"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "effects": [
+            {
+              "selection": {
+                "key": "defensive-tactics",
+                "name": "Defensive Tactics",
+                "choose": 1,
+                "from": [
+                  {
+                    "key": "escape-the-horde",
+                    "name": "Escape the Horde"
+                  },
+                  {
+                    "key": "multiattack-defense",
+                    "name": "Multiattack Defense"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },

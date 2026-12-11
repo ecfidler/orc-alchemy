@@ -4,12 +4,13 @@
 // Spell), and spells chosen from the spellbook that are always prepared with
 // free casts (Spell Mastery and Signature Spells).
 
+import type { Key } from "../core/modifiers.ts";
 import { nameToKey, type OptionParts, option, selection } from "../core/template.ts";
 import type { SPELL_SCHOOLS } from "../format/schema.ts";
 import { ADD_ORDER, type Built2024, m } from "./built.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
-import { resolveSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
-import { RecordError } from "./record-values.ts";
+import { compileSpellUses, type SpellUsesArg } from "./hooks/hook.ts";
+import { RecordError, unique } from "./record-values.ts";
 import { CLASS_LEVELS, inSpellbook, leveledSpellSelections, marksOf, SPELL_NUMBER_DEPS, spellbookOption, spellNumbers } from "./spellcasting.ts";
 
 export type SpellSchool = (typeof SPELL_SCHOOLS)[number];
@@ -114,6 +115,8 @@ export function spellbookAlwaysPreparedParts(
   if (!findRecord(content, "classes", classRef)) {
     throw new RecordError(recordRef, ["effects"], `no class "${classRef}" is loaded for spellbook mastery`);
   }
+  const compiledUses = uses ? compileSpellUses(uses, { content, record: recordRef }) : undefined;
+  const spellDeps = unique<Key<Built2024>>(["spellcasting", ...SPELL_NUMBER_DEPS, ...(compiledUses?.deps ?? [])]);
   const options = recordsOf(content, "spells")
     .filter(({ record: spell }) => spell.classes.includes(classRef) && spell.level === level && (!castingTime || spell.castingTime === castingTime))
     .map(({ reference, record: spell }) => {
@@ -133,10 +136,10 @@ export function spellbookAlwaysPreparedParts(
                 ability,
                 ...spellNumbers(q, ability),
                 ...(atWill ? { atWill: true as const } : {}),
-                ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
+                ...(compiledUses ? { uses: compiledUses.resolve(q) } : {}),
               };
             },
-            { deps: ["spellcasting", ...SPELL_NUMBER_DEPS], name },
+            { deps: spellDeps, name },
           ),
         ],
         prereqs: [{ label: "In your spellbook", canChoose: (built) => inSpellbook(built, classRef, reference), hideIfFail: true }],

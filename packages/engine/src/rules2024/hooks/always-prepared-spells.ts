@@ -14,13 +14,14 @@
 // class level of the table, not before (SRD 5.2.1 p40).
 
 import { z } from "zod";
-import type { OptionModifier, Reader } from "../../core/modifiers.ts";
+import type { Key, OptionModifier, Reader } from "../../core/modifiers.ts";
 import { option, selection } from "../../core/template.ts";
 import { Ability, ContentReference } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
 import { type Ability as AbilityKey, type Built2024, m } from "../built.ts";
+import { unique } from "../record-values.ts";
 import { SPELL_NUMBER_DEPS, spellMarks, spellNumbers } from "../spellcasting.ts";
-import { defineHook, resolveSpellUses, SpellUses } from "./hook.ts";
+import { compileSpellUses, defineHook, SpellUses } from "./hook.ts";
 
 const Spell = z.strictObject({
   spell: ContentReference,
@@ -28,7 +29,7 @@ const Spell = z.strictObject({
   level: z.int().min(1).max(20).default(1),
   /** True when the trait lets the character cast the spell at will without a spell slot. */
   atWill: z.boolean().optional(),
-  /** The casts without a spell slot: a number, or the Proficiency Bonus. */
+  /** The casts without a spell slot: a positive integer, `"proficiency-bonus"`, or a numeric `Value`. */
   uses: SpellUses.optional(),
 });
 
@@ -44,8 +45,12 @@ export const alwaysPreparedSpellsHook = defineHook({
   apply: ({ abilities, spells, class: classRef }, call) => {
     const [levelOf, levelDep]: [(q: Reader<Built2024>) => number, "totalLevel" | "classLevels"] =
       classRef === undefined ? [(q) => q("totalLevel"), "totalLevel"] : [(q) => q("classLevels")[classRef] ?? 0, "classLevels"];
+    const compiled = spells.map((entry, i) => ({
+      ...entry,
+      uses: entry.uses ? compileSpellUses(entry.uses, call, ["effects", "args", "spells", i, "uses", "amount"]) : undefined,
+    }));
     const modifiers = (ability: AbilityKey): OptionModifier<Built2024>[] =>
-      spells.map(({ spell, level, atWill, uses }) =>
+      compiled.map(({ spell, level, atWill, uses }) =>
         m.push(
           "spells",
           (q) => ({
@@ -55,9 +60,9 @@ export const alwaysPreparedSpellsHook = defineHook({
             ability,
             ...spellNumbers(q, ability),
             ...(atWill ? { atWill: true as const } : {}),
-            ...(uses ? { uses: resolveSpellUses(uses, q) } : {}),
+            ...(uses ? { uses: uses.resolve(q) } : {}),
           }),
-          { deps: [levelDep, ...SPELL_NUMBER_DEPS], when: (q) => levelOf(q) >= level },
+          { deps: unique<Key<Built2024>>([levelDep, ...SPELL_NUMBER_DEPS, ...(uses?.deps ?? [])]), when: (q) => levelOf(q) >= level },
         ),
       );
     if (abilities.length === 1) return { modifiers: modifiers(abilities[0]), selections: [] };
