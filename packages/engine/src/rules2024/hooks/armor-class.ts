@@ -9,8 +9,6 @@ import { Ability } from "../../format/schema.ts";
 import { type ArmorClassFormula, formulaModifier, m, traitKey } from "../built.ts";
 import { defineHook } from "./hook.ts";
 
-const UNARMORED_DEFENSE = "Unarmored Defense";
-
 export const armorClassHook = defineHook({
   name: "armor-class",
   args: z.strictObject({
@@ -24,11 +22,6 @@ export const armorClassHook = defineHook({
   }),
   apply: (args, call) => {
     const formula: ArmorClassFormula = { key: traitKey(call.record, args.name), ...args };
-    // SRD 5.2.1 p25: "If you already have the Unarmored Defense feature, you can't gain it again from another class."
-    const addFormula =
-      args.name === UNARMORED_DEFENSE
-        ? m.update("armorClassFormulas", (formulas) => (formulas.some((f) => f.name === UNARMORED_DEFENSE) ? formulas : [...formulas, formula]))
-        : m.push("armorClassFormulas", formula);
-    return { modifiers: [addFormula, formulaModifier(formula)], selections: [] };
+    return { modifiers: [m.push("armorClassFormulas", formula), formulaModifier(formula)], selections: [] };
   },
 });

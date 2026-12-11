@@ -65,6 +65,12 @@ export function classMulticlassPrereqs(content: Content, reference: string, reco
     // Each chosen class checks its own primaryAbility via its own prereq, avoiding duplicate problems.
     stillValid: () => true,
   });
+  prereqs.push({
+    label: `Total character level ${MAX_TOTAL_LEVEL} or less`,
+    canChoose: (built) => built.totalLevel < MAX_TOTAL_LEVEL,
+    // Level options validate the <= 20 cap via maxTotalLevelPrereq(), avoiding duplicate class-level problems.
+    stillValid: () => true,
+  });
   return prereqs;
 }
 
@@ -98,7 +104,7 @@ export function classLevelModifiers(classRef: string, hitDie: number, level: num
   ];
 }
 
-function addUnique(key: "weaponProficiencies" | "armorTraining", item: string, options: ModifierOptions<Built2024>): Modifier<Built2024> {
+function addUnique(key: "weaponProficiencies" | "armorTraining" | "toolProficiencies", item: string, options: ModifierOptions<Built2024>): Modifier<Built2024> {
   return m.update(key, (items) => (items.includes(item) ? items : [...items, item]), options);
 }
 
@@ -124,7 +130,7 @@ export function toolParts(
   if (tool === undefined) return { modifiers: [], selections: [] };
   // A proficiency counts once: the Rogue and the Criminal both give Thieves' Tools.
   const proficiency = (ref: string) => [
-    m.update("toolProficiencies", (tools) => (tools.includes(ref) ? tools : [...tools, ref]), gate),
+    addUnique("toolProficiencies", ref, gate),
     m.update("chosenTools", (chosen) => ({ ...chosen, [reference]: [...(chosen[reference] ?? []), ref] }), gate),
   ];
   if (typeof tool === "string" || Array.isArray(tool)) return { modifiers: [tool].flat().flatMap(proficiency), selections: [] };

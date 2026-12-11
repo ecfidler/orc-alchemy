@@ -11,6 +11,7 @@ import { MULTICLASS_MINIMUM, meetsPrimaryAbility, primaryAbilityLabel } from "./
 import { type Entity2024, evaluate } from "./evaluate.ts";
 import { multiclassCasterLevel } from "./spell-slots.ts";
 import { template2024 } from "./template.ts";
+import { levelOptions } from "./testing.ts";
 
 const ref = (key: string) => `srd52:${key}`;
 const pad = (slots: number[]) => [...slots, ...Array(9 - slots.length).fill(0)];
@@ -24,13 +25,6 @@ interface ClassSpec {
   selections?: StrictSelection[];
 }
 
-function levelsOf(count: number, choicesAt?: (level: number) => StrictSelection[]): StrictOption[] {
-  return Array.from({ length: count }, (_, i): StrictOption => {
-    const selections = choicesAt?.(i + 1) ?? [];
-    return { key: `level-${i + 1}`, ...(selections.length ? { selections } : {}) };
-  });
-}
-
 function buildCharacter(classes: readonly ClassSpec[], scores: Partial<AbilityScores> = {}, extraSelections: StrictSelection[] = []): Entity2024 {
   return {
     selections: [
@@ -39,7 +33,7 @@ function buildCharacter(classes: readonly ClassSpec[], scores: Partial<AbilitySc
         key: "class",
         options: classes.map(({ key, levels, selections = [] }) => ({
           key: ref(key),
-          selections: [{ key: "levels", options: typeof levels === "number" ? levelsOf(levels) : levels }, ...selections],
+          selections: [{ key: "levels", options: typeof levels === "number" ? levelOptions(levels) : levels }, ...selections],
         })),
       },
       ...extraSelections,
@@ -138,6 +132,12 @@ describe("multiclass ability prerequisites and total level cap", () => {
       .selections.find((s) => s.key === "levels")
       ?.options.find((o) => o.key === "level-11");
     expect(fighterLevel11 && canChoose(fighterLevel11, level20.built)).toBe(false);
+
+    // A level-20 character also cannot add a new class, even when meeting its ability prerequisites.
+    const fighter20 = eval2024(buildCharacter([{ key: "fighter", levels: 20 }], { ...ALL_14, str: 16, cha: 16 }));
+    expect(fighter20.built.totalLevel).toBe(20);
+    expect(fighter20.problems).toEqual([]);
+    expect(canChoose(classOptionByKey("paladin"), fighter20.built)).toBe(false);
 
     const level21 = eval2024(
       buildCharacter([
@@ -462,8 +462,9 @@ describe("non-stacking and combined multiclass features", () => {
     expect(barbarianFirst.built.attacksPerAction).toBe(3);
   });
 
-  it("blocks gaining Unarmored Defense twice while still letting other AC formulas compete", () => {
-    // Barbarian first with Wis > Con: keeps Barbarian (10 + Dex 2 + Con 1 = 13), omits Monk's Unarmored Defense.
+  it("keeps both Unarmored Defense formulas without stacking and picks the highest applicable calculation", () => {
+    // SRD 5.2.1 p25 & p177: choose one base AC calculation; Con and Wis do not stack.
+    // Barbarian 1 / Monk 1 with Dex 14 (+2), Con 12 (+1), Wis 18 (+4): Monk's 10 + Dex 2 + Wis 4 = 16 wins over Barbarian's 13 (not 17).
     const barbThenMonk = eval2024(
       buildCharacter(
         [
@@ -473,11 +474,15 @@ describe("non-stacking and combined multiclass features", () => {
         { str: 14, dex: 14, con: 12, wis: 18 },
       ),
     );
-    expect(barbThenMonk.built.armorClassFormulas.map((f) => f.key)).toEqual(["srd52:barbarian/unarmored-defense"]);
-    expect(barbThenMonk.built.armorClass).toBe(13);
-    expect(barbThenMonk.built.features.filter((f) => f.key.endsWith("/unarmored-defense")).map((f) => f.key)).toEqual(["srd52:barbarian/unarmored-defense"]);
+    expect(barbThenMonk.built.armorClassFormulas.map((f) => f.key)).toEqual(["srd52:barbarian/unarmored-defense", "srd52:monk/unarmored-defense"]);
+    expect(barbThenMonk.built.features.filter((f) => f.key.endsWith("/unarmored-defense")).map((f) => f.key)).toEqual([
+      "srd52:barbarian/unarmored-defense",
+      "srd52:monk/unarmored-defense",
+    ]);
+    expect(barbThenMonk.built.armorClassFormula).toBe("srd52:monk/unarmored-defense");
+    expect(barbThenMonk.built.armorClass).toBe(16);
 
-    // Monk first with Con > Wis: keeps Monk (10 + Dex 2 + Wis 2 = 14), omits Barbarian's Unarmored Defense.
+    // Monk 1 / Barbarian 1 with Con 18 (+4) > Wis 14 (+2): Barbarian's 10 + Dex 2 + Con 4 = 16 wins over Monk's 14 regardless of class order.
     const monkThenBarb = eval2024(
       buildCharacter(
         [
@@ -487,18 +492,31 @@ describe("non-stacking and combined multiclass features", () => {
         { str: 14, dex: 14, con: 18, wis: 14 },
       ),
     );
-    expect(monkThenBarb.built.armorClassFormulas.map((f) => f.key)).toEqual(["srd52:monk/unarmored-defense"]);
-    expect(monkThenBarb.built.armorClass).toBe(14);
-    expect(monkThenBarb.built.features.filter((f) => f.key.endsWith("/unarmored-defense")).map((f) => f.key)).toEqual(["srd52:monk/unarmored-defense"]);
+    expect(monkThenBarb.built.armorClassFormula).toBe("srd52:barbarian/unarmored-defense");
+    expect(monkThenBarb.built.armorClass).toBe(16);
 
-    // Barbarian + Draconic Sorcerer 3: Draconic Resilience is a distinct AC calculation and wins when higher.
+    // Monk 1 / Barbarian 1 with a Shield: Monk's formula forbids a Shield, so Barbarian's 10 + Dex 2 + Con 1 + Shield 2 = 15 applies even when Wis > Con.
+    const monkBarbShield = eval2024(
+      buildCharacter(
+        [
+          { key: "monk", levels: 1 },
+          { key: "barbarian", levels: 1 },
+        ],
+        { str: 14, dex: 14, con: 12, wis: 18 },
+        [{ key: "shield", option: { key: ref("shield") } }],
+      ),
+    );
+    expect(monkBarbShield.built.armorClassFormula).toBe("srd52:barbarian/unarmored-defense");
+    expect(monkBarbShield.built.armorClass).toBe(15);
+
+    // Barbarian + Draconic Sorcerer 3: Draconic Resilience (10 + Dex 2 + Cha 4 = 16) also competes and wins when higher.
     const barbDraconic = eval2024(
       buildCharacter(
         [
           { key: "barbarian", levels: 1 },
           {
             key: "sorcerer",
-            levels: levelsOf(3, (n) => (n === 3 ? [{ key: "subclass", option: { key: ref("draconic-sorcery") } }] : [])),
+            levels: levelOptions(3, (n) => (n === 3 ? [{ key: "subclass", option: { key: ref("draconic-sorcery") } }] : [])),
           },
         ],
         { str: 14, dex: 14, con: 12, cha: 18 },
@@ -508,7 +526,6 @@ describe("non-stacking and combined multiclass features", () => {
       "srd52:barbarian/unarmored-defense",
       "srd52:draconic-sorcery/draconic-resilience",
     ]);
-    // Draconic Resilience: 10 + Dex 2 + Cha 4 = 16 > Barbarian 13.
     expect(barbDraconic.built.armorClassFormula).toBe("srd52:draconic-sorcery/draconic-resilience");
     expect(barbDraconic.built.armorClass).toBe(16);
   });
@@ -545,11 +562,11 @@ describe("non-stacking and combined multiclass features", () => {
         buildCharacter([
           {
             key: "fighter",
-            levels: levelsOf(1, (n) => (n === 1 ? [{ key: "fighting-style", option: { key: ref(fighterStyle) } }] : [])),
+            levels: levelOptions(1, (n) => (n === 1 ? [{ key: "fighting-style", option: { key: ref(fighterStyle) } }] : [])),
           },
           {
             key: "paladin",
-            levels: levelsOf(2, (n) =>
+            levels: levelOptions(2, (n) =>
               n === 2
                 ? [
                     {

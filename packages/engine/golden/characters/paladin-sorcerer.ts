@@ -1,13 +1,13 @@
 // The golden Paladin and Sorcerer (ORC-234): a Human Soldier Paladin 3 (Oath
 // of Devotion) / Sorcerer 17 (Draconic Sorcery), checked at levels 3, 8, and
 // 20. Multiclassing is SRD 5.2.1 p24 to p26, Paladin p53 to p56, Sorcerer p65
-// to p69, Human p85, Soldier p83, feats p87 to p88, armor and weapons p89 to
+// to p69, Human p86, Soldier p83, feats p87 to p88, armor and weapons p89 to
 // p92, spellcasting p104 to p106, and spell descriptions p107 to p175.
 //
 // The choices:
 //   Standard Array (p21): Str 14, Dex 10, Con 13, Int 8, Wis 12, Cha 15.
 //   Soldier (p83): Str +2, Con +1 -> Str 16, Con 14 (meets Str 13 & Cha 13); Savage Attacker; Athletics, Intimidation; Dice Set; Equipment B (50 GP).
-//   Human (p85): Medium; Skillful: Perception; Versatile: Alert (+PB to Initiative, p87).
+//   Human (p86): Medium; Skillful: Perception; Versatile: Alert (+PB to Initiative, p87).
 //   First class Paladin (p53): Insight, Persuasion; Equipment A with Emblem (9 GP); Weapon Mastery Longsword & Javelin; Chain Mail, Shield.
 //     L2: Fighting Style Feat -> Defense (+1 AC in armor, p54, p87); Paladin's Smite (Divine Smite).
 //     L3: Oath of Devotion (p56); Channel Divinity (2 uses).
@@ -164,7 +164,7 @@ function paladinSorcererAt(paladinLevel: number, sorcererLevel: number): Entity2
 
 /** Values identical at every checked level. */
 const ALWAYS = {
-  // Human: Medium (chosen), Speed 30 feet, no Darkvision (p85).
+  // Human: Medium (chosen), Speed 30 feet, no Darkvision (p86).
   size: "medium",
   speed: 30,
   darkvision: 0,
@@ -172,7 +172,7 @@ const ALWAYS = {
   classes: ["srd52:paladin", "srd52:sorcerer"],
   // Saving throws come from the first class only: Wisdom and Charisma (p24, p53).
   savingThrowProficiencies: ["wis", "cha"],
-  // Paladin (Insight, Persuasion), Human Skillful (Perception), Soldier (Athletics, Intimidation); Sorcerer multiclass adds none (p24, p53, p65, p83, p85).
+  // Paladin (Insight, Persuasion), Human Skillful (Perception), Soldier (Athletics, Intimidation); Sorcerer multiclass adds none (p24, p53, p65, p83, p86).
   skillProficiencies: ["insight", "persuasion", "perception", "athletics", "intimidation"],
   // Paladin full training; Sorcerer multiclass adds none (p24, p53, p65).
   weaponProficiencies: ["simple", "martial"],
@@ -197,6 +197,7 @@ const ALWAYS = {
   gold: 59,
 } as const;
 
+/** Longsword (1d8 + Str 3 = 1d8+3 Slashing, Versatile 1d10+3, Sap) and Javelin (1d6 + Str 3 = 1d6+3 Piercing, Thrown 30/120, Slow) (p91). */
 const weapons = (bonus: number) => [
   {
     weapon: "srd52:longsword",

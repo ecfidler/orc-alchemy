@@ -210,14 +210,6 @@ function traitFeatures(context: Context, traits: readonly (Trait & { level?: num
       ...(trait.level === undefined ? {} : { level: trait.level }),
     };
     const uses = context.uses.get(trait.key);
-    // SRD 5.2.1 p25: "If you already have the Unarmored Defense feature, you can't gain it again from another class."
-    if (trait.key === "unarmored-defense") {
-      const add = (features: readonly Feature[], next: Feature) =>
-        features.some((f) => f.key.endsWith("/unarmored-defense")) ? features : [...features, next];
-      return uses
-        ? m.update("features", (features, q) => add(features, { ...feature, uses: uses.get(fromReader(q)) }), { deps: uses.deps as Key<Built2024>[] })
-        : m.update("features", (features) => add(features, feature));
-    }
     if (!uses) return m.push("features", feature);
     return m.push("features", (q) => ({ ...feature, uses: uses.get(fromReader(q)) }), { deps: uses.deps as Key<Built2024>[] });
   });

@@ -218,6 +218,7 @@ const ALWAYS = {
   gold: 59,
 } as const;
 
+/** Longsword (1d8 + Str 3 = 1d8+3 Slashing, Versatile 1d10+3, Sap) and Javelin (1d6 + Str 3 = 1d6+3 Piercing, Thrown 30/120, Slow) (p91). */
 const weapons = (bonus: number) => [
   {
     weapon: "srd52:longsword",
@@ -328,7 +329,9 @@ export const paladinWarlock = defineGolden({
             level: 2,
             ability: "cha",
             progression: "half",
+            // 8 + Cha 2 + PB 2 = 12; Cha 2 + PB 2 = +4 (p106).
             ...spellNumbers(2, 2),
+            // Paladin 2: 0 cantrips, 3 prepared, max level 1 (p53, p104).
             cantripCount: 0,
             preparedCount: 3,
             maxSpellLevel: 1,
@@ -342,7 +345,9 @@ export const paladinWarlock = defineGolden({
             level: 1,
             ability: "cha",
             progression: "pact",
+            // 8 + Cha 2 + PB 2 = 12; Cha 2 + PB 2 = +4 (p106).
             ...spellNumbers(2, 2),
+            // Warlock 1: 2 cantrips, 2 prepared, max level 1 (p71, p104).
             cantripCount: 2,
             preparedCount: 2,
             maxSpellLevel: 1,
@@ -394,7 +399,9 @@ export const paladinWarlock = defineGolden({
             level: 2,
             ability: "cha",
             progression: "half",
+            // 8 + Cha 3 + PB 3 = 14; Cha 3 + PB 3 = +6 (p106).
             ...spellNumbers(3, 3),
+            // Paladin 2: 0 cantrips, 3 prepared, max level 1 (p53, p104).
             cantripCount: 0,
             preparedCount: 3,
             maxSpellLevel: 1,
@@ -408,7 +415,9 @@ export const paladinWarlock = defineGolden({
             level: 6,
             ability: "cha",
             progression: "pact",
+            // 8 + Cha 3 + PB 3 = 14; Cha 3 + PB 3 = +6 (p106).
             ...spellNumbers(3, 3),
+            // Warlock 6: 3 cantrips, 7 prepared, max level 3 (p71, p104).
             cantripCount: 3,
             preparedCount: 7,
             maxSpellLevel: 3,
@@ -462,7 +471,9 @@ export const paladinWarlock = defineGolden({
             level: 2,
             ability: "cha",
             progression: "half",
+            // 8 + Cha 5 + PB 6 = 19; Cha 5 + PB 6 = +11 (p106).
             ...spellNumbers(5, 6),
+            // Paladin 2: 0 cantrips, 3 prepared, max level 1 (p53, p104).
             cantripCount: 0,
             preparedCount: 3,
             maxSpellLevel: 1,
@@ -476,7 +487,9 @@ export const paladinWarlock = defineGolden({
             level: 18,
             ability: "cha",
             progression: "pact",
+            // 8 + Cha 5 + PB 6 = 19; Cha 5 + PB 6 = +11 (p106).
             ...spellNumbers(5, 6),
+            // Warlock 18: 4 cantrips, 14 prepared, max level 5 (p71, p104).
             cantripCount: 4,
             preparedCount: 14,
             maxSpellLevel: 5,
