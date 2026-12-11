@@ -4,8 +4,8 @@
 // compares them.
 //
 // `spellSlots` and `pactSlots` take the contributions of all the caster
-// classes of a character, so that ORC-234 can put the multiclass rule
-// (SRD 5.2.1 p25) in one place.
+// classes of a character, applying the Multiclass Spellcaster rule
+// (SRD 5.2.1 p25 to p26).
 
 /** How a class gets its slots: a full caster, a half caster with slots from level 1, or Pact Magic. */
 export const PROGRESSIONS = ["full", "half", "pact"] as const;
@@ -106,15 +106,28 @@ export function highestSpellLevel(progression: SpellProgression, level: number):
 }
 
 /**
- * The shared spell slots of a character, as nine numbers. With one caster
- * class, they are the slots of its table. ORC-234 adds the Multiclass
- * Spellcaster table here; until then, more than one class gives the higher
- * number of each spell level.
+ * The combined spellcaster level for the Multiclass Spellcaster table (SRD
+ * 5.2.1 p25 to p26): all full-caster levels plus half of all half-caster
+ * levels rounded up, capped at 20. Pact Magic does not contribute.
+ */
+export function multiclassCasterLevel(contributions: readonly SlotContribution[]): number {
+  let fullLevels = 0;
+  let halfLevels = 0;
+  for (const { progression, level } of contributions) {
+    if (!isClassLevel(level)) continue;
+    if (progression === "full") fullLevels += level;
+    else if (progression === "half") halfLevels += level;
+  }
+  return Math.min(20, fullLevels + Math.ceil(halfLevels / 2));
+}
+
+/**
+ * The shared spell slots of a character, as nine numbers (SRD 5.2.1 p25 to
+ * p26). Single-class full and half casters match their class tables; multiple
+ * Spellcasting classes combine via `multiclassCasterLevel`.
  */
 export function spellSlots(contributions: readonly SlotContribution[]): number[] {
-  return contributions
-    .map(({ progression, level }) => classSpellSlots(progression, level))
-    .reduce((slots, own) => slots.map((count, i) => Math.max(count, own[i])), Array<number>(SPELL_LEVELS).fill(0));
+  return classSpellSlots("full", multiclassCasterLevel(contributions));
 }
 
 /** The Pact Magic slots of a character, apart from the shared slots, or null without Pact Magic. */

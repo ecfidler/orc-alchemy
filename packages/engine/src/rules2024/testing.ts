@@ -142,8 +142,12 @@ export function testClass(key: string, more: Record<string, unknown> = {}) {
   };
 }
 
-/** Plain `level-1` to `level-<n>` options for a class levels selection in tests. */
-export const levelOptions = (n: number): StrictOption[] => Array.from({ length: n }, (_, i) => ({ key: `level-${i + 1}` }));
+/** `level-1` to `level-<n>` options for a class levels selection in tests, with optional per-level selections. */
+export const levelOptions = (n: number, choicesAt?: (level: number) => StrictSelection[]): StrictOption[] =>
+  Array.from({ length: n }, (_, i): StrictOption => {
+    const selections = choicesAt?.(i + 1) ?? [];
+    return { key: `level-${i + 1}`, ...(selections.length ? { selections } : {}) };
+  });
 
 /** Loads a test pack with `classes` and optional extra record groups. */
 export function loadTestPack(classes: unknown[], extra: Record<string, unknown[]> = {}) {

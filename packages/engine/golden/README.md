@@ -59,19 +59,19 @@ species and the 4 backgrounds. A class ticket can change its row, but the
 table must still cover each species and each background
 (`golden.test.ts` checks it).
 
-| Character           | Class and subclass               | Species    | Background | Checked levels  | Ticket  |
-| ------------------- | -------------------------------- | ---------- | ---------- | --------------- | ------- |
-| Fighter             | Fighter, Champion                | Dwarf      | Soldier    | 1, 3, 5, 11, 20 | ORC-230 |
-| Barbarian           | Barbarian, Path of the Berserker | Goliath    | Soldier    | 1, 5, 20        | ORC-250 |
-| Monk                | Monk, Warrior of the Open Hand   | Human      | Criminal   | 1, 5, 20        | ORC-251 |
-| Rogue               | Rogue, Thief                     | Halfling   | Criminal   | 1, 3, 20        | ORC-252 |
-| Wizard              | Wizard, Evoker                   | Elf        | Sage       | 1, 5, 20        | ORC-254 |
-| Druid               | Druid, Circle of the Land        | Gnome      | Sage       | 1, 5, 20        | ORC-253 |
-| Cleric              | Cleric, Life Domain              | Dwarf      | Acolyte    | 1, 5, 20        | ORC-232 |
-| Paladin             | Paladin, Oath of Devotion        | Orc        | Soldier    | 1, 5, 20        | ORC-231 |
-| Bard                | Bard, College of Lore            | Halfling   | Acolyte    | 1, 6, 20        | ORC-233 |
-| Ranger              | Ranger, Hunter                   | Elf        | Criminal   | 1, 5, 20        | ORC-257 |
-| Sorcerer            | Sorcerer, Draconic Sorcery       | Dragonborn | Acolyte    | 1, 6, 20        | ORC-255 |
-| Warlock             | Warlock, Fiend Patron            | Tiefling   | Acolyte    | 1, 5, 20        | ORC-256 |
-| Fighter and Wizard  | Fighter 2, then Wizard           | Human      | Sage       | 3, 8, 20        | ORC-234 |
-| Paladin and Warlock | Paladin 2, then Warlock          | Tiefling   | Soldier    | 3, 8, 20        | ORC-234 |
+| Character            | Class and subclass               | Species    | Background | Checked levels  | Ticket  |
+| -------------------- | -------------------------------- | ---------- | ---------- | --------------- | ------- |
+| Fighter              | Fighter, Champion                | Dwarf      | Soldier    | 1, 3, 5, 11, 20 | ORC-230 |
+| Barbarian            | Barbarian, Path of the Berserker | Goliath    | Soldier    | 1, 5, 20        | ORC-250 |
+| Monk                 | Monk, Warrior of the Open Hand   | Human      | Criminal   | 1, 5, 20        | ORC-251 |
+| Rogue                | Rogue, Thief                     | Halfling   | Criminal   | 1, 3, 20        | ORC-252 |
+| Wizard               | Wizard, Evoker                   | Elf        | Sage       | 1, 5, 20        | ORC-254 |
+| Druid                | Druid, Circle of the Land        | Gnome      | Sage       | 1, 5, 20        | ORC-253 |
+| Cleric               | Cleric, Life Domain              | Dwarf      | Acolyte    | 1, 5, 20        | ORC-232 |
+| Paladin              | Paladin, Oath of Devotion        | Orc        | Soldier    | 1, 5, 20        | ORC-231 |
+| Bard                 | Bard, College of Lore            | Halfling   | Acolyte    | 1, 6, 20        | ORC-233 |
+| Ranger               | Ranger, Hunter                   | Elf        | Criminal   | 1, 5, 20        | ORC-257 |
+| Sorcerer             | Sorcerer, Draconic Sorcery       | Dragonborn | Acolyte    | 1, 6, 20        | ORC-255 |
+| Warlock              | Warlock, Fiend Patron            | Tiefling   | Acolyte    | 1, 5, 20        | ORC-256 |
+| Paladin and Sorcerer | Paladin 3, then Sorcerer         | Human      | Soldier    | 3, 8, 20        | ORC-234 |
+| Paladin and Warlock  | Paladin 2, then Warlock          | Tiefling   | Soldier    | 3, 8, 20        | ORC-234 |

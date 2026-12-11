@@ -24,10 +24,9 @@ import type {
 } from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
 import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, type Skill, traitKey } from "./built.ts";
-import { skillName } from "./choices.ts";
-import { classLevelModifiers } from "./class-frame.ts";
+import { classLevelModifiers, classMulticlassPrereqs, classProficiencyParts, maxTotalLevelPrereq, toolParts } from "./class-frame.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
-import { equipmentInCategory, startingEquipmentSelection } from "./equipment.ts";
+import { startingEquipmentSelection } from "./equipment.ts";
 import { buildInvocationOption } from "./hooks/eldritch-invocations.ts";
 import { HOOKS } from "./hooks/index.ts";
 import {
@@ -85,7 +84,13 @@ function changeModifier(context: Context, effect: Extract<Effect, { set: string 
   const options = { deps, name: effect.name, when: when && ((q: Reader<Built2024>) => when.get(fromReader(q))) };
   const get = (q: Reader<Built2024>) => value.get(fromReader(q));
   const key = target as never;
-  if (word === "set") return m.set(key, get as never, options);
+  if (word === "set") {
+    // Extra Attack from multiple classes does not stack, and a lower value cannot overwrite a higher one (SRD 5.2.1 p25).
+    if (target === "attacksPerAction") {
+      return m.update("attacksPerAction", (current, q) => Math.max(current, value.get(fromReader(q)) as number), options);
+    }
+    return m.set(key, get as never, options);
+  }
   // An `add` applies after the other changes of its value, so a later `set`, such as the Speed of a species, does not hide it.
   if (word === "add") return m.add(key, get as (q: Reader<Built2024>) => number, { ...options, order: ADD_ORDER });
   return m.push(key, get as never, options);
@@ -325,37 +330,6 @@ export function speciesOption(content: Content, reference: string, species: Spec
   });
 }
 
-/**
- * The tool proficiencies of the typed tool field of a record: a tool, the
- * tools of a list, or a choice. `chosenTools` keeps the tools by the
- * reference of the record, for the `{ "chosen": ... }` items of its starting
- * equipment.
- */
-function toolParts(content: Content, reference: string, selectionName: string, tool: ClassRecord["tools"] | BackgroundRecord["tool"]): Parts {
-  if (tool === undefined) return EMPTY;
-  // A proficiency counts once: the Rogue and the Criminal both give Thieves' Tools.
-  const proficiency = (ref: string) => [
-    m.update("toolProficiencies", (tools) => (tools.includes(ref) ? tools : [...tools, ref])),
-    m.update("chosenTools", (chosen) => ({ ...chosen, [reference]: [...(chosen[reference] ?? []), ref] })),
-  ];
-  if (typeof tool === "string" || Array.isArray(tool)) return { modifiers: [tool].flat().flatMap(proficiency), selections: [] };
-  const from = tool.from;
-  const tools = Array.isArray(from)
-    ? from.map((ref) => ({ reference: ref, name: findRecord(content, "equipment", ref)?.name ?? ref }))
-    : equipmentInCategory(content, from.category).map(({ reference: ref, record }) => ({ reference: ref, name: record.name }));
-  return {
-    modifiers: [],
-    selections: [
-      selection({
-        name: selectionName,
-        min: tool.choose,
-        max: tool.choose,
-        options: tools.map(({ reference: ref, name }) => option<Built2024>({ key: ref, name, modifiers: proficiency(ref) })),
-      }),
-    ],
-  };
-}
-
 /** The starting equipment choice of a record, when the record has one. */
 function startingEquipmentParts(content: Content, reference: string, record: ClassRecord | BackgroundRecord, firstClass = false): Parts {
   if (!record.startingEquipment?.length) return EMPTY;
@@ -465,8 +439,9 @@ const MAX_LEVEL = 20;
  * its Hit Points, the features of that level, and the effects of `levels`
  * at that level. Level 3 opens the subclass choice (SRD 5.2.1 p19). The
  * skill name comes from the skill records. The saves, the full training and
- * the starting equipment are the rules of a first class; ORC-234 adds the
- * rules of a second class (SRD 5.2.1 p24).
+ * the starting equipment apply to the first class; subsequent classes grant
+ * only their multiclass proficiencies and check ability prerequisites (SRD
+ * 5.2.1 p24).
  */
 export function classOption(content: Content, reference: string, record: ClassRecord): Option<Built2024> {
   const context: Context = { record: reference, content, traits: record.features ?? [], uses: new Map(), via: [] };
@@ -478,6 +453,7 @@ export function classOption(content: Content, reference: string, record: ClassRe
   }));
   const features = traitFeatures(context, record.features ?? []).map((modifier, i) => ({ level: record.features?.[i].level ?? 1, modifier }));
   const subclasses = recordsOf(content, "subclasses").filter(({ record: subclass }) => subclass.class === reference);
+  const totalLevelCap = maxTotalLevelPrereq();
 
   const levels = Array.from({ length: MAX_LEVEL }, (_, i) => {
     const level = i + 1;
@@ -500,34 +476,20 @@ export function classOption(content: Content, reference: string, record: ClassRe
         ...parts.modifiers,
       ],
       selections: [...parts.selections, ...subclassChoice],
+      prereqs: [totalLevelCap],
     });
   });
 
   return option({
     key: reference,
     name: record.name,
+    prereqs: classMulticlassPrereqs(content, reference, record),
     ...merge(
       {
-        modifiers: [
-          m.push("classes", reference),
-          m.put("hitDice", reference, record.hitDie),
-          classColumnsModifier(reference, record),
-          ...record.savingThrows.map((ability) => m.push("savingThrowProficiencies", ability)),
-          ...(record.weaponProficiencies ?? []).map((category) => m.push("weaponProficiencies", category)),
-          ...(record.armorTraining ?? []).map((category) => m.push("armorTraining", category)),
-        ],
-        selections: [
-          selection({
-            name: "Skill Proficiencies",
-            min: record.skills.choose,
-            max: record.skills.choose,
-            options: record.skills.from.map((skill) =>
-              option<Built2024>({ key: skill, name: skillName(content, skill), modifiers: [m.push("skillProficiencies", skill as Skill)] }),
-            ),
-          }),
-        ],
+        modifiers: [m.push("classes", reference), m.put("hitDice", reference, record.hitDie), classColumnsModifier(reference, record)],
+        selections: [],
       },
-      toolParts(content, reference, "Tool Proficiencies", record.tools),
+      classProficiencyParts(content, reference, record),
       startingEquipmentParts(content, reference, record, true),
       own,
       { modifiers: [], selections: [selection({ name: "Levels", min: 1, max: null, multiselect: true, sequential: true, options: levels })] },
