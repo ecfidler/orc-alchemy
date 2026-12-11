@@ -8,7 +8,18 @@
 
 import type { z } from "zod";
 import { isReference, keyFromName, parseReference } from "./keys.ts";
-import { type AnyRecord, CURRENT_VERSION, Envelope, FORMAT, type Pack, RECORD_SCHEMAS, RECORD_TYPES, type RecordType } from "./schema.ts";
+import {
+  type AnyRecord,
+  CURRENT_VERSION,
+  Envelope,
+  type FeatRecord,
+  FORMAT,
+  type Pack,
+  RECORD_SCHEMAS,
+  RECORD_TYPES,
+  type RecordType,
+  type Trait,
+} from "./schema.ts";
 
 /** The path of a value in a pack file or a record: `["feats", 2, "effects", 0, "add"]`. */
 export type IssuePath = (string | number)[];
@@ -199,7 +210,6 @@ const READ_ENTRY_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
   subclasses: ["classes"],
   hitDice: ["classes"],
   classColumns: ["classes"],
-  spellcastingAbilities: ["classes"],
   chosenTools: ["classes", "backgrounds"],
 };
 
@@ -299,6 +309,21 @@ export function referencesOf(type: RecordType, record: AnyRecord, path: IssuePat
   return found.filter((ref) => isReference(ref.reference));
 }
 
+/**
+ * The traits of a feat that show as features. A Repeatable trait alone
+ * repeats the typed field `repeatable`, so the feat shows its description
+ * as one feature instead (ORC-238). Next to other traits, Repeatable stays.
+ */
+export function featDisplayTraits(feat: Pick<FeatRecord, "traits">): readonly Trait[] {
+  const onlyRepeatable = feat.traits?.length === 1 && feat.traits[0].key === "repeatable";
+  return onlyRepeatable ? [] : (feat.traits ?? []);
+}
+
+/** The trait key for a feat whose description stands as its single feature. */
+export function featDescriptionKey(feat: Pick<FeatRecord, "name">): string {
+  return keyFromName(feat.name);
+}
+
 function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): boolean {
   if (type === "classes" || type === "subclasses") {
     return (record as { features?: readonly { key: string }[] }).features?.some((f) => f.key === trait) ?? false;
@@ -307,10 +332,9 @@ function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): bool
     return (record as { traits?: readonly { key: string }[] }).traits?.some((t) => t.key === trait) ?? false;
   }
   if (type === "feats") {
-    const feat = record as { name: string; traits?: readonly { key: string }[] };
-    const onlyRepeatable = feat.traits?.length === 1 && feat.traits[0].key === "repeatable";
-    const traits = onlyRepeatable ? [] : (feat.traits ?? []);
-    return traits.length > 0 ? traits.some((t) => t.key === trait) : keyFromName(feat.name) === trait;
+    const feat = record as FeatRecord;
+    const traits = featDisplayTraits(feat);
+    return traits.length > 0 ? traits.some((t) => t.key === trait) : featDescriptionKey(feat) === trait;
   }
   if (type === "invocations") return record.key === trait;
   return false;

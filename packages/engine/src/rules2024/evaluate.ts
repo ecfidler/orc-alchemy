@@ -94,9 +94,8 @@ export function contentFor(options: EvaluateOptions2024 = DEFAULT_OPTIONS): Cont
 
 /** The template for the options. Throws for another edition or an invalid pack. */
 function templateFor(options: EvaluateOptions2024) {
-  if (options.rules !== "2024") throw new Error(`Unsupported rules edition: ${String(options.rules)}`);
-  if (!options.packs?.length) return template2024;
-  return createTemplate(contentFor(options));
+  const content = contentFor(options);
+  return content === BUILT_IN ? template2024 : createTemplate(content);
 }
 
 /** Each record of `type` in the built-in pack and any homebrew packs, with its reference. */
