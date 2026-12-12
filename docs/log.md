@@ -1,5 +1,10 @@
 # Bundle update log
 
+## 2026-12-12
+
+* **Creation**: Added the [Features and traits spec](design/features-and-traits.md), the settled design of resources, groups, tabs, closed entries and the organization in the Features & traits box of the sheet (ORC-458).
+* **Update**: The [Homebrew forms spec](design/homebrew-forms.md) got the Resources section, the Cost control, the amount By level, and the suggestion rules for a resource and an option (ORC-458).
+
 ## 2026-12-09
 
 * **Deprecation**: Removed the `handoffs/` directory with the M3, M4 and M5 handoffs. A handoff is ephemeral: the session that it is for reads it, then deletes it. The `project-workflow` skill now writes a handoff to the git-ignored `.handoffs/` directory (ORC-445).

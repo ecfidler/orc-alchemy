@@ -25,18 +25,103 @@ _Avoid_: Banner, toast, callout
 
 **Use bubble**:
 The frame around a feature with limited uses, which shows its uses and the
-rest that restores them. The user spends a use and gets it back there.
+rest that restores them. The user spends a use and gets it back there. A
+resource has the same frame, with its options below it.
 _Avoid_: Pill, chip, tracker, spent-ability bubble
 
 **Uses**:
 How many times a feature can be used before a rest restores it: an amount
-and a rest. The amount is fixed, or it scales with the character. In place
-of a rest, the uses can come back at dawn or each turn.
+and a rest. The amount is fixed, it scales with the character, or it comes
+from a table by level. In place of a rest, the uses can come back at dawn
+or each turn.
 _Avoid_: Charges, frequency (the stored key only), limited uses
 
+**Plain use**:
+A feature with only uses: an amount and one recharge, and no options. It
+shows as a use bubble. Lay on Hands is a plain use.
+_Avoid_: Simple use, basic use, counter
+
+**Resource**:
+A count or a pool of a class or a subclass, together with the options that
+spend from it, for example Ki or Channel Divinity. It has a name for one
+unit, an amount and rest rules, and it can have a die and facts by level.
+On the sheet it is a group with a count.
+_Avoid_: Pool (a pool is a count above 8), tracker, class resource, counter
+
+**Cost**:
+What an option spends when the player uses it: a number of units of its
+resource, a number that the player chooses, or a spell slot. A cost is
+optional.
+_Avoid_: Price, charge, spend (as a noun)
+
+**Shared count**:
+One count that two resources of one character use, for example the Channel
+Divinity of a cleric and paladin. Its amount is the larger of the two.
+_Avoid_: Shared pool, merged uses
+
+**Feature entry**:
+One feature in the Features & traits box of the sheet: its name, its text,
+and its uses when it has them. The short form "entry" is permitted where
+the Compendium is not the subject.
+_Avoid_: Card, row, item, trait (a trait is one kind of feature)
+
+**Feature source**:
+The class, subclass, race, background or feat that gives a feature to a
+character. A feature with none of these has the source Other. The source
+of a Compendium item is a different thing: the SRD or a pack.
+_Avoid_: Origin, source (alone), parent
+
+**Feature type**:
+Action, bonus action or reaction. A feature can have no type. The homebrew
+forms set it in the Type field.
+_Avoid_: Kind, category (a category belongs to a 2024 feat), action type
+
+**Group**:
+One heading in the Features & traits box with the options of one ability
+below it. A resource makes a group, and the picks of one selection make a
+group. A feat with more than one part is not a group.
+_Avoid_: Section (a section is a heading of the All tab), folder, cluster
+
+**Option**:
+A feature entry in a group, for example Turn Undead below Channel
+Divinity. It can have a cost. In the builder, an option is one choice of a
+selection.
+_Avoid_: Sub-feature, child, ability
+
+**Section**:
+One of the five headings of the All tab of the Features & traits box:
+Resources, Actions, Bonus Actions, Reactions, and Features, Traits, and
+Feats.
+_Avoid_: Group, category, list
+
+**App tab**:
+A tab of the Features & traits box that the app makes: All, one tab for
+each class, Race, Background, Feats and Other. The user can hide one, but
+cannot rename or delete it.
+_Avoid_: Default tab, system tab, built-in tab
+
+**User tab**:
+A tab of the Features & traits box that the user makes and names. It holds
+copies of entries, which stay in their app tabs.
+_Avoid_: Custom tab, favorite, folder
+
+**Tab item**:
+What a tab of the Features & traits box lists and what the user moves as
+one thing: a feature entry with no group, a group with its options, or a
+resource with its options.
+_Avoid_: Item (alone, an item is a piece of content), row, block
+
+**Organization**:
+The changes that the user makes to the tabs of the Features & traits box
+of one character: the order, the user tabs and the hidden app tabs. A
+character with no organization has the layout of the app.
+_Avoid_: Layout (the layout of the app is the default), customization,
+arrangement
+
 **Suggested uses**:
-Uses and a type that the app reads from the text of a feature. The user
-saves them or skips them; the app never saves them without the user.
+Uses, a type, a resource or a cost that the app reads from the text of a
+feature. The user saves them or skips them; the app never saves them
+without the user.
 _Avoid_: Auto uses, detected uses, guess
 
 **Review uses**:
@@ -216,5 +301,6 @@ _Avoid_: Browse pages, wiki, library, reference (as the name of the feature)
 **Entry**:
 The page of the Compendium about one item, for example one spell or one
 class. An SRD item and a pack item with the same key each have an entry.
-A row of a list is not an entry.
+A row of a list is not an entry. A feature in the Features & traits box of
+the sheet is a feature entry, not this term.
 _Avoid_: Detail page, article, record (a record is the stored data)

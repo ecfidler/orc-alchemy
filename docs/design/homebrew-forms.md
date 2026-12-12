@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-26T12:08:23Z }
+generated: { by: claude-code/agent, at: 2026-12-12T04:00:39Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -350,11 +350,15 @@ The form has no "+ Add a modifier" button. All groups show.
   its own line above the field.
 * The Selections help names three examples: Martial Maneuvers, Fighting
   Style and Eldritch Invocations.
+* The form has a Resources section, before Selections and Features. See
+  [Resources](#resources).
 
 ## Subclass
 
 Always shown: name, class, the Spells table (paladin, cleric and warlock
-only), Casts wizard spells (fighter and rogue only), Modifiers, Features.
+only), Casts wizard spells (fighter and rogue only), Modifiers, Resources,
+Features. The Resources section is before Selections and Features. See
+[Resources](#resources).
 
 Add list (3): Selections, Skill Proficiency Choice, Skill Expertise Choice.
 
@@ -428,6 +432,8 @@ subclass, feat and monster forms.
 
 * A feature is a card with a name, a type (Action, Bonus Action, Reaction,
   Other), text, and the uses control.
+* In the class and subclass forms, the card also has the Cost control,
+  after the uses control. See [Cost](#cost).
 * "+ Add a feature" is a full-width add button.
 * The X on a feature that has content opens a confirm dialog: "Delete
   "Hold Breath"?" with Cancel and Delete feature. Content is a name, text,
@@ -447,7 +453,9 @@ Uses are the `:frequency` of a feature: `{:units <unit> :amount <amount>}`.
   "+ n" and an optional minimum.
 * For a class or subclass feature, the level is the level of that class. For
   any other feature, it is the character level.
-* Level tables ("2 at level 1, 3 at level 3") are out of scope.
+* The engine reads no level table and no "proficiency bonus times n". The
+  app stores these two amounts under a key of its own. See
+  [Amounts that the app computes](#amounts-that-the-app-computes).
 
 Engine 0.4.0 settles the key names of the map (ORC-192). The engine reads
 the bases in this order: `:ability`, `:prof-bonus`, `:level`. A map with no
@@ -465,16 +473,40 @@ base gives the value of `:plus`, then applies `:min` if the map has it.
 The engine turns a scaled amount into a number when it evaluates the
 character. The sheet gets a plain number.
 
+### Amounts that the app computes
+
+Two amounts are not in the engine: the proficiency bonus times a number
+above 1, and a table by level. The
+[Features and traits spec](features-and-traits.md#the-new-amounts-of-a-plain-use)
+has the rule.
+
+* The form writes the amount under `:orc-alchemy.content/amount` of the
+  feature.
+* The `:frequency` keeps the unit. It also keeps an amount that the
+  engine can read: the proficiency bonus, or the value of the first row
+  of the table. The old app shows that amount.
+* The app computes the amount after the build, and it wins over the
+  engine amount.
+* A table value of Unlimited shows the word "Unlimited" in the use
+  bubble, with no circles.
+
 ## Uses control
 
-A segmented toggle None / Fixed / Scaled, under the label "Uses".
+A segmented toggle None / Fixed / Scaled / By level, under the label
+"Uses".
 
 * **Fixed:** an "Amount" select with 1 to 20, then 25, 30, 40, 50 and 100.
 * **Scaled:**
   * "Equal to": Proficiency bonus, each ability modifier, and a level. The
     level reads "<Class> level × n" in a class or subclass form, and
     "Character level × n" in other forms.
-  * "n": only for a level.
+  * "n": for a level and for the proficiency bonus. "Proficiency bonus ×
+    n" with n above 1 is an amount that the app computes.
+* **By level:** a list of rows. A row has "From level" and "Amount". The
+  button "Add a level" adds a row. An amount is a number or Unlimited.
+  The rows are in the order of the levels, and a level is in one row
+  only. In a class or subclass form, the level is the level of that
+  class. In other forms, it is the character level.
   * "Plus": −3 to +5.
   * "Minimum": None, or 0 to 5. When the user picks an ability modifier, the
     form sets the minimum to 1. The user can change it.
@@ -531,6 +563,99 @@ most users copy content from another source.
 * A feature with a unit and no amount shows 1 use, as today.
 * The sheet does not record spent uses. That is not part of M9.
 
+# Resources
+
+The class form and the subclass form have a Resources section. A resource
+is a count with the options that spend from it, for example a pool of
+points. The [Features and traits spec](features-and-traits.md#resources)
+has the rules of a resource and of the sheet. The stored keys are in its
+section
+[A resource in a pack](features-and-traits.md#a-resource-in-a-pack). The
+look is in the prototype
+[Resource section of the class forms](https://claude.ai/artifact/3uAaRzH2vUwkXNe14LK43V).[^orc-460]
+
+## The resource card
+
+* The section is before Selections and Features. "+ Add a resource" is a
+  full-width add button.
+* A resource is a card. It always has these fields:
+  * **Name.**
+  * **Unit name**, in two fields: "One unit" and "More than one". The
+    second field fills itself from the first until the user changes it.
+  * **Level**: the class level that gives the resource.
+  * **Text.**
+  * **Amount**: the Uses control without None. See
+    [Uses control](#uses-control).
+  * **Recharges**: the toggle of the Uses control. It is the first rest
+    rule, and it gives back all.
+* One **Add a part** button at the end of the card opens a list: Die,
+  Rest rule, Fact by level. This is the pattern of "Add a modifier". A
+  part that the user adds is a block with an X.
+  * **Die:** a list of rows with "From level" and a die size. The first
+    row has the level of the resource.
+  * **Rest rule:** a rest, All or a number, and a start level. A
+    resource can have more than one.
+  * **Fact by level:** a label, and a list of rows with "From level" and
+    a short text.
+* The first row of each table has the level of the resource.
+* The card says how many options the resource has: "3 options". The
+  options are not set on the card. See [Cost](#cost).
+* The form makes the key of a resource from its first name. The key
+  does not change when the name changes. When a resource of the same
+  class has the key, the form adds a number.
+* The X on a resource asks first: "Delete "Focus"?" with Cancel and
+  Delete resource. At Save, the form removes each cost that names a
+  deleted resource.
+* In a subclass form, each resource of the class shows above the cards
+  of the subclass, as a card that the user cannot change, with its
+  preview. For a subclass of an SRD class, this is the SRD resource, for
+  example Ki in a monk subclass.
+
+## The preview of a resource
+
+* The preview of a resource card draws the group as the sheet does: the
+  resource control, and its options below it.
+* The preview has an example level, which the user can change. The
+  count, the die, the facts and the rest rules follow the level.
+* The buttons spend from the count. Nothing is saved.
+* When a selection gives the options, the preview shows three of its
+  picks as examples.
+* The preview calls the same functions as the sheet.
+
+# Cost
+
+A feature of a class or a subclass can spend from a resource or spend a
+spell slot. A feature that names a resource is an option of that
+resource. The forms have no Group field.
+
+## The Cost control
+
+* Each feature card of the class form and the subclass form has a
+  **Cost** control, after Uses: None / A resource / A spell slot.
+* **A resource** shows two selects.
+  * "Resource": the resources of the form and those of its class. In a
+    subclass of an SRD class, the list has the SRD resource of that
+    class.
+  * "Amount": No cost, 1 to 10, or "The player chooses".
+* A feature with "No cost" is an option of the resource that spends
+  nothing.
+* **A spell slot** has no other field. The sheet lets the player choose
+  the slot level.
+* **Preview.** A feature with a cost shows the bubble of its resource
+  with only that feature below it. A feature with no cost shows itself,
+  as today.
+
+## The cost of the picks of a selection
+
+* Each selection that the form gives picks of gets a block below the
+  Selections rows.
+* The block has a "Resource" select, one "Amount" for all the picks of
+  the selection, and a link that opens the list of its options.
+* In the list, an option shows "As the others" until the user gives it
+  its own amount.
+* With no resource in the block, the picks have no cost, and they are a
+  group of their own on the sheet.
+
 # Suggested uses
 
 Most imported features have no uses, because no form wrote them before M9.
@@ -549,7 +674,7 @@ suggestion without the user.
 | "once / twice / n times per day" | n / day |
 | "use it once / twice / three times … rest" | n / that rest |
 
-* The rules do not read "+ n" sums or level amounts.
+* The rules do not read "+ n" sums or a level times a number.
 * A rest phrase alone gives no suggestion. The text must also say "can't
   use again", "number of times", or a count (once, twice, n times).
 * "Once per turn" gives no suggestion. A bubble is for uses that a rest or
@@ -584,8 +709,11 @@ text is read in lower case, and ’ is the same as '.
   turn, a round or a day is not this rule.
 * **Type:** "use your action" and "use an action" are an action. "Use your
   bonus action" and "use a bonus action" are a bonus action. "As a
-  reaction" is a reaction. A bare "bonus action" or "reaction" counts as a
-  second type, so "as an action or a bonus action" gives no type.
+  reaction" is a reaction. "Using your action", "using your bonus action"
+  and "using your reaction" count as the same phrases. A bare "bonus
+  action" or "reaction" counts as a second type only in a sentence that
+  has a type phrase, so "as an action or a bonus action" gives no type.
+  A type phrase before "Surge" is not a type: "use your Action Surge".
 * **Hint phrases:** "regain" or "recover" "… uses", "expended uses", and
   "per day" or "each day" with no count. They give a hint only when no rule
   matches.
@@ -595,6 +723,82 @@ and for each case that is not read. Keep the pack in the app's test files.
 Do not put it under `fixtures/`, which is a copy of the fork. Do not use a
 private pack in a test. The tests of the line in the form and of the Review
 uses page use the same test pack.
+
+### Rules that guard a wrong suggestion
+
+A check of the suggestions for the packs of the owner found four shapes
+that are not a use of the feature.[^orc-462] These rules remove three of
+them. The fourth, a count inside an option that the player picks, has no
+safe text rule. The user unchecks its row.
+
+* **A limit for one target is not a use.** The thing of "can't use
+  <thing> again" and of "use <thing> n times" cannot hold the words
+  "on", "against" or "upon". "Can't use this feature on that creature
+  again until …" gives no suggestion.
+* **A count for a different feature is not a use.** When the thing is
+  "your <name> feature" and the name is not the name of this feature,
+  the match does not count. The reader thus takes the name of the
+  feature.
+* **Two matches of one rule are two counts.** When two matches of the
+  same rule give the same uses, the result is a hint. Two different
+  rules with the same uses stay a suggestion.
+* **A pool wins.** When the text gives a pool (see
+  [Rules for a resource and an option](#rules-for-a-resource-and-an-option)),
+  an inner "can't … again" sentence gives no plain use, and the feature
+  gets no type suggestion.
+
+### More shapes of a plain use
+
+These shapes also give a plain use.[^orc-453]
+
+* Other verbs in "can't … again until you finish a rest": create, enter,
+  capture and "be remade".
+* The name of the feature as the thing: "can't use Song of Courage
+  again until …".
+* "Cast it once without a spell slot", then "regain the ability" on a
+  rest.
+* A sentence with a line break in it. The reader joins the lines.
+* "You have n uses of this ability", then a rest.
+* A bare "rest", with no "short" or "long". It is a short rest.
+* The third person: "the <class name> can't use it again until …".
+* "To use this feature again, you must finish a" rest.
+* A count that grows by level: "twice … starting at 10th level". The
+  suggestion is the amount By level.
+
+"1d4 long rests", "roll n d20s" with one use of each roll, and "once per
+rage" stay text.
+
+### Rules for a resource and an option
+
+The rules also suggest a resource and its options.[^orc-453] They read
+the features and the selection picks of one class or subclass together.
+
+* **A pool is a resource.** The rules read "you have a pool of", "you
+  have n <unit>" and phrases with the same meaning. They read the count,
+  the unit name, the die, the steps of the count and of the die by
+  level, and the rest. They also read a change in a different feature of
+  the same class or subclass, for example "your <unit> become d10s".
+  The user fills in what the rules cannot read.
+* **A cost sentence makes an option.** The rules read "spend" or
+  "expend", a number and a unit. The unit is a resource of the same class
+  or subclass, a resource of its SRD class (ki point, sorcery point,
+  Bardic Inspiration, Channel Divinity, Wild Shape), or a spell slot.
+  * "Up to n" and "one or more" give the amount "The player chooses".
+  * "Once per rest, unless you expend …" gives a plain use and a cost.
+  * "Without expending a spell slot" is not a cost.
+  * A cost in Hit Dice gives no suggestion.
+* **A name prefix makes an option.** A name that starts with the name of
+  a resource of the class and a colon, for example "Channel Divinity:
+  Song of Courage", suggests an option that costs 1. The suggestion does
+  not change the name of the feature. The sheet removes the prefix below
+  the heading of the group.
+* **"Use your <resource>" makes an option** that costs 1, for example
+  "you can use your Channel Divinity to …". The words "when you use
+  your <resource>" and "whenever you use your <resource>" are not a
+  cost.
+* A feature with a stored plain use gets a resource suggestion when its
+  text gives a pool. In each other case, a feature with stored uses gets
+  no suggestion.
 
 ## In the form
 
@@ -612,6 +816,19 @@ when the type is Other.
   type list of the form has that type, so a monster gets no line for a
   bonus action or a reaction.
 * The line is the `NoteLine` part of `@orc-alchemy/ui`.
+* **A resource.** In the class and subclass forms, the Resources section
+  shows one yellow line for each feature whose text gives a pool: The
+  text of "Focus" says "…". Suggested: a resource, 4 points, short rest.
+  It has 3 options. [Use this].
+  * **Use this** makes the resource from the name, the text and the
+    level of the feature. The feature leaves the Features list.
+  * The line names the options that the rules found. The same click
+    sets the cost of each one.
+  * After the click, the status toast says what the form did: "Focus is
+    a resource now, with 3 options."
+* **A cost.** When the resource is there already, a feature whose text
+  gives a cost shows its own yellow line below its Cost control, with
+  "Use this".
 
 ## After an import
 
@@ -622,13 +839,21 @@ when the type is Other.
     look by hand.
   * **Add the N suggested uses** writes each suggestion to its feature,
     in each pack of the file. It writes what Save on the Review uses page
-    writes for a row that the user did not change.
+    writes for a row that the user did not change. It writes each plain
+    use, each resource and each option. It also replaces a stored plain
+    use when the text gives a resource.
+  * When the suggestions have a resource or an option, the offer counts
+    the three kinds: "3 get a use bubble. 2 are a resource, and 4 are an
+    option of a resource."
   * **Review each one first** opens the Review uses page of the pack. It
     shows when the features are in one pack. With more packs, the lines
     below the offer have a link for each pack.
   * **Not now** hides the offer and stores nothing. The lines below stay.
 * After the add, the log says "Added uses to N features.". The lines
   below count the features that stay.
+* The line after the add has an **Undo** button while the import log is
+  open. Undo writes back the pack records as they were before the add.
+  The button goes when the user leaves the page.
 * The offer does not block the page, and the user can ignore it.
 * With one feature, the texts are singular: "1 feature has suggested
   uses", "Add the suggested uses" and "Review it first".
@@ -641,6 +866,8 @@ when the type is Other.
 * The link opens the Review uses page for that pack.
 * The page lists each feature that has no uses and whose text gives a
   suggestion or a hint. A feat is listed too, and its uses go on the feat.
+  A feature with stored uses is listed only when its text gives a
+  resource (see the resource rows below).
 * A row shows the feature under its item, the matched sentence with the
   phrase marked, and the suggestion in the uses control of the form. The
   user can change the suggestion in the row.
@@ -656,6 +883,25 @@ when the type is Other.
   skipped" switch shows the skipped rows again.
 * If the user imports the pack again, the key conflict choice of today
   applies. The page adds nothing to it.
+
+The page also has rows for a resource and its options.[^orc-460]
+
+* **A resource row** shows a summary sentence, for example "A resource:
+  4 points, short rest", and a **Change** button that opens the fields of
+  the resource card.
+* **An option row** shows the Cost control. It is disabled until the row
+  of its resource is checked, or the resource is stored.
+* **A row that replaces a plain use.** A feature that has a stored plain
+  use and a text that gives a resource gets a row. The row shows the
+  stored use with a line through it, then the resource. Save replaces the
+  plain use.
+* **A selection row.** A selection whose options all give the same cost
+  is one row. The page thus reads the selections of a class or subclass,
+  and not only its `:traits`.
+* The Save button counts the checked rows: "Save 6 rows".
+* The page computes the rows from the text each time. A pack from before
+  this change thus gets the new rows with no new import. A skipped row
+  stays skipped.
 
 The build (ORC-207) settled these points, which the list above does not
 state:
@@ -1235,9 +1481,11 @@ layout (ORC-359).
 
 # Out of scope for M9
 
-* Level tables for uses. No pack in the data needs them, and a pack can
-  unlock a feature at a level.
-* Recording spent uses on the sheet.
+* Level tables for uses. The
+  [Features and traits spec](features-and-traits.md) added them later, as
+  the amount By level.
+* Recording spent uses on the sheet. The
+  [Sheet interactivity spec](sheet-interactivity.md) added it later.
 * A suggestion from an AI model.
 * Backward compatibility with the old app for content that has scaled uses.
 * Magic items in the `.orcbrew` export. They stay out, as in M5.
@@ -1247,3 +1495,6 @@ layout (ORC-359).
 [^orc-180]: Map: improve the homebrew content forms and feature uses, <https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses>
 [^builder-notes]: Notes regarding the content builder pages, <https://linear.app/orc-alchemy/document/notes-regarding-the-content-builder-pages-88f7f6f937ac>
 [^orc-424]: Import: offer to add the suggested uses of the imported packs, <https://linear.app/orc-alchemy/issue/ORC-424>
+[^orc-453]: How a pack feature gets uses or a resource from its text, <https://linear.app/orc-alchemy/issue/ORC-453>
+[^orc-460]: Prototype the Resource section of the class and subclass forms, <https://linear.app/orc-alchemy/issue/ORC-460>
+[^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
