@@ -159,6 +159,44 @@ describe("validation", () => {
     expect(SpellRecord.safeParse({ ...base, dealsDamage: "yes" }).success).toBe(false);
     expect(SpellRecord.safeParse({ ...base, attackRoll: 1 }).success).toBe(false);
   });
+
+  it("checks skill keys against the 18 SRD skills on classes, backgrounds, and skills", () => {
+    const pack = {
+      format: "alchemy-content",
+      version: 1,
+      rules: "2024",
+      pack: { id: "hb-skills", name: "Skills" },
+      classes: [
+        {
+          key: "bad-class",
+          name: "Bad Class",
+          hitDie: 8,
+          savingThrows: ["str", "con"],
+          skills: { choose: 1, from: ["athletics", "not-a-skill"] },
+        },
+        {
+          key: "bad-multi",
+          name: "Bad Multi",
+          hitDie: 8,
+          savingThrows: ["str", "con"],
+          skills: { choose: 1, from: ["athletics"] },
+          multiclass: { skills: { choose: 1, from: ["bogus-skill"] } },
+        },
+      ],
+      backgrounds: [{ ...clone(examplePack.backgrounds[0]), key: "bad-bg", skills: ["athletics", "jumping"] }],
+      skills: [{ key: "jumping", name: "Jumping", ability: "str" }],
+    };
+    const { pack: loaded, issues } = loadPack(pack, { hooks: noHooks });
+    expect(loaded?.classes).toEqual([]);
+    expect(loaded?.backgrounds).toEqual([]);
+    expect(loaded?.skills).toEqual([]);
+    expect(issues.map((issue) => [issue.path.join("."), issue.dropped])).toEqual([
+      ["classes.0.skills.from.1", "record"],
+      ["classes.1.multiclass.skills.from.0", "record"],
+      ["backgrounds.0.skills.1", "record"],
+      ["skills.0.key", "record"],
+    ]);
+  });
 });
 
 describe("versions", () => {
@@ -284,5 +322,148 @@ describe("keys and references", () => {
       { hooks: noHooks },
     ).pack;
     expect(srd && homebrew && checkReferences([srd, homebrew])).toEqual([]);
+  });
+
+  it("checks read.entry, has.item, feature keys, multiclass tools, and equipment contents in checkReferences", () => {
+    const srd = loadPack(examplePack, { hooks: noHooks }).pack;
+    const valid = loadPack(
+      {
+        format: "alchemy-content",
+        version: 1,
+        rules: "2024",
+        pack: { id: "hb-refs", name: "Refs" },
+        classes: [
+          {
+            key: "scout",
+            name: "Scout",
+            hitDie: 8,
+            savingThrows: ["dex", "wis"],
+            skills: { choose: 1, from: ["stealth"] },
+            multiclass: { tools: ["srd52:dice"] },
+            features: [{ level: 1, key: "keen-eye", name: "Keen Eye", text: "Sharp eyes." }],
+          },
+        ],
+        equipment: [{ key: "kit", name: "Kit", category: "adventuring-gear", contents: [{ item: "srd52:spear", quantity: 1 }] }],
+        damageTypes: [{ key: "acid", name: "Acid" }],
+        feats: [
+          {
+            key: "solo-feat",
+            name: "Solo Feat",
+            category: "general",
+            repeatable: true,
+            traits: [{ key: "repeatable", name: "Repeatable", text: "You can take this feat more than once." }],
+            prerequisites: [
+              { label: "Scout 2", test: { atLeast: [{ read: "classLevels", entry: "hb-refs:scout" }, 2] } },
+              { label: "Keen Eye", test: { has: "features", item: "hb-refs:scout/keen-eye" } },
+              { label: "Stonecunning", test: { has: "features", item: "srd52:dwarf/stonecunning" } },
+              { label: "Savage Attacker", test: { has: "features", item: "srd52:savage-attacker/savage-attacker" } },
+              { label: "Alert", test: { has: "features", item: "srd52:alert/initiative-proficiency" } },
+              { label: "Acid Resist", test: { has: "resistances", item: "hb-refs:acid" } },
+            ],
+          },
+        ],
+        invocations: [
+          {
+            key: "eye",
+            name: "Eye",
+            prerequisites: [{ label: "Solo Feat", test: { has: "features", item: "hb-refs:solo-feat/solo-feat" } }],
+          },
+          {
+            key: "eye-two",
+            name: "Eye Two",
+            prerequisites: [
+              { label: "Eye", test: { has: "invocations", item: "hb-refs:eye" } },
+              { label: "Eye feature", test: { has: "features", item: "hb-refs:eye/eye" } },
+            ],
+          },
+        ],
+      },
+      { hooks: noHooks },
+    ).pack;
+    expect(srd && valid && checkReferences([srd, valid])).toEqual([]);
+
+    const broken = loadPack(
+      {
+        format: "alchemy-content",
+        version: 1,
+        rules: "2024",
+        pack: { id: "hb-bad", name: "Bad Refs" },
+        classes: [
+          {
+            key: "broken",
+            name: "Broken",
+            hitDie: 8,
+            savingThrows: ["str", "con"],
+            skills: { choose: 1, from: ["athletics"] },
+            multiclass: { tools: ["srd52:alert"] },
+            levels: [
+              {
+                level: 2,
+                effects: [
+                  {
+                    add: "speed",
+                    value: { read: "classLevels", entry: "srd52:fireball" },
+                    when: { has: "resistances", item: "srd52:no-damage" },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        equipment: [{ key: "bad-pack", name: "Bad Pack", category: "adventuring-gear", contents: [{ item: "missing:item", quantity: 1 }] }],
+        feats: [
+          {
+            key: "bad-prereqs",
+            name: "Bad Prereqs",
+            category: "general",
+            repeatable: false,
+            prerequisites: [
+              { label: "Missing trait", test: { has: "features", item: "srd52:dwarf/no-such-trait" } },
+              { label: "Bare ref", test: { has: "features", item: "srd52:dwarf" } },
+              { label: "Wrong type", test: { has: "features", item: "srd52:fireball/boom" } },
+            ],
+          },
+        ],
+      },
+      { hooks: noHooks },
+    ).pack;
+    expect(srd && broken && checkReferences([srd, broken]).filter((i) => i.path[0] === "hb-bad")).toEqual([
+      {
+        path: ["hb-bad", "classes", 0, "levels", 0, "effects", 0, "value", "entry"],
+        message: '"srd52:fireball" is a record of spells, and this field needs a record of classes',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "classes", 0, "levels", 0, "effects", 0, "when", "item"],
+        message: '"srd52:no-damage" is not a record of damageTypes in "srd52"',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "classes", 0, "multiclass", "tools", 0],
+        message: '"srd52:alert" is a record of feats, and this field needs a record of equipment',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "feats", 0, "prerequisites", 0, "test", "item"],
+        message: '"srd52:dwarf/no-such-trait" names no feature or trait "no-such-trait" on "srd52:dwarf"',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "feats", 0, "prerequisites", 1, "test", "item"],
+        message: '"srd52:dwarf" must name a feature or trait as "pack:key/trait"',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "feats", 0, "prerequisites", 2, "test", "item"],
+        message:
+          '"srd52:fireball" is a record of spells, and this field needs a record of classes or subclasses or species or backgrounds or feats or invocations',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "equipment", 0, "contents", 0, "item"],
+        message: '"missing:item" refers to the pack "missing", which is not loaded',
+        dropped: "none",
+      },
+    ]);
   });
 });

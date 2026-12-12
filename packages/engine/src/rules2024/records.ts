@@ -10,7 +10,7 @@
 
 import type { Key, Modifier, OptionModifier, Reader } from "../core/modifiers.ts";
 import { type Option, type OptionParts, option, type Selection, selection } from "../core/template.ts";
-import type { IssuePath } from "../format/load.ts";
+import { featDescriptionKey, featDisplayTraits, type IssuePath } from "../format/load.ts";
 import type {
   BackgroundRecord,
   ClassRecord,
@@ -23,7 +23,7 @@ import type {
   Trait,
 } from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
-import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size, type Skill, traitKey } from "./built.ts";
+import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size } from "./built.ts";
 import { classLevelModifiers, classMulticlassPrereqs, classProficiencyParts, maxTotalLevelPrereq, toolParts } from "./class-frame.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import { startingEquipmentSelection } from "./equipment.ts";
@@ -243,14 +243,14 @@ export function featParts(
   feat: FeatRecord,
   { via = [], featSpellList }: Pick<Partial<Context>, "via" | "featSpellList"> = {},
 ): Parts {
-  // A Repeatable trait alone repeats the typed field `repeatable`, so the feat shows its description (ORC-238).
-  // Next to other traits it stays: the one of Magic Initiate also says to choose another spell list.
-  const onlyRepeatable = feat.traits?.length === 1 && feat.traits[0].key === "repeatable";
-  const shown: FeatRecord = onlyRepeatable ? { ...feat, traits: [] } : feat;
-  const description: Parts = shown.traits?.length
+  const traits = featDisplayTraits(feat);
+  const shown: FeatRecord = traits.length === (feat.traits?.length ?? 0) ? feat : { ...feat, traits: [...traits] };
+  const description: Parts = traits.length
     ? EMPTY
     : {
-        modifiers: [m.push("features", { key: traitKey(reference, feat.name), name: feat.name, summary: feat.description ?? "", source: reference })],
+        modifiers: [
+          m.push("features", { key: `${reference}/${featDescriptionKey(feat)}`, name: feat.name, summary: feat.description ?? "", source: reference }),
+        ],
         selections: [],
       };
   return merge(
@@ -349,7 +349,7 @@ export function backgroundOption(content: Content, reference: string, background
     name: background.name,
     ...merge(
       {
-        modifiers: [m.set("background", reference), ...background.skills.map((skill) => m.push("skillProficiencies", skill as Skill))],
+        modifiers: [m.set("background", reference), ...background.skills.map((skill) => m.push("skillProficiencies", skill))],
         selections: [backgroundAbilitySelection(background.abilityScores, reference)],
       },
       toolParts(content, reference, "Tool", background.tool),

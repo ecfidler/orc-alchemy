@@ -45,6 +45,27 @@ export const SheetValue = z.string().regex(/^[a-z][A-Za-z0-9]*$/, "A sheet value
 
 export const ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"] as const;
 export const Ability = z.enum(ABILITY_KEYS);
+export const SKILL_KEYS = [
+  "acrobatics",
+  "animal-handling",
+  "arcana",
+  "athletics",
+  "deception",
+  "history",
+  "insight",
+  "intimidation",
+  "investigation",
+  "medicine",
+  "nature",
+  "perception",
+  "performance",
+  "persuasion",
+  "religion",
+  "sleight-of-hand",
+  "stealth",
+  "survival",
+] as const;
+export const SkillKey = z.enum(SKILL_KEYS);
 export const Size = z.enum(["tiny", "small", "medium", "large", "huge", "gargantuan"]);
 export const Rest = z.enum(["short-rest", "long-rest"]);
 
@@ -243,7 +264,7 @@ export const ClassRecord = z.strictObject({
   /** All of the abilities ("Dexterity and Wisdom"), or a choice of them ("Strength or Dexterity"). */
   primaryAbility: z.union([z.array(Ability).min(1), choiceOf(Ability)]).optional(),
   savingThrows: z.tuple([Ability, Ability]),
-  skills: choiceOf(ContentKey),
+  skills: choiceOf(SkillKey),
   weaponProficiencies: z.array(ContentKey).optional(),
   armorTraining: z.array(ContentKey).optional(),
   tools: z.union([z.array(ContentReference), ReferenceChoice]).optional(),
@@ -257,7 +278,7 @@ export const ClassRecord = z.strictObject({
     .strictObject({
       weaponProficiencies: z.array(ContentKey).optional(),
       armorTraining: z.array(ContentKey).optional(),
-      skills: choiceOf(ContentKey).optional(),
+      skills: choiceOf(SkillKey).optional(),
       tools: z.union([z.array(ContentReference), ReferenceChoice]).optional(),
     })
     .optional(),
@@ -289,7 +310,7 @@ export const BackgroundRecord = z.strictObject({
   feat: ContentReference,
   /** For Magic Initiate: the class whose spell list the feat uses, for example `srd52:cleric`. */
   featSpellList: ContentReference.optional(),
-  skills: z.tuple([ContentKey, ContentKey]),
+  skills: z.tuple([SkillKey, SkillKey]),
   tool: z.union([ContentReference, ReferenceChoice]),
   startingEquipment: z.array(EquipmentOption).optional(),
 });
@@ -394,7 +415,7 @@ export const InvocationRecord = z.strictObject({
 const referenceFields = { key: ContentKey, name: z.string().min(1), source: Source.optional(), description: z.string().optional() };
 
 export const AbilityRecord = z.strictObject({ ...referenceFields, key: Ability });
-export const SkillRecord = z.strictObject({ ...referenceFields, ability: Ability });
+export const SkillRecord = z.strictObject({ ...referenceFields, key: SkillKey, ability: Ability });
 export const LanguageRecord = z.strictObject({ ...referenceFields, rare: z.boolean() });
 export const ConditionRecord = z.strictObject(referenceFields);
 export const DamageTypeRecord = z.strictObject(referenceFields);

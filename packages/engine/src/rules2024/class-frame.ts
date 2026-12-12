@@ -7,7 +7,7 @@ import type { Modifier, ModifierOptions, OptionModifier, Reader } from "../core/
 import { type OptionParts, option, type Prereq, selection } from "../core/template.ts";
 import type { BackgroundRecord, ClassRecord } from "../format/schema.ts";
 import { ABILITY_NAMES } from "./abilities.ts";
-import { type AbilityScores, type Built2024, m, type Skill } from "./built.ts";
+import { type AbilityScores, type Built2024, m } from "./built.ts";
 import { skillName } from "./choices.ts";
 import { type Content, findRecord } from "./content.ts";
 import { equipmentInCategory } from "./equipment.ts";
@@ -168,7 +168,7 @@ function skillChoiceSelection(
     max: skills.choose,
     prereq,
     options: skills.from.map((skill) =>
-      option<Built2024>({ key: skill, name: skillName(content, skill), modifiers: [m.push("skillProficiencies", skill as Skill, gate)] }),
+      option<Built2024>({ key: skill, name: skillName(content, skill), modifiers: [m.push("skillProficiencies", skill, gate)] }),
     ),
   });
 }

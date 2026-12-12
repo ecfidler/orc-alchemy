@@ -11,7 +11,6 @@
 import { z } from "zod";
 import type { OptionModifier } from "../../core/modifiers.ts";
 import { type OptionParts, option, type Prereq, selection } from "../../core/template.ts";
-import { parseReference } from "../../format/keys.ts";
 import { Ability, ContentReference } from "../../format/schema.ts";
 import { ABILITY_NAMES } from "../abilities.ts";
 import { type Ability as AbilityKey, type Built2024, m, type Uses } from "../built.ts";
@@ -34,7 +33,7 @@ type Args = z.infer<typeof args>;
 /** The choices of one spell list: the ability, the cantrips and the level 1 spells. */
 function listParts(content: Content, record: string, list: string, { abilities, cantrips, spells }: Args): OptionParts<Built2024> {
   // The key of the ability of this feat and this list in `spellcastingAbilities`.
-  const slot = `${record}/${parseReference(list).key}`;
+  const slot = `${record}/${list}`;
   const grant = (spell: string, uses?: Uses): OptionModifier<Built2024> =>
     m.push(
       "spells",

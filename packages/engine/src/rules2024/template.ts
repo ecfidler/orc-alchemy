@@ -5,6 +5,7 @@
 
 import { shuffled } from "../core/autofill.ts";
 import { option, type Prereq, selection, type Template } from "../core/template.ts";
+import { referenceTo, SRD_PACK } from "../format/keys.ts";
 import { base, RULES } from "./base-rules.ts";
 import { ABILITIES, type AbilityScores, type Built2024, forEachAbility, m } from "./built.ts";
 import { BUILT_IN } from "./built-in.ts";
@@ -88,7 +89,7 @@ export function createTemplate(content: Content): Template<Built2024> {
   const classes = recordsOf(content, "classes").map(({ reference, record }) => classOption(content, reference, record));
   // Every character knows Common and two languages from the Standard Languages table (SRD 5.2.1 p20).
   const languages = recordsOf(content, "languages")
-    .filter(({ record }) => !record.rare && record.key !== "common")
+    .filter(({ reference, record }) => !record.rare && reference !== referenceTo(SRD_PACK, "common"))
     .map(({ reference, record }) => languageOption(reference, record.name));
 
   return {

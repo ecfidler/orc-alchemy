@@ -14,6 +14,7 @@ import {
   type FEAT_CATEGORIES,
   type Recovery as RecoverySchema,
   type Size as SizeSchema,
+  type SKILL_KEYS,
   type WEAPON_MASTERIES,
   type Weapon,
 } from "../format/schema.ts";
@@ -49,7 +50,7 @@ export const SKILLS = {
   "sleight-of-hand": "dex",
   stealth: "dex",
   survival: "wis",
-} as const satisfies Record<string, Ability>;
+} as const satisfies Record<(typeof SKILL_KEYS)[number], Ability>;
 export type Skill = keyof typeof SKILLS;
 
 /** An increase to one ability score. It cannot raise the score above `max`. */

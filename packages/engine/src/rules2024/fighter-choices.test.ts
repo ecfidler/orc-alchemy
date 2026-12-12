@@ -122,8 +122,8 @@ describe("the facade", () => {
     expect(() => evaluate(character({ level: 1 }), { rules: "2014" })).toThrow("Unsupported rules edition: 2014");
   });
 
-  it("takes no homebrew packs yet", () => {
-    expect(() => evaluate(character({ level: 1 }), { rules: "2024", packs: [{} as ContentPack] })).toThrow("ORC-235");
+  it("accepts an empty packs list and rejects an invalid or non-2024 pack", () => {
+    expect(() => evaluate(character({ level: 1 }), { rules: "2024", packs: [{} as ContentPack] })).toThrow("unsupported rules edition");
     expect(evaluate(character({ level: 1 }), { rules: "2024", packs: [] }).built.name).toBe("Brunhild");
   });
 });

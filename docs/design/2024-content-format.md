@@ -4,7 +4,7 @@ title: 2024 content format
 description: The 2024 content format - JSON packs, two layers in each record, rules as data with named hooks, the record types and their fields, the value forms and conditions, the loader, the key scheme, the source data, attribution, and monsters - with an example species, background, feat, and spell.
 tags: [rules-2024, engine, content-format, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-11T22:05:45Z }
+generated: { by: antigravity/agent, at: 2026-12-11T23:35:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-96
 sources:
   - id: orc-96
@@ -127,8 +127,14 @@ message, and what the loader did:
 | `effects` | A record calls a hook that the engine does not have, or the rules of the record do not convert (see below). The record keeps its display layer and loses its rules layer: `effects`, and `levels` for a class or a subclass. |
 | `none` | A field at the top of the pack that is not a record type: the loader skips it. Or a reference that does not resolve (`checkReferences`): the loader keeps the record. |
 
+The schema validates skill keys in `classes`, `backgrounds`, and `skills`
+against the 18 skills in `SKILL_KEYS`.
+
 The loader checks the references of one pack against the packs that load
-with it (`checkReferences`). A homebrew pack loads with the built-in pack,
+with it (`checkReferences`). It checks typed reference fields,
+`multiclass.tools`, `contents`, `grantFeat`, `read.entry`, and `has.item`.
+For `has: "features"`, it also checks that the target record defines the
+named feature or trait key. A homebrew pack loads with the built-in pack,
 so its references to `srd52` resolve.
 
 The engine loads a pack with `loadContentPack`. After the schema, it
@@ -331,7 +337,7 @@ The real hooks:
 | `jack-of-all-trades` (ORC-233) | `name` (optional, default `"Jack of All Trades"`) | Adds half the Proficiency Bonus (rounded down) to each skill check in `skillBonuses` for which the character lacks skill proficiency (SRD 5.2.1 p32). It does not add to Initiative or to proficient skills. |
 | `language-choice` (ORC-252) | `name`, `count` (default 1) | Adds a choice of `count` languages that the character does not know yet, from the language records of the loaded content, Rare languages too. For example the other language of Thieves' Cant. |
 | `magic-initiate` (ORC-227) | `lists` (class references), `abilities` (default `int`, `wis`, `cha`), `cantrips` (default 2), `spells` (default 1) | Adds a choice of a spell list, a spellcasting ability, the cantrips and the level 1 spells of that list: the spell records whose `classes` name the class. The level 1 spell has one cast without a slot each Long Rest. The `featSpellList` of a background fixes the list. The list choice does not offer a list that the feat gives already. |
-| `spellcasting` (ORC-229, ORC-254) | `ability`, `progression` (`full`, `half` or `pact`), `cantripChange` and `preparedChange` (each `level-one`, `long-rest-one` or `long-rest-any`; default `level-one`), `spellbook` (optional `{ initial, perLevel, ritualAdept }`) | Gives the Spellcasting feature of a class. Put it in the `effects` of the class record. The slots come from the engine table of the progression. The counts come from the class table row. The hook adds a choice of cantrips and a choice of prepared spells from the class list. With `spellbook`, it adds a spellbook choice: `initial` spells at level 1, plus `perLevel` each level after 1. Prepared spells must come from the book. With `ritualAdept: true`, Ritual spells in the book also go in `spellbook.ritualSpells`. The values go in `spellcasting`, `spellSlots`, and `pactSlots`. |
+| `spellcasting` (ORC-229, ORC-254) | `ability`, `progression` (`full`, `half` or `pact`), `cantripChange` and `preparedChange` (each `level-one`, `long-rest-one` or `long-rest-any`; default `level-one`), `spellbook` (optional `{ initial, perLevel, ritualAdept }`, `ritualAdept` default `false`) | Gives the Spellcasting feature of a class. Put it in the `effects` of the class record. The slots come from the engine table of the progression. The counts come from the class table row. The hook adds a choice of cantrips and a choice of prepared spells from the class list. With `spellbook`, it adds a spellbook choice: `initial` spells at level 1, plus `perLevel` each level after 1. Prepared spells must come from the book. With `ritualAdept: true`, Ritual spells in the book also go in `spellbook.ritualSpells`. The values go in `spellcasting`, `spellSlots`, and `pactSlots`. |
 | `extra-cantrips` (ORC-232) | `name`, `class` (default the record that calls the hook), `count` (default 1) | Gives `count` more cantrips of the class list than the Cantrips column, for example the Thaumaturge of the Cleric (SRD 5.2.1 p37). The Cantrips count of the class gets `count` more, and the cantrip choice of the class takes `count` more spells. The class needs the hook `spellcasting`. |
 | `extra-spell-lists` (ORC-233) | `class` (default the record that calls the hook), `lists` (one or more class references) | Adds the leveled spells of `lists` to the prepared spells choice of `class`, as for Bard Magical Secrets at level 10 (SRD 5.2.1 p33). The Prepared Spells count and the slot level limit of `class` still apply, and cantrips stay on the class list only. |
 | `spellbook-spells` (ORC-254) | `name`, `class` (default the record that calls the hook), `school` (optional spell school), `counts` (`[classLevel, totalCount]` pairs, lowest level first) | Adds extra spells to a class spellbook at class levels, for example Evocation Savant (SRD 5.2.1 p82). It raises `spellbook.count` by the step count at the class level. It opens a choice of class spells at its own ref under the class. When `school` is set, it offers only spells of that school. |
@@ -356,12 +362,14 @@ The rules of the `spellcasting` hook (SRD 5.2.1 p104):
 - The DC is 8 plus the modifier of `ability` and the Proficiency Bonus.
 - The change arguments tell when the player can change the lists.
 
-The probable hooks are a judgment from the spike and from the 2014 code,
-not a measured list:
+The remaining probable hook is a judgment from the spike and from the 2014
+code, not a measured list:
 
-- Spell slots: the multiclass slot table (ORC-234). The engine computes the
-  slots in one function, so the rule does not need a new hook argument.
-- Wild Shape forms: a list from monster data by Challenge Rating and level.
+- Wild Shape forms (ORC-236): a list from monster data by Challenge Rating
+  and level.
+
+Multiclass spell slots need no separate hook. The engine builds the
+multiclass slot table directly into `spellcasting` (ORC-234).
 
 Martial Arts is not a hook (ORC-251). A class sets the sheet value
 `martialArtsDie`, and the engine applies the rule of the Monk weapons to

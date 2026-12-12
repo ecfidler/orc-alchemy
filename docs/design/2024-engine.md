@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-09T22:00:00Z }
+generated: { by: antigravity/agent, at: 2026-12-11T23:35:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -146,8 +146,9 @@ evaluate(entity, { rules: "2024", packs }): {
   repeatable. It goes back when a choice leaves a selection with nothing
   to pick. It does not change a choice that the entity already has. The
   app uses it for a random character.
-- **Content lists.** The app reads the loaded records by type, for
-  browse and for the builder.
+- **Content lists.** `listRecords`, `getRecord`, and `contentFor` read the
+  loaded records by type for browse and for the builder. They take the same
+  options (`{ rules: "2024", packs }`) as `evaluate`.
 - **Packs.** Load, validate, and upgrade a pack file. See *Content*.
 
 The 2024 engine has no `.orcbrew` function.

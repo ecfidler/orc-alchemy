@@ -8,9 +8,12 @@ import { actualPath, availableSelections, build, buildWithContributions, countRe
 import type { OptionValue, Path, StrictEntity } from "../core/entity.ts";
 import type { Contributions } from "../core/modifiers.ts";
 import * as core from "../core/mutations.ts";
-import type { Pack } from "../format/schema.ts";
+import { SRD_PACK } from "../format/keys.ts";
+import type { Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
-import { template2024 } from "./template.ts";
+import { BUILT_IN, SRD52 } from "./built-in.ts";
+import { type Content, findRecord, recordsOf } from "./content.ts";
+import { createTemplate, template2024 } from "./template.ts";
 
 /** A stored 2024 character: the choices, and the free values. The `rules` tag is on its envelope, not here. */
 export type Entity2024 = StrictEntity<Pick<Built2024, "name">>;
@@ -39,12 +42,12 @@ export interface AvailableSelection {
   requireValue?: true;
 }
 
-/** A content pack of the user, from `loadContentPack`. Homebrew in `evaluate` arrives with ORC-235. */
+/** A content pack of the user, from `loadContentPack`. */
 export type ContentPack = Pack;
 
 export interface EvaluateOptions2024 {
   rules: "2024";
-  /** The homebrew packs of the user. The built-in content is always present. Empty until ORC-235. */
+  /** The homebrew packs of the user. The built-in content is always present. */
   packs?: readonly ContentPack[];
 }
 
@@ -58,16 +61,56 @@ export interface Evaluation2024 {
 
 export type MutationOptions2024 = EvaluateOptions2024;
 
-/** The template for the options. Throws for another edition, and for packs until ORC-235. */
-function templateFor(options: EvaluateOptions2024) {
+const DEFAULT_OPTIONS: EvaluateOptions2024 = { rules: "2024" };
+
+function validatePack(pack: ContentPack, seen: Set<string>): void {
+  if (!pack || typeof pack !== "object" || pack.rules !== "2024") {
+    const id = pack && typeof pack === "object" && pack.pack && typeof pack.pack === "object" ? pack.pack.id : undefined;
+    const label = typeof id === "string" && id.length > 0 ? `Pack "${id}"` : "Content pack";
+    const rules = pack && typeof pack === "object" ? (pack as { rules?: unknown }).rules : undefined;
+    throw new Error(`${label} has unsupported rules edition: ${String(rules)}`);
+  }
+  const id = pack.pack?.id;
+  if (typeof id !== "string" || id.length === 0) {
+    throw new Error("Content pack must have a non-empty pack.id");
+  }
+  if (id === SRD_PACK) {
+    throw new Error(`Homebrew pack cannot use reserved pack id "${SRD_PACK}"`);
+  }
+  if (seen.has(id)) {
+    throw new Error(`Duplicate content pack id "${id}"`);
+  }
+  seen.add(id);
+}
+
+/** The loaded content for the options: the built-in SRD 5.2.1 pack plus any homebrew packs. */
+export function contentFor(options: EvaluateOptions2024 = DEFAULT_OPTIONS): Content {
   if (options.rules !== "2024") throw new Error(`Unsupported rules edition: ${String(options.rules)}`);
-  if (options.packs?.length) throw new Error("Homebrew packs in evaluate are not supported yet (ORC-235)");
-  return template2024;
+  if (!options.packs?.length) return BUILT_IN;
+  const seen = new Set<string>([SRD_PACK]);
+  for (const pack of options.packs) validatePack(pack, seen);
+  return { packs: [SRD52, ...options.packs] };
+}
+
+/** The template for the options. Throws for another edition or an invalid pack. */
+function templateFor(options: EvaluateOptions2024) {
+  const content = contentFor(options);
+  return content === BUILT_IN ? template2024 : createTemplate(content);
+}
+
+/** Each record of `type` in the built-in pack and any homebrew packs, with its reference. */
+export function listRecords<T extends RecordType>(type: T, options: EvaluateOptions2024 = DEFAULT_OPTIONS): { reference: string; record: Records[T] }[] {
+  return recordsOf(contentFor(options), type);
+}
+
+/** The record of `type` that `reference` names in the built-in pack or any homebrew pack, or undefined. */
+export function getRecord<T extends RecordType>(type: T, reference: string, options: EvaluateOptions2024 = DEFAULT_OPTIONS): Records[T] | undefined {
+  return findRecord(contentFor(options), type, reference);
 }
 
 /** The built 2024 character of an entity, as prerequisites read it. */
-export function buildCharacter(entity: Entity2024): Built2024 {
-  return build<Built2024>(entity, template2024);
+export function buildCharacter(entity: Entity2024, options: EvaluateOptions2024 = DEFAULT_OPTIONS): Built2024 {
+  return build<Built2024>(entity, templateFor(options));
 }
 
 /**
@@ -103,8 +146,6 @@ export function evaluate(entity: Entity2024, options: EvaluateOptions2024): Eval
 // The mutations. Each takes an entity and returns a new one. A path is the
 // `actualPath` of a selection in `evaluate`'s selections. Each throws a
 // `MutationError` with the reason where the builder must refuse the change.
-
-const DEFAULT_OPTIONS: EvaluateOptions2024 = { rules: "2024" };
 
 /** The path of the class levels: one sequential selection for each class. */
 const levelsPath = (classKey: string): Path => ["class", classKey, "levels"];
