@@ -103,9 +103,9 @@ SHA-256 digest.
 for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
 them. Do not edit `DESIGN.md` by hand. After a change to `theme.md` or
 to the tokens in `packages/ui`, run `/impeccable document` to write the two
-files again. `/impeccable doctor` reports a file that `DESIGN.md` names and
-that does not exist, and a color of `DESIGN.md` that is in no token file. It
-does not examine `theme.md`.
+files again. `/impeccable doctor` compares `DESIGN.md` with the code in two
+ways only. It reports a path in `DESIGN.md` that does not exist. It reports a
+color in `DESIGN.md` that no token file holds. It does not examine `theme.md`.
 `.impeccable/config.json` holds the detector ignores of the project. It also
 turns off the telemetry of Impeccable for the project (ORC-483).
 
