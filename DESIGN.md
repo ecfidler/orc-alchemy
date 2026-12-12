@@ -183,7 +183,7 @@ by hand: change theme.md and the code, then run `/impeccable document`.
 
 The app must feel like a physical character sheet, but it does not copy paper literally. The page is a slightly yellow off-white with a subtle grain. The text is graphite-dark, in a serif face. Boxes have plain borders, with the label under the value, as on a printed sheet. Color is rare and each color has one meaning: a yellow note for something the user must act on, red for a failure, blue for a limited-use feature and for focus.
 
-The app shell is a binder. A margin rail on the left holds the logo and the navigation, and a red double rule separates it from the page. Each page of the navigation has a flat flag tab that is stuck to the rule. On a wide window the binder lies on a desk: the rail and the page are one block, and the window around the block has the Desk color.
+The app shell is a binder. A margin rail on the left holds the logo and the navigation, and a red double rule separates it from the page. Each page of the navigation has a flat flag tab that is stuck to the rule. On a wide window the binder lies on a desk: the rail and the page are one block, the shell block, and the window around it has the Desk color.
 
 The Dark theme is not dark paper. It is OLED black and white: a pure black page, white text, and accents that shift to suit black. The notes and the flag tabs stay bright in the Dark theme, with black text.
 
@@ -272,14 +272,14 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 ## Layout
 
 - **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. Each tab is as wide as its label, and the tabs share the remaining width. The row goes 8px into the page margin on each side, so the five labels fit from 360px. Below that width the row of tabs scrolls sideways in its place, and the page does not. Navigation gives the label sizes and the short labels. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link.
-- **The block and the desk:** the rail and the page column are one block. The page column is 1200px wide at most, so the block is 1444px wide at most (the 200px rail, then 28px and 16px of page margin). On a wider window the block is centred, and the window around it is the desk, in the Desk color. The paper and its grain show only in the block. At 1444px and narrower the block fills the window, and no desk shows.
+- **The shell block and the desk:** the rail and the page column are one block, the shell block. The page column is 1200px wide at most, so the shell block is 1444px wide at most (the 200px rail, then 28px and 16px of page margin). On a wider window the shell block is centred, and the window around it is the desk, in the Desk color. The paper and its grain show only in the shell block. At 1444px and narrower the shell block fills the window, and no desk shows.
 - **Page widths:** each page names one width for its page block. The page block holds the alert notes and the page.
-  - **Text, 720px:** forms, settings and pages of prose. Home, Import, Preferences, the homebrew forms, Review uses, the first page of the Compendium, a Compendium entry, and Not found.
+  - **Text, 720px:** forms, settings and pages of prose. Home, Import, the guide to moving from Dungeon Master's Vault, Preferences, the homebrew forms, Review uses, the first page of the Compendium, a Compendium entry, and Not found.
   - **Standard, 960px:** lists and the sheet. Characters, My Content, the page of a pack, the sheet, the 2024 rules preview, and a Compendium list other than spells.
   - **Full, the whole column:** wide tables and the builder. The builder, the Compendium spells list, and the gallery.
   - A page that is narrower than the column sits at the left of the column, next to the margin rule. Thus each page starts at the same left edge, and the title and the Back button do not move between pages.
-  - A header row is as wide as the block under it. An action at its end, for example a search box or the sheet buttons, ends where the content ends, not at the edge of the window.
-  - A part can be narrower than its page block, for example a paragraph at about 36rem. A part is never wider than the block.
+  - A header row is as wide as the page block under it. An action at its end, for example a search box or the sheet buttons, ends where the content ends, not at the edge of the window.
+  - A part can be narrower than its page block, for example a paragraph at about 36rem. A part is never wider than the page block.
   - At 680px and less the page block has the full width of the page.
   - A new page names its width in the handle of its route (`page("text")` in `routes.tsx`), and the `Shell` takes it as its `width` prop.
 - **Character sheet:** a standard-width page, at the left of the page column. Two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, More) and the tab row sticks to the top. The action row above the sheet has the save status, Save, a Rest button with the moon icon, a solid Edit and a ghost Export. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px.
@@ -287,7 +287,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 - **Home:** one column: the title row, the tagline, the buttons, three facts, the beta note, then Recent characters.
 - **Compendium first page:** a text-width page. The heading row has the page title at the left and the search box at the right, and the box ends where the cards end. Below it is one column of cards. At 390px the search box is below the heading, at the full width.
 - **Compendium entry:** a text-width page: one column, 44rem wide. The headings, the facts and the tables have this measure, and a wider table scrolls sideways in its box. The paragraphs and the lists are at most 36rem wide, about 70 characters to a line in Newsreader 17px. (68ch is too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) The spells list is a full-width page, so its table has the width of the page column, 1200px at most.
-- **Side panel:** the full height of the window at its right side, up to 440px wide. Under 720px it is the full width. A side panel and a dialog open over the window, not over the block, so a side panel stays at the right edge of the window.
+- **Side panel:** the full height of the window at its right side, up to 440px wide. Under 720px it is the full width. A side panel and a dialog open over the window, not over the shell block, so a side panel stays at the right edge of the window.
 - **Dialogs:** a Dialog is 720px wide at most. A narrow Dialog (`size="narrow"`, for a short form or list such as the rest dialogs) is 520px wide at most. A wide Dialog (`size="wide"`, for the Spells panel) is 1100px wide at most. With `fill`, a wide Dialog is the height of the window less its 16px margins, and the owner lays out its body, for example as two panes that scroll apart. At 600px and less, a Dialog and a ListModal fill the screen.
 - **Density:** the sheet is dense, as a paper sheet is. Boxes are sized to their content. Forms are one column of labelled fields, with the label above the control.
 - The page never scrolls sideways. Long values truncate with an ellipsis or wrap.
@@ -298,7 +298,7 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 ## Elevation & Depth
 
-The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash. The paper itself has one soft edge: the edge of the shell block, where the block lies on the desk.
+The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash. The paper itself has one soft edge: the edge of the shell block, where it lies on the desk.
 
 ### Shadow Vocabulary
 
@@ -402,9 +402,9 @@ The main pick of the Background, Race and Feats steps. The list is 250px wide at
 
 ### Class cards and option cards
 
-A class card of the Class step shows the class icon and the name of the class. The cards of a row have the same size, also a card with no icon. A pack class shows its name without the pack, and the pack as small text under the name. A long name makes its card higher, and all the cards of its row get that height. No text goes out of a card. The block of a class shows the full name on more lines, not cut.
+A class card of the Class step shows the class icon and the name of the class. The cards of a row have the same size, also a card with no icon. A pack class shows its name without the pack, and the pack as small text under the name. A long name makes its card higher, and all the cards of its row get that height. No text goes out of a card. The class block shows the full name on more lines, not cut.
 
-An option card shows only the name, and it is a toggle. In a selection of one pick, a click on another card changes the pick. In a selection of more than one pick that has its maximum, each card that is not picked is disabled, with the reason "Remove a choice first." in small text below the name. The full rules are in `docs/design/character-builder.md`.
+An option card shows only the name, and it is a toggle. In a selection of one pick, a click on another card changes the pick. A selection of more than one pick can have its maximum. Each card that is not picked is then disabled. The reason "Remove a choice first." shows in small text below the name. The full rules are in `docs/design/character-builder.md`.
 
 ### Inventory tables
 
@@ -425,9 +425,9 @@ The Table of `@orc-alchemy/ui` is a real `<table>` with the look of the inventor
 
 `/compendium` shows the types as one column of cards, with the look of the contents page of a book.
 
-- **Card:** a row with the name of the type at the left (25px, weight 560), the total of its items at the right in tabular digits, and a dotted Strong Rule line between them. A Rule hairline divides the cards, and a Strong Rule line is above the first card. A card has no frame and no icon. It is one link, and hover gives it the Panel fill.
+- **Card:** a row with three parts. The name of the type is at the left (25px, weight 560). The total of its items is at the right, in tabular digits. A dotted Strong Rule line is between them. A Rule hairline divides the cards, and a Strong Rule line is above the first card. A card has no frame and no icon. It is one link, and hover gives it the Panel fill.
 - **Counts:** below the total, in Muted Ink Inter 12.5px, are the SRD count and the homebrew count, for example "319 SRD" and "4 homebrew". The homebrew count shows only when it is more than 0. The total and the line of the counts keep their height before the counts come.
-- **Search:** the box "Search all names" finds the text in the names of all types. While the box has a text, the results show in the place of the cards: a count line, then a group for each type, with its name and its count as a heading (19px, weight 560). A result is the name as a link, with the source at the right in Muted Ink Inter 12.5px.
+- **Search:** the box "Search all names" finds the text in the names of all types. While the box has a text, the results show in the place of the cards. A count line is first, then a group for each type. The heading of a group is its name and its count (19px, weight 560). A result is the name as a link, with the source at the right in Muted Ink Inter 12.5px.
 
 ### Compendium lists
 
@@ -448,9 +448,9 @@ The frame of a list of the Compendium, from the top: the Back button, the headin
 
 ### My Content tables
 
-My Content shows the packs in a Table. A row has the name of the pack as a link to the page of the pack, what the pack holds, the number of its items, the "Review N" link, and the On box. Above the table are the "New content" menu with the `plus` icon, the "Import a file" link, "Export all" and the pretty-print box. The magic items are in a second Table below the packs.
+My Content shows the packs in a Table. A row has five cells: the name of the pack, what the pack holds, the number of its items, the "Review N" link, and the On box. The name is a link to the page of the pack. Above the table are the "New content" menu with the `plus` icon, the "Import a file" link, "Export all" and the pretty-print box. The magic items are in a second Table below the packs.
 
-The page of a pack has the Back button, the name of the pack as the page title, its controls, and its items in one Table: the name, the type, the On box, Edit and Delete. A pack with two types or more has a "Type" filter above the table. The On heading has a mixed Checkbox for the items that the table shows. The full rules are in `docs/design/compendium.md`, "My Content".
+The page of a pack has the Back button, the name of the pack as the page title, and its controls. Its items are in one Table: the name, the type, the On box, Edit and Delete. A pack with two types or more has a "Type" filter above the table. The On heading has a mixed Checkbox for the items that the table shows. The full rules are in `docs/design/compendium.md`, "My Content".
 
 ### Import steps
 
