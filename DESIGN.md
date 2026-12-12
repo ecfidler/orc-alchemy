@@ -26,6 +26,7 @@ colors:
   flag-ink: "#222222"
   stain: "#8c5a2b"
   stain-wash: "#a87442"
+  desk: "#ece5d8"
   paper-dark: "#000000"
   paper-raised-dark: "#0a0a0a"
   ink-dark: "#ffffff"
@@ -43,6 +44,7 @@ colors:
   margin-rule-dark: "#ff5c52"
   stain-dark: "#c8915a"
   stain-wash-dark: "#c8915a"
+  desk-dark: "#141414"
 typography:
   display:
     fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
@@ -55,6 +57,11 @@ typography:
     fontSize: "28px"
     fontWeight: 560
     lineHeight: 1.2
+  entry-heading:
+    fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
+    fontSize: "19px"
+    fontWeight: 600
+    lineHeight: 1.3
   body:
     fontFamily: "Newsreader Variable, Georgia, Times New Roman, serif"
     fontSize: "17px"
@@ -124,6 +131,12 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.none}"
     padding: "3px 8px"
+  file-field:
+    backgroundColor: "{colors.paper-raised}"
+    rounded: "{rounded.none}"
+    padding: "14px 16px"
+  file-field-over:
+    backgroundColor: "color-mix(in srgb, #1e5fb4 12%, #ffffff)"
   list-row:
     backgroundColor: "transparent"
     padding: "6px 20px"
@@ -170,11 +183,11 @@ by hand: change theme.md and the code, then run `/impeccable document`.
 
 The app must feel like a physical character sheet, but it does not copy paper literally. The page is a slightly yellow off-white with a subtle grain. The text is graphite-dark, in a serif face. Boxes have plain borders, with the label under the value, as on a printed sheet. Color is rare and each color has one meaning: a yellow note for something the user must act on, red for a failure, blue for a limited-use feature and for focus.
 
-The app shell is a binder. A margin rail on the left holds the logo and the navigation, and a red double rule separates it from the page. Each page of the navigation has a flat flag tab that is stuck to the rule.
+The app shell is a binder. A margin rail on the left holds the logo and the navigation, and a red double rule separates it from the page. Each page of the navigation has a flat flag tab that is stuck to the rule. On a wide window the binder lies on a desk: the rail and the page are one block, and the window around the block has the Desk color.
 
 The Dark theme is not dark paper. It is OLED black and white: a pure black page, white text, and accents that shift to suit black. The notes and the flag tabs stay bright in the Dark theme, with black text.
 
-The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, the character builder is in `docs/design/character-builder.md`, and the Compendium is in `docs/design/compendium.md`.
+The authority for each value and rule in this file is `docs/design/theme.md`. When this file and `theme.md` disagree, `theme.md` wins. The homebrew forms are in `docs/design/homebrew-forms.md`, the Spells panel is in `docs/design/spells-panel.md`, the play controls of the sheet are in `docs/design/sheet-interactivity.md`, the character builder is in `docs/design/character-builder.md`, the Compendium and My Content are in `docs/design/compendium.md`, and the Features & traits box of the sheet is in `docs/design/features-and-traits.md`.
 
 **Key Characteristics:**
 
@@ -213,6 +226,7 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 - **Raised Paper** (#ffffff, Dark #0a0a0a): stat boxes and boxed fields.
 - **Muted Ink** (#595959, Dark #adadad): labels, secondary text, and the max of a current / max pair.
 - **Rule** (#e3dece, Dark #222222): hairlines. Decoration only.
+- **Desk** (#ece5d8, Dark #141414): the window outside the shell block on a wide screen. In the Dark theme the paper is black, so the desk is a little lighter than the paper, not darker.
 - **Strong Rule** (#8a8578, Dark #6b6b6b): box borders, section rules and the border of a disabled field.
 - **Panel**: 6% Ink on Paper (`color-mix`). The shaded panel that groups related boxes, and the hover fill of a button.
 - **Note Ink** (#222222, Dark #000000) and **Flag Ink** (#222222, Dark #000000): text on a note and on a flag tab.
@@ -239,12 +253,13 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 ### Hierarchy
 
 - **Display** (560, `clamp(52px, 10vw, 84px)`, line height 0.95, -0.02em): the "Alchemy 5E" wordmark on Home only.
-- **Page title** (560, 28px, line height 1.2): the `h1` of a Compendium page: the name of an entry, the name of a list, and "Compendium" on the first page. It is the largest text of the page, so the name of the page is clear after each jump. The other pages keep their titles for now.
+- **Page title** (560, 28px, line height 1.2): the `h1` of a Compendium page: the name of an entry, the name of a list, and "Compendium" on the first page. My Content, the page of a pack, Import and the guide to moving from Dungeon Master's Vault have it too. It is the largest text of the page, so the name of the page is clear after each jump. The other pages keep their titles for now.
+- **Entry heading** (600, 19px, line height 1.3): the name of a feature or a trait in a Compendium entry. It is larger than the 17px body text, so each feature is easy to find in a long entry. It is smaller than the 20px section title of its part. A heading inside an SRD text stays at the body size, semibold.
 - **Body** (450, 17px, line height 1.5): body text, headings and values. Numbers are tabular lining digits. Large values on the sheet use the same face at a larger size.
 - **Label** (Inter 400, 10.5px, 0.08em, uppercase, Muted Ink): the label of a box or a field. The label above a field has weight 500. The six ability labels on the sheet are 13px.
 - **Section label** (Inter 600, 11.5px, 0.08em, uppercase): a section title on a rule.
 - **Button** (Inter 600, 13px, line height 1.4; 14px in a large button): button text.
-- **Note** (Inter 500, 13.5px): alert notes. A note line is Inter 13.5px at the normal weight. Flag tab labels are Inter 600, 13.5px, uppercase.
+- **Note** (Inter 500, 13.5px): alert notes. A note line is Inter 13.5px at the normal weight. Flag tab labels are Inter 600, 13.5px, uppercase. On a narrow page they are 11px to 12px (see Navigation).
 
 The theme spec sets these sizes only. Each component sets the other sizes that it needs, for example the large value of a stat box (32px). Thus the detector rule `design-system-font-size` is off for the project (`.impeccable/config.json`).
 
@@ -256,12 +271,23 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 ## Layout
 
-- **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. Each tab is as wide as its label, and the tabs share the remaining width, so that the five labels fit at 390px. Below that width the row of tabs scrolls sideways in its place, and the page does not. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link.
-- **Character sheet:** two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, More) and the tab row sticks to the top. The action row above the sheet has the save status, Save, a Rest button with the moon icon, a solid Edit and a ghost Export. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px.
+- **Shell:** a 200px left rail holds the logo and the flag tabs. A double margin rule (1.5px, then 1px at 45%) separates the rail from the page. At 680px and less, the rail is a strip at the top, with the rule along its bottom and the tabs in a row on the rule. Each tab is as wide as its label, and the tabs share the remaining width. The row goes 8px into the page margin on each side, so the five labels fit from 360px. Below that width the row of tabs scrolls sideways in its place, and the page does not. Navigation gives the label sizes and the short labels. A beta build with a feedback form shows a "Send feedback" link after the logo: Inter 12px, weight 600, `--ink-muted`, with an underline. It opens the form in a new tab. In the rail it sits under the logo. In the strip it sits at the right end of the logo row. A build without a form has no link.
+- **The block and the desk:** the rail and the page column are one block. The page column is 1200px wide at most, so the block is 1444px wide at most (the 200px rail, then 28px and 16px of page margin). On a wider window the block is centred, and the window around it is the desk, in the Desk color. The paper and its grain show only in the block. At 1444px and narrower the block fills the window, and no desk shows.
+- **Page widths:** each page names one width for its page block. The page block holds the alert notes and the page.
+  - **Text, 720px:** forms, settings and pages of prose. Home, Import, Preferences, the homebrew forms, Review uses, the first page of the Compendium, a Compendium entry, and Not found.
+  - **Standard, 960px:** lists and the sheet. Characters, My Content, the page of a pack, the sheet, the 2024 rules preview, and a Compendium list other than spells.
+  - **Full, the whole column:** wide tables and the builder. The builder, the Compendium spells list, and the gallery.
+  - A page that is narrower than the column sits at the left of the column, next to the margin rule. Thus each page starts at the same left edge, and the title and the Back button do not move between pages.
+  - A header row is as wide as the block under it. An action at its end, for example a search box or the sheet buttons, ends where the content ends, not at the edge of the window.
+  - A part can be narrower than its page block, for example a paragraph at about 36rem. A part is never wider than the block.
+  - At 680px and less the page block has the full width of the page.
+  - A new page names its width in the handle of its route (`page("text")` in `routes.tsx`), and the `Shell` takes it as its `width` prop.
+- **Character sheet:** a standard-width page, at the left of the page column. Two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, More) and the tab row sticks to the top. The action row above the sheet has the save status, Save, a Rest button with the moon icon, a solid Edit and a ghost Export. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px.
 - **Character builder:** the action row, the step rail across the top, then two columns: the open step at the left and the summary card, 250px wide, at the right, 28px apart. The card sticks to the top when the step scrolls, and the button "Open the full sheet" under it opens the sheet in a side panel. Under 860px the card does not show, and a Sheet button between Back and Next opens the panel: beside the shell rail and the card, the step would be narrower than 338px, and its controls need 323px. A part of a step sets its own columns from its own width, not from the page: six ability boxes in a row from 728px and three from 323px, six class cards in a row from 560px and three below, and the list with a detail panel side by side from 560px.
 - **Home:** one column: the title row, the tagline, the buttons, three facts, the beta note, then Recent characters.
-- **Compendium entry:** one column, 44rem wide. The headings, the facts and the tables have this measure, and a wider table scrolls sideways in its box. The paragraphs and the lists are at most 36rem wide, about 70 characters to a line in Newsreader 17px. (68ch is too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) The spells table is at most 72rem wide.
-- **Side panel:** the full height of the window at its right side, up to 440px wide. Under 720px it is the full width.
+- **Compendium first page:** a text-width page. The heading row has the page title at the left and the search box at the right, and the box ends where the cards end. Below it is one column of cards. At 390px the search box is below the heading, at the full width.
+- **Compendium entry:** a text-width page: one column, 44rem wide. The headings, the facts and the tables have this measure, and a wider table scrolls sideways in its box. The paragraphs and the lists are at most 36rem wide, about 70 characters to a line in Newsreader 17px. (68ch is too wide: the "0" of Newsreader is wide, and 68ch gives 84 characters.) The spells list is a full-width page, so its table has the width of the page column, 1200px at most.
+- **Side panel:** the full height of the window at its right side, up to 440px wide. Under 720px it is the full width. A side panel and a dialog open over the window, not over the block, so a side panel stays at the right edge of the window.
 - **Dialogs:** a Dialog is 720px wide at most. A narrow Dialog (`size="narrow"`, for a short form or list such as the rest dialogs) is 520px wide at most. A wide Dialog (`size="wide"`, for the Spells panel) is 1100px wide at most. With `fill`, a wide Dialog is the height of the window less its 16px margins, and the owner lays out its body, for example as two panes that scroll apart. At 600px and less, a Dialog and a ListModal fill the screen.
 - **Density:** the sheet is dense, as a paper sheet is. Boxes are sized to their content. Forms are one column of labelled fields, with the label above the control.
 - The page never scrolls sideways. Long values truncate with an ellipsis or wrap.
@@ -272,13 +298,14 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 
 ## Elevation & Depth
 
-The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash.
+The system is flat. Depth comes from borders, from Raised Paper on Paper, and from the shaded Panel. Only things that are on top of the page cast a shadow: the notes, the current flag tab, a modal, the side panel, a small popup or the menu of a split button, and the toast. The backdrop of a Dialog and of a ListModal is a 40% Ink wash. The paper itself has one soft edge: the edge of the shell block, where the block lies on the desk.
 
 ### Shadow Vocabulary
 
 - **Tab shadow** (`0 3px 6px -4px var(--note-shadow)`): the current flag tab.
 - **Note shadow** (`0 4px 8px -5px var(--note-shadow)`, and `0 2px 3px -1px var(--note-shadow)` for an inline note): alert notes and inline notes. `--note-shadow` is `rgba(60, 45, 0, 0.2)`, and `rgba(255, 255, 255, 0.1)` in the Dark theme.
 - **Modal shadow** (`0 22px 50px -18px var(--note-shadow)`): the Dialog and the ListModal. The side panel has an offset shadow in the same `--note-shadow` color.
+- **Desk edge** (`0 0 0 1px color-mix(in srgb, var(--rule-strong) 35%, transparent), 0 0 28px -6px var(--note-shadow)`): a hairline and a soft shadow at the edge of the shell block, on a window wider than 1444px. The desk is a third layer of the same `box-shadow`, `0 0 0 100vmax var(--desk)`, so it makes no scroll.
 - **Stuck note:** a `drop-shadow` filter, because the folded corner is a `clip-path`. The note of the toast has the same filter.
 
 ### Named Rules
@@ -287,11 +314,11 @@ The system is flat. Depth comes from borders, from Raised Paper on Paper, and fr
 
 ## Shapes
 
-Borders do the work. A framed box has a 1.5px Strong Rule border and a 6px radius. Fields and tokens are square (radius 0), with a 1px Ink border. Buttons have a 6px radius, and small buttons and the X button have 4px. A checkbox mark has 2px. Slot circles and radio marks are circles. A Pact Magic slot is a diamond: a square turned 45 degrees. The use bubble has an 18px radius. Proficiency marks are filled squares. A note has a folded bottom-right corner. A stuck note has a tilt of about 2 degrees, and an alert note has no tilt. A flag tab is a flat flag shape.
+Borders do the work. A framed box has a 1.5px Strong Rule border and a 6px radius. Fields and tokens are square (radius 0), with a 1px Ink border. Buttons have a 6px radius, and small buttons and the X button have 4px. A checkbox has 2px. The mixed mark of a checkbox is a bar, 8px wide and 2px high. A file field has a 1.5px dashed Strong Rule line. Slot circles and radio marks are circles. A Pact Magic slot is a diamond: a square turned 45 degrees. The use bubble has an 18px radius. Proficiency marks are filled squares. A note has a folded bottom-right corner. A stuck note has a tilt of about 2 degrees, and an alert note has no tilt. A flag tab is a flat flag shape.
 
 ## Components
 
-The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports controls only from that package. The package has no game words.
+The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports controls only from that package. The package has no game words. The gallery page at `/dev/ui` shows each component of the package in its states, with sample data. Preferences has the link to it, and the tab row has none.
 
 ### Buttons
 
@@ -313,7 +340,7 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 - **Token:** one pick on a form, as a small box with its name and an X. Its label has one of three modes: a plain text, a button that opens a list for a new value, or a button that opens a small popup under the token. The popup can also open when a mouse is over the token, with no focus move. A token can have a short muted note after its name. It can have a dashed border, for a token that the app adds by itself, or the Bubble fill with an Info Blue border. A small token has Inter 600, 13px text, for a row of status tokens in a box. Slot circles that change in a token are 15px, with a 24px tap area.
 - **Chips:** number chips with an X, and a dashed "+ Add" button.
 - **Source tag:** a small box that only says where a value comes from, for example "+2 Race" in an ability box of the builder: Inter 11.5px Ink text on Raised Paper, with a 1px Strong Rule border. It has no X and no action. The lighter border keeps it apart from a Token, which is a pick.
-- **Picker:** the picks of a selection as tokens, with an add button that opens a ListModal. The token line can keep the height of a number of lines (28px each, 6px apart) before the first pick, so a pick does not move what comes after the token line. With `addFirst`, the add button is above the token line, right under the heading, and the kept space is below it. The builder uses this order. A picker at its maximum is blocked: the add button is disabled but keeps the focus, and it shows the reason in place of the count, for example "Remove a choice first.", also as its description and tooltip. Each option in its list that is not picked is locked with the same reason. While a pick from the list is on its way, its row and the add button have the busy look.
+- **Picker:** the picks of a selection as tokens, with an add button that opens a ListModal. The token line can keep the height of a number of lines (28px each, 6px apart) before the first pick, so a pick does not move what comes after the token line. With `addFirst`, the add button is above the token line, right under the heading, and the kept space is below it. The builder uses this order. A picker at its maximum is blocked: the add button is disabled but keeps the focus, and it shows the reason in place of the count, for example "Remove a choice first.", also as its description and tooltip. Each option in its list that is not picked is locked with the same reason. The pick that gives a picker its maximum closes the list, and the focus goes back to the add button. While a pick from the list is on its way, its row and the add button have the busy look.
 
 ### Cards / Containers
 
@@ -330,17 +357,21 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 - **Focus:** a 2px Info Blue outline with a 2px offset on `:focus-visible`. On a note, the outline is Note Ink. On a flag tab, it is Ink.
 - **Error / Disabled:** error text is Danger Red. A disabled field has a Strong Rule border. A disabled NumberField also has Muted Ink text.
 - **Checkbox out of the Tab order:** a Checkbox can take `tabIndex={-1}` when a key on another control changes it, for example Space on a row of a list that is one Tab stop. A mouse and a screen reader still reach it.
+- **Mixed checkbox:** a Checkbox can stand for a group (`mixed`). When the group is partly checked, the box has `aria-checked="mixed"` and the mixed mark. A click then checks the box. The On heading of the items table on the page of a pack uses it.
+- **Busy checkbox:** a Checkbox whose change is on its way (`busy`, `aria-busy`) has a solid Muted Ink fill and no mark, as the pressed look of a busy button. It moves nothing. The spell boxes of the "Add spells" popup use it.
+- **File field:** a FileField takes one file. It is a box on Raised Paper with a 1.5px dashed Strong Rule line and 14px 16px padding. In the box are a ghost button with the `import` icon, the text "or drop the file here" in Muted Ink Inter 13px, and an optional hint in Muted Ink text under them. The button opens the file dialog. It is a label around a native file input that only a screen reader sees, so the input has the focus, the keys and the name, and the label shows the focus ring. When a file is over the box, the line is solid Info Blue and the fill is the Bubble fill. While the owner reads the file, the button has the busy look and the box says "Reading {file name}…". On a touch screen the drop text does not show. The Import page uses it.
 
 ### Navigation
 
 - **Flag tabs:** Inter 600, 13.5px, uppercase, in Flag Ink. A tab has a pale body (55% of its color on white) and a solid end at the rule. The current tab sticks out further, is solid and has a small shadow. Hover moves a tab out a little, but not under `prefers-reduced-motion: reduce`.
+- **Flag tabs on a narrow page:** at 680px and less the tabs stand in one row on the rule. A label is 12px at 375px and wider, and it gets smaller with the page: 11.5px at 360px and 11px at 344px. A label does not wrap. Two tabs have a short label there: "Content" for My Content and "Prefs" for Preferences. The name of the link is the label that shows (WCAG 2.5.3, Label in Name).
 - **Home** has no tab. The logo in the rail links to it.
 - **Step rail:** the steps of the builder, as one row of buttons on a rule, in a `<nav>` named "Steps" with a list. A button shows the step number in 11px, then the name, in Inter 500, 13.5px, Muted Ink, at least 40px high. The current step has Ink text, a 3px Ink underline on the rule and `aria-current="step"`. The weight does not change, so the row does not move. A step with picks left shows the count as a yellow inline note after its name, and a step with picks to remove a red "Remove 1". The name of the button has the mark in words: "Class, 2 picks left". A step with nothing to pick is faded, and it still opens. The row does not wrap: it scrolls sideways, and the current step scrolls into view.
 - **Left mark:** the mark at the right of a selection heading, in one box 22px high and 92px wide or more: "2 left" as a yellow inline note, "Remove 1" as a red one, or the check icon and "Done" in Muted Ink Inter 12.5px. In a popup where the user completes the selection, for example "Add spells", "Done" is Success Green and semibold. The mark is a part of the heading text for a screen reader: "Languages, 2 left".
 
 ### Menu and small popup
 
-- **Menu:** a ghost button or a bare button opens a list of actions. An optional bold title (Inter 700, 13px) is over the items and names the list. An item can have a short note in small Muted Ink type at the end of its line, for example "immune". A menu that picks one of its items has radio items, and the checked item is bold. A menu that picks some of its items, for example a filter, has checkbox items with the square mark, and it stays open after a pick.
+- **Menu:** a ghost button or a bare button opens a list of actions. An optional bold title (Inter 700, 13px) is over the items and names the list. An item can have a short note in small Muted Ink type at the end of its line, for example "immune". A menu that picks one of its items has radio items, and the checked item is bold. A menu that picks some of its items, for example a filter, has checkbox items with the square mark, and it stays open after a pick. A ghost trigger with a fixed width can have its label at the left and a down mark at the right, as on a select (`downMark`). The mark has the color of the text. The Class filter of the spells table uses it.
 - **Menu of a split button:** a bold title, then items in up to three columns that line up: the label, a bold value, and a Muted Ink note at the end. A Rule hairline separates the items. A disabled item is Muted Ink. An optional note in small Muted Ink text is at the bottom. The menu opens under the control, at its end, or with the width of another part, for example the full width of the panel on a phone.
 - **Small popup:** a small panel under the box that opens it, with a title (600, 19px) and its controls, and no close button. It is 320px wide, or it has the width of another part. It is never higher than the space on the screen: a tall popup on a short screen scrolls in its box, so its top stays on the screen. It is not modal. A second click on its trigger, Escape and a click outside close it. Hit points, hit dice and a pool use it.
 - **Surface:** the small popup and the menu of a split button have a Raised Paper fill, a 1px Ink border and a shadow in the `--note-shadow` color.
@@ -367,7 +398,13 @@ A ListRow is a row of a list as a button: the full width, flat, with a Rule hair
 
 ### List with a detail panel
 
-The main pick of the Background and Race steps. The list is 250px wide at the left and the panel is at the right, both 440px high, on Raised Paper with a Strong Rule border. A row has a 16px place for the check of the picked row or the lock, the name in Inter 14px, and a short aside in Inter 11px Muted Ink, for example the pack. The current row has the Ink fill of a ListRow. The panel content scrolls, and its action row stays at the bottom on a Strong Rule line. A part narrower than 560px has the list at the full width, 400px high, and the detail opens in a Dialog.
+The main pick of the Background, Race and Feats steps. The list is 250px wide at the left and the panel is at the right, both 440px high, on Raised Paper with a Strong Rule border. A row has a 16px place for the check of the picked row or the lock, the name in Inter 14px, and a short aside in Inter 11px Muted Ink under the name, for example the pack. The name has the full width of the row, and a long aside wraps. The picked row is bold with the check, and a list with more than one pick shows the check on each picked row. The current row has the Ink fill of a ListRow. The panel content scrolls, and its action row stays at the bottom on a Strong Rule line. A part narrower than 560px has the list at the full width, 400px high, and the detail opens in a Dialog.
+
+### Class cards and option cards
+
+A class card of the Class step shows the class icon and the name of the class. The cards of a row have the same size, also a card with no icon. A pack class shows its name without the pack, and the pack as small text under the name. A long name makes its card higher, and all the cards of its row get that height. No text goes out of a card. The block of a class shows the full name on more lines, not cut.
+
+An option card shows only the name, and it is a toggle. In a selection of one pick, a click on another card changes the pick. In a selection of more than one pick that has its maximum, each card that is not picked is disabled, with the reason "Remove a choice first." in small text below the name. The full rules are in `docs/design/character-builder.md`.
 
 ### Inventory tables
 
@@ -384,12 +421,20 @@ The Table of `@orc-alchemy/ui` is a real `<table>` with the look of the inventor
 - **A heading row that stays** (`stickyHead`): for a long table that does not scroll in its box. The heading row stays at the top of the page, on the Paper fill, with a Strong Rule hairline under it, and the rows go under it. Not with the scroll box, and not with group headings. The spells table uses it.
 - **A column on one line** (`nowrap`): for a short value such as "1 bonus action", the heading and the cells of the column do not wrap. In the spells table, Level, Casting time and Components are on one line, and a Duration wraps at 16rem, so the spare width of a wide page does not go to one column.
 
+### Compendium first page
+
+`/compendium` shows the types as one column of cards, with the look of the contents page of a book.
+
+- **Card:** a row with the name of the type at the left (25px, weight 560), the total of its items at the right in tabular digits, and a dotted Strong Rule line between them. A Rule hairline divides the cards, and a Strong Rule line is above the first card. A card has no frame and no icon. It is one link, and hover gives it the Panel fill.
+- **Counts:** below the total, in Muted Ink Inter 12.5px, are the SRD count and the homebrew count, for example "319 SRD" and "4 homebrew". The homebrew count shows only when it is more than 0. The total and the line of the counts keep their height before the counts come.
+- **Search:** the box "Search all names" finds the text in the names of all types. While the box has a text, the results show in the place of the cards: a count line, then a group for each type, with its name and its count as a heading (19px, weight 560). A result is the name as a link, with the source at the right in Muted Ink Inter 12.5px.
+
 ### Compendium lists
 
 The frame of a list of the Compendium, from the top: the Back button, the heading row, the filter row of the spells table, the count line, then the items in a Table, or the cards of the classes.
 
 - **Back button:** a link with the look of a ghost button, with the `left` icon and the text "Back to Compendium", which opens the first page. A list has no row of links to the other types. The list of the eldritch invocations reads "Back to Warlock".
-- **Heading row:** the name of the type as the heading at the left, and a Name box and a Source select at the right, each under its label. The row wraps when it is narrow.
+- **Heading row:** the name of the type as the heading at the left, and a Name box and a Source select at the right, each under its label. The row wraps when it is narrow. Below 640px the two controls are on one row, and each takes half of the width.
 - **Count line:** the count of the items in 15px Muted Ink, for example "12 feats", as a polite live region. While a filter is on, a "Clear filters" link button is after it. The line is 32px high, so the button comes and goes and nothing below moves.
 - **Items:** the Table of the items, with a name link in each row heading. When no item agrees with the filters, one line shows in its place, for example "No feats agree with the filters.".
 - **Heading:** the name of the type, in the page title style.
@@ -398,15 +443,27 @@ The frame of a list of the Compendium, from the top: the Back button, the headin
 
 - **Frame:** the Back button, then the name of the entry as the heading, in the page title style. An SRD class has its class icon (32px) before its name. See Layout for the measure.
 - **On this page:** a class entry is long, so a line under its facts boxes takes the reader to a part in one step. It is a `<nav>` named "On this page": the Label "On this page", then an underlined link to each part that the entry has, in the order of the page (Level table, the name of the subclass choice, Features, Spells, Eldritch invocations), with a Muted Ink "·" between them. The row wraps. A part that a link opens keeps a 16px space above it at the top of the window.
+- **Feature and trait headings:** the name of a feature or a trait is a heading in the entry heading style of Typography.
+- **Spells of a subclass:** a Table with the columns Level and Spells. The spells of a row are links, with commas between them.
+
+### My Content tables
+
+My Content shows the packs in a Table. A row has the name of the pack as a link to the page of the pack, what the pack holds, the number of its items, the "Review N" link, and the On box. Above the table are the "New content" menu with the `plus` icon, the "Import a file" link, "Export all" and the pretty-print box. The magic items are in a second Table below the packs.
+
+The page of a pack has the Back button, the name of the pack as the page title, its controls, and its items in one Table: the name, the type, the On box, Edit and Delete. A pack with two types or more has a "Type" filter above the table. The On heading has a mixed Checkbox for the items that the table shows. The full rules are in `docs/design/compendium.md`, "My Content".
+
+### Import steps
+
+The Import page and the guide to moving from Dungeon Master's Vault show their steps as sections. A step has a Rule hairline above it, with 32px before the line and 24px after it, and 12px between its parts. The title of a step is Newsreader 21px, weight 560, line height 1.25, one size under the page title. The number of the step is before the title, in Muted Ink tabular digits. No design document gives this look. The code is `STEP` and `StepTitle` in `packages/app/src/components/ImportPage.tsx`.
 
 ### Add spells popup
 
-A spell selection on the Spells step shows the names of its picks as a comma-separated list by level, then an "Add spells" button with the `sparkles` icon. The button opens a wide Dialog with the parts of the Spells panel: the search, the list by level and the spell view. Each row has a box at its left that adds or removes the spell at once. The title has the left mark at its right. The footer has one "Done" button. The full rules are in `docs/design/character-builder.md`, "The Spells and Equipment steps".
+A spell selection on the Spells step shows the names of its picks as a comma-separated list by level, then an "Add spells" button with the `sparkles` icon. The button opens a wide Dialog with the parts of the Spells panel: the search, the list by level and the spell view. Each row has a box at its left that adds or removes the spell at once. The title has the left mark at its right. The footer has one "Done" button. A box whose pick is on its way has the busy look. A class that prepares has a prepare section with its count and the names of its prepared spells, with no boxes. One "Prepare spells" button after the sections opens the Spells panel in prepare mode. The full rules are in `docs/design/character-builder.md`, "The Spells and Equipment steps".
 
 ### Stuck note, alert note and note line
 
 - **Stuck note:** a tilted Note Yellow note above the box that it marks. It takes its own space and overlaps only the top border of the box. It goes only where the user must act.
-- **Alert note:** a flat note at the full width of the page column, above the content. Yellow means "you must act", red means "failed", and blue is information. Only a blue note has a dismiss button.
+- **Alert note:** a flat note at the full width of the page block, above the content. Yellow means "you must act", red means "failed", and blue is information. Only a blue note has a dismiss button.
 - **Note line:** a flat yellow line in the flow of a form, with a link button at its end.
 - **Note space:** the space of the note of a form or a popup. It is a polite status line that keeps the height of one note line (33px), so a popup keeps its size when the note comes or goes.
 - **Status toast:** the sheet has no status line. The toast says what the last action changed and shows the concentration note. See Toast.
@@ -437,7 +494,7 @@ Each icon has one use:
 - **check:** a control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, the "Done" left mark of a builder selection, and in a list with a detail panel the mark of the picked row and the button "Choose {name}".
 - **x:** a control that closes and does not keep the changes: Cancel.
 - **download:** a control that writes a file to the device: each Export button.
-- **import:** a control that reads a file or pasted text into the app.
+- **import:** a control that reads a file or pasted text into the app, for example the button of a file field.
 - **sparkles:** a control for spellcasting: All spells, Prepare spells, and the Cast button of a spell.
 - **moon:** only the Rest button of the character sheet.
 - **external:** a link that opens a page of another site.
@@ -469,6 +526,8 @@ The potion bottle, 16 × 16 pixel art. Show it only at a whole power-of-two scal
 - **Do** keep the space for a mark, a caption or a tag before it shows, so that a change to the play state or a pick in the builder moves nothing.
 - **Do** set the columns of a part from the width of the part (a container query), not from the width of the page.
 - **Do** give the control that the user clicked the busy look (`aria-busy`) at once when its action can take more than one paint.
+- **Do** name the width of each new page: text (720px), standard (960px) or full.
+- **Do** add each new component of `@orc-alchemy/ui`, and each new state of one, to a section of the gallery (`/dev/ui`). A test of the package fails when a component has no section.
 
 ### Don't:
 
@@ -480,3 +539,5 @@ The potion bottle, 16 × 16 pixel art. Show it only at a whole power-of-two scal
 - **Don't** use an icon for a second meaning. A control with no entry in the Icons list has no icon.
 - **Don't** make the Dark theme a dark paper color. It is black and white.
 - **Don't** load a font from a third party.
+- **Don't** make a part wider than its page block, and do not end the action of a header row at the edge of the window.
+- **Don't** show a native file input in the app. Use the FileField of `@orc-alchemy/ui`.
