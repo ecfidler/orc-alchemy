@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: Homebrew forms spec
-description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
+description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
 generated: { by: claude-code/agent, at: 2026-12-12T04:00:39Z }
@@ -478,17 +478,8 @@ character. The sheet gets a plain number.
 Two amounts are not in the engine: the proficiency bonus times a number
 above 1, and a table by level. The
 [Features and traits spec](features-and-traits.md#the-new-amounts-of-a-plain-use)
-has the rule.
-
-* The form writes the amount under `:orc-alchemy.content/amount` of the
-  feature.
-* The `:frequency` keeps the unit. It also keeps an amount that the
-  engine can read: the proficiency bonus, or the value of the first row
-  of the table. The old app shows that amount.
-* The app computes the amount after the build, and it wins over the
-  engine amount.
-* A table value of Unlimited shows the word "Unlimited" in the use
-  bubble, with no circles.
+has the stored shape and the rule of the sheet. The old app shows the
+amount that the `:frequency` keeps.
 
 ## Uses control
 
@@ -502,14 +493,14 @@ A segmented toggle None / Fixed / Scaled / By level, under the label
     "Character level × n" in other forms.
   * "n": for a level and for the proficiency bonus. "Proficiency bonus ×
     n" with n above 1 is an amount that the app computes.
+  * "Plus": −3 to +5.
+  * "Minimum": None, or 0 to 5. When the user picks an ability modifier, the
+    form sets the minimum to 1. The user can change it.
 * **By level:** a list of rows. A row has "From level" and "Amount". The
   button "Add a level" adds a row. An amount is a number or Unlimited.
   The rows are in the order of the levels, and a level is in one row
   only. In a class or subclass form, the level is the level of that
   class. In other forms, it is the character level.
-  * "Plus": −3 to +5.
-  * "Minimum": None, or 0 to 5. When the user picks an ability modifier, the
-    form sets the minimum to 1. The user can change it.
 * **Recharges:** a segmented toggle Short rest / Long rest / Dawn / Turn.
   "Dawn" is the name of the stored unit `day` (see the
   [Sheet interactivity spec](sheet-interactivity.md#feature-uses)).
@@ -566,8 +557,8 @@ most users copy content from another source.
 # Resources
 
 The class form and the subclass form have a Resources section. A resource
-is a count with the options that spend from it, for example a pool of
-points. The [Features and traits spec](features-and-traits.md#resources)
+is a count with the options that spend from it, for example the ki
+points of a monk. The [Features and traits spec](features-and-traits.md#resources)
 has the rules of a resource and of the sheet. The stored keys are in its
 section
 [A resource in a pack](features-and-traits.md#a-resource-in-a-pack). The
@@ -586,13 +577,12 @@ look is in the prototype
   * **Text.**
   * **Amount**: the Uses control without None. See
     [Uses control](#uses-control).
-  * **Recharges**: the toggle of the Uses control. It is the first rest
-    rule, and it gives back all.
+  * **Recharges**: Short rest / Long rest / Dawn. A resource has no
+    Turn. It is the first rest rule, and it gives back all.
 * One **Add a part** button at the end of the card opens a list: Die,
   Rest rule, Fact by level. This is the pattern of "Add a modifier". A
   part that the user adds is a block with an X.
-  * **Die:** a list of rows with "From level" and a die size. The first
-    row has the level of the resource.
+  * **Die:** a list of rows with "From level" and a die size.
   * **Rest rule:** a rest, All or a number, and a start level. A
     resource can have more than one.
   * **Fact by level:** a label, and a list of rows with "From level" and
@@ -712,7 +702,7 @@ text is read in lower case, and ’ is the same as '.
   reaction" is a reaction. "Using your action", "using your bonus action"
   and "using your reaction" count as the same phrases. A bare "bonus
   action" or "reaction" counts as a second type only in a sentence that
-  has a type phrase, so "as an action or a bonus action" gives no type.
+  has a type phrase. Thus "as an action or a bonus action" gives no type.
   A type phrase before "Surge" is not a type: "use your Action Surge".
 * **Hint phrases:** "regain" or "recover" "… uses", "expended uses", and
   "per day" or "each day" with no count. They give a hint only when no rule
@@ -742,7 +732,7 @@ safe text rule. The user unchecks its row.
 * **Two matches of one rule are two counts.** When two matches of the
   same rule give the same uses, the result is a hint. Two different
   rules with the same uses stay a suggestion.
-* **A pool wins.** When the text gives a pool (see
+* **A resource wins.** When the text gives a resource (see
   [Rules for a resource and an option](#rules-for-a-resource-and-an-option)),
   an inner "can't … again" sentence gives no plain use, and the feature
   gets no type suggestion.
@@ -773,8 +763,9 @@ rage" stay text.
 The rules also suggest a resource and its options.[^orc-453] They read
 the features and the selection picks of one class or subclass together.
 
-* **A pool is a resource.** The rules read "you have a pool of", "you
-  have n <unit>" and phrases with the same meaning. They read the count,
+* **A count with a unit is a resource.** The rules read "you have a
+  pool of", "you have n <unit>" and phrases with the same meaning. They
+  read the count,
   the unit name, the die, the steps of the count and of the die by
   level, and the rest. They also read a change in a different feature of
   the same class or subclass, for example "your <unit> become d10s".
@@ -793,11 +784,12 @@ the features and the selection picks of one class or subclass together.
   not change the name of the feature. The sheet removes the prefix below
   the heading of the group.
 * **"Use your <resource>" makes an option** that costs 1, for example
-  "you can use your Channel Divinity to …". The words "when you use
-  your <resource>" and "whenever you use your <resource>" are not a
-  cost.
+  "you can use your Channel Divinity to …". The word "feature" can
+  follow the name of the resource. The words "when you use your
+  <resource>" and "whenever you use your <resource>" are not a cost,
+  also with the word "feature".
 * A feature with a stored plain use gets a resource suggestion when its
-  text gives a pool. In each other case, a feature with stored uses gets
+  text gives a resource. In each other case, a feature with stored uses gets
   no suggestion.
 
 ## In the form
@@ -817,15 +809,16 @@ when the type is Other.
   bonus action or a reaction.
 * The line is the `NoteLine` part of `@orc-alchemy/ui`.
 * **A resource.** In the class and subclass forms, the Resources section
-  shows one yellow line for each feature whose text gives a pool: The
+  shows one yellow line for each feature whose text gives a resource: The
   text of "Focus" says "…". Suggested: a resource, 4 points, short rest.
   It has 3 options. [Use this].
   * **Use this** makes the resource from the name, the text and the
     level of the feature. The feature leaves the Features list.
   * The line names the options that the rules found. The same click
     sets the cost of each one.
-  * After the click, the status toast says what the form did: "Focus is
-    a resource now, with 3 options."
+  * After the click, a toast says what the form did: "Focus is a
+    resource now, with 3 options." It is the `Toast` part of
+    `@orc-alchemy/ui`.
 * **A cost.** When the resource is there already, a feature whose text
   gives a cost shows its own yellow line below its Cost control, with
   "Use this".

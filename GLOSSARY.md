@@ -49,8 +49,9 @@ On the sheet it is a group with a count.
 _Avoid_: Pool (a pool is a count above 8), tracker, class resource, counter
 
 **Cost**:
-What an option spends when the player uses it: a number of units of its
-resource, a number that the player chooses, or a spell slot. A cost is
+What a feature spends when the player uses it: a number of units of a
+resource, a number that the player chooses, or a spell slot. A feature
+that spends from a resource is an option of that resource. A cost is
 optional.
 _Avoid_: Price, charge, spend (as a noun)
 
@@ -78,14 +79,15 @@ _Avoid_: Kind, category (a category belongs to a 2024 feat), action type
 
 **Group**:
 One heading in the Features & traits box with the options of one ability
-below it. A resource makes a group, and the picks of one selection make a
-group. A feat with more than one part is not a group.
+below it. A resource makes a group. Two or more picks of one selection
+make a group. A feat with more than one part is not a group.
 _Avoid_: Section (a section is a heading of the All tab), folder, cluster
 
 **Option**:
-A feature entry in a group, for example Turn Undead below Channel
-Divinity. It can have a cost. In the builder, an option is one choice of a
-selection.
+On the sheet, a feature entry in a group, for example Turn Undead below
+Channel Divinity. It can have a cost. The builder and the engine use the
+word for one choice of a selection. On the sheet, such a choice is a
+pick.
 _Avoid_: Sub-feature, child, ability
 
 **Section**:

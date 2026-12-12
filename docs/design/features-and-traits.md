@@ -80,7 +80,9 @@ and **Suggested uses**.
 In this document, an **entry** is a feature entry. The **box** is the
 Features & traits box of the sheet. A **pick** is an option that the
 player picked in a selection of the builder, for example one Eldritch
-Invocation. The **engine** is `@pubdoor/dmv`.
+Invocation. The **engine** is `@pubdoor/dmv`. The engine field
+`option-path` has the word "option" in the sense of the builder: one
+choice of a selection.
 
 # Scope
 
@@ -240,7 +242,7 @@ them, in the same build ticket as the 2014 mapping. It leaves `group` and
 A resource is a count, and the options that spend from it. It is its own
 tab item on the sheet. A feature with only an amount and one recharge is
 a plain use. It keeps its use bubble with no change. Lay on Hands and
-each other pool with no options stay a plain use.[^orc-450]
+each other count with no options stay a plain use.[^orc-450]
 
 ## The parts of a resource
 
@@ -257,9 +259,9 @@ each other pool with no options stay a plain use.[^orc-450]
 | Options | The features and the picks that the resource lists. A resource with no option is permitted. |
 
 One function of the app computes the amount, the die and the facts of a
-resource from the class level, the ability modifiers and the proficiency
-bonus of the built character. The level is the level of the class of the
-resource. The engine does no work for a resource.
+resource. Its inputs are the class level, the ability modifiers and the
+proficiency bonus of the built character. The level is the level of the
+class of the resource. The engine does no work for a resource.
 
 ## An option and its cost
 
@@ -281,7 +283,8 @@ resource lists.
 * A pack subclass can spend from a resource of its class, also when the
   class is an SRD class.
 * Flexible Casting is an option of Sorcery Points with a cost that the
-  player chooses. The user changes the spell slot by hand.
+  player chooses. Its cost button spends the points. It has no control
+  for a spell slot. The user changes the spell slot by hand.
 
 ## The SRD resources
 
@@ -318,16 +321,16 @@ the engine.
   do not change.
 
 **The shared count.** The Channel Divinity records of the cleric and of
-the paladin name one shared count. A character with the two classes has
-one count. Its amount is the larger of the two amounts. Each class shows
+the paladin name one shared count by its key, `channel-divinity`. A
+character with the two classes has one count. Its amount is the larger of the two amounts. Each class shows
 its own group with its own options, and a use in one group shows in the
 other. Only the SRD data can name a shared count. The forms have no field
 for it.
 
 **The test.** A test builds each SRD class at each level from 1 to 20,
 as `srd-classes.test.ts` does for the Compendium. It fails when a record
-names a feature that the engine does not give at that level, and when a
-count differs from the SRD value that the test file holds.
+names a feature that the engine does not give at that level. It also
+fails when a count differs from the SRD value that the test file holds.
 
 ## A resource in a pack
 
@@ -508,12 +511,12 @@ The count has the rule of the use bubble
 
 * A feature with a slot cost has one button, "Spend a slot", with the
   magic icon of the Cast button.
-* A click opens a menu of the slot levels of the character. An entry has
-  the level and the count that is left: "2nd level", "1 left". A level
-  with no slot left is disabled and says "none left". A click on an entry
-  spends one slot of that level.
-* Pact Magic slots have their own entry, "Pact (3rd)", as in the menu of
-  a cast.
+* A click opens a menu of the slot levels of the character. A menu item
+  has the level and the count that is left: "2nd level", "1 left". A
+  level with no slot left is disabled and says "none left". A click on a
+  menu item spends one slot of that level.
+* Pact Magic slots have their own menu item, "Pact (3rd)", as in the
+  menu of a cast.
 * The button is disabled when no slot is left, and for a character with
   no spell slots. It is not a split button, and it has no default level.
 * The write is the slot write of a cast
@@ -535,7 +538,7 @@ sheet, in each tab.
 | Action | Text |
 |---|---|
 | A fixed cost or a chosen cost | "Flurry of Blows: 1 ki point spent, 5 left." |
-| A cost from an Unlimited resource | The same text with no count: "1 use spent." |
+| A cost from an Unlimited resource | The same text with no count that is left: "<name of the option>: 1 use spent." |
 | A slot cost | "Divine Smite: 2nd-level slot spent, 1 left." |
 | A slot cost with a pact slot | "Divine Smite: pact slot (3rd) spent, 1 left." |
 
@@ -620,7 +623,9 @@ It has five sections.
   With a unit name, it shows the unit: "1 ki point". With no unit name,
   it shows the name of the resource: "1 Channel Divinity". A cost that
   the player chooses reads "Spend ki points…".
-* A shared count is one entry in the section Resources.
+* A shared count is one entry in the section Resources. It has the
+  name of the resource, and the text of its first class in the tab row.
+  Its id is the id of the shared count.
 * The All tab shows no group and no type mark.
 * The user changes nothing in the All tab.
 
@@ -845,6 +850,12 @@ the mode.
 * The sheet refuses a name that a different tab has, of the app or of
   the user, with capitals ignored. The message is: A tab has the name
   "cleric" already. Give this tab a different name.
+* The check reads the names of all the app tabs of the character, shown
+  or hidden, and of the other user tabs. The sheet makes the check when
+  the user gives the name.
+* A later change to the character can add an app tab with the name of a
+  user tab. The two tabs then show with the same name. The sheet does
+  not rename a tab.
 * An empty name gets the message "Give the tab a name."
 * The message shows below the field, in the space that the dialog keeps
   for it.
@@ -871,8 +882,8 @@ the mode.
 
 The new state is in the strict entity, under keys that the app owns, as
 [The record](sheet-interactivity.md#the-record) of the Sheet
-interactivity spec says. The same limits apply: the engine removes
-`null` and each empty collection, it does not keep the order of the keys
+interactivity spec says. The same limits apply. The engine removes
+`null` and each empty collection. It does not keep the order of the keys
 of a map, and it removes an empty element of a vector. Thus each order
 is a vector of ids.[^orc-449]
 
@@ -883,8 +894,8 @@ is a vector of ids.[^orc-449]
 | The organization | `orc-alchemy.sheet/organization` | A map, see below | No key |
 
 The ids are the ids of features, of resources and of pick groups. The
-spent count of a shared count is under `shared/<name>`, for example
-`shared/channel-divinity`.
+spent count of a shared count is under `shared/<key>`, with the key
+that the SRD data gives it: `shared/channel-divinity`.
 
 One module reads and writes each key. A reader accepts a value that is
 not valid and gives the empty state for it. It ignores an id that no
@@ -965,8 +976,7 @@ Homebrew forms spec.
 
 * [Rules](homebrew-forms.md#rules): three fixes of the rules of today,
   four changes to the type rules, nine new shapes of a plain use, and
-  the rules that read a pool as a resource and a cost sentence as an
-  option.
+  the rules that read a resource and its options.
 * [In the form](homebrew-forms.md#in-the-form): the yellow line of a
   resource and of a cost, with "Use this".
 * [After an import](homebrew-forms.md#after-an-import): the offer counts
@@ -984,8 +994,8 @@ changes.[^orc-461] [^orc-452]
 1. **The option path.** `collect-modifiers-2` writes the path on each
    modifier of an option. `apply-modifiers` compares each of the four
    lists before and after a modifier, and writes `:option-path` on each
-   map that is new and has no path. The patch of the trial is in the
-   project files, `features-traits/trial/orc-461/orc-461-option-path.patch`.
+   map that is new and has no path. ORC-464 names the place of the patch
+   file of the trial.
    The type `Feature` gets `"option-path"?: string[]`.
 2. **The `level` of 8 subclass features**, as
    [The level of a feature](#the-level-of-a-feature) lists them.
@@ -1035,8 +1045,8 @@ its tests check them. The rules of the
 for circles, pools and popups apply to a resource.
 
 * The tab row is a tab list. The Left and Right arrow keys, Home and End
-  move between the tabs. The More button is a menu button, and its menu
-  entries are tabs.
+  move between the tabs. The More button is a menu button, and the items
+  of its menu are tabs.
 * A chevron is a button with the name of the entry and its state: "Turn
   Undead, open" or "closed". The name of the entry does the same on a
   click and is not a second Tab stop.
@@ -1148,13 +1158,15 @@ and their status. When this list and Linear disagree, Linear wins.
 2. The plain-use fixes in the engine data (ORC-307, in the fork).
 3. The pin of the engine release in orc-alchemy (ORC-465).
 4. The feature on the sheet: the Feature source, the id, the level, the
-   type and the pick group, for 2014 and 2024 (ORC-466).
+   type and the pick group, for 2014 and 2024. It starts the SRD data
+   file with the levels of the selections (ORC-466).
 5. Spent uses move to the id, and the rests read the features
    (ORC-467).
-6. The resource data: the record, the amount function, the SRD data file
-   and its test (ORC-468).
-7. The resource control: the bubble with its options, the cost buttons
-   and the status toast (ORC-469).
+6. The resource data: the record, the amount function, the resources of
+   the SRD data file and its test (ORC-468).
+7. The resource control: the bubble with its options, the cost buttons,
+   the status toast, and the old spent count of an SRD resource
+   (ORC-469).
 8. The slot cost button (ORC-470).
 9. Rests with resources (ORC-471).
 10. The tabs: the tab row, the app tabs, the five sections of the All
@@ -1171,7 +1183,7 @@ and their status. When this list and Linear disagree, Linear wins.
 16. The forms: the Cost control and the cost block of a selection
     (ORC-478).
 17. The suggested uses rules: the fixes, the type changes, the new
-    shapes, the pool rule and the cost rules (ORC-479).
+    shapes, the resource rule and the cost rules (ORC-479).
 18. The suggestions in the forms, on the Review uses page and in the
     import log (ORC-480).
 19. The phone layout, the end-to-end pass, the Theme spec and the docs
