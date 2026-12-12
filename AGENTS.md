@@ -106,7 +106,8 @@ to the tokens in `packages/ui`, run `/impeccable document` to write the two
 files again. `/impeccable doctor` reports a file that `DESIGN.md` names and
 that does not exist, and a color of `DESIGN.md` that is in no token file. It
 does not examine `theme.md`.
-`.impeccable/config.json` holds the detector ignores of the project.
+`.impeccable/config.json` holds the detector ignores of the project. It also
+turns off the telemetry of Impeccable for the project (ORC-483).
 
 `.claude/skills/decision-rounds/` belongs to this project (ORC-261). The
 folder also holds the source of the round page, an Artifact.
