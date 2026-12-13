@@ -161,8 +161,8 @@ test("the preview draws each feature as the sheet draws it, under the same headi
     expect(drawn.textContent, name).toMatch(new RegExp(`^${name}`));
     // The same element on the sheet: the bubble or the plain feature with this name, under its heading.
     const onSheet = sheetFeatures
-      .getAllByText(name, { selector: ".ui-use-bubble-title, b" })
-      .map((title) => title.closest(".ui-use-bubble") ?? title.parentElement!);
+      .getAllByText(name, { selector: ".ui-use-bubble-title, b, .ui-chevron-button" })
+      .map((title) => title.closest(".ui-use-bubble, p")!);
     expect(onSheet, name).toHaveLength(1);
     expect(html(onSheet[0]!), name).toBe(html(drawn));
     const sheetHeading = onSheet[0]!.parentElement!.previousElementSibling!;

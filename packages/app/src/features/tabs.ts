@@ -39,7 +39,7 @@ function entrySections(sheet: TabSheet): Sheet["features"] {
 }
 
 /** The list of the All tab: the section Resources, then the four sections by type, in the order of the sheet. */
-interface AllSections {
+export interface AllSections {
   resources: ResourceEntry[];
   sections: [FeatureSection, SheetFeature[]][];
 }

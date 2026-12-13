@@ -210,8 +210,8 @@ test("a resource group shows its options under the bubble; with no use left, the
       Fuel.
     </ResourceGroup>,
   );
-  const group = bubble("Steam").parentElement as HTMLElement;
-  expect(group.className).toBe("ui-resource-group");
+  const group = bubble("Steam").closest(".ui-resource-group") as HTMLElement;
+  expect(bubble("Steam").parentElement?.className).toBe("ui-resource-group-head");
   expect(group.hasAttribute("data-spent")).toBe(false);
   const option = screen.getByText("Vent").closest(".ui-resource-option") as HTMLElement;
   expect(option.parentElement?.className).toBe("ui-resource-options");

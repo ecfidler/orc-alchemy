@@ -118,6 +118,52 @@
     border-left: 1.5px solid var(--rule-strong);
   }
 
+  /*
+   * ChevronButton (ORC-473): the chevron and the name in one bare button.
+   * The chevron points to the right on a closed row and down on an open row.
+   * The text of a row with a chevron starts below the name: 10px of chevron
+   * and 6px of gap.
+   */
+  .ui-button.ui-chevron-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ui-chevron {
+    flex: none;
+    transition: transform 0.12s;
+  }
+  .ui-chevron-button:where([data-open]) > .ui-chevron {
+    transform: rotate(90deg);
+  }
+  .ui-use-bubble:where([data-closes]) .ui-use-bubble-body,
+  :where([data-closes]) .ui-closes-text {
+    padding-left: 16px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-chevron {
+      transition: none;
+    }
+  }
+  /*
+   * A part that sticks to the top of the box that scrolls it (ORC-473): the
+   * head of a resource group, the heading of a group part, the heading of a
+   * section of the app. The fill of the box hides the parts that move below
+   * it.
+   */
+  .ui-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ui-sticky-fill, var(--paper-raised));
+  }
+  .ui-group-part-head.ui-sticky {
+    padding-bottom: 2px;
+  }
+
   /* LetterMark: one or two letters in a small square with an ink outline. */
   .ui-letter-mark {
     box-sizing: border-box;

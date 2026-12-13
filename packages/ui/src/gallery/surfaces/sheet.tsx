@@ -1,9 +1,10 @@
 // The gallery sections of the parts of a sheet box (ORC-472): the tab row on a rule (TabRow), the group part (GroupPart)
-// and the letter mark (LetterMark).
+// and the letter mark (LetterMark); and the closed rows (ORC-473): the chevron (ChevronButton) on each row that closes.
 import { useId, useState } from "react";
+import { ChevronButton } from "../../ChevronButton.tsx";
 import { GroupPart } from "../../GroupPart.tsx";
 import { LetterMark } from "../../LetterMark.tsx";
-import { ResourceOption } from "../../Resource.tsx";
+import { CostButton, ResourceGroup, ResourceOption } from "../../Resource.tsx";
 import { TabRow, type TabRowTab, tabRowOpenId } from "../../TabRow.tsx";
 import { UseBubble } from "../../UseBubble.tsx";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
@@ -100,8 +101,93 @@ function LetterMarkExamples() {
   );
 }
 
+/** The open state of the rows of one example, by name; each row is open at first, or closed when `closed` names it. */
+function useClosed(closed: readonly string[] = []) {
+  const [shut, setShut] = useState<ReadonlySet<string>>(() => new Set(closed));
+  return (name: string) => ({
+    open: !shut.has(name),
+    onOpenChange: (open: boolean) =>
+      setShut((last) => {
+        const next = new Set(last);
+        if (open) next.delete(name);
+        else next.add(name);
+        return next;
+      }),
+  });
+}
+
+const QUICK = <LetterMark letter="Q" label="Quick" />;
+const noSpend = () => {};
+
+/** A resource group whose bubble and options close, open or closed at first. */
+function ClosingGroup({ closed }: { closed?: readonly string[] }) {
+  const row = useClosed(closed);
+  return (
+    <ResourceGroup
+      title="Steam"
+      tag="Short break"
+      pool={20}
+      unit="Steam points"
+      facts={[{ label: "Tank", value: "20 points" }]}
+      options={
+        <>
+          <ResourceOption name="Vent" mark={QUICK} cost={<CostButton name="Vent" cost={1} left={20} onSpend={noSpend} />} {...row("Vent")}>
+            Let out a short jet of steam.
+          </ResourceOption>
+          <ResourceOption name="Glide" cost={<CostButton name="Glide" cost={2} left={20} onSpend={noSpend} />} {...row("Glide")}>
+            Move twice as far for one minute.
+          </ResourceOption>
+        </>
+      }
+      {...row("Steam")}
+    >
+      The points of the tank fuel the options of this group.
+    </ResourceGroup>
+  );
+}
+
+function ClosedRowExamples() {
+  const [open, setOpen] = useState(true);
+  const row = useClosed(["Short pause"]);
+  const group = useClosed(["Ways to serve"]);
+  return (
+    <Examples stack>
+      <Example label="The chevron alone">
+        <ChevronButton name="Lamp" open={open} onOpenChange={setOpen}>
+          <b>Lamp</b>
+        </ChevronButton>
+      </Example>
+      <Example label="A use bubble, open and closed" className="grid w-full max-w-[520px] gap-2.5">
+        <UseBubble title="Long pause" mark={QUICK} tag="Each morning" uses={2} spent={1} {...row("Long pause")}>
+          Rest for a long moment and go on.
+        </UseBubble>
+        <UseBubble title="Short pause" mark={QUICK} tag="Each morning" uses={2} spent={1} {...row("Short pause")}>
+          Rest for a moment and go on.
+        </UseBubble>
+      </Example>
+      <Example label="A resource group, open, with options that close" className="w-full max-w-[520px]">
+        <ClosingGroup closed={["Glide"]} />
+      </Example>
+      <Example label="A closed resource group: the bubble with its name and count" className="w-full max-w-[520px]">
+        <ClosingGroup closed={["Steam"]} />
+      </Example>
+      <Example label="A group part, open and closed: a closed group shows only its heading" className="grid w-full max-w-[520px] gap-2.5">
+        <GroupPart heading="Ways to brew" {...group("Ways to brew")}>
+          <ResourceOption name="Steep" {...group("Steep")}>
+            Steep the leaves for three minutes.
+          </ResourceOption>
+        </GroupPart>
+        <GroupPart heading="Ways to serve" {...group("Ways to serve")}>
+          <ResourceOption name="Over ice">Fill the glass with ice first.</ResourceOption>
+        </GroupPart>
+      </Example>
+    </Examples>
+  );
+}
+
 export const SHEET_SECTIONS: readonly GallerySection[] = [
   { id: "tab-row", title: "Tab row", shows: ["TabRow"], Body: TabRowExamples },
   { id: "group-part", title: "Group part", shows: ["GroupPart"], Body: GroupPartExamples },
   { id: "letter-mark", title: "Letter mark", shows: ["LetterMark"], Body: LetterMarkExamples },
+  { id: "closed-rows", title: "Closed rows", shows: ["ChevronButton", "ClosingName"], Body: ClosedRowExamples },
 ];

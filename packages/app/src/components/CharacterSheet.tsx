@@ -150,8 +150,11 @@ export function CharacterSheet({
       <Features items={sheet.specialAttacks} />
     </FramedBox>
   );
-  // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab.
-  const featuresSection = hasFeatures(sheet) && <FeaturesBox key={characterId} sheet={sheet} edition={edition} characterId={characterId} play={play} />;
+  // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
+  // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
+  const featuresSection = hasFeatures(sheet) && (
+    <FeaturesBox key={characterId} sheet={sheet} edition={edition} characterId={characterId} play={play} scrolls={!narrow} />
+  );
   const proficienciesSection = proficiencies.some(([, values]) => values.length > 0) && (
     <FramedBox label="Other proficiencies & languages">
       <FieldList fields={proficiencies} />

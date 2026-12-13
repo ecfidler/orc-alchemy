@@ -4,6 +4,7 @@ export { AMOUNT_NOTE, type Amount, AmountField, type AmountFieldProps, NoteSpace
 export { Autocomplete, type AutocompleteProps } from "./Autocomplete.tsx";
 export { Button, ButtonLink, type ButtonProps, type ButtonSize, type ButtonVariant, XButton } from "./Button.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
+export { ChevronButton, type ChevronButtonProps, type ClosesProps, ClosingName, chevronName } from "./ChevronButton.tsx";
 export { AddChip, type AddChipProps, Chips, type ChipsProps } from "./Chips.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";

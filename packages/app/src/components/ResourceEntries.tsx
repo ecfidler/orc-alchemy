@@ -4,6 +4,7 @@
 import { CostButton, CostMenu, UseBubble } from "@orc-alchemy/ui";
 import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
+import { type Closer, openProps } from "../features/closing.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
 import { SectionHeading } from "./EntrySection.tsx";
@@ -31,26 +32,34 @@ export const resourceBubbleProps = (entry: ResourceEntry, onUses: SheetPlay["onU
     die: resource.die === undefined ? undefined : `d${resource.die}`,
     facts: resource.facts,
     children: resource.text,
+    // A closed resource hides its rest tag; a closed entry keeps it (features-and-traits.md, "Closed entries").
+    closedHidesTag: true,
     ...countProps(entry, onUses),
   };
 };
 
-/** One resource count with no options. Its id is the id of the count. */
-function ResourceBubble({ entry, onUses }: { entry: ResourceEntry; onUses?: SheetPlay["onUses"] }) {
-  return <UseBubble {...resourceBubbleProps(entry, onUses)} />;
-}
-
 /**
  * The section Resources: its heading, then one bubble for each count, in the order of resourceEntries. The caller
- * leaves it out for a character with no resource. With `onUses`, the count changes by hand.
+ * leaves it out for a character with no resource. With `onUses`, the count changes by hand. With `closer`, each bubble
+ * has its chevron, by the id of its count (ORC-473). `sticky`: the heading sticks at the top of the list that scrolls.
  */
-export function ResourceSection({ entries, onUses }: { entries: ResourceEntry[]; onUses?: SheetPlay["onUses"] }) {
+export function ResourceSection({
+  entries,
+  onUses,
+  closer,
+  sticky,
+}: {
+  entries: ResourceEntry[];
+  onUses?: SheetPlay["onUses"];
+  closer?: Closer;
+  sticky?: boolean;
+}) {
   return (
     <div className="grid gap-2.5">
-      <SectionHeading>{RESOURCES_TITLE}</SectionHeading>
+      <SectionHeading sticky={sticky}>{RESOURCES_TITLE}</SectionHeading>
       <div className="grid gap-2.5 text-[14.5px]">
         {entries.map((entry) => (
-          <ResourceBubble key={entry.count.id} entry={entry} onUses={onUses} />
+          <UseBubble key={entry.count.id} {...resourceBubbleProps(entry, onUses)} {...openProps(closer, entry.count.id)} />
         ))}
       </div>
     </div>
@@ -75,9 +84,10 @@ const USE = { one: "use", many: "uses" };
 /**
  * The cost button of an option. In the All tab (`form` "all") it names the resource and shows no count, "1 ki point"
  * or "1 Channel Divinity", and "Spend ki points…" for a cost that the player chooses. In a class tab ("tab") it shows
- * "1 ki point" or "1 use", and "Spend…" for a chosen cost. It is disabled when the count left is below the cost. A click spends the cost from the count of the resource, once for a shared count; from an
- * Unlimited resource it changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no
- * cost, an option whose resource the character does not have, and a sheet with no play have no button.
+ * "1 ki point" or "1 use", and "Spend…" for a chosen cost. It is disabled when the count left is below the cost. A
+ * click spends the cost from the count of the resource, once for a shared count; from an Unlimited resource it
+ * changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no cost, an option whose
+ * resource the character does not have, and a sheet with no play have no button.
  */
 export function optionCost(feature: SheetFeature, { resources, slots, onCost }: Costs, form: CostForm = "all") {
   const cost = feature.cost;

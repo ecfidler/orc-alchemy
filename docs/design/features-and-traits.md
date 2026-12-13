@@ -684,8 +684,8 @@ An entry, a group and a resource can close.[^orc-457]
 
 * A chevron before the name closes and opens. A click on the name does
   the same. The text of an entry starts below the name.
-* **A closed entry** shows its name, its type mark, its uses and its
-  cost button, and no text.
+* **A closed entry** shows its name, its type mark, its uses, its rest
+  tag and its cost button, and no text.
 * **A closed resource** shows its name and its count. It hides its
   text, its facts, its options, its rest tag and the unit name of a
   number.
@@ -912,6 +912,12 @@ is a vector of ids.[^orc-449]
 The ids are the ids of features, of resources and of pick groups. The
 spent count of a shared count is under `shared/<key>`, with the key
 that the SRD data gives it: `shared/channel-divinity`.
+
+The closed ids also hold the id of a count of the All tab, for its
+bubble in the section Resources. The count of one resource has the id of
+the resource, thus it closes with the resource group of its class tab. A
+shared count has the id `shared/<key>`, thus its bubble in the All tab
+closes apart from the resource groups of the class tabs.
 
 One module reads and writes each key. A reader accepts a value that is
 not valid and gives the empty state for it. It ignores an id that no

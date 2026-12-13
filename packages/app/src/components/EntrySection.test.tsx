@@ -45,7 +45,12 @@ test("a limited-use feature sits in a use bubble, with circles, a pool for more 
   expect(bubbleOf("Second Wind").getByRole("img", { name: "Second Wind uses spent: 1 of 2" })).toBeTruthy();
   expect(bubbleOf("Second Wind").getByText("Short rest")).toBeTruthy();
   expect(bubbleOf("Lay on Hands").getByText("20")).toBeTruthy();
-  expect(bubbleOf("Lay on Hands").queryAllByRole("button")).toHaveLength(0);
+  // Its only button is the chevron, which changes the view (ORC-473).
+  expect(
+    bubbleOf("Lay on Hands")
+      .queryAllByRole("button")
+      .map((button) => button.getAttribute("aria-label")),
+  ).toEqual(["Lay on Hands, open"]);
   expect(bubbleOf("Sneak Attack").getByText("Once per turn")).toBeTruthy();
   expect(bubbleOf("Sneak Attack").queryByRole("img")).toBeNull();
   expect(screen.queryByRole("group", { name: "Dash" })).toBeNull();
@@ -138,7 +143,7 @@ test("a monk 20 has the section Resources first, with the Ki count, and its opti
   // An option is in the section of its type, with its full name and a cost button that names the unit.
   expect(costButton("Flurry of Blows").textContent).toBe("1 ki point");
   expect(costButton("Quivering Palm").textContent).toBe("3 ki points");
-  expect(box().queryByRole("button", { name: /^Perfect Self/ })).toBeNull();
+  expect(box().queryByRole("button", { name: /^Perfect Self: / })).toBeNull();
   click(costButton("Flurry of Blows"));
   expect(ki.getByRole("button", { name: "Ki, 19 of 20 left" })).toBeTruthy();
   expect(screen.getByText("Flurry of Blows: 1 ki point spent, 19 left.")).toBeTruthy();
@@ -257,4 +262,14 @@ test("the slot cost button is disabled when no slot is left, and with no spell s
   unmount();
   render(<CharacterSheet sheet={{ ...sheetOf(paladin5()), spellcasting: null }} play={playMocks()} />);
   expect(isDisabled(slotButton("Divine Smite"))).toBe(true);
+});
+
+test("a closed entry with uses keeps its name, its circles and its rest tag, and hides its text", () => {
+  const play = { ...playMocks(), closed: ["other/Second Wind"], onClosed: vi.fn() };
+  render(<CharacterSheet sheet={{ ...sheet, features: usesFeatures({ wind: 1 }) }} play={play} />);
+  const wind = screen.getByRole("group", { name: "Second Wind" });
+  expect(within(wind).getByRole("button", { name: "Second Wind, closed" })).toBeTruthy();
+  expect(within(wind).getByText("Short rest")).toBeTruthy();
+  expect(within(wind).getByRole("slider", { name: "Second Wind" }).getAttribute("aria-valuetext")).toBe("1 of 2 spent");
+  expect(wind.textContent).not.toContain("Regain hit points.");
 });

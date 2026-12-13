@@ -1,17 +1,18 @@
 // The box "Features & traits" with its tabs (ORC-472, features-and-traits.md "The tabs" and "Groups"): the tab row,
 // a resource group in each class tab with the shared count, the cost button of a class tab, the type marks, and the
-// open tab in localStorage by the id of the character.
+// open tab in localStorage by the id of the character; the closed entries and Close all (ORC-473).
 import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test } from "vitest";
+import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import type { SheetPlay } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { clericPaladin, sheetOf } from "../resources/test-characters.ts";
+import { clericPaladin, monk20, sheetOf } from "../resources/test-characters.ts";
 import { FEATURES_TAB_KEY } from "../state/features-tab.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
@@ -26,9 +27,13 @@ const clericPaladinElf = () => {
   return e.select(e.select(clericPaladin(), ["race"], "elf"), ["background"], "acolyte") as StrictEntity;
 };
 
-/** The sheet page in small: the spent counts of the character change with the uses and the cost buttons. */
+/** The record of the last PlaySheet, for a test that reads the closed ids. */
+let record: StrictEntity | null = null;
+
+/** The sheet page in small: the spent counts and the closed ids of the character change with the controls. */
 function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: string }) {
   const [entity, setEntity] = useState(start);
+  record = entity;
   const write = (id: string, spent: number) => setEntity((now) => setFeatureSpent(engine(), now, sheetSpentFeatures(sheetOf(now)), id, spent));
   const play: SheetPlay = {
     ...playMocks(),
@@ -36,6 +41,8 @@ function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: 
     onCost: (cost) => {
       if (!("slot" in cost) && cost.spent !== null) write(cost.id, cost.spent);
     },
+    closed: closedIds(entity),
+    onClosed: (ids) => setEntity((now) => setClosedIds(engine(), now, ids)),
   };
   return <CharacterSheet sheet={sheetOf(entity)} play={play} characterId={characterId} />;
 }
@@ -129,4 +136,63 @@ test("a 2024 sheet has the tab Species", () => {
   expect(tabNames()).not.toContain("Race");
   click(box().getByRole("tab", { name: "Species" }));
   expect(box().getByRole("tabpanel", { name: "Species" })).toBeTruthy();
+});
+
+/** The state of each chevron of the panel, by the name of its row. */
+const chevrons = () =>
+  panel()
+    .queryAllByRole("button", { name: /, (open|closed)$/ })
+    .map((button) => button.getAttribute("aria-label") ?? "");
+const closedNow = () => closedIds(record as StrictEntity);
+
+test("an entry closed in one tab is closed in each tab, and a closed group shows only its heading", () => {
+  render(<PlaySheet start={monk20()} />);
+  // A new character has all open.
+  expect(chevrons().every((name) => name.endsWith(", open"))).toBe(true);
+  click(panel().getByRole("button", { name: "Flurry of Blows, open" }));
+  expect(closedNow()).toEqual(["class/monk/Flurry of Blows"]);
+  // A closed entry keeps its name and its cost button, and has no text.
+  expect(panel().getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeTruthy();
+
+  click(box().getByRole("tab", { name: "Monk" }));
+  expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
+  // The click on the name closes the resource group: its bubble keeps the count, and its options go. A closed resource
+  // hides its rest tag; a closed entry keeps its tag (EntrySection.test.tsx).
+  const tag = () => panel().getByRole("group", { name: "Ki" }).querySelector(".ui-use-bubble-tag");
+  expect(tag()).not.toBeNull();
+  click(panel().getByText("Ki"));
+  expect(tag()).toBeNull();
+  expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
+  expect(panel().getByRole("button", { name: "Ki, 20 of 20 left" })).toBeTruthy();
+  expect(panel().queryByText("ki points")).toBeNull();
+  expect(panel().queryByText("Flurry of Blows")).toBeNull();
+  expect(closedNow()).toEqual(["class/monk/Flurry of Blows", "resource/monk/ki"]);
+  // The Ki bubble of the All tab has the id of the count, which is the id of the resource.
+  click(box().getByRole("tab", { name: "All" }));
+  expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
+});
+
+test("Close all closes each entry, group and option; a click on a heading then shows one line for each option; Open all opens all", () => {
+  render(<PlaySheet start={monk20()} />);
+  click(box().getByRole("tab", { name: "Monk" }));
+  click(box().getByRole("button", { name: "Close all" }));
+  expect(chevrons().length).toBeGreaterThan(5);
+  expect(chevrons().every((name) => name.endsWith(", closed"))).toBe(true);
+  click(panel().getByRole("button", { name: "Ki, closed" }));
+  // The options show, each closed: its name and its cost button, and no text.
+  expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
+  expect(panel().getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeTruthy();
+  expect(closedNow()).toContain("class/monk/Flurry of Blows");
+  click(box().getByRole("button", { name: "Open all" }));
+  expect(closedNow()).toEqual([]);
+  expect(chevrons().every((name) => name.endsWith(", open"))).toBe(true);
+});
+
+test("without play, the chevrons change the view only, and the box has no footer", () => {
+  render(<CharacterSheet sheet={sheetOf(monk20())} preview />);
+  expect(box().queryByRole("button", { name: "Close all" })).toBeNull();
+  click(panel().getByRole("button", { name: "Flurry of Blows, open" }));
+  expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
+  click(box().getByRole("tab", { name: "Monk" }));
+  expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
 });

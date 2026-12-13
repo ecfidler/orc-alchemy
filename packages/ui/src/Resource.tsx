@@ -3,6 +3,7 @@ import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { NoteSpace, selectOnFocus } from "./AmountField.tsx";
 import { Button } from "./Button.tsx";
+import { type ClosesProps, ClosingName } from "./ChevronButton.tsx";
 import type { PixelIconName } from "./Icon.tsx";
 import { NumberField } from "./NumberField.tsx";
 import { SmallPopup } from "./SmallPopup.tsx";
@@ -12,24 +13,33 @@ import { isAllSpent, UseBubble, type UseBubbleProps } from "./UseBubble.tsx";
 export type ResourceGroupProps = UseBubbleProps & {
   /** The options of the resource, below the bubble: ResourceOption elements, or a UseBubble for an option with free uses. */
   options: ReactNode;
+  /**
+   * Sticks the bubble to the top of the box that scrolls the group, on the fill of the box, while the options move
+   * below it. The box sets the fill as `--ui-sticky-fill` (the raised paper by default).
+   */
+  sticky?: boolean;
 };
 
 /**
  * A resource and its options: a UseBubble with the props of the resource,
  * then the options below it on a blue line at the left. When the resource
  * has no use left, the bubble and the line are dashed; the text of the
- * options stays in ink.
+ * options stays in ink. With `onOpenChange` the bubble has its chevron, and a
+ * closed group (`open` false) shows the closed bubble and no options.
  */
-export function ResourceGroup({ options, ...bubble }: ResourceGroupProps) {
+export function ResourceGroup({ options, sticky = false, ...bubble }: ResourceGroupProps) {
+  const open = bubble.open ?? true;
   return (
     <div className="ui-resource-group" data-spent={isAllSpent(bubble) ? "" : undefined}>
-      <UseBubble {...bubble} />
-      <div className="ui-resource-options">{options}</div>
+      <div className={sticky ? "ui-resource-group-head ui-sticky" : "ui-resource-group-head"}>
+        <UseBubble {...bubble} />
+      </div>
+      {open && <div className="ui-resource-options">{options}</div>}
     </div>
   );
 }
 
-export type ResourceOptionProps = {
+export type ResourceOptionProps = ClosesProps & {
   /** The short name of the option, in bold. */
   name: string;
   /** The mark of its type after the name, for example a LetterMark. */
@@ -40,16 +50,22 @@ export type ResourceOptionProps = {
   cost?: ReactNode;
 };
 
-/** An option of a resource group. It reads as a normal entry: the name, the mark, the text, and the cost button at the right. */
-export function ResourceOption({ name, mark, children, cost }: ResourceOptionProps) {
+/**
+ * An option of a resource group. It reads as a normal entry: the name, the mark, the text, and the cost button at the
+ * right. With `onOpenChange` the name has its chevron, and a closed option (`open` false) is one line: the name, the
+ * mark and the cost button.
+ */
+export function ResourceOption({ name, mark, children, cost, open = true, onOpenChange }: ResourceOptionProps) {
   return (
-    <div className="ui-resource-option">
+    <div className="ui-resource-option" data-closes={onOpenChange ? "" : undefined} data-closed={open ? undefined : ""}>
       <div className="ui-resource-option-text">
         <span className="ui-resource-option-head">
-          <b className="ui-resource-option-name">{name}</b>
+          <ClosingName name={name} open={open} onOpenChange={onOpenChange}>
+            <b className="ui-resource-option-name">{name}</b>
+          </ClosingName>
           {mark !== undefined && <span className="ui-use-bubble-mark">{mark}</span>}
         </span>
-        {children !== undefined && <span>{children}</span>}
+        {open && children !== undefined && <span className="ui-closes-text">{children}</span>}
       </div>
       {cost}
     </div>

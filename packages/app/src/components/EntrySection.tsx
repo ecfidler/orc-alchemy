@@ -1,10 +1,11 @@
 // The sections of the All tab of "Features & traits" (features-and-traits.md, "The All tab"), and each feature, in a use
 // bubble when it has uses. A tab other than All draws its plain entries with Features too, with their type marks.
-import { LetterMark, UseBubble } from "@orc-alchemy/ui";
+import { ClosingName, LetterMark, UseBubble } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { SheetFeatureType } from "../engine/feature-identity.ts";
 import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
 import { type FeatureSection, recoveryTag, usesDisplay } from "../engine/sheet-features.ts";
+import { type Closer, openProps } from "../features/closing.ts";
 import { type CostForm, type Costs, optionCost } from "./ResourceEntries.tsx";
 
 /** The heading of each section of "Features & traits". */
@@ -15,9 +16,17 @@ export const FEATURE_SECTION_TITLES: Record<FeatureSection, string> = {
   traits: "Features, Traits, and Feats",
 };
 
-/** The heading of a section of "Features & traits": small caps on a rule. The section Resources uses it too. */
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return <h3 className="border-b border-rule font-sans text-[10.5px] font-medium tracking-[0.08em] text-ink-muted uppercase">{children}</h3>;
+/**
+ * The heading of a section of "Features & traits": small caps on a rule. The section Resources uses it too. `sticky`:
+ * it stays at the top of the list that scrolls, on the fill of the box (`ui-sticky`), while its section moves below it
+ * (ORC-473).
+ */
+export function SectionHeading({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
+  return (
+    <h3 className={`border-b border-rule font-sans text-[10.5px] font-medium tracking-[0.08em] text-ink-muted uppercase ${sticky ? "ui-sticky" : ""}`}>
+      {children}
+    </h3>
+  );
 }
 
 /** Writes the spent uses of a feature (SheetPlay.onUses). */
@@ -28,13 +37,21 @@ type OnUses = SheetPlay["onUses"];
  * uses preview of the homebrew forms draws a feature with it too. With
  * `onUses`, the circles and pools of the use bubbles change the spent uses;
  * without it, they show the spent uses and take no clicks. With `onCost`, an
- * option of a resource (`resources`) and a slot cost (`slots`) have their cost button.
+ * option of a resource (`resources`) and a slot cost (`slots`) have their cost button. With `closer`, each entry has
+ * its chevron (ORC-473). `sticky`: the heading sticks at the top of the list that scrolls.
  */
-export function EntrySection({ section, items, onUses, ...costs }: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses } & Costs) {
+export function EntrySection({
+  section,
+  items,
+  onUses,
+  closer,
+  sticky,
+  ...costs
+}: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses; closer?: Closer; sticky?: boolean } & Costs) {
   return (
     <div className="grid gap-2.5">
-      <SectionHeading>{FEATURE_SECTION_TITLES[section]}</SectionHeading>
-      <Features items={items} onUses={onUses} {...costs} />
+      <SectionHeading sticky={sticky}>{FEATURE_SECTION_TITLES[section]}</SectionHeading>
+      <Features items={items} onUses={onUses} closer={closer} {...costs} />
     </div>
   );
 }
@@ -56,19 +73,24 @@ export const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, 
  * Each feature's name on its own line above its text. A limited-use feature sits in a use bubble. An option of a
  * resource has its cost button at the right; with uses of its own, the button is under the tag of its bubble.
  * `marks`: each name has the type mark after it, as in a tab other than All. `form`: the form of the cost buttons.
+ * `closer`: each name has its chevron, and a closed entry shows its name, its mark, its uses and its cost button
+ * (ORC-473).
  */
 export function Features({
   items,
   onUses,
   marks = false,
   form = "all",
+  closer,
   ...costs
-}: { items: SheetFeature[]; onUses?: OnUses; marks?: boolean; form?: CostForm } & Costs) {
+}: { items: SheetFeature[]; onUses?: OnUses; marks?: boolean; form?: CostForm; closer?: Closer } & Costs) {
   return (
     <div className="grid gap-2.5 text-[14.5px]">
       {items.map((item, i) => {
         const cost = optionCost(item, costs, form);
         const mark = marks ? typeMark(item.type) : undefined;
+        const closing = openProps(closer, item.id);
+        const open = closing.open ?? true;
         return item.uses ? (
           <UseBubble
             key={`${i}-${item.name}`}
@@ -77,15 +99,18 @@ export function Features({
             tag={recoveryTag(item.uses)}
             action={cost ?? undefined}
             {...bubbleUses(item.id, item.uses, onUses)}
+            {...closing}
           >
             {item.category && <FeatCategory category={item.category} />}
             {item.text}
           </UseBubble>
         ) : (
           <WithCost key={`${i}-${item.name}`} cost={cost}>
-            <p className="grid gap-px">
+            <p className="grid gap-px" data-closes={closer ? "" : undefined}>
               <b className="font-semibold">
-                {item.name}
+                <ClosingName name={item.name} {...closing}>
+                  {item.name}
+                </ClosingName>
                 {mark && (
                   <>
                     {" "}
@@ -99,7 +124,7 @@ export function Features({
                   </>
                 )}
               </b>
-              <span>{item.text}</span>
+              {open && <span className="ui-closes-text">{item.text}</span>}
             </p>
           </WithCost>
         );

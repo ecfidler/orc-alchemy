@@ -1,6 +1,7 @@
 import { type ReactNode, useId, useState } from "react";
 import { AmountField, NoteSpace, useAmount } from "./AmountField.tsx";
 import { Button } from "./Button.tsx";
+import { type ClosesProps, ClosingName } from "./ChevronButton.tsx";
 import { CurrentMax, SlotCircles } from "./Paper.tsx";
 import { SmallPopup } from "./SmallPopup.tsx";
 
@@ -35,12 +36,15 @@ export type UseBubbleProps = {
    * the spent uses and takes no clicks.
    */
   onSpentChange?: (spent: number) => void;
-} & (
-  | { /** One circle for each use, after the name. */ uses: number; pool?: never; unlimited?: never }
-  | { /** A pool of this many uses: the uses left show large under the tag, as left / max. */ pool: number; uses?: never; unlimited?: never }
-  | { /** The word "Unlimited" in place of the count. The bubble is never spent. */ unlimited: true; uses?: never; pool?: never }
-  | { uses?: never; pool?: never; unlimited?: never }
-);
+  /** A closed bubble hides its tag too, as a closed resource does. Without it, a closed bubble keeps its tag. */
+  closedHidesTag?: boolean;
+} & ClosesProps &
+  (
+    | { /** One circle for each use, after the name. */ uses: number; pool?: never; unlimited?: never }
+    | { /** A pool of this many uses: the uses left show large under the tag, as left / max. */ pool: number; uses?: never; unlimited?: never }
+    | { /** The word "Unlimited" in place of the count. The bubble is never spent. */ unlimited: true; uses?: never; pool?: never }
+    | { uses?: never; pool?: never; unlimited?: never }
+  );
 
 /** The count of uses of a bubble: its circles or its pool, 0 for none. */
 const totalOf = ({ uses, pool }: Pick<UseBubbleProps, "uses" | "pool">) => pool ?? uses ?? 0;
@@ -53,6 +57,25 @@ export const isAllSpent = (props: Pick<UseBubbleProps, "uses" | "pool" | "spent"
   const total = totalOf(props);
   return total > 0 && spentOf(props.spent, total) >= total;
 };
+
+/** The parts of a bubble that a closed bubble hides: the facts, the text, the unit, and the tag with `closedHidesTag`. */
+function openParts({
+  open,
+  tag,
+  facts,
+  children,
+  unit,
+  closedHidesTag,
+}: Pick<UseBubbleProps, "tag" | "facts" | "children" | "unit" | "closedHidesTag"> & { open: boolean }) {
+  const tagText = typeof tag === "string" ? tag : tag?.join(", ");
+  if (!open) return { tagText: closedHidesTag ? undefined : tagText, hasFacts: false, hasText: false, unitText: undefined };
+  return {
+    tagText,
+    hasFacts: facts !== undefined && facts.length > 0,
+    hasText: children !== undefined,
+    unitText: unit,
+  };
+}
 
 /**
  * The outline around something with limited uses. It is a group named by
@@ -73,23 +96,54 @@ export const isAllSpent = (props: Pick<UseBubbleProps, "uses" | "pool" | "spent"
  * The resource parts (ORC-469): a `mark` after the name, a `die` after the
  * count, the `unit` under a pool, the `facts` under the text, "Unlimited" in
  * place of the count, and an `action` under the tag.
+ *
+ * With `onOpenChange` (ORC-473), a chevron before the name closes and opens
+ * the bubble, and the text starts below the name. A closed bubble (`open`
+ * false) shows its name, its mark, its count, its die, its tag and its
+ * action, and hides its text, its facts and its unit. With `closedHidesTag`,
+ * as for a resource, it hides its tag too.
  */
-export function UseBubble({ title, mark, children, facts, tag, die, unit, action, uses, pool, unlimited, spent: spentProp, onSpentChange }: UseBubbleProps) {
+export function UseBubble({
+  title,
+  mark,
+  children,
+  facts,
+  tag,
+  die,
+  unit,
+  action,
+  uses,
+  pool,
+  unlimited,
+  spent: spentProp,
+  onSpentChange,
+  open = true,
+  onOpenChange,
+  closedHidesTag = false,
+}: UseBubbleProps) {
   const id = useId();
   const total = totalOf({ uses, pool });
   const spent = spentOf(spentProp, total);
   const circles = uses !== undefined && uses > 0;
-  const tagText = typeof tag === "string" ? tag : tag?.join(", ");
-  const hasFacts = facts !== undefined && facts.length > 0;
+  const { tagText, hasFacts, hasText, unitText } = openParts({ open, tag, facts, children, unit, closedHidesTag });
   return (
-    <div role="group" aria-labelledby={id} className="ui-use-bubble" data-spent={isAllSpent({ uses, pool, spent }) ? "" : undefined}>
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="ui-use-bubble"
+      data-spent={isAllSpent({ uses, pool, spent }) ? "" : undefined}
+      data-closes={onOpenChange ? "" : undefined}
+      data-closed={open ? undefined : ""}
+    >
       {/* The bubble is a size container, so its own width sets the layout; the grid is inside it. */}
       <div className="ui-use-bubble-grid">
         <span className="ui-use-bubble-head">
           <span className="ui-use-bubble-name">
-            <span id={id} className="ui-use-bubble-title">
-              {title}
-            </span>
+            <ClosingName name={title} open={open} onOpenChange={onOpenChange}>
+              <span id={id} className="ui-use-bubble-title">
+                {title}
+              </span>
+            </ClosingName>
             {mark !== undefined && <span className="ui-use-bubble-mark">{mark}</span>}
           </span>
           {(circles || die !== undefined) && (
@@ -109,10 +163,10 @@ export function UseBubble({ title, mark, children, facts, tag, die, unit, action
             </span>
           )}
         </span>
-        {(children !== undefined || hasFacts) && (
+        {(hasText || hasFacts) && (
           <div className="ui-use-bubble-body">
-            {children}
-            {hasFacts && (
+            {hasText && children}
+            {hasFacts && facts && (
               <dl className="ui-use-bubble-facts">
                 {facts.map((fact) => (
                   <div key={fact.label}>
@@ -127,7 +181,7 @@ export function UseBubble({ title, mark, children, facts, tag, die, unit, action
           <span className="ui-use-bubble-side">
             {tagText !== undefined && <span className="ui-use-bubble-tag">{tagText}</span>}
             {pool !== undefined && <Pool title={title} max={pool} spent={spent} onSpentChange={onSpentChange} />}
-            {pool !== undefined && unit !== undefined && <span className="ui-use-bubble-unit">{unit}</span>}
+            {pool !== undefined && unitText !== undefined && <span className="ui-use-bubble-unit">{unitText}</span>}
             {unlimited && <span className="ui-use-bubble-unlimited">Unlimited</span>}
             {action}
           </span>
