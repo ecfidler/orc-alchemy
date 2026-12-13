@@ -41,7 +41,8 @@ bun run test       # vitest
   (`src/picker.css`),
   the list with a detail panel (`src/list-panel.css`),
   the paper pattern, stuck note, note line and use bubble styles
-  (`src/paper.css`), the tabs styles (`src/tabs.css`), the table styles
+  (`src/paper.css`), the resource group, resource option and cost button
+  styles (`src/resource.css`), the tabs styles (`src/tabs.css`), the table styles
   (`src/table.css`), the step rail and
   left mark styles (`src/rail.css`), and the toast styles
   (`src/toast.css`).
@@ -58,7 +59,9 @@ bun run test       # vitest
     `className` is for layout and spacing; colors and borders come from the
     variant. It gives a ref.
     `icon` is the name of a pixel icon to show before the text. A button
-    with an icon and no text needs an `aria-label`.
+    with an icon and no text needs an `aria-label`. With `disabled` and
+    `focusableWhenDisabled`, a disabled button keeps the focus and its
+    place in the Tab order.
     Styles: `src/button.css`.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
@@ -535,7 +538,44 @@ bun run test       # vitest
     at 0 and at the maximum, and Set gives the uses left. The number is a
     `CurrentMax` that keeps the width of its largest value, so the pool
     keeps its size. With neither `uses` nor `pool`, the bubble has no
-    circles.
+    circles. The resource parts (ORC-469): `mark` (small caps after the
+    name, not part of the group name), `die` (a small square mark after
+    the circles, "d10"), `unit` (small caps under the number of a pool;
+    circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
+    value }`, one line under the text), `unlimited` (the word "Unlimited"
+    in place of the count; never spent), `tag` as a list (joined with
+    commas: "Short break (4), Long break"), and `action` (a control under
+    the tag, for example the `CostButton` of a feature with free uses and
+    a cost). Styles: `src/paper.css` and `src/resource.css`.
+  - `ResourceGroup`, `ResourceOption` and `CostButton`: the resource
+    control (ORC-469). `ResourceGroup` takes the props of a `UseBubble`
+    and `options`, and shows the options below the bubble on a blue line
+    at the left. With no use left, the bubble and the line are dashed.
+    `ResourceOption` is an option as a normal entry: `name` in bold,
+    `mark`, its text (`children`) and its `cost` at the right, so the cost
+    buttons of a group are in one column. An option with free uses is a
+    `UseBubble` with its `CostButton` as `action`. `CostButton` takes the
+    option `name`, a `cost` (a number, or `"choose"`), the count `left`
+    (a number, or `"unlimited"`), a `unit` (`{ one, many }`, "use" and
+    "uses" by default), an optional `label` in place of its text, and
+    `onSpend(amount)`. Its text is "1 point" or "3 points", and its name
+    is "{name}: spend 3 points". When less than the cost is left, it is
+    disabled and keeps its place, the focus and its place in the Tab
+    order; for `"unlimited"` it is never disabled.
+    A chosen cost shows "Spend…" (name "{name}: spend {many}") and opens
+    a `SmallPopup` with a `NumberField` ("{Many} to spend", 1 at first,
+    from 1 to the count left) and Spend. Enter spends too, a number above
+    the count left spends the count left, and with no number a note says
+    so. The popup closes after Spend.
+  - `CostMenu`: a cost button that opens a menu (ORC-470), for example
+    the sizes of charge that an option can spend. It has the look of
+    `CostButton` and the menu of `SplitButton`, which opens under it at
+    its end. It takes the option `name`, a `label` (the text, and the
+    title of the menu), an optional `icon`, `items` (the
+    `SplitButtonItem` of `SplitButton`), `onPick(value)` and `disabled`.
+    Its name, and the name of its menu, is "{name}: {label}" with the
+    label in lower case. It is not a split button: it has no default
+    item.
   - `Shell`, `FlagTabs` and `FlagTab`: the binder shell with its margin rail
     and flag tabs. `FlagTab` takes the link element as `render`, so the app
     gives it its router's link. `short` is the label of a tab on a narrow

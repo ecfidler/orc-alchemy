@@ -74,8 +74,8 @@ test("a short rest reads the hit points, the dice, the pact slots and the spent 
   const e = engine();
   let entity = setCurrentHitPoints(e, multiclass(), 50);
   entity = setHitDiceSpent(e, entity, new Map([[8, 2]]));
-  // A record saved before ORC-467: Channel Divinity of the cleric (2 uses) and of the paladin (1 use) read the one
-  // count of the old key, each against its own amount. Each feature gives its own row.
+  // A record saved before ORC-467: the shared Channel Divinity count of the cleric (2 uses) and of the paladin (1 use)
+  // reads the one count of the old key. The shared count gives one use, and the replaced engine features give none.
   entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
   // A use of the group long-rest does not come back.
   entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
@@ -90,10 +90,7 @@ test("a short rest reads the hit points, the dice, the pact slots and the spent 
       { die: 6, total: 1, left: 1 },
     ],
     pactSpent: 0,
-    uses: [
-      { id: "class/cleric/Channel Divinity", name: "Channel Divinity", spent: 2 },
-      { id: "class/paladin/Channel Divinity", name: "Channel Divinity", spent: 1 },
-    ],
+    uses: [{ id: "shared/channel-divinity", name: "Channel Divinity", spent: 2, back: 2 }],
     arcaneRecovery: { id: "class/wizard/Arcane Recovery", limit: 1, slots: [] },
   });
 });
@@ -229,8 +226,8 @@ test("hit dice heal the roll and the Constitution modifier, and stop at the maxi
 test("the rows of 'This rest will change' are a fixed set; counts have a sign and the hit points an arrow", () => {
   const e = engine();
   let entity = setCurrentHitPoints(e, multiclass(), 50);
-  // Only the Channel Divinity of the cleric is spent: the one of the paladin has its own count (ORC-467).
-  entity = setSpentCounts(e, entity, new Map([["class/cleric/Channel Divinity", 1]]));
+  // One use of the shared Channel Divinity count is spent: one row (ORC-471).
+  entity = setSpentCounts(e, entity, new Map([["shared/channel-divinity", 1]]));
   entity = spendSlots(entity, [[1, 2]]);
   const r = shortRest(sheetOf(entity));
   expect(plain(shortRestRows(r, NONE))).toEqual([

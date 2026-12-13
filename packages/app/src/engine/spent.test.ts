@@ -9,7 +9,7 @@ import { readCharacterFile } from "./import.ts";
 import { setFeatureUsesSpent } from "./play.ts";
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
-import { featureSpent, setFeatureSpent, setSpentCounts, spentCounts, spentToWrite } from "./spent.ts";
+import { featureSpent, resourceSpent, setFeatureSpent, setSpentCounts, spentCounts, spentToWrite } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -136,6 +136,24 @@ test("the first click on a circle writes the counts by id with the count of each
     ].sort(),
   );
   expect([...spentToWrite(moved, [])]).toEqual([...spentCounts(moved)]);
+});
+
+test("a resource reads its count by its id, or the larger old count of the features that it replaces (ORC-469)", () => {
+  const SHARED = "shared/channel-divinity";
+  const replaced = [
+    { id: SHARED, units: REST, name: "Channel Divinity" },
+    { id: SHARED, units: LONG_REST, name: "Divine Sense" },
+  ];
+  const old = oldRecord();
+  expect(resourceSpent(old, SHARED, replaced)).toBe(2);
+  expect(resourceSpent(old, SHARED, replaced, 1)).toBe(1);
+  expect(resourceSpent(old, SHARED, [])).toBe(0);
+  // The move writes the larger old count once, under the id of the count.
+  expect(spentToWrite(old, replaced)).toEqual(new Map([[SHARED, 2]]));
+  // With the counts by id, the old key is not read.
+  const moved = setSpentCounts(engine(), old, new Map([[SHARED, 1]]));
+  expect(resourceSpent(moved, SHARED, replaced)).toBe(1);
+  expect(resourceSpent(moved, "resource/monk/ki", [])).toBe(0);
 });
 
 test("two features with the same name in two classes have two counts: Channel Divinity of a cleric and of a paladin", () => {

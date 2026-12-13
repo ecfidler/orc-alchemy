@@ -504,7 +504,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `pencil` | A control that opens the builder, a Customize dialog, or a homebrew form: a place where content changes. |
 | `check` | A control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, until inspiration has an icon of its own (ORC-324), and the "Done" left mark of a builder selection (ORC-340). In a list with a detail panel, the mark of the picked row, the mark before "The {noun} of this character" in the panel of the picked option, and the button "Choose {name}" of the panel, which picks and closes the list (ORC-347). |
 | `x` | A control that closes and does not keep the changes: Cancel. |
-| `sparkles` | A control for spellcasting: All spells, Prepare spells, and the Cast button of a spell (ORC-320). |
+| `sparkles` | A control for spellcasting: All spells, Prepare spells, the Cast button of a spell (ORC-320), and the Spend a slot button of a slot cost (ORC-470). |
 | `external` | A link that opens a page of another site: Send feedback. |
 | `download` | A control that writes a file to the device: each Export button. |
 | `moon` | Only the Rest button of the character sheet (ORC-318). |
@@ -672,6 +672,33 @@ The outline around a limited-use feature (ORC-146).
   has no circles, and the unit `day` shows as "Dawn". The
   [Sheet interactivity spec](sheet-interactivity.md#feature-uses) has the
   rules.
+* **Resource parts** (ORC-469). The look is form A of the resource
+  prototype. The
+  [Features and traits spec](features-and-traits.md#the-resource-control)
+  has the rules.
+  * A mark after the name, in small caps, for example the action type.
+  * The die: a small square mark after the circles, `--paper-raised` fill
+    and a 1px ink border: "d10".
+  * The unit: small caps under the number of a pool, "POINTS". Circles
+    show no unit.
+  * The facts: one line under the text. Each value has a small caps label
+    before it: "MAX CR 1/2".
+  * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
+    is never spent.
+  * An action, for example a cost button, shows under the rest type.
+* **Resource group.** The options of a resource are below its bubble, on a
+  1.5px `--info` line at the left. An option reads as a normal entry: its
+  name in bold, its mark, its text, and its cost button at the right. Thus
+  the cost buttons of a group are in one column. When the resource is
+  spent, the line is dashed `--ink-muted` also. The text of the options
+  stays in ink. An option with free uses keeps its own bubble, with its
+  cost button under its rest type.
+* **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
+  point", "3 points". When less than the cost is left, it is disabled and
+  keeps its place. A cost that the player chooses has the button "Spend…".
+  It opens a small popup with a number field (1 at first, from 1 to the
+  count that is left) and Spend. The popup is on top of the page and does
+  not move the layout.
 
 # App shell
 

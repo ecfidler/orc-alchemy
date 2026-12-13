@@ -464,7 +464,11 @@
     align-content: start;
     gap: 4px;
   }
-  .ui-use-bubble-tag {
+  /* The small caps of the bubble: the tag, and the mark, unit and fact labels of src/resource.css. */
+  .ui-use-bubble-tag,
+  .ui-use-bubble-mark,
+  .ui-use-bubble-unit,
+  .ui-use-bubble-facts dt {
     font-family: var(--font-sans);
     font-size: 10px;
     font-weight: 500;
@@ -476,16 +480,16 @@
    * The circles of the bubble: 15px, as a group that does not change. A
    * group that changes keeps the 15px drawing, with a 24px tap area.
    */
-  .ui-use-bubble-head > .ui-slot-circles {
+  .ui-use-bubble-count > .ui-slot-circles {
     --circle-size: 15px;
     --circle-tap: 24px;
   }
   /* A free circle has the fill of the bubble. */
-  .ui-use-bubble-head > .ui-slot-circles > .ui-slot-circle:where(:not([data-marked])),
-  .ui-use-bubble-head > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked]))::before {
+  .ui-use-bubble-count > .ui-slot-circles > .ui-slot-circle:where(:not([data-marked])),
+  .ui-use-bubble-count > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked]))::before {
     background: var(--bubble);
   }
-  .ui-use-bubble-head > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked])) {
+  .ui-use-bubble-count > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked])) {
     background: none;
   }
   /*
@@ -559,10 +563,10 @@
     .ui-use-bubble-head {
       display: contents;
     }
-    .ui-use-bubble-title {
+    .ui-use-bubble-name {
       grid-area: title;
     }
-    .ui-use-bubble-head > .ui-slot-circles {
+    .ui-use-bubble-count {
       grid-area: circles;
     }
     .ui-use-bubble-side {

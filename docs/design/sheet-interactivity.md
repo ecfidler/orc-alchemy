@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T20:45:00Z }
+generated: { by: claude-code/agent, at: 2026-12-13T22:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -129,7 +129,9 @@ dialog before and after the change.
 
 The sheet page has one status toast.[^orc-326] It shows the text of the
 last action, for example "12 damage (5 from the temporary hit points)."
-A cast in the Spells panel uses the same toast.
+A cast in the Spells panel uses the same toast, and so does a cost button
+of a resource option
+([Features and traits](features-and-traits.md#the-status-toast)).
 
 * The toast is at the bottom centre of the screen, 16px above the bottom
   edge and above the safe area of a phone. It is over the page and takes
@@ -388,10 +390,13 @@ and an ink slash on a spent circle. The app now records the spent uses.
   Spend and Regain stop at 0 and at the maximum.
 * **The count.** The record keeps one spent count for each feature,
   under the id of the feature. Two features with the same name in two
-  classes have two counts. Example: Channel Divinity of a cleric and a
-  paladin. A record that the app saved before ORC-467 has one count for
-  the two features, under the old key. Each bubble shows that count
-  against its own amount until the first write of a spent count.
+  classes have two counts. A resource has one count under the id of its
+  count. The Channel Divinity of a cleric and a paladin is one resource
+  entry with one shared count
+  ([Features and traits](features-and-traits.md#the-srd-resources)). A
+  record that the app saved before ORC-467 has the count under the old
+  key. The bubble shows that count until the first write of a spent
+  count, which moves it to the id.
 * A count above the amount reads as "all spent". The stored count stays.
 * **Turn uses.** A feature with the unit `turn` has no circles. Its
   recharge tag says "Once per turn", or "2 per turn" for a larger
@@ -423,7 +428,7 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   icon of the pixel icon set, before its label.
 * It opens a menu: **Short rest**, **Long rest** and **Dawn**. The menu
   has Dawn only when the character has one feature or more with Dawn
-  uses.
+  uses, or a resource with a dawn rule.
 * The icon is an addition to the label, as the Theme spec says for each
   icon. When the action row is narrower than 720px, the button shows the
   label only, as Save, Edit and Export do. The row stays on one line at
@@ -443,6 +448,19 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   change whether the rest changes something, the dialog keeps the space
   of the line.
 * The dialog does not change its size while the user works in it.
+* A rest reads the features and the resources that the character has
+  now. It does not read the recharge groups of the record. A plain use
+  comes back by its unit. A stored count of an id that no feature and
+  no resource has now does not change.[^orc-471]
+* The count of a resource comes back by its rest rules
+  ([Features and traits](features-and-traits.md#rests)). A rule applies
+  from its start level. It gives back all, or its number, and never more
+  than the spent count.
+* A resource has one row in the list, with the name of its entry and its
+  signed count. A shared count, for example the Channel Divinity of a
+  cleric and a paladin, has one row. The engine features that a resource
+  replaces have no row. The resource rows are before the rows of the
+  plain uses.
 * Each dialog is up to 520px wide (the narrow Dialog). At 600px and less
   it fills the screen.
 * After Finish, the status toast says "Short rest finished.", "Long rest
@@ -483,6 +501,9 @@ The dialog is one page with three sections.
 * Hit points, with the arrow.
 * Hit dice, as a signed count for each die size.
 * Pact Magic slots: all come back.
+* Each spent resource count with a short rest rule, with the count that
+  the rule gives back. A sorcerer 20 gets 4 sorcery points. A bard 4
+  gets no Bardic Inspiration, and a bard 5 gets all.
 * Each spent use of the groups `short-rest` and `rest`, by feature name,
   with its signed count.
 * One row for each slot level that Arcane Recovery can give back, and
@@ -499,6 +520,9 @@ The dialog lists these changes.
   [The hit point maximum](#the-hit-point-maximum).
 * Temporary hit points go to 0.
 * All spell slots come back, Pact Magic slots also.
+* Each spent resource count comes back by its long rest rule. A
+  resource with a short rest rule and no long rest rule gets its short
+  rest rule.
 * Each spent use of the groups `short-rest`, `rest` and `long-rest`
   comes back.
 * Spent hit dice come back, up to half the total number of hit dice, and
@@ -513,7 +537,8 @@ Two checkboxes can show, and each is on at the start.
   maximum that applies after that change. The "Hit points" row shows
   that maximum. When the checkbox changes it, the row stays and says "No
   change" in the state that does not heal.[^orc-323]
-* **Dawn came during the rest** shows when the character has Dawn uses.
+* **Dawn came during the rest** shows when the character has Dawn uses, or a
+  resource with a dawn rule.
   The dialog then has the Dawn list (see [Dawn](#dawn)). When the
   checkbox is off, the list stays in its place and its fields are
   disabled, so the dialog keeps its size.
@@ -521,7 +546,8 @@ Two checkboxes can show, and each is on at the start.
 The list has one row for each value that changes, in the order above.
 The rows are "Hit points" ("9 → 32 / 32"), "Temporary hit points"
 ("4 → 0"), one row for each slot level and for the Pact Magic slots, one
-row for each use by feature name, one row for each die size ("+2"),
+row for each resource count and for each use by feature name, one row
+for each die size ("+2"),
 "Death saves" and "Concentration" ("cleared"), and "Exhaustion"
 ("2 → 1", or "No change" when "Ate and drank" is off). The Dawn list is
 under the checkboxes, with the title "At dawn". It has no rows in the
@@ -537,11 +563,14 @@ Dawn is the time when the uses of the group `day` come back. Many magic
 items give back a rolled number of charges, so the app asks for each
 number.
 
-* The dialog lists each feature with Dawn uses, with a number field for
-  the uses that come back.
-* Each field starts at the spent count, thus all uses come back.
-* The field stops at the spent count.
-* A feature with no spent use shows "No change" and has no field.
+* The dialog lists each resource with a dawn rule, then each feature
+  with Dawn uses. Each row has a number field for the uses that come
+  back.
+* Each field starts at the most that comes back: the spent count of a
+  feature, thus all uses come back. For a resource, it is the count that
+  its dawn rule gives back.
+* The field stops at that count.
+* A row with no spent use shows "No change" and has no field.
 * In the Dawn dialog, these rows are the list "This rest will change".
 
 # Casting a spell
@@ -1031,3 +1060,4 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-323]: Exhaustion: the token and its effects on speed, hit points and death, <https://linear.app/orc-alchemy/issue/ORC-323/exhaustion-the-token-and-its-effects-on-speed-hit-points-and-death>
 [^orc-326]: Status toast: move the status line and the concentration note out of the vitals panel, <https://linear.app/orc-alchemy/issue/ORC-326>
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
+[^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>

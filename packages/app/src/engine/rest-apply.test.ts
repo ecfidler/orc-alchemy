@@ -94,9 +94,11 @@ test("a long rest gives back the uses of the features by their unit; a Dawn use 
   // A rest that changes no count writes no count: the old key stays.
   const dawnOnly = setFeatureUsesSpent(e, multiclass(), DAY, "Arcane Recovery", 1);
   expect(shortRest(dawnOnly, []).entity).toEqual(dawnOnly);
-  // With the counts by id: the count of an id that no feature has now stays, also in the group long-rest.
-  const moved = withSpent(multiclass(), ["class/cleric/Channel Divinity", 2], [DIVINE_SENSE, 1], ["class/barbarian/Rage", 1]);
-  expect(longRest(moved, true, true).entity).toEqual(withSpent(multiclass(), ["class/barbarian/Rage", 1]));
+  // With the counts by id: the count of an id that no feature has now stays, also in the group long-rest. The engine
+  // feature Channel Divinity of the cleric is now the shared resource count (ORC-471): its old id stays as an id of
+  // no feature, and the shared count comes back.
+  const moved = withSpent(multiclass(), ["class/cleric/Channel Divinity", 2], ["shared/channel-divinity", 2], [DIVINE_SENSE, 1], ["class/barbarian/Rage", 1]);
+  expect(longRest(moved, true, true).entity).toEqual(withSpent(multiclass(), ["class/cleric/Channel Divinity", 2], ["class/barbarian/Rage", 1]));
 });
 
 test("the pact slots come back; Arcane Recovery gives back the picked slots and spends its use; the dice stop at full hit points", () => {

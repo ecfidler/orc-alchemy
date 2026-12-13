@@ -114,13 +114,12 @@ test("the list says what the rest will change, with signed counts and an arrow f
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, MULTICLASS, PLAY);
   await openShortRest(page);
-  // PLAY has the old key: the Channel Divinity of the cleric and of the paladin read its one count, each in its row.
+  // PLAY has the old key: the shared Channel Divinity count of the cleric and the paladin reads it, in one row (ORC-471).
   await expect(changes(page)).toHaveText([
     "Hit pointsNo change",
     "Hit dice (d10)No change",
     "Hit dice (d8)No change",
     "Hit dice (d6)No change",
-    "Channel Divinity+1",
     "Channel Divinity+1",
     "1st-level slotsNo change",
     "Arcane RecoveryNo change",
@@ -138,7 +137,6 @@ test("the list says what the rest will change, with signed counts and an arrow f
     "Hit dice (d10)−1",
     "Hit dice (d8)−1",
     "Hit dice (d6)No change",
-    "Channel Divinity+1",
     "Channel Divinity+1",
     "1st-level slots+1",
     "Arcane Recovery−1",

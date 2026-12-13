@@ -5,7 +5,7 @@ import { PixelIcon, type PixelIconName } from "./Icon.tsx";
 export type ButtonVariant = "solid" | "ghost" | "link" | "plain" | "bare";
 export type ButtonSize = "small" | "normal" | "large";
 
-export type ButtonProps = Omit<ComponentPropsWithoutRef<typeof BaseButton>, "className" | "render" | "type" | "nativeButton" | "focusableWhenDisabled"> & {
+export type ButtonProps = Omit<ComponentPropsWithoutRef<typeof BaseButton>, "className" | "render" | "type" | "nativeButton"> & {
   /**
    * "ghost" (the default) is an outlined button, "solid" is filled with ink, "link" looks like a link. "plain" looks
    * like the text around it, and its text is underlined under a mouse, for example a name in a list that opens more.
@@ -31,7 +31,9 @@ const boxless = (variant: ButtonVariant) => variant === "link" || variant === "p
 /**
  * A button, with Base UI Button inside. A ghost button with `aria-current`
  * set shows as solid while it is current. For a button that is on or off,
- * use Toggle. It gives a ref, so it can be the trigger of a popup.
+ * use Toggle. It gives a ref, so it can be the trigger of a popup. With
+ * `disabled` and `focusableWhenDisabled`, a disabled button keeps the focus
+ * and its place in the Tab order.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = "ghost", size = "normal", type = "button", className, wide = false, icon, children, ...props },
