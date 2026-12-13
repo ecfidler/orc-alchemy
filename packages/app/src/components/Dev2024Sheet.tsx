@@ -60,7 +60,7 @@ export function Dev2024Sheet() {
         ))}
       </div>
       {failed !== null && <p role="alert">{failed}</p>}
-      {sheet === null ? failed === null && <p role="status">Loading the 2024 rules engine…</p> : <CharacterSheet sheet={sheet} />}
+      {sheet === null ? failed === null && <p role="status">Loading the 2024 rules engine…</p> : <CharacterSheet sheet={sheet} edition="2024" />}
     </>
   );
 }

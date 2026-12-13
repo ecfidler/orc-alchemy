@@ -32,7 +32,7 @@ export function ResourceGroup({ options, ...bubble }: ResourceGroupProps) {
 export type ResourceOptionProps = {
   /** The short name of the option, in bold. */
   name: string;
-  /** The mark of its type after the name, for example "Bonus action". */
+  /** The mark of its type after the name, for example a LetterMark. */
   mark?: ReactNode;
   /** The text of the option. */
   children?: ReactNode;

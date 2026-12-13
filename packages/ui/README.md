@@ -589,6 +589,31 @@ bun run test       # vitest
     stuck, the page scrolls back so the new panel starts under the row.
     Left and Right, Home and End move between the tabs. Styles:
     `src/tabs.css`.
+  - `TabRow` and `tabRowOpenId`: tab names in small capitals on a rule
+    (ORC-472). The open tab has an ink line below it. `TabRow` takes a
+    `label` (the name of the tab list), `tabs` (`TabRowTab[]`, each
+    `{ id, label }`), the open tab's `value`, `onChange(id)`, and the
+    `panelId` of the owner's panel, which each tab controls. The owner
+    gives the panel `role="tabpanel"`, `tabIndex={0}` and
+    `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
+    tab's name. The row is one line: a ResizeObserver measures it, and
+    when the tabs do not fit, the last place is a More button (a tab with
+    `aria-haspopup="menu"`, name "More tabs") with a menu of the other
+    tabs in row order, as radio items. When the open tab is in the menu,
+    the More button is the open tab and shows its name. A long menu
+    scrolls. A name is cut at 132px with three dots; its title and its
+    accessible name are the full name. Left and Right, Home and End move
+    the focus between the tabs and the More button; Enter or Space opens
+    a tab or the menu. With no layout (a width of 0, as in jsdom), the row
+    shows all the tabs. Styles: `src/tab-row.css`.
+  - `GroupPart`: a `heading` in bold with its `children` below it on a
+    grey line at the left (ORC-472). It is a group named by its heading,
+    and shows no count. Styles: `src/resource.css`.
+  - `LetterMark`: one or two letters (`letter`, for example "QS") in a
+    small square with an ink outline, after a name (ORC-472). Its title
+    and its accessible name are the `label` ("Quick step"); a screen
+    reader does not read the letters. It fits the `mark` slot of
+    `ResourceOption` and `UseBubble`. Styles: `src/resource.css`.
   - `Table`: a real table of `rows` (any type) with column headings, and
     the first cell of each row as the row heading. Name it with
     `aria-label` or `aria-labelledby`. Each of its `columns`

@@ -3,12 +3,12 @@
 // the uses prototype. The control reads the stored :frequency and writes it
 // only on a change by the user (uses.ts). The preview gets the feature as the
 // sheet shows it from previewFeature (engine/uses-preview.ts), and draws it
-// with the sheet's FeatureGroup.
+// with the sheet's EntrySection.
 import { FieldLabel, Label, SegmentedToggle, Select, type SelectOption } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
 import { ABILITIES, ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
-import { FeatureGroup } from "../FeatureGroup.tsx";
+import { EntrySection } from "../EntrySection.tsx";
 import {
   amountOf,
   baseAbility,
@@ -239,7 +239,7 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
         )}
       </div>
       <div role="group" aria-label={`${name} preview`} className="grid border-[1.5px] border-ink bg-paper px-3 pt-2 pb-3">
-        <FeatureGroup section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} />
+        <EntrySection section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} />
       </div>
       {scaled && (
         <p aria-live="polite" className="text-[14.5px] text-ink-muted">

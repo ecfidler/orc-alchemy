@@ -6,7 +6,7 @@ import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
-import { SectionHeading } from "./FeatureGroup.tsx";
+import { SectionHeading } from "./EntrySection.tsx";
 
 /** The heading of the section Resources. */
 export const RESOURCES_TITLE = "Resources";
@@ -18,20 +18,26 @@ const countProps = ({ resource, count, spent }: ResourceEntry, onUses: SheetPlay
   return count.amount > 8 ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
 };
 
-/** One resource count: its name, count, die, text, facts and rest rules, with no options. Its id is the id of the count. */
-function ResourceBubble({ entry, onUses }: { entry: ResourceEntry; onUses?: SheetPlay["onUses"] }) {
+/**
+ * The UseBubble props of one resource count: its name, count, die, text, facts and rest rules. The count changes by
+ * the id of the count, so the class tabs of a shared count change the same count. A resource group of a class tab
+ * (ResourceGroup) takes them too.
+ */
+export const resourceBubbleProps = (entry: ResourceEntry, onUses: SheetPlay["onUses"] | undefined) => {
   const { resource } = entry;
-  return (
-    <UseBubble
-      title={resource.name}
-      tag={restTag(resource.rest)}
-      die={resource.die === undefined ? undefined : `d${resource.die}`}
-      facts={resource.facts}
-      {...countProps(entry, onUses)}
-    >
-      {resource.text}
-    </UseBubble>
-  );
+  return {
+    title: resource.name,
+    tag: restTag(resource.rest),
+    die: resource.die === undefined ? undefined : `d${resource.die}`,
+    facts: resource.facts,
+    children: resource.text,
+    ...countProps(entry, onUses),
+  };
+};
+
+/** One resource count with no options. Its id is the id of the count. */
+function ResourceBubble({ entry, onUses }: { entry: ResourceEntry; onUses?: SheetPlay["onUses"] }) {
+  return <UseBubble {...resourceBubbleProps(entry, onUses)} />;
 }
 
 /**
@@ -58,13 +64,22 @@ export function ResourceSection({ entries, onUses }: { entries: ResourceEntry[];
 export type Costs = { resources?: SheetResources; slots?: Pick<CastSlots, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] };
 
 /**
- * The cost button of an option in the All tab: it names the resource and shows no count, "1 ki point" or
- * "1 Channel Divinity", and "Spend ki points…" for a cost that the player chooses. It is disabled when the count
- * left is below the cost. A click spends the cost from the count of the resource, once for a shared count; from an
+ * The form of a cost button (features-and-traits.md, "A cost button" and "The All tab"). "all": in the All tab the
+ * button names the resource. "tab": in a class tab, below the resource, it shows the cost and the unit only.
+ */
+export type CostForm = "all" | "tab";
+
+/** The units of a resource with no unit name, in a class tab. */
+const USE = { one: "use", many: "uses" };
+
+/**
+ * The cost button of an option. In the All tab (`form` "all") it names the resource and shows no count, "1 ki point"
+ * or "1 Channel Divinity", and "Spend ki points…" for a cost that the player chooses. In a class tab ("tab") it shows
+ * "1 ki point" or "1 use", and "Spend…" for a chosen cost. It is disabled when the count left is below the cost. A click spends the cost from the count of the resource, once for a shared count; from an
  * Unlimited resource it changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no
  * cost, an option whose resource the character does not have, and a sheet with no play have no button.
  */
-export function optionCost(feature: SheetFeature, { resources, slots, onCost }: Costs) {
+export function optionCost(feature: SheetFeature, { resources, slots, onCost }: Costs, form: CostForm = "all") {
   const cost = feature.cost;
   if (!onCost || !cost) return null;
   if (cost.kind === "slot") return <SlotCost name={feature.name} slots={slots ?? null} onCost={onCost} />;
@@ -73,7 +88,8 @@ export function optionCost(feature: SheetFeature, { resources, slots, onCost }: 
   const { count } = resource;
   const spent = resources.spent[count.id] ?? 0;
   const left = count.amount === UNLIMITED ? UNLIMITED : count.amount - spent;
-  const unit = hasUnitName(resource.unit) ? resource.unit : { one: resource.name, many: resource.name };
+  const named = hasUnitName(resource.unit);
+  const unit = named ? resource.unit : form === "all" ? { one: resource.name, many: resource.name } : USE;
   const spend = (amount: number) =>
     onCost(
       left === UNLIMITED
@@ -86,7 +102,7 @@ export function optionCost(feature: SheetFeature, { resources, slots, onCost }: 
       cost={cost.kind === "chosen" ? "choose" : cost.amount}
       left={left}
       unit={unit}
-      label={cost.kind === "chosen" ? `Spend ${unit.many}…` : undefined}
+      label={cost.kind === "chosen" && form === "all" ? `Spend ${unit.many}…` : undefined}
       onSpend={spend}
     />
   );

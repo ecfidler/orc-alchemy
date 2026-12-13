@@ -1,12 +1,11 @@
-// The "Features & traits" section of the character sheet: its sections, and each feature, in a use bubble when it has uses.
-import { UseBubble } from "@orc-alchemy/ui";
+// The sections of the All tab of "Features & traits" (features-and-traits.md, "The All tab"), and each feature, in a use
+// bubble when it has uses. A tab other than All draws its plain entries with Features too, with their type marks.
+import { LetterMark, UseBubble } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
+import type { SheetFeatureType } from "../engine/feature-identity.ts";
 import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
 import { type FeatureSection, recoveryTag, usesDisplay } from "../engine/sheet-features.ts";
-import { type Costs, optionCost } from "./ResourceEntries.tsx";
-
-/** The sections of "Features & traits", in the order of the sheet. */
-export const FEATURE_SECTIONS: FeatureSection[] = ["actions", "bonusActions", "reactions", "traits"];
+import { type CostForm, type Costs, optionCost } from "./ResourceEntries.tsx";
 
 /** The heading of each section of "Features & traits". */
 export const FEATURE_SECTION_TITLES: Record<FeatureSection, string> = {
@@ -25,13 +24,13 @@ export function SectionHeading({ children }: { children: ReactNode }) {
 type OnUses = SheetPlay["onUses"];
 
 /**
- * One section of "Features & traits": its heading, then its features. The
+ * One section of the All tab of "Features & traits": its heading, then its features. The
  * uses preview of the homebrew forms draws a feature with it too. With
  * `onUses`, the circles and pools of the use bubbles change the spent uses;
  * without it, they show the spent uses and take no clicks. With `onCost`, an
  * option of a resource (`resources`) and a slot cost (`slots`) have their cost button.
  */
-export function FeatureGroup({ section, items, onUses, ...costs }: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses } & Costs) {
+export function EntrySection({ section, items, onUses, ...costs }: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses } & Costs) {
   return (
     <div className="grid gap-2.5">
       <SectionHeading>{FEATURE_SECTION_TITLES[section]}</SectionHeading>
@@ -45,7 +44,7 @@ export function FeatureGroup({ section, items, onUses, ...costs }: { section: Fe
  * with the spent count. Uses each turn have no circles and no count. With
  * `onUses`, the circles and the pool change the count of the feature `id`.
  */
-const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, onUses: OnUses | undefined) => {
+export const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, onUses: OnUses | undefined) => {
   const display = usesDisplay(uses);
   const count = { spent: uses.spent, onSpentChange: onUses && ((spent: number) => onUses(id, spent)) };
   if (display.kind === "pool") return { pool: display.max, ...count };
@@ -56,16 +55,25 @@ const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, onUses:
 /**
  * Each feature's name on its own line above its text. A limited-use feature sits in a use bubble. An option of a
  * resource has its cost button at the right; with uses of its own, the button is under the tag of its bubble.
+ * `marks`: each name has the type mark after it, as in a tab other than All. `form`: the form of the cost buttons.
  */
-export function Features({ items, onUses, ...costs }: { items: SheetFeature[]; onUses?: OnUses } & Costs) {
+export function Features({
+  items,
+  onUses,
+  marks = false,
+  form = "all",
+  ...costs
+}: { items: SheetFeature[]; onUses?: OnUses; marks?: boolean; form?: CostForm } & Costs) {
   return (
     <div className="grid gap-2.5 text-[14.5px]">
       {items.map((item, i) => {
-        const cost = optionCost(item, costs);
+        const cost = optionCost(item, costs, form);
+        const mark = marks ? typeMark(item.type) : undefined;
         return item.uses ? (
           <UseBubble
             key={`${i}-${item.name}`}
             title={item.name}
+            mark={mark}
             tag={recoveryTag(item.uses)}
             action={cost ?? undefined}
             {...bubbleUses(item.id, item.uses, onUses)}
@@ -78,6 +86,12 @@ export function Features({ items, onUses, ...costs }: { items: SheetFeature[]; o
             <p className="grid gap-px">
               <b className="font-semibold">
                 {item.name}
+                {mark && (
+                  <>
+                    {" "}
+                    <span className="font-normal">{mark}</span>
+                  </>
+                )}
                 {item.category && (
                   <>
                     {" "}
@@ -92,6 +106,20 @@ export function Features({ items, onUses, ...costs }: { items: SheetFeature[]; o
       })}
     </div>
   );
+}
+
+/** The letters and the word of each type mark (features-and-traits.md, "The type mark"). */
+const TYPE_MARKS: Record<SheetFeatureType, [string, string] | null> = {
+  action: ["A", "Action"],
+  "bonus action": ["BA", "Bonus action"],
+  reaction: ["R", "Reaction"],
+  none: null,
+};
+
+/** The type mark of a feature: "A", "BA" or "R" in a small square, whose name is the word. A type of "none" has none. */
+export function typeMark(type: SheetFeatureType) {
+  const mark = TYPE_MARKS[type];
+  return mark ? <LetterMark letter={mark[0]} label={mark[1]} /> : undefined;
 }
 
 /** A plain entry, and its cost button at the right when it has one. The button is at the top, by the name. */

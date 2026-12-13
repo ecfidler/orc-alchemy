@@ -1,4 +1,4 @@
-/* The resource parts of the use bubble and the resource group (ORC-469; docs/design/theme.md, "Use bubble"). */
+/* The resource parts of the use bubble and the resource group (ORC-469; docs/design/theme.md, "Use bubble"), the group part and the letter mark (ORC-472). */
 
 @layer components {
   /* The name and its mark. The mark is small caps, as the tag (src/paper.css). */
@@ -98,5 +98,45 @@
     width: 100%;
     text-align: center;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* GroupPart: the heading in bold, and its children on a grey line at the left. */
+  .ui-group-part-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0 12px;
+    min-width: 0;
+  }
+  .ui-group-part-heading {
+    font-weight: 600;
+  }
+  .ui-group-part-body {
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 0 4px;
+    padding: 4px 0 2px 14px;
+    border-left: 1.5px solid var(--rule-strong);
+  }
+
+  /* LetterMark: one or two letters in a small square with an ink outline. */
+  .ui-letter-mark {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    vertical-align: middle;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    color: var(--ink);
+    background: var(--paper-raised);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    cursor: default;
   }
 }

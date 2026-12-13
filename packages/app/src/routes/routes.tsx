@@ -286,13 +286,14 @@ function SheetPage() {
         </>
       )}
     >
-      {(_id, sheet) => (
+      {(id, sheet) => (
         <>
           <ExportMessageLine message={exportMessage} className="mb-4" />
           <OpenCharacterGaps characterName={sheet.name ?? "Unnamed character"} />
           {/* The sheet and the Spells panel change the spent slots with the same handler, so they show the same state (ORC-286). */}
           <CharacterSheet
             sheet={sheet}
+            characterId={id}
             onSpendSlots={(group, spent) => spend(sheet, group, spent)}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{

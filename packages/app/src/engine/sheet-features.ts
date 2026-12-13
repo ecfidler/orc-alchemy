@@ -32,6 +32,9 @@ const recharge = (units: string | undefined, amount: number) => {
 /** A section of "Features & traits" on the sheet. */
 export type FeatureSection = keyof Sheet["features"];
 
+/** The sections of "Features & traits", in the order of the sheet: actions, bonus actions, reactions, traits. */
+export const FEATURE_SECTIONS: readonly FeatureSection[] = ["actions", "bonusActions", "reactions", "traits"];
+
 /**
  * How a feature's uses show: in a use bubble with circles, in a use bubble
  * with a pool, in a use bubble with no circles for uses each turn, or as
@@ -199,8 +202,7 @@ export type FeatureUses = NonNullable<SheetFeature["uses"]> & Pick<SheetFeature,
 
 /** The features of the four sections of the sheet, in the order of the sheet: actions, bonus actions, reactions, traits. */
 export function allFeatures(features: Sheet["features"]): SheetFeature[] {
-  const { actions, bonusActions, reactions, traits } = features;
-  return [...actions, ...bonusActions, ...reactions, ...traits];
+  return FEATURE_SECTIONS.flatMap((section) => features[section]);
 }
 
 /** The uses of each feature of the sheet that has them, with the id of the feature, in the order of the sheet. */
