@@ -34,6 +34,7 @@ import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
+import { type Organization, organization, setOrganization } from "../engine/organization.ts";
 import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
@@ -259,10 +260,16 @@ function changeClosed(ids: readonly string[]) {
   useCharacter.getState().sheetChange((entity) => setClosedIds(engine(), entity, ids));
 }
 
+/** Writes the organization of "Features & traits" as a sheet change: it saves with the character (ORC-474). */
+function changeOrganization(next: Organization) {
+  useCharacter.getState().sheetChange((entity) => setOrganization(engine(), entity, next));
+}
+
 function SheetPage() {
-  // The closed entries of "Features & traits" are in the record (ORC-473).
+  // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
   const entity = useCharacter((state) => state.entity);
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
+  const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
   // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
   const { id: openId } = useParams();
   const [exported, setExported] = useState<{ id: string; message: string | null } | null>(null);
@@ -344,6 +351,8 @@ function SheetPage() {
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
               onClosed: changeClosed,
+              organization: organized,
+              onOrganization: changeOrganization,
             }}
           />
           {sheet.spellcasting && (

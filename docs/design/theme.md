@@ -1137,6 +1137,17 @@ the ability highlight, inspiration and the AC pick.
     are two link buttons in 11px Inter, **Close all** and **Open all**.
     The builder preview and the 2024
     sheet have no footer: there, the chevrons change the view only.
+    At the start of the row is the link button **Organize** (ORC-474).
+  * **The Organize mode** (ORC-474). Under the tab row is the status line:
+    12.5px Inter on the `--panel` fill, with a small radius, at least 36px
+    high. Each tab item is a short row (`MoveList`): a 1px `--rule-strong`
+    border with a 4px radius on `--paper-raised`, at least 36px high, with
+    the grip (six `--ink-muted` dots) at the left, the name in bold and its
+    type mark, and two small ghost buttons with the up and down pixel icons
+    at the right. The options of a group are short rows below it, on a
+    1.5px `--rule-strong` line at the left. During a drag the row is at
+    half opacity, and a 2px ink line shows where it goes. The footer has
+    a small solid **Done** button at its end, and no Close all or Open all.
 * **Notes.**
 
 ## Spellcasting

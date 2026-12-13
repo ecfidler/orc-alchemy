@@ -25,7 +25,7 @@
     text-align: center;
     border-top: 1px solid var(--rule);
   }
-  /* A label row with an action: the label in the middle, the action at the end of the rule. */
+  /* A label row with an action: the label in the middle, the lead at the start and the action at the end of the rule. */
   .ui-framed-box-foot {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -37,6 +37,10 @@
   .ui-framed-box-foot > .ui-label {
     grid-column: 2;
     text-align: center;
+  }
+  .ui-framed-box-lead {
+    grid-column: 1;
+    justify-self: start;
   }
   .ui-framed-box-action {
     grid-column: 3;
