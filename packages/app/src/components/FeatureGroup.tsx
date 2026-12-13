@@ -35,11 +35,11 @@ export function FeatureGroup({ section, items, onUses }: { section: FeatureSecti
 /**
  * The UseBubble props for these uses: circles, or a pool for more than 8,
  * with the spent count. Uses each turn have no circles and no count. With
- * `onUses`, the circles and the pool change the count.
+ * `onUses`, the circles and the pool change the count of the feature `id`.
  */
-const bubbleUses = (uses: NonNullable<SheetFeature["uses"]>, onUses: OnUses | undefined) => {
+const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, onUses: OnUses | undefined) => {
   const display = usesDisplay(uses);
-  const count = { spent: uses.spent, onSpentChange: onUses && ((spent: number) => onUses({ units: uses.units, name: uses.name }, spent)) };
+  const count = { spent: uses.spent, onSpentChange: onUses && ((spent: number) => onUses(id, spent)) };
   if (display.kind === "pool") return { pool: display.max, ...count };
   // A sheet feature's uses are 1 or more, so "plain" does not occur here; it would draw no circles.
   return display.kind === "circles" ? { uses: display.count, ...count } : {};
@@ -51,7 +51,7 @@ export function Features({ items, onUses }: { items: SheetFeature[]; onUses?: On
     <div className="grid gap-2.5 text-[14.5px]">
       {items.map((item, i) =>
         item.uses ? (
-          <UseBubble key={`${i}-${item.name}`} title={item.name} tag={recoveryTag(item.uses)} {...bubbleUses(item.uses, onUses)}>
+          <UseBubble key={`${i}-${item.name}`} title={item.name} tag={recoveryTag(item.uses)} {...bubbleUses(item.id, item.uses, onUses)}>
             {item.category && <FeatCategory category={item.category} />}
             {item.text}
           </UseBubble>

@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-12T04:00:39Z }
+generated: { by: claude-code/agent, at: 2026-12-13T20:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -233,9 +233,16 @@ the class option, have no level.
 
 The 2024 engine gives a key, a source and a level for each feature. The
 mapping in `sheet-2024.ts` fills `id`, `source`, `level` and `type` from
-them, in the same build ticket as the 2014 mapping. It leaves `group` and
-`cost` empty. A 2024 character thus gets the app tabs, with the name
-"Species" for the Race tab, and no group and no resource.
+them, in the same build ticket as the 2014 mapping. The id is the kind
+prefix of the 2014 table and the key part of the feature key. The key
+part is the key without the pack and without the key of the record that
+gives the feature. Thus the key
+`srd52:barbarian/improved-brutal-strike-13` gives the id
+`class/barbarian/improved-brutal-strike-13`. An Eldritch Invocation has
+the invocation as its source. The mapping gives it the kind Class with
+the key `warlock`, as the 2014 mapping does, and no level. It leaves
+`group` and `cost` empty. A 2024 character thus gets the app tabs, with
+the name "Species" for the Race tab, and no group and no resource.
 
 # Resources
 
@@ -433,6 +440,12 @@ are two kinds.[^orc-451]
 * A fighter and paladin has two Fighting Style picks from two classes.
   They are two plain entries. A cleric and paladin has two Channel
   Divinity groups.
+* A Champion of level 10 has a second Fighting Style pick (Additional
+  Fighting Style). It is in the same selection as the first pick: the
+  selection of the Champion refers to the Fighting Style selection of the
+  class, and the engine keeps the two picks at one path. Both picks have
+  the path `class, fighter, fighting-style, <option key>`. They are in one
+  pick group, `pick/fighter/fighting-style`, and have level 1.[^orc-466]
 * The 2024 mapping makes no group.
 
 **The short name.** Below its heading, an option shows a short name. The
@@ -1231,3 +1244,4 @@ the rule "No layout shift".
 [^orc-461]: Try the engine patch that writes the option path on each feature, <https://linear.app/orc-alchemy/issue/ORC-461>
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-463]: Prototype how the user organizes: the order, user tabs, hidden tabs and Reset, <https://linear.app/orc-alchemy/issue/ORC-463>
+[^orc-466]: Give each feature on the sheet a Feature source, an id, a level, a type and a pick group, <https://linear.app/orc-alchemy/issue/ORC-466>

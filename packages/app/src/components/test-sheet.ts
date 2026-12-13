@@ -104,7 +104,16 @@ export const sheet: Sheet = {
     knownModes: {},
   },
   features: {
-    actions: [{ name: "Second Wind", text: "Regain 1d10 + 3 hit points (1/rest)." }],
+    actions: [
+      {
+        id: "class/fighter/Second Wind",
+        source: { kind: "class", key: "fighter" },
+        level: 1,
+        type: "action",
+        name: "Second Wind",
+        text: "Regain 1d10 + 3 hit points (1/rest).",
+      },
+    ],
     bonusActions: [],
     reactions: [],
     traits: [],

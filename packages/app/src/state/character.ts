@@ -108,7 +108,10 @@ export function useOpenCharacter() {
   const evaluation = useEvaluation(entity, content);
   const built = evaluation?.built ?? null;
   const sheetContent = useSheetContent(built, content);
-  const sheet = useMemo(() => (built === null ? null : toSheet(built, entity!, sheetContent)), [built, entity, sheetContent]);
+  const sheet = useMemo(
+    () => (evaluation === null ? null : toSheet(evaluation.built, entity!, sheetContent, evaluation.selections)),
+    [evaluation, entity, sheetContent],
+  );
   return { entity, built, sheet, selections: evaluation?.selections ?? null, dirty, unsaved, content };
 }
 

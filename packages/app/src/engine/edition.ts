@@ -31,7 +31,8 @@ export async function loadSheet(envelope: RulesTag, entity: StrictEntity | Entit
   if (editionOf(envelope) === "2014") {
     await loadEngine();
     const entity2014 = entity as StrictEntity;
-    return toSheet(engine().evaluate(entity2014, content).built, entity2014);
+    const { built, selections } = engine().evaluate(entity2014, content);
+    return toSheet(built, entity2014, undefined, selections);
   }
   const [{ evaluate, loadMonsters, needsMonsters }, { toSheet2024 }] = await Promise.all([import("@orc-alchemy/engine"), import("./sheet-2024.ts")]);
   const entity2024 = entity as Entity2024;

@@ -28,7 +28,7 @@ function fighter() {
   return toSheet(e.evaluate(entity).built, entity);
 }
 
-/** Wizard 5 at exhaustion 2, with Arcane Recovery spent. */
+/** Wizard 5 at exhaustion 2, with Arcane Recovery spent in the old key: a record saved before ORC-467. */
 function wizard() {
   const e = engine();
   const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/wizard-5.strict.json"), "utf8"));
@@ -115,7 +115,7 @@ test("the Long rest dialog: both checkboxes are on at the start; with Dawn off, 
   expect(changes(dialog)).toContain("Nothing will change.");
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  const key = "orcpub.dnd.e5.units/day\nArcane Recovery";
+  const key = "class/wizard/Arcane Recovery";
   expect(onRest.mock.calls).toEqual([[{ kind: "long", ate: false, dawn: false, back: new Map([[key, 1]]) }]]);
 });
 
@@ -130,7 +130,7 @@ test("the Dawn dialog: a field for each spent Dawn use starts at the spent count
   await waitFor(() => expect(changes(dialog)).toContain("Nothing will change."));
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(onRest.mock.calls).toEqual([[{ kind: "dawn", back: new Map([["orcpub.dnd.e5.units/day\nArcane Recovery", 0]]) }]]);
+  expect(onRest.mock.calls).toEqual([[{ kind: "dawn", back: new Map([["class/wizard/Arcane Recovery", 0]]) }]]);
 });
 
 test("each dialog of a rested fighter says that nothing will change, and Finish works", async () => {

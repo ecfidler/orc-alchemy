@@ -11,12 +11,11 @@ import {
   castSlots,
   castStatus,
   concentrationQuestion,
-  type FeatureUses,
   INVOCATION_SPELLS,
 } from "./cast.ts";
 import { loadEngine, type StrictEntity } from "./engine.ts";
 import { toSheet } from "./sheet.ts";
-import { featureUses } from "./sheet-features.ts";
+import { type FeatureUses, featureUses } from "./sheet-features.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { loadSpellContent, type SpellContent } from "./spells.ts";
 
@@ -240,10 +239,17 @@ test("the status says what the cast did, with the level only for a higher level"
 // A spell with its own uses (ORC-321).
 
 const LONG_REST = "orcpub.dnd.e5.units/long-rest";
-const arcanum = (spent = 0, amount = 1): FeatureUses => ({ amount, recharge: "Long rest", units: LONG_REST, name: "Mystic Arcanum", spent });
-const fates = (spent = 0): FeatureUses => ({ amount: 1, recharge: "Long rest", units: LONG_REST, name: "Eldritch Invocation: Thief of Five Fates", spent });
-const ARCANUM_KEY = { units: LONG_REST, name: "Mystic Arcanum" };
-const FATES_KEY = { units: LONG_REST, name: "Eldritch Invocation: Thief of Five Fates" };
+const ARCANUM_KEY = "class/warlock/Mystic Arcanum";
+const FATES_KEY = "class/warlock/Eldritch Invocation: Thief of Five Fates";
+const arcanum = (spent = 0, amount = 1): FeatureUses => ({ id: ARCANUM_KEY, amount, recharge: "Long rest", units: LONG_REST, name: "Mystic Arcanum", spent });
+const fates = (spent = 0): FeatureUses => ({
+  id: FATES_KEY,
+  amount: 1,
+  recharge: "Long rest",
+  units: LONG_REST,
+  name: "Eldritch Invocation: Thief of Five Fates",
+  spent,
+});
 
 const KEY = "~:orcpub.entity.strict/key";
 type Node = Record<string, unknown>;
@@ -283,7 +289,12 @@ test("each row of the invocation table: with only that invocation, only its spel
     expect([feature, oncePer]).toEqual([feature, [key]]);
     expect(uses.find((u) => u.name === feature)).toMatchObject({ name: feature, amount: 1 });
     const spell = spells.find((s) => s.key === key && s.castNote !== null)!;
-    expect(castChoices(spell, record(key), state(slots, null, uses))).toMatchObject({ kind: "uses", feature: { name: feature }, pact: true, disabled: false });
+    expect(castChoices(spell, record(key), state(slots, null, uses))).toMatchObject({
+      kind: "uses",
+      feature: uses.find((u) => u.name === feature)?.id,
+      pact: true,
+      disabled: false,
+    });
   }
 });
 

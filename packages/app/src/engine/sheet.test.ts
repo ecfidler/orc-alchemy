@@ -1,13 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Amount, Built2014, TemplateSelection } from "@pubdoor/dmv";
+import type { Built2014, TemplateSelection } from "@pubdoor/dmv";
 import * as dmv from "@pubdoor/dmv";
 import { expect, test } from "vitest";
 import { conditionMenu } from "./conditions.ts";
 import { toSheet } from "./sheet.ts";
 import { loadSheetContent, weaponDamage } from "./sheet-content.ts";
-import { usesDisplay } from "./sheet-features.ts";
-import { UNNAMED_FEATURE } from "./sheet-text.ts";
 
 // expected.json is evaluate(strict).built, so the toSheet tests need no engine.
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
@@ -86,11 +84,22 @@ test("fighter-20", () => {
 
   expect(sheet.features.actions).toEqual([
     {
+      id: "class/fighter/Action Surge",
+      source: { kind: "class", key: "fighter" },
+      level: 2,
+      type: "action",
       name: "Action Surge",
       text: "Take an extra action.",
       uses: { amount: 2, recharge: "Short rest", units: "orcpub.dnd.e5.units/rest", name: "Action Surge", spent: 0 },
     },
-    { name: "Grappler", text: "Restrain a creature you are grappling." },
+    {
+      id: "feat/grappler/Grappler",
+      source: { kind: "feat", key: "grappler" },
+      level: null,
+      type: "action",
+      name: "Grappler",
+      text: "Restrain a creature you are grappling.",
+    },
   ]);
   expect(sheet.features.bonusActions.map((f) => f.name)).toEqual(["Second Wind"]);
   expect(sheet.features.reactions.map((f) => f.name)).toEqual(["Protection Fighting Style"]);
@@ -222,34 +231,6 @@ test("armor or a shield set to none counts as none, as in the old app", () => {
   expect(ac("none", "none")).toBeLessThan(ac(null, null));
 });
 
-test("special attacks read like the old display's attack-description", () => {
-  const built: Built2014 = {
-    ...builtOf("fighter-1"),
-    attacks: [
-      {
-        name: "Breath Weapon",
-        "attack-type": "area",
-        "area-type": "cone",
-        length: 15,
-        "damage-type": "fire",
-        "damage-die": 6,
-        "damage-die-count": 2,
-        save: "orcpub.dnd.e5.character/dex",
-        "save-dc": 13,
-      } as NonNullable<Built2014["attacks"]>[number],
-    ],
-  };
-  expect(toSheet(built, {}).specialAttacks).toEqual([{ name: "Breath Weapon", text: "15 ft. cone, 2d6 fire damage, DC13 dex save." }]);
-});
-
-test("a special attack without damage dice or type prints only what it has", () => {
-  const built: Built2014 = {
-    ...builtOf("fighter-1"),
-    attacks: [{ name: "Frightful Glare", summary: "frighten a creature", save: "orcpub.dnd.e5.character/wis", "save-dc": 12 }],
-  };
-  expect(toSheet(built, {}).specialAttacks[0].text).toBe("Frighten a creature, melee, DC12 wis save.");
-});
-
 // Prepared spells come from the strict entity (ORC-104).
 const VALUES = "~:orcpub.entity.strict/values";
 const BY_CLASS = "~:orcpub.dnd.e5.character/prepared-spells-by-class";
@@ -307,100 +288,6 @@ test("a class that does not prepare never marks a spell", () => {
   expect(markedPrepared(toSheet(built, preparing(strictOf("warlock-10-drow"), "Warlock", keys)))).toEqual([]);
 });
 
-test("a limited-use feature has its uses and when they come back", () => {
-  const usesOf = (name: string, feature: string) => {
-    const { features } = toSheet(builtOf(name), {});
-    return [...features.actions, ...features.bonusActions, ...features.reactions, ...features.traits].find((f) => f.name === feature)!.uses;
-  };
-  expect(usesOf("barbarian-5", "Rage")).toEqual({ amount: 3, recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest", name: "Rage", spent: 0 });
-  expect(usesOf("fighter-5", "Second Wind")).toEqual({ amount: 1, recharge: "Short rest", units: "orcpub.dnd.e5.units/rest", name: "Second Wind", spent: 0 });
-  // The unit day is "Dawn"; the unit stays day (ORC-316).
-  expect(usesOf("wizard-1", "Arcane Recovery")).toEqual({ amount: 1, recharge: "Dawn", units: "orcpub.dnd.e5.units/day", name: "Arcane Recovery", spent: 0 });
-  expect(usesOf("fighter-5", "Dueling Fighting Style")).toBeUndefined();
-  const relentless = usesOf("fighter-11", "Relentless Endurance"); // Engine 0.6.0 (ORC-307): the half-orc has 1 use.
-  expect(relentless).toEqual({ amount: 1, recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest", name: "Relentless Endurance", spent: 0 });
-});
-
-// Engine 0.6.0 (ORC-307) added the action; the special attack stays.
-test("a Dragonborn has the Breath Weapon action with 1 use, and the Breath Weapon attack with no use", () => {
-  const entity = dmv.select(dmv.select(strictOf("fighter-1"), ["race"], "dragonborn"), ["race", "dragonborn", "draconic-ancestry"], "red");
-  const sheet = toSheet(dmv.evaluate(entity).built as Built2014, entity);
-  const uses = sheet.features.actions.filter((f) => f.name === "Breath Weapon").map((f) => f.uses);
-  expect(uses).toEqual([{ amount: 1, recharge: "Short rest", units: "orcpub.dnd.e5.units/rest", name: "Breath Weapon", spent: 0 }]);
-  expect(sheet.specialAttacks.filter((f) => f.name === "Breath Weapon")).toEqual([{ name: "Breath Weapon", text: expect.stringContaining("fire damage, DC") }]);
-});
-
-// ORC-177: engine 0.3.1 gave the Hunter's Evasion feature no name, and homebrew can leave one out.
-test("a feature or special attack with no name gets a fallback name", () => {
-  const built: Built2014 = {
-    ...builtOf("fighter-1"),
-    traits: [
-      { name: "Darkvision", summary: "see in the dark" },
-      { page: 93, summary: "you take no damage on a successful DEX save" } as NonNullable<Built2014["traits"]>[number],
-    ],
-    attacks: [{ summary: "a gust of wind" } as NonNullable<Built2014["attacks"]>[number]],
-  };
-  const sheet = toSheet(built, {});
-  expect(sheet.features.traits.map((t) => t.name)).toEqual(["Darkvision", UNNAMED_FEATURE]);
-  expect(sheet.features.traits[1]!.text).toBe("You take no damage on a successful DEX save.");
-  expect(sheet.specialAttacks.map((a) => a.name)).toEqual([UNNAMED_FEATURE]);
-});
-
-test("toSheet: a feature with 0 uses or fewer is plain, and a unit with no amount is 1 use", () => {
-  const built: Built2014 = {
-    ...builtOf("fighter-1"),
-    traits: [
-      { name: "None Left", description: "zero", type: "action", frequency: { amount: 0, units: "orcpub.dnd.e5.units/long-rest" } },
-      { name: "Below Zero", description: "negative", frequency: { amount: -2, units: "orcpub.dnd.e5.units/long-rest" } },
-      { name: "Once", description: "no amount", type: "reaction", frequency: { units: "orcpub.dnd.e5.units/short-rest" } as Amount },
-    ],
-  };
-  const { features } = toSheet(built, {});
-  expect(features.actions.find((f) => f.name === "None Left")).toEqual({ name: "None Left", text: "Zero." });
-  expect(features.traits.find((f) => f.name === "Below Zero")).toEqual({ name: "Below Zero", text: "Negative." });
-  expect(features.reactions).toContainEqual({
-    name: "Once",
-    text: "No amount.",
-    uses: { amount: 1, recharge: "Short rest", units: "orcpub.dnd.e5.units/short-rest", name: "Once", spent: 0 },
-  });
-});
-
-test("scaled-uses: each typed homebrew feature is in the section of its type, once, with its resolved uses", () => {
-  const built = builtOf("scaled-uses-fighter-6-barbarian-1");
-  const { features } = toSheet(built, {});
-  const names = (list: { name: string }[]) => list.map((f) => f.name);
-  // The engine's own actions keep their place; the typed pack features join them, sorted by name.
-  expect(names(features.actions)).toEqual(["Action Surge", "Crashing Wave", "Stormcaller", "Undertow"]);
-  expect(names(features.bonusActions)).toEqual(["Ebb and Flow", "Rage", "Rolling Gait", "Second Wind", "Tide Step"]);
-  expect(names(features.reactions)).toEqual(["Brine Ward"]);
-  expect(names(features.traits)).toEqual([
-    "Deep Lungs",
-    "Defense Fighting Style",
-    "Riptide",
-    "Salt Sense",
-    "Sea Legs",
-    "Shelter the Faithful",
-    "Steady Footing",
-  ]);
-  // Each trait shows once, in one section.
-  const all = [...features.actions, ...features.bonusActions, ...features.reactions, ...features.traits];
-  expect(all).toHaveLength(built.traits.length + built.actions.length + built["bonus-actions"].length + (built.reactions ?? []).length);
-  expect(new Set(names(all)).size).toBe(all.length);
-
-  const uses = (name: string) => {
-    const found = all.find((f) => f.name === name)!.uses;
-    return found && { amount: found.amount, recharge: found.recharge };
-  };
-  // A scaled amount is a number already: CHA 10 gives 0, which the minimum of 1 replaces.
-  expect(uses("Brine Ward")).toEqual({ amount: 1, recharge: "Long rest" });
-  // INT 8 gives -1 with no minimum: no bubble.
-  expect(uses("Undertow")).toBeUndefined();
-  expect(uses("Crashing Wave")).toEqual({ amount: 30, recharge: "Long rest" });
-  expect(uses("Deep Lungs")).toEqual({ amount: 15, recharge: "Dawn" });
-  expect(uses("Tide Step")).toEqual({ amount: 2, recharge: "Short rest" });
-  expect(uses("Sea Legs")).toBeUndefined();
-});
-
 test("a known spell's qualifier is its cast note; the domain qualifier and no qualifier give none (ORC-280)", () => {
   const built = builtOf("warlock-10-drow");
   const notes = Object.fromEntries(
@@ -422,27 +309,6 @@ test("a known spell's qualifier is its cast note; the domain qualifier and no qu
   expect(toSheet(domain, {}).spellcasting!.byLevel[0]!.spells[0]).toMatchObject({ castNote: null });
   const blank = { ...built, "spells-known": { 1: { __entries: [[pair, { ...spell, qualifier: " " }]] } } } as unknown as Built2014;
   expect(toSheet(blank, {}).spellcasting!.byLevel[0]!.spells[0]!.castNote).toBeNull();
-});
-
-// ORC-316 (sheet-interactivity.md, "Feature uses"): the tag of a turn, of the unit day, and of round, minute and hour.
-test("a turn says how many and has no circles; day is Dawn; round, minute, hour and no unit keep their circles", () => {
-  const unit = (name: string) => `orcpub.dnd.e5.units/${name}`;
-  const built: Built2014 = {
-    ...builtOf("fighter-1"),
-    traits: [
-      { name: "Strike", description: "once", frequency: { amount: 1, units: unit("turn") } },
-      { name: "Flurry", description: "twice", frequency: { amount: 2, units: unit("turn") } },
-      { name: "Glow", description: "dawn", frequency: { amount: 3, units: unit("day") } },
-      { name: "Watch", description: "round", frequency: { amount: 2, units: unit("round") } },
-      { name: "Gust", description: "hour", frequency: { amount: 1, units: unit("hour") } },
-    ],
-  };
-  const uses = (name: string) => toSheet(built, {}).features.traits.find((f) => f.name === name)!.uses!;
-  expect([uses("Strike").recharge, usesDisplay(uses("Strike")).kind]).toEqual(["Once per turn", "turn"]);
-  expect([uses("Flurry").recharge, usesDisplay(uses("Flurry")).kind]).toEqual(["2 per turn", "turn"]);
-  expect([uses("Glow").recharge, uses("Glow").units]).toEqual(["Dawn", unit("day")]);
-  expect([uses("Watch").recharge, usesDisplay(uses("Watch")).kind]).toEqual(["Each round", "circles"]);
-  expect([uses("Gust").recharge, usesDisplay(uses("Gust")).kind]).toEqual(["Each hour", "circles"]);
 });
 
 // ORC-322 (sheet-interactivity.md, "Conditions and statuses"): only an immunity with no qualifier gives the note "immune".

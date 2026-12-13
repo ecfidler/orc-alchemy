@@ -88,20 +88,20 @@ test("a group of circles is one Tab stop: Right and Up spend one, Left and Down 
   await expect(page.locator(":focus")).not.toHaveClass(/ui-slot-circle\b/);
 });
 
-test("Channel Divinity of the cleric and of the paladin share one count, each against its own amount", async ({ page }) => {
+// Each feature has its own count, under its id (ORC-467). The shared count of the SRD data is ORC-468.
+test("Channel Divinity of the cleric and of the paladin have two counts", async ({ page }) => {
   await openMulticlass(page);
   await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "0 of 2 spent");
   await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "0 of 1 spent");
   await channel(page, 2).locator(".ui-slot-circle").first().click();
   await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "1 of 2 spent");
-  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "1 of 1 spent");
-  await channel(page, 2).locator(".ui-slot-circle").nth(1).click();
-  // A count above the amount reads as all spent.
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "2 of 2 spent");
-  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "1 of 1 spent");
-  // One less on the paladin's bubble gives back from what it shows: 0.
+  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "0 of 1 spent");
   await channel(page, 1).locator(".ui-slot-circle").first().click();
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "0 of 2 spent");
+  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "1 of 2 spent");
+  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "1 of 1 spent");
+  await channel(page, 1).locator(".ui-slot-circle").first().click();
+  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "1 of 2 spent");
+  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "0 of 1 spent");
 });
 
 test("a pool: minus and plus change the uses left by one; the popup spends, regains and sets, and stops at 0 and the maximum", async ({ page }) => {

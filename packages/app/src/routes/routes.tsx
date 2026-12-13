@@ -33,13 +33,13 @@ import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
-import type { FeatureUsesKey } from "../engine/play.ts";
-import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setFeatureUsesSpent, setInspiration } from "../engine/play.ts";
+import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
+import { setFeatureSpent } from "../engine/spent.ts";
 import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
@@ -243,9 +243,12 @@ function changeAcPick(pick: AcPick | null) {
   useCharacter.getState().sheetChange((entity) => setAcPick(engine(), entity, pick));
 }
 
-/** Writes the spent uses of a feature as a sheet change: it saves at once (ORC-316). Features of one name and unit share it. */
-function changeUses(feature: FeatureUsesKey, spent: number) {
-  useCharacter.getState().sheetChange((entity) => setFeatureUsesSpent(engine(), entity, feature.units, feature.name, spent));
+/**
+ * Writes the spent uses of a feature by its id as a sheet change: it saves at once (ORC-316, ORC-467). The features
+ * of the sheet are for the move of a record saved before ORC-467 (spent.ts).
+ */
+function changeUses(sheet: Sheet, id: string, spent: number) {
+  useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, featureUses(sheet), id, spent));
 }
 
 function SheetPage() {
@@ -305,8 +308,8 @@ function SheetPage() {
                 changeDeathSaves(saves);
                 say("");
               },
-              onUses: (feature, spent) => {
-                changeUses(feature, spent);
+              onUses: (id, spent) => {
+                changeUses(sheet, id, spent);
                 say("");
               },
               onConditions: (action) => say(changeConditions(sheet, action)),

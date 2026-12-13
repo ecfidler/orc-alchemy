@@ -34,6 +34,7 @@ import {
 } from "./rest.ts";
 import { type SheetFeature, toSheet } from "./sheet.ts";
 import { setSpentSlots, slotLayout } from "./spells.ts";
+import { setSpentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -69,11 +70,12 @@ test("Arcane Recovery gives back slot levels up to half the wizard level, rounde
   expect([1, 2, 3, 4, 5, 11, 20].map(arcaneRecoveryLimit)).toEqual([1, 1, 2, 2, 3, 6, 10]);
 });
 
-test("a short rest reads the hit points, the dice, the pact slots and the spent uses of the groups short-rest and rest by name", () => {
+test("a short rest reads the hit points, the dice, the pact slots and the spent uses of the features with the unit short-rest or rest by id", () => {
   const e = engine();
   let entity = setCurrentHitPoints(e, multiclass(), 50);
   entity = setHitDiceSpent(e, entity, new Map([[8, 2]]));
-  // Channel Divinity of the cleric (2 uses) and of the paladin (1 use) share one count: one row.
+  // A record saved before ORC-467: Channel Divinity of the cleric (2 uses) and of the paladin (1 use) read the one
+  // count of the old key, each against its own amount. Each feature gives its own row.
   entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
   // A use of the group long-rest does not come back.
   entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
@@ -89,14 +91,10 @@ test("a short rest reads the hit points, the dice, the pact slots and the spent 
     ],
     pactSpent: 0,
     uses: [
-      {
-        key: "orcpub.dnd.e5.units/rest\nChannel Divinity",
-        use: { units: "orcpub.dnd.e5.units/rest", name: "Channel Divinity" },
-        name: "Channel Divinity",
-        spent: 2,
-      },
+      { id: "class/cleric/Channel Divinity", name: "Channel Divinity", spent: 2 },
+      { id: "class/paladin/Channel Divinity", name: "Channel Divinity", spent: 1 },
     ],
-    arcaneRecovery: { use: { units: "orcpub.dnd.e5.units/day", name: "Arcane Recovery" }, limit: 1, slots: [] },
+    arcaneRecovery: { id: "class/wizard/Arcane Recovery", limit: 1, slots: [] },
   });
 });
 
@@ -110,7 +108,7 @@ test("Arcane Recovery lists only spent slots that are not pact slots, of the 5th
   const rest = shortRest(sheetOf(warlock));
   expect(rest.pactSpent).toBe(2);
   expect(rest.arcaneRecovery).toEqual({
-    use: { units: "orcpub.dnd.e5.units/day", name: "Arcane Recovery" },
+    id: "class/wizard/Arcane Recovery",
     limit: 2,
     slots: [
       { level: 1, spent: 3 },
@@ -138,7 +136,7 @@ test("Arcane Recovery is not in a short rest when its use is spent, or without t
 
 test("the picks of Arcane Recovery: the sum of the levels stays at the limit or below, and only spent slots come back", () => {
   const recovery = {
-    use: { units: null, name: "Arcane Recovery" },
+    id: "class/wizard/Arcane Recovery",
     limit: 3,
     slots: [
       { level: 1, spent: 2 },
@@ -231,7 +229,8 @@ test("hit dice heal the roll and the Constitution modifier, and stop at the maxi
 test("the rows of 'This rest will change' are a fixed set; counts have a sign and the hit points an arrow", () => {
   const e = engine();
   let entity = setCurrentHitPoints(e, multiclass(), 50);
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
+  // Only the Channel Divinity of the cleric is spent: the one of the paladin has its own count (ORC-467).
+  entity = setSpentCounts(e, entity, new Map([["class/cleric/Channel Divinity", 1]]));
   entity = spendSlots(entity, [[1, 2]]);
   const r = shortRest(sheetOf(entity));
   expect(plain(shortRestRows(r, NONE))).toEqual([
@@ -277,8 +276,12 @@ test("signed counts use the minus sign U+2212", () => {
   expect([signed(2), signed(0), signed(-1)]).toEqual(["+2", "+0", "−1"]);
 });
 
-/** A feature with uses, spent or not, for a sheet made by hand. */
-const feature = (name: string, unit: string, amount: number, spent: number): SheetFeature => ({
+/** A feature with uses, spent or not, for a sheet made by hand. Its id is "other/<name>" without `id`. */
+const feature = (name: string, unit: string, amount: number, spent: number, id = `other/${name}`): SheetFeature => ({
+  id,
+  source: { kind: "other" },
+  level: null,
+  type: "none",
   name,
   text: "",
   uses: { amount, recharge: null, units: `orcpub.dnd.e5.units/${unit}`, name, spent },
@@ -290,8 +293,8 @@ const withTraits = (entity: StrictEntity, traits: SheetFeature[]) => {
   return { ...sheet, features: { ...sheet.features, traits } };
 };
 
-test("two features with the same name in two groups give two rows, each with its own key", () => {
-  const sheet = withTraits(fighter(), [feature("Second Wind", "short-rest", 1, 1), feature("Second Wind", "rest", 1, 1)]);
+test("two features with the same name give two rows, each with its own id", () => {
+  const sheet = withTraits(fighter(), [feature("Second Wind", "short-rest", 1, 1), feature("Second Wind", "rest", 1, 1, "class/fighter/Second Wind")]);
   const rows = shortRestRows(shortRest(sheet), NONE).filter((row) => row.label === "Second Wind");
   expect(rows.map((row) => row.change)).toEqual(["+1", "+1"]);
   expect(new Set(rows.map((row) => row.key)).size).toBe(2);
@@ -407,7 +410,7 @@ test("the Dawn list: each use of the group day, spent or not; the fields start a
     ["Wand", 3],
     ["Cape", 0],
   ]);
-  const [wand, cape] = uses.map((u) => u.key);
+  const [wand, cape] = uses.map((u) => u.id);
   expect([...dawnStart(uses)]).toEqual([
     [wand, 3],
     [cape, 0],
@@ -430,7 +433,7 @@ test("the Dawn list: each use of the group day, spent or not; the fields start a
 test("the Dawn dialog: an empty field gives back 0; it changes nothing with no use back; it keeps the line's space only with a spent use", () => {
   const sheet = withTraits(fighter(), [feature("Wand", "day", 7, 3), feature("Cape", "day", 1, 0)]);
   const uses = dawnUses(sheet);
-  const [wand = "", cape = ""] = uses.map((u) => u.key);
+  const [wand = "", cape = ""] = uses.map((u) => u.id);
   expect([
     ...dawnBack(
       new Map([
@@ -447,7 +450,7 @@ test("the Dawn dialog: an empty field gives back 0; it changes nothing with no u
   // Cape is not spent, so a number for it gives nothing back.
   expect(dawnChangesNothing(uses, new Map([[cape, 1]]))).toBe(true);
   expect(dawnReserve(uses)).toBe(true);
-  expect(dawnReserve(uses.filter((u) => u.key === cape))).toBe(false);
+  expect(dawnReserve(uses.filter((u) => u.id === cape))).toBe(false);
   expect(dawnReserve([])).toBe(false);
 });
 
