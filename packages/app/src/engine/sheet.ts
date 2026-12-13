@@ -3,10 +3,11 @@
 // adapter from the 2014 engine. A later engine needs a second adapter, not a
 // second sheet. Numbers stay numbers and components format them; only the
 // ready-to-print feature and attack text is formatted here.
-import type { Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
+import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
 import { acShown } from "./ac-pick.ts";
 import { type ConcentrationNote, type ConditionAction, conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
 import { CUSTOM_VALUES, customItems } from "./equipment.ts";
+import type { FeatureCost, FeatureGroup, FeatureSource, FeatureType } from "./feature-identity.ts";
 import { type HitDiceAction, type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import {
@@ -92,6 +93,18 @@ export interface WeaponAttack extends Named {
 
 /** A feature, action, or special attack, ready to print. */
 export interface SheetFeature {
+  /** The identity of the feature, for example "class/cleric/Channel Divinity" (featureId in feature-path.ts). */
+  id: string;
+  /** The Feature source. */
+  source: FeatureSource;
+  /** The level of the class that gives a class feature (features-and-traits.md, "The level of a feature"), or null. */
+  level: number | null;
+  /** Action, bonus action, reaction, or none. */
+  type: FeatureType;
+  /** The pick group of a pick, or none. The sheet shows a pick group only with two picks or more. */
+  group?: FeatureGroup;
+  /** What the feature spends, when it is an option with a cost. Empty until ORC-468. */
+  cost?: FeatureCost;
   name: string;
   /** Summary or description, with the old sheet's usage parenthetical, sentence-cased. */
   text: string;
@@ -420,9 +433,10 @@ function toSpeeds(built: Built2014, itemName: NameOf): Speed[] {
  * built lacks: the prepared spells, the spent slots and the play state. The
  * sheet content gives the names of the items and languages and the damage
  * dice of the weapons (ORC-105); without it, a name is made from its key, as
- * the old app's kw-to-name does, and a weapon attack has no dice.
+ * the old app's kw-to-name does, and a weapon attack has no dice. The
+ * selections of the evaluation name the pick groups (toFeatureSections).
  */
-export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetContent | null): Sheet {
+export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetContent | null, selections?: readonly AvailableSelection[]): Sheet {
   const itemName: NameOf = (key) => content?.itemNames.get(key) ?? keyToName(key);
   const languageName: NameOf = (key) => content?.languageNames.get(key) ?? keyToName(key);
   const namedItem = (key: string): Named => ({ key, name: itemName(key) });
@@ -541,7 +555,7 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
         ];
       }),
     ),
-    specialAttacks: byName((built.attacks ?? []).map(toSpecialAttack)),
+    specialAttacks: byName((built.attacks ?? []).map((attack) => toSpecialAttack(attack, { levels: built.levels }))),
 
     resistances: toResistances(built.resistances),
     immunities: toResistances(built["damage-immunities"], built.immunities),
@@ -555,7 +569,7 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
 
     spellcasting: toSpellcasting(built, entity),
 
-    features: toFeatureSections(built, entity),
+    features: toFeatureSections(built, entity, selections),
 
     equipment: {
       weapons: toItems(itemName, built.weapons),

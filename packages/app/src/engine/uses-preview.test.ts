@@ -40,6 +40,9 @@ test("the frequency as the engine builds it: the unit without its tag and the am
   });
 });
 
+/** The id, source, level and type of a preview feature: it has no option path, so its source is "other" (ORC-466). */
+const other = (name: string, type: string) => ({ id: `other/${name}`, source: { kind: "other" }, level: null, type });
+
 test("previewFeature: the sheet section of the type, and the feature as the sheet shows it; no unit gives no tag", () => {
   const numbers = exampleNumbers(5, 16);
   expect(
@@ -49,11 +52,16 @@ test("previewFeature: the sheet section of the type, and the feature as the shee
     ),
   ).toEqual({
     section: "reactions",
-    feature: { name: "Undertow", text: "You pull.", uses: { amount: 3, recharge: "Long rest", units: LONG.slice(2), name: "Undertow", spent: 0 } },
+    feature: {
+      ...other("Undertow", "reaction"),
+      name: "Undertow",
+      text: "You pull.",
+      uses: { amount: 3, recharge: "Long rest", units: LONG.slice(2), name: "Undertow", spent: 0 },
+    },
   });
   expect(previewFeature({ "~:name": "No Unit", "~:frequency": { "~:amount": 2 } }, numbers)).toEqual({
     section: "traits",
-    feature: { name: "No Unit", text: "", uses: { amount: 2, recharge: null, units: null, name: "No Unit", spent: 0 } },
+    feature: { ...other("No Unit", "none"), name: "No Unit", text: "", uses: { amount: 2, recharge: null, units: null, name: "No Unit", spent: 0 } },
   });
-  expect(previewFeature({}, numbers)).toEqual({ section: "traits", feature: { name: "Unnamed feature", text: "" } });
+  expect(previewFeature({}, numbers)).toEqual({ section: "traits", feature: { ...other("Unnamed feature", "none"), name: "Unnamed feature", text: "" } });
 });

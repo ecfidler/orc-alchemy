@@ -1,6 +1,8 @@
 // The features of the sheet: their uses, their sections, scaled amounts, and the special attacks.
-import type { Amount, Built2014, Feature, StrictEntity } from "@pubdoor/dmv";
+import type { Amount, AvailableSelection, Built2014, Feature, StrictEntity } from "@pubdoor/dmv";
 import { unqualify, untag } from "./content.ts";
+import type { FeatureType } from "./feature-identity.ts";
+import { type PathContext, pickGroup, readFeaturePath } from "./feature-path.ts";
 import { featureUsesSpent } from "./play.ts";
 import type { Ability, Sheet, SheetFeature } from "./sheet.ts";
 import { abilityOfKey, bonusStr, byName, nameOf, sentence, unitAmount } from "./sheet-text.ts";
@@ -152,10 +154,28 @@ export function scaledAmount(amount: Record<string, unknown>, numbers: ScaleNumb
  * the spent count of the play state; without it, as in the uses preview of the
  * homebrew forms, which calls it with the feature as the engine builds it
  * (uses-preview.ts), none is spent.
+ *
+ * The id, the source, the level and the group come from the option path
+ * (feature-path.ts); `context` gives the subclass and the selection names of
+ * the evaluation. The type comes from `section`: by default the section of
+ * the homebrew type of the feature.
  */
-export function toSheetFeature(feature: Feature, entity?: StrictEntity): SheetFeature {
+export function toSheetFeature(
+  feature: Feature,
+  entity?: StrictEntity,
+  section: FeatureSection = sectionOf(feature.type),
+  context: PathContext = {},
+): SheetFeature {
   const { summary, description, frequency, duration } = feature;
   const name = nameOf(feature);
+  const { source, id, level, pick } = readFeaturePath(feature, name, context);
+  const identity: Pick<SheetFeature, "id" | "source" | "level" | "type" | "group"> = {
+    id,
+    source,
+    level,
+    type: TYPE_OF_SECTION[section],
+    ...(pick && source.kind === "class" ? { group: pickGroup(source.key, pick) } : {}),
+  };
   const { range, qualifier } = feature as Feature & { range?: Amount; qualifier?: string | null };
   let text = summary ?? description ?? "";
   if (range || duration) {
@@ -169,12 +189,13 @@ export function toSheetFeature(feature: Feature, entity?: StrictEntity): SheetFe
     // The record key is the name as built gives it; nameOf only fills a missing name.
     const key = typeof feature.name === "string" ? feature.name : name;
     const spent = entity ? featureUsesSpent(entity, units, key, amount) : 0;
-    return { name, text: sentence(text), uses: { amount, recharge: recharge(frequency.units, amount), units, name: key, spent } };
+    return { ...identity, name, text: sentence(text), uses: { amount, recharge: recharge(frequency.units, amount), units, name: key, spent } };
   }
-  return { name, text: sentence(text) };
+  return { ...identity, name, text: sentence(text) };
 }
 
-const toFeatures = (features: Feature[], entity: StrictEntity) => byName(features.map((feature) => toSheetFeature(feature, entity)));
+/** The type of the features of each section. */
+const TYPE_OF_SECTION: Record<FeatureSection, FeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
 
 /** The uses of each feature of the sheet that has them, in the order of the sheet. */
 export function featureUses(sheet: Pick<Sheet, "features">): NonNullable<SheetFeature["uses"]>[] {
@@ -186,22 +207,29 @@ export function featureUses(sheet: Pick<Sheet, "features">): NonNullable<SheetFe
  * The four feature lists, each sorted by name. The engine puts every homebrew
  * feature in `traits`, with its `type`; sectionOf moves it to the section of
  * that type. The engine's own actions, bonus actions and reactions keep their
- * list.
+ * list. `selections`, the selections of the evaluation, name the pick
+ * groups; without them a group name comes from the selection key.
  */
-export function toFeatureSections(built: Built2014, entity: StrictEntity): Sheet["features"] {
+export function toFeatureSections(built: Built2014, entity: StrictEntity, selections?: readonly AvailableSelection[]): Sheet["features"] {
   const traits = built.traits ?? [];
+  const context: PathContext = { levels: built.levels, selections };
   const typed = (section: FeatureSection) => traits.filter((trait) => sectionOf(trait.type) === section);
+  const toFeatures = (features: Feature[], section: FeatureSection) => byName(features.map((feature) => toSheetFeature(feature, entity, section, context)));
   return {
-    actions: toFeatures([...(built.actions ?? []), ...typed("actions")], entity),
-    bonusActions: toFeatures([...(built["bonus-actions"] ?? []), ...typed("bonusActions")], entity),
-    reactions: toFeatures([...(built.reactions ?? []), ...typed("reactions")], entity),
-    traits: toFeatures(typed("traits"), entity),
+    actions: toFeatures([...(built.actions ?? []), ...typed("actions")], "actions"),
+    bonusActions: toFeatures([...(built["bonus-actions"] ?? []), ...typed("bonusActions")], "bonusActions"),
+    reactions: toFeatures([...(built.reactions ?? []), ...typed("reactions")], "reactions"),
+    traits: toFeatures(typed("traits"), "traits"),
   };
 }
 
-/** The old display's attack-description: "Melee, +5 to hit, 1d12+3 slashing damage, DC13 dex save." */
-export function toSpecialAttack(attack: NonNullable<Built2014["attacks"]>[number]): SheetFeature {
+/**
+ * The old display's attack-description: "Melee, +5 to hit, 1d12+3 slashing damage, DC13 dex save." A special attack
+ * has the type "none". Engine 0.6.0 gives an attack no option path, so its source has the kind "other".
+ */
+export function toSpecialAttack(attack: NonNullable<Built2014["attacks"]>[number], context: PathContext = {}): SheetFeature {
   const a = attack as typeof attack & {
+    "option-path"?: string[];
     "area-type"?: string;
     length?: number;
     "line-width"?: number;
@@ -235,5 +263,7 @@ export function toSpecialAttack(attack: NonNullable<Built2014["attacks"]>[number
       : null;
   const save = a.save ? `DC${a["save-dc"]} ${unqualify(a.save)} save` : null;
   const text = [a.summary ?? a.description, shape, toHit, damage, save].filter(Boolean).join(", ");
-  return { name: nameOf(a), text: sentence(text) };
+  const name = nameOf(a);
+  const { source, id, level } = readFeaturePath(a, name, context);
+  return { id, source, level, type: "none", name, text: sentence(text) };
 }

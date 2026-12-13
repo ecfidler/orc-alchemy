@@ -1,7 +1,7 @@
 // The tests of the "Features & traits" section of the character sheet. Each test renders the whole sheet.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { toSheet } from "../engine/sheet.ts";
+import { type SheetFeature, toSheet } from "../engine/sheet.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { expectedOf, playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
 
@@ -10,13 +10,23 @@ sheetTestHooks();
 const LONG_REST = "orcpub.dnd.e5.units/long-rest";
 /** The uses of a sheet feature, with the unit and name of its record key. */
 const usesOf = (name: string, amount: number, recharge: string | null, units: string | null, spent = 0) => ({ amount, recharge, units, name, spent });
+/** An action of a sheet made by hand, with the source "other". */
+const action = (name: string, text: string, uses?: SheetFeature["uses"]): SheetFeature => ({
+  id: `other/${name}`,
+  source: { kind: "other" },
+  level: null,
+  type: "action",
+  name,
+  text,
+  ...(uses ? { uses } : {}),
+});
 const usesFeatures = (spent: { wind?: number; hands?: number } = {}) => ({
   ...sheet.features,
   actions: [
-    { name: "Second Wind", text: "Regain hit points.", uses: usesOf("Second Wind", 2, "Short rest", "orcpub.dnd.e5.units/rest", spent.wind) },
-    { name: "Lay on Hands", text: "Restore hit points.", uses: usesOf("Lay on Hands", 25, "Long rest", LONG_REST, spent.hands) },
-    { name: "Sneak Attack", text: "Extra damage.", uses: usesOf("Sneak Attack", 1, "Once per turn", "orcpub.dnd.e5.units/turn") },
-    { name: "Dash", text: "Move again." },
+    action("Second Wind", "Regain hit points.", usesOf("Second Wind", 2, "Short rest", "orcpub.dnd.e5.units/rest", spent.wind)),
+    action("Lay on Hands", "Restore hit points.", usesOf("Lay on Hands", 25, "Long rest", LONG_REST, spent.hands)),
+    action("Sneak Attack", "Extra damage.", usesOf("Sneak Attack", 1, "Once per turn", "orcpub.dnd.e5.units/turn")),
+    action("Dash", "Move again."),
   ],
 });
 const bubbleOf = (name: string) => within(screen.getByRole("group", { name }));

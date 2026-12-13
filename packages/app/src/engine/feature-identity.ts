@@ -1,0 +1,44 @@
+// The identity of a feature on the sheet (features-and-traits.md, "The feature on the sheet"; ORC-466): its Feature
+// source, its type, its group and its cost. SheetFeature in sheet.ts holds them; feature-path.ts reads them from the
+// option path of a 2014 feature, and sheet-2024.ts from a 2024 feature. The id of a feature (featureId in
+// feature-path.ts) is `class/<class key>/<name>`, `feat/<feat key>/<name>`, `race/<name>`, `background/<name>` or
+// `other/<name>`, with the full name. Two features of one character with the same id share their state.
+
+/**
+ * The Feature source of a feature (features-and-traits.md, "The Feature source"): a kind, and a key for a class or a
+ * feat. A subclass feature has the kind "class", the key of its class, and the subclass key as `subclass`, which no
+ * id uses. A subrace feature has the kind "race". A feature of a magic item, and a feature with no option path, have
+ * the kind "other". The 2024 mapping gives the kind "race" to a species feature.
+ */
+export type FeatureSource =
+  | { kind: "class"; key: string; subclass?: string }
+  | { kind: "feat"; key: string }
+  | { kind: "race" }
+  | { kind: "background" }
+  | { kind: "other" };
+
+/** The type of a feature: the section of the sheet that it is in. A trait and a special attack have the type "none". */
+export type FeatureType = "action" | "bonus action" | "reaction" | "none";
+
+/**
+ * The kind of a group (features-and-traits.md, "Groups"). A pick group holds the picks of one selection of one class.
+ * ORC-468 adds "resource", a resource group with the id `resource/<class key>/<resource key>`.
+ */
+export type FeatureGroupKind = "pick";
+
+/** The group of a feature: one heading with the options of one ability below it. A group is not a feature. */
+export interface FeatureGroup {
+  kind: FeatureGroupKind;
+  /** The id of the group, for example `pick/warlock/eldritch-invocations`. It is not the id of a feature. */
+  id: string;
+  /** The key of the group in its class: the selection key for a pick group, for example "eldritch-invocations". */
+  key: string;
+  /** The heading of the group: the selection name for a pick group, for example "Eldritch Invocations". */
+  name: string;
+}
+
+/**
+ * What an option spends (features-and-traits.md, "An option and its cost"): a fixed number, a number that the
+ * player chooses, or a spell slot of each level. ORC-468 fills it; no mapping gives a cost now.
+ */
+export type FeatureCost = { kind: "fixed"; amount: number } | { kind: "chosen" } | { kind: "slot" };

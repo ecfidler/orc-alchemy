@@ -13,8 +13,9 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
+import type { FeatureType } from "../../engine/feature-identity.ts";
 import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
-import { toSheet } from "../../engine/sheet.ts";
+import { type SheetFeature, toSheet } from "../../engine/sheet.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
@@ -103,6 +104,12 @@ const SELECTIONS = "~:orcpub.entity.strict/selections";
  * has no feat to pick, so the feat goes in the top-level :feats selection,
  * as in the fork's golden scaled-uses character.
  */
+/** The id, the Feature source, the level and the type of a feature of the feat `key` on the sheet (ORC-466). */
+const ofFeat = (key: string, name: string, type: FeatureType) => ({ id: `feat/${key}/${name}`, source: { kind: "feat", key }, level: null, type });
+
+/** The preview of a stored feature with no id, source or level: the preview has no option path, so it has the source "other". */
+const withoutSource = ({ section, feature: { id, source, level, ...shown } }: { section: string; feature: SheetFeature }) => ({ section, feature: shown });
+
 function sheetWithFeat(homebrew: Record<string, object>, key: string, levels: number) {
   const e = engine();
   const options = { homebrew };
@@ -136,17 +143,19 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
   // The feat is an action with its uses; the features are where their types put them.
   expect(sheet.features.actions.filter((f) => f.name === "Stormcaller")).toEqual([
     {
+      ...ofFeat("stormcaller", "Stormcaller", "action"),
       name: "Stormcaller",
       text: "You call a gust of wind.",
       uses: { amount: 3, recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest", name: "Stormcaller", spent: 0 },
     },
   ]);
   expect(sheet.features.traits.filter((f) => f.name === "Steady Footing")).toEqual([
-    { name: "Steady Footing", text: "You have advantage on saving throws against being knocked prone." },
+    { ...ofFeat("stormcaller", "Steady Footing", "none"), name: "Steady Footing", text: "You have advantage on saving throws against being knocked prone." },
   ]);
   // A level amount on a feat counts the character level: 3.
   expect(sheet.features.bonusActions.filter((f) => f.name === "Rolling Gait")).toEqual([
     {
+      ...ofFeat("stormcaller", "Rolling Gait", "bonus action"),
       name: "Rolling Gait",
       text: "You take the Dash action.",
       uses: { amount: 3, recharge: "Short rest", units: "orcpub.dnd.e5.units/short-rest", name: "Rolling Gait", spent: 0 },
@@ -154,10 +163,9 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
   ]);
   expect(all.filter((f) => ["Stormcaller", "Steady Footing", "Rolling Gait"].includes(f.name))).toHaveLength(3);
   // The preview of Uses of the feat gives the same section and entry as the sheet.
-  expect(previewFeature(stored("stormcaller"), exampleNumbers(3, 10))).toEqual({
-    section: "actions",
-    feature: sheet.features.actions.find((f) => f.name === "Stormcaller"),
-  });
+  expect(withoutSource(previewFeature(stored("stormcaller"), exampleNumbers(3, 10)))).toEqual(
+    withoutSource({ section: "actions", feature: sheet.features.actions.find((f) => f.name === "Stormcaller")! }),
+  );
   // Drawn: one bubble for the feat, with 3 circles, and none for its plain feature.
   render(<CharacterSheet sheet={sheet} />);
   const features = within(screen.getByRole("group", { name: "Features & traits" }));
@@ -187,12 +195,15 @@ test("a feat with no uses and two features shows the feat and its two features o
   const sheet = sheetWithFeat(homebrew, "sea-legs", 5);
   const names = (list: { name: string }[]) => list.map((f) => f.name);
   expect(names(sheet.features.traits)).toEqual(expect.arrayContaining(["Sea Legs", "Steady Footing"]));
-  expect(sheet.features.traits.find((f) => f.name === "Sea Legs")).toEqual({ name: "Sea Legs", text: "You are at home on a ship." });
-  // The preview of Uses of the feat gives the same section and entry as the sheet.
-  expect(previewFeature(homebrew.Reef[FEATS]["~:sea-legs"], exampleNumbers(5, 10))).toEqual({
-    section: "traits",
-    feature: sheet.features.traits.find((f) => f.name === "Sea Legs"),
+  expect(sheet.features.traits.find((f) => f.name === "Sea Legs")).toEqual({
+    ...ofFeat("sea-legs", "Sea Legs", "none"),
+    name: "Sea Legs",
+    text: "You are at home on a ship.",
   });
+  // The preview of Uses of the feat gives the same section and entry as the sheet.
+  expect(withoutSource(previewFeature(homebrew.Reef[FEATS]["~:sea-legs"], exampleNumbers(5, 10)))).toEqual(
+    withoutSource({ section: "traits", feature: sheet.features.traits.find((f) => f.name === "Sea Legs")! }),
+  );
   expect(sheet.features.bonusActions.find((f) => f.name === "Rolling Gait")!.uses).toMatchObject({ amount: 5, recharge: "Short rest" });
 });
 

@@ -6,11 +6,25 @@
 // of Built2024 (ORC-229).
 
 import { BUILT_IN, type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SRD_PACK } from "@orc-alchemy/engine";
+import type { FeatureSource } from "./feature-identity.ts";
+import { featureId } from "./feature-path.ts";
 import { hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import type { KnownSpell, Named, Sheet, SheetFeature, SheetItem, Spellcaster, Spellcasting } from "./sheet.ts";
 import { ABILITIES, byKey, byName, keyToName, SKILLS } from "./sheet-text.ts";
 
 type Feature2024 = Built2024["features"][number];
+
+/** The key part of a 2024 reference "pack:key". */
+const keyPart = (reference: string) => reference.slice(reference.indexOf(":") + 1);
+
+/**
+ * The part of the key of a 2024 feature that its id uses: the key without the pack part and without the key of the
+ * record that gives the feature. "srd52:barbarian/improved-brutal-strike-13" gives "improved-brutal-strike-13".
+ */
+const featureKeyPart = (key: string) => {
+  const part = keyPart(key);
+  return part.slice(part.indexOf("/") + 1);
+};
 
 /**
  * The name of a reference from the first record of `types` that has it, or
@@ -22,7 +36,7 @@ function nameOf(content: Content, types: RecordType | readonly RecordType[], ref
     if (record?.name) return record.name;
   }
   // keyToName drops a "ns/" part only; a 2024 reference is "pack:key".
-  return keyToName(reference.slice(reference.indexOf(":") + 1));
+  return keyToName(keyPart(reference));
 }
 
 /** The Shield record: Built2024 says only whether the character uses a shield. */
@@ -37,10 +51,42 @@ const FEAT_CATEGORY_NAMES: Record<string, string> = {
   "epic-boon": "Epic Boon feat",
 };
 
-/** A feature on the sheet. One rule that gives back all uses is the plain `recharge`; else `recover` lists the rules. */
-function toFeature(feature: Feature2024, category: string | undefined): SheetFeature {
+/**
+ * The Feature source of a 2024 feature, from the record that gives it (features-and-traits.md, "The 2024 mapping"):
+ * a class or a subclass gives the kind "class" with the class key, a species or a lineage the kind "race", a
+ * background the kind "background", a feat the kind "feat" with the feat key. An Eldritch Invocation gives the kind
+ * "class" with the key "warlock", as the 2014 mapping gives to the picks. The keys drop the pack part, so that the ids
+ * have the forms of the 2014 ids.
+ */
+function sourceOf2024(built: Built2024, reference: string): FeatureSource {
+  if (built.classes.includes(reference)) return { kind: "class", key: keyPart(reference) };
+  const ofSubclass = Object.entries(built.subclasses).find(([, subclass]) => subclass === reference);
+  if (ofSubclass) return { kind: "class", key: keyPart(ofSubclass[0]), subclass: keyPart(reference) };
+  if (reference === built.species || reference === built.lineage) return { kind: "race" };
+  if (reference === built.background) return { kind: "background" };
+  if (built.feats.some((feat) => feat.key === reference)) return { kind: "feat", key: keyPart(reference) };
+  if (built.invocations.some((invocation) => invocation.key === reference)) return { kind: "class", key: "warlock" };
+  return { kind: "other" };
+}
+
+/**
+ * A feature on the sheet. One rule that gives back all uses is the plain `recharge`; else `recover` lists the rules.
+ * The source and the level come from the source and the level that the 2024 engine gives. The id is the kind prefix
+ * of the source with the key part of the feature key, for example `class/barbarian/improved-brutal-strike-13`. Each
+ * 2024 feature is in the traits, so its type is "none". The 2024 mapping makes no group and no cost.
+ */
+function toFeature(built: Built2024, feature: Feature2024, category: string | undefined): SheetFeature {
   const { uses } = feature;
-  const sheetFeature: SheetFeature = { name: feature.name, text: feature.summary, ...(category ? { category } : {}) };
+  const source = sourceOf2024(built, feature.source);
+  const sheetFeature: SheetFeature = {
+    id: featureId(source, featureKeyPart(feature.key)),
+    source,
+    level: source.kind === "class" ? (feature.level ?? null) : null,
+    type: "none",
+    name: feature.name,
+    text: feature.summary,
+    ...(category ? { category } : {}),
+  };
   if (!uses || uses.amount < 1) return sheetFeature;
   const recover = uses.recover.map(({ on, amount }) => ({ rest: REST_NAMES[on] ?? keyToName(on), amount }));
   const plain = recover.length === 1 && recover[0].amount === "all";
@@ -257,6 +303,10 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     ),
     specialAttacks: byName(
       built.savingThrowAttacks.map((attack) => ({
+        id: featureId({ kind: "other" }, attack.name),
+        source: { kind: "other" } as const,
+        level: null,
+        type: "none" as const,
         name: attack.name,
         text: `DC ${attack.dc} ${name("abilities")(referenceTo(SRD_PACK, attack.save))} saving throw, ${attack.damage} ${name("damageTypes")(attack.damageType)} damage.`,
       })),
@@ -278,7 +328,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
       actions: [],
       bonusActions: [],
       reactions: [],
-      traits: byName(built.features.map((feature) => toFeature(feature, featLabel(feature)))),
+      traits: byName(built.features.map((feature) => toFeature(built, feature, featLabel(feature)))),
     },
 
     equipment: {

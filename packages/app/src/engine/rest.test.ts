@@ -279,6 +279,10 @@ test("signed counts use the minus sign U+2212", () => {
 
 /** A feature with uses, spent or not, for a sheet made by hand. */
 const feature = (name: string, unit: string, amount: number, spent: number): SheetFeature => ({
+  id: `other/${name}`,
+  source: { kind: "other" },
+  level: null,
+  type: "none",
   name,
   text: "",
   uses: { amount, recharge: null, units: `orcpub.dnd.e5.units/${unit}`, name, spent },

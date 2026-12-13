@@ -273,3 +273,67 @@ describe("toSheet2024, the golden Wizard at level 20 (ORC-254)", () => {
     expect(armored.spellcasting?.byLevel).toEqual(sheet.spellcasting?.byLevel);
   });
 });
+
+describe("toSheet2024, the id, the source and the level of each feature (ORC-466)", () => {
+  // The 2024 preview characters: the golden characters with the built-in content only, at their highest checked level.
+  const previews = GOLDEN_CHARACTERS.filter((character) => !character.packs?.length).map((character) => ({
+    name: character.name,
+    built: evaluate(character.checks[character.checks.length - 1]!.entity, { rules: "2024" }).built,
+  }));
+
+  test.each(previews.map((p) => [p.name, p] as const))("%s", (_, { built }) => {
+    const sheet = toSheet2024(built);
+    const features = [...sheet.features.traits, ...sheet.specialAttacks];
+    expect(features.length).toBeGreaterThan(0);
+    for (const f of features) {
+      const key = "key" in f.source ? `${f.source.key}/` : "";
+      expect(f.id.startsWith(`${f.source.kind}/${key}`), f.id).toBe(true);
+      expect(f.type, f.name).toBe("none");
+      expect([f.group, f.cost], f.name).toEqual([undefined, undefined]);
+      // A class feature has its class level; a feature of another kind, and an Eldritch Invocation, have none.
+      if (built.invocations.some((invocation) => invocation.name === f.name)) expect(f.level, f.name).toBeNull();
+      else if (f.source.kind === "class") expect(f.level, f.name).toBeGreaterThan(0);
+      else expect(f.level, f.name).toBeNull();
+    }
+    // Each class of the character gives a feature with its key; the species gives the kind Race.
+    const classKeys = new Set(features.flatMap((f) => (f.source.kind === "class" ? [f.source.key] : [])));
+    expect([...classKeys].sort()).toEqual(built.classes.map((c) => c.slice(c.indexOf(":") + 1)).sort());
+    if (built.species) expect(features.some((f) => f.source.kind === "race")).toBe(true);
+  });
+
+  // Two features share an id only when the engine gives them the same key, as for each Ability Score Improvement feat.
+  test.each(previews.map((p) => [p.name, p] as const))("%s: one id for each feature key", (_, { built }) => {
+    const ids = new Set(toSheet2024(built).features.traits.map((f) => f.id));
+    expect(ids.size).toBe(new Set(built.features.map((f) => f.key)).size);
+  });
+
+  test("the id comes from the feature key, not from the name", () => {
+    const barbarian = GOLDEN_CHARACTERS.find((character) => character.name.startsWith("Barbarian"))!;
+    const built = evaluate(barbarian.checks[barbarian.checks.length - 1]!.entity, { rules: "2024" }).built;
+    const ids = toSheet2024(built)
+      .features.traits.filter((f) => f.name === "Improved Brutal Strike")
+      .map((f) => f.id);
+    expect(ids.sort()).toEqual(["class/barbarian/improved-brutal-strike-13", "class/barbarian/improved-brutal-strike-17"]);
+  });
+
+  test.each(["Warlock", "Paladin and Warlock"])("%s: an Eldritch Invocation has the kind Class and the key warlock", (prefix) => {
+    const warlock = GOLDEN_CHARACTERS.find((character) => character.name.startsWith(`${prefix} (`))!;
+    const built = evaluate(warlock.checks[warlock.checks.length - 1]!.entity, { rules: "2024" }).built;
+    const sheet = toSheet2024(built);
+    expect(built.invocations.length).toBeGreaterThan(0);
+    for (const invocation of built.invocations) {
+      const f = sheet.features.traits.find((t) => t.name === invocation.name);
+      expect(f?.source, invocation.name).toEqual({ kind: "class", key: "warlock" });
+      expect(f?.id, invocation.name).toMatch(/^class\/warlock\//);
+    }
+    expect(sheet.features.traits.find((f) => f.name === "Agonizing Blast")?.id).toBe("class/warlock/agonizing-blast");
+  });
+
+  test("a subclass feature has the class key and the subclass key; a feat has its feat key", () => {
+    const sheet = sheetAt(20);
+    const subclassFeature = sheet.features.traits.find((f) => f.source.kind === "class" && f.source.subclass);
+    expect(subclassFeature?.source).toMatchObject({ kind: "class", key: "fighter" });
+    const feat = sheet.features.traits.find((f) => f.source.kind === "feat");
+    expect(feat?.id).toMatch(/^feat\/[a-z-]+\//);
+  });
+});
