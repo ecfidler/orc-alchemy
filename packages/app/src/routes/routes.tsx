@@ -40,6 +40,7 @@ import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
@@ -244,11 +245,12 @@ function changeAcPick(pick: AcPick | null) {
 }
 
 /**
- * Writes the spent uses of a feature by its id as a sheet change: it saves at once (ORC-316, ORC-467). The features
- * of the sheet are for the move of a record saved before ORC-467 (spent.ts).
+ * Writes the spent uses of a feature or of a resource count by its id as a sheet change: it saves at once (ORC-316,
+ * ORC-467, ORC-469). The features and the resource counts of the sheet are for the move of a record saved before
+ * ORC-467 (spent.ts).
  */
 function changeUses(sheet: Sheet, id: string, spent: number) {
-  useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, featureUses(sheet), id, spent));
+  useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheet), id, spent));
 }
 
 function SheetPage() {
@@ -311,6 +313,11 @@ function SheetPage() {
               onUses: (id, spent) => {
                 changeUses(sheet, id, spent);
                 say("");
+              },
+              // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
+              onCost: ({ id, spent, status: text }) => {
+                if (spent !== null) changeUses(sheet, id, spent);
+                say(text);
               },
               onConditions: (action) => say(changeConditions(sheet, action)),
               onInspiration: (on) => {

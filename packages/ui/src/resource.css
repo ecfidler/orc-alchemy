@@ -1,0 +1,102 @@
+/* The resource parts of the use bubble and the resource group (ORC-469; docs/design/theme.md, "Use bubble"). */
+
+@layer components {
+  /* The name and its mark. The mark is small caps, as the tag (src/paper.css). */
+  .ui-use-bubble-name {
+    min-width: 0;
+  }
+  .ui-use-bubble-mark {
+    margin-left: 8px;
+  }
+  /* The circles and the die. */
+  .ui-use-bubble-count {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  /* The die: a small square mark after the count. */
+  .ui-use-bubble-die {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 18px;
+    padding: 0 5px;
+    color: var(--ink);
+    background: var(--paper-raised);
+    border: 1px solid var(--ink);
+  }
+  /* The unit under the number of a pool is in small caps as the tag (src/paper.css). */
+  /* "Unlimited" in place of the count: the height of a pool row. */
+  .ui-use-bubble-unlimited {
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 30px;
+  }
+  /* The facts: one line under the text, each value after its small label. */
+  .ui-use-bubble-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 2px 0 0;
+  }
+  .ui-use-bubble-facts dt {
+    display: inline;
+  }
+  .ui-use-bubble-facts dd {
+    display: inline;
+    margin: 0;
+  }
+
+  /*
+   * A resource group: the bubble, then its options on a blue line at the
+   * left. Each option is a grid of its text and its cost button, so the
+   * buttons line up at the right in one column.
+   */
+  .ui-resource-options {
+    display: grid;
+    gap: 10px;
+    margin-left: 17px;
+    padding: 8px 0 2px 14px;
+    border-left: 1.5px solid var(--info);
+    color: var(--ink);
+  }
+  .ui-resource-group:where([data-spent]) > .ui-resource-options {
+    border-left-style: dashed;
+    border-left-color: var(--ink-muted);
+  }
+  .ui-resource-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    align-items: start;
+  }
+  .ui-resource-option-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .ui-resource-option-name {
+    font-weight: 600;
+  }
+
+  /* A cost button: a small ghost button on one line. */
+  .ui-button.ui-cost-button {
+    font-size: 12.5px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  /* The popup of a chosen cost: the field and Spend on one line, then the space of the note. */
+  .ui-cost-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .ui-cost-form .ui-cost-amount {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+}

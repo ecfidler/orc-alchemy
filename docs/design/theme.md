@@ -672,6 +672,33 @@ The outline around a limited-use feature (ORC-146).
   has no circles, and the unit `day` shows as "Dawn". The
   [Sheet interactivity spec](sheet-interactivity.md#feature-uses) has the
   rules.
+* **Resource parts** (ORC-469). The look is form A of the resource
+  prototype. The
+  [Features and traits spec](features-and-traits.md#the-resource-control)
+  has the rules.
+  * A mark after the name, in small caps, for example the action type.
+  * The die: a small square mark after the circles, `--paper-raised` fill
+    and a 1px ink border: "d10".
+  * The unit: small caps under the number of a pool, "POINTS". Circles
+    show no unit.
+  * The facts: one line under the text. Each value has a small caps label
+    before it: "MAX CR 1/2".
+  * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
+    is never spent.
+  * An action, for example a cost button, shows under the rest type.
+* **Resource group.** The options of a resource are below its bubble, on a
+  1.5px `--info` line at the left. An option reads as a normal entry: its
+  name in bold, its mark, its text, and its cost button at the right. Thus
+  the cost buttons of a group are in one column. When the resource is
+  spent, the line is dashed `--ink-muted` also. The text of the options
+  stays in ink. An option with free uses keeps its own bubble, with its
+  cost button under its rest type.
+* **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
+  point", "3 points". When less than the cost is left, it is disabled and
+  keeps its place. A cost that the player chooses has the button "Spend…".
+  It opens a small popup with a number field (1 at first, from 1 to the
+  count that is left) and Spend. The popup is on top of the page and does
+  not move the layout.
 
 # App shell
 

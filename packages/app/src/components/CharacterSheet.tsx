@@ -8,8 +8,10 @@ import { acRowName } from "../engine/ac-pick.ts";
 import type { OpenSpells, Sheet, SheetFeature, SheetPlay, SpendSlots } from "../engine/sheet.ts";
 import type { FeatureSection } from "../engine/sheet-features.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { resourceEntries } from "../resources/sheet-resources.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { FEATURE_SECTIONS, FeatureGroup, Features } from "./FeatureGroup.tsx";
+import { ResourceSection } from "./ResourceEntries.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
@@ -34,7 +36,7 @@ const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i
  * box is a button with its popup, the sheet has the status toast at the bottom of the screen with the concentration
  * note (ORC-326), the Conditions and statuses box has its X buttons and its Add condition menu, the Armor Class box opens the menu
  * of the AC pick, and the use bubbles of
- * "Features & traits" change the spent uses. Without it, as in the builder preview and the
+ * "Features & traits" change the spent uses, and the cost buttons of the resource options spend (ORC-469). Without it, as in the builder preview and the
  * 2024 sheet, the sheet shows the play state and nothing changes it. A later ticket adds its control as a handler of
  * SheetPlay, not as a new prop.
  */
@@ -83,7 +85,15 @@ export function CharacterSheet({
     ["Armor", sheet.armorProficiencies],
     ["Darkvision", sheet.darkvision > 0 ? [`${sheet.darkvision} ft.`] : []],
   ];
-  const featureGroups = FEATURE_SECTIONS.map((section): [FeatureSection, SheetFeature[]] => [section, features[section]]);
+  // The All tab of the box (features-and-traits.md, "The All tab"; ORC-469): the section Resources first, then the
+  // sections by type with the options of the resources. The engine features that the resources replace are not entries.
+  const { resources } = sheet;
+  const resourceList = resourceEntries(sheet);
+  const replaced = new Set(resources?.replaced);
+  const featureGroups = FEATURE_SECTIONS.map((section): [FeatureSection, SheetFeature[]] => [
+    section,
+    (resources?.features ?? features)[section].filter((feature) => !replaced.has(feature.id)),
+  ]);
 
   // Ability scores, saves, skills and passive perception: the left column of layout F, and part of the Stats tab.
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
@@ -144,10 +154,16 @@ export function CharacterSheet({
       <Features items={sheet.specialAttacks} />
     </FramedBox>
   );
-  const featuresSection = featureGroups.some(([, items]) => items.length > 0) && (
+  const featuresSection = (resourceList.length > 0 || featureGroups.some(([, items]) => items.length > 0)) && (
     <FramedBox label="Features & traits">
       <div className="grid gap-4">
-        {featureGroups.map(([section, items]) => items.length > 0 && <FeatureGroup key={section} section={section} items={items} onUses={play?.onUses} />)}
+        {resourceList.length > 0 && <ResourceSection entries={resourceList} onUses={play?.onUses} />}
+        {featureGroups.map(
+          ([section, items]) =>
+            items.length > 0 && (
+              <FeatureGroup key={section} section={section} items={items} onUses={play?.onUses} resources={resources} onCost={play?.onCost} />
+            ),
+        )}
       </div>
     </FramedBox>
   );

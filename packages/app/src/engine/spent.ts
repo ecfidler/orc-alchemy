@@ -10,7 +10,7 @@
 // the count of a feature from the old key, by its unit and name. The first
 // write moves the record: it writes this key with the count of each feature
 // that the character has now, and removes the old key. Opening the sheet
-// writes nothing.
+// writes nothing. A resource (resources/sheet-resources.ts) reads its count with resourceSpent.
 import { isMap, strictValues, tag } from "./content.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
 import { count, escapeKey, featureUsesSpent, setUsesSpent, stored, unescapeKey } from "./play.ts";
@@ -67,10 +67,26 @@ export function spentToWrite(entity: StrictEntity, features: readonly SpentFeatu
   if (hasSpentKey(entity)) return new Map(spentCounts(entity));
   const spent = new Map<string, number>();
   for (const feature of features) {
+    // Two features with one id (the engine features of a shared count) move the larger of their old counts.
     const n = featureUsesSpent(entity, feature.units, feature.name);
-    if (n > 0) spent.set(feature.id, n);
+    if (n > (spent.get(feature.id) ?? 0)) spent.set(feature.id, n);
   }
   return spent;
+}
+
+/**
+ * The spent count of a resource (features-and-traits.md, "Spent uses move to the id"): from the counts by id, by the
+ * id of its count, or, when the record has no counts by id, from the old key of the engine features that the
+ * resource replaces. `replaced` holds the unit and the name of each of them that had uses; give each the id of the
+ * count, so that spentToWrite moves the same count.
+ *
+ * A shared count (the Channel Divinity of a cleric and a paladin) has two replaced features. Before ORC-467 the two
+ * had one old key, the unit "rest" and the name "Channel Divinity", thus one old count; the read takes the larger
+ * of their old counts, which is that one count. A replaced feature with no uses (Ki) had no old count.
+ */
+export function resourceSpent(entity: StrictEntity, id: string, replaced: readonly SpentFeature[], amount?: number): number {
+  if (hasSpentKey(entity)) return count(spentCounts(entity).get(id), amount);
+  return Math.max(0, ...replaced.map((feature) => featureUsesSpent(entity, feature.units, feature.name, amount)));
 }
 
 /**

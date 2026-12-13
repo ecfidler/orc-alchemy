@@ -138,6 +138,7 @@ test("the preview draws each feature as the sheet draws it, under the same headi
             onHitDice: vi.fn(),
             onDeathSaves: vi.fn(),
             onUses: vi.fn(),
+            onCost: vi.fn(),
             onConditions: vi.fn(),
             onInspiration: vi.fn(),
             onAcPick: vi.fn(),

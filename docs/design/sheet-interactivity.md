@@ -129,7 +129,9 @@ dialog before and after the change.
 
 The sheet page has one status toast.[^orc-326] It shows the text of the
 last action, for example "12 damage (5 from the temporary hit points)."
-A cast in the Spells panel uses the same toast.
+A cast in the Spells panel uses the same toast, and so does a cost button
+of a resource option
+([Features and traits](features-and-traits.md#the-status-toast)).
 
 * The toast is at the bottom centre of the screen, 16px above the bottom
   edge and above the safe area of a phone. It is over the page and takes
@@ -388,10 +390,13 @@ and an ink slash on a spent circle. The app now records the spent uses.
   Spend and Regain stop at 0 and at the maximum.
 * **The count.** The record keeps one spent count for each feature,
   under the id of the feature. Two features with the same name in two
-  classes have two counts. Example: Channel Divinity of a cleric and a
-  paladin. A record that the app saved before ORC-467 has one count for
-  the two features, under the old key. Each bubble shows that count
-  against its own amount until the first write of a spent count.
+  classes have two counts. A resource has one count under the id of its
+  count. The Channel Divinity of a cleric and a paladin is one resource
+  entry with one shared count
+  ([Features and traits](features-and-traits.md#the-srd-resources)). A
+  record that the app saved before ORC-467 has the count under the old
+  key. The bubble shows that count until the first write of a spent
+  count, which moves it to the id.
 * A count above the amount reads as "all spent". The stored count stays.
 * **Turn uses.** A feature with the unit `turn` has no circles. Its
   recharge tag says "Once per turn", or "2 per turn" for a larger

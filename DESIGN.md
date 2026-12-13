@@ -156,6 +156,16 @@ components:
     backgroundColor: "color-mix(in srgb, #1e5fb4 12%, #ffffff)"
     textColor: "{colors.ink}"
     rounded: "{rounded.bubble}"
+  use-bubble-die:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0 5px"
+  cost-button:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "3px 10px"
   flag-tab:
     backgroundColor: "{colors.flag-yellow}"
     textColor: "{colors.flag-ink}"
@@ -472,6 +482,12 @@ A spell selection on the Spells step shows the names of its picks as a comma-sep
 
 The frame around a feature with limited uses: an Info Blue outline, a Bubble fill and an 18px radius. One circle for each use, and a spent circle gets an ink slash. The rest type is in small caps in the top right. When all uses are spent, the outline becomes dashed Muted Ink. The app records the spent uses, and a click on a circle is a sheet change. A pool shows its number large as current / max, with a minus button and a plus button beside it, and a click on the number opens a small popup.
 
+- **Resource parts:** a mark after the name, in small caps, for example the action type. The die is a small square mark after the circles, with a Raised Paper fill and a 1px Ink border ("d10", Inter 600, 11.5px). The unit is in small caps under the number of a pool ("POINTS"); circles show no unit. The facts are one line under the text, and each value has a small caps label before it ("MAX CR 1/2"). "Unlimited" shows in place of the count, at 19px, and an Unlimited bubble is never spent. An action, for example a cost button, shows under the rest type. The mark, the unit and the fact labels share the small caps of the rest type (Inter 500, 10px).
+- **Resource group:** the options of a resource are below its bubble, on a 1.5px Info Blue line at the left. An option reads as a normal entry: its name in bold, its mark, its text, and its cost button at the right, so the cost buttons of a group are in one column. When the resource is spent, the line is dashed Muted Ink also, and the text of the options stays in Ink. An option with free uses keeps its own bubble, with its cost button under its rest type.
+- **Cost button:** a ghost button, 12.5px, with the cost and the unit: "1 point", "3 points". When less than the cost is left, it is disabled and keeps its place, the focus and its place in the Tab order. A cost that the player chooses has the button "Spend…", which opens a small popup with a number field (1 at first, from 1 to the count that is left) and Spend. The popup is on top of the page and does not move the layout. A cost menu has the look of a cost button and opens the menu of the split button under it, at its end, for example "Spend a slot" with the sparkles icon. It has no default item.
+
+The [Features and traits spec](docs/design/features-and-traits.md#the-resource-control) has the rules of the resource control.
+
 ### Slot circles and square marks
 
 A row of plain circles, and a marked circle fills solid. The color is a prop: Ink for spell slots, Success Green for death-save successes, Caution Orange for failures, Info Blue in a use bubble. With the slash mark, a marked circle stays empty, with a Muted Ink outline and an Ink slash across it, as a spent use. A filled square means "has it", for example a proficiency.
@@ -495,7 +511,7 @@ Each icon has one use:
 - **x:** a control that closes and does not keep the changes: Cancel.
 - **download:** a control that writes a file to the device: each Export button.
 - **import:** a control that reads a file or pasted text into the app, for example the button of a file field.
-- **sparkles:** a control for spellcasting: All spells, Prepare spells, and the Cast button of a spell.
+- **sparkles:** a control for spellcasting: All spells, Prepare spells, the Cast button of a spell, and the Spend a slot button of a slot cost.
 - **moon:** only the Rest button of the character sheet.
 - **external:** a link that opens a page of another site.
 - **left:** a control that goes back: Back to List and each "Back to" link.

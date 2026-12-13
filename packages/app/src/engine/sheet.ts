@@ -4,6 +4,7 @@
 // second sheet. Numbers stay numbers and components format them; only the
 // ready-to-print feature and attack text is formatted here.
 import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
+import { type CostSpend, type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
 import { acShown } from "./ac-pick.ts";
 import { type ConcentrationNote, type ConditionAction, conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
 import { CUSTOM_VALUES, customItems } from "./equipment.ts";
@@ -207,6 +208,8 @@ export interface SheetPlay {
    * ORC-467). Each feature has its own count, also when another feature has the same name and unit.
    */
   onUses: (id: string, spent: number) => void;
+  /** Spends the cost of an option after a click on its cost button, as one sheet change, and shows its text (ORC-469). */
+  onCost: (spend: CostSpend) => void;
   /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */
@@ -316,12 +319,9 @@ export interface Sheet {
   spellcasting: Spellcasting | null;
 
   /** Each list sorted by name, case-insensitive. */
-  features: {
-    actions: SheetFeature[];
-    bonusActions: SheetFeature[];
-    reactions: SheetFeature[];
-    traits: SheetFeature[];
-  };
+  features: { actions: SheetFeature[]; bonusActions: SheetFeature[]; reactions: SheetFeature[]; traits: SheetFeature[] };
+  /** The resources of a 2014 character, with their spent counts (ORC-469). A sheet without them has no resource. */
+  resources?: SheetResources;
 
   equipment: {
     weapons: SheetItem[];
@@ -480,7 +480,7 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
   const speeds = shownSpeeds(toSpeeds(built, itemName), play);
   const immunities = (built["condition-immunities"] as Resistance[] | null | undefined) ?? [];
 
-  return {
+  const sheet: Sheet = {
     name: blankToNull(built["character-name"]),
     portrait: text("image-url"),
     playerName: text("player-name"),
@@ -595,4 +595,5 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
       notes: text("notes"),
     },
   };
+  return { ...sheet, resources: sheetResources(sheet, entity) };
 }

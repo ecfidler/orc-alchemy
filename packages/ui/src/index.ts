@@ -20,6 +20,15 @@ export { NumberToggle, type NumberToggleProps } from "./NumberToggle.tsx";
 export { type BoxToggleProps, type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "./Paper.tsx";
 export { AddButton, type AddButtonProps, Picker, type PickerProps } from "./Picker.tsx";
 export { Radio, RadioGroup, type RadioGroupProps } from "./Radio.tsx";
+export {
+  CostButton,
+  type CostButtonProps,
+  type CostUnit,
+  ResourceGroup,
+  type ResourceGroupProps,
+  ResourceOption,
+  type ResourceOptionProps,
+} from "./Resource.tsx";
 export { SegmentedToggle, type SegmentedToggleProps } from "./SegmentedToggle.tsx";
 export { Select, SelectBox, type SelectBoxProps, type SelectOption, type SelectProps } from "./Select.tsx";
 export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell } from "./Shell.tsx";
@@ -36,4 +45,4 @@ export { TOAST_DURATION, Toast, type ToastNote, type ToastProps, type ToastTone 
 export { Toggle, ToggleGroup, type ToggleGroupProps, type ToggleProps } from "./Toggle.tsx";
 export { Token, type TokenProps, Tokens } from "./Token.tsx";
 export { THEME_STORAGE_KEY, type ThemePreference, themeHeadScript, useThemePreference } from "./theme-preference.ts";
-export { UseBubble, type UseBubbleProps } from "./UseBubble.tsx";
+export { UseBubble, type UseBubbleFact, type UseBubbleProps } from "./UseBubble.tsx";
