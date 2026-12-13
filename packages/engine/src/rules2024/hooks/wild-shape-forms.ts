@@ -6,21 +6,14 @@
 
 import { z } from "zod";
 import { type Option, option, type Prereq, selection } from "../../core/template.ts";
-import { SRD_MONSTERS_PACK } from "../../format/keys.ts";
 import { ContentReference } from "../../format/schema.ts";
 import { ADD_ORDER, type Built2024, m } from "../built.ts";
 import { type Content, recordsOf } from "../content.ts";
-import { getSrdMonsters } from "../monsters.ts";
+import { withSrdMonsters } from "../monsters.ts";
 import { defineHook } from "./hook.ts";
 
-function monsterRecords(content: Content) {
-  const hasSrdMonsters = content.packs.some((pack) => pack.pack.id === SRD_MONSTERS_PACK);
-  const packs = hasSrdMonsters ? content.packs : [getSrdMonsters(), ...content.packs];
-  return recordsOf({ packs }, "monsters");
-}
-
 function beastOptions(content: Content): Option<Built2024>[] {
-  return monsterRecords(content)
+  return recordsOf(withSrdMonsters(content), "monsters")
     .filter(({ record }) => record.creatureType === "beast")
     .map(({ reference, record }) => {
       const prereqs: Prereq<Built2024>[] = [

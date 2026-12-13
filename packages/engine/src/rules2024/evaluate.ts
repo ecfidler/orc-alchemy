@@ -4,7 +4,17 @@
 // is the engine's own `Built2024`.
 
 import { autofill as autofillCore } from "../core/autofill.ts";
-import { actualPath, availableSelections, build, buildWithContributions, countRemaining, findProblems, type Problem, selectedKeys } from "../core/build.ts";
+import {
+  actualPath,
+  availableSelections,
+  build,
+  buildWithContributions,
+  countRemaining,
+  findProblems,
+  hasActiveSelectionTag,
+  type Problem,
+  selectedKeys,
+} from "../core/build.ts";
 import type { OptionValue, Path, StrictEntity } from "../core/entity.ts";
 import type { Contributions } from "../core/modifiers.ts";
 import * as core from "../core/mutations.ts";
@@ -13,7 +23,7 @@ import type { Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
 import { BUILT_IN, SRD52 } from "./built-in.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
-import { getSrdMonsters, templateNeedsMonsters } from "./monsters.ts";
+import { withSrdMonsters } from "./monsters.ts";
 import { createTemplate, template2024 } from "./template.ts";
 
 /** A stored 2024 character: the choices, and the free values. The `rules` tag is on its envelope, not here. */
@@ -101,8 +111,7 @@ function templateFor(options: EvaluateOptions2024) {
 
 function contentForRecordType(type: RecordType, options: EvaluateOptions2024): Content {
   const content = contentFor(options);
-  if (type !== "monsters") return content;
-  return { packs: [content.packs[0], getSrdMonsters(), ...content.packs.slice(1)] };
+  return type === "monsters" ? withSrdMonsters(content) : content;
 }
 
 /** Each record of `type` in the built-in pack and any homebrew packs, with its reference. */
@@ -117,7 +126,7 @@ export function getRecord<T extends RecordType>(type: T, reference: string, opti
 
 /** Returns true if any active selection of `entity` needs monster data (such as Druid Wild Shape forms). */
 export function needsMonsters(entity: Entity2024, options: EvaluateOptions2024 = DEFAULT_OPTIONS): boolean {
-  return templateNeedsMonsters(templateFor(options), entity);
+  return hasActiveSelectionTag(templateFor(options), entity, "monsters");
 }
 
 /** The built 2024 character of an entity, as prerequisites read it. */

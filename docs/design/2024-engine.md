@@ -205,8 +205,8 @@ The 2024 engine has no `.orcbrew` function.
   - `pactSlots` has the Pact Magic slots apart, or is null.
 - The Beast Shapes row of Wild Shape (`wildShape`, ORC-253, ORC-236): the
   number of known forms, the maximum Challenge Rating, the Fly Speed rule,
-  and the chosen Beast form references (`forms`), or null without Wild
-  Shape.
+  and the references of the chosen Beast forms (`forms`), or null without
+  Wild Shape.
 - The Metamagic options that the character knows (`metamagic`, ORC-255):
   references to `metamagic` records (SRD 5.2.1 p66).
 - The Eldritch Invocations that the character knows (`invocations`, ORC-256):

@@ -2,34 +2,13 @@
 // 5e-SRD-Monsters.json from 5e-bits/5e-srd-api into the separate on-demand pack
 // `srd52-monsters` (docs/design/2024-content-format.md, section 7).
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { keyFromName, SRD_MONSTERS_PACK } from "../src/format/keys.ts";
-import { type ABILITY_KEYS, CURRENT_VERSION, FORMAT, type MonsterRecord, type SKILL_KEYS, type Trait } from "../src/format/schema.ts";
+import { type ABILITY_KEYS, CURRENT_VERSION, FORMAT, type MonsterRecord, type Size, type SKILL_KEYS, type Trait } from "../src/format/schema.ts";
 import { CORRECTIONS, type Corrections } from "./srd-corrections.ts";
+import { compact, head, text, Upstream, type UpstreamRecord } from "./srd-import-helpers.ts";
 
-// biome-ignore lint/suspicious/noExplicitAny: the upstream JSON has no types, and each read names its field.
-type UpstreamRecord = Record<string, any>;
-
-type SizeValue = "tiny" | "small" | "medium" | "large" | "huge" | "gargantuan";
 type AbilityKey = (typeof ABILITY_KEYS)[number];
 type SkillKey = (typeof SKILL_KEYS)[number];
-
-/** Joins upstream description text cleanly, removing mid-sentence PDF copy line breaks. */
-function cleanText(value: unknown): string {
-  const joined = Array.isArray(value) ? value.join("\n") : String(value ?? "");
-  return joined
-    .split("\n")
-    .map((line) => line.trim())
-    .join("\n")
-    .replace(/\n(?=[a-z])/g, " ")
-    .trim();
-}
-
-/** Drops undefined fields so JSON stays compact. */
-function compact<T extends Record<string, unknown>>(record: T): T {
-  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined)) as T;
-}
 
 /** Parses a distance string such as "60 ft." or "120 ft. (unimpeded by magical darkness)" into feet. */
 function parseFeet(value: unknown, context: string): number {
@@ -38,10 +17,10 @@ function parseFeet(value: unknown, context: string): number {
   return Number(match[1]);
 }
 
-function parseSize(value: string): SizeValue | SizeValue[] {
+function parseSize(value: string): Size | Size[] {
   const parts = value
     .split(/\s+or\s+/i)
-    .map((part) => part.trim().toLowerCase() as SizeValue)
+    .map((part) => part.trim().toLowerCase() as Size)
     .filter(Boolean);
   if (parts.length === 1) return parts[0];
   if (parts.length >= 2) return parts;
@@ -96,17 +75,91 @@ function parseSenses(raw: UpstreamRecord | undefined, index: string): MonsterRec
   return senses;
 }
 
-function parseTraits(items: UpstreamRecord[] | undefined): Trait[] | undefined {
+/** Formats an upstream usage object into the SRD 5.2.1 stat-block parenthetical label. */
+function formatUsage(usage: UpstreamRecord): string {
+  switch (usage.type) {
+    case "per day": {
+      const times = Number(usage.times);
+      if (usage.times_in_lair !== undefined) {
+        return `${times}/Day, or ${Number(usage.times_in_lair)}/Day in Lair`;
+      }
+      return `${times}/Day`;
+    }
+    case "recharge on roll": {
+      const min = Number(usage.min_value);
+      const maxMatch = /^1d(\d+)$/.exec(String(usage.dice ?? "1d6"));
+      const max = maxMatch ? Number(maxMatch[1]) : 6;
+      return min >= max ? `Recharge ${min}` : `Recharge ${min}–${max}`;
+    }
+    case "recharge after rest": {
+      const rests = (usage.rest_types as string[]).map((r) => (r === "short" ? "Short" : r === "long" ? "Long" : r));
+      return `Recharges after a ${rests.join(" or ")} Rest`;
+    }
+    default:
+      throw new Error(`Unknown monster usage type "${String(usage.type)}"`);
+  }
+}
+
+/** Appends a formatted usage parenthetical to a trait/action name without double-appending. */
+function formatTraitName(baseName: string, usage: UpstreamRecord | undefined): string {
+  if (!usage) return baseName;
+  const suffix = formatUsage(usage);
+  if (baseName.toLowerCase().includes(suffix.toLowerCase())) return baseName;
+  const trailingParen = /^(.*?)\s*\(([^()]+)\)$/.exec(baseName);
+  if (trailingParen) return `${trailingParen[1]} (${suffix}; ${trailingParen[2]})`;
+  return `${baseName} (${suffix})`;
+}
+
+/** Formats grouped Spellcasting lines ("At Will: ...", "2/Day Each: ...", "1/Day: ...") from upstream spells. */
+function formatSpellcastingLines(spellcasting: UpstreamRecord | undefined, baseSpellLevels: ReadonlyMap<string, number>): string[] {
+  const spells = (spellcasting?.spells as UpstreamRecord[] | undefined)?.filter((sp) => sp.usage);
+  if (!spells?.length) return [];
+
+  const groups = new Map<string, { type: string; times?: number; entries: string[] }>();
+  for (const sp of spells) {
+    const usage = sp.usage as UpstreamRecord;
+    const groupKey = usage.type === "at will" ? "at-will" : `${String(usage.times)}/day`;
+    const group = groups.get(groupKey) ?? {
+      type: String(usage.type),
+      times: usage.times !== undefined ? Number(usage.times) : undefined,
+      entries: [],
+    };
+    const extras: string[] = [];
+    const baseLevel = baseSpellLevels.get(String(sp.index));
+    if (typeof sp.level === "number" && baseLevel !== undefined && sp.level > baseLevel) {
+      extras.push(`level ${sp.level} version`);
+    }
+    if (typeof sp.notes === "string" && sp.notes.trim()) {
+      extras.push(sp.notes.trim());
+    }
+    group.entries.push(extras.length ? `${String(sp.name)} (${extras.join("; ")})` : String(sp.name));
+    groups.set(groupKey, group);
+  }
+
+  return [...groups.values()].map(({ type, times, entries }) => {
+    if (type === "at will") return `At Will: ${entries.join(", ")}`;
+    if (type === "per day" && times !== undefined) {
+      const label = entries.length > 1 ? `${times}/Day Each` : `${times}/Day`;
+      return `${label}: ${entries.join(", ")}`;
+    }
+    throw new Error(`Unknown spellcasting spell usage type "${type}"`);
+  });
+}
+
+function parseTraits(items: UpstreamRecord[] | undefined, baseSpellLevels: ReadonlyMap<string, number>): Trait[] | undefined {
   if (!items?.length) return undefined;
   const seen = new Map<string, number>();
   return items.map((item) => {
-    const baseKey = keyFromName(String(item.name));
+    const baseName = String(item.name);
+    const baseKey = keyFromName(baseName);
     const count = (seen.get(baseKey) ?? 0) + 1;
     seen.set(baseKey, count);
+    const baseText = text(item.desc);
+    const spellLines = formatSpellcastingLines(item.spellcasting, baseSpellLevels);
     return {
       key: count === 1 ? baseKey : `${baseKey}-${count}`,
-      name: String(item.name),
-      text: cleanText(item.desc),
+      name: formatTraitName(baseName, item.usage),
+      text: spellLines.length ? `${baseText}\n${spellLines.join("\n")}` : baseText,
     };
   });
 }
@@ -116,7 +169,7 @@ function nonEmptyStrings(values: unknown): string[] | undefined {
   return values.map((v) => String(v));
 }
 
-function toMonsterRecord(m: UpstreamRecord): MonsterRecord {
+function toMonsterRecord(m: UpstreamRecord, baseSpellLevels: ReadonlyMap<string, number>): MonsterRecord {
   const index = String(m.index);
   const { speed, hover } = parseSpeed(m.speed, index);
   const { savingThrows, skills } = parseProficiencies(m.proficiencies);
@@ -134,9 +187,7 @@ function toMonsterRecord(m: UpstreamRecord): MonsterRecord {
       : undefined;
 
   return compact({
-    key: index,
-    name: String(m.name),
-    source: { index },
+    ...head(m),
     size: parseSize(String(m.size)),
     creatureType: keyFromName(String(m.type)),
     alignment: typeof m.alignment === "string" && m.alignment.trim() ? m.alignment.trim() : undefined,
@@ -165,18 +216,21 @@ function toMonsterRecord(m: UpstreamRecord): MonsterRecord {
     senses: parseSenses(m.senses, index),
     languages,
     gear,
-    traits: parseTraits(m.special_abilities),
-    actions: parseTraits(m.actions),
-    bonusActions: parseTraits(m.bonus_actions),
-    reactions: parseTraits(m.reactions),
-    legendaryActions: parseTraits(m.legendary_actions),
+    traits: parseTraits(m.special_abilities, baseSpellLevels),
+    actions: parseTraits(m.actions, baseSpellLevels),
+    bonusActions: parseTraits(m.bonus_actions, baseSpellLevels),
+    reactions: parseTraits(m.reactions, baseSpellLevels),
+    legendaryActions: parseTraits(m.legendary_actions, baseSpellLevels),
   });
 }
 
 /** The `srd52-monsters` pack from an upstream checkout's 2024 data directory. */
 export function buildMonstersPack(dataDir: string, attribution: string, corrections: Corrections = CORRECTIONS) {
-  const raw = JSON.parse(readFileSync(join(dataDir, "5e-SRD-Monsters.json"), "utf8")) as UpstreamRecord[];
-  const monsters = corrections.monsters(raw.map(toMonsterRecord)).sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const up = new Upstream(dataDir);
+  const baseSpellLevels = new Map(up.read("Spells").map((s) => [String(s.index), Number(s.level)]));
+  const monsters = corrections
+    .monsters(up.read("Monsters").map((m) => toMonsterRecord(m, baseSpellLevels)))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return {
     format: FORMAT,
     version: CURRENT_VERSION,

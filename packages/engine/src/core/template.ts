@@ -130,3 +130,28 @@ export function selection<S>(config: SelectionConfig<S>): Selection<S> {
   }
   return result;
 }
+
+/**
+ * Returns a copy of `choice` with `patch` applied and each option transformed by
+ * `map`. When `choice.options` is a lazy getter (from `selection({ options: () => ... })`),
+ * the getter is preserved and not invoked until the new selection's `options` are read.
+ */
+export function mapSelectionOptions<S>(
+  choice: Selection<S>,
+  map: (option: Option<S>) => Option<S>,
+  patch?: Partial<Omit<Selection<S>, "options">>,
+): Selection<S> {
+  const getter = Object.getOwnPropertyDescriptor(choice, "options")?.get;
+  if (!getter) {
+    return { ...choice, ...patch, options: choice.options.map(map) };
+  }
+  const { options: _, ...descriptors } = Object.getOwnPropertyDescriptors(choice);
+  const copy = Object.defineProperties({}, descriptors) as Selection<S>;
+  if (patch) Object.assign(copy, patch);
+  Object.defineProperty(copy, "options", {
+    get: () => (getter.call(choice) as readonly Option<S>[]).map(map),
+    enumerable: true,
+    configurable: true,
+  });
+  return copy;
+}

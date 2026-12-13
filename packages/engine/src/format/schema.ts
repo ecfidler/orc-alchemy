@@ -481,6 +481,7 @@ export type MonsterRecord = z.infer<typeof MonsterRecord>;
 export type MetamagicRecord = z.infer<typeof MetamagicRecord>;
 export type InvocationRecord = z.infer<typeof InvocationRecord>;
 export type ClassLevelRow = z.infer<typeof ClassLevelRow>;
+export type Size = z.infer<typeof Size>;
 export type Trait = z.infer<typeof Trait>;
 export type Prerequisite = z.infer<typeof Prerequisite>;
 export type Recovery = z.infer<typeof Recovery>;

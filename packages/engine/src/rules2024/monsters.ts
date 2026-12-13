@@ -3,10 +3,9 @@
 // initial bundle and is never parsed until a character or caller needs monsters.
 
 import { readMonstersJsonSync } from "#monsters-sync";
-import { type ChoiceTree, chosenPaths, flattenOptions, pathKey } from "../core/entity.ts";
-import type { Selection, Template } from "../core/template.ts";
+import { SRD_MONSTERS_PACK } from "../format/keys.ts";
 import type { Pack } from "../format/schema.ts";
-import type { Built2024 } from "./built.ts";
+import type { Content } from "./content.ts";
 import { loadContentPack } from "./packs.ts";
 
 let cached: Pack | null = null;
@@ -43,7 +42,7 @@ export function loadMonsters(): Promise<Pack> {
  * Returns the cached SRD 5.2.1 monsters pack, or reads it synchronously under
  * Node and Bun. In the browser, callers must `await loadMonsters()` first.
  */
-export function getSrdMonsters(): Pack {
+function getSrdMonsters(): Pack {
   if (cached) return cached;
   const raw = readMonstersJsonSync();
   if (raw === undefined) {
@@ -52,32 +51,18 @@ export function getSrdMonsters(): Pack {
   return validateAndCache(raw);
 }
 
+/**
+ * Returns `content` with the built-in `srd52-monsters` pack inserted after
+ * `content.packs[0]` when not already present.
+ */
+export function withSrdMonsters(content: Content): Content {
+  if (content.packs.some((pack) => pack.pack.id === SRD_MONSTERS_PACK)) return content;
+  const monsters = getSrdMonsters();
+  return { packs: content.packs.length > 0 ? [content.packs[0], monsters, ...content.packs.slice(1)] : [monsters] };
+}
+
 /** Clears the cached monsters pack for tests. */
 export function resetMonstersForTest(): void {
   cached = null;
   pending = null;
-}
-
-/**
- * Returns true if any active selection of `entity` in `template` carries the
- * `"monsters"` tag, without touching `selection.options` on tagged selections.
- */
-export function templateNeedsMonsters(template: Template<Built2024>, entity: ChoiceTree): boolean {
-  const chosen = chosenPaths(flattenOptions(entity));
-  const usedRefOptionPaths = new Set<string>();
-  const walk = (selections: readonly Selection<Built2024>[], parentPath: readonly string[]): boolean => {
-    for (const child of selections) {
-      if (child.tags.includes("monsters")) return true;
-      const basePath = child.ref ?? [...parentPath, child.key];
-      for (const option of child.options) {
-        const optionPath = [...basePath, option.key];
-        const key = pathKey(optionPath);
-        if (!chosen.has(key) || usedRefOptionPaths.has(key)) continue;
-        if (child.ref) usedRefOptionPaths.add(key);
-        if (walk(option.selections, optionPath)) return true;
-      }
-    }
-    return false;
-  };
-  return walk(template.selections, []);
 }

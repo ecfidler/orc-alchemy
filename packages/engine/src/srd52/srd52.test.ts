@@ -101,6 +101,36 @@ describe("the srd52-monsters pack", () => {
       speed: { walk: 5, swim: 30 },
     });
   });
+
+  it("preserves usage parentheticals and formatted spellcasting lists without truncated entries", () => {
+    const byKey = new Map(monstersContent.monsters.map((m) => [m.key, m]));
+    expect(byKey.get("giant-octopus")?.reactions).toContainEqual(expect.objectContaining({ key: "ink-cloud", name: "Ink Cloud (1/Day)" }));
+    expect(byKey.get("giant-spider")?.actions).toContainEqual(expect.objectContaining({ key: "web", name: "Web (Recharge 5–6)" }));
+    expect(byKey.get("aboleth")?.traits).toContainEqual(
+      expect.objectContaining({ key: "legendary-resistance", name: "Legendary Resistance (3/Day, or 4/Day in Lair)" }),
+    );
+    expect(byKey.get("cloaker")?.bonusActions).toContainEqual(
+      expect.objectContaining({ key: "phantasms", name: "Phantasms (Recharges after a Short or Long Rest)" }),
+    );
+    expect(byKey.get("night-hag")?.actions).toContainEqual(
+      expect.objectContaining({ key: "nightmare-haunting-requires-soul-bag", name: "Nightmare Haunting (1/Day; Requires Soul Bag)" }),
+    );
+
+    const mageSpellcasting = byKey.get("mage")?.actions?.find((a) => a.key === "spellcasting");
+    expect(mageSpellcasting?.text).toContain("At Will: Detect Magic, Light, Mage Armor (Included in AC), Mage Hand, Prestidigitation");
+    expect(mageSpellcasting?.text).toContain("2/Day Each: Fireball (level 4 version), Invisibility");
+    expect(mageSpellcasting?.text).toContain("1/Day Each: Cone of Cold, Fly");
+
+    const archmageSpellcasting = byKey.get("archmage")?.actions?.find((a) => a.key === "spellcasting");
+    expect(archmageSpellcasting?.text).toContain("Lightning Bolt (level 7 version)");
+    expect(archmageSpellcasting?.text).toContain("Cone of Cold (level 9 version)");
+
+    const sections = ["traits", "actions", "bonusActions", "reactions", "legendaryActions"] as const;
+    const truncatedSpellcasting = monstersContent.monsters.flatMap((m) =>
+      sections.flatMap((s) => (m[s] ?? []).filter((t) => t.name === "Spellcasting" && t.text.trim().endsWith(":")).map(() => m.key)),
+    );
+    expect(truncatedSpellcasting).toEqual([]);
+  });
 });
 
 // The spell header as the SRD prints it. The pack keeps "Concentration" and "Ritual" as flags.

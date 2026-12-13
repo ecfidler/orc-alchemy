@@ -47,6 +47,31 @@ export function activeSelections<S>(template: Template<S>, chosen: ReadonlySet<s
   return active;
 }
 
+/**
+ * Returns true if any active selection of `entity` in `template` carries `tag`.
+ * Checks `selection.tags` before reading `selection.options` so lazy option
+ * getters on tagged selections are never invoked.
+ */
+export function hasActiveSelectionTag<S>(template: Template<S>, entity: ChoiceTree, tag: string): boolean {
+  const chosen = chosenPaths(flattenOptions(entity));
+  const usedRefOptionPaths = new Set<string>();
+  const walk = (selections: readonly Selection<S>[], parentPath: readonly string[]): boolean => {
+    for (const child of selections) {
+      if (child.tags.includes(tag)) return true;
+      const basePath = child.ref ?? [...parentPath, child.key];
+      for (const option of child.options) {
+        const optionPath = [...basePath, option.key];
+        const key = pathKey(optionPath);
+        if (!chosen.has(key) || usedRefOptionPaths.has(key)) continue;
+        if (child.ref) usedRefOptionPaths.add(key);
+        if (walk(option.selections, optionPath)) return true;
+      }
+    }
+    return false;
+  };
+  return walk(template.selections, []);
+}
+
 /** Each option of the active selections by the path where a choice of it is stored (entity/make-template-option-map). */
 function templateOptions<S>(selections: readonly ActiveSelection<S>[]): Map<string, Option<S>> {
   const options = new Map<string, Option<S>>();

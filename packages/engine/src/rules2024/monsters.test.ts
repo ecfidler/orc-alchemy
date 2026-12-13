@@ -7,11 +7,13 @@ import { fighter } from "../../golden/characters/fighter.ts";
 import { availableSelections, canChoose } from "../core/build.ts";
 import { MutationError } from "../core/mutations.ts";
 import { SRD_MONSTERS_PACK } from "../format/keys.ts";
+import { SRD52 } from "./built-in.ts";
 import { buildCharacter, deselect, type Entity2024, evaluate, getRecord, listRecords, needsMonsters, removeLevel, select } from "./evaluate.ts";
+import { HOOKS } from "./hooks/index.ts";
 import { isMonstersLoaded, loadMonsters, resetMonstersForTest } from "./monsters.ts";
 import { loadContentPack } from "./packs.ts";
 import { template2024 } from "./template.ts";
-import { testPackFile } from "./testing.ts";
+import { testClass, testPackFile } from "./testing.ts";
 
 const FORMS_PATH = ["class", "srd52:druid", "wild-shape-forms"] as const;
 const OPTIONS = { rules: "2024" as const };
@@ -234,5 +236,127 @@ describe("homebrew monsters and reserved pack ids", () => {
     const fakePack = loaded.pack;
     if (!fakePack) throw new Error("Expected pack to parse");
     expect(() => evaluate(druidAt(1), { rules: "2024", packs: [fakePack] })).toThrow(`Homebrew pack cannot use reserved pack id "${SRD_MONSTERS_PACK}"`);
+  });
+});
+
+describe("wild-shape-forms hook", () => {
+  it("is registered in HOOKS", () => {
+    expect(HOOKS.has("wild-shape-forms")).toBe(true);
+  });
+
+  it("drops effects on invalid hook arguments during loadContentPack", () => {
+    const loaded = loadContentPack(
+      testPackFile({
+        classes: [
+          testClass("zero-forms", {
+            levels: [{ level: 1, effects: [{ hook: "wild-shape-forms", args: { count: 0 } }] }],
+          }),
+          testClass("bad-class-ref", {
+            levels: [{ level: 1, effects: [{ hook: "wild-shape-forms", args: { count: 1, class: "not-a-ref" } }] }],
+          }),
+        ],
+      }),
+    );
+    expect(loaded.issues).toHaveLength(2);
+    expect(loaded.issues.every((issue) => issue.dropped === "effects")).toBe(true);
+    expect(loaded.pack?.classes.every((c) => !c.levels?.length)).toBe(true);
+  });
+
+  it("pools explicit class args on a subclass levels entry and stays lazy until the subclass is chosen", () => {
+    const loaded = loadContentPack(
+      testPackFile({
+        classes: [
+          testClass("shifter", {
+            effects: [{ hook: "wild-shape", args: { shapes: [{ level: 3, knownForms: 1, maxChallengeRating: 0.25, flySpeed: false }] } }],
+          }),
+        ],
+        subclasses: [
+          {
+            key: "circle-of-the-pack",
+            name: "Circle of the Pack",
+            class: "srd52:druid",
+            levels: [{ level: 3, effects: [{ hook: "wild-shape-forms", args: { count: 1, class: "srd52:druid" } }] }],
+          },
+          {
+            key: "beast-aspect",
+            name: "Beast Aspect",
+            class: "test:shifter",
+            levels: [{ level: 3, effects: [{ hook: "wild-shape-forms", args: { count: 1, class: "test:shifter" } }] }],
+          },
+        ],
+      }),
+      { packs: [SRD52] },
+    );
+    expect(loaded.issues).toEqual([]);
+    if (!loaded.pack) throw new Error("Expected test pack to load");
+    // Loading the pack converts every subclass via gateSelection without reading lazy options.
+    expect(isMonstersLoaded()).toBe(false);
+
+    const opts = { rules: "2024" as const, packs: [loaded.pack] };
+    // Evaluating a character without the subclass never loads srd52-monsters.
+    const shifterWithoutSubclass: Entity2024 = {
+      selections: [
+        {
+          key: "class",
+          options: [
+            {
+              key: "test:shifter",
+              selections: [{ key: "levels", options: [{ key: "level-1" }, { key: "level-2" }, { key: "level-3" }] }],
+            },
+          ],
+        },
+      ],
+    };
+    expect(needsMonsters(shifterWithoutSubclass, opts)).toBe(false);
+    evaluate(shifterWithoutSubclass, opts);
+    expect(isMonstersLoaded()).toBe(false);
+
+    // Choosing the subclass activates the lazy selection: needsMonsters stays lazy, evaluate loads it.
+    const shifterWithSubclass: Entity2024 = {
+      selections: [
+        {
+          key: "class",
+          options: [
+            {
+              key: "test:shifter",
+              selections: [
+                {
+                  key: "levels",
+                  options: [
+                    { key: "level-1" },
+                    { key: "level-2" },
+                    { key: "level-3", selections: [{ key: "subclass", option: { key: "test:beast-aspect" } }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(needsMonsters(shifterWithSubclass, opts)).toBe(true);
+    expect(isMonstersLoaded()).toBe(false);
+    const shifterEval = evaluate(shifterWithSubclass, opts);
+    expect(isMonstersLoaded()).toBe(true);
+    expect(shifterEval.selections.find((s) => s.key === "wild-shape-forms")).toMatchObject({
+      actualPath: ["class", "test:shifter", "wild-shape-forms"],
+      min: 1,
+      max: 1,
+    });
+
+    // On Druid level 3, the subclass entry pools with Druid level 2's 4 forms for 5 total.
+    const druidWithPackSubclass = select(druidAt(3), ["class", "srd52:druid", "levels", "level-3", "subclass"], "test:circle-of-the-pack", opts);
+    const druidEval = evaluate(druidWithPackSubclass, opts);
+    expect(druidEval.selections.find((s) => s.key === "wild-shape-forms")).toMatchObject({
+      actualPath: [...FORMS_PATH],
+      min: 5,
+      max: 5,
+      remaining: 1,
+    });
+    const withFifthForm = select(druidWithPackSubclass, [...FORMS_PATH], "srd52-monsters:octopus", opts);
+    const finalEval = evaluate(withFifthForm, opts);
+    expect(finalEval.problems).toEqual([]);
+    expect(finalEval.built.wildShape?.forms).toHaveLength(5);
+    expect(finalEval.built.wildShape?.forms).toContain("srd52-monsters:octopus");
   });
 });
