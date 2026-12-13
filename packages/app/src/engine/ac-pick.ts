@@ -52,7 +52,7 @@ export interface NamedAcRow {
   ac: number;
 }
 
-/** The name of a row of the table "AC by armor" and of its menu entry: "Chain Mail + Shield", "Unarmored". */
+/** The name of a row of the table "AC by armor" and of its menu entry: "Chain mail + Shield", "Unarmored". */
 export const acRowName = ({ armor, shield }: Pick<NamedAcRow, "armor" | "shield">) => `${armor ? armor.name : "Unarmored"}${shield ? ` + ${shield.name}` : ""}`;
 
 /** The name of the Armor Class box as a button, with the AC that shows (sheet-interactivity.md, "Keyboard and screen reader"). */

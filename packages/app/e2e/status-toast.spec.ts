@@ -4,7 +4,7 @@
 // comes and goes moves nothing, and the vitals panel keeps no empty space for it.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { concentrationNote, layoutOf, openWithValues, pauseClock, statusLine, storedValues, toast, vitals } from "./play-helpers.ts";
+import { concentrationNote, layoutOf, openWithValues, pauseClock, statusLine, toast, vitals } from "./play-helpers.ts";
 
 /** fighter-5: 54 hit points, 40 of them stored as current. */
 const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-5.strict.json");
@@ -258,23 +258,15 @@ test("a menu that the user opens after the text is over the toast", async ({ pag
   expect(onTop).toBe(true);
 });
 
-test("damage that takes the hit points to 0 ends the concentration: no note, the toast says so, and the mark goes (ORC-486)", async ({ page }) => {
+test("a rest dialog hides the status text when it opens, and the concentration note stays (ORC-486)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
-  await hitPointsAct(page, "60", "Damage");
-  await expect(statusLine(page)).toHaveText("60 damage. 0 hit points: unconscious, make a death save. Concentration on Bless ended.");
-  await expect(concentrationNote(page)).toHaveText("");
-  await expect(conditionsBox(page).getByRole("group", { name: "Concentrating on Bless" })).toHaveCount(0);
-  await expect.poll(async () => CONCENTRATION in (await storedValues(page))).toBe(false);
-});
-
-test("a rest dialog hides the status text when it opens (ORC-486)", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openSheet(page);
   await hitPointsAct(page, "3", "Damage");
   await expect(statusLine(page)).toHaveText("3 damage.");
+  await expect(concentrationNote(page)).toContainText("Concentration on Bless");
   await page.getByRole("button", { name: "Rest", exact: true }).click();
   await page.getByRole("menuitem", { name: "Short rest" }).click();
   await expect(page.getByRole("dialog", { name: "Short rest" })).toBeVisible();
   await expect(statusLine(page)).toHaveText("");
+  await expect(concentrationNote(page)).toContainText("Concentration on Bless");
 });

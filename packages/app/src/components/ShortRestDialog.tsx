@@ -94,7 +94,7 @@ function SpendHitDice({
                   hitDie={hitDie}
                   disabled={!canSpendDie(rest, dice, hitDie.die)}
                   onSpend={(roll) => onChange([...dice, { die: hitDie.die, roll }])}
-                  onProblem={(problem) => problem !== null && onRefusal(problem)}
+                  onRefusal={onRefusal}
                   random={random}
                 />
               </div>

@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import { DEATH_SAVE_RULES } from "../engine/condition-texts.ts";
 import type { DeathSaves } from "../engine/play.ts";
-import { DEATH_SAVE_RULES, DeathSavesBox } from "./DeathSavesBox.tsx";
+import { DeathSavesBox } from "./DeathSavesBox.tsx";
 
 afterEach(cleanup);
 

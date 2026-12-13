@@ -22,8 +22,8 @@ export interface HitDiceRowProps {
   onRegain?: () => void;
   /** True: the Roll field, Spend and Roll for me are disabled also with dice left, for example at full hit points in the Short rest dialog. */
   disabled?: boolean;
-  /** Gets the note when the field has no valid roll, and null when the field changes. The owner shows it in the toast (ORC-486). */
-  onProblem: (problem: string | null) => void;
+  /** Gets the note when Spend finds no valid roll. The owner shows it in the toast (ORC-486). */
+  onRefusal: (text: string) => void;
   /** The random source of Roll for me, from 0 up to 1. Math.random by default. */
   random?: () => number;
 }
@@ -34,12 +34,12 @@ const ROW_BUTTON = "px-2 whitespace-nowrap max-[719px]:min-h-10";
 /**
  * One row of hit dice controls: the die size, a Roll field, Spend, Roll for
  * me and Regain. Spend takes the roll of the field; with no valid roll, it
- * gives the note to `onProblem`. Enter in the field does Spend. Spend and
+ * gives the note to `onRefusal`. Enter in the field does Spend. Spend and
  * Roll for me are disabled when no die of that size is left, and Regain
  * when none is spent. Regain gives back a die that was spent by mistake, so
  * it is muted. Each control stays in its place.
  */
-export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProblem, random }: HitDiceRowProps) {
+export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onRefusal, random }: HitDiceRowProps) {
   const id = useId();
   const { die, total, left } = hitDie;
   const [roll, setRoll] = useState<number | null>(null);
@@ -47,7 +47,7 @@ export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProb
   const spend = () => {
     if (!canSpend) return;
     const valid = validRoll(roll, die);
-    if (valid === null) onProblem(rollProblem(die));
+    if (valid === null) onRefusal(rollProblem(die));
     else onSpend(valid);
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -66,10 +66,7 @@ export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProb
         <NumberField
           value={roll}
           disabled={disabled}
-          onValueChange={(next) => {
-            setRoll(next);
-            onProblem(null);
-          }}
+          onValueChange={setRoll}
           min={1}
           max={die}
           className="w-full border-[1.5px] px-2 py-0.5 text-center text-xl leading-[1.3] tabular-nums"
@@ -199,7 +196,7 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, cl
                   hitDie={hitDie}
                   onSpend={(roll) => act({ kind: "spend", die: hitDie.die, roll })}
                   onRegain={() => act({ kind: "regain", die: hitDie.die })}
-                  onProblem={(problem) => problem !== null && onRefusal?.(problem)}
+                  onRefusal={onRefusal ?? (() => {})}
                   random={random}
                 />
               </div>

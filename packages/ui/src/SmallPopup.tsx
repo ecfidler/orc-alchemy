@@ -35,6 +35,27 @@ export type SmallPopupProps = {
   takeFocus?: boolean;
 };
 
+/**
+ * A virtual anchor for a Base UI positioner: the top and height of `anchor`, and the left edge and width of
+ * `widthOf`. A popup or a menu opens under the anchor with the width of the other element, for example the panel
+ * that holds the box on a narrow page. Menu uses it too.
+ */
+export function widthAnchor(anchor: () => HTMLElement | null | undefined, widthOf: RefObject<HTMLElement | null>) {
+  return () => {
+    const box = anchor() ?? null;
+    const wide = widthOf.current;
+    if (!box || !wide) return box;
+    return {
+      contextElement: box,
+      getBoundingClientRect: () => {
+        const b = box.getBoundingClientRect();
+        const w = wide.getBoundingClientRect();
+        return DOMRect.fromRect({ x: w.left, y: b.top, width: w.width, height: b.height });
+      },
+    };
+  };
+}
+
 /** The first field of the popup, else its first control. */
 const FIRST = ["input:not([type='hidden']):not([disabled])", "textarea:not([disabled])", "select:not([disabled])", "button:not([disabled])"];
 
@@ -48,22 +69,7 @@ const FIRST = ["input:not([type='hidden']):not([disabled])", "textarea:not([disa
  */
 export function SmallPopup({ open, onOpenChange, title, trigger, anchor, widthOf, children, takeFocus = true }: SmallPopupProps) {
   const popup = useRef<HTMLDivElement>(null);
-  // With widthOf, a virtual anchor: the bottom of the anchor, and the left edge and width of widthOf.
-  const positionAnchor = widthOf
-    ? () => {
-        const box = anchor?.current;
-        const wide = widthOf.current;
-        if (!box || !wide) return box ?? null;
-        return {
-          contextElement: box,
-          getBoundingClientRect: () => {
-            const b = box.getBoundingClientRect();
-            const w = wide.getBoundingClientRect();
-            return DOMRect.fromRect({ x: w.left, y: b.top, width: w.width, height: b.height });
-          },
-        };
-      }
-    : anchor;
+  const positionAnchor = widthOf ? widthAnchor(() => anchor?.current, widthOf) : anchor;
   return (
     <BasePopover.Root open={open} onOpenChange={(next, details) => onOpenChange(next, details.reason)}>
       <BasePopover.Trigger render={trigger} />

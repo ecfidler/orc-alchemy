@@ -271,6 +271,8 @@ function SheetPage() {
   const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true }));
   // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note away.
   const dropNote = () => setStatus((last) => ({ ...last, note: undefined }));
+  // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
+  const hideText = () => setStatus((last) => ({ ...last, id: openId, text: "", key: last.key + 1, refused: false }));
   const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
     spendSlots(sheet, group, spent);
     dropNote();
@@ -280,7 +282,7 @@ function SheetPage() {
       actions={(id, sheet) => (
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
-          <RestButton sheet={sheet} onOpen={() => say("")} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
+          <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
           <ButtonLink icon="pencil" render={<Link to={`/build/${id}`} />}>
             Edit
           </ButtonLink>

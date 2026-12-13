@@ -109,7 +109,7 @@ test("Enter in a Roll field does Spend of that row", async () => {
 
 test("HitDiceRow without onRegain has no Regain, as in the Short rest dialog; disabled keeps the Roll field, Spend and Roll for me disabled", () => {
   const onSpend = vi.fn();
-  render(<HitDiceRow hitDie={{ die: 8, total: 4, left: 2 }} onSpend={onSpend} onProblem={vi.fn()} disabled />);
+  render(<HitDiceRow hitDie={{ die: 8, total: 4, left: 2 }} onSpend={onSpend} onRefusal={vi.fn()} disabled />);
   expect(screen.getAllByRole("button").map((b) => [b.textContent, (b as HTMLButtonElement).disabled])).toEqual([
     ["Spend", true],
     ["Roll for me", true],

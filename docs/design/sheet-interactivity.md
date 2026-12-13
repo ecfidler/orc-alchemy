@@ -167,7 +167,8 @@ A cast in the Spells panel uses the same toast.
   small popup or a menu. A refusal is above the popups too, because it
   is about the popup that is open.
 * When a rest dialog opens, the toast hides its text. The text is about
-  the sheet, and the dialog covers the sheet (ORC-486).
+  the sheet, and the dialog covers the sheet (ORC-486). The concentration
+  note stays.
 * It fades in and out. With `prefers-reduced-motion: reduce` it does
   not move or fade.
 * The text is a polite live region that is always in the page.
@@ -250,14 +251,14 @@ Set HP is the control that ORC-123 asked for.
 
 If the field has no number, the popup stays open and the status toast
 shows the refusal "Type a number of 0 or more." An amount is a whole
-number of 0 or more.
+number of 0 or more. The user types the damage after resistance or
+vulnerability. The app does not apply them.
 
 * **Damage** is the solid button: it is the action of most turns.
 * Enter in the field does Damage. When the field starts with "+", for
   example "+8", Enter does Heal. A hint under the field says "Enter:
   damage. +8: heal." (ORC-486)
-* When the sheet is narrower than 720px, the buttons are 40px tall. The user types the damage after
-resistance or vulnerability. The app does not apply them.
+* When the sheet is narrower than 720px, the buttons are 40px tall.
 
 **Damage**
 
@@ -788,8 +789,11 @@ button, and shows the box only when it has a token.
   character out of the fight. Their tokens have a 2px border, so they
   show first in a full box (ORC-486).
 * The menu "+ Add condition" has the width of its button, or the width
-  of the vitals panel when the sheet is narrower than 720px. It shows
-  all its entries with no scroll. On a phone each entry is 40px tall.
+  of the vitals panel when the sheet is narrower than 720px. It has no
+  height limit of its own: it takes the room on the side of the button
+  that has more, and shows all its entries with no scroll where the
+  screen has the room, for example at 390 × 844. On a shorter screen it
+  scrolls. On a phone each entry is 40px tall.
 * **Speed 0.** Grappled, Restrained, Paralyzed, Petrified, Stunned and
   Unconscious set each speed of the sheet to 0. The Unconscious token
   that the app adds at 0 hit points does too. With two such conditions,

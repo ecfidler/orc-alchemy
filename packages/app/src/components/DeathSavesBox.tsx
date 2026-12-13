@@ -4,6 +4,7 @@
 // in engine/hit-points.ts.
 import { Button, FramedBox, Label, SlotCircles, SmallPopup } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
+import { DEATH_SAVE_RULES } from "../engine/condition-texts.ts";
 import { DEATH_SAVE_LIMIT, type DeathSaves } from "../engine/play.ts";
 import { NARROW_TAPS } from "./sheet-parts.tsx";
 
@@ -27,15 +28,6 @@ export interface DeathSavesBoxProps {
   /** The element whose width a popup takes, for example the vitals panel on a narrow sheet. */
   popupWidthOf?: RefObject<HTMLElement | null> | null;
 }
-
-/** The rules of death saves (SRD 5.1, "Death Saving Throws"), for the popup of the label (ORC-486). */
-export const DEATH_SAVE_RULES = [
-  "At the start of each of your turns at 0 hit points, roll a d20.",
-  "10 or higher is a success. 9 or lower is a failure.",
-  "A 1 counts as two failures. A 20 gives you back 1 hit point.",
-  "Three successes: you are stable. Three failures: you die.",
-  "Damage at 0 hit points is one failure, or two from a critical hit.",
-];
 
 /** The look of the red label "Dead". */
 const DEAD_LABEL = "grid place-items-center bg-danger font-sans text-[11px] leading-none font-semibold tracking-[0.08em] text-paper uppercase";

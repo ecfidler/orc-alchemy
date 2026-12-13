@@ -1,7 +1,7 @@
 // The Hit points box of the vitals panel, with its two popups (ORC-314,
 // docs/design/sheet-interactivity.md "Hit points"). The rules are in
 // engine/hit-points.ts; the sheet page applies an action as one sheet change.
-import { AMOUNT_NOTE, AmountField, Button, CurrentMax, FramedBox, Label, SmallPopup, useAmount } from "@orc-alchemy/ui";
+import { AmountField, Button, CurrentMax, FramedBox, Label, SmallPopup, useAmount } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type ReactElement, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import type { HitPointAction } from "../engine/hit-points.ts";
 
@@ -143,13 +143,9 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
  * stays open with no space kept for a note (ORC-486).
  */
 function useAmountField(initial: number | null, onRefusal: ((text: string) => void) | undefined) {
-  const amount = useAmount(initial);
+  const amount = useAmount(initial, onRefusal ?? (() => {}));
   const field = <AmountField amount={amount} className="w-full border-[1.5px] px-2.5 py-1 text-center text-[26px] leading-[1.3] tabular-nums" />;
-  const submit = (act: (amount: number) => void) => {
-    if (amount.value !== null && amount.value >= 0) act(amount.value);
-    else onRefusal?.(AMOUNT_NOTE);
-  };
-  return { field, submit };
+  return { field, submit: amount.submit };
 }
 
 /**

@@ -624,8 +624,9 @@ bun run test       # vitest
     ms), with a short fade; "" hides it at once. Only its buttons take
     taps: a tap on the text or the note goes to the page under it
     (ORC-486). It does not hide while the pointer is on a button of the
-    toast or the focus is in it; the time starts again when they leave. The note stays until the owner takes it away. After the
-    note's action, the focus goes back to where it was before it went
+    toast or the focus is in it; the time starts again when they leave.
+    The note stays until the owner takes it away. After the note's
+    action, the focus goes back to where it was before it went
     into the toast. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
@@ -636,7 +637,8 @@ bun run test       # vitest
     note are at least 320px wide (ORC-372). On a phone it keeps a 16px
     gutter and a long text wraps. It is above a modal dialog and under a
     small popup or a menu, but a refusal (`tone="error"`) is above them,
-    because it comes from a popup that is still open. With `prefers-reduced-motion: reduce` it does
+    because it comes from a popup that is still open. With
+    `prefers-reduced-motion: reduce` it does
     not fade or move. Tests find the status by `[data-toast-status]`, and
     its tone by `data-tone="error"` on that element. Styles:
     `src/toast.css`.

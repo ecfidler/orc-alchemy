@@ -2,6 +2,7 @@ import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { type ReactNode, type Ref, type RefObject, useId, useRef } from "react";
 import { Button, type ButtonSize } from "./Button.tsx";
 import { PixelIcon, type PixelIconName } from "./Icon.tsx";
+import { widthAnchor } from "./SmallPopup.tsx";
 
 /**
  * An item of a Menu: its value, its text, and an optional short note in
@@ -84,23 +85,9 @@ export function Menu<T>(props: MenuProps<T>) {
   const { label, items, onPick, title, checked, checkedValues, disabledValues, widthOf, buttonRef, className } = props;
   const titleId = useId();
   const off = (value: T) => disabledValues?.includes(value) ?? false;
-  // With widthOf, a virtual anchor: the button's top and height, and the left edge and width of widthOf (as SmallPopup).
+  // With widthOf, the list opens under the button with the width of widthOf.
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const anchor = widthOf
-    ? () => {
-        const box = trigger.current;
-        const wide = widthOf.current;
-        if (!box || !wide) return box;
-        return {
-          contextElement: box,
-          getBoundingClientRect: () => {
-            const b = box.getBoundingClientRect();
-            const w = wide.getBoundingClientRect();
-            return DOMRect.fromRect({ x: w.left, y: b.top, width: w.width, height: b.height });
-          },
-        };
-      }
-    : undefined;
+  const anchor = widthOf ? widthAnchor(() => trigger.current, widthOf) : undefined;
   const setButton = (element: HTMLButtonElement | null) => {
     trigger.current = element;
     if (typeof buttonRef === "function") buttonRef(element);

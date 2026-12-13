@@ -35,12 +35,15 @@ export interface Amount {
   onValueChange: (value: number | null) => void;
   /** AMOUNT_NOTE after a submit with no number of 0 or more, else null. */
   note: string | null;
-  /** Gives the amount to `act` when the field has a number of 0 or more. Else it shows the note. */
+  /** Gives the amount to `act` when the field has a number of 0 or more. Else it shows the note, or gives it to `onRefusal`. */
   submit: (act: (amount: number) => void) => void;
 }
 
-/** The state of an amount field: a whole number of 0 or more, empty or `initial` at first. */
-export function useAmount(initial: number | null = null): Amount {
+/**
+ * The state of an amount field: a whole number of 0 or more, empty or `initial` at first. With `onRefusal`, a submit
+ * with no number gives AMOUNT_NOTE to it, for example to show in a toast, and `note` stays null (ORC-486).
+ */
+export function useAmount(initial: number | null = null, onRefusal?: (text: string) => void): Amount {
   const [value, setValue] = useState<number | null>(initial);
   const [missing, setMissing] = useState(false);
   return {
@@ -52,6 +55,7 @@ export function useAmount(initial: number | null = null): Amount {
     note: missing ? AMOUNT_NOTE : null,
     submit: (act) => {
       if (value !== null && value >= 0) act(value);
+      else if (onRefusal) onRefusal(AMOUNT_NOTE);
       else setMissing(true);
     },
   };

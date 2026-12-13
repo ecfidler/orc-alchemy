@@ -36,11 +36,11 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             character with no race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485).
             A dead character has no speed: "—" with the caption "Dead" (ORC-486). */}
             {sheet.speeds.map((speed, i) => {
-              const noRace = i === 0 && ((sheet.race === null && speed.feet === 0) || sheet.speedCause === DEAD_CAUSE);
-              const caption = i === 0 ? (sheet.speedCause ?? (noRace ? "No race" : speed.label)) : speed.label;
+              const noSpeed = i === 0 && ((sheet.race === null && speed.feet === 0) || sheet.speedCause === DEAD_CAUSE);
+              const caption = i === 0 ? (sheet.speedCause ?? (noSpeed ? "No race" : speed.label)) : speed.label;
               return (
                 <span key={i} className={i === 0 ? "block" : "block font-sans text-[11px] leading-snug text-ink-muted"}>
-                  {noRace ? "—" : `${speed.feet} ft.`}
+                  {noSpeed ? "—" : `${speed.feet} ft.`}
                   {(caption || (i === 0 && play)) && (
                     <>
                       {" "}
