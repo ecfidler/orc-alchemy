@@ -451,6 +451,10 @@
     {
       "class-key": null,
       "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "elf"
+      ],
       "page": 23,
       "source": null,
       "summary": "advantage on charmed saves and immune to sleep magic"
@@ -458,6 +462,10 @@
     {
       "class-key": null,
       "name": "Trance",
+      "option-path": [
+        "race",
+        "elf"
+      ],
       "page": 23,
       "source": null,
       "summary": "Trance 4 hrs. instead of sleep 8"
@@ -466,35 +474,73 @@
       "class-key": null,
       "description": "Disadvantage on attack and perception rolls in direct sunlight",
       "name": "Sunlight Sensitivity",
+      "option-path": [
+        "race",
+        "elf",
+        "subrace",
+        "dark-elf-drow-"
+      ],
       "source": null
     },
     {
       "class-key": null,
       "description": "reliable criminal underworld contact",
       "name": "Criminal Contact",
+      "option-path": [
+        "background",
+        "spy"
+      ],
       "source": null
     },
     {
       "description": "increase INT by 1; always know north; recall anything within a month",
-      "name": "Keen Mind"
+      "name": "Keen Mind",
+      "option-path": [
+        "feats",
+        "keen-mind"
+      ]
     },
     {
       "name": "Eldritch Invocation: Book of Ancient Secrets",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "book-of-ancient-secrets"
+      ],
       "page": 110,
       "summary": "inscribe and cast rituals"
     },
     {
       "name": "Eldritch Invocation: Agonizing Blast",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "agonizing-blast"
+      ],
       "page": 110,
       "summary": "add 3 to eldritch blast spell damage"
     },
     {
       "name": "Eldritch Invocation: Beast Speech",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "beast-speech"
+      ],
       "page": 110,
       "summary": "can cast speak with animals at will"
     },
     {
       "name": "Eldritch Invocation: Eyes of the Rune Keeper",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "eyes-of-the-rune-keeper"
+      ],
       "page": 111,
       "summary": "read any writing."
     },
@@ -504,11 +550,25 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Eldritch Invocation: Mire the Mind",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "mire-the-mind"
+      ],
       "page": 111,
       "summary": "cast slow using warlock spell slot"
     },
     {
       "name": "Pact Boon: Pact of the Tome",
+      "option-path": [
+        "class",
+        "warlock",
+        "levels",
+        "level-3",
+        "pact-boon",
+        "pact-of-the-tome"
+      ],
       "page": 108,
       "summary": "you have a spellbook with 3 extra cantrips"
     }

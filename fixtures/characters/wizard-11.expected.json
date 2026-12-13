@@ -748,17 +748,29 @@
   "traits": [
     {
       "name": "Hellish Resistance",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
       "page": 43,
       "summary": "Resistance to fire damage"
     },
     {
       "name": "Infernal Legacy",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
       "page": 43,
       "summary": "You know thaumaturgy and can cast Hellish Rebuke and Darkness once per day. CHA is the spellcasting ability."
     },
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -769,12 +781,24 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
       "page": 115,
       "summary": "When you finish a short rest, regain spell slots totalling no more than 6, and each must be 5th level or lower."
     },
     {
       "level": 10,
       "name": "Empowered Evocation",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "summary": "add your INT mod (5) to one damage roll of evocation spell you cast"
     },
@@ -783,6 +807,14 @@
       "description": "time and money to copy an evocation spell is halved",
       "level": 2,
       "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null
     },
@@ -790,6 +822,14 @@
       "class-key": "wizard",
       "level": 2,
       "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
@@ -798,6 +838,14 @@
       "class-key": "wizard",
       "level": 6,
       "name": "Potent Cantrip",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "creature take half damage on sucessful saves against your cantrips"

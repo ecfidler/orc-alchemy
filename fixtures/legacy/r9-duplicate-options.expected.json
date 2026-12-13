@@ -541,6 +541,10 @@
     {
       "class-key": null,
       "name": "Gnome Cunning",
+      "option-path": [
+        "race",
+        "gnome"
+      ],
       "page": 37,
       "source": null,
       "summary": "Advantage on INT, WIS, and CHA saves against magic"
@@ -548,6 +552,12 @@
     {
       "class-key": null,
       "name": "Artificer's Lore",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
       "page": 37,
       "source": null,
       "summary": "Add 2X prof bonus on magical, alchemical, or technological item-related history checks."
@@ -555,6 +565,12 @@
     {
       "class-key": null,
       "name": "Tinker",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
       "page": 37,
       "source": null,
       "summary": "Construct tiny clockwork devices."
@@ -562,6 +578,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -572,6 +592,10 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
       "page": 115,
       "summary": "When you finish a short rest, regain spell slots totalling no more than 3, and each must be 5th level or lower."
     },
@@ -580,6 +604,14 @@
       "description": "time and money to copy an evocation spell is halved",
       "level": 2,
       "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null
     },
@@ -587,6 +619,14 @@
       "class-key": "wizard",
       "level": 2,
       "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."

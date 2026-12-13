@@ -426,6 +426,10 @@
     {
       "class-key": null,
       "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "elf"
+      ],
       "page": 23,
       "source": null,
       "summary": "advantage on charmed saves and immune to sleep magic"
@@ -433,6 +437,10 @@
     {
       "class-key": null,
       "name": "Trance",
+      "option-path": [
+        "race",
+        "elf"
+      ],
       "page": 23,
       "source": null,
       "summary": "Trance 4 hrs. instead of sleep 8"
@@ -440,6 +448,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -450,6 +462,10 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
       "page": 115,
       "summary": "When you finish a short rest, regain spell slots totalling no more than 1, and each must be 5th level or lower."
     }

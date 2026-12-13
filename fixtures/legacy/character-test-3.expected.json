@@ -442,6 +442,12 @@
     {
       "class-key": "druid",
       "name": "Druidic",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-1"
+      ],
       "page": 66,
       "source": null,
       "summary": "You can speak Druidic and use it to leave hidden message and automatically spot messages left by others"

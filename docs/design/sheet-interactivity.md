@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-27T05:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-13T02:47:22Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -74,8 +74,12 @@ at the top of the right column of the sheet.
 * The builder preview shows the play state, but its controls cannot
   change. The preview has no Rest button. Its Hit points box has no
   Temporary part, and it has no Death saves box (ORC-245).
-* The engine does not change. Four engine gaps are in ORC-307, and this
-  document names each place that waits for it.
+* This project does not change the engine. Engine 0.6.0 (ORC-307) gives
+  Breath Weapon and Relentless Endurance their uses. Ki and Font of
+  Inspiration get their uses from the resource data of the app (see the
+  [Features and traits spec](features-and-traits.md)). The race spells
+  gap stays in ORC-494, and this document names the place that waits for
+  it.
 
 # General rules
 
@@ -385,9 +389,6 @@ and an ink slash on a spent circle. The app now records the spent uses.
   For a feature with fewer than 5 uses, the count is the number of its
   strings. For a feature with 5 uses or more, the string holds the uses
   left. The app does not change the old key and does not read it again.
-* **Engine gaps (ORC-307).** Ki, Breath Weapon, Relentless Endurance and
-  Font of Inspiration have no uses in the engine. They stay plain
-  features until ORC-307.
 
 # Rests
 
@@ -654,9 +655,9 @@ Some spells come from a feature that has uses. The cast note names it.
   note, not "at will" and not a ritual cast, has no control and no line.
 * **The hint** of a cast with a use keeps the height of two lines,
   because the hint of an invocation spell wraps.
-* **Race spells (ORC-307).** The engine gives no cast note for the four
+* **Race spells (ORC-494).** The engine gives no cast note for the four
   race spells of the tiefling and the drow. They cast with a slot until
-  ORC-307.
+  ORC-494.
 
 A cast that spends a use changes the same count that the use bubble on
 the sheet shows. The status toast names the use with the uses left, as
@@ -985,7 +986,7 @@ test for the rule [No layout shift](#no-layout-shift).
 * A limit of one long rest in 24 hours.
 * The fit to the 2024 engine: a 2024 character has no play controls from
   this project.
-* The engine gaps of ORC-307.
+* The engine gap of ORC-494: the race spells of the tiefling and the drow.
 * Backward compatibility with the old app.
 
 [^orc-295]: Map: Sheet interactivity, <https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity>

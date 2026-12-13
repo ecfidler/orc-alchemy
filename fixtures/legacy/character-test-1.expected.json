@@ -53,6 +53,10 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Rage",
+      "option-path": [
+        "class",
+        "barbarian"
+      ],
       "page": 48,
       "summary": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage"
     }

@@ -24,6 +24,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -94,6 +100,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +6 HPs"
     },
@@ -107,6 +117,10 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Rage",
+      "option-path": [
+        "class",
+        "barbarian"
+      ],
       "page": 48,
       "summary": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage"
     }
@@ -341,6 +355,10 @@
         "units": "orcpub.dnd.e5.units/short-rest"
       },
       "name": "Tide Step",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
       "source": null,
       "type": "b-action"
     },
@@ -352,6 +370,10 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Brine Ward",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
       "source": null,
       "type": "reaction"
     },
@@ -363,6 +385,10 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Undertow",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
       "source": null,
       "type": "action"
     },
@@ -374,6 +400,10 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Deep Lungs",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
       "source": null,
       "type": "other"
     },
@@ -385,11 +415,19 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Salt Sense",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
       "source": null
     },
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -401,16 +439,28 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Stormcaller",
+      "option-path": [
+        "feats",
+        "stormcaller"
+      ],
       "type": "action"
     },
     {
       "description": "You are at home on a ship.",
-      "name": "Sea Legs"
+      "name": "Sea Legs",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ]
     },
     {
       "class-key": null,
       "description": "You have advantage on saving throws against being knocked prone.",
       "name": "Steady Footing",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ],
       "source": null
     },
     {
@@ -421,12 +471,22 @@
         "units": "orcpub.dnd.e5.units/short-rest"
       },
       "name": "Rolling Gait",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ],
       "source": null,
       "type": "b-action"
     },
     {
       "description": "While you are wearing armor, you gain a +1 bonus to AC.",
       "name": "Defense Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "defense"
+      ],
       "page": 72
     },
     {
@@ -438,6 +498,14 @@
       },
       "level": 3,
       "name": "Crashing Wave",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
       "source": null,
       "type": "action"
     },
@@ -450,6 +518,14 @@
       },
       "level": 3,
       "name": "Riptide",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
       "source": null
     },
     {
@@ -461,6 +537,14 @@
       },
       "level": 3,
       "name": "Ebb and Flow",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
       "source": null,
       "type": "b-action"
     }

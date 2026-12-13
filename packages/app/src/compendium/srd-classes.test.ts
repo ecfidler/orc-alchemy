@@ -55,10 +55,8 @@ test("the classes and the subclasses of the files are those of the engine", () =
 });
 
 describe("the features agree in two directions", () => {
-  /** The names of the engine that differ from the SRD: two typing errors, and features that the SRD has under another feature. */
+  /** The names of the engine that differ from the SRD: features that the SRD has under another feature. */
   const ENGINE_NAMES: Record<string, string> = {
-    "Nature's Santuary": "Nature's Sanctuary",
-    "Eldrich Master": "Eldritch Master",
     "Flurry of Blows": "Ki",
     "Patient Defense": "Ki",
     "Step of the Wind": "Ki",

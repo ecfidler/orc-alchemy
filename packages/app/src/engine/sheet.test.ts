@@ -317,6 +317,17 @@ test("a limited-use feature has its uses and when they come back", () => {
   // The unit day is "Dawn"; the unit stays day (ORC-316).
   expect(usesOf("wizard-1", "Arcane Recovery")).toEqual({ amount: 1, recharge: "Dawn", units: "orcpub.dnd.e5.units/day", name: "Arcane Recovery", spent: 0 });
   expect(usesOf("fighter-5", "Dueling Fighting Style")).toBeUndefined();
+  const relentless = usesOf("fighter-11", "Relentless Endurance"); // Engine 0.6.0 (ORC-307): the half-orc has 1 use.
+  expect(relentless).toEqual({ amount: 1, recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest", name: "Relentless Endurance", spent: 0 });
+});
+
+// Engine 0.6.0 (ORC-307) added the action; the special attack stays.
+test("a Dragonborn has the Breath Weapon action with 1 use, and the Breath Weapon attack with no use", () => {
+  const entity = dmv.select(dmv.select(strictOf("fighter-1"), ["race"], "dragonborn"), ["race", "dragonborn", "draconic-ancestry"], "red");
+  const sheet = toSheet(dmv.evaluate(entity).built as Built2014, entity);
+  const uses = sheet.features.actions.filter((f) => f.name === "Breath Weapon").map((f) => f.uses);
+  expect(uses).toEqual([{ amount: 1, recharge: "Short rest", units: "orcpub.dnd.e5.units/rest", name: "Breath Weapon", spent: 0 }]);
+  expect(sheet.specialAttacks.filter((f) => f.name === "Breath Weapon")).toEqual([{ name: "Breath Weapon", text: expect.stringContaining("fire damage, DC") }]);
 });
 
 // ORC-177: engine 0.3.1 gave the Hunter's Evasion feature no name, and homebrew can leave one out.

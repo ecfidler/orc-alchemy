@@ -26,6 +26,10 @@
   "actions": [
     {
       "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
       "page": 167,
       "summary": "restrain a creature you are grappling"
     },
@@ -36,6 +40,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -126,6 +136,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +20 HPs"
     }
@@ -290,6 +304,12 @@
     {
       "description": "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
       "name": "Protection Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "protection"
+      ],
       "page": 72
     }
   ],
@@ -376,12 +396,20 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
     },
     {
       "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
       "page": 167,
       "source": null,
       "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
@@ -389,11 +417,28 @@
     {
       "level": 7,
       "name": "Remarkable Athlete",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "champion"
+      ],
       "page": 72,
       "summary": "+3 to STR, DEX, or CON checks that don't already include prof bonus; running long jump increases by 5 ft."
     },
     {
+      "level": 18,
       "name": "Survivor",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "champion"
+      ],
       "page": 73,
       "summary": "At start of your turns, if you have at most half of your  HPs left, regain 9 HPs"
     },
@@ -404,6 +449,12 @@
       },
       "level": 9,
       "name": "Indomitable",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-9"
+      ],
       "page": 72,
       "summary": "reroll a save if you fail"
     }
