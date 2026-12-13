@@ -104,7 +104,16 @@ export const sheet: Sheet = {
     knownModes: {},
   },
   features: {
-    actions: [{ name: "Second Wind", text: "Regain 1d10 + 3 hit points (1/rest)." }],
+    actions: [
+      {
+        id: "class/fighter/Second Wind",
+        source: { kind: "class", key: "fighter" },
+        level: 1,
+        type: "action",
+        name: "Second Wind",
+        text: "Regain 1d10 + 3 hit points (1/rest).",
+      },
+    ],
     bonusActions: [],
     reactions: [],
     traits: [],
@@ -139,6 +148,7 @@ export const playMocks = () => ({
   onHitDice: vi.fn(),
   onDeathSaves: vi.fn(),
   onUses: vi.fn(),
+  onCost: vi.fn(),
   onConditions: vi.fn(),
   onInspiration: vi.fn(),
   onAcPick: vi.fn(),

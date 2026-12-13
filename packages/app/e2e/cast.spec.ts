@@ -22,7 +22,9 @@ const WARLOCK = join(import.meta.dirname, "warlock-20.strict.json");
 
 const SLOTS_USED = "~:orcpub.dnd.e5.spells/slots-used";
 const CONCENTRATION = "~:orc-alchemy.play/concentration";
+/** The old key of the spent uses, of a record saved before ORC-467, and the key of the counts by id. */
 const USES_SPENT = "~:orc-alchemy.play/uses-spent";
+const SPENT = "~:orc-alchemy.play/spent";
 const LONG_REST = "~:orcpub.dnd.e5.units/long-rest";
 /** The stored spent pact slots of the warlock 20: the first `n` of the 5th level. */
 const pactSpent = (n: number) => ({ "~:orcpub.dnd.e5.spells/slots-5": { "~#set": [...Array(n).keys()] } });
@@ -324,7 +326,7 @@ test("a Mystic Arcanum spell spends one use, and the use bubble on the sheet sho
   // Another Mystic Arcanum spell spends the same count.
   await openSpell(page, "Imprisonment");
   await expect(castButton(page, "Imprisonment")).toHaveAccessibleDescription("Spends Mystic Arcanum (3 of 4 left).");
-  await expect.poll(async () => (await storedValues(page))[USES_SPENT]).toEqual({ [LONG_REST]: { "Mystic Arcanum": 1 } });
+  await expect.poll(async () => (await storedValues(page))[SPENT]).toEqual({ "class/warlock/Mystic Arcanum": 1 });
   await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
   await closePanel(page);
   await expect(useCircles(page, "Mystic Arcanum")).toHaveAttribute("aria-valuetext", "1 of 4 spent");
@@ -348,9 +350,9 @@ test("an invocation spell spends a pact slot and the use of its invocation; then
   await expect
     .poll(async () => {
       const values = await storedValues(page);
-      return [values[USES_SPENT], values[SLOTS_USED], values[CONCENTRATION]];
+      return [values[SPENT], values[SLOTS_USED], values[CONCENTRATION]];
     })
-    .toEqual([{ [LONG_REST]: { "Eldritch Invocation: Thief of Five Fates": 1 } }, pactSpent(1), "~:bane"]);
+    .toEqual([{ "class/warlock/Eldritch Invocation: Thief of Five Fates": 1 }, pactSpent(1), "~:bane"]);
   // The slot block of the panel shows the spent pact slot.
   await expect(panel(page).getByRole("slider", { name: "Pact slots" })).toHaveAttribute("aria-valuetext", "1 of 4 spent");
   await closePanel(page);

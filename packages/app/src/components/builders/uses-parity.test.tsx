@@ -7,10 +7,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../../engine/engine.ts";
-import { toSheet } from "../../engine/sheet.ts";
+import { type SheetFeature, toSheet } from "../../engine/sheet.ts";
+import { FEATURE_SECTIONS } from "../../engine/sheet-features.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
-import { FEATURE_SECTION_TITLES, FEATURE_SECTIONS } from "../FeatureGroup.tsx";
+import { FEATURE_SECTION_TITLES } from "../EntrySection.tsx";
 import { Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
 import { EXAMPLE_LEVEL, EXAMPLE_SCORE } from "./uses-example.ts";
@@ -66,13 +67,17 @@ function exampleCharacter() {
   return toSheet(built, entity);
 }
 
+/** A feature with no id, source or level: the parts that the preview and the sheet share (ORC-466). */
+const withoutSource = ({ id, source, level, ...shown }: SheetFeature) => shown;
+
 test("for each feature, the sheet's section and uses are the preview's", () => {
   const sheet = exampleCharacter();
   for (const feature of FEATURES) {
     const name = feature["~:name"] as string;
-    const onSheet = FEATURE_SECTIONS.flatMap((section) => sheet.features[section].filter((f) => f.name === name).map((f) => [section, f]));
+    const onSheet = FEATURE_SECTIONS.flatMap((section) => sheet.features[section].filter((f) => f.name === name).map((f) => [section, withoutSource(f)]));
     const { section, feature: inPreview } = previewFeature(feature, exampleNumbers(EXAMPLE_LEVEL, EXAMPLE_SCORE));
-    expect(onSheet, name).toEqual([[section, inPreview]]);
+    // The preview has no option path, so its source is "other"; the sheet has the race.
+    expect(onSheet, name).toEqual([[section, withoutSource(inPreview)]]);
   }
   // The cases the test is for.
   const uses = (name: string) => {
@@ -134,6 +139,7 @@ test("the preview draws each feature as the sheet draws it, under the same headi
             onHitDice: vi.fn(),
             onDeathSaves: vi.fn(),
             onUses: vi.fn(),
+            onCost: vi.fn(),
             onConditions: vi.fn(),
             onInspiration: vi.fn(),
             onAcPick: vi.fn(),
@@ -156,8 +162,8 @@ test("the preview draws each feature as the sheet draws it, under the same headi
     expect(drawn.textContent, name).toMatch(new RegExp(`^${name}`));
     // The same element on the sheet: the bubble or the plain feature with this name, under its heading.
     const onSheet = sheetFeatures
-      .getAllByText(name, { selector: ".ui-use-bubble-title, b" })
-      .map((title) => title.closest(".ui-use-bubble") ?? title.parentElement!);
+      .getAllByText(name, { selector: ".ui-use-bubble-title, b, .ui-chevron-button" })
+      .map((title) => title.closest(".ui-use-bubble, p")!);
     expect(onSheet, name).toHaveLength(1);
     expect(html(onSheet[0]!), name).toBe(html(drawn));
     const sheetHeading = onSheet[0]!.parentElement!.previousElementSibling!;

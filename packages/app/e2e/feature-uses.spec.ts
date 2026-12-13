@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
 /**
- * A cleric 6 / paladin 3 / rogue 1 / wizard 1: two Channel Divinity features (2 uses and 1 use, both "rest"),
- * Divine Sense (3), Lay on Hands (a pool of 15), Sneak Attack (each turn) and Arcane Recovery (day).
+ * A cleric 6 / paladin 3 / rogue 1 / wizard 1: one Channel Divinity resource, shared by the cleric (2 uses) and the
+ * paladin (1 use), Divine Sense (3), Lay on Hands (a pool of 15), Sneak Attack (each turn) and Arcane Recovery (day).
  */
 const MULTICLASS = join(import.meta.dirname, "cleric-6-paladin-3-rogue-1-wizard-1.strict.json");
 
@@ -23,13 +23,7 @@ const features = (page: Page) => page.getByRole("group", { name: "Features & tra
 const bubble = (page: Page, name: string) => features(page).getByRole("group", { name, exact: true });
 const circles = (page: Page, name: string) => bubble(page, name).getByRole("slider", { name });
 const circle = (page: Page, name: string, i: number) => circles(page, name).locator(".ui-slot-circle").nth(i);
-/** The two Channel Divinity bubbles: the cleric's with 2 circles, then the paladin's with 1. */
-const channel = (page: Page, circleCount: 1 | 2) =>
-  features(page)
-    .getByRole("group", { name: "Channel Divinity", exact: true })
-    .filter({ has: page.locator(`.ui-slot-circles:has(> .ui-slot-circle:nth-child(${circleCount}):last-child)`) })
-    .getByRole("slider");
-const poolCount = (page: Page) => bubble(page, "Lay on Hands").getByRole("button", { name: /^Lay on Hands, / });
+const poolCount = (page: Page) => bubble(page, "Lay on Hands").getByRole("button", { name: /^Lay on Hands, \d+ of / });
 
 /** Opens the pool popup, types an amount and clicks one of its buttons; the popup closes. */
 async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | "Set") {
@@ -88,20 +82,17 @@ test("a group of circles is one Tab stop: Right and Up spend one, Left and Down 
   await expect(page.locator(":focus")).not.toHaveClass(/ui-slot-circle\b/);
 });
 
-test("Channel Divinity of the cleric and of the paladin share one count, each against its own amount", async ({ page }) => {
+// Each feature has its own count, under its id (ORC-467). The Channel Divinity of the cleric and of the paladin is
+// one resource with the shared count of the SRD data, the larger amount of the two (ORC-468, ORC-469).
+test("Channel Divinity of the cleric and of the paladin is one entry with one count", async ({ page }) => {
   await openMulticlass(page);
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "0 of 2 spent");
-  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "0 of 1 spent");
-  await channel(page, 2).locator(".ui-slot-circle").first().click();
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "1 of 2 spent");
-  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "1 of 1 spent");
-  await channel(page, 2).locator(".ui-slot-circle").nth(1).click();
-  // A count above the amount reads as all spent.
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "2 of 2 spent");
-  await expect(channel(page, 1)).toHaveAttribute("aria-valuetext", "1 of 1 spent");
-  // One less on the paladin's bubble gives back from what it shows: 0.
-  await channel(page, 1).locator(".ui-slot-circle").first().click();
-  await expect(channel(page, 2)).toHaveAttribute("aria-valuetext", "0 of 2 spent");
+  await expect(features(page).getByRole("group", { name: "Channel Divinity", exact: true })).toHaveCount(1);
+  const channel = circles(page, "Channel Divinity");
+  await expect(channel).toHaveAttribute("aria-valuetext", "0 of 2 spent");
+  await circle(page, "Channel Divinity", 0).click();
+  await expect(channel).toHaveAttribute("aria-valuetext", "1 of 2 spent");
+  await page.reload();
+  await expect(circles(page, "Channel Divinity")).toHaveAttribute("aria-valuetext", "1 of 2 spent");
 });
 
 test("a pool: minus and plus change the uses left by one; the popup spends, regains and sets, and stops at 0 and the maximum", async ({ page }) => {

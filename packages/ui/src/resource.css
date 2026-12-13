@@ -1,0 +1,188 @@
+/* The resource parts of the use bubble and the resource group (ORC-469; docs/design/theme.md, "Use bubble"), the group part and the letter mark (ORC-472). */
+
+@layer components {
+  /* The name and its mark. The mark is small caps, as the tag (src/paper.css). */
+  .ui-use-bubble-name {
+    min-width: 0;
+  }
+  .ui-use-bubble-mark {
+    margin-left: 8px;
+  }
+  /* The circles and the die. */
+  .ui-use-bubble-count {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: center;
+  }
+  /* The die: a small square mark after the count. */
+  .ui-use-bubble-die {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 18px;
+    padding: 0 5px;
+    color: var(--ink);
+    background: var(--paper-raised);
+    border: 1px solid var(--ink);
+  }
+  /* The unit under the number of a pool is in small caps as the tag (src/paper.css). */
+  /* "Unlimited" in place of the count: the height of a pool row. */
+  .ui-use-bubble-unlimited {
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 30px;
+  }
+  /* The facts: one line under the text, each value after its small label. */
+  .ui-use-bubble-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    margin: 2px 0 0;
+  }
+  .ui-use-bubble-facts dt {
+    display: inline;
+  }
+  .ui-use-bubble-facts dd {
+    display: inline;
+    margin: 0;
+  }
+
+  /*
+   * A resource group: the bubble, then its options on a blue line at the
+   * left. Each option is a grid of its text and its cost button, so the
+   * buttons line up at the right in one column.
+   */
+  .ui-resource-options {
+    display: grid;
+    gap: 10px;
+    margin-left: 17px;
+    padding: 8px 0 2px 14px;
+    border-left: 1.5px solid var(--info);
+    color: var(--ink);
+  }
+  .ui-resource-group:where([data-spent]) > .ui-resource-options {
+    border-left-style: dashed;
+    border-left-color: var(--ink-muted);
+  }
+  .ui-resource-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
+    align-items: start;
+  }
+  .ui-resource-option-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .ui-resource-option-name {
+    font-weight: 600;
+  }
+
+  /* A cost button: a small ghost button on one line. */
+  .ui-button.ui-cost-button {
+    font-size: 12.5px;
+    padding: 3px 10px;
+    white-space: nowrap;
+  }
+  /* The popup of a chosen cost: the field and Spend on one line, then the space of the note. */
+  .ui-cost-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .ui-cost-form .ui-cost-amount {
+    box-sizing: border-box;
+    width: 100%;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* GroupPart: the heading in bold, and its children on a grey line at the left. */
+  .ui-group-part-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0 12px;
+    min-width: 0;
+  }
+  .ui-group-part-heading {
+    font-weight: 600;
+  }
+  .ui-group-part-body {
+    display: grid;
+    gap: 10px;
+    margin: 4px 0 0 4px;
+    padding: 4px 0 2px 14px;
+    border-left: 1.5px solid var(--rule-strong);
+  }
+
+  /*
+   * ChevronButton (ORC-473): the chevron and the name in one bare button.
+   * The chevron points to the right on a closed row and down on an open row.
+   * The text of a row with a chevron starts below the name: 10px of chevron
+   * and 6px of gap.
+   */
+  .ui-button.ui-chevron-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: left;
+    cursor: pointer;
+  }
+  .ui-chevron {
+    flex: none;
+    transition: transform 0.12s;
+  }
+  .ui-chevron-button:where([data-open]) > .ui-chevron {
+    transform: rotate(90deg);
+  }
+  .ui-use-bubble:where([data-closes]) .ui-use-bubble-body,
+  :where([data-closes]) .ui-closes-text {
+    padding-left: 16px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-chevron {
+      transition: none;
+    }
+  }
+  /*
+   * A part that sticks to the top of the box that scrolls it (ORC-473): the
+   * head of a resource group, the heading of a group part, the heading of a
+   * section of the app. The fill of the box hides the parts that move below
+   * it.
+   */
+  .ui-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--ui-sticky-fill, var(--paper-raised));
+  }
+  .ui-group-part-head.ui-sticky {
+    padding-bottom: 2px;
+  }
+
+  /* LetterMark: one or two letters in a small square with an ink outline. */
+  .ui-letter-mark {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    vertical-align: middle;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    color: var(--ink);
+    background: var(--paper-raised);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    cursor: default;
+  }
+}

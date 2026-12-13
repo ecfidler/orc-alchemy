@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { clericPaladin, paladin5, paladinWarlock, sheetOf as resourceSheet } from "../resources/test-characters.ts";
 import type { CastAction } from "./cast.ts";
-import { applyCast } from "./cast-apply.ts";
+import { applyCast, applySlotCost } from "./cast-apply.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { concentration, setConcentration, setFeatureUsesSpent } from "./play.ts";
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
 import { setSpentSlots, slotLayout } from "./spells.ts";
+import { setSpentCounts, spentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -71,8 +73,9 @@ test("the Concentrate button only sets the mark", () => {
 // A spell with its own uses (ORC-321).
 
 const LONG_REST = "orcpub.dnd.e5.units/long-rest";
-const ARCANUM = { units: LONG_REST, name: "Mystic Arcanum" };
-const FATES = { units: LONG_REST, name: "Eldritch Invocation: Thief of Five Fates" };
+const ARCANUM = "class/warlock/Mystic Arcanum";
+const FATES_NAME = "Eldritch Invocation: Thief of Five Fates";
+const FATES = `class/warlock/${FATES_NAME}`;
 const suggestion: CastAction = {
   kind: "uses",
   key: "mass-suggestion",
@@ -86,13 +89,14 @@ const suggestion: CastAction = {
 const bane: CastAction = { kind: "uses", key: "bane", name: "Bane", level: 1, feature: FATES, label: "Thief of Five Fates", pact: true, concentration: true };
 /** The spent count that the use bubble of the sheet shows for a feature. */
 const bubble = (entity: StrictEntity, name: string) => featureUses(sheetOf(entity)).find((uses) => uses.name === name)?.spent;
+/** The entity with these spent counts by id (spent.ts). */
+const withSpent = (entity: StrictEntity, ...counts: [id: string, spent: number][]) => setSpentCounts(engine(), entity, new Map(counts));
 
 test("a Mystic Arcanum spell spends one use, which the use bubble of the sheet shows; a second cast of the same spell spends one more", () => {
-  const e = engine();
   const start = warlock();
   const once = cast(start, suggestion);
   expect(once.status).toBe("Cast Mass Suggestion. Mystic Arcanum −1 (3 left).");
-  expect(once.entity).toEqual(setFeatureUsesSpent(e, start, LONG_REST, "Mystic Arcanum", 1));
+  expect(once.entity).toEqual(withSpent(start, [ARCANUM, 1]));
   expect(bubble(once.entity, "Mystic Arcanum")).toBe(1);
   // No slot is spent.
   expect(sheetOf(once.entity).spellcasting?.pact?.spent).toBe(0);
@@ -106,21 +110,73 @@ test("an invocation spell spends the use of its invocation and a pact slot, and 
   const start = warlock();
   const result = cast(start, bane);
   expect(result.status).toBe("Cast Bane at 5th level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left).");
-  const expected = setConcentration(e, spend(setFeatureUsesSpent(e, start, LONG_REST, FATES.name, 1), "pact", 1), "bane");
+  const expected = setConcentration(e, spend(withSpent(start, [FATES, 1]), "pact", 1), "bane");
   expect(result.entity).toEqual(expected);
-  expect(bubble(result.entity, FATES.name)).toBe(1);
+  expect(bubble(result.entity, FATES_NAME)).toBe(1);
   expect(sheetOf(result.entity).spellcasting?.pact?.spent).toBe(1);
 });
 
-test("a cast with no use left, with no pact slot left, or with a feature that the sheet does not have changes nothing", () => {
+test("a cast in a record saved before ORC-467 reads the old count and moves the record to the counts by id", () => {
   const e = engine();
-  const spentUse = setFeatureUsesSpent(e, warlock(), LONG_REST, FATES.name, 1);
+  const old = setFeatureUsesSpent(e, warlock(), LONG_REST, "Mystic Arcanum", 2);
+  const result = cast(old, suggestion);
+  expect(result.status).toBe("Cast Mass Suggestion. Mystic Arcanum −1 (1 left).");
+  expect(result.entity).toEqual(withSpent(warlock(), [ARCANUM, 3]));
+});
+
+test("a cast with no use left, with no pact slot left, or with a feature that the sheet does not have changes nothing", () => {
+  const spentUse = withSpent(warlock(), [FATES, 1]);
   expect(cast(spentUse, bane)).toEqual({ entity: spentUse, status: "" });
-  const allArcanum = setFeatureUsesSpent(e, warlock(), LONG_REST, "Mystic Arcanum", 4);
+  const allArcanum = withSpent(warlock(), [ARCANUM, 4]);
   expect(cast(allArcanum, suggestion)).toEqual({ entity: allArcanum, status: "" });
   // No pact slot left: the use is not spent either.
   const noSlot = spend(warlock(), "pact", 4);
   expect(cast(noSlot, bane)).toEqual({ entity: noSlot, status: "" });
   const start = warlock();
-  expect(cast(start, { ...suggestion, feature: { units: LONG_REST, name: "Fey Step" } })).toEqual({ entity: start, status: "" });
+  expect(cast(start, { ...suggestion, feature: "class/warlock/Fey Step" })).toEqual({ entity: start, status: "" });
+});
+
+// A slot cost (ORC-470, features-and-traits.md "A slot cost"): the slot write of a cast, with its own status text.
+
+const smite = (entity: StrictEntity, slot: number | "pact") => applySlotCost(engine(), entity, resourceSheet(entity), { name: "Divine Smite", slot });
+
+test("a slot cost spends one slot of the level with the write of a cast, and says what is left", () => {
+  const start = paladin5();
+  const result = smite(start, 2);
+  expect(result.status).toBe("Divine Smite: 2nd-level slot spent, 1 left.");
+  expect(result.entity).toEqual(spend(start, 2, 1));
+  expect(resourceSheet(result.entity).spellcasting?.slots).toEqual([
+    { level: 1, count: 4, spent: 0 },
+    { level: 2, count: 2, spent: 1 },
+  ]);
+  // It sets no concentration mark. With no slot of the level left, it changes nothing.
+  expect(concentration(result.entity)).toBeNull();
+  const none = smite(spend(start, 2, 2), 2);
+  expect(none).toEqual({ entity: spend(start, 2, 2), status: "" });
+});
+
+test("a slot cost with a pact slot spends a pact slot apart from the other slots", () => {
+  const start = paladinWarlock();
+  const result = smite(start, "pact");
+  expect(result.status).toBe("Divine Smite: pact slot (3rd) spent, 1 left.");
+  expect(result.entity).toEqual(spend(start, "pact", 1));
+  // A character with no slots of a level has no slot of it to spend.
+  expect(smite(start, 3)).toEqual({ entity: start, status: "" });
+});
+
+test("the first write of a cast with a use moves the old count of a resource to its shared id (ORC-469)", () => {
+  const old = setFeatureUsesSpent(engine(), clericPaladin(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
+  const sheet = resourceSheet(old);
+  const action: CastAction = {
+    kind: "uses",
+    key: "detect-evil-and-good",
+    name: "Divine Sense",
+    level: 1,
+    feature: "class/paladin/Divine Sense",
+    label: "Divine Sense",
+    pact: false,
+    concentration: false,
+  };
+  const { entity } = applyCast(engine(), old, sheet, action);
+  expect(Object.fromEntries(spentCounts(entity))).toEqual({ "shared/channel-divinity": 1, "class/paladin/Divine Sense": 1 });
 });

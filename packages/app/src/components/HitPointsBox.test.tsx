@@ -87,6 +87,7 @@ const playOf = (
   onHitDice: vi.fn(),
   onDeathSaves: vi.fn<(saves: DeathSaves) => void>(),
   onUses: vi.fn(),
+  onCost: vi.fn(),
   onConditions: vi.fn(),
   onInspiration: vi.fn(),
   onAcPick: vi.fn(),

@@ -4,9 +4,10 @@
 // scaled amount, then gives it to the sheet's own toSheetFeature and
 // sectionOf. The forms import this, and never the engine's built shape.
 import type { Amount, Feature } from "@pubdoor/dmv";
+import type { AmountNumbers } from "../resources/amount.ts";
 import { untag } from "./content.ts";
 import type { SheetFeature } from "./sheet.ts";
-import { type FeatureSection, type ScaleNumbers, scaledAmount, sectionOf, toSheetFeature } from "./sheet-features.ts";
+import { type FeatureSection, scaledAmount, sectionOf, toSheetFeature } from "./sheet-features.ts";
 
 /** A stored map in verbose Transit-JSON, such as a feature of a pack. */
 type TransitMap = Record<string, unknown>;
@@ -19,7 +20,7 @@ const isMap = (value: unknown): value is TransitMap => typeof value === "object"
  * proficiency bonus is 2 at level 1, and 1 more at each 4 levels; an ability
  * modifier is (score - 10) / 2, rounded down.
  */
-export function exampleNumbers(level: number, score: number): ScaleNumbers {
+export function exampleNumbers(level: number, score: number): AmountNumbers {
   return { level, proficiencyBonus: 2 + Math.floor((level - 1) / 4), abilityModifier: () => Math.floor((score - 10) / 2) };
 }
 
@@ -29,7 +30,7 @@ export function exampleNumbers(level: number, score: number): ScaleNumbers {
  * and no amount stay absent; the sheet shows no amount as 1 use, and no
  * unit with no tag. Undefined for no uses.
  */
-export function builtFrequency(frequency: unknown, numbers: ScaleNumbers): Partial<Amount> | undefined {
+export function builtFrequency(frequency: unknown, numbers: AmountNumbers): Partial<Amount> | undefined {
   if (!isMap(frequency)) return undefined;
   const built: Partial<Amount> = {};
   const units = frequency["~:units"];
@@ -51,7 +52,7 @@ export interface PreviewFeature {
  * as the sheet shows it for a character with these numbers, and the sheet
  * section that its type gives.
  */
-export function previewFeature(trait: TransitMap, numbers: ScaleNumbers): PreviewFeature {
+export function previewFeature(trait: TransitMap, numbers: AmountNumbers): PreviewFeature {
   const storedType = trait["~:type"];
   const type = typeof storedType === "string" && storedType !== "" ? untag(storedType) : undefined;
   const built: Feature = {

@@ -4,12 +4,15 @@ export { AMOUNT_NOTE, type Amount, AmountField, type AmountFieldProps, NoteSpace
 export { Autocomplete, type AutocompleteProps } from "./Autocomplete.tsx";
 export { Button, ButtonLink, type ButtonProps, type ButtonSize, type ButtonVariant, XButton } from "./Button.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
+export { ChevronButton, type ChevronButtonProps, type ClosesProps, ClosingName, chevronName } from "./ChevronButton.tsx";
 export { AddChip, type AddChipProps, Chips, type ChipsProps } from "./Chips.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Field, FieldErrors, FieldLabel, Fieldset } from "./Field.tsx";
 export { FileField, type FileFieldProps } from "./FileField.tsx";
+export { GroupPart, type GroupPartProps } from "./GroupPart.tsx";
 export { LockIcon, PixelIcon, type PixelIconName } from "./Icon.tsx";
+export { LetterMark, type LetterMarkProps } from "./LetterMark.tsx";
 export { type ListItem, ListModal, type ListModalProps } from "./ListModal.tsx";
 export { ListPanel, type ListPanelItem, type ListPanelPlace, type ListPanelProps } from "./ListPanel.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
@@ -20,6 +23,17 @@ export { NumberToggle, type NumberToggleProps } from "./NumberToggle.tsx";
 export { type BoxToggleProps, type CircleColor, CurrentMax, FramedBox, Label, SectionRule, ShadedPanel, SlotCircles, SmallBox, StatBox } from "./Paper.tsx";
 export { AddButton, type AddButtonProps, Picker, type PickerProps } from "./Picker.tsx";
 export { Radio, RadioGroup, type RadioGroupProps } from "./Radio.tsx";
+export {
+  CostButton,
+  type CostButtonProps,
+  CostMenu,
+  type CostMenuProps,
+  type CostUnit,
+  ResourceGroup,
+  type ResourceGroupProps,
+  ResourceOption,
+  type ResourceOptionProps,
+} from "./Resource.tsx";
 export { SegmentedToggle, type SegmentedToggleProps } from "./SegmentedToggle.tsx";
 export { Select, SelectBox, type SelectBoxProps, type SelectOption, type SelectProps } from "./Select.tsx";
 export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell } from "./Shell.tsx";
@@ -30,10 +44,11 @@ export { LeftMark, leftMarkText, type RailStep, StepRail } from "./StepRail.tsx"
 export { StuckNote } from "./StuckNote.tsx";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";
 export { Table, type TableColumn, type TableProps, type TableSort } from "./Table.tsx";
+export { TabRow, type TabRowProps, type TabRowTab, tabRowOpenId } from "./TabRow.tsx";
 export { type Tab, Tabs } from "./Tabs.tsx";
 export { TextArea, type TextAreaProps, TextInput, type TextInputProps } from "./TextInput.tsx";
 export { TOAST_DURATION, Toast, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";
 export { Toggle, ToggleGroup, type ToggleGroupProps, type ToggleProps } from "./Toggle.tsx";
 export { Token, type TokenProps, Tokens } from "./Token.tsx";
 export { THEME_STORAGE_KEY, type ThemePreference, themeHeadScript, useThemePreference } from "./theme-preference.ts";
-export { UseBubble, type UseBubbleProps } from "./UseBubble.tsx";
+export { UseBubble, type UseBubbleFact, type UseBubbleProps } from "./UseBubble.tsx";

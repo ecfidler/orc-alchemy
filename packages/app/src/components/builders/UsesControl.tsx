@@ -3,12 +3,13 @@
 // the uses prototype. The control reads the stored :frequency and writes it
 // only on a change by the user (uses.ts). The preview gets the feature as the
 // sheet shows it from previewFeature (engine/uses-preview.ts), and draws it
-// with the sheet's FeatureGroup.
+// with the sheet's EntrySection.
 import { FieldLabel, Label, SegmentedToggle, Select, type SelectOption } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
 import { ABILITIES, ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
-import { FeatureGroup } from "../FeatureGroup.tsx";
+import { useClosed } from "../../features/closing.ts";
+import { EntrySection } from "../EntrySection.tsx";
 import {
   amountOf,
   baseAbility,
@@ -209,6 +210,8 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
   // The spent uses of the preview: they change on a click, as on the sheet, and are never saved.
   const [spent, setSpent] = useState(0);
   const item = shown.feature.uses ? { ...shown.feature, uses: { ...shown.feature.uses, spent } } : shown.feature;
+  // The chevron of the sheet (ORC-473) closes the preview for the view only, as in the builder preview of the sheet.
+  const { closer } = useClosed();
   return (
     <div className="grid gap-[6px]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -239,7 +242,7 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
         )}
       </div>
       <div role="group" aria-label={`${name} preview`} className="grid border-[1.5px] border-ink bg-paper px-3 pt-2 pb-3">
-        <FeatureGroup section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} />
+        <EntrySection section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} closer={closer} />
       </div>
       {scaled && (
         <p aria-live="polite" className="text-[14.5px] text-ink-muted">

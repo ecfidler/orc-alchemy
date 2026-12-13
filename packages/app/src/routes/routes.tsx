@@ -1,5 +1,5 @@
 import { AlertNote, AlertNotes, Button, ButtonLink, PixelIcon, useConfirm } from "@orc-alchemy/ui";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { RouteObject } from "react-router";
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
@@ -24,7 +24,8 @@ import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
-import { applyCast } from "../engine/cast-apply.ts";
+import { applyCast, applySlotCost } from "../engine/cast-apply.ts";
+import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
@@ -33,13 +34,14 @@ import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
-import type { FeatureUsesKey } from "../engine/play.ts";
-import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setFeatureUsesSpent, setInspiration } from "../engine/play.ts";
+import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
+import { setFeatureSpent } from "../engine/spent.ts";
+import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
@@ -243,12 +245,24 @@ function changeAcPick(pick: AcPick | null) {
   useCharacter.getState().sheetChange((entity) => setAcPick(engine(), entity, pick));
 }
 
-/** Writes the spent uses of a feature as a sheet change: it saves at once (ORC-316). Features of one name and unit share it. */
-function changeUses(feature: FeatureUsesKey, spent: number) {
-  useCharacter.getState().sheetChange((entity) => setFeatureUsesSpent(engine(), entity, feature.units, feature.name, spent));
+/**
+ * Writes the spent uses of a feature or of a resource count by its id as a sheet change: it saves at once (ORC-316,
+ * ORC-467, ORC-469). The features and the resource counts of the sheet are for the move of a record saved before
+ * ORC-467 (spent.ts).
+ */
+function changeUses(sheet: Sheet, id: string, spent: number) {
+  useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheet), id, spent));
+}
+
+/** Writes the ids of the closed entries of "Features & traits" as a sheet change: it saves with the character (ORC-473). */
+function changeClosed(ids: readonly string[]) {
+  useCharacter.getState().sheetChange((entity) => setClosedIds(engine(), entity, ids));
 }
 
 function SheetPage() {
+  // The closed entries of "Features & traits" are in the record (ORC-473).
+  const entity = useCharacter((state) => state.entity);
+  const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
   const { id: openId } = useParams();
   const [exported, setExported] = useState<{ id: string; message: string | null } | null>(null);
@@ -290,13 +304,14 @@ function SheetPage() {
         </>
       )}
     >
-      {(_id, sheet) => (
+      {(id, sheet) => (
         <>
           <ExportMessageLine message={exportMessage} className="mb-4" />
           <OpenCharacterGaps characterName={sheet.name ?? "Unnamed character"} />
           {/* The sheet and the Spells panel change the spent slots with the same handler, so they show the same state (ORC-286). */}
           <CharacterSheet
             sheet={sheet}
+            characterId={id}
             onSpendSlots={(group, spent) => spend(sheet, group, spent)}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{
@@ -316,9 +331,16 @@ function SheetPage() {
                 changeDeathSaves(saves);
                 say("");
               },
-              onUses: (feature, spent) => {
-                changeUses(feature, spent);
+              onUses: (id, spent) => {
+                changeUses(sheet, id, spent);
                 say("");
+              },
+              // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
+              // A slot cost spends one slot with the slot write of a cast (ORC-470).
+              onCost: (cost) => {
+                if ("slot" in cost) return say(changeWithStatus((entity) => applySlotCost(engine(), entity, sheet, cost)).status);
+                if (cost.spent !== null) changeUses(sheet, cost.id, cost.spent);
+                say(cost.status);
               },
               onConditions: (action) => say(changeConditions(sheet, action)),
               onInspiration: (on) => {
@@ -330,6 +352,9 @@ function SheetPage() {
                 changeAcPick(pick);
                 say("");
               },
+              // A chevron changes the view, not the play state, so the toast keeps its text.
+              closed,
+              onClosed: changeClosed,
             }}
           />
           {sheet.spellcasting && (

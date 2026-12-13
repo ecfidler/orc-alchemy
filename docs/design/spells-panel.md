@@ -625,6 +625,15 @@ its full namespace.
 * Do not write a level with no spent slots. When no slot is spent, write
   `{}`, which removes the key.
 
+**A second writer.** A feature with a slot cost, for example Divine
+Smite, also writes the spent slots
+([A slot cost](features-and-traits.md#a-slot-cost)).[^orc-470] A click
+on an item of its menu spends one slot of that level, or one pact slot,
+with the slot write of a cast. The write reads the spent slots from the
+record as it is now. It sets no concentration mark. The Spellcasting
+section and the panel then show the slot as spent, and a click on its
+circle gives it back.
+
 **When the number of slots changes.** Spent slots stay spent, and new
 slots are free. The builder changes nothing in the spent slots. After a
 level-up changes `n`, one spent slot can change its type between pact
@@ -812,3 +821,4 @@ layout (ORC-359).
 [^orc-357]: Spells step: an "Add spells" popup like the Spells panel of the sheet, <https://linear.app/orc-alchemy/issue/ORC-357>
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-437]: Builder: open the spell preparer from the Spells step, not a grid of boxes, <https://linear.app/orc-alchemy/issue/ORC-437>
+[^orc-470]: The slot cost button of a feature, <https://linear.app/orc-alchemy/issue/ORC-470>

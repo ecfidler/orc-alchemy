@@ -1,15 +1,18 @@
 // The rules of the rests (ORC-318, ORC-319, docs/design/sheet-interactivity.md
 // "Rests"): what a Short rest, a Long rest and Dawn can change, the limits of
-// Arcane Recovery, and the rows of the list "This rest will change". Each
+// Arcane Recovery, the counts of the resources by their rest rules (ORC-471,
+// resources/resource-rest.ts), and the rows of the list "This rest will change". Each
 // rule is a pure function of the sheet and of the picks of the dialog. No
 // engine and no React: applyRest (rest-apply.ts) writes the changes with
 // play.ts and spells.ts.
+
+import { resourceRestUses } from "../resources/resource-rest.ts";
 import { shownMaxHitPoints } from "./conditions.ts";
 import { unqualify } from "./content.ts";
 import { dieName, type HitDie, hitDieHealing, validRoll } from "./hit-dice.ts";
-import { type FeatureUsesKey, rechargeGroup } from "./play.ts";
+import { rechargeGroup } from "./play.ts";
 import type { Sheet } from "./sheet.ts";
-import { featureUses } from "./sheet-features.ts";
+import { allFeatures, featureUses } from "./sheet-features.ts";
 import { ordinal } from "./sheet-text.ts";
 
 /** An entry of the Rest menu. */
@@ -24,11 +27,14 @@ const DAWN_UNIT = "day";
 /** True for a recharge group (play.ts rechargeGroup) whose uses come back at dawn. */
 export const dawnGroup = (group: string) => unqualify(group) === DAWN_UNIT;
 
-/** True when the character has one feature or more with Dawn uses, spent or not. */
-export const hasDawnUses = (sheet: Pick<Sheet, "features">) => featureUses(sheet).some((u) => dawnGroup(rechargeGroup(u.units)));
+/** The parts of a sheet that the lists of uses of a rest read: the features, and the resources with their classes. */
+type UsesSheet = Pick<Sheet, "features" | "classes" | "resources">;
+
+/** True when the character has one feature or more with Dawn uses, or a resource with a dawn rule, spent or not. */
+export const hasDawnUses = (sheet: UsesSheet) => dawnUses(sheet).length > 0;
 
 /** The entries of the Rest menu for a sheet, in their order: Dawn only with Dawn uses. */
-export function restKinds(sheet: Pick<Sheet, "features">): RestKind[] {
+export function restKinds(sheet: UsesSheet): RestKind[] {
   return hasDawnUses(sheet) ? ["short", "long", "dawn"] : ["short", "long"];
 }
 
@@ -38,7 +44,7 @@ export interface SpentDie {
   roll: number;
 }
 
-/** The uses that come back at dawn, as the key of a RestUse to the number that comes back. */
+/** The uses that come back at dawn, as the id of a RestUse to the number that comes back. */
 export type DawnBack = ReadonlyMap<string, number>;
 
 /**
@@ -78,10 +84,10 @@ export const ARCANE_RECOVERY_TOP_LEVEL = 5;
 /** The sum of the slot levels that Arcane Recovery gives back: half the wizard level, rounded up. */
 export const arcaneRecoveryLimit = (wizardLevel: number) => Math.ceil(Math.max(0, wizardLevel) / 2);
 
-/** Arcane Recovery in a Short rest: the key of its use, its limit, and each slot level that it can give back. */
+/** Arcane Recovery in a Short rest: the id of its feature, its limit, and each slot level that it can give back. */
 export interface ArcaneRecovery {
-  /** The key of the spent count of the feature (play.ts). */
-  use: FeatureUsesKey;
+  /** The id of the feature: the key of its spent count (spent.ts). */
+  id: string;
   /** The highest sum of the slot levels: half the wizard level, rounded up. */
   limit: number;
   /**
@@ -92,35 +98,41 @@ export interface ArcaneRecovery {
   slots: { level: number; spent: number }[];
 }
 
-/** A spent use that a rest gives back, by feature name. Two features with the same name and group share it. */
+/**
+ * A spent use that a rest gives back: a plain use by feature id, or the count of a resource by the id of its count.
+ * Each feature has its own use, also with the name of another. A shared count is one use.
+ */
 export interface RestUse {
-  /** A key that no other use of the rest has: the recharge group and the feature name as built gives it. */
-  key: string;
-  /** The key of the spent count in the record (play.ts). */
-  use: FeatureUsesKey;
-  /** The feature name that the sheet shows. */
+  /** The id of the feature or of the resource count: the key of its spent count (spent.ts). No other use of the rest has it. */
+  id: string;
+  /** The feature name that the sheet shows, or the name of the resource entry. */
   name: string;
   /** The spent uses, from 0 to the amount. */
   spent: number;
+  /** The most that the rest gives back, from 0 to `spent`: all for a plain use, or the number of a rest rule of a resource. */
+  back: number;
 }
 
 /**
- * The uses of the features of a sheet whose recharge group passes `inGroup`,
- * one for each group and feature name, in the order of the sheet. Two
- * features that share a count give one use. Without `all`, only the uses
- * with a spent count.
+ * The uses that a rest gives back: the count of each resource with a rule of
+ * `rest` (resource-rest.ts), then the plain use of each feature whose
+ * recharge group passes `inGroup`, one for each feature id, in the order of
+ * the sheet. The engine features that a resource replaces are not in the
+ * list. The rest reads the features and the resources of the sheet, not the
+ * recharge groups of the record. Without `all`, only the uses with a spent
+ * count.
  */
-function restUses(sheet: Pick<Sheet, "features">, inGroup: (group: string) => boolean, all = false): RestUse[] {
+function restUses(sheet: UsesSheet, inGroup: (group: string) => boolean, rest: RestKind, all = false): RestUse[] {
+  const replaced = new Set(sheet.resources?.replaced);
   const uses = new Map<string, RestUse>();
-  const { actions, bonusActions, reactions, traits } = sheet.features;
-  for (const feature of [...actions, ...bonusActions, ...reactions, ...traits]) {
+  for (const feature of allFeatures(sheet.features)) {
     const u = feature.uses;
-    if (!u || (!all && u.spent <= 0) || !inGroup(rechargeGroup(u.units))) continue;
-    const key = `${rechargeGroup(u.units)}\n${u.name}`;
-    const known = uses.get(key);
-    uses.set(key, { key, use: known?.use ?? { units: u.units, name: u.name }, name: known?.name ?? feature.name, spent: Math.max(known?.spent ?? 0, u.spent) });
+    if (!u || replaced.has(feature.id) || (!all && u.spent <= 0) || !inGroup(rechargeGroup(u.units))) continue;
+    const known = uses.get(feature.id);
+    const spent = Math.max(known?.spent ?? 0, u.spent);
+    uses.set(feature.id, { id: feature.id, name: known?.name ?? feature.name, spent, back: spent });
   }
-  return [...uses.values()];
+  return [...resourceRestUses(sheet, rest, all), ...uses.values()];
 }
 
 /** What a Short rest can change, read from the sheet when the dialog opens. */
@@ -133,7 +145,7 @@ export interface ShortRest {
   dice: HitDie[];
   /** The spent Pact Magic slots, which all come back; 0 without Pact Magic. */
   pactSpent: number;
-  /** The spent uses of the groups `short-rest` and `rest`, by feature name, in the order of the sheet. */
+  /** The spent counts of the resources with a short rest rule, then the spent uses of the groups `short-rest` and `rest`, by feature id, in the order of the sheet. */
   uses: RestUse[];
   /** null when the character has no Arcane Recovery, or when its use is spent. */
   arcaneRecovery: ArcaneRecovery | null;
@@ -148,12 +160,12 @@ function arcaneRecoveryOf(sheet: Pick<Sheet, "classes" | "features" | "spellcast
   const slots = (sheet.spellcasting?.slots ?? [])
     .filter(({ level, spent }) => spent > 0 && level <= ARCANE_RECOVERY_TOP_LEVEL && level <= limit)
     .map(({ level, spent }) => ({ level, spent }));
-  return { use: { units: uses.units, name: uses.name }, limit, slots };
+  return { id: uses.id, limit, slots };
 }
 
 /** What a Short rest can change for a sheet. */
 export function shortRest(
-  sheet: Pick<Sheet, "currentHitPoints" | "maxHitPoints" | "abilities" | "hitDice" | "spellcasting" | "features" | "classes">,
+  sheet: Pick<Sheet, "currentHitPoints" | "maxHitPoints" | "abilities" | "hitDice" | "spellcasting" | "features" | "classes" | "resources">,
 ): ShortRest {
   return {
     current: sheet.currentHitPoints ?? sheet.maxHitPoints,
@@ -161,7 +173,7 @@ export function shortRest(
     conModifier: sheet.abilities.find((a) => a.ability === "con")?.modifier ?? 0,
     dice: sheet.hitDice,
     pactSpent: sheet.spellcasting?.pact?.spent ?? 0,
-    uses: restUses(sheet, shortRestGroup),
+    uses: restUses(sheet, shortRestGroup, "short"),
     arcaneRecovery: arcaneRecoveryOf(sheet),
   };
 }
@@ -239,7 +251,7 @@ export interface RestRow {
 export const nothingChanges = (rows: readonly RestRow[]) => rows.every((row) => row.change === null);
 
 /** The row of a use that comes back: its key holds the group, so two features with the same name in two groups have two keys. */
-const featureUseRow = (use: RestUse): RestRow => ({ key: `use ${use.key}`, label: use.name, change: signed(use.spent) });
+const featureUseRow = (use: RestUse): RestRow => ({ key: `use ${use.id}`, label: use.name, change: signed(use.back) });
 
 /** The name of the slots of a level in the list: "1st-level slots". */
 export const slotsName = (level: number) => `${ordinal(level)}-level slots`;
@@ -249,7 +261,8 @@ export const slotsName = (level: number) => `${ordinal(level)}-level slots`;
  * rows comes from the rest alone, so it does not change while the user
  * spends dice and picks slots: hit points and one row for each die size
  * with a die left, when the dice can heal; the Pact Magic slots when one is
- * spent; each spent use of the groups `short-rest` and `rest`, by name; and
+ * spent; each spent resource count with a short rest rule, and each spent
+ * use of the groups `short-rest` and `rest`, by name; and
  * with Arcane Recovery, one row for each slot level it can give back and
  * one for its use.
  */
@@ -328,7 +341,7 @@ export interface LongRest {
   slots: { level: number; spent: number }[];
   /** The spent Pact Magic slots; 0 without Pact Magic. */
   pactSpent: number;
-  /** The spent uses of the groups `short-rest`, `rest` and `long-rest`, by feature name. */
+  /** The spent counts of the resources with a long rest rule (or a short rest rule only), then the spent uses of the groups `short-rest`, `rest` and `long-rest`, by feature id. */
   uses: RestUse[];
   /** The spent hit dice that come back, the largest die first. */
   dice: DiceBack[];
@@ -338,7 +351,7 @@ export interface LongRest {
   concentration: boolean;
   /** The exhaustion level: "Ate and drank" shows when it is above 0. */
   exhaustion: number;
-  /** Each use of the group `day`, spent or not: "Dawn came during the rest" shows when there is one. */
+  /** Each use of the group `day` and each resource count with a dawn rule, spent or not: "Dawn came during the rest" shows when there is one. */
   dawn: RestUse[];
 }
 
@@ -350,6 +363,8 @@ type LongRestSheet = Pick<
   | "tempHitPoints"
   | "spellcasting"
   | "features"
+  | "classes"
+  | "resources"
   | "hitDice"
   | "deathSaves"
   | "concentration"
@@ -364,7 +379,7 @@ export function longRest(sheet: LongRestSheet): LongRest {
     temp: sheet.tempHitPoints,
     slots: (sheet.spellcasting?.slots ?? []).filter(({ spent }) => spent > 0).map(({ level, spent }) => ({ level, spent })),
     pactSpent: sheet.spellcasting?.pact?.spent ?? 0,
-    uses: restUses(sheet, longRestGroup),
+    uses: restUses(sheet, longRestGroup, "long"),
     dice: hitDiceBack(sheet.hitDice),
     deathSaves: sheet.deathSaves.successes > 0 || sheet.deathSaves.failures > 0,
     concentration: sheet.concentration !== null,
@@ -373,13 +388,13 @@ export function longRest(sheet: LongRestSheet): LongRest {
   };
 }
 
-/** Each use of the group `day` of a sheet, spent or not, by feature name: the Dawn list. */
-export const dawnUses = (sheet: Pick<Sheet, "features">) => restUses(sheet, dawnGroup, true);
+/** Each resource count with a dawn rule and each use of the group `day` of a sheet, spent or not: the Dawn list. */
+export const dawnUses = (sheet: UsesSheet) => restUses(sheet, dawnGroup, "dawn", true);
 
-/** The fields of the Dawn list at the open: each starts at the spent count, so all uses come back. */
-export const dawnStart = (uses: readonly RestUse[]): Map<string, number> => new Map(uses.map((u) => [u.key, u.spent]));
+/** The fields of the Dawn list at the open: each starts at the most that comes back, so all uses of a plain use come back. */
+export const dawnStart = (uses: readonly RestUse[]): Map<string, number> => new Map(uses.map((u) => [u.id, u.back]));
 
-/** The numbers of the Dawn list, as the key of a use to its field: null for an empty field. */
+/** The numbers of the Dawn list, as the id of a use to its field: null for an empty field. */
 export type DawnFields = ReadonlyMap<string, number | null>;
 
 /** The fields of the Dawn list as the picks of a rest: an empty field gives back 0. */
@@ -393,19 +408,19 @@ export const dawnChangesNothing = (uses: readonly RestUse[], back: DawnBack) => 
  * nothing: a use is spent. The dialog then keeps the space of the line
  * "Nothing will change." while the user picks.
  */
-export const dawnReserve = (uses: readonly RestUse[]) => uses.some((u) => u.spent > 0);
+export const dawnReserve = (uses: readonly RestUse[]) => uses.some((u) => u.back > 0);
 
 /**
- * The numbers of the Dawn list that the rest can give back, as the key of a
- * use to a number from 1 to its spent count. A field above the spent count
- * stops at it; an empty field, a number of 0 or less, or a key of no use is
- * left out.
+ * The numbers of the Dawn list that the rest can give back, as the id of a
+ * use to a number from 1 to the most that comes back (RestUse.back). A field
+ * above it stops at it; an empty field, a number of 0 or less, or an id of no
+ * use is left out.
  */
 export function validBack(uses: readonly RestUse[], back: DawnBack): Map<string, number> {
   const kept = new Map<string, number>();
-  for (const { key, spent } of uses) {
-    const n = Math.min(spent, Math.trunc(back.get(key) ?? 0));
-    if (n > 0) kept.set(key, n);
+  for (const { id, back: most } of uses) {
+    const n = Math.min(most, Math.trunc(back.get(id) ?? 0));
+    if (n > 0) kept.set(id, n);
   }
   return kept;
 }

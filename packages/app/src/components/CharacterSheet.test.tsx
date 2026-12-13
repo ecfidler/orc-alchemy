@@ -189,8 +189,10 @@ test("under 720px the sheet is in tabs: Stats, Spells, Features and More, under 
   fireEvent.click(within(tabs).getByRole("tab", { name: "Spells" }));
   expect(within(screen.getByRole("tabpanel")).getByRole("group", { name: "Spellcasting" })).toBeTruthy();
 
+  // The Features tab holds the box "Features & traits", with its own tab row and the panel of its open tab (ORC-472).
   fireEvent.click(within(tabs).getByRole("tab", { name: "Features" }));
-  expect(within(screen.getByRole("tabpanel")).getByText("Second Wind")).toBeTruthy();
+  expect(within(screen.getByRole("tabpanel", { name: "Features" })).getByText("Second Wind")).toBeTruthy();
+  expect(within(screen.getByRole("tabpanel", { name: "All" })).getByText("Second Wind")).toBeTruthy();
 
   fireEvent.click(within(tabs).getByRole("tab", { name: "More" }));
   panel = screen.getByRole("tabpanel");
@@ -207,12 +209,13 @@ test("a tab with nothing in it does not show: no Spells tab for a non-caster, no
 });
 
 test("at 720px and wider, and in the builder preview, the sheet has no tabs", () => {
+  // The only tab list is the tab row of the box "Features & traits" (ORC-472).
   renderAtWidth(720, <CharacterSheet sheet={sheet} />);
-  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.queryByRole("tablist", { name: "Sheet sections" })).toBeNull();
   expect(screen.getByText("Second Wind")).toBeTruthy();
   cleanup();
   renderAtWidth(390, <CharacterSheet sheet={sheet} preview />);
-  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.queryByRole("tablist", { name: "Sheet sections" })).toBeNull();
 });
 
 test("with play, the status text and the concentration note show in the toast, not in the vitals panel (ORC-326)", () => {

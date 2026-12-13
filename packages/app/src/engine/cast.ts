@@ -10,8 +10,8 @@
 // …" or "once per …" note that the app cannot link gives a line and no Cast
 // button.
 import { amountAt, type HigherLevels, higherLevels } from "./higher-levels.ts";
-import type { FeatureUsesKey } from "./play.ts";
-import type { KnownSpell, SheetFeature, Spellcasting } from "./sheet.ts";
+import type { KnownSpell, Spellcasting } from "./sheet.ts";
+import type { FeatureUses } from "./sheet-features.ts";
 import { ordinal } from "./sheet-text.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { durationParts } from "./spell-text.ts";
@@ -45,10 +45,10 @@ export type CastChoices =
    */
   | { kind: "none" }
   /**
-   * A spell with its own uses: a plain Cast button that spends one use of `feature`, and with `pact` also one pact
-   * slot. `disabled` is true when the use or the pact slot is not there.
+   * A spell with its own uses: a plain Cast button that spends one use of the feature with the id `feature`, and with
+   * `pact` also one pact slot. `disabled` is true when the use or the pact slot is not there.
    */
-  | { kind: "uses"; feature: FeatureUsesKey; label: string; pact: boolean; disabled: boolean; hint: string }
+  | { kind: "uses"; feature: string; label: string; pact: boolean; disabled: boolean; hint: string }
   /** A "uses …" or "once per …" cast note that the app cannot link: no Cast button, only the line `text`. */
   | { kind: "unlinked"; text: string }
   /** A cantrip or an at-will spell that needs concentration: the Concentrate button. It sets the mark and spends nothing. */
@@ -74,9 +74,6 @@ export type CastSpell = Pick<KnownSpell, "key" | "source" | "prepared" | "castNo
 
 /** The slots and the casters of the character, as the sheet has them. */
 export type CastSlots = Pick<Spellcasting, "slots" | "pact" | "casters">;
-
-/** The uses of a feature as the sheet has them (SheetFeature.uses). */
-export type FeatureUses = NonNullable<SheetFeature["uses"]>;
 
 /** The play state that a cast reads: the slots and casters, the concentration mark, and the uses of the features. */
 export interface CastState {
@@ -139,6 +136,9 @@ function ownUses(key: string, note: string, uses: readonly FeatureUses[]): { fea
 }
 
 const leftText = (left: number) => (left > 0 ? `${left} left` : "none left");
+
+/** The name of a slot group in a menu: "3rd level", or "Pact (2nd)". */
+const menuLabel = (slot: CastSlot) => (slot.group === "pact" ? `Pact (${ordinal(slot.level)})` : `${ordinal(slot.level)} level`);
 
 /** The name of a slot group in a hint: "1st-level slot", or "Pact slot (5th)". */
 const slotName = (slot: CastSlot) => (slot.group === "pact" ? `Pact slot (${ordinal(slot.level)})` : `${ordinal(slot.level)}-level slot`);
@@ -210,7 +210,7 @@ export function castChoices(spell: CastSpell, record: SpellRecord | undefined, {
     .filter((g) => g !== main)
     .map((g) => ({
       ...g,
-      label: g.group === "pact" ? `Pact (${ordinal(g.level)})` : `${ordinal(g.level)} level`,
+      label: menuLabel(g),
       amount: amountOf(higher, spell.level, g.level),
       leftText: leftText(g.left),
     }));
@@ -230,7 +230,7 @@ function ownUsesChoices(spell: CastSpell, note: string, slots: CastSlots, uses: 
   const { feature, pact } = own;
   const label = shortName(feature.name);
   const left = Math.max(0, feature.amount - feature.spent);
-  const key = { units: feature.units, name: feature.name };
+  const key = feature.id;
   if (!pact) {
     const hint = left > 0 ? `Spends ${label} (${left} of ${feature.amount} left).` : `${label} has no use left.`;
     return { kind: "uses", feature: key, label, pact, disabled: left === 0, hint };
@@ -264,8 +264,8 @@ export type CastAction =
       key: string;
       name: string;
       level: number;
-      /** The feature whose use the cast spends. */
-      feature: FeatureUsesKey;
+      /** The id of the feature whose use the cast spends. */
+      feature: string;
       /** The name of the feature for the status text: "Thief of Five Fates". */
       label: string;
       /** True when the cast also spends a pact slot: an invocation spell. */
@@ -311,4 +311,24 @@ export function castStatus(action: CastAction, slot?: { level: number; left: num
     group !== null && `${group === "pact" ? "Pact slots" : `${ordinal(group)}-level slots`} −1 (${slot?.left ?? 0} left)`,
   ];
   return `Cast ${action.name}${at}. ${parts.filter(Boolean).join(", ")}.`;
+}
+
+/** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */
+export type SlotCostEntry = Omit<CastEntry, "amount">;
+
+/**
+ * The menu of a slot cost (features-and-traits.md, "A slot cost"): each slot group of the character, as in the menu of
+ * a cast of a 1st-level spell: "2nd level" with "1 left", or "none left", then "Pact (3rd)". A character with no
+ * spell slots has none.
+ */
+export function slotCostEntries(slots: Pick<CastSlots, "slots" | "pact">): SlotCostEntry[] {
+  return castSlots(slots, 1).map((g) => ({ ...g, label: menuLabel(g), leftText: leftText(g.left) }));
+}
+
+/** The status text after a slot cost: "Divine Smite: 2nd-level slot spent, 1 left.", or "…: pact slot (3rd) spent, 1 left." */
+export function slotCostStatus(name: string, slot: CastSlot): string {
+  const text = slotName(slot);
+  // The name is in the middle of a sentence: "Pact slot (3rd)" becomes "pact slot (3rd)". A level starts with a digit.
+  const what = `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  return `${name}: ${what} spent, ${slot.left} left.`;
 }

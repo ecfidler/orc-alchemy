@@ -187,7 +187,9 @@ const sectionNames = (page: Page, title: string) =>
 test("scaled-uses shows its typed pack features in the Actions, Bonus Actions and Reactions sections", async ({ page }) => {
   await importScaledUses(page);
   expect(await sectionNames(page, "Actions")).toEqual(["Action Surge", "Crashing Wave", "Stormcaller", "Undertow"]);
-  expect(await sectionNames(page, "Bonus Actions")).toEqual(["Ebb and Flow", "Rage", "Rolling Gait", "Second Wind", "Tide Step"]);
+  // Rage is a resource: it is in the section Resources, in place of its engine feature (ORC-469).
+  expect(await sectionNames(page, "Resources")).toEqual(["Rage"]);
+  expect(await sectionNames(page, "Bonus Actions")).toEqual(["Ebb and Flow", "Rolling Gait", "Second Wind", "Tide Step"]);
   expect(await sectionNames(page, "Reactions")).toEqual(["Brine Ward"]);
   expect(await sectionNames(page, "Features, Traits, and Feats")).toEqual([
     "Deep Lungs",

@@ -2,7 +2,8 @@
 // "The record"): hit points, death saves, spent hit dice, spent uses, the
 // concentration mark, conditions, exhaustion, inspiration and the AC pick,
 // read from and written to the strict entity. built does not report these
-// values. Only this file knows their Transit keys.
+// values. Only this file knows their Transit keys, except the key of the
+// spent counts by id, which spent.ts owns (ORC-467).
 //
 // Each reader gives the empty state for a value that is not valid, and a
 // count above its limit reads as the limit. Each writer writes the empty
@@ -31,10 +32,10 @@ const SHIELD = "~:shield";
 const DIE_KEY = /^~i(\d+)$/;
 
 /** The stored value of a key. */
-const stored = (entity: StrictEntity, key: string): unknown => strictValues(entity)[tag(key)];
+export const stored = (entity: StrictEntity, key: string): unknown => strictValues(entity)[tag(key)];
 
 /** A count: an integer from 0 to the limit. A value that is not an integer reads as 0. */
-const count = (value: unknown, limit = Number.POSITIVE_INFINITY): number =>
+export const count = (value: unknown, limit = Number.POSITIVE_INFINITY): number =>
   Number.isInteger(value) && (value as number) > 0 ? Math.min(value as number, Math.max(0, limit)) : 0;
 
 /**
@@ -42,9 +43,9 @@ const count = (value: unknown, limit = Number.POSITIVE_INFINITY): number =>
  * character "~", "^" or "`", so such a string gets a "~" before it. The
  * engine reads "^x" as a cache reference and loses it.
  */
-const escapeKey = (text: string) => (/^[~^`]/.test(text) ? `~${text}` : text);
+export const escapeKey = (text: string) => (/^[~^`]/.test(text) ? `~${text}` : text);
 /** A Transit map key as its string: the inverse of escapeKey. */
-const unescapeKey = (key: string) => (/^~[~^`]/.test(key) ? key.slice(1) : key);
+export const unescapeKey = (key: string) => (/^~[~^`]/.test(key) ? key.slice(1) : key);
 
 // Hit points.
 
@@ -144,7 +145,10 @@ export function setHitDiceSpent(e: Engine, entity: StrictEntity, spent: HitDiceS
   return e.setValue(entity, HIT_DICE_SPENT, value);
 }
 
-// Feature uses.
+// Feature uses: the old key (ORC-316). Since ORC-467 the app writes the spent
+// counts by id (spent.ts). It reads this key only when the record has no
+// counts by id, and writes it only at the import of an old record. The first
+// write of a count by id removes it.
 
 /** The recharge group of a feature with no unit. */
 export const NO_RECHARGE = "orc-alchemy.play/no-recharge";
@@ -214,7 +218,10 @@ export function setUsesSpent(e: Engine, entity: StrictEntity, spent: UsesSpent) 
   return e.setValue(entity, USES_SPENT, value);
 }
 
-/** Writes the spent uses of one feature, by its name and its unit as built gives it. 0 or less removes its entry. */
+/**
+ * Writes the spent uses of one feature under the old key, by its name and its unit as built gives it. 0 or less
+ * removes its entry. The sheet writes spent.ts setFeatureSpent; this makes a record as the app saved it before ORC-467.
+ */
 export function setFeatureUsesSpent(e: Engine, entity: StrictEntity, units: string | null | undefined, name: string, spent: number) {
   const all = new Map([...usesSpent(entity)].map(([group, features]) => [group, new Map(features)]));
   const group = rechargeGroup(units);
@@ -232,6 +239,9 @@ export function setFeatureUsesSpent(e: Engine, entity: StrictEntity, units: stri
  * (ORC-298). The app reads it once, at an import, and never writes it.
  */
 const FEATURES_USED = "orcpub.dnd.e5.character/features-used";
+
+/** The key of the spent counts by id. spent.ts owns it; play.ts reads only whether a record has it. */
+const SPENT_BY_ID = "orc-alchemy.play/spent";
 
 /** The amount from which the old app keeps the uses left as one string, not one string for each spent circle. */
 const OLD_POOL_FROM = 5;
@@ -283,13 +293,14 @@ export function oldFeatureUsesSpent(entity: StrictEntity, feature: OldUsesFeatur
 
 /**
  * The entity with the spent uses made from the old record, at an import.
- * Only an entity that has the old key and no `uses-spent` key changes. Two
+ * Only an entity that has the old key, no `uses-spent` key and no `spent`
+ * key (spent.ts) changes. Two
  * features with the same name and unit share one count: the higher one. The
  * old key stays as it is.
  */
 export function importOldUsesSpent(e: Engine, entity: StrictEntity, features: readonly OldUsesFeature[]): StrictEntity {
   const values = strictValues(entity);
-  if (!(tag(FEATURES_USED) in values) || tag(USES_SPENT) in values) return entity;
+  if (!(tag(FEATURES_USED) in values) || tag(USES_SPENT) in values || tag(SPENT_BY_ID) in values) return entity;
   const spent = new Map<string, Map<string, number>>();
   for (const feature of features) {
     const n = oldFeatureUsesSpent(entity, feature);

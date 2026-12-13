@@ -3,13 +3,28 @@
 // it spends one slot of the group or one use of a feature, or both, and sets
 // the concentration mark, for one sheet change. The slot writes are the ones
 // of the Spells panel (spells.ts), and the use writes the ones of the use
-// bubble (play.ts), so the sheet shows the same counts.
-import { type CastAction, castSlots, castStatus } from "./cast.ts";
+// bubble (spent.ts), so the sheet shows the same counts. A slot cost of a
+// feature (ORC-470) is the second writer of the spent slots, with the same write.
+import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
+import { type CastAction, type CastSlot, castSlots, castStatus, slotCostStatus } from "./cast.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
-import { featureUsesSpent, rechargeGroup, setConcentration, setFeatureUsesSpent } from "./play.ts";
+import { setConcentration } from "./play.ts";
 import type { Sheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
-import { type SlotGroup, setSpentSlots, spentSlotGroups } from "./spells.ts";
+import { type SlotGroup, type SlotLayout, type SpentSlotGroups, setSpentSlots, spentSlotGroups } from "./spells.ts";
+import { featureSpent, setFeatureSpent } from "./spent.ts";
+
+/**
+ * Spends one slot of `group` for a spell of `level`, with the spent slots `now` of the record: the entity, and the
+ * slot with the count left after it. Null when the group cannot cast a spell of that level or has no slot left.
+ */
+function spendSlot(e: Engine, from: StrictEntity, layout: SlotLayout, now: SpentSlotGroups, group: SlotGroup, level: number) {
+  const slot = castSlots(now, level).find((s) => s.group === group);
+  if (!slot || slot.left === 0) return null;
+  const spent = group === "pact" ? (now.pact?.spent ?? 0) : (now.slots.find((s) => s.level === group)?.spent ?? 0);
+  const left: CastSlot = { ...slot, left: slot.left - 1 };
+  return { entity: setSpentSlots(e, from, layout, group, spent + 1), slot: left };
+}
 
 /**
  * The entity after a cast, and the status text.
@@ -28,40 +43,50 @@ import { type SlotGroup, setSpentSlots, spentSlotGroups } from "./spells.ts";
 export function applyCast(
   e: Engine,
   entity: StrictEntity,
-  sheet: Pick<Sheet, "spellcasting" | "features">,
+  sheet: Pick<Sheet, "spellcasting" | "features" | "resources">,
   action: CastAction,
 ): { entity: StrictEntity; status: string } {
   if (action.kind === "concentrate") return { entity: setConcentration(e, entity, action.key), status: castStatus(action) };
   const unchanged = { entity, status: "" };
   const layout = sheet.spellcasting ?? { slots: [], pact: null };
   const now = spentSlotGroups(entity, layout);
-  /** Spends one slot of `group`, or gives null when the group cannot cast the spell or has no slot left. */
-  const spendSlot = (from: StrictEntity, group: SlotGroup) => {
-    const slot = castSlots(now, action.level).find((s) => s.group === group);
-    if (!slot || slot.left === 0) return null;
-    const spent = group === "pact" ? (now.pact?.spent ?? 0) : (now.slots.find((s) => s.level === group)?.spent ?? 0);
-    return { entity: setSpentSlots(e, from, layout, group, spent + 1), slot: { level: slot.level, left: slot.left - 1 } };
-  };
+  const spend = (from: StrictEntity, group: SlotGroup) => spendSlot(e, from, layout, now, group, action.level);
 
   let next: StrictEntity;
   let status: string;
   if (action.kind === "slot") {
-    const cast = spendSlot(entity, action.group);
+    const cast = spend(entity, action.group);
     if (!cast) return unchanged;
     next = cast.entity;
     status = castStatus(action, cast.slot);
   } else {
-    const { units, name } = action.feature;
-    const feature = featureUses(sheet).find((u) => u.name === name && rechargeGroup(u.units) === rechargeGroup(units));
+    const feature = featureUses(sheet).find((u) => u.id === action.feature);
     if (!feature) return unchanged;
-    const spent = featureUsesSpent(entity, feature.units, feature.name, feature.amount);
+    const spent = featureSpent(entity, feature, feature.amount);
     if (spent >= feature.amount) return unchanged;
-    const withUse = setFeatureUsesSpent(e, entity, feature.units, feature.name, spent + 1);
-    const cast = action.pact ? spendSlot(withUse, "pact") : { entity: withUse, slot: undefined };
+    // The first write of the counts by id moves each old count, also the count of a resource (ORC-469).
+    const withUse = setFeatureSpent(e, entity, sheetSpentFeatures(sheet), feature.id, spent + 1);
+    const cast = action.pact ? spend(withUse, "pact") : { entity: withUse, slot: undefined };
     if (!cast) return unchanged;
     next = cast.entity;
     status = castStatus(action, cast.slot, feature.amount - spent - 1);
   }
   if (action.concentration) next = setConcentration(e, next, action.key);
   return { entity: next, status };
+}
+
+/**
+ * The entity after a click on an item of the menu of a slot cost (features-and-traits.md, "A slot cost"), and the
+ * status text: one slot of `group` spent, with the slot write of a cast, read from the record as it is now. It sets
+ * no concentration mark. A group with no slot left changes nothing, and the status is "".
+ */
+export function applySlotCost(
+  e: Engine,
+  entity: StrictEntity,
+  sheet: Pick<Sheet, "spellcasting">,
+  cost: { name: string; slot: SlotGroup },
+): { entity: StrictEntity; status: string } {
+  const layout = sheet.spellcasting ?? { slots: [], pact: null };
+  const spent = spendSlot(e, entity, layout, spentSlotGroups(entity, layout), cost.slot, 1);
+  return spent ? { entity: spent.entity, status: slotCostStatus(cost.name, spent.slot) } : { entity, status: "" };
 }

@@ -514,7 +514,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `pencil` | A control that opens the builder, a Customize dialog, or a homebrew form: a place where content changes. |
 | `check` | A control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, until inspiration has an icon of its own (ORC-324), and the "Done" left mark of a builder selection (ORC-340). In a list with a detail panel, the mark of the picked row, the mark before "The {noun} of this character" in the panel of the picked option, and the button "Choose {name}" of the panel, which picks and closes the list (ORC-347). |
 | `x` | A control that closes and does not keep the changes: Cancel. |
-| `sparkles` | A control for spellcasting: All spells, Prepare spells, and the Cast button of a spell (ORC-320). |
+| `sparkles` | A control for spellcasting: All spells, Prepare spells, the Cast button of a spell (ORC-320), and the Spend a slot button of a slot cost (ORC-470). |
 | `external` | A link that opens a page of another site: Send feedback. |
 | `download` | A control that writes a file to the device: each Export button. |
 | `moon` | Only the Rest button of the character sheet (ORC-318). |
@@ -682,6 +682,37 @@ The outline around a limited-use feature (ORC-146).
   has no circles, and the unit `day` shows as "Dawn". The
   [Sheet interactivity spec](sheet-interactivity.md#feature-uses) has the
   rules.
+* **Resource parts** (ORC-469). The look is form A of the resource
+  prototype. The
+  [Features and traits spec](features-and-traits.md#the-resource-control)
+  has the rules.
+  * A mark after the name, in small caps, for example the action type.
+  * The die: a small square mark after the circles, `--paper-raised` fill
+    and a 1px ink border: "d10".
+  * The unit: small caps under the number of a pool, "POINTS". Circles
+    show no unit.
+  * The facts: one line under the text. Each value has a small caps label
+    before it: "MAX CR 1/2".
+  * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
+    is never spent.
+  * An action, for example a cost button, shows under the rest type.
+* **Resource group.** The options of a resource are below its bubble, on a
+  1.5px `--info` line at the left. An option reads as a normal entry: its
+  name in bold, its mark, its text, and its cost button at the right. Thus
+  the cost buttons of a group are in one column. When the resource is
+  spent, the line is dashed `--ink-muted` also. The text of the options
+  stays in ink. An option with free uses keeps its own bubble, with its
+  cost button under its rest type.
+* **Closed bubble** (ORC-473). With a chevron before the name, a bubble
+  can close. A closed bubble keeps its name, its mark, its count, its die,
+  its rest type and its action, and hides its text, its facts and its
+  unit. A closed resource also hides its rest type.
+* **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
+  point", "3 points". When less than the cost is left, it is disabled and
+  keeps its place. A cost that the player chooses has the button "Spend…".
+  It opens a small popup with a number field (1 at first, from 1 to the
+  count that is left) and Spend. The popup is on top of the page and does
+  not move the layout.
 
 # App shell
 
@@ -1082,6 +1113,47 @@ the ability highlight, inspiration and the AC pick.
   ("Origin feat"). When the feature name is not the feat name, the feat
   name comes first ("Grappler, General feat") (ORC-238). See
   [Homebrew forms spec, "On the sheet"](homebrew-forms.md#on-the-sheet).
+  The [Features and traits spec](features-and-traits.md) has the rules
+  of the tabs and of the closed entries.
+  * **The tab row** (ORC-472) is at the top of the box: the tab names in
+    11px Inter small caps, `--ink-muted`, on a 1px `--rule-strong` rule.
+    The open tab is in ink, with a 2px ink line under its name that covers
+    the rule. The row is one line and does not wrap. The tabs that do not
+    fit go in a **More** menu at the end of the row. When the open tab is
+    in the menu, the More button shows its name. A name is cut at 132px
+    with three dots, and its title is the full name.
+  * **The All tab** has five sections, each with a small caps heading on a
+    rule: Resources (one bubble for each count), Actions, Bonus Actions,
+    Reactions, and Features, Traits, and Feats.
+  * **The other tabs** are a tab for each class, Race (Species in 2024),
+    Background, Feats and Other. A tab with no entry does not show. In a
+    class tab, a resource shows as a resource group, with its options on
+    the blue line (see [Use bubble](#use-bubble)). A pick group has the
+    name of the selection in bold, and its options below it on a 1.5px
+    `--rule-strong` line at the left. An option below a group heading has
+    its short name.
+  * **The type mark.** In a tab other than All, an action, a bonus action
+    or a reaction has a letter square after its name: "A", "BA" or "R" in
+    10.5px bold Inter, in a 17px square with a 1.5px ink border, a small
+    radius and the `--paper-raised` fill. Its title and its accessible name
+    are the word ("Bonus action").
+  * **Closed entries** (ORC-473). A chevron before the name of each entry,
+    group and option closes and opens it. A click on the name does the
+    same. The text starts below the name, past the chevron. A closed entry
+    shows its name, its type mark, its uses, its rest type and its cost
+    button. A closed resource shows its name and its count only. A closed
+    pick group shows only its heading. A closed option is one line.
+  * **The box height.** On a wide sheet the box is at most the height of
+    the window, and at least 400px. The tab row stays at the top and the
+    footer at the bottom, and only the list between them scrolls. The
+    heading of a section, the bubble of a resource group and the heading
+    of a pick group stick at the top of the list on the fill of the box,
+    while the list moves below them. The phone layout keeps the full list
+    for now; ORC-481 gives it its own layout.
+  * **The footer** is the label row under the list. At the end of the row
+    are two link buttons in 11px Inter, **Close all** and **Open all**.
+    The builder preview and the 2024
+    sheet have no footer: there, the chevrons change the view only.
 * **Notes.**
 
 ## Spellcasting

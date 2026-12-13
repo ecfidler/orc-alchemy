@@ -41,7 +41,8 @@ bun run test       # vitest
   (`src/picker.css`),
   the list with a detail panel (`src/list-panel.css`),
   the paper pattern, stuck note, note line and use bubble styles
-  (`src/paper.css`), the tabs styles (`src/tabs.css`), the table styles
+  (`src/paper.css`), the resource group, resource option and cost button
+  styles (`src/resource.css`), the tabs styles (`src/tabs.css`), the table styles
   (`src/table.css`), the step rail and
   left mark styles (`src/rail.css`), and the toast styles
   (`src/toast.css`).
@@ -58,7 +59,9 @@ bun run test       # vitest
     `className` is for layout and spacing; colors and borders come from the
     variant. It gives a ref.
     `icon` is the name of a pixel icon to show before the text. A button
-    with an icon and no text needs an `aria-label`.
+    with an icon and no text needs an `aria-label`. With `disabled` and
+    `focusableWhenDisabled`, a disabled button keeps the focus and its
+    place in the Tab order.
     Styles: `src/button.css`.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
@@ -540,7 +543,55 @@ bun run test       # vitest
     at 0 and at the maximum, and Set gives the uses left. The number is a
     `CurrentMax` that keeps the width of its largest value, so the pool
     keeps its size. With neither `uses` nor `pool`, the bubble has no
-    circles.
+    circles. The resource parts (ORC-469): `mark` (small caps after the
+    name, not part of the group name), `die` (a small square mark after
+    the circles, "d10"), `unit` (small caps under the number of a pool;
+    circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
+    value }`, one line under the text), `unlimited` (the word "Unlimited"
+    in place of the count; never spent), `tag` as a list (joined with
+    commas: "Short break (4), Long break"), and `action` (a control under
+    the tag, for example the `CostButton` of a feature with free uses and
+    a cost). With `onOpenChange` (ORC-473), a `ChevronButton` before the
+    title closes and opens the bubble, and the text starts below the name;
+    a closed bubble (`open` false) keeps its name, mark, count, die, tag
+    and action, and hides its text, facts and unit. With `closedHidesTag`,
+    as for a resource, a closed bubble hides its tag too. Styles:
+    `src/paper.css` and `src/resource.css`.
+  - `ResourceGroup`, `ResourceOption` and `CostButton`: the resource
+    control (ORC-469). `ResourceGroup` takes the props of a `UseBubble`
+    and `options`, and shows the options below the bubble on a blue line
+    at the left. With no use left, the bubble and the line are dashed.
+    `ResourceOption` is an option as a normal entry: `name` in bold,
+    `mark`, its text (`children`) and its `cost` at the right, so the cost
+    buttons of a group are in one column. An option with free uses is a
+    `UseBubble` with its `CostButton` as `action`. `CostButton` takes the
+    option `name`, a `cost` (a number, or `"choose"`), the count `left`
+    (a number, or `"unlimited"`), a `unit` (`{ one, many }`, "use" and
+    "uses" by default), an optional `label` in place of its text, and
+    `onSpend(amount)`. Its text is "1 point" or "3 points", and its name
+    is "{name}: spend 3 points". When less than the cost is left, it is
+    disabled and keeps its place, the focus and its place in the Tab
+    order; for `"unlimited"` it is never disabled.
+    A chosen cost shows "Spend…" (name "{name}: spend {many}") and opens
+    a `SmallPopup` with a `NumberField` ("{Many} to spend", 1 at first,
+    from 1 to the count left) and Spend. Enter spends too, a number above
+    the count left spends the count left, and with no number a note says
+    so. The popup closes after Spend.
+    `ResourceGroup` and `ResourceOption` take `open` and `onOpenChange`
+    as `UseBubble` does (ORC-473): a closed group shows its closed bubble
+    and no options, and a closed option is one line (name, mark and
+    cost). With `sticky`, the head of a `ResourceGroup` sticks to the top
+    of the box that scrolls it, on `--ui-sticky-fill` (the raised paper by
+    default), while its options move below it.
+  - `CostMenu`: a cost button that opens a menu (ORC-470), for example
+    the sizes of charge that an option can spend. It has the look of
+    `CostButton` and the menu of `SplitButton`, which opens under it at
+    its end. It takes the option `name`, a `label` (the text, and the
+    title of the menu), an optional `icon`, `items` (the
+    `SplitButtonItem` of `SplitButton`), `onPick(value)` and `disabled`.
+    Its name, and the name of its menu, is "{name}: {label}" with the
+    label in lower case. It is not a split button: it has no default
+    item.
   - `Shell`, `FlagTabs` and `FlagTab`: the binder shell with its margin rail
     and flag tabs. `FlagTab` takes the link element as `render`, so the app
     gives it its router's link. `short` is the label of a tab on a narrow
@@ -554,6 +605,48 @@ bun run test       # vitest
     stuck, the page scrolls back so the new panel starts under the row.
     Left and Right, Home and End move between the tabs. Styles:
     `src/tabs.css`.
+  - `TabRow` and `tabRowOpenId`: tab names in small capitals on a rule
+    (ORC-472). The open tab has an ink line below it. `TabRow` takes a
+    `label` (the name of the tab list), `tabs` (`TabRowTab[]`, each
+    `{ id, label }`), the open tab's `value`, `onChange(id)`, and the
+    `panelId` of the owner's panel, which each tab controls. The owner
+    gives the panel `role="tabpanel"`, `tabIndex={0}` and
+    `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
+    tab's name. The row is one line: a ResizeObserver measures it, and
+    when the tabs do not fit, the last place is a More button (a tab with
+    `aria-haspopup="menu"`, name "More tabs") with a menu of the other
+    tabs in row order, as radio items. When the open tab is in the menu,
+    the More button is the open tab and shows its name. A long menu
+    scrolls. A name is cut at 132px with three dots; its title and its
+    accessible name are the full name. Left and Right, Home and End move
+    the focus between the tabs and the More button; Enter or Space opens
+    a tab or the menu. With no layout (a width of 0, as in jsdom), the row
+    shows all the tabs. Styles: `src/tab-row.css`.
+  - `GroupPart`: a `heading` in bold with its `children` below it on a
+    grey line at the left (ORC-472). It is a group named by its heading,
+    and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron
+    before the heading closes it, and a closed group shows only its
+    heading; `name` names the chevron when the heading is not a string.
+    `sticky` sticks the heading as on `ResourceGroup`. Styles:
+    `src/resource.css`.
+  - `ChevronButton`, `ClosingName`, `chevronName` and `ClosesProps`: the
+    chevron that closes and opens a row (ORC-473). `ChevronButton` is one
+    bare button with the chevron and the visible name (`children`), so a
+    click on the name does the same and it is one Tab stop. It takes the
+    row `name`, `open` and `onOpenChange(open)`. Its accessible name is
+    "{name}, open" or "{name}, closed" (`chevronName`). The chevron points
+    right when closed and down when open. `ClosingName` puts its children
+    in a `ChevronButton` when it has `onOpenChange`, else shows them as
+    they are. `ClosesProps` is `{ open?, onOpenChange? }`. Two classes
+    let an app row match these rows: in an element with `data-closes`,
+    `ui-closes-text` indents the text under the name past the chevron, and
+    `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
+    Styles: `src/resource.css`.
+  - `LetterMark`: one or two letters (`letter`, for example "QS") in a
+    small square with an ink outline, after a name (ORC-472). Its title
+    and its accessible name are the `label` ("Quick step"); a screen
+    reader does not read the letters. It fits the `mark` slot of
+    `ResourceOption` and `UseBubble`. Styles: `src/resource.css`.
   - `Table`: a real table of `rows` (any type) with column headings, and
     the first cell of each row as the row heading. Name it with
     `aria-label` or `aria-labelledby`. Each of its `columns`
