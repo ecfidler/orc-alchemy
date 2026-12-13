@@ -54,7 +54,7 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   ).toEqual(["Standard Scores", "Standard Roll", "Point Buy", "Manual Entry"]);
   expect(method("Standard Scores").getAttribute("aria-pressed")).toBe("true");
   expect(totals()).toEqual(["15", "14", "15", "12", "10", "8"]);
-  expect(read("data-modifier").map((text) => text.replace("modifier ", ""))).toEqual(["+2", "+2", "+2", "+1", "0", "−1"]);
+  expect(read("data-modifier").map((text) => text.replace("modifier ", ""))).toEqual(["+2", "+2", "+2", "+1", "+0", "−1"]);
   // A dwarf with no subrace has only the Con +2 of its race.
   expect(read("data-token")).toEqual(["", "", "+2 Race", "", "", ""]);
   expect(NAMES.map((name) => chip(name).getAttribute("aria-label"))).toEqual(NAMES.map((name, i) => `${name} base score ${[15, 14, 13, 12, 10, 8][i]}`));

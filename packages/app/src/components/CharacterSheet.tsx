@@ -7,7 +7,7 @@ import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react"
 import { acRowName } from "../engine/ac-pick.ts";
 import type { OpenSpells, Sheet, SheetFeature, SheetPlay, SpendSlots } from "../engine/sheet.ts";
 import type { FeatureSection } from "../engine/sheet-features.ts";
-import { bonusStr, modStr } from "../engine/sheet-text.ts";
+import { bonusStr } from "../engine/sheet-text.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { FEATURE_SECTIONS, FeatureGroup, Features } from "./FeatureGroup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
@@ -53,7 +53,10 @@ export function CharacterSheet({
 }) {
   const { spellcasting, features, equipment, details } = sheet;
   const article = useRef<HTMLElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  // The first render guesses from the window: the sheet is never wider than the window, so a window under 720px gives
+  // a narrow sheet, and a phone does not render layout F (and fit the name in it) first (ORC-485). The builder preview
+  // can be hidden, so it starts wide as before. jsdom has a window of 1024px, so a test starts wide.
+  const [narrow, setNarrow] = useState(() => !preview && window.innerWidth < 720);
   // Measured before paint, so a phone never shows layout F first. A narrow sheet goes in tabs, but the builder
   // preview keeps one long column. A width of 0 is a sheet that is not laid out (hidden, or in jsdom); it is not narrow.
   useLayoutEffect(() => {
@@ -119,13 +122,16 @@ export function CharacterSheet({
                 </Td>
                 <Td className="@max-[719px]:hidden">{weapon.proficient ? "Yes" : "No"}</Td>
                 <Td className="whitespace-nowrap">
-                  {modStr(weapon.attackBonus)}
+                  {bonusStr(weapon.attackBonus)}
                   <span className="@max-[719px]:hidden"> to hit</span>
                 </Td>
                 <Td className="whitespace-nowrap">
-                  {weapon.damage ?? modStr(weapon.damageModifier)}
+                  {weapon.damage ?? bonusStr(weapon.damageModifier)}
                   {weapon.versatileDamage !== undefined && <span className={ATTACK_NOTE}> ({weapon.versatileDamage} two-handed)</span>}
-                  {weapon.offHandDamageModifier !== null && <span className={ATTACK_NOTE}> (off-hand {modStr(weapon.offHandDamageModifier)})</span>}
+                  {/* A weapon with dice gives the off-hand damage, "(off-hand 1d6)"; one with no dice gives the modifier (ORC-485). */}
+                  {weapon.offHandDamageModifier !== null && (
+                    <span className={ATTACK_NOTE}> (off-hand {weapon.offHandDamage ?? bonusStr(weapon.offHandDamageModifier)})</span>
+                  )}
                 </Td>
               </tr>
             ))}

@@ -3,7 +3,7 @@ import type { Amount, Built2014, Feature, StrictEntity } from "@pubdoor/dmv";
 import { unqualify, untag } from "./content.ts";
 import { featureUsesSpent } from "./play.ts";
 import type { Ability, Sheet, SheetFeature } from "./sheet.ts";
-import { abilityOfKey, bonusStr, byName, modStr, nameOf, sentence, unitAmount } from "./sheet-text.ts";
+import { abilityOfKey, bonusStr, byName, nameOf, sentence, unitAmount } from "./sheet-text.ts";
 
 /** The name of the unit `day` on the sheet and in the forms (sheet-interactivity.md, "Feature uses"). The stored unit stays `day`. */
 export const DAWN = "Dawn";
@@ -226,7 +226,7 @@ export function toSpecialAttack(attack: NonNullable<Built2014["attacks"]>[number
   const damage =
     die != null
       ? [
-          `${a["damage-die-count"] ?? 1}d${die}${a["damage-modifier"] != null ? modStr(a["damage-modifier"]) : ""}`,
+          `${a["damage-die-count"] ?? 1}d${die}${a["damage-modifier"] != null ? bonusStr(a["damage-modifier"]) : ""}`,
           a["damage-type"] && unqualify(a["damage-type"]),
           "damage",
         ]

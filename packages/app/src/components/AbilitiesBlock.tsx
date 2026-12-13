@@ -13,7 +13,10 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
   return (
     <>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2.5 @max-[719px]:grid-cols-1">
-        <ShadedPanel className="content-start gap-4 px-1.5 pt-2 pb-[18px] @max-[719px]:grid-cols-3 @max-[719px]:gap-x-2.5 @max-[719px]:gap-y-5">
+        {/* In three columns, a box takes its 10 : 9 height from the sheet width (100cqw, less the 12px padding and the
+            two 10px gaps), not from aspect-ratio: the ratio in the container made each layout of a narrow sheet cost
+            about 40 ms (ORC-485). A box with taller content still grows. */}
+        <ShadedPanel className="content-start gap-4 px-1.5 pt-2 pb-[18px] @max-[719px]:grid-cols-3 @max-[719px]:gap-x-2.5 @max-[719px]:gap-y-5 @max-[719px]:[&>.ui-stat-box]:aspect-auto @max-[719px]:[&>.ui-stat-box]:min-h-[calc((100cqw-32px)*0.3)]">
           {/* With play, each ability box is a button that highlights the skills of its ability (ORC-324). */}
           {sheet.abilities.map((a) => (
             <StatBox
@@ -40,7 +43,7 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           <FramedBox label="Saving Throws">
             <ul className="grid gap-0.5">
               {sheet.abilities.map((a) => (
-                <Line key={a.ability} proficient={a.saveProficient}>
+                <Line key={a.ability} proficient={a.saveProficient} highlight={highlight.shown === a.ability}>
                   {bonusStr(a.save)} {ABILITY_NAMES[a.ability]}
                 </Line>
               ))}
@@ -119,7 +122,7 @@ function InspirationMark({ label }: { label?: string }) {
  * state: the app does not save it. A hover or the keyboard focus on an ability box shows its skills. A click keeps
  * them; a second click on the same box, or a click on another box, removes the kept one. A click that removes it also
  * hides the hover, so the change shows at once: the pointer stays on the box, so no new hover shows it again until the
- * pointer leaves. `shown` is the ability whose skills have the highlight, or null.
+ * pointer leaves. `shown` is the ability whose saving throw and skills have the highlight, or null (ORC-485).
  */
 export function useAbilityHighlight() {
   const [kept, setKept] = useState<Ability | null>(null);

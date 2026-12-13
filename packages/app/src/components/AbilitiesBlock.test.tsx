@@ -33,10 +33,10 @@ test("without play, the Inspiration box shows the mark and is not a button; the 
   expect(screen.getByLabelText("STR").textContent).toBe("16+3");
 });
 
-/** The names of the skill lines with the ability highlight. */
+/** The names of the saving throw and skill lines with the ability highlight. */
 const highlighted = () => [...document.querySelectorAll("li[data-highlight]")].map((line) => line.textContent);
 
-test("with play, each ability box is a button that highlights the skills of its ability, and nothing else (ORC-324)", () => {
+test("with play, each ability box is a button that highlights the saving throw and the skills of its ability, and nothing else (ORC-324, ORC-485)", () => {
   render(<CharacterSheet sheet={sheet} play={playMocks()} />);
   const str = screen.getByRole("button", { name: "Strength: highlight the skills" });
   const int = screen.getByRole("button", { name: "Intelligence: highlight the skills" });
@@ -44,9 +44,9 @@ test("with play, each ability box is a button that highlights the skills of its 
   expect(document.getElementById(str.getAttribute("aria-describedby") ?? "")?.textContent).toBe("16 +3");
   expect([str, int, con].map((box) => box.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
   expect(highlighted()).toEqual([]);
-  // A hover shows the skills; the saving throw has no highlight.
+  // A hover shows the saving throw and the skills.
   fireEvent.mouseEnter(str);
-  expect(highlighted()).toEqual(["+5 Athletics STR"]);
+  expect(highlighted()).toEqual(["+5 Strength", "+5 Athletics STR"]);
   fireEvent.mouseLeave(str);
   expect(highlighted()).toEqual([]);
   // A focus that is not a keyboard focus shows nothing. jsdom does not match :focus-visible, so e2e
@@ -57,19 +57,19 @@ test("with play, each ability box is a button that highlights the skills of its 
   // A click keeps them; a click on another ability moves them; a second click removes them.
   fireEvent.click(str);
   fireEvent.mouseLeave(str);
-  expect([highlighted(), str.getAttribute("aria-pressed")]).toEqual([["+5 Athletics STR"], "true"]);
+  expect([highlighted(), str.getAttribute("aria-pressed")]).toEqual([["+5 Strength", "+5 Athletics STR"], "true"]);
   fireEvent.click(int);
-  expect([highlighted(), str.getAttribute("aria-pressed"), int.getAttribute("aria-pressed")]).toEqual([["-1 History INT"], "false", "true"]);
+  expect([highlighted(), str.getAttribute("aria-pressed"), int.getAttribute("aria-pressed")]).toEqual([["−1 Intelligence", "−1 History INT"], "false", "true"]);
   fireEvent.click(int);
   expect([highlighted(), int.getAttribute("aria-pressed")]).toEqual([[], "false"]);
-  // Constitution has no skill, so it shows nothing.
+  // Constitution has no skill, so it shows only its saving throw.
   fireEvent.click(con);
-  expect([highlighted(), con.getAttribute("aria-pressed")]).toEqual([[], "true"]);
-  // A second click hides the skills at once, while the mouse is still on the box and the box has the focus.
+  expect([highlighted(), con.getAttribute("aria-pressed")]).toEqual([["+4 Constitution"], "true"]);
+  // A second click hides the highlight at once, while the mouse is still on the box and the box has the focus.
   fireEvent.mouseEnter(str);
   act(() => str.focus());
   fireEvent.click(str);
-  expect(highlighted()).toEqual(["+5 Athletics STR"]);
+  expect(highlighted()).toEqual(["+5 Strength", "+5 Athletics STR"]);
   fireEvent.click(str);
   expect([highlighted(), document.activeElement]).toEqual([[], str]);
   fireEvent.mouseLeave(str);

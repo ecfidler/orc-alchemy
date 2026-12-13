@@ -22,6 +22,6 @@ test("a custom item is a gear line with its quantity, its name and its carried s
   const treasure = [...sheet.equipment.treasure, { key: "custom-treasure:0", name: "Ruby", quantity: 1, equipped: false }];
   render(<CharacterSheet sheet={{ ...sheet, equipment: { ...sheet.equipment, other, treasure } }} />);
   const equipment = within(screen.getByRole("group", { name: "Equipment" }));
-  expect(equipment.getByText("Lucky Coin").closest("p")?.textContent).toBe("2 Lucky Coin (equipped)");
+  expect(equipment.getByText("Lucky Coin").closest("p")?.textContent).toBe("Lucky Coin ×2 (equipped)");
   expect(equipment.getByText("Ruby").closest("p")?.textContent).toBe("Ruby");
 });

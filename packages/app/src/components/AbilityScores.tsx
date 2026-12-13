@@ -29,7 +29,7 @@ import {
 import type { BuilderSelection } from "../engine/builder.ts";
 import { unqualify } from "../engine/content.ts";
 import type { Ability } from "../engine/sheet.ts";
-import { ABILITIES, ABILITY_NAMES, modifierText } from "../engine/sheet-text.ts";
+import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { Heading } from "./selection-heading.tsx";
 import { useChipDrag } from "./use-chip-drag.ts";
@@ -209,7 +209,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
                   className="rounded-full border border-rule-strong bg-paper-raised px-[9px] font-sans text-[13px] leading-5 font-semibold"
                 >
                   <span className="sr-only">modifier </span>
-                  {modifierText(rows.modifier[ability])}
+                  {bonusStr(rows.modifier[ability])}
                 </span>
               </div>
             </div>
@@ -273,7 +273,7 @@ function Meter({ left }: { left: number }) {
 }
 
 /** "+2 Race": an increase as the text of its source tag. */
-const tokenText = ({ label, amount }: Increase) => `${modifierText(amount)} ${label}`;
+const tokenText = ({ label, amount }: Increase) => `${bonusStr(amount)} ${label}`;
 
 /**
  * The increases of one ability, as source tags in an area of a fixed size: two lines of one tag. More than two fold

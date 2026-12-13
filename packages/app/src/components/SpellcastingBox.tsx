@@ -54,6 +54,8 @@ export function SpellcastingBox({
   const sources = [...allSources].filter((source) => !lines.has(source));
   const several = sources.length > 1;
   const title = several ? "Spells" : prepares.get(sources[0]!) ? "Prepared spells" : "Known spells";
+  // A row with slots and no spells says so with the word of the column title (ORC-485).
+  const none = several ? "none" : `none ${prepares.get(sources[0]!) ? "prepared" : "known"}`;
   const groups = casterGroups(casters.filter((caster) => !lines.has(caster.name)));
   const rows = levelGroups
     .map(({ level, spells }) => ({ level, slots: slotGroupsOf(spellcasting, level), spells: spells.filter((spell) => !lines.has(spell.source)) }))
@@ -137,7 +139,8 @@ export function SpellcastingBox({
                 }))}
               >
                 {/* role="list": without bullets, Safari does not name a ul as a list. */}
-                {lookup !== null && (
+                {lookup !== null && spells.length === 0 && <span className="text-ink-muted">{none}</span>}
+                {lookup !== null && spells.length > 0 && (
                   <ul role="list" className="[&>li]:inline [&>li:not(:last-child)]:after:content-[',_']">
                     {spells.map((spell) => (
                       <li key={`${spell.source}/${spell.key}`}>

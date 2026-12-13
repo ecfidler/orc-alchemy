@@ -35,8 +35,9 @@ function Equipment({ gold, gear }: { gold: number; gear: SheetItem[] }) {
         </div>
         {gear.map((item) => (
           <p key={item.key} className="flow-root border-b border-rule py-0.5">
-            {item.quantity !== 1 && <span className="tabular-nums">{item.quantity} </span>}
+            {/* The count follows the name, "Torch ×10", so the names line up (ORC-485). A quantity of 1 has no count. */}
             {item.name}
+            {item.quantity !== 1 && <span className="tabular-nums"> ×{item.quantity}</span>}
             {item.equipped && <span className="text-xs text-ink-muted"> (equipped)</span>}
           </p>
         ))}

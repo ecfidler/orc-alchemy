@@ -553,18 +553,18 @@ test("the languages of a loaded pack give their names", async () => {
   expect(content.languageNames.get("common")).toBe("Common");
 });
 
-test("weaponDamage writes the dice with the modifier and the damage type", () => {
+test("weaponDamage writes the dice with the modifier and the damage type, and the off-hand dice with no type (ORC-485)", () => {
   const longsword = { count: 1, die: 8, type: "slashing", versatile: { count: 1, die: 10 } };
-  expect(weaponDamage(longsword, 3)).toEqual({ damage: "1d8+3 Slashing", versatileDamage: "1d10+3" });
-  expect(weaponDamage({ ...longsword, versatile: null }, -1)).toEqual({ damage: "1d8-1 Slashing", versatileDamage: null });
-  expect(weaponDamage({ count: 2, die: 6, type: null, versatile: null }, 0)).toEqual({ damage: "2d6", versatileDamage: null });
+  expect(weaponDamage(longsword, 3)).toEqual({ damage: "1d8+3 Slashing", versatileDamage: "1d10+3", offHandDamage: null });
+  expect(weaponDamage({ ...longsword, versatile: null }, -1, 0)).toEqual({ damage: "1d8−1 Slashing", versatileDamage: null, offHandDamage: "1d8" });
+  expect(weaponDamage({ count: 2, die: 6, type: null, versatile: null }, 0, 2)).toEqual({ damage: "2d6", versatileDamage: null, offHandDamage: "2d6+2" });
   expect(weaponDamage(undefined, 3)).toBeNull();
 });
 
 test("toSheet with the sheet content shows the names and the weapon damage of fighter-20", async () => {
   const built = builtOf("fighter-20");
   const sheet = toSheet(built, {}, await loadSheetContent(built));
-  expect(sheet.weaponAttacks).toEqual([
+  expect(sheet.weaponAttacks.map(({ offHandDamage: _, ...attack }) => attack)).toEqual([
     { key: "handaxe", name: "Handaxe", attackBonus: 11, damageModifier: 5, offHandDamageModifier: 0, proficient: true, damage: "1d6+5 Slashing" },
     {
       key: "longsword",
@@ -596,5 +596,5 @@ test.each(["barbarian-5", "fighter-5", "warlock-10-drow", "wizard-5"])("each wea
   const built = builtOf(name);
   const sheet = toSheet(built, {}, await loadSheetContent(built));
   expect(sheet.weaponAttacks.length).toBeGreaterThan(0);
-  for (const weapon of sheet.weaponAttacks) expect(weapon.damage).toMatch(/^\d+d\d+([+-]\d+)? (Slashing|Piercing|Bludgeoning)$/);
+  for (const weapon of sheet.weaponAttacks) expect(weapon.damage).toMatch(/^\d+d\d+([+−]\d+)? (Slashing|Piercing|Bludgeoning)$/);
 });

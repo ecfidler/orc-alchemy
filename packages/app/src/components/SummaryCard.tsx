@@ -4,7 +4,7 @@
 import { Button } from "@orc-alchemy/ui";
 import { useId } from "react";
 import type { Sheet } from "../engine/sheet.ts";
-import { modStr } from "../engine/sheet-text.ts";
+import { bonusStr } from "../engine/sheet-text.ts";
 
 /** The lines of the card, as label and value. "" is a line with no value: it keeps its place and shows nothing. */
 export function summaryLines(sheet: Sheet): [string, string][] {
@@ -71,7 +71,7 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
                 </dt>
                 <dd aria-labelledby={label} className="leading-tight">
                   <span className="block text-[19px] font-medium">{a.score}</span>{" "}
-                  <span className="block font-sans text-[12px] text-ink-muted">{modStr(a.modifier)}</span>
+                  <span className="block font-sans text-[12px] text-ink-muted">{bonusStr(a.modifier)}</span>
                 </dd>
               </div>
             );

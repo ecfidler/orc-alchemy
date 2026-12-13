@@ -843,9 +843,10 @@ The decisions are in ORC-304, and the look is in ORC-312.[^orc-304] [^orc-312]
 # Ability highlight
 
 * Each ability box in the left column is a button.[^orc-304]
-* On hover and on keyboard focus, the skills of that ability get a
-  highlight in the note color. The saving throw does not, and no other
-  part of the sheet does. Constitution has no skill, so it shows nothing.
+* On hover and on keyboard focus, the saving throw and the skills of
+  that ability get a highlight in the note color (ORC-485). No other part
+  of the sheet does. Constitution has no skill, so only its saving throw
+  gets the highlight.
 * A click or a tap keeps the highlight. A second click on the same
   ability, or a click on another ability, removes it. The highlight goes
   at the second click, also while the pointer is on the box. The focus

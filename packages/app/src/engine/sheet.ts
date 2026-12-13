@@ -84,6 +84,8 @@ export interface WeaponAttack extends Named {
   damage?: string;
   /** 2014: the damage of a versatile weapon in two hands, such as "1d10+3". */
   versatileDamage?: string;
+  /** 2014: the damage in the off hand of a weapon with an off-hand modifier, such as "1d6" (ORC-485). */
+  offHandDamage?: string;
   /** 2024: the name of the mastery property when the character has the mastery of the weapon, such as "Graze". */
   mastery?: string;
 }
@@ -371,11 +373,25 @@ export interface Resistance {
 }
 
 /** The damage fields of a 2014 weapon attack: none for a weapon whose dice the sheet content does not have. */
-function weaponDamageOf(content: SheetContent | null | undefined, key: string, modifier: number): Pick<WeaponAttack, "damage" | "versatileDamage"> {
-  const texts = weaponDamage(content?.weaponDice.get(key), modifier);
+function weaponDamageOf(
+  content: SheetContent | null | undefined,
+  key: string,
+  modifier: number,
+  offHandModifier: number | null,
+): Pick<WeaponAttack, "damage" | "versatileDamage" | "offHandDamage"> {
+  const texts = weaponDamage(content?.weaponDice.get(key), modifier, offHandModifier);
   if (texts === null) return {};
-  return { damage: texts.damage, ...(texts.versatileDamage !== null && { versatileDamage: texts.versatileDamage }) };
+  return {
+    damage: texts.damage,
+    ...(texts.versatileDamage !== null && { versatileDamage: texts.versatileDamage }),
+    ...(texts.offHandDamage !== null && { offHandDamage: texts.offHandDamage }),
+  };
 }
+
+type WeaponModifiers = NonNullable<NonNullable<Built2014["weapon-modifiers"]>[string]>;
+
+/** The damage modifier of a weapon in the off hand, or null when the character cannot fight with it in two hands. */
+const offHandModifier = (modifiers: WeaponModifiers) => (modifiers["dual-wield?"] ? modifiers["best-damage-off-hand"] : null);
 
 /** Resistance-like accessors hold { value, qualifier } entries: "fire", "magical-sleep (qualifier)". */
 const toResistances = (...lists: unknown[]) =>
@@ -518,9 +534,9 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
                 ...namedItem(key),
                 attackBonus: modifiers["best-attack"],
                 damageModifier: modifiers["best-damage"],
-                offHandDamageModifier: modifiers["dual-wield?"] ? modifiers["best-damage-off-hand"] : null,
+                offHandDamageModifier: offHandModifier(modifiers),
                 proficient: modifiers["has-prof?"],
-                ...weaponDamageOf(content, key, modifiers["best-damage"]),
+                ...weaponDamageOf(content, key, modifiers["best-damage"], offHandModifier(modifiers)),
               },
             ],
       ),

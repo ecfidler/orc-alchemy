@@ -31,57 +31,99 @@ export function SheetHeader({ sheet }: { sheet: Sheet }) {
 function Name({ children }: { children: string }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const nameText = useRef<HTMLSpanElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new name must be fitted again; the effect reads it from the DOM.
   useLayoutEffect(() => {
     const box = heading.current?.parentElement;
     if (!heading.current || !nameText.current || !box) return;
+    // Each try is one forced layout, so the size is computed and not searched: a step for each pixel froze a phone for
+    // seconds with a long name (ORC-485). The text width grows with the size, so the size where one line fits is
+    // the largest size times the space over the width of the text.
     const fitName = () => {
       const element = heading.current!;
       const span = nameText.current!;
       element.style.cssText = "";
       // A width of 0 is a name that is not laid out (hidden, or in jsdom).
-      if (element.clientWidth === 0) return;
+      const width = element.clientWidth;
+      if (width === 0) return;
       const style = getComputedStyle(element);
       const largest = parseFloat(style.fontSize);
       const leading = parseFloat(style.lineHeight) / largest;
       // The space for text: one line at the largest size.
       const height = element.clientHeight - parseFloat(style.paddingBottom);
       element.style.height = `${element.offsetHeight}px`;
-      // 12px is the smallest size; a longer name is cut off.
-      for (let size = largest; size >= 12; size--) {
+      // The scroll size is the size of the text, also when the text is wider than the span.
+      const fits = (size: number) => {
         element.style.fontSize = `${size}px`;
         const lines = 2 * size * leading <= height ? 2 : 1;
         element.style.whiteSpace = lines === 2 ? "normal" : "nowrap";
-        if (span.offsetWidth <= element.clientWidth && span.offsetHeight <= lines * size * leading + 1) return;
-      }
+        return span.scrollWidth <= width && span.scrollHeight <= lines * size * leading + 1;
+      };
+      if (fits(largest)) return;
+      // A text of no width is not laid out (a test that gives a width to each element): there is nothing to compute.
+      const textWidth = span.scrollWidth;
+      if (!(textWidth > 0)) return;
+      // 12px is the smallest size; a longer name is cut off.
+      const oneLine = Math.max(12, Math.floor((largest * width) / textWidth));
+      const twoLines = Math.floor(height / (2 * leading));
+      // A name that can wrap holds about twice the text on two lines, less the space left at the end of the first line.
+      const wrapped = /[\s-]/.test(children.trim()) && oneLine <= twoLines ? Math.min(twoLines, Math.floor(oneLine * 1.8)) : oneLine;
+      if (wrapped > oneLine && fits(wrapped)) return;
+      // The widths of the letters do not grow exactly with the size, so a size that does not fit is computed again from
+      // its own width. This is one step or two.
+      let size = oneLine;
+      while (!fits(size) && size > 12) size = Math.max(12, Math.min(size - 1, Math.floor((size * width) / span.scrollWidth)));
     };
     fitName();
-    // The fallback font has other widths, so the name fits again when the fonts load.
+    // The fallback font has other widths, so the name fits again when the fonts load. A font can start to load after
+    // `ready` resolves, so each font load that ends fits the name again too.
     document.fonts?.ready.then(fitName);
-    // The box, not the name: fitName sets the name's height, which would start the observer again.
-    const observer = new ResizeObserver(fitName);
+    document.fonts?.addEventListener("loadingdone", fitName);
+    // The box, not the name: fitName sets the name's height, which would start the observer again. The observer
+    // also reports the first size, which fitName has fitted, so only a change of the width fits the name again.
+    let boxWidth = box.getBoundingClientRect().width;
+    const observer = new ResizeObserver(([entry]) => {
+      const next = entry.target.getBoundingClientRect().width;
+      if (next === boxWidth) return;
+      boxWidth = next;
+      fitName();
+    });
     observer.observe(box);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fitName);
+    };
   }, [children]);
   // The name sits on the rule. A name too long for two lines at 12px keeps its start, and a hover shows all of it.
+  // The span can be narrower than its text (min-w-0), so a long word does not set the width of the layout; a word
+  // does not break, and the text that does not fit is cut off.
   return (
     <h1
       ref={heading}
       title={children}
-      className="flex items-end-safe overflow-hidden border-b border-rule-strong pb-0.5 text-[clamp(26px,4vw,36px)] leading-[1.05] font-medium text-balance break-words whitespace-nowrap"
+      className="flex items-end-safe overflow-hidden border-b border-rule-strong pb-0.5 text-[clamp(26px,4vw,36px)] leading-[1.05] font-medium text-balance whitespace-nowrap"
     >
-      <span ref={nameText}>{children}</span>
+      <span ref={nameText} className="min-w-0">
+        {children}
+      </span>
     </h1>
   );
 }
 
-/** A header value on one line, truncated, with its label under it. A hover shows the whole value. */
+/**
+ * A header value on one line, truncated, with its label under it. A hover shows the whole value. An empty value shows
+ * a muted "—" on a rule of at least 6rem, so the field does not shrink to the width of its label (ORC-485).
+ */
 function Detail({ label, className, value }: { label: string; className?: string; value: string | null }) {
   const id = useId();
+  const empty = !value;
   return (
     <div className={className ? `grid min-w-0 ${className}` : "grid min-w-0"}>
-      <span role="group" aria-labelledby={id} title={value ?? undefined} className="min-h-[26px] truncate border-b border-rule-strong">
-        {value}
+      <span
+        role="group"
+        aria-labelledby={id}
+        title={value || undefined}
+        className={`min-h-[26px] truncate border-b border-rule-strong ${empty ? "min-w-24 text-ink-muted" : ""}`}
+      >
+        {empty ? "—" : value}
       </span>
       <Label id={id}>{label}</Label>
     </div>

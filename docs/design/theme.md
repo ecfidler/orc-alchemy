@@ -929,14 +929,27 @@ same row.
   race get the width of their values, up to a fifth of the sheet each. Class
   gets the rest (ORC-176). Each value stays on one line and truncates with an
   ellipsis when there is no more space. A hover shows the whole value.
+  An empty value, for example a character with no race, shows "—" in
+  `--ink-muted` on a rule of at least 6rem, so the field does not shrink to
+  the width of its label (ORC-485).
+* The name size is computed from the width of the name, not found by a
+  step for each pixel. Each step costs one layout, and a long name froze a
+  phone for seconds (ORC-485).
 
 ## Left column
 
 The left column is at least 320px wide.
 
+Each bonus and modifier on the sheet has a sign (ORC-485). Zero is "+0". A
+negative number has the minus sign U+2212, not a hyphen: "−1". Damage dice
+use the same rule: "1d4−1". The builder uses the same rule.
+
 * Six ability boxes, labelled STR, DEX, CON, INT, WIS, CHA (13px Inter caps,
-  10px between label and modifier). Each box is 10 : 9. The score is in the
-  oval. Each box is a button that highlights the skills of its ability.
+  10px between label and modifier). Each box is 10 : 9. When the boxes are
+  in three columns, the height comes from the sheet width, not from
+  `aspect-ratio`: the ratio in the sheet container made each layout cost
+  about 40ms (ORC-485). The score is in the oval. Each box is a button that
+  highlights the saving throw and the skills of its ability.
 * Inspiration and proficiency bonus. The Inspiration box is a button, and
   it shows a mark when the character has inspiration.
 * Saving throws and skills, one line each, with square proficiency marks.
@@ -951,7 +964,8 @@ The left column is at least 320px wide.
   width under it. Other treasure stays in the list. A custom item of the
   Equipment step is a gear line as the other items, in the order of the
   names (ORC-121). A custom item with a blank name shows as "Unnamed
-  item".
+  item". The quantity follows the name: "Torch ×10" (ORC-485). A quantity
+  of 1 has no count.
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
@@ -970,6 +984,10 @@ the ability highlight, inspiration and the AC pick.
 * Speed: only the first speed's number is large ("60 ft."). Its qualifier
   ("UNARMORED") is small Inter caps under it. Other speeds (armored, swim,
   fly) are small lines under that (ORC-176).
+* Speed with no race: the number is "—", and the caption is "No race" in
+  `--ink-muted`, in the place of the qualifier (ORC-485). The sheet does
+  not show a speed of "0 ft." that only comes from the missing race. A
+  condition caption takes the place of "No race".
 * The AC box is a button that opens the menu "Armor class shows" (the AC
   pick).
 * A caption in red caps under the speed gives the cause when a condition
@@ -1003,6 +1021,9 @@ the ability highlight, inspiration and the AC pick.
   its mastery property as a tag after the weapon name (ORC-238). A 2014
   attack takes its dice from the content lists (ORC-105). A versatile
   weapon shows its damage in two hands after that: "(1d10+5 two-handed)".
+  A weapon that the character can use in the off hand shows its off-hand
+  damage: "(off-hand 1d6)" (ORC-485). A weapon with no dice shows the
+  off-hand modifier: "(off-hand +0)".
   A magic weapon with a magical damage type, such as the radiant of the
   Sun Blade, shows that type in the place of the type of the weapon.
   A weapon with no dice, such as the Net, shows its damage modifier in
@@ -1062,7 +1083,10 @@ that name it are a summary.
     A filled circle is a spent slot, and the user can change the circles
     (see Slot circles in Paper patterns). The change saves at once. In the
     builder preview, the circles cannot change.
-  * **Prepared spells:** comma-separated, A to Z.
+  * **Prepared spells:** comma-separated, A to Z. A row with slots and no
+    spells shows "none prepared" in `--ink-muted` (ORC-485). The word
+    comes from the column title: "none known" under "Known spells", and
+    "none" under "Spells".
 * **Pact Magic slots:** the engine puts Warlock Pact Magic slots in the
   same slot list (a Warlock 10 has two 5th-level slots there). The sheet
   shows them apart. A pact slot is a diamond, not a circle, and a filled

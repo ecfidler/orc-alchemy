@@ -37,6 +37,13 @@ test("the speed qualifier and the other speeds are separate small lines under th
   expect(within(speed).getByText("unarmored").className).toContain("text-[9.5px]");
 });
 
+test("a character with no race shows no speed: a dash, with the muted caption No race (ORC-485)", () => {
+  render(<CharacterSheet sheet={{ ...sheet, race: null, subrace: null, speeds: [{ feet: 0, label: null }] }} />);
+  const speed = screen.getByRole("group", { name: "Speed" });
+  expect(speed.textContent).toBe("— No race");
+  expect(within(speed).getByText("No race").className).toContain("text-ink-muted");
+});
+
 /** A sheet with the rows of fighter-20, plate and a shield worn, and the AC pick `pick` (ORC-325). */
 const pickedSheet = (pick: unknown = undefined) =>
   toSheet(expectedOf("fighter-20"), pick === undefined ? {} : { "~:orcpub.entity.strict/values": { "~:orc-alchemy.play/ac-pick": pick } });

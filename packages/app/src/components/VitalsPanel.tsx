@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
 import { deadOfExhaustion, maxCaption } from "../engine/conditions.ts";
 import type { Sheet, SheetPlay } from "../engine/sheet.ts";
-import { modStr } from "../engine/sheet-text.ts";
+import { bonusStr } from "../engine/sheet-text.ts";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
 import { HitDiceBox } from "./HitDiceBox.tsx";
@@ -23,16 +23,18 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           <RowBox label="Armor Class" shield menu={play ? armorClassMenu(sheet, play) : undefined}>
             {sheet.armorClass}
           </RowBox>
-          <RowBox label="Initiative">{modStr(sheet.initiative)}</RowBox>
+          <RowBox label="Initiative">{bonusStr(sheet.initiative)}</RowBox>
           <RowBox label="Speed">
             {/* Only the first speed's number is large. Its qualifier and the other speeds are small lines under it. When a
             condition changes the speed, a caption in red caps gives the cause in the place of the qualifier (ORC-322).
-            On the sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. */}
+            On the sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. A
+            character with no race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485). */}
             {sheet.speeds.map((speed, i) => {
-              const caption = i === 0 ? (sheet.speedCause ?? speed.label) : speed.label;
+              const noRace = i === 0 && sheet.race === null && speed.feet === 0;
+              const caption = i === 0 ? (sheet.speedCause ?? (noRace ? "No race" : speed.label)) : speed.label;
               return (
                 <span key={i} className={i === 0 ? "block" : "block font-sans text-[11px] leading-snug text-ink-muted"}>
-                  {speed.feet} ft.
+                  {noRace ? "—" : `${speed.feet} ft.`}
                   {(caption || (i === 0 && play)) && (
                     <>
                       {" "}
