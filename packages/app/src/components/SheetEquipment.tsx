@@ -10,9 +10,10 @@ const COIN_GP: Record<string, number> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp:
 const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
 
 /**
- * The Equipment box of the sheet: all coins as gold in the Gold box, and the other items as gear lines. Only the armor
- * and the shield of the row that the Armor Class box shows have the note "(equipped)": they change a value of the sheet.
- * The equipped flag of a weapon changes nothing, as each carried weapon has a row in Attacks (ORC-485).
+ * The Equipment box of the sheet: all coins as gold in the Gold box, and the other items as gear lines. Only the equipped
+ * armor and shield of the row that the Armor Class box shows have the note "(equipped)": they change a value of the sheet.
+ * An item that is not equipped has no note, also when an AC pick shows its row: it changes no value now. The worn
+ * armor has no note when the shown row is a different pair. The equipped flag of a weapon changes nothing, as each carried weapon has a row in Attacks (ORC-485).
  */
 export function SheetEquipment({ equipment, armorClassOptions }: { equipment: Sheet["equipment"]; armorClassOptions: Sheet["armorClassOptions"] }) {
   const gear = [
@@ -44,7 +45,7 @@ function Equipment({ gold, gear, inAc }: { gold: number; gear: SheetItem[]; inAc
             {/* The count follows the name, "Torch ×10", so the names line up (ORC-485). A quantity of 1 has no count. */}
             {item.name}
             {item.quantity !== 1 && <span className="tabular-nums"> ×{item.quantity}</span>}
-            {inAc.has(item.key) && <span className="text-xs text-ink-muted"> (equipped)</span>}
+            {item.equipped && inAc.has(item.key) && <span className="text-xs text-ink-muted"> (equipped)</span>}
           </p>
         ))}
       </div>

@@ -911,7 +911,8 @@ same row.
   720px, the buttons after the save status (Save, Rest, Edit and Export)
   show their labels only, so that the row stays on one line at 390px
   (ORC-318). Narrower than 720px, each button of the row is 40px tall
-  (ORC-485). See the
+  (ORC-485). The builder uses the same row, so its buttons are also 40px
+  tall there. See the
   [Sheet interactivity spec](sheet-interactivity.md#rests). In the
   builder, there is a solid Done (to the sheet).
 * Back to List, Edit and Done are links with the look of buttons
@@ -927,6 +928,8 @@ same row.
 * A name box with the height of one line at the largest name size. A long
   name gets smaller to fit on one line. When the name is small enough that
   two lines fit in the box, it can wrap to two lines. The box does not grow.
+  A name does not break inside a word. A long word gets smaller down to
+  12px, and the box cuts off the part that does not fit.
 * A details box with class & level, background and race. Background and
   race get the width of their values, up to a fifth of the sheet each. Class
   gets the rest (ORC-176). Each value stays on one line and truncates with an
@@ -969,9 +972,12 @@ use the same rule: "1d4−1". The builder uses the same rule.
   Equipment step is a gear line as the other items, in the order of the
   names (ORC-121). A custom item with a blank name shows as "Unnamed
   item". The quantity follows the name: "Torch ×10" (ORC-485). A quantity
-  of 1 has no count. Only the armor and the shield of the row with the
-  "E" in **AC by armor** have the muted note "(equipped)": they change a
-  value of the sheet. Other equipped items have no note. Each carried
+  of 1 has no count. The muted note "(equipped)" shows only on an item that
+  changes a value of the sheet now: the armor and the shield of the row
+  with the "E" in **AC by armor**, when they are equipped. An AC pick can
+  show a pair that is not equipped. Then no item has the note, and the
+  worn armor also has no note, because it does not make the AC that
+  shows. Other equipped items have no note. Each carried
   weapon has a row in Attacks, equipped or not, so the note on a weapon
   tells nothing (ORC-485).
 * **Other proficiencies & languages.**
@@ -1209,16 +1215,18 @@ The phone layout of the character sheet is ORC-173. These rules apply:
 * When the sheet is narrower than 720px, the off-hand damage and the
   two-handed damage are small lines under the damage. The Damage column
   has 8px at its left.
-* The Stats tab is compact (ORC-485). The order of its parts does not
-  change.
+* When the sheet is narrower than 720px, the ability column is compact
+  (ORC-485). On a phone, this is the Stats tab. The order of its parts
+  does not change.
   * The saving throws are in two columns: STR, DEX and CON, then INT, WIS
     and CHA.
   * Inspiration and Proficiency Bonus share one row.
   * Each death save circle has a tap area of 40px. The circle stays its
     size. The Death saves box has the width of its content, and Hit dice
     gets the rest of the row.
-* These narrow rules (attacks, spell slots, the "Ability" label) apply in
-  the builder preview too. The preview does not use tabs.
+* These narrow rules (attacks, spell slots, the "Ability" label, the two
+  columns of saving throws, and Inspiration and Proficiency Bonus on one
+  row) apply in the builder preview too. The preview does not use tabs.
 * At 680px and below, the shell rail becomes a top strip with the margin
   rule along its bottom. The tabs stand in a row on the rule, and the
   current tab is taller. Each tab is as wide as its label, and the tabs

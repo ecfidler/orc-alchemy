@@ -57,21 +57,28 @@ export function FramedBox({
 
 /**
  * A small value in a cell, with its label beside it. The value is a group named by the label. With `toggle`, the whole
- * box is a bare Toggle: an inset ring shows under a mouse, and the value shows whether it is pressed.
+ * box is a bare Toggle: an inset ring shows under a mouse, and the value shows whether it is pressed. `className` adds
+ * classes to the box.
  */
-export function SmallBox({ label, value, toggle }: { label: ReactNode; value: ReactNode; toggle?: BoxToggleProps }) {
+export function SmallBox({ label, value, toggle, className }: { label: ReactNode; value: ReactNode; toggle?: BoxToggleProps; className?: string }) {
+  const classes = (base: string) => (className ? `${base} ${className}` : base);
   const id = useId();
   // As a toggle, the box is the button, named by its label. The value shows the state; give it `aria-hidden` when
   // `aria-pressed` says it all, for example a mark.
   if (toggle)
     return (
-      <Toggle aria-labelledby={toggle["aria-label"] === undefined ? id : undefined} {...toggle} variant="bare" className="ui-small-box ui-box-toggle">
+      <Toggle
+        aria-labelledby={toggle["aria-label"] === undefined ? id : undefined}
+        {...toggle}
+        variant="bare"
+        className={classes("ui-small-box ui-box-toggle")}
+      >
         <span className="ui-small-box-value">{value}</span>
         <Label id={id}>{label}</Label>
       </Toggle>
     );
   return (
-    <div className="ui-small-box">
+    <div className={classes("ui-small-box")}>
       <span role="group" aria-labelledby={id} className="ui-small-box-value">
         {value}
       </span>

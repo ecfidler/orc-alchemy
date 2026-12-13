@@ -5,6 +5,7 @@
 import { Button, FramedBox, Label, SlotCircles } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { DEATH_SAVE_LIMIT, type DeathSaves } from "../engine/play.ts";
+import { NARROW_TAPS } from "./sheet-parts.tsx";
 
 export interface DeathSavesBoxProps {
   /** The stored counts, each from 0 to 3. */
@@ -24,9 +25,6 @@ export interface DeathSavesBoxProps {
    */
   narrow?: boolean;
 }
-
-/** The 40px tap areas of a narrow sheet: the tap size of the circles, and the gap that keeps the rows 40px apart. */
-const NARROW_TAPS = "gap-[23px] [&_.ui-slot-circles]:[--circle-tap:40px]";
 
 /** The look of the red label "Dead". */
 const DEAD_LABEL = "grid place-items-center bg-danger font-sans text-[11px] leading-none font-semibold tracking-[0.08em] text-paper uppercase";

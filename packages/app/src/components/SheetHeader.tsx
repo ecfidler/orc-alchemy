@@ -58,7 +58,8 @@ function Name({ children }: { children: string }) {
         return span.scrollWidth <= width && span.scrollHeight <= lines * size * leading + 1;
       };
       if (fits(largest)) return;
-      // A text of no width is not laid out (a test that gives a width to each element): there is nothing to compute.
+      // A span with no scroll width is not laid out, for example in a test that stubs clientWidth only, so there is no
+      // size to compute.
       const textWidth = span.scrollWidth;
       if (!(textWidth > 0)) return;
       // 12px is the smallest size; a longer name is cut off.

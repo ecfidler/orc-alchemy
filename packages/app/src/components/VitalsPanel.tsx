@@ -59,13 +59,14 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
         </div>
         {/* The three boxes share a row only when the panel is wide enough for the death save circles. The Death saves box
         is never narrower than its content, so a row of circles does not wrap (ORC-315), also with the 40px tap areas of a
-        narrow sheet (ORC-485). Under the Hit points box it has the width of its content, and Hit dice the rest: an
-        intrinsic flexible column would grow to the width of the Hit points box above it. */}
+        narrow sheet (ORC-485). On a narrow sheet, under the Hit points box, it has the width of its content, and Hit dice
+        the rest: an intrinsic flexible column would grow to the width of the Hit points box above it. A wider sheet keeps
+        the 4:5 columns. */}
         <div
           className={
             preview
               ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
-              : "grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]"
+              : `grid gap-2 ${narrow ? "grid-cols-[minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,4fr)_minmax(0,5fr)]"} @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]`
           }
         >
           <HitPointsBox

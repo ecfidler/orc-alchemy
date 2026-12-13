@@ -37,6 +37,7 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
               label="Inspiration"
               value={sheet.inspiration && <InspirationMark />}
               toggle={{ pressed: sheet.inspiration, onPressedChange: (on) => play.onInspiration(on) }}
+              className="touch-mark"
             />
           ) : (
             <SmallBox label="Inspiration" value={sheet.inspiration && <InspirationMark label="Has inspiration" />} />

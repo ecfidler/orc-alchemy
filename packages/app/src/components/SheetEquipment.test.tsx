@@ -39,3 +39,17 @@ test("only the armor and the shield of the AC that shows have the note (equipped
     .map((line) => line.textContent);
   expect(lines).toEqual(["Longsword", "Chain Mail (equipped)", "Leather", "Shield (equipped)"]);
 });
+
+test("an AC pick of a pair that is not equipped gives no note to that pair, and none to the worn armor that is not shown (ORC-485)", () => {
+  const item = (key: string, name: string, equipped: boolean) => ({ key, name, quantity: 1, equipped });
+  const equipment = { ...sheet.equipment, armor: [item("chain-mail", "Chain Mail", true), item("leather", "Leather", false), item("shield", "Shield", false)] };
+  const armorClassOptions = [
+    { armor: { key: "chain-mail", name: "Chain Mail" }, shield: null, ac: 16, worn: true, shown: false },
+    { armor: { key: "leather", name: "Leather" }, shield: { key: "shield", name: "Shield" }, ac: 15, worn: false, shown: true },
+  ];
+  render(<CharacterSheet sheet={{ ...sheet, equipment, armorClassOptions }} />);
+  const lines = within(screen.getByRole("group", { name: "Equipment" }))
+    .getAllByRole("paragraph")
+    .map((line) => line.textContent);
+  expect(lines).toEqual(["Chain Mail", "Leather", "Shield"]);
+});

@@ -6,7 +6,7 @@ import { bonusStr, ordinal } from "../engine/sheet-text.ts";
 import { type ListedSpell, spellGroups } from "../engine/spell-list.ts";
 import { slotGroupsOf, spentText } from "../engine/spell-slots.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
-import { abbr, RowBox, Tag } from "./sheet-parts.tsx";
+import { abbr, NARROW_TAPS, RowBox, Tag } from "./sheet-parts.tsx";
 
 /**
  * The Spellcasting section of the theme spec: a row of boxes for the sources,
@@ -53,9 +53,10 @@ export function SpellcastingBox({
   const lines = new Set([...allSources].filter(cantripOnly));
   const sources = [...allSources].filter((source) => !lines.has(source));
   const several = sources.length > 1;
-  const title = several ? "Spells" : prepares.get(sources[0]!) ? "Prepared spells" : "Known spells";
+  const prepared = prepares.get(sources[0]!);
+  const title = several ? "Spells" : prepared ? "Prepared spells" : "Known spells";
   // A row with slots and no spells says so with the word of the column title (ORC-485).
-  const none = several ? "none" : `none ${prepares.get(sources[0]!) ? "prepared" : "known"}`;
+  const emptyRowText = several ? "none" : `none ${prepared ? "prepared" : "known"}`;
   const groups = casterGroups(casters.filter((caster) => !lines.has(caster.name)));
   const rows = levelGroups
     .map(({ level, spells }) => ({ level, slots: slotGroupsOf(spellcasting, level), spells: spells.filter((spell) => !lines.has(spell.source)) }))
@@ -141,7 +142,7 @@ export function SpellcastingBox({
                 {/* role="list": without bullets, Safari does not name a ul as a list. The comma stays on the line of the
                     spell name: a line can break after a button, so the item does not wrap, and only its parts do. The
                     line breaks after the space of the comma (ORC-485). */}
-                {lookup !== null && spells.length === 0 && <span className="text-ink-muted">{none}</span>}
+                {lookup !== null && spells.length === 0 && <span className="text-ink-muted">{emptyRowText}</span>}
                 {lookup !== null && spells.length > 0 && (
                   <ul
                     role="list"
@@ -213,11 +214,7 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
       >
         {name}
         {/* A group that does not fit beside the group before it goes on the next line. */}
-        {narrow && has && (
-          <span className={`flex flex-col items-center ${taps ? "mt-3 mb-1.5 gap-[23px] [&_.ui-slot-circles]:[--circle-tap:40px]" : "mt-1 gap-0.5"}`}>
-            {circles}
-          </span>
-        )}
+        {narrow && has && <span className={`flex flex-col items-center ${taps ? `mt-3 mb-1.5 ${NARROW_TAPS}` : "mt-1 gap-0.5"}`}>{circles}</span>}
       </th>
       {!narrow && (
         <td className="border-r border-rule py-1.5 pl-2.5">{has && <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{circles}</span>}</td>

@@ -27,17 +27,14 @@
 /*
  * Touch marks of the sheet (ORC-485, docs/design/theme.md "Touch marks"). A screen with no hover cannot show the ring
  * that tells a box is a control, so: a small muted triangle in the top-right corner of each box that opens something
- * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box, the one SmallBox
- * that is a toggle), a muted "+" in an empty Temporary, and a dotted line under a spell name that opens the Spells
+ * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), a muted "+" in an empty Temporary, and a dotted line under a spell name that opens the Spells
  * panel. The triangle is 4px in from the corner, so it stays inside the curve of the shield.
  */
 @media (hover: none) {
-  .touch-mark,
-  .ui-small-box.ui-box-toggle {
+  .touch-mark {
     position: relative;
   }
-  .touch-mark::after,
-  .ui-small-box.ui-box-toggle::after {
+  .touch-mark::after {
     content: "";
     position: absolute;
     top: 4px;

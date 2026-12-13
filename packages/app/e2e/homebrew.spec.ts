@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pickFromPicker, pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { type Download, expect, type Page, test } from "@playwright/test";
+import { bonusStr } from "../src/engine/sheet-text.ts";
 import { addFirstClass, newCharacter } from "./builder-helpers.ts";
 import { expectNoteClearOfContent } from "./notes.ts";
 
@@ -74,8 +75,6 @@ test("My Content disables an item, and a pack's export loads back in an empty br
 const fixturesDir = join(import.meta.dirname, "../../../fixtures");
 const readJson = (file: string) => JSON.parse(readFileSync(join(fixturesDir, file), "utf8"));
 const ABILITY_NAMES = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
-// The sheet's sign rule (ORC-485): "+0" for zero, and a true minus sign (U+2212) for a negative.
-const bonusStr = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 // ORC-54: a character whose content is all in its pack opens its sheet, which shows the oracle's values.
 test("a homebrew golden character, imported after its pack, shows its expected.json values", async ({ page }) => {

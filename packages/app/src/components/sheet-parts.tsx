@@ -5,6 +5,12 @@ import type { Ability } from "../engine/sheet.ts";
 
 export const abbr = (ability: Ability) => ability.toUpperCase();
 
+/**
+ * The 40px tap areas of the slot circles on a narrow sheet (ORC-485): `--circle-tap` of `SlotCircles` sets the tap size,
+ * and the 23px gap keeps the rows of circles 40px apart, so the tap areas do not overlap. Death saves and Spellcasting use it.
+ */
+export const NARROW_TAPS = "gap-[23px] [&_.ui-slot-circles]:[--circle-tap:40px]";
+
 /** Small Inter caps text after a line's text, in the size of a label (ORC-485). */
 export function Tag({ children }: { children: ReactNode }) {
   return <span className="ml-1 font-sans text-[10.5px] font-normal tracking-[0.04em] text-ink-muted uppercase">{children}</span>;

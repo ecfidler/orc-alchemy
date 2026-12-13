@@ -526,20 +526,20 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
 
     numberOfAttacks: built["number-of-attacks"],
     weaponAttacks: byName(
-      Object.entries(built["weapon-modifiers"] ?? {}).flatMap(([key, modifiers]) =>
-        modifiers === null
-          ? []
-          : [
-              {
-                ...namedItem(key),
-                attackBonus: modifiers["best-attack"],
-                damageModifier: modifiers["best-damage"],
-                offHandDamageModifier: offHandModifier(modifiers),
-                proficient: modifiers["has-prof?"],
-                ...weaponDamageOf(content, key, modifiers["best-damage"], offHandModifier(modifiers)),
-              },
-            ],
-      ),
+      Object.entries(built["weapon-modifiers"] ?? {}).flatMap(([key, modifiers]) => {
+        if (modifiers === null) return [];
+        const offHandDamageModifier = offHandModifier(modifiers);
+        return [
+          {
+            ...namedItem(key),
+            attackBonus: modifiers["best-attack"],
+            damageModifier: modifiers["best-damage"],
+            offHandDamageModifier,
+            proficient: modifiers["has-prof?"],
+            ...weaponDamageOf(content, key, modifiers["best-damage"], offHandDamageModifier),
+          },
+        ];
+      }),
     ),
     specialAttacks: byName((built.attacks ?? []).map(toSpecialAttack)),
 
