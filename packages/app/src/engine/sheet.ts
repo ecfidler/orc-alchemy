@@ -20,7 +20,6 @@ import {
   type DeathSaves,
   deathSaves,
   exhaustion,
-  type FeatureUsesKey,
   hitDiceSpent,
   inspiration,
   tempHitPoints,
@@ -117,11 +116,12 @@ export interface SheetFeature {
     amount: number;
     recharge: string | null;
     /**
-     * The unit as built gives it, such as "orcpub.dnd.e5.units/long-rest", or null for none. With `name`, it is
-     * the key of the spent count in the record (play.ts featureUsesSpent).
+     * The unit as built gives it, such as "orcpub.dnd.e5.units/long-rest", or null for none. A rest reads it. With
+     * `name`, it is the key of the spent count in a record saved before ORC-467 (play.ts featureUsesSpent); the
+     * spent count is now under the id of the feature (spent.ts).
      */
     units: string | null;
-    /** The feature name as built gives it: the other part of the key of the spent count. */
+    /** The feature name as built gives it: the other part of the old key of the spent count. */
     name: string;
     /** The spent uses from the play state, from 0 to `amount`: a count above the amount reads as all spent. */
     spent: number;
@@ -203,10 +203,10 @@ export interface SheetPlay {
   /** Writes the death save counts after a click or an arrow key on the Death saves box, as one sheet change (ORC-315). */
   onDeathSaves: (saves: DeathSaves) => void;
   /**
-   * Writes the spent uses of a feature, by its unit and name, after a change of its use bubble, as one sheet
-   * change (ORC-316). Two features with the same name and unit share the count.
+   * Writes the spent uses of a feature, by its id, after a change of its use bubble, as one sheet change (ORC-316,
+   * ORC-467). Each feature has its own count, also when another feature has the same name and unit.
    */
-  onUses: (feature: FeatureUsesKey, spent: number) => void;
+  onUses: (id: string, spent: number) => void;
   /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */

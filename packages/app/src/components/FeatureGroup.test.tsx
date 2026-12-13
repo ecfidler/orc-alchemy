@@ -44,18 +44,18 @@ test("a limited-use feature sits in a use bubble, with circles, a pool for more 
   expect(screen.getByText("Move again.")).toBeTruthy();
 });
 
-test("with play, the circles and the pool write the spent uses with play.onUses by the unit and name (ORC-316)", () => {
+test("with play, the circles and the pool write the spent uses with play.onUses by the id of the feature (ORC-316, ORC-467)", () => {
   const onUses = vi.fn();
   const play = { ...playMocks(), onUses };
   render(<CharacterSheet sheet={{ ...sheet, features: usesFeatures({ wind: 1, hands: 5 }) }} play={play} />);
   const wind = bubbleOf("Second Wind").getByRole("slider", { name: "Second Wind" });
   expect(wind.getAttribute("aria-valuetext")).toBe("1 of 2 spent");
   fireEvent.keyDown(wind, { key: "ArrowRight" });
-  expect(onUses).toHaveBeenLastCalledWith({ units: "orcpub.dnd.e5.units/rest", name: "Second Wind" }, 2);
+  expect(onUses).toHaveBeenLastCalledWith("other/Second Wind", 2);
   fireEvent.click(bubbleOf("Lay on Hands").getByRole("button", { name: "Spend 1 Lay on Hands" }));
-  expect(onUses).toHaveBeenLastCalledWith({ units: LONG_REST, name: "Lay on Hands" }, 6);
+  expect(onUses).toHaveBeenLastCalledWith("other/Lay on Hands", 6);
   fireEvent.click(bubbleOf("Lay on Hands").getByRole("button", { name: "Regain 1 Lay on Hands" }));
-  expect(onUses).toHaveBeenLastCalledWith({ units: LONG_REST, name: "Lay on Hands" }, 4);
+  expect(onUses).toHaveBeenLastCalledWith("other/Lay on Hands", 4);
   expect(bubbleOf("Lay on Hands").getByRole("button", { name: "Lay on Hands, 20 of 25 left" })).toBeTruthy();
   // Uses each turn have no circles, also with play.
   expect(bubbleOf("Sneak Attack").queryByRole("slider")).toBeNull();

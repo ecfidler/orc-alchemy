@@ -16,7 +16,10 @@ const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-
 /** wizard-5: 5 d6, 32 hit points; 4 1st-level, 3 2nd-level and 2 3rd-level slots; Arcane Recovery (Dawn). */
 const WIZARD = join(import.meta.dirname, "../../../fixtures/characters/wizard-5.strict.json");
 
-/** The play state of a wizard after a hard day: each value that a long rest changes, and inspiration and a condition, which it keeps. */
+/**
+ * The play state of a wizard after a hard day: each value that a long rest changes, and inspiration and a condition, which it keeps.
+ * The spent uses are in the old key, as the app saved them before ORC-467.
+ */
 const TIRED = {
   "~:orcpub.dnd.e5.character/current-hit-points": 9,
   "~:orc-alchemy.play/temp-hit-points": 4,
@@ -30,7 +33,7 @@ const TIRED = {
   "~:orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] }, "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0] } },
 };
 
-/** The play state of a test: hit points, spent hit dice, spent uses and spent slots, in the keys of the record. */
+/** The play state of a test: hit points, spent hit dice, spent uses and spent slots, in the keys of the record. The spent uses are in the old key, as the app saved them before ORC-467. */
 const PLAY = {
   "~:orcpub.dnd.e5.character/current-hit-points": 50,
   "~:orc-alchemy.play/hit-dice-spent": { "~i8": 1 },
@@ -111,11 +114,13 @@ test("the list says what the rest will change, with signed counts and an arrow f
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, MULTICLASS, PLAY);
   await openShortRest(page);
+  // PLAY has the old key: the Channel Divinity of the cleric and of the paladin read its one count, each in its row.
   await expect(changes(page)).toHaveText([
     "Hit pointsNo change",
     "Hit dice (d10)No change",
     "Hit dice (d8)No change",
     "Hit dice (d6)No change",
+    "Channel Divinity+1",
     "Channel Divinity+1",
     "1st-level slotsNo change",
     "Arcane RecoveryNo change",
@@ -133,6 +138,7 @@ test("the list says what the rest will change, with signed counts and an arrow f
     "Hit dice (d10)−1",
     "Hit dice (d8)−1",
     "Hit dice (d6)No change",
+    "Channel Divinity+1",
     "Channel Divinity+1",
     "1st-level slots+1",
     "Arcane Recovery−1",
@@ -174,14 +180,16 @@ test("Finish writes all the changes at once and the status toast says so; Cancel
   await expect(statusLine(page)).toHaveText("Short rest finished.");
   await expect(page.getByRole("button", { name: "Hit points, 62 of 91" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Hit dice, / })).toHaveAccessibleName("Hit dice, 2 of 3 d10, 5 of 7 d8, 1 of 1 d6");
-  // The whole stored record of the play state, after the save.
+  // The whole stored record of the play state, after the save. The rest moves the spent uses of the old key to the
+  // counts by id (ORC-467).
+  const { "~:orc-alchemy.play/uses-spent": _, ...moved } = before;
   await expect
     .poll(() => storedValues(page))
     .toEqual({
-      ...before,
+      ...moved,
       "~:orcpub.dnd.e5.character/current-hit-points": 62,
       "~:orc-alchemy.play/hit-dice-spent": { "~i10": 1, "~i8": 2 },
-      "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/day": { "Arcane Recovery": 1 } },
+      "~:orc-alchemy.play/spent": { "class/wizard/Arcane Recovery": 1 },
       "~:orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } },
     });
   // Arcane Recovery is spent: the next Short rest has no section for it.

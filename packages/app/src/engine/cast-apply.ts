@@ -3,13 +3,14 @@
 // it spends one slot of the group or one use of a feature, or both, and sets
 // the concentration mark, for one sheet change. The slot writes are the ones
 // of the Spells panel (spells.ts), and the use writes the ones of the use
-// bubble (play.ts), so the sheet shows the same counts.
+// bubble (spent.ts), so the sheet shows the same counts.
 import { type CastAction, castSlots, castStatus } from "./cast.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
-import { featureUsesSpent, rechargeGroup, setConcentration, setFeatureUsesSpent } from "./play.ts";
+import { setConcentration } from "./play.ts";
 import type { Sheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
 import { type SlotGroup, setSpentSlots, spentSlotGroups } from "./spells.ts";
+import { featureSpent, setFeatureSpent } from "./spent.ts";
 
 /**
  * The entity after a cast, and the status text.
@@ -51,12 +52,12 @@ export function applyCast(
     next = cast.entity;
     status = castStatus(action, cast.slot);
   } else {
-    const { units, name } = action.feature;
-    const feature = featureUses(sheet).find((u) => u.name === name && rechargeGroup(u.units) === rechargeGroup(units));
+    const features = featureUses(sheet);
+    const feature = features.find((u) => u.id === action.feature);
     if (!feature) return unchanged;
-    const spent = featureUsesSpent(entity, feature.units, feature.name, feature.amount);
+    const spent = featureSpent(entity, feature, feature.amount);
     if (spent >= feature.amount) return unchanged;
-    const withUse = setFeatureUsesSpent(e, entity, feature.units, feature.name, spent + 1);
+    const withUse = setFeatureSpent(e, entity, features, feature.id, spent + 1);
     const cast = action.pact ? spendSlot(withUse, "pact") : { entity: withUse, slot: undefined };
     if (!cast) return unchanged;
     next = cast.entity;

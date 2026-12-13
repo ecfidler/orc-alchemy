@@ -34,6 +34,7 @@ import {
 } from "./play.ts";
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
+import { setSpentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -354,7 +355,8 @@ test("e2e/cleric-6-paladin-3-rogue-1-wizard-1.strict.json has the features of us
   ]);
 });
 
-test("Channel Divinity of a cleric and a paladin share one count; each bubble reads it against its own amount", () => {
+// With the counts by id they have two counts (spent.test.ts, ORC-467).
+test("in the old key, Channel Divinity of a cleric and a paladin share one count; each bubble reads it against its own amount", () => {
   const e = engine();
   const channel = (entity: StrictEntity) =>
     sheetUses(entity)
@@ -440,4 +442,7 @@ test("an import makes the counts from the old record once: only with the old key
   // importOldUsesSpent with no spent string gives the entity as it is.
   const none = withRaw(multiclass(), { [FEATURES_USED]: { [`~:${REST}`]: { "~#set": ["Other-0"] } } });
   expect(importOldUsesSpent(e, none, [{ units: REST, name: "Channel Divinity", amount: 2 }])).toBe(none);
+  // A record that has the spent counts by id (spent.ts) keeps its counts, also with the old key.
+  const byId = setSpentCounts(e, withRaw(multiclass(), old), new Map([["class/cleric/Channel Divinity", 1]]));
+  expect(importOldUsesSpent(e, byId, [{ units: REST, name: "Channel Divinity", amount: 2 }])).toBe(byId);
 });

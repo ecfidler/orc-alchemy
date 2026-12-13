@@ -3,9 +3,9 @@ import type { Amount, AvailableSelection, Built2014, Feature, StrictEntity } fro
 import { unqualify, untag } from "./content.ts";
 import type { FeatureType } from "./feature-identity.ts";
 import { type PathContext, pickGroup, readFeaturePath } from "./feature-path.ts";
-import { featureUsesSpent } from "./play.ts";
 import type { Ability, Sheet, SheetFeature } from "./sheet.ts";
 import { abilityOfKey, bonusStr, byName, nameOf, sentence, unitAmount } from "./sheet-text.ts";
+import { featureSpent } from "./spent.ts";
 
 /** The name of the unit `day` on the sheet and in the forms (sheet-interactivity.md, "Feature uses"). The stored unit stays `day`. */
 export const DAWN = "Dawn";
@@ -186,9 +186,10 @@ export function toSheetFeature(
   if (frequency && usesDisplay(frequency).kind !== "plain") {
     const amount = frequency.amount ?? 1;
     const units = typeof frequency.units === "string" && frequency.units !== "" ? frequency.units : null;
-    // The record key is the name as built gives it; nameOf only fills a missing name.
+    // The key of the old record is the name as built gives it; nameOf only fills a missing name.
     const key = typeof feature.name === "string" ? feature.name : name;
-    const spent = entity ? featureUsesSpent(entity, units, key, amount) : 0;
+    // The count by id, or the count of the old key in a record saved before ORC-467 (spent.ts).
+    const spent = entity ? featureSpent(entity, { id, units, name: key }, amount) : 0;
     return { ...identity, name, text: sentence(text), uses: { amount, recharge: recharge(frequency.units, amount), units, name: key, spent } };
   }
   return { ...identity, name, text: sentence(text) };
@@ -197,10 +198,13 @@ export function toSheetFeature(
 /** The type of the features of each section. */
 const TYPE_OF_SECTION: Record<FeatureSection, FeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
 
-/** The uses of each feature of the sheet that has them, in the order of the sheet. */
-export function featureUses(sheet: Pick<Sheet, "features">): NonNullable<SheetFeature["uses"]>[] {
+/** The uses of a feature of the sheet, with the id of the feature: the key of its spent count (spent.ts). */
+export type FeatureUses = NonNullable<SheetFeature["uses"]> & Pick<SheetFeature, "id">;
+
+/** The uses of each feature of the sheet that has them, with the id of the feature, in the order of the sheet. */
+export function featureUses(sheet: Pick<Sheet, "features">): FeatureUses[] {
   const { actions, bonusActions, reactions, traits } = sheet.features;
-  return [...actions, ...bonusActions, ...reactions, ...traits].flatMap((feature) => (feature.uses ? [feature.uses] : []));
+  return [...actions, ...bonusActions, ...reactions, ...traits].flatMap((feature) => (feature.uses ? [{ id: feature.id, ...feature.uses }] : []));
 }
 
 /**

@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T02:47:22Z }
+generated: { by: claude-code/agent, at: 2026-12-13T20:45:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -183,7 +183,7 @@ import.
 | Temporary hit points | `orc-alchemy.play/temp-hit-points` | An integer above 0 | `null` |
 | Death saves | `orc-alchemy.play/death-saves` | `{"~:successes": 2, "~:failures": 0}` | `null` when the two counts are 0 |
 | Spent hit dice | `orc-alchemy.play/hit-dice-spent` | A map of die size to count: `{"~i10": 2, "~i6": 1}` | No entry for a die with 0 spent |
-| Spent uses | `orc-alchemy.play/uses-spent` | A map of recharge group to a map of feature name to count | No entry for a feature with 0 spent |
+| Spent uses | `orc-alchemy.play/spent` | A map of feature id to count | No entry for an id with 0 spent |
 | Concentration mark | `orc-alchemy.play/concentration` | The spell key: `"~:bless"` | `null` |
 | Conditions | `orc-alchemy.play/conditions` | A set of keywords: `{"~#set": ["~:poisoned", "~:prone"]}` | No key: the engine removes the empty set |
 | Exhaustion | `orc-alchemy.play/exhaustion` | An integer from 1 to 6 | `null` |
@@ -194,16 +194,29 @@ Spent spell slots stay under `orcpub.dnd.e5.spells/slots-used`, as
 [The record](spells-panel.md#the-record) of the Spells panel spec says.
 
 **Readers and writers.** One module, `packages/app/src/engine/play.ts`,
-reads and writes these keys. A reader accepts a value that is not valid
-and gives the empty state for it. A count above its limit reads as the
-limit. A writer writes the empty state as the table says, so that the
-record stays small.
+reads and writes these keys. The spent uses are the exception:
+`packages/app/src/engine/spent.ts` reads and writes them. A reader
+accepts a value that is not valid and gives the empty state for it. A
+count above its limit reads as the limit. A writer writes the empty
+state as the table says, so that the record stays small.
 
-**Spent uses.** The group key is the unit keyword of the feature as the
-engine gives it, for example `~:orcpub.dnd.e5.units/long-rest`. A
-feature with no unit uses `~:orc-alchemy.play/no-recharge`. The inner
-key is the feature name as a string. The ticket that builds the module
-tests this shape against the engine before other tickets use it.
+**Spent uses.** The key of the map is the id of the feature as a
+string, for example `"class/cleric/Channel Divinity"`.
+[The record](features-and-traits.md#the-record) of the Features and
+traits spec gives the ids. The reader keeps an id that no feature has
+now.
+
+**The old key of spent uses.** A record that the app saved before
+ORC-467 keeps its spent uses under `orc-alchemy.play/uses-spent`: a map
+of recharge group to a map of feature name to count. The group key is
+the unit keyword of the feature, for example
+`~:orcpub.dnd.e5.units/long-rest`, or `~:orc-alchemy.play/no-recharge`
+for a feature with no unit. When the record has no
+`orc-alchemy.play/spent` key, the app reads the count of a feature from
+the old key, by its unit and its name. The first write of a spent count
+moves the record, as
+[Spent uses move to the id](features-and-traits.md#spent-uses-move-to-the-id)
+says.
 
 **Export and import.** The play state stays in an export and shows after
 an import. This needs no new work.
@@ -373,10 +386,12 @@ and an ink slash on a spent circle. The app now records the spent uses.
   the number of uses left by one. A click on the number opens a popup
   with a number field and the buttons **Spend**, **Regain** and **Set**.
   Spend and Regain stop at 0 and at the maximum.
-* **The count.** The record keeps one spent count for each feature name
-  and recharge group. Two features with the same name and group share
-  the count. Example: Channel Divinity of a cleric and a paladin. Each
-  bubble shows the shared count against its own amount.
+* **The count.** The record keeps one spent count for each feature,
+  under the id of the feature. Two features with the same name in two
+  classes have two counts. Example: Channel Divinity of a cleric and a
+  paladin. A record that the app saved before ORC-467 has one count for
+  the two features, under the old key. Each bubble shows that count
+  against its own amount until the first write of a spent count.
 * A count above the amount reads as "all spent". The stored count stays.
 * **Turn uses.** A feature with the unit `turn` has no circles. Its
   recharge tag says "Once per turn", or "2 per turn" for a larger
@@ -391,9 +406,12 @@ and an ink slash on a spent circle. The app now records the spent uses.
   `orcpub.dnd.e5.character/features-used`, as strings of the form
   `"<name>-<i>"`. When the app imports a character that has this key and
   no `uses-spent` key, it makes the counts from the strings one time.
-  For a feature with fewer than 5 uses, the count is the number of its
-  strings. For a feature with 5 uses or more, the string holds the uses
-  left. The app does not change the old key and does not read it again.
+  It writes them under the old key of spent uses,
+  `orc-alchemy.play/uses-spent`, and the read of
+  [The record](#the-record) applies. For a feature with fewer than 5
+  uses, the count is the number of its strings. For a feature with 5
+  uses or more, the string holds the uses left. The app does not change
+  `features-used` and does not read it again.
 
 # Rests
 

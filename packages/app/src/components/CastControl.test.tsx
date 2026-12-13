@@ -170,7 +170,7 @@ test("a Mystic Arcanum spell has a plain Cast button that spends the use, with i
     key: "mass-suggestion",
     name: "Mass Suggestion",
     level: 6,
-    feature: { units: "orcpub.dnd.e5.units/long-rest", name: "Mystic Arcanum" },
+    feature: "class/warlock/Mystic Arcanum",
     label: "Mystic Arcanum",
     pact: false,
     concentration: false,

@@ -8,6 +8,7 @@ import { concentration, setConcentration, setFeatureUsesSpent } from "./play.ts"
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
 import { setSpentSlots, slotLayout } from "./spells.ts";
+import { setSpentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -71,8 +72,9 @@ test("the Concentrate button only sets the mark", () => {
 // A spell with its own uses (ORC-321).
 
 const LONG_REST = "orcpub.dnd.e5.units/long-rest";
-const ARCANUM = { units: LONG_REST, name: "Mystic Arcanum" };
-const FATES = { units: LONG_REST, name: "Eldritch Invocation: Thief of Five Fates" };
+const ARCANUM = "class/warlock/Mystic Arcanum";
+const FATES_NAME = "Eldritch Invocation: Thief of Five Fates";
+const FATES = `class/warlock/${FATES_NAME}`;
 const suggestion: CastAction = {
   kind: "uses",
   key: "mass-suggestion",
@@ -86,13 +88,14 @@ const suggestion: CastAction = {
 const bane: CastAction = { kind: "uses", key: "bane", name: "Bane", level: 1, feature: FATES, label: "Thief of Five Fates", pact: true, concentration: true };
 /** The spent count that the use bubble of the sheet shows for a feature. */
 const bubble = (entity: StrictEntity, name: string) => featureUses(sheetOf(entity)).find((uses) => uses.name === name)?.spent;
+/** The entity with these spent counts by id (spent.ts). */
+const withSpent = (entity: StrictEntity, ...counts: [id: string, spent: number][]) => setSpentCounts(engine(), entity, new Map(counts));
 
 test("a Mystic Arcanum spell spends one use, which the use bubble of the sheet shows; a second cast of the same spell spends one more", () => {
-  const e = engine();
   const start = warlock();
   const once = cast(start, suggestion);
   expect(once.status).toBe("Cast Mass Suggestion. Mystic Arcanum −1 (3 left).");
-  expect(once.entity).toEqual(setFeatureUsesSpent(e, start, LONG_REST, "Mystic Arcanum", 1));
+  expect(once.entity).toEqual(withSpent(start, [ARCANUM, 1]));
   expect(bubble(once.entity, "Mystic Arcanum")).toBe(1);
   // No slot is spent.
   expect(sheetOf(once.entity).spellcasting?.pact?.spent).toBe(0);
@@ -106,21 +109,28 @@ test("an invocation spell spends the use of its invocation and a pact slot, and 
   const start = warlock();
   const result = cast(start, bane);
   expect(result.status).toBe("Cast Bane at 5th level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left).");
-  const expected = setConcentration(e, spend(setFeatureUsesSpent(e, start, LONG_REST, FATES.name, 1), "pact", 1), "bane");
+  const expected = setConcentration(e, spend(withSpent(start, [FATES, 1]), "pact", 1), "bane");
   expect(result.entity).toEqual(expected);
-  expect(bubble(result.entity, FATES.name)).toBe(1);
+  expect(bubble(result.entity, FATES_NAME)).toBe(1);
   expect(sheetOf(result.entity).spellcasting?.pact?.spent).toBe(1);
 });
 
-test("a cast with no use left, with no pact slot left, or with a feature that the sheet does not have changes nothing", () => {
+test("a cast in a record saved before ORC-467 reads the old count and moves the record to the counts by id", () => {
   const e = engine();
-  const spentUse = setFeatureUsesSpent(e, warlock(), LONG_REST, FATES.name, 1);
+  const old = setFeatureUsesSpent(e, warlock(), LONG_REST, "Mystic Arcanum", 2);
+  const result = cast(old, suggestion);
+  expect(result.status).toBe("Cast Mass Suggestion. Mystic Arcanum −1 (1 left).");
+  expect(result.entity).toEqual(withSpent(warlock(), [ARCANUM, 3]));
+});
+
+test("a cast with no use left, with no pact slot left, or with a feature that the sheet does not have changes nothing", () => {
+  const spentUse = withSpent(warlock(), [FATES, 1]);
   expect(cast(spentUse, bane)).toEqual({ entity: spentUse, status: "" });
-  const allArcanum = setFeatureUsesSpent(e, warlock(), LONG_REST, "Mystic Arcanum", 4);
+  const allArcanum = withSpent(warlock(), [ARCANUM, 4]);
   expect(cast(allArcanum, suggestion)).toEqual({ entity: allArcanum, status: "" });
   // No pact slot left: the use is not spent either.
   const noSlot = spend(warlock(), "pact", 4);
   expect(cast(noSlot, bane)).toEqual({ entity: noSlot, status: "" });
   const start = warlock();
-  expect(cast(start, { ...suggestion, feature: { units: LONG_REST, name: "Fey Step" } })).toEqual({ entity: start, status: "" });
+  expect(cast(start, { ...suggestion, feature: "class/warlock/Fey Step" })).toEqual({ entity: start, status: "" });
 });
