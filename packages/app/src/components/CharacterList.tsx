@@ -101,7 +101,7 @@ function CharacterRow({ summary, confirm, onDeleted }: { summary: CharacterSumma
         <Link to={`/sheet/${summary.id}`} className="justify-self-start text-[19px] leading-[1.3] font-medium underline">
           {name}
         </Link>
-        {details && <span className="text-[14.5px] text-ink-muted">{details}</span>}
+        {details && <p className="text-[14.5px] text-ink-muted">{details}</p>}
       </div>
       {/* On a phone the two actions stand one over the other, so the name has the width. */}
       <div className="flex gap-x-4 gap-y-1 max-[600px]:flex-col max-[600px]:items-start">
