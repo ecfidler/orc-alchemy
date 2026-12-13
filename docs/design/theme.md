@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Theme spec
-description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, Preferences, and the character sheet (layout F).
+description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-06T04:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-13T00:49:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -124,8 +124,9 @@ row to the test.
   Compendium is Newsreader 28px,
   weight 560, line height 1.2. It is the largest text of the page, so the
   name of the page is clear after each jump (ORC-407). My Content,
-  Import (ORC-430) and the guide to moving from Dungeon Master's Vault
-  (ORC-432) have it too. The other pages keep their titles for now.
+  Import (ORC-430), the guide to moving from Dungeon Master's Vault
+  (ORC-432) and Characters (ORC-484) have it too. The other pages keep
+  their titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
   the 17px body text, so each feature is easy to find in a long entry,
@@ -818,6 +819,39 @@ One column, top to bottom:
 over the top of Recent characters. It is behind the page content and never
 blocks a control. Ship the prototype's SVG as one replaceable file. Ethan
 will draw the real stain.
+
+# Characters page
+
+ORC-484. Route `/characters`, linked from the yellow Characters tab. The
+page has the Standard width.
+
+* **The title:** "Characters", a page title.
+* **The action row:** one row that wraps, 16px under the title, as on My
+  Content. In order: New character and Random character (buttons), then
+  "Import homebrew and characters" and "Export everything" (links with
+  their icons). The row is aligned on the baseline of its text.
+* **The note of Export everything:** one line of its own under the row,
+  15px, `--ink-muted`, 720px wide at most. A message of the export shows
+  on a line under the note.
+* **The list:** 24px under the note, with a 1.5px `--rule-strong` line
+  above the first row. The rows are in the order of the names that they
+  show, so a character with no name is at "Unnamed character".
+* **The character-list row:** a `--rule` hairline under it and 10px of
+  padding above and below. The name is a link to the sheet, Newsreader
+  19px, weight 500, with an underline. Under it, the race and the
+  classes are 14.5px in `--ink-muted`. A character with no race and no
+  class has only its name. A portrait is a 48px square before the name.
+  A portrait that does not load does not show, and leaves no empty box.
+* **The actions of a row:** Export and Delete, link buttons at the end of
+  the row. At 600px and narrower they stand one over the other, Export
+  first, so the name has the width.
+* **A long name** wraps in its row, also a name with no space. The page
+  does not scroll sideways.
+* **A message of a row,** for example why an export or a delete failed,
+  shows on a line of its own under the row, so the actions keep their
+  place.
+* **With no characters,** the list is the line "No characters yet. Make a
+  new character, or import a character file."
 
 # Preferences page
 

@@ -18,10 +18,11 @@ afterEach(() => {
 // expected.json is evaluate(strict).built, so these tests need no engine.
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 
-function store(id: string, fixture: string, portrait: string | null = null, fingerprint = "") {
+function store(id: string, fixture: string, portrait: string | null = null, fingerprint = "", name?: string | null) {
   const sheet = toSheet(JSON.parse(readFileSync(join(charactersDir, `${fixture}.expected.json`), "utf8")) as Built2014, {});
   const entity = { "~:orcpub.entity.strict/selections": [] };
   sheet.portrait = portrait;
+  if (name !== undefined) sheet.name = name;
   return saveCharacter(
     { format: "dmv-character", version: 1, rules: "2014", id, name: sheet.name, updatedAt: "2026-10-03T00:00:00.000Z", legacyId: null, entity },
     sheet,
@@ -35,7 +36,7 @@ test("the list follows the summaries index, and delete asks first", async () => 
       <CharacterList />
     </MemoryRouter>,
   );
-  expect(await screen.findByText("No characters yet. Import a character file to add one.")).toBeTruthy();
+  expect(await screen.findByText("No characters yet. Make a new character, or import a character file.")).toBeTruthy();
 
   await act(() => store("a", "fighter-3-wizard-2"));
   await act(() => store("b", "wizard-5", "https://example.com/fimble.png"));
@@ -92,3 +93,24 @@ test("a summary built with other homebrew is rebuilt with the loaded homebrew", 
   expect(await screen.findByRole("listitem", { name: "Unnamed character" }, { timeout: 10000 })).toBeTruthy();
   expect((await listSummaries()).find((s) => s.id === "f")).toMatchObject({ name: null, fingerprint: "" });
 }, 20000);
+
+test("a character with no name has its place by the name that its row shows, and a portrait that does not load goes", async () => {
+  await store("g", "wizard-1", "https://example.com/gone.png");
+  await store("h", "fighter-20", null, "", null);
+  await store("i", "wizard-11");
+  render(
+    <MemoryRouter>
+      <CharacterList />
+    </MemoryRouter>,
+  );
+  const ilyana = await screen.findByRole("listitem", { name: "Ilyana Starweave" });
+  const names = screen.getAllByRole("listitem").map((item) => item.getAttribute("aria-label") ?? "");
+  expect(names).toContain("Unnamed character");
+  expect(names.at(-1)).toBe("Zariel Ashenwright");
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+
+  const portrait = ilyana.querySelector("img");
+  expect(portrait).not.toBeNull();
+  fireEvent.error(portrait as HTMLImageElement);
+  expect(ilyana.querySelector("img")).toBeNull();
+});

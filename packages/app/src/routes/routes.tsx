@@ -2,12 +2,13 @@ import { AlertNote, AlertNotes, Button, ButtonLink, PixelIcon, useConfirm } from
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { RouteObject } from "react-router";
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { AppShell } from "../components/AppShell.tsx";
 import { Builder, SPELLS_STEP } from "../components/Builder.tsx";
-import { CharacterList, NewCharacter } from "../components/CharacterList.tsx";
+import { CharacterActions, CharacterList } from "../components/CharacterList.tsx";
 import { CharacterSheet } from "../components/CharacterSheet.tsx";
 import { DmvExporter } from "../components/DmvExporter.tsx";
-import { ExportCharacter, ExportEverything, ExportMessageLine } from "../components/Export.tsx";
+import { ExportCharacter, ExportMessageLine } from "../components/Export.tsx";
 import { Home } from "../components/Home.tsx";
 import { HomebrewBuilder } from "../components/HomebrewBuilder.tsx";
 import { ImportPage } from "../components/ImportPage.tsx";
@@ -384,16 +385,9 @@ export const routes: RouteObject[] = [
         handle: page("standard"),
         element: (
           <>
-            <h1 className="text-xl">Characters</h1>
-            <NewCharacter />
-            <p className="mt-4">
-              <Link to="/import" className="underline">
-                <PixelIcon name="import" />
-                Import homebrew and characters
-              </Link>
-            </p>
-            <ExportEverything />
-            <div className="mt-4">
+            <h1 className={PAGE_TITLE}>Characters</h1>
+            <CharacterActions />
+            <div className="mt-6">
               <CharacterList />
             </div>
           </>
