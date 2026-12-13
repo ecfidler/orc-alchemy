@@ -484,10 +484,13 @@ bun run test       # vitest
       Its circles are drawn at 17px (15px without `onChange`), each with a
       tap area of 28px by default, and under a mouse the circle that a
       click changes shows a light fill. The CSS variable `--circle-tap` on
-      `.ui-slot-circles` is the public hook for the tap size: set it on an
-      ancestor to change the tap area, for example
-      `[&_.ui-slot-circles]:[--circle-tap:40px]`. The drawing stays its
-      size, and the group keeps the tap areas out of the line height. The group is a slider and one Tab stop: Right
+      `.ui-slot-circles` is the public hook for the tap size. Set it on the
+      `.ui-slot-circles` element with a utility, for example from an
+      ancestor with `[&_.ui-slot-circles]:[--circle-tap:40px]`. A value on
+      the ancestor alone has no effect, because the element declares its
+      own value. The drawing stays its size, and the group keeps the tap
+      areas out of the line height. The group is a slider and one Tab
+      stop: Right
       and Up give one more, Left and Down one less, and nothing goes past
       0 or `count`. A screen reader reads "{label}, {valueText}" and the
       new value after a change. `valueText(marked, count)` gives the

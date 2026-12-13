@@ -1221,9 +1221,9 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   * The saving throws are in two columns: STR, DEX and CON, then INT, WIS
     and CHA.
   * Inspiration and Proficiency Bonus share one row.
-  * Each death save circle has a tap area of 40px. The circle stays its
-    size. The Death saves box has the width of its content, and Hit dice
-    gets the rest of the row.
+* When the sheet is narrower than 720px, each death save circle has a tap
+  area of 40px. The circle stays its size. The Death saves box has the
+  width of its content, and Hit dice gets the rest of the row.
 * These narrow rules (attacks, spell slots, the "Ability" label, the two
   columns of saving throws, and Inspiration and Proficiency Bonus on one
   row) apply in the builder preview too. The preview does not use tabs.
