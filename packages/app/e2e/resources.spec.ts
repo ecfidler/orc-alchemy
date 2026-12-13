@@ -1,9 +1,11 @@
 // The resource control on the sheet (ORC-469, docs/design/features-and-traits.md "The resource control" and "The All
-// tab"): the section Resources, the cost buttons of the options, the status toast, and nothing moves.
+// tab"): the section Resources, the cost buttons of the options, the status toast, and nothing moves. A slot cost
+// (ORC-470, "A slot cost"): the button "Spend a slot" and its menu of the slot levels.
 //
 // The characters are made with packages/app/src/resources/test-characters.ts and the engine, and saved with
 // JSON.stringify of the strict entity: monk-20 (Way of the Open Hand), cleric-6-paladin-4 (Life Domain, Oath of
-// Devotion) and sorcerer-6 (Draconic Bloodline), each with the standard scores of 15.
+// Devotion), sorcerer-6 (Draconic Bloodline), paladin-5 (Oath of Devotion) and paladin-5-warlock-5 (Oath of
+// Devotion, the Fiend), each with the standard scores of 15 and a character name.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { layoutOf, openWithValues, statusLine, storedValues } from "./play-helpers.ts";
@@ -12,6 +14,8 @@ const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
 const CLERIC_PALADIN = file("cleric-6-paladin-4");
 const SORCERER = file("sorcerer-6");
+const PALADIN = file("paladin-5");
+const PALADIN_WARLOCK = file("paladin-5-warlock-5");
 
 async function open(page: Page, character: string) {
   await openWithValues(page, character);
@@ -105,4 +109,43 @@ test("a chosen cost opens a popup with a number field and Spend; the box does no
   await expect(statusLine(page)).toHaveText("Flexible Casting: 2 sorcery points spent, 4 left.");
   await expect(bubble(page, "Sorcery Points").getByRole("slider")).toHaveAttribute("aria-valuetext", "2 of 6 spent");
   expect(await boxLayout(page)).toEqual(before);
+});
+
+const slotButton = (page: Page) => features(page).getByRole("button", { name: "Divine Smite: spend a slot" });
+const slotMenu = (page: Page) => page.getByRole("menu", { name: "Divine Smite: spend a slot" });
+const sheetSlider = (page: Page, name: string) => page.getByRole("group", { name: "Spellcasting", exact: true }).getByRole("slider", { name });
+
+test("a paladin 5 spends a 2nd-level slot from Divine Smite; the Spellcasting section shows it, and nothing moves", async ({ page }) => {
+  await open(page, PALADIN);
+  const before = await boxLayout(page);
+  await expect(slotButton(page)).toHaveText("Spend a slot");
+  await slotButton(page).click();
+  await expect(slotMenu(page).getByRole("menuitem")).toHaveText([/^1st level\s*4 left$/, /^2nd level\s*2 left$/]);
+  expect(await boxLayout(page)).toEqual(before);
+  await slotMenu(page)
+    .getByRole("menuitem", { name: /^2nd level/ })
+    .click();
+  await expect(slotMenu(page)).toHaveCount(0);
+  await expect(statusLine(page)).toHaveText("Divine Smite: 2nd-level slot spent, 1 left.");
+  await expect(sheetSlider(page, "2nd-level slots")).toHaveAttribute("aria-valuetext", "1 of 2 spent");
+  expect(await boxLayout(page)).toEqual(before);
+  await expect
+    .poll(async () => (await storedValues(page))["~:orcpub.dnd.e5.spells/slots-used"])
+    .toEqual({ "~:orcpub.dnd.e5.spells/slots-2": { "~#set": [0] } });
+  // A click on the slot circle gives it back.
+  await sheetSlider(page, "2nd-level slots").locator(".ui-slot-circle").first().click();
+  await expect(sheetSlider(page, "2nd-level slots")).toHaveAttribute("aria-valuetext", "0 of 2 spent");
+});
+
+test("a paladin 5 / warlock 5 has the entry Pact in the menu; the keyboard picks it", async ({ page }) => {
+  await open(page, PALADIN_WARLOCK);
+  await slotButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(slotMenu(page).getByRole("menuitem")).toHaveText([/^1st level/, /^2nd level/, /^Pact \(3rd\)\s*2 left$/]);
+  await page.keyboard.press("End");
+  await expect(slotMenu(page).getByRole("menuitem", { name: /^Pact/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(statusLine(page)).toHaveText("Divine Smite: pact slot (3rd) spent, 1 left.");
+  await expect(slotButton(page)).toBeFocused();
+  await expect(sheetSlider(page, "Pact slots, 3rd level")).toHaveAttribute("aria-valuetext", "1 of 2 spent");
 });

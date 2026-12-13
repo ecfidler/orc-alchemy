@@ -567,6 +567,15 @@ bun run test       # vitest
     from 1 to the count left) and Spend. Enter spends too, a number above
     the count left spends the count left, and with no number a note says
     so. The popup closes after Spend.
+  - `CostMenu`: a cost button that opens a menu (ORC-470), for example
+    the sizes of charge that an option can spend. It has the look of
+    `CostButton` and the menu of `SplitButton`, which opens under it at
+    its end. It takes the option `name`, a `label` (the text, and the
+    title of the menu), an optional `icon`, `items` (the
+    `SplitButtonItem` of `SplitButton`), `onPick(value)` and `disabled`.
+    Its name, and the name of its menu, is "{name}: {label}" with the
+    label in lower case. It is not a split button: it has no default
+    item.
   - `Shell`, `FlagTabs` and `FlagTab`: the binder shell with its margin rail
     and flag tabs. `FlagTab` takes the link element as `render`, so the app
     gives it its router's link. `short` is the label of a tab on a narrow

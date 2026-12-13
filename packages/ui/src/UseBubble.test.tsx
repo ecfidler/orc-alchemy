@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AMOUNT_NOTE } from "./AmountField.tsx";
-import { CostButton, ResourceGroup, ResourceOption } from "./Resource.tsx";
+import { CostButton, CostMenu, ResourceGroup, ResourceOption } from "./Resource.tsx";
 import { UseBubble } from "./UseBubble.tsx";
 
 afterEach(cleanup);
@@ -325,4 +325,55 @@ test("a free use and a cost: one bubble, with the circles after the name and the
   expect(side?.firstElementChild?.textContent).toBe("Short break");
   expect(side?.lastElementChild).toBe(screen.getByRole("button", { name: "Push: spend 1 die" }));
   expect(within(bubble("Push")).getByRole("img", { name: "Push uses spent: 0 of 1" })).toBeTruthy();
+});
+
+test("a cost menu has the name of the option, opens the menu of its items, and a pick spends one; disabled, it opens nothing", async () => {
+  const pick = vi.fn();
+  const items = [
+    { value: 1, label: "Small", aside: "none left", disabled: true },
+    { value: 2, label: "Large", aside: "1 left" },
+  ];
+  const { rerender } = render(<CostMenu name="Flare" label="Spend a charge" icon="sparkles" items={items} onPick={pick} />);
+  const button = screen.getByRole("button", { name: "Flare: spend a charge" });
+  expect([button.textContent, button.className.includes("ui-cost-button"), button.querySelector("svg")?.dataset.icon]).toEqual([
+    "Spend a charge",
+    true,
+    "sparkles",
+  ]);
+  fireEvent.click(button);
+  // The button names the menu (Base UI aria-labelledby), and its title shows the label.
+  const menu = await screen.findByRole("menu", { name: "Flare: spend a charge" });
+  expect(menu.querySelector(".ui-split-menu-title")?.textContent).toBe("Spend a charge");
+  expect(
+    within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Smallnone left", "Large1 left"]);
+  fireEvent.click(within(menu).getByRole("menuitem", { name: /Small/ }));
+  expect(pick).not.toHaveBeenCalled();
+  fireEvent.click(within(menu).getByRole("menuitem", { name: /Large/ }));
+  expect(pick).toHaveBeenCalledWith(2);
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  rerender(<CostMenu name="Flare" label="Spend a charge" items={items} onPick={pick} disabled />);
+  expect(disabled(screen.getByRole("button", { name: "Flare: spend a charge" }))).toBe(true);
+});
+
+test("a cost menu that becomes disabled keeps the focus and its place in the Tab order, and opens no menu", async () => {
+  const items = [{ value: 1, label: "Small", aside: "1 left" }];
+  const { rerender } = render(<CostMenu name="Flare" label="Spend a charge" items={items} onPick={() => {}} />);
+  const button = screen.getByRole("button", { name: "Flare: spend a charge" });
+  button.focus();
+  rerender(<CostMenu name="Flare" label="Spend a charge" items={items} onPick={() => {}} disabled />);
+  expect([document.activeElement === button, button.hasAttribute("disabled"), button.getAttribute("aria-disabled"), button.tabIndex]).toEqual([
+    true,
+    false,
+    "true",
+    0,
+  ]);
+  expect(button.hasAttribute("data-disabled")).toBe(true);
+  fireEvent.click(button);
+  fireEvent.keyDown(button, { key: "Enter" });
+  fireEvent.keyDown(button, { key: "ArrowDown" });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByRole("menu")).toBeNull();
 });

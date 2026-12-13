@@ -1,5 +1,6 @@
 // Test helpers: the characters of the resource tests (ORC-469), built with the engine. Call loadEngine first. A monk 20
-// has Ki with 20 points and the options with a cost; a cleric 6 / paladin 4 has the shared Channel Divinity count.
+// has Ki with 20 points and the options with a cost; a cleric 6 / paladin 4 has the shared Channel Divinity count; a
+// paladin 5 and a paladin 5 / warlock 5 have Divine Smite, with a slot cost (ORC-470).
 import { subclassChoice } from "../engine/class-detail.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
@@ -36,6 +37,14 @@ export function clericPaladin(): StrictEntity {
   const e = engine();
   const cleric = singleClass("cleric", 6, "life-domain");
   return levelUp(e.addClass(cleric, "paladin") as StrictEntity, "paladin", 1, 4, "oath-of-devotion");
+}
+
+/** A paladin 5, Oath of Devotion: Divine Smite with a slot cost, 4 1st-level and 2 2nd-level slots (ORC-470). */
+export const paladin5 = () => singleClass("paladin", 5, "oath-of-devotion");
+
+/** A paladin 5, Oath of Devotion, and warlock 5, the Fiend: the slots of the paladin, and 2 pact slots of the 3rd level. */
+export function paladinWarlock(): StrictEntity {
+  return levelUp(engine().addClass(paladin5(), "warlock") as StrictEntity, "warlock", 1, 5, "the-fiend");
 }
 
 /** The sheet of a character, as the sheet page builds it. */

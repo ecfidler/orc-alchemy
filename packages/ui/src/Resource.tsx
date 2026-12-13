@@ -1,9 +1,12 @@
 // The resource control (ORC-469, docs/design/features-and-traits.md "The resource control"): a resource group, its options and their cost buttons.
-import { type FormEvent, type ReactNode, useState } from "react";
+import { Menu as BaseMenu } from "@base-ui/react/menu";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { NoteSpace, selectOnFocus } from "./AmountField.tsx";
 import { Button } from "./Button.tsx";
+import type { PixelIconName } from "./Icon.tsx";
 import { NumberField } from "./NumberField.tsx";
 import { SmallPopup } from "./SmallPopup.tsx";
+import { ItemsMenu, type SplitButtonItem } from "./SplitButton.tsx";
 import { isAllSpent, UseBubble, type UseBubbleProps } from "./UseBubble.tsx";
 
 export type ResourceGroupProps = UseBubbleProps & {
@@ -135,6 +138,42 @@ function ChosenCost({
         }}
       />
     </SmallPopup>
+  );
+}
+
+export type CostMenuProps<T> = {
+  /** The name of the option. The accessible name of the button is "{name}: {label}", with the label in lower case. */
+  name: string;
+  /** The text of the button. It is also the title and the name of the menu. */
+  label: string;
+  /** A pixel icon before the text, as on Button. */
+  icon?: PixelIconName;
+  /** The items of the menu, as on SplitButton: the label, an optional detail, the aside and `disabled`. */
+  items: readonly SplitButtonItem<T>[];
+  /** Gets the value of the item the user picks. The menu then closes. */
+  onPick: (value: T) => void;
+  /** Disables the button. It keeps its place, the focus and its place in the Tab order (aria-disabled). */
+  disabled?: boolean;
+};
+
+/**
+ * A cost button that opens a menu of the things it can spend, for example the levels of a pool, each with the count
+ * left. It has the look of CostButton, and its menu is the menu of SplitButton: it opens under the button, at its
+ * end. A pick calls `onPick` and closes the menu. It is not a split button: it has no default item.
+ */
+export function CostMenu<T>({ name, label, icon, items, onPick, disabled = false }: CostMenuProps<T>) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // Menu.Trigger has no focusableWhenDisabled: its `disabled` drops the focus when the last use is spent. Thus a
+  // disabled CostMenu is aria-disabled, with the disabled look, and the guard keeps its menu closed.
+  const off = disabled ? { "aria-disabled": true, "data-disabled": "" } : {};
+  return (
+    <BaseMenu.Root open={open && !disabled} onOpenChange={(next) => setOpen(next && !disabled)}>
+      <BaseMenu.Trigger render={<Button ref={button} icon={icon} className="ui-cost-button" aria-label={`${name}: ${label.toLowerCase()}`} {...off} />}>
+        {label}
+      </BaseMenu.Trigger>
+      <ItemsMenu menuLabel={label} items={items} onPick={onPick} anchor={button} align="end" />
+    </BaseMenu.Root>
   );
 }
 

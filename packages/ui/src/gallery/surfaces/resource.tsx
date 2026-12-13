@@ -1,7 +1,7 @@
-// The gallery sections of the resource control (ORC-469): the resource parts of UseBubble, the resource group
-// (ResourceGroup, ResourceOption), and the cost button (CostButton).
+// The gallery sections of the resource control (ORC-469, ORC-470): the resource parts of UseBubble, the resource group
+// (ResourceGroup, ResourceOption), and the cost buttons (CostButton, CostMenu).
 import { useState } from "react";
-import { CostButton, type CostUnit, ResourceGroup, ResourceOption } from "../../Resource.tsx";
+import { CostButton, CostMenu, type CostUnit, ResourceGroup, ResourceOption } from "../../Resource.tsx";
 import { UseBubble } from "../../UseBubble.tsx";
 import { Example, Examples, type GallerySection, Said } from "../parts.tsx";
 
@@ -180,12 +180,41 @@ function GroupExamples() {
   );
 }
 
-/** The cost buttons: a chosen cost with its popup, and a free use with a cost. */
+/** A cost menu over two pools of charges, each with its count left; a pick spends one, and with none left the button is disabled. */
+function ChargeMenu() {
+  const [left, setLeft] = useState({ small: 0, large: 2 });
+  const [said, setSaid] = useState("");
+  const items = [
+    { value: "small" as const, label: "Small charge", aside: left.small ? `${left.small} left` : "none left", disabled: left.small === 0 },
+    { value: "large" as const, label: "Large charge", aside: left.large ? `${left.large} left` : "none left", disabled: left.large === 0 },
+  ];
+  return (
+    <>
+      <CostMenu
+        name="Flash"
+        label="Spend a charge"
+        icon="sparkles"
+        items={items}
+        disabled={left.small + left.large === 0}
+        onPick={(value) => {
+          setLeft((now) => ({ ...now, [value]: now[value] - 1 }));
+          setSaid(`Flash: ${value} charge spent.`);
+        }}
+      />
+      <Said>{said}</Said>
+    </>
+  );
+}
+
+/** The cost buttons: a chosen cost with its popup, a free use with a cost, and the cost menu. */
 function CostExamples() {
   return (
     <Examples stack>
       <Example label="A chosen cost opens a popup; a free use with a cost has its button under the tag" className="w-full max-w-xl">
         <ChosenGroup />
+      </Example>
+      <Example label="A cost menu: each item with its count left; with none left, it is disabled and keeps the focus" className="w-full max-w-xl">
+        <ChargeMenu />
       </Example>
     </Examples>
   );
@@ -194,5 +223,5 @@ function CostExamples() {
 export const RESOURCE_SECTIONS: readonly GallerySection[] = [
   { id: "use-bubble-parts", title: "Use bubble: resource parts", shows: ["UseBubble"], Body: BubblePartExamples },
   { id: "resource-group", title: "Resource group", shows: ["ResourceGroup", "ResourceOption"], Body: GroupExamples },
-  { id: "cost-button", title: "Cost button", shows: ["CostButton"], Body: CostExamples },
+  { id: "cost-button", title: "Cost button", shows: ["CostButton", "CostMenu"], Body: CostExamples },
 ];

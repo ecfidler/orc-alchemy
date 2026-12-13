@@ -84,7 +84,6 @@ export function SplitButton<T>({
   className,
 }: SplitButtonProps<T>) {
   const group = useRef<HTMLDivElement>(null);
-  const noteId = useId();
   const main = (
     <Button variant={variant} size={size} icon={icon} disabled={disabled} aria-describedby={describedBy} onClick={onClick} className="ui-split-main">
       {children}
@@ -97,48 +96,79 @@ export function SplitButton<T>({
         {main}
       </div>
     );
-  // The column of the details shows only when an item has one.
-  const details = items.some((item) => item.detail);
   return (
     <div ref={group} role="group" aria-label={ariaLabel} className={withClass("ui-split")}>
       {main}
       <BaseMenu.Root>
         <BaseMenu.Trigger disabled={menuDisabled} render={<Button variant={variant} size={size} aria-label={menuLabel} className="ui-split-arrow" />} />
-        <BaseMenu.Portal>
-          <BaseMenu.Positioner
-            side="bottom"
-            align={widthOf ? "start" : "end"}
-            sideOffset={4}
-            anchor={widthOf ?? group}
-            collisionPadding={8}
-            className="ui-select-positioner"
-          >
-            <BaseMenu.Popup
-              aria-label={menuLabel}
-              aria-describedby={menuNote ? noteId : undefined}
-              className="ui-split-menu"
-              data-fill={widthOf ? "" : undefined}
-              data-details={details ? "" : undefined}
-            >
-              <div aria-hidden className="ui-split-menu-title">
-                {menuLabel}
-              </div>
-              {items.map((item, i) => (
-                <BaseMenu.Item key={i} disabled={item.disabled} onClick={() => onPick?.(item.value)} className="ui-split-item">
-                  <span>{item.label}</span>
-                  {details && <span className="ui-split-detail">{item.detail}</span>}
-                  <span className="ui-split-aside">{item.aside}</span>
-                </BaseMenu.Item>
-              ))}
-              {menuNote && (
-                <div id={noteId} className="ui-split-note">
-                  {menuNote}
-                </div>
-              )}
-            </BaseMenu.Popup>
-          </BaseMenu.Positioner>
-        </BaseMenu.Portal>
+        <ItemsMenu
+          menuLabel={menuLabel}
+          items={items}
+          onPick={onPick}
+          menuNote={menuNote}
+          anchor={widthOf ?? group}
+          align={widthOf ? "start" : "end"}
+          fill={!!widthOf}
+        />
       </BaseMenu.Root>
     </div>
+  );
+}
+
+/**
+ * The open part of a menu of SplitButtonItem: the title, the items in up to three columns, and the note. It goes in
+ * a Base UI Menu.Root after its trigger. SplitButton and CostMenu (Resource.tsx) use it, so their menus are the same.
+ */
+export function ItemsMenu<T>({
+  menuLabel,
+  items,
+  onPick,
+  menuNote,
+  anchor,
+  align,
+  fill = false,
+}: {
+  /** The title and the name of the menu. */
+  menuLabel: string;
+  items: readonly SplitButtonItem<T>[];
+  onPick?: (value: T) => void;
+  menuNote?: ReactNode;
+  /** The element that the menu opens under. */
+  anchor: RefObject<HTMLElement | null>;
+  align: "start" | "end";
+  /** The menu has the width of the anchor. */
+  fill?: boolean;
+}) {
+  const noteId = useId();
+  // The column of the details shows only when an item has one.
+  const details = items.some((item) => item.detail);
+  return (
+    <BaseMenu.Portal>
+      <BaseMenu.Positioner side="bottom" align={align} sideOffset={4} anchor={anchor} collisionPadding={8} className="ui-select-positioner">
+        <BaseMenu.Popup
+          aria-label={menuLabel}
+          aria-describedby={menuNote ? noteId : undefined}
+          className="ui-split-menu"
+          data-fill={fill ? "" : undefined}
+          data-details={details ? "" : undefined}
+        >
+          <div aria-hidden className="ui-split-menu-title">
+            {menuLabel}
+          </div>
+          {items.map((item, i) => (
+            <BaseMenu.Item key={i} disabled={item.disabled} onClick={() => onPick?.(item.value)} className="ui-split-item">
+              <span>{item.label}</span>
+              {details && <span className="ui-split-detail">{item.detail}</span>}
+              <span className="ui-split-aside">{item.aside}</span>
+            </BaseMenu.Item>
+          ))}
+          {menuNote && (
+            <div id={noteId} className="ui-split-note">
+              {menuNote}
+            </div>
+          )}
+        </BaseMenu.Popup>
+      </BaseMenu.Positioner>
+    </BaseMenu.Portal>
   );
 }

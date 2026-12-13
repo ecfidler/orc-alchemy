@@ -1,12 +1,14 @@
 // The tests of the "Features & traits" section of the character sheet. Each test renders the whole sheet.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { beforeAll, expect, test, vi } from "vitest";
+import { applySlotCost } from "../engine/cast-apply.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { type Sheet, type SheetFeature, type SheetPlay, toSheet } from "../engine/sheet.ts";
+import { type SlotGroup, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { clericPaladin, monk20, sheetOf, singleClass } from "../resources/test-characters.ts";
+import { clericPaladin, monk20, paladin5, paladinWarlock, sheetOf, singleClass } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { expectedOf, playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
 
@@ -98,12 +100,20 @@ function PlaySheet({ start }: { start: StrictEntity }) {
       write(id, spent);
       say("");
     },
-    onCost: ({ id, spent, status: text }) => {
-      if (spent !== null) write(id, spent);
-      say(text);
+    onCost: (cost) => {
+      if ("slot" in cost) {
+        const next = applySlotCost(engine(), entity, sheetOf(entity), cost);
+        setEntity(next.entity);
+        return say(next.status);
+      }
+      if (cost.spent !== null) write(cost.id, cost.spent);
+      say(cost.status);
     },
   };
-  return <CharacterSheet sheet={sheetOf(entity)} play={play} />;
+  const sheet = sheetOf(entity);
+  const layout = sheet.spellcasting ?? { slots: [], pact: null };
+  const spendSlots = (group: SlotGroup, spent: number) => setEntity((now) => setSpentSlots(engine(), now, layout, group, spent));
+  return <CharacterSheet sheet={sheet} play={play} onSpendSlots={spendSlots} />;
 }
 
 const box = () => within(screen.getByRole("group", { name: "Features & traits" }));
@@ -187,4 +197,64 @@ test("without play, the Ki count shows and the options have no cost button", () 
   render(<CharacterSheet sheet={sheetOf(monk20())} />);
   expect(box().getByRole("group", { name: "Ki" })).toBeTruthy();
   expect(box().queryAllByRole("button", { name: /: spend/ })).toEqual([]);
+});
+
+// A slot cost (ORC-470, features-and-traits.md "A slot cost").
+
+const slotButton = (option: string) => box().getByRole("button", { name: `${option}: spend a slot` });
+const slotMenu = async (option: string) => {
+  click(slotButton(option));
+  return within(await screen.findByRole("menu", { name: `${option}: spend a slot` }));
+};
+const menuItems = (menu: Awaited<ReturnType<typeof slotMenu>>) =>
+  menu.getAllByRole("menuitem").map((item: HTMLElement) => [item.textContent, item.hasAttribute("data-disabled")] as const);
+const slotCircles = (name: string) => screen.getByRole("slider", { name }).getAttribute("aria-valuetext");
+
+test("a paladin 5 spends a 2nd-level slot from Divine Smite; the slot circles of the Spellcasting section show it", async () => {
+  render(<PlaySheet start={paladin5()} />);
+  const button = slotButton("Divine Smite");
+  expect([button.textContent, button.querySelector("svg")?.dataset.icon]).toEqual(["Spend a slot", "sparkles"]);
+  let menu = await slotMenu("Divine Smite");
+  expect(menuItems(menu)).toEqual([
+    ["1st level4 left", false],
+    ["2nd level2 left", false],
+  ]);
+  click(menu.getByRole("menuitem", { name: /^2nd level/ }));
+  expect(screen.getByText("Divine Smite: 2nd-level slot spent, 1 left.")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(slotCircles("2nd-level slots")).toBe("1 of 2 spent");
+  // After the last slot of a level, its item is disabled and says so.
+  menu = await slotMenu("Divine Smite");
+  click(menu.getByRole("menuitem", { name: /^2nd level/ }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  menu = await slotMenu("Divine Smite");
+  expect(menuItems(menu)[1]).toEqual(["2nd levelnone left", true]);
+  act(() => fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(slotCircles("2nd-level slots")).toBe("2 of 2 spent");
+  // A click on a slot circle of the Spellcasting section gives the slot back.
+  const circles = screen.getByRole("slider", { name: "2nd-level slots" });
+  click(circles.children[1] as HTMLElement);
+  expect(slotCircles("2nd-level slots")).toBe("1 of 2 spent");
+  expect(isDisabled(slotButton("Divine Smite"))).toBe(false);
+});
+
+test("a paladin 5 / warlock 5 has the entry Pact in the menu, and it spends a pact slot", async () => {
+  render(<PlaySheet start={paladinWarlock()} />);
+  const menu = await slotMenu("Divine Smite");
+  expect(menuItems(menu).map(([text]) => text)).toEqual(["1st level4 left", "2nd level2 left", "Pact (3rd)2 left"]);
+  click(menu.getByRole("menuitem", { name: /^Pact/ }));
+  expect(screen.getByText("Divine Smite: pact slot (3rd) spent, 1 left.")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(slotCircles("Pact slots, 3rd level")).toBe("1 of 2 spent");
+});
+
+test("the slot cost button is disabled when no slot is left, and with no spell slots", () => {
+  const spent = structuredClone(sheetOf(paladin5())) as Sheet;
+  for (const slot of spent.spellcasting?.slots ?? []) slot.spent = slot.count;
+  const { unmount } = render(<CharacterSheet sheet={spent} play={playMocks()} />);
+  expect(isDisabled(slotButton("Divine Smite"))).toBe(true);
+  unmount();
+  render(<CharacterSheet sheet={{ ...sheetOf(paladin5()), spellcasting: null }} play={playMocks()} />);
+  expect(isDisabled(slotButton("Divine Smite"))).toBe(true);
 });

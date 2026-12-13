@@ -161,7 +161,15 @@ export function CharacterSheet({
         {featureGroups.map(
           ([section, items]) =>
             items.length > 0 && (
-              <FeatureGroup key={section} section={section} items={items} onUses={play?.onUses} resources={resources} onCost={play?.onCost} />
+              <FeatureGroup
+                key={section}
+                section={section}
+                items={items}
+                onUses={play?.onUses}
+                resources={resources}
+                slots={sheet.spellcasting}
+                onCost={play?.onCost}
+              />
             ),
         )}
       </div>

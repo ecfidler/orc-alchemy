@@ -1,6 +1,8 @@
 // The resources in the box of "Features & traits" (features-and-traits.md, "The resource control" and "The All tab";
-// ORC-469): the section Resources, with one bubble for each count, and the cost button of an option.
-import { CostButton, UseBubble } from "@orc-alchemy/ui";
+// ORC-469): the section Resources, with one bubble for each count, and the cost button of an option, also of a slot
+// cost (ORC-470).
+import { CostButton, CostMenu, UseBubble } from "@orc-alchemy/ui";
+import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
@@ -50,16 +52,24 @@ export function ResourceSection({ entries, onUses }: { entries: ResourceEntry[];
 }
 
 /**
+ * What the cost buttons need: the resources of the sheet, the spell slots of the sheet for a slot cost, and the write
+ * of a cost. Without `onCost`, as in the builder preview, an option has no cost button.
+ */
+export type Costs = { resources?: SheetResources; slots?: Pick<CastSlots, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] };
+
+/**
  * The cost button of an option in the All tab: it names the resource and shows no count, "1 ki point" or
  * "1 Channel Divinity", and "Spend ki points…" for a cost that the player chooses. It is disabled when the count
  * left is below the cost. A click spends the cost from the count of the resource, once for a shared count; from an
- * Unlimited resource it changes no count. An option with no cost, a slot cost (ORC-470), an option whose resource
- * the character does not have, and a sheet with no play have no button.
+ * Unlimited resource it changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no
+ * cost, an option whose resource the character does not have, and a sheet with no play have no button.
  */
-export function optionCost(feature: SheetFeature, resources: SheetResources | undefined, onCost: SheetPlay["onCost"] | undefined) {
+export function optionCost(feature: SheetFeature, { resources, slots, onCost }: Costs) {
   const cost = feature.cost;
+  if (!onCost || !cost) return null;
+  if (cost.kind === "slot") return <SlotCost name={feature.name} slots={slots ?? null} onCost={onCost} />;
   const resource = optionResource(feature, resources);
-  if (!onCost || !resources || !resource || !cost || cost.kind === "slot") return null;
+  if (!resources || !resource) return null;
   const { count } = resource;
   const spent = resources.spent[count.id] ?? 0;
   const left = count.amount === UNLIMITED ? UNLIMITED : count.amount - spent;
@@ -78,6 +88,29 @@ export function optionCost(feature: SheetFeature, resources: SheetResources | un
       unit={unit}
       label={cost.kind === "chosen" ? `Spend ${unit.many}…` : undefined}
       onSpend={spend}
+    />
+  );
+}
+
+/** The text of the button of a slot cost. It is also the title of its menu. */
+export const SPEND_A_SLOT = "Spend a slot";
+
+/**
+ * The button of a slot cost (features-and-traits.md, "A slot cost"): "Spend a slot", with the magic icon of the
+ * Cast button, opens the menu of the slot levels of the character with the count left, as the menu of a cast. A
+ * level with none left is disabled. The button is disabled when no slot is left, and with no spell slots. It is
+ * not a split button and has no default level.
+ */
+function SlotCost({ name, slots, onCost }: { name: string; slots: Pick<CastSlots, "slots" | "pact"> | null; onCost: SheetPlay["onCost"] }) {
+  const entries = slots ? slotCostEntries(slots) : [];
+  return (
+    <CostMenu
+      name={name}
+      label={SPEND_A_SLOT}
+      icon="sparkles"
+      items={entries.map((entry) => ({ value: entry.group, label: entry.label, aside: entry.leftText, disabled: entry.left === 0 }))}
+      onPick={(slot) => onCost({ name, slot })}
+      disabled={entries.every((entry) => entry.left === 0)}
     />
   );
 }

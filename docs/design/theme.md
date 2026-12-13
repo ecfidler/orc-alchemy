@@ -504,7 +504,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `pencil` | A control that opens the builder, a Customize dialog, or a homebrew form: a place where content changes. |
 | `check` | A control that confirms and closes: Save or Done of a dialog, of a homebrew form or of the builder, and the action of a confirm dialog. Also the mark of the Inspiration box, until inspiration has an icon of its own (ORC-324), and the "Done" left mark of a builder selection (ORC-340). In a list with a detail panel, the mark of the picked row, the mark before "The {noun} of this character" in the panel of the picked option, and the button "Choose {name}" of the panel, which picks and closes the list (ORC-347). |
 | `x` | A control that closes and does not keep the changes: Cancel. |
-| `sparkles` | A control for spellcasting: All spells, Prepare spells, and the Cast button of a spell (ORC-320). |
+| `sparkles` | A control for spellcasting: All spells, Prepare spells, the Cast button of a spell (ORC-320), and the Spend a slot button of a slot cost (ORC-470). |
 | `external` | A link that opens a page of another site: Send feedback. |
 | `download` | A control that writes a file to the device: each Export button. |
 | `moon` | Only the Rest button of the character sheet (ORC-318). |

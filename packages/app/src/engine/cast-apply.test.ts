@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { clericPaladin, paladin5, paladinWarlock, sheetOf as resourceSheet } from "../resources/test-characters.ts";
 import type { CastAction } from "./cast.ts";
-import { applyCast } from "./cast-apply.ts";
+import { applyCast, applySlotCost } from "./cast-apply.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { concentration, setConcentration, setFeatureUsesSpent } from "./play.ts";
 import { toSheet } from "./sheet.ts";
 import { featureUses } from "./sheet-features.ts";
 import { setSpentSlots, slotLayout } from "./spells.ts";
-import { setSpentCounts } from "./spent.ts";
+import { setSpentCounts, spentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
 
@@ -133,4 +134,49 @@ test("a cast with no use left, with no pact slot left, or with a feature that th
   expect(cast(noSlot, bane)).toEqual({ entity: noSlot, status: "" });
   const start = warlock();
   expect(cast(start, { ...suggestion, feature: "class/warlock/Fey Step" })).toEqual({ entity: start, status: "" });
+});
+
+// A slot cost (ORC-470, features-and-traits.md "A slot cost"): the slot write of a cast, with its own status text.
+
+const smite = (entity: StrictEntity, slot: number | "pact") => applySlotCost(engine(), entity, resourceSheet(entity), { name: "Divine Smite", slot });
+
+test("a slot cost spends one slot of the level with the write of a cast, and says what is left", () => {
+  const start = paladin5();
+  const result = smite(start, 2);
+  expect(result.status).toBe("Divine Smite: 2nd-level slot spent, 1 left.");
+  expect(result.entity).toEqual(spend(start, 2, 1));
+  expect(resourceSheet(result.entity).spellcasting?.slots).toEqual([
+    { level: 1, count: 4, spent: 0 },
+    { level: 2, count: 2, spent: 1 },
+  ]);
+  // It sets no concentration mark. With no slot of the level left, it changes nothing.
+  expect(concentration(result.entity)).toBeNull();
+  const none = smite(spend(start, 2, 2), 2);
+  expect(none).toEqual({ entity: spend(start, 2, 2), status: "" });
+});
+
+test("a slot cost with a pact slot spends a pact slot apart from the other slots", () => {
+  const start = paladinWarlock();
+  const result = smite(start, "pact");
+  expect(result.status).toBe("Divine Smite: pact slot (3rd) spent, 1 left.");
+  expect(result.entity).toEqual(spend(start, "pact", 1));
+  // A character with no slots of a level has no slot of it to spend.
+  expect(smite(start, 3)).toEqual({ entity: start, status: "" });
+});
+
+test("the first write of a cast with a use moves the old count of a resource to its shared id (ORC-469)", () => {
+  const old = setFeatureUsesSpent(engine(), clericPaladin(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
+  const sheet = resourceSheet(old);
+  const action: CastAction = {
+    kind: "uses",
+    key: "detect-evil-and-good",
+    name: "Divine Sense",
+    level: 1,
+    feature: "class/paladin/Divine Sense",
+    label: "Divine Sense",
+    pact: false,
+    concentration: false,
+  };
+  const { entity } = applyCast(engine(), old, sheet, action);
+  expect(Object.fromEntries(spentCounts(entity))).toEqual({ "shared/channel-divinity": 1, "class/paladin/Divine Sense": 1 });
 });

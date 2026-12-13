@@ -24,7 +24,7 @@ import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
-import { applyCast } from "../engine/cast-apply.ts";
+import { applyCast, applySlotCost } from "../engine/cast-apply.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
@@ -315,9 +315,11 @@ function SheetPage() {
                 say("");
               },
               // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
-              onCost: ({ id, spent, status: text }) => {
-                if (spent !== null) changeUses(sheet, id, spent);
-                say(text);
+              // A slot cost spends one slot with the slot write of a cast (ORC-470).
+              onCost: (cost) => {
+                if ("slot" in cost) return say(changeWithStatus((entity) => applySlotCost(engine(), entity, sheet, cost)).status);
+                if (cost.spent !== null) changeUses(sheet, cost.id, cost.spent);
+                say(cost.status);
               },
               onConditions: (action) => say(changeConditions(sheet, action)),
               onInspiration: (on) => {

@@ -23,6 +23,8 @@ export { Radio, RadioGroup, type RadioGroupProps } from "./Radio.tsx";
 export {
   CostButton,
   type CostButtonProps,
+  CostMenu,
+  type CostMenuProps,
   type CostUnit,
   ResourceGroup,
   type ResourceGroupProps,

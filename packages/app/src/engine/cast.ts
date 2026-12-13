@@ -137,6 +137,9 @@ function ownUses(key: string, note: string, uses: readonly FeatureUses[]): { fea
 
 const leftText = (left: number) => (left > 0 ? `${left} left` : "none left");
 
+/** The name of a slot group in a menu: "3rd level", or "Pact (2nd)". */
+const menuLabel = (slot: CastSlot) => (slot.group === "pact" ? `Pact (${ordinal(slot.level)})` : `${ordinal(slot.level)} level`);
+
 /** The name of a slot group in a hint: "1st-level slot", or "Pact slot (5th)". */
 const slotName = (slot: CastSlot) => (slot.group === "pact" ? `Pact slot (${ordinal(slot.level)})` : `${ordinal(slot.level)}-level slot`);
 
@@ -207,7 +210,7 @@ export function castChoices(spell: CastSpell, record: SpellRecord | undefined, {
     .filter((g) => g !== main)
     .map((g) => ({
       ...g,
-      label: g.group === "pact" ? `Pact (${ordinal(g.level)})` : `${ordinal(g.level)} level`,
+      label: menuLabel(g),
       amount: amountOf(higher, spell.level, g.level),
       leftText: leftText(g.left),
     }));
@@ -308,4 +311,24 @@ export function castStatus(action: CastAction, slot?: { level: number; left: num
     group !== null && `${group === "pact" ? "Pact slots" : `${ordinal(group)}-level slots`} −1 (${slot?.left ?? 0} left)`,
   ];
   return `Cast ${action.name}${at}. ${parts.filter(Boolean).join(", ")}.`;
+}
+
+/** An entry of the menu of a slot cost: the slot group, its label as in the menu of a cast, and the count left. */
+export type SlotCostEntry = Omit<CastEntry, "amount">;
+
+/**
+ * The menu of a slot cost (features-and-traits.md, "A slot cost"): each slot group of the character, as in the menu of
+ * a cast of a 1st-level spell: "2nd level" with "1 left", or "none left", then "Pact (3rd)". A character with no
+ * spell slots has none.
+ */
+export function slotCostEntries(slots: Pick<CastSlots, "slots" | "pact">): SlotCostEntry[] {
+  return castSlots(slots, 1).map((g) => ({ ...g, label: menuLabel(g), leftText: leftText(g.left) }));
+}
+
+/** The status text after a slot cost: "Divine Smite: 2nd-level slot spent, 1 left.", or "…: pact slot (3rd) spent, 1 left." */
+export function slotCostStatus(name: string, slot: CastSlot): string {
+  const text = slotName(slot);
+  // The name is in the middle of a sentence: "Pact slot (3rd)" becomes "pact slot (3rd)". A level starts with a digit.
+  const what = `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  return `${name}: ${what} spent, ${slot.left} left.`;
 }

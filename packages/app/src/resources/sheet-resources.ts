@@ -4,6 +4,7 @@
 import type { StrictEntity } from "../engine/engine.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { allFeatures, DAWN, type FeatureUses, featureUses } from "../engine/sheet-features.ts";
+import type { SlotGroup } from "../engine/spells.ts";
 import { resourceSpent, type SpentFeature } from "../engine/spent.ts";
 import { type Rest, type RestRule, UNLIMITED } from "./amount.ts";
 import {
@@ -119,14 +120,26 @@ export function restTag(rules: readonly RestRule[]): string[] | undefined {
 }
 
 /**
- * A click on a cost button (SheetPlay.onCost): the id of the count, its new spent count, or null for an Unlimited
- * resource, whose count does not change, and the text of the status toast.
+ * A click on a cost button: the id of the count, its new spent count, or null for an Unlimited resource, whose count
+ * does not change, and the text of the status toast.
  */
-export interface CostSpend {
+export interface CountSpend {
   id: string;
   spent: number | null;
   status: string;
 }
+
+/**
+ * A click on an item of the menu of a slot cost (ORC-470): the name of the feature, and the slot group to spend one
+ * slot of. The sheet page reads the count left from the record and writes the status text (cast-apply.ts applySlotCost).
+ */
+export interface SlotSpend {
+  name: string;
+  slot: SlotGroup;
+}
+
+/** What a cost button spends (SheetPlay.onCost): units of a resource count, or one spell slot. */
+export type CostSpend = CountSpend | SlotSpend;
 
 /** "1 ki point", "3 ki points". */
 export const unitAmount = (amount: number, unit: ResourceUnit) => `${amount} ${amount === 1 ? unit.one : unit.many}`;
