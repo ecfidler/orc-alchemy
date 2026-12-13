@@ -76,7 +76,8 @@ export function TotalLine({ label, current, max, reserve }: { label: string; cur
 
 /**
  * The list "This rest will change": a fixed set of rows, each with its
- * change or "No change", or other rows as `children`. When the rest changes
+ * change or "No change", or other rows as `children`. A row with no change
+ * is muted, so the rows that change stand out (ORC-486). When the rest changes
  * nothing (`nothing`), a line under the rows says so. With `reserve`, the
  * line keeps its space while the rest changes something, so the dialog
  * keeps its size when the picks change it.
@@ -88,7 +89,7 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
       {rows.length > 0 && (
         <ul className="grid">
           {rows.map(({ key, label, change }) => (
-            <li key={key} className={ROW}>
+            <li key={key} className={change === null ? `${ROW} text-ink-muted` : ROW}>
               <span>{label}</span>
               {change === null ? (
                 <span className={NO_CHANGE}>No change</span>

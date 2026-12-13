@@ -134,22 +134,23 @@ test("Roll for me rolls the die and spends it", async ({ page }) => {
   await expect(hitDice(page)).toHaveAccessibleName("Hit dice, 4 of 5 d10");
 });
 
-test("a roll that is not valid keeps the popup open with a note; Spend and Roll for me are disabled with no die left, Regain with none spent", async ({
+test("a roll that is not valid keeps the popup open and shows the refusal in the toast; Spend and Roll for me are disabled with no die left, Regain with none spent", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, MULTICLASS);
   await hitDice(page).click();
   const d6 = row(page, "d6");
-  const note = popup(page).getByRole("status");
   const size = await popup(page).boundingBox();
+  // The popup has no note line; the note is a refusal in the toast (ORC-486).
+  await expect(popup(page).getByRole("status")).toHaveCount(0);
   await d6.getByRole("button", { name: "Spend", exact: true }).click();
-  await expect(note).toHaveText("Type a roll from 1 to 6 for the d6.");
+  await expect(statusLine(page)).toHaveText("Type a roll from 1 to 6 for the d6.");
+  await expect(statusLine(page)).toHaveAttribute("data-tone", "error");
   await d6.getByRole("textbox", { name: "Roll" }).fill("7");
-  await expect(note).toHaveText("");
   await d6.getByRole("button", { name: "Spend", exact: true }).click();
-  await expect(note).toHaveText("Type a roll from 1 to 6 for the d6.");
-  // The note keeps the size of the popup.
+  await expect(statusLine(page)).toHaveText("Type a roll from 1 to 6 for the d6.");
+  await expect(popup(page)).toBeVisible();
   expect(await popup(page).boundingBox()).toEqual(size);
   await expect(d6.getByRole("button", { name: "Regain" })).toBeDisabled();
   await d6.getByRole("textbox", { name: "Roll" }).fill("6");
@@ -184,5 +185,6 @@ test("keyboard: the box opens the popup with the focus in the first field; Enter
   await page.keyboard.press("Enter");
   await expect(row(page, "d10").getByRole("textbox", { name: "Roll" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(popup(page).getByRole("status")).toHaveText("Type a roll from 1 to 10 for the d10.");
+  await expect(statusLine(page)).toHaveText("Type a roll from 1 to 10 for the d10.");
+  await expect(popup(page)).toBeVisible();
 });

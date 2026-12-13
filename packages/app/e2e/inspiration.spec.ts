@@ -70,10 +70,16 @@ test("a click on the Inspiration box sets inspiration and shows the mark; a seco
   await expect(inspiration(page)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("no rest changes inspiration: Short rest, Long rest and Dawn", async ({ page }) => {
+test("no rest changes inspiration: Short rest, Dawn and Long rest", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openSheet(page, { [INSPIRATION]: true, "~:orcpub.dnd.e5.character/current-hit-points": 9 });
-  for (const rest of ["Short rest", "Long rest", "Dawn"]) {
+  // A spent Dawn use, so that Dawn is not disabled (ORC-486).
+  await openSheet(page, {
+    [INSPIRATION]: true,
+    "~:orcpub.dnd.e5.character/current-hit-points": 9,
+    "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/day": { "Arcane Recovery": 1 } },
+  });
+  // Dawn before Long rest: a long rest gives the Dawn use back, and then Dawn is disabled.
+  for (const rest of ["Short rest", "Dawn", "Long rest"]) {
     await page.getByRole("button", { name: "Rest", exact: true }).click();
     await page.getByRole("menuitem", { name: rest }).click();
     const dialog = page.getByRole("dialog", { name: rest });

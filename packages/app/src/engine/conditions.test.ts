@@ -5,10 +5,13 @@ import {
   conditionMenu,
   conditionStatus,
   conditionsOf,
+  DEAD_CAUSE,
   deadOfExhaustion,
   exhaustionEffects,
   exhaustionStatus,
   exhaustionValueText,
+  INCAPACITATING,
+  isDead,
   maxCaption,
   type StatusState,
   shownMaxHitPoints,
@@ -85,9 +88,17 @@ test("each speed-0 condition sets each speed to 0, with its name as the cause; t
   expect(shownSpeeds(SPEEDS, state({ conditions: ["stunned", "grappled"] })).cause).toBe("Grappled");
 });
 
-test("the Unconscious token at 0 hit points also sets the speed to 0; a dead character's speed stays", () => {
+test("the Unconscious token at 0 hit points also sets the speed to 0; a dead character has speed 0 with the cause Dead, first (ORC-486)", () => {
   expect(shownSpeeds(SPEEDS, state({ currentHitPoints: 0 })).cause).toBe("Unconscious");
-  expect(shownSpeeds(SPEEDS, state({ currentHitPoints: 0, deathSaves: { successes: 0, failures: 3 } })).cause).toBeNull();
+  const dead = shownSpeeds(SPEEDS, state({ currentHitPoints: 0, conditions: ["grappled"], deathSaves: { successes: 0, failures: 3 } }));
+  expect(dead.cause).toBe(DEAD_CAUSE);
+  expect(dead.speeds.every((speed) => speed.feet === 0)).toBe(true);
+  expect(isDead({ deathSaves: { successes: 0, failures: 2 }, exhaustion: 5 })).toBe(false);
+  expect(isDead({ deathSaves: { successes: 0, failures: 0 }, exhaustion: 6 })).toBe(true);
+});
+
+test("the conditions that incapacitate have the heavy token border (ORC-486)", () => {
+  expect([...INCAPACITATING]).toEqual(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"]);
 });
 
 test("the DC of the concentration save is 10, or half the damage rounded down when that is higher", () => {
@@ -127,7 +138,7 @@ test("exhaustion at each level from 0 to 6: the speed, the maximum, its caption 
     [3, 12, "Exhaustion", 45, null, false],
     [4, 12, "Exhaustion", 22, "Maximum halved\u00a0· Exhaustion", false],
     [5, 0, "Exhaustion", 22, "Maximum halved\u00a0· Exhaustion", false],
-    [6, 0, "Exhaustion", 22, "Maximum halved\u00a0· Exhaustion", true],
+    [6, 0, "Dead", 22, "Maximum halved\u00a0· Exhaustion", true],
   ]);
 });
 

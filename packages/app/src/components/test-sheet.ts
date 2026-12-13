@@ -143,6 +143,7 @@ export const playMocks = () => ({
   onInspiration: vi.fn(),
   onAcPick: vi.fn(),
   onDismissNote: vi.fn(),
+  onRefusal: vi.fn(),
 });
 
 /** Renders the sheet as a phone does: the sheet is `width` pixels wide. */

@@ -183,6 +183,13 @@ export interface SheetPlay {
   status: string;
   /** Changes with each action, so that the toast also shows and reads out a text that is the same as the last one. */
   statusKey?: number;
+  /** True when the text is a refusal, which shows on the danger red (ORC-486). */
+  statusRefused?: boolean;
+  /**
+   * Shows a refusal in the toast, for example "Type a number of 0 or more." after Damage with an empty Amount field
+   * (ORC-486). A popup or dialog has no note space of its own: a text that comes and goes shows in the toast.
+   */
+  onRefusal: (text: string) => void;
   /** Applies an action of the Hit points popup or the Temporary hit points popup, as one sheet change (ORC-314). */
   onHitPoints: (action: HitPointAction) => void;
   /** Applies an action of the Hit dice popup: Spend (also Roll for me) or Regain, as one sheet change (ORC-317). */

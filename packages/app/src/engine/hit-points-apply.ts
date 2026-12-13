@@ -6,7 +6,18 @@
 import { type ConcentrationNote, concentrationDc, shownMaxHitPoints } from "./conditions.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
 import { applyHitPointAction, type HitPointAction } from "./hit-points.ts";
-import { concentration, currentHitPoints, deathSaves, exhaustion, setCurrentHitPoints, setDeathSaves, setTempHitPoints, tempHitPoints } from "./play.ts";
+import {
+  concentration,
+  currentHitPoints,
+  deathSaves,
+  exhaustion,
+  setConcentration,
+  setCurrentHitPoints,
+  setDeathSaves,
+  setTempHitPoints,
+  tempHitPoints,
+} from "./play.ts";
+import { keyToName } from "./sheet-text.ts";
 
 /**
  * The entity after an action of the two popups, and the status text.
@@ -18,7 +29,9 @@ import { concentration, currentHitPoints, deathSaves, exhaustion, setCurrentHitP
  * Damage of 1 or more with a concentration mark gives `note`: the spell key
  * of the mark and the DC of the Constitution save, from the full damage,
  * also the damage that the temporary hit points take. The app does not roll
- * the save and does not end the concentration.
+ * the save. But when Damage or Set HP takes the hit points to 0, the
+ * character is unconscious and the mark ends, with no note: the status text
+ * says "Concentration on Bless ended." (ORC-486).
  */
 export function applyHitPoints(
   e: Engine,
@@ -31,9 +44,15 @@ export function applyHitPoints(
     { current: currentHitPoints(entity, shown) ?? shown, max: shown, full: max, temp: tempHitPoints(entity), deathSaves: deathSaves(entity) },
     action,
   );
+  const before = currentHitPoints(entity, shown) ?? shown;
   const next = change.current === undefined ? entity : setCurrentHitPoints(e, entity, change.current);
   const written = setDeathSaves(e, setTempHitPoints(e, next, change.temp), change.deathSaves);
   const spell = concentration(entity);
+  const after = change.current === undefined ? before : (change.current ?? shown);
+  if (spell !== null && before > 0 && after === 0 && (action.kind === "damage" || action.kind === "set") && change.status !== "") {
+    const name = action.markName ?? keyToName(spell);
+    return { entity: setConcentration(e, written, null), status: `${change.status} Concentration on ${name} ended.` };
+  }
   const hit = action.kind === "damage" && Number.isFinite(action.amount) ? Math.trunc(action.amount) : 0;
   return { entity: written, status: change.status, ...(spell !== null && hit > 0 && { note: { spell, dc: concentrationDc(hit) } }) };
 }

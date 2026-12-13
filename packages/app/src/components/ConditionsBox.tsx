@@ -14,6 +14,7 @@ import {
   EXHAUSTION_NAME,
   exhaustionEffects,
   exhaustionValueText,
+  INCAPACITATING,
   statusTokens,
 } from "../engine/conditions.ts";
 import { type Condition, EXHAUSTION_LIMIT } from "../engine/play.ts";
@@ -32,8 +33,11 @@ export interface ConditionsBoxProps {
  * The box "Conditions and statuses": the token of the concentration mark,
  * the condition tokens in the order of the menu, the Unconscious token that
  * the app adds at 0 hit points, the Exhaustion token, then "+ Add
- * condition". A click on the name of a condition opens its rule text. On a
- * read-only sheet the box shows only when it has a token.
+ * condition". A click on the name of a condition opens its rule text; on a
+ * screen with no hover the name has a dotted line. The tokens of the
+ * conditions that make a character incapacitated have a 2px border. On a
+ * narrow sheet the Add condition menu has the width of the panel (ORC-486).
+ * On a read-only sheet the box shows only when it has a token.
  */
 export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxProps) {
   const [rule, setRule] = useState<Condition | typeof EXHAUSTION | null>(null);
@@ -68,6 +72,7 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
                   open={rule === EXHAUSTION}
                   onOpenChange={(open) => setRule(open ? EXHAUSTION : null)}
                   popupWidthOf={popupWidthOf}
+                  narrow={Boolean(popupWidthOf)}
                   onAction={onAction}
                 />
               ) : (
@@ -78,13 +83,14 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
                   groupName={token.auto ? `${conditionName(token.condition)}, 0 hit points` : conditionName(token.condition)}
                   look={token.auto ? "dashed" : "plain"}
                   note={token.auto ? "0 hit points" : undefined}
+                  className={INCAPACITATING.has(token.condition) ? "touch-underline-open [border-width:2px]" : "touch-underline-open"}
                   popup={{
                     open: rule === token.condition,
                     onOpenChange: (open) => setRule(open ? token.condition : null),
                     title: conditionName(token.condition),
                     widthOf: popupWidthOf,
                     children: (
-                      <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug">
+                      <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug text-pretty">
                         {CONDITION_TEXTS[token.condition].map((point) => (
                           <li key={point}>{point}</li>
                         ))}
@@ -99,6 +105,7 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
             <Menu
               label="Add condition"
               className="ui-chip-add"
+              widthOf={popupWidthOf}
               items={menu.map((entry) => [entry.condition, entry.name, entry.note || undefined] as const)}
               onPick={(condition) => onAction(condition === EXHAUSTION ? { kind: "exhaustion", level: 1 } : { kind: "add", condition })}
             />
@@ -111,6 +118,8 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
 
 interface ExhaustionTokenProps {
   level: number;
+  /** A sheet under 720px: each circle has a 40px tall tap area, 30px wide, so the row fits the panel (ORC-486). */
+  narrow: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   popupWidthOf?: RefObject<HTMLElement | null> | null;
@@ -122,14 +131,16 @@ interface ExhaustionTokenProps {
  * level, with the rule "one more, one less"; a screen reader reads
  * "Exhaustion, level 2 of 6". The X sets the level to 0. A mouse over the
  * token, or a click on its name, opens the effects of the six levels, with
- * the levels that apply in bold. It has no "Level n" label.
+ * the levels that apply in bold. It has no "Level n" label. The sixth
+ * circle, death, is drawn in the danger red (ORC-486).
  */
-function ExhaustionToken({ level, open, onOpenChange, popupWidthOf, onAction }: ExhaustionTokenProps) {
+function ExhaustionToken({ level, narrow, open, onOpenChange, popupWidthOf, onAction }: ExhaustionTokenProps) {
   return (
     <Token
       label={EXHAUSTION_NAME}
       groupName={EXHAUSTION_NAME}
       size="small"
+      className={`touch-underline-open [&_.ui-slot-circle:last-child]:[--circle:var(--danger)] ${narrow ? "[&>.ui-slot-circles]:[--circle-tap:40px] [&_.ui-slot-circle]:w-[30px]" : ""}`}
       popupOnHover
       popup={{
         open,

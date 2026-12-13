@@ -38,7 +38,13 @@ export function LongRestDialog({ open, sheet, onCancel, onFinish, finalFocus }: 
       {longRestPicks(rest) && (
         <div className="grid gap-1">
           {rest.exhaustion > 0 && <Checkbox label="Ate and drank" checked={ate} onCheckedChange={setAte} />}
-          {rest.dawn.length > 0 && <Checkbox label="Dawn came during the rest" checked={dawn} onCheckedChange={setDawn} />}
+          {rest.dawn.length > 0 && (
+            <>
+              <Checkbox label="Dawn came during the rest" checked={dawn} onCheckedChange={setDawn} />
+              {/* A hint that belongs to the checkbox: what "dawn" changes (ORC-486). */}
+              <p className="pl-[26px] font-sans text-[13.5px] leading-snug text-ink-muted">Uses that come back at dawn, such as {rest.dawn[0]?.name}.</p>
+            </>
+          )}
         </div>
       )}
       {rest.dawn.length > 0 && (

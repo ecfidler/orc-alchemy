@@ -4,7 +4,7 @@
 // comes and goes moves nothing, and the vitals panel keeps no empty space for it.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { concentrationNote, layoutOf, openWithValues, pauseClock, statusLine, toast, vitals } from "./play-helpers.ts";
+import { concentrationNote, layoutOf, openWithValues, pauseClock, statusLine, storedValues, toast, vitals } from "./play-helpers.ts";
 
 /** fighter-5: 54 hit points, 40 of them stored as current. */
 const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-5.strict.json");
@@ -95,13 +95,23 @@ for (const [size, width, height] of SIZES) {
     await expect(statusLine(page)).toHaveText("Cast Cure Wounds. 1st-level slots −1 (3 left).");
     expect(await layoutOf(block)).toEqual(before);
     await inViewport(page, statusLine(page).locator("> *"));
-    // The toast is over the panel: the text is the element at its centre.
+    // The toast is over the panel, but its text takes no tap: a tap at its centre goes to the panel under it (ORC-486).
+    // With taps on, the text is the element at its centre.
     const status = (await statusLine(page).locator("> *").boundingBox())!;
-    const top = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest("[data-toast-status]") !== null,
-      [status.x + status.width / 2, status.y + status.height / 2],
-    );
-    expect(top).toBe(true);
+    const at = ([x, y]: number[], taps: boolean) =>
+      page.evaluate(
+        ([x, y, taps]) => {
+          const text = document.querySelector<HTMLElement>("[data-toast-status] > *")!;
+          text.style.pointerEvents = taps ? "auto" : "";
+          const top = document.elementFromPoint(Number(x), Number(y))?.closest("[data-toast-status]") !== null;
+          text.style.pointerEvents = "";
+          return top;
+        },
+        [x, y, taps] as const,
+      );
+    const centre = [status.x + status.width / 2, status.y + status.height / 2];
+    expect(await at(centre, true)).toBe(true);
+    expect(await at(centre, false)).toBe(false);
   });
 
   test(`at ${width}px the vitals panel keeps no empty space under the Conditions and statuses box`, async ({ page }) => {
@@ -134,13 +144,14 @@ test("the status hides after about 6 seconds, a new text starts the time again, 
   await expect(statusLine(page).locator("> *")).toHaveCount(0);
 });
 
-test("the status does not hide while the pointer is on the toast; it hides after the time when the pointer leaves", async ({ page }) => {
+test("the status does not hide while the pointer is on its X; it hides after the time when the pointer leaves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.install();
   await openSheet(page);
   await hitPointsAct(page, "3", "Damage");
   await expect(statusLine(page)).toHaveText("3 damage.");
-  await statusLine(page).locator("> *").hover();
+  // Only the X takes the pointer: the text lets taps through to the page (ORC-486).
+  await toast(page).getByRole("button", { name: "Dismiss the message" }).hover();
   await pauseClock(page);
   await page.clock.runFor(20_000);
   await expect(statusLine(page)).toHaveText("3 damage.");
@@ -245,4 +256,25 @@ test("a menu that the user opens after the text is over the toast", async ({ pag
   expect(bottom - top).toBeGreaterThan(8);
   const onTop = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[role=menu]") !== null, [(left + right) / 2, (top + bottom) / 2]);
   expect(onTop).toBe(true);
+});
+
+test("damage that takes the hit points to 0 ends the concentration: no note, the toast says so, and the mark goes (ORC-486)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
+  await hitPointsAct(page, "60", "Damage");
+  await expect(statusLine(page)).toHaveText("60 damage. 0 hit points: unconscious, make a death save. Concentration on Bless ended.");
+  await expect(concentrationNote(page)).toHaveText("");
+  await expect(conditionsBox(page).getByRole("group", { name: "Concentrating on Bless" })).toHaveCount(0);
+  await expect.poll(async () => CONCENTRATION in (await storedValues(page))).toBe(false);
+});
+
+test("a rest dialog hides the status text when it opens (ORC-486)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSheet(page);
+  await hitPointsAct(page, "3", "Damage");
+  await expect(statusLine(page)).toHaveText("3 damage.");
+  await page.getByRole("button", { name: "Rest", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Short rest" }).click();
+  await expect(page.getByRole("dialog", { name: "Short rest" })).toBeVisible();
+  await expect(statusLine(page)).toHaveText("");
 });

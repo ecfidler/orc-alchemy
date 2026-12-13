@@ -8,13 +8,14 @@ import { concentrationNoteText } from "../engine/conditions.ts";
 import type { SheetPlay } from "../engine/sheet.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
-export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "statusKey" | "concentrationNote" | "onDismissNote"> }) {
+export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "concentrationNote" | "onDismissNote"> }) {
   const note = play.concentrationNote ?? null;
   const name = useMarkName(note?.spell ?? "");
   return (
     <Toast
       status={play.status}
       statusKey={play.statusKey ?? 0}
+      tone={play.statusRefused ? "error" : "status"}
       noteName="Concentration note"
       note={
         note && {

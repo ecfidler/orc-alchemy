@@ -58,7 +58,7 @@ const acTable = () =>
       return [dot?.textContent, shown(armor), armor?.querySelector(".uppercase")?.textContent ?? "", shown(ac), row.className.includes("font-semibold")];
     });
 
-test("with play, the Armor Class box is a button that opens the menu Armor class shows; a pick calls play.onAcPick (ORC-325)", async () => {
+test("with play, the Armor Class box is a button that opens the menu Show AC for; a pick calls play.onAcPick (ORC-325)", async () => {
   const play = playMocks();
   render(<CharacterSheet sheet={pickedSheet()} play={play} />);
   const box = screen.getByRole("button", { name: "Armor class, 20" });
@@ -66,7 +66,7 @@ test("with play, the Armor Class box is a button that opens the menu Armor class
   // The box is not a group in play: the button names it.
   expect(screen.queryByRole("group", { name: "Armor Class" })).toBeNull();
   expect(await optionNames(box)).toEqual([
-    "Worn armor 20",
+    "Worn armor (Plate + Shield) 20",
     "Chain Mail + Shield 18",
     "Chain Mail 16",
     "Plate + Shield 20",
@@ -75,7 +75,7 @@ test("with play, the Armor Class box is a button that opens the menu Armor class
     "Unarmored 13",
   ]);
   fireEvent.click(box);
-  const menu = await screen.findByRole("menu", { name: "Armor class shows" });
+  const menu = await screen.findByRole("menu", { name: "Show AC for" });
   // Without a pick, Worn armor is checked.
   expect(
     within(menu)
@@ -87,7 +87,7 @@ test("with play, the Armor Class box is a button that opens the menu Armor class
   expect(play.onAcPick).toHaveBeenLastCalledWith({ armor: "chain-mail", shield: null });
   await pickOption(box, "Unarmored 13");
   expect(play.onAcPick).toHaveBeenLastCalledWith({ armor: null, shield: null });
-  await pickOption(box, "Worn armor 20");
+  await pickOption(box, "Worn armor (Plate + Shield) 20");
   expect(play.onAcPick).toHaveBeenLastCalledWith(null);
   expect(play.onAcPick).toHaveBeenCalledTimes(3);
 });
@@ -106,7 +106,7 @@ test("a pick changes only the number in the box, checks its row in the menu, and
   ]);
   expect(screen.getAllByRole("img", { name: "Shows in the Armor Class box" })).toHaveLength(1);
   fireEvent.click(box);
-  const menu = await screen.findByRole("menu", { name: "Armor class shows" });
+  const menu = await screen.findByRole("menu", { name: "Show AC for" });
   expect(
     within(menu)
       .getAllByRole("menuitemradio")
@@ -120,7 +120,7 @@ test("a pick of a pair that is not in the table is ignored: the worn AC shows, a
   const box = screen.getByRole("button", { name: "Armor class, 20" });
   expect(acTable().filter(([dot]) => dot === "E")).toEqual([["E", "Plate + Shield", "worn", "20", true]]);
   fireEvent.click(box);
-  const menu = await screen.findByRole("menu", { name: "Armor class shows" });
+  const menu = await screen.findByRole("menu", { name: "Show AC for" });
   expect(
     within(menu)
       .getByRole("menuitemradio", { name: /^Worn armor/ })

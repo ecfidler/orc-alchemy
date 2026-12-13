@@ -113,7 +113,7 @@ test("a pick of the worn row is a pick: the box keeps that pair when the worn ar
 
 test("the name of the box and the title of the menu", () => {
   expect(acBoxName(18)).toBe("Armor class, 18");
-  expect(AC_MENU_TITLE).toBe("Armor class shows");
+  expect(AC_MENU_TITLE).toBe("Show AC for");
 });
 
 describe("with the engine", () => {

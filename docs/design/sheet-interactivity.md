@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T02:47:22Z }
+generated: { by: claude-code/agent, at: 2026-12-13T22:46:59Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -146,10 +146,17 @@ A cast in the Spells panel uses the same toast.
   out of the live region, so a screen reader does not read it with the
   text. The concentration note keeps its own Dismiss button.
 * A refusal shows on the danger red, with the paper color for the text
-  and the X. The sheet has no refusal now: an action with nothing to do
-  says nothing. The builder uses the same toast for its refusals.
-* The text hides after 6 seconds. It does not hide while the pointer or
-  the focus is on the toast. The time starts again when they leave.
+  and the X. On the sheet, a refusal is the note of a field in a popup or
+  a rest dialog: an Amount with no number, or a roll that is not valid.
+  The popup or the dialog stays open, and it has no note line of its own
+  (ORC-486). An action with nothing to do says nothing. The builder uses
+  the same toast for its refusals.
+* Only the X and the Dismiss button take a tap. A tap or a click on the
+  text or on the note goes through to the page under it, so the toast
+  never blocks a control (ORC-486).
+* The text hides after 6 seconds. It does not hide while the focus is
+  on the toast, or the pointer is on its X. The time starts again when
+  they leave.
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -157,7 +164,10 @@ A cast in the Spells panel uses the same toast.
 * The toast is empty when the sheet opens. A read-only sheet, for
   example the builder preview, has no toast.
 * The toast is above the Spells panel and the rest dialogs, and under a
-  small popup or a menu.
+  small popup or a menu. A refusal is above the popups too, because it
+  is about the popup that is open.
+* When a rest dialog opens, the toast hides its text. The text is about
+  the sheet, and the dialog covers the sheet (ORC-486).
 * It fades in and out. With `prefers-reduced-motion: reduce` it does
   not move or fade.
 * The text is a polite live region that is always in the page.
@@ -238,8 +248,15 @@ Amount field and three buttons: **Damage**, **Heal** and **Set HP**.
 There is no keypad, no preview, and no line that repeats the hit points.
 Set HP is the control that ORC-123 asked for.
 
-If the field has no number, the popup stays open and a note says so. An
-amount is a whole number of 0 or more. The user types the damage after
+If the field has no number, the popup stays open and the status toast
+shows the refusal "Type a number of 0 or more." An amount is a whole
+number of 0 or more.
+
+* **Damage** is the solid button: it is the action of most turns.
+* Enter in the field does Damage. When the field starts with "+", for
+  example "+8", Enter does Heal. A hint under the field says "Enter:
+  damage. +8: heal." (ORC-486)
+* When the sheet is narrower than 720px, the buttons are 40px tall. The user types the damage after
 resistance or vulnerability. The app does not apply them.
 
 **Damage**
@@ -255,6 +272,7 @@ resistance or vulnerability. The app does not apply them.
    second failure on the circles.
 5. If the character is Stable, the damage clears the successes and adds
    one failure.
+6. Damage of 0 changes nothing and says nothing.
 
 **Heal**
 
@@ -270,6 +288,8 @@ counts. Set HP does not change the temporary hit points.
 **The status toast** after each action:
 
 * "12 damage (5 from the temporary hit points)."
+* When the damage takes the hit points to 0: "60 damage. 0 hit points:
+  unconscious, make a death save." (ORC-486)
 * "8 healed."
 * "Hit points set to 20."
 
@@ -298,7 +318,11 @@ Bless: Constitution save, DC 10." The note has a Dismiss button.
   the mark or a long rest, is a next action.
 * After Dismiss, the focus goes back to where it was
   before it went into the toast.
-* The app does not roll the save and does not end the concentration.
+* The app does not roll the save.
+* Damage or Set HP that takes the hit points to 0 ends the
+  concentration: an unconscious character cannot concentrate. The app
+  clears the mark and shows no note. The toast adds "Concentration on
+  Bless ended." to the text of the action (ORC-486).
 
 * The DC comes from the full damage, also the part that the temporary
   hit points take. Damage of 0 shows no note.
@@ -330,15 +354,27 @@ that shows.
   40px, not 28px. The two rows are 40px apart or more, so the tap areas
   do not overlap (ORC-485).
 * Heal, a Set HP above 0, and a long rest clear the two counts.
-* A click on the Dead label reverses an instant death, one failure at a
-  time.
 * Three successes do not change the hit points.
+* The words "Death saves" of the box label are a button. It opens the
+  small popup "Death saves" with the rules from the SRD, as a short list
+  (ORC-486). On a screen with no hover, the words have the touch mark.
 
 **The Dead label.** When the character is dead, the label "Dead" takes
-the place of the failure circles, and it is a button. A click on it
-clears one failure, and the circles come back. The character is dead
-with three failures, or with exhaustion level 6. With exhaustion level
-6, the label is not a button, and the stored counts do not change.
+the place of the failure circles, and it is a button. The character is
+dead with three failures, or with exhaustion level 6. A click opens the
+small popup "Dead", which gives the cause (ORC-486):
+
+* Three failures: "Three failed death saves." The popup has the button
+  **Undo one failure**. It clears one failure, the circles come back,
+  and the focus goes to them. This reverses an instant death, one
+  failure at a time. Left or Down on the Dead label also clears one
+  failure.
+* Exhaustion level 6: "Exhaustion level 6. Lower the level in Conditions
+  and statuses to bring the character back." The popup has no button,
+  and the stored counts do not change.
+
+While the character is dead, the speed shows "—" with the caption
+"DEAD" (see [Marks on the sheet](#marks-on-the-sheet)).
 
 # Hit dice
 
@@ -355,6 +391,12 @@ The decisions are in ORC-300 and ORC-312.[^orc-300] [^orc-312]
   by the Heal rule, and one die of that size becomes spent.
 * **Roll for me** rolls the die, and then does the same as Spend.
 * **Regain** gives one spent die back. It does not change the hit points.
+  It is in the muted ink, because it corrects a count and is not an
+  action of play.
+* The buttons have the default size. When the sheet is narrower than
+  720px, they are 40px tall (ORC-486).
+* A roll that is not valid shows its note as a refusal in the status
+  toast. The popup has no note line.
 * Spend and Roll for me are disabled when no die of that size is left.
   The user can spend a die at full hit points.
 * The status toast says "Hit die d10: 7 + 2 = 9 healed."
@@ -405,7 +447,8 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   icon of the pixel icon set, before its label.
 * It opens a menu: **Short rest**, **Long rest** and **Dawn**. The menu
   has Dawn only when the character has one feature or more with Dawn
-  uses.
+  uses. When no Dawn use is spent, Dawn is disabled, with the note
+  "nothing spent" (ORC-486).
 * The icon is an addition to the label, as the Theme spec says for each
   icon. When the action row is narrower than 720px, the button shows the
   label only, as Save, Edit and Export do. The row stays on one line at
@@ -429,6 +472,8 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   it fills the screen.
 * After Finish, the status toast says "Short rest finished.", "Long rest
   finished." or "Dawn finished."
+* A row that says "No change" is in the muted ink, so the rows that
+  change stand out (ORC-486).
 
 ## Short rest
 
@@ -441,13 +486,14 @@ The dialog is one page with three sections.
 * A spent die shows as a token with only its result ("+6") and an X. The
   X takes the die back. The token line is always there. With no die, it
   says "No dice spent".
-* A total line shows the hit points: "12 → 18 / 44".
+* The section has no total line. The row "Hit points" of "This rest
+  will change" shows the hit points after the spent dice (ORC-486).
 * If a count is wrong after the rest, the user corrects it in the Hit
   dice popup.
 * When no die is left, or the hit points are full, the controls stay in
   their place, disabled.
-* The note of a roll that is not valid shows over the total line. It
-  takes no space of its own (ORC-319).
+* The note of a roll that is not valid shows as a refusal in the status
+  toast, above the dialog. The section has no note line (ORC-486).
 
 **Arcane Recovery**
 
@@ -496,7 +542,9 @@ Two checkboxes can show, and each is on at the start.
   that maximum. When the checkbox changes it, the row stays and says "No
   change" in the state that does not heal.[^orc-323]
 * **Dawn came during the rest** shows when the character has Dawn uses.
-  The dialog then has the Dawn list (see [Dawn](#dawn)). When the
+  A hint under it names one of them: "Uses that come back at dawn, such
+  as Arcane Recovery." (ORC-486) The dialog then has the Dawn list (see
+  [Dawn](#dawn)). When the
   checkbox is off, the list stays in its place and its fields are
   disabled, so the dialog keeps its size.
 
@@ -692,8 +740,8 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   Bless ends." The buttons are Cancel and "Concentrate and end Bless".
 * The mark shows in the Conditions and statuses box as "Concentrating on
   Bless", with an X that removes it.
-* A long rest clears the mark. Damage does not clear it (see
-  [The concentration note](#the-concentration-note)).
+* A long rest clears the mark. Damage clears it only when the hit points
+  go to 0 (see [The concentration note](#the-concentration-note)).
 * The mark stays when the spell is no longer a known spell. The token
   then shows the name that the app makes from the key.
 
@@ -733,7 +781,15 @@ button, and shows the box only when it has a token.
   to 0.
 * A condition is a token with an X. The X removes it.
 * A click on the name of a token opens a small popup with the rule text
-  of the condition from the SRD, as a short list of rule points.
+  of the condition from the SRD, as a short list of rule points. On a
+  screen with no hover, the name has the touch mark (ORC-486). The rule
+  text wraps with no one-word last line.
+* Incapacitated, Paralyzed, Petrified, Stunned and Unconscious take the
+  character out of the fight. Their tokens have a 2px border, so they
+  show first in a full box (ORC-486).
+* The menu "+ Add condition" has the width of its button, or the width
+  of the vitals panel when the sheet is narrower than 720px. It shows
+  all its entries with no scroll. On a phone each entry is 40px tall.
 * **Speed 0.** Grappled, Restrained, Paralyzed, Petrified, Stunned and
   Unconscious set each speed of the sheet to 0. The Unconscious token
   that the app adds at 0 hit points does too. With two such conditions,
@@ -758,6 +814,9 @@ button, and shows the box only when it has a token.
 * The X removes the token and sets the level to 0. A click that takes
   the level to 0 also removes the token.
 * The token has no "Level n" label and no effect text.
+* The sixth circle is red (`--danger`), because level 6 is death
+  (ORC-486). When the sheet is narrower than 720px, each circle has a
+  tap area 40px tall and 30px wide, so the token fits the panel.
 * A hover on the token shows the effects of the six levels. The levels
   that apply are bold. A click on the name shows the same popup, for
   touch.
@@ -795,10 +854,13 @@ The app applies these effects. It rounds down to a whole number, with no
   cause: "EXHAUSTION", "RESTRAINED". With two causes, the lowest result
   shows, with the cause of that result. The caption takes the place of
   the qualifier of the speed, for example "UNARMORED".
+* **Dead.** While the character is dead, the speed shows "—" and the
+  caption "DEAD", before each other cause (ORC-486).
 * **Hit point maximum.** The caption under the Hit points box is
   "MAXIMUM HALVED · EXHAUSTION". It is one line at each width, centred
   on the hit points part, and it can run a few pixels past that part.
-  The box keeps the space of one line for it.
+  The box keeps the space of one line for it. It is 10.5px, the size of
+  the other captions and tags of the vitals panel (ORC-486).
 
 # Inspiration
 
@@ -818,9 +880,10 @@ The app applies these effects. It rounds down to a whole number, with no
 
 The decisions are in ORC-304, and the look is in ORC-312.[^orc-304] [^orc-312]
 
-* The Armor Class box is a button. It opens the menu "Armor class
-  shows".
-* The first entry is "Worn armor". It removes the AC pick. The other
+* The Armor Class box is a button. It opens the menu "Show AC for"
+  (ORC-486).
+* The first entry is "Worn armor". It removes the AC pick. When a pair
+  is worn, the entry names it: "Worn armor (Chain mail + Shield)". The other
   entries are the rows of the table "AC by armor": each pair of armor
   and shield, with its AC.
 * A pick changes only the number in the Armor Class box. The app never
@@ -834,8 +897,8 @@ The decisions are in ORC-304, and the look is in ORC-312.[^orc-304] [^orc-312]
   box shows the best AC, as the old app does, and the mark is on the first
   row with that AC.
 * In the menu, each entry shows its AC at the end of its line, and the
-  entry that shows is checked. "Worn armor" is checked when there is no
-  pick. A pick closes the menu. The status toast hides its text, because
+  entry that shows is checked, with a check mark before its name.
+  "Worn armor" is checked when there is no pick. A pick closes the menu. The status toast hides its text, because
   the number in the box shows the change.
 * A pick of the row of the worn pair is a pick too. The app stores it,
   so the box keeps that pair when the worn armor changes later. The menu
@@ -889,8 +952,8 @@ circles apply to each group of circles here.
   Poisoned", "Remove Exhaustion" or "Stop concentrating on Bless".
 * The effects of exhaustion are reachable from the keyboard: the name of
   the token is a button that opens the popup.
-* Enter in the Amount field of the Hit points popup does nothing,
-  because the popup has three actions. Enter in the Temporary hit
+* Enter in the Amount field of the Hit points popup does Damage, or Heal
+  when the amount starts with "+" (ORC-486). Enter in the Temporary hit
   points popup does Set temp HP.
 * The text of the status toast is a polite live region. It is always in
   the page, also while the Spells panel is open, so a screen reader

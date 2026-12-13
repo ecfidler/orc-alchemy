@@ -162,3 +162,53 @@ test("checkedValues makes the items checkbox items with a square mark; a pick ca
   expect(pick).toHaveBeenCalledWith("bard");
   expect(screen.getByRole("menu")).toBeTruthy();
 });
+
+test("the checked radio item has a check mark before its name, hidden from a screen reader (ORC-486)", async () => {
+  render(
+    <Menu
+      label="Size"
+      checked="m"
+      items={[
+        ["s", "Small"],
+        ["m", "Medium"],
+      ]}
+      onPick={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Size" }));
+  const items = await screen.findAllByRole("menuitemradio");
+  // Each item keeps the column of the mark; only the checked one shows the icon.
+  expect(items.map((i) => i.querySelector(".ui-menu-check")?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+  expect(items.map((i) => i.querySelector(".ui-menu-check svg.ui-icon")?.getAttribute("data-icon") ?? null)).toEqual([null, "check"]);
+});
+
+test("disabledValues keeps an item in the list, disabled: a click does not pick it (ORC-486)", async () => {
+  const pick = vi.fn();
+  render(
+    <Menu
+      label="Rest"
+      items={[
+        ["short", "Short rest"],
+        ["dawn", "Dawn", "nothing spent"],
+      ]}
+      disabledValues={["dawn"]}
+      onPick={pick}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Rest" }));
+  const items = await screen.findAllByRole("menuitem");
+  expect(items.map((i) => i.getAttribute("aria-disabled"))).toEqual([null, "true"]);
+  fireEvent.click(items[1]!);
+  expect(pick).not.toHaveBeenCalled();
+});
+
+test("with widthOf, the list is marked to fill the width of that element (ORC-486)", async () => {
+  const panel = { current: document.createElement("div") };
+  const { rerender } = render(<Menu label="Add" items={[[1, "One"]]} onPick={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect((await screen.findByRole("menu")).dataset.fill).toBeUndefined();
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  rerender(<Menu label="Add" items={[[1, "One"]]} onPick={() => {}} widthOf={panel} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  expect((await screen.findByRole("menu")).dataset.fill).toBe("");
+});

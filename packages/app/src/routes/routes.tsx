@@ -260,9 +260,15 @@ function SheetPage() {
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
   // the next action, or its Dismiss button, removes it (ORC-322).
-  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; note?: ConcentrationNote }>({ id: undefined, text: "", key: 0 });
+  // A refusal (ORC-486), for example an empty Amount field, shows on the danger red and keeps the note of the last action.
+  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; note?: ConcentrationNote; refused?: boolean }>({
+    id: undefined,
+    text: "",
+    key: 0,
+  });
   const statusText = status.id === openId ? status.text : "";
   const say = (text: string, note?: ConcentrationNote) => setStatus((last) => ({ id: openId, text, key: last.key + 1, note }));
+  const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true }));
   // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note away.
   const dropNote = () => setStatus((last) => ({ ...last, note: undefined }));
   const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
@@ -273,7 +279,8 @@ function SheetPage() {
     <OpenCharacter
       actions={(id, sheet) => (
         <>
-          <RestButton sheet={sheet} onRest={(action) => say(rest(sheet, action))} />
+          {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
+          <RestButton sheet={sheet} onOpen={() => say("")} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
           <ButtonLink icon="pencil" render={<Link to={`/build/${id}`} />}>
             Edit
           </ButtonLink>
@@ -293,8 +300,10 @@ function SheetPage() {
             play={{
               status: statusText,
               statusKey: status.key,
+              statusRefused: status.refused,
               concentrationNote: status.id === openId ? status.note : undefined,
               onDismissNote: dropNote,
+              onRefusal: refuse,
               onHitPoints: (action) => {
                 const { status: text, note } = changeHitPoints(sheet, action);
                 say(text, note);
