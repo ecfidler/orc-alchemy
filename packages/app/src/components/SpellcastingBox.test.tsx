@@ -41,6 +41,8 @@ test("one source that prepares: one row of boxes, slots once for each level, and
   // Prepared spells only, A to Z, with no source tags.
   expect(spellNames("2nd")).toEqual(["Alter Self"]);
   expect(spellNames("3rd")).toEqual([]);
+  // A row with slots and no spells says so, with the word of the column title (ORC-485).
+  expect(within(spellsRow("3rd")).getByText("none prepared").className).toContain("text-ink-muted");
   expect(spellNames("Cantrips")).toEqual(["Acid Splash", "Chill Touch", "Dancing Lights", "Fire Bolt"]);
 });
 
@@ -185,6 +187,7 @@ test("a pact slot level with no spell has a row for its diamonds (ORC-283)", () 
   const spellcasting = { ...warlock.spellcasting!, pact: { slotLevel: 4, count: 2, spent: 0 } };
   render(<CharacterSheet sheet={{ ...warlock, spellcasting }} onSpendSlots={() => {}} />);
   expect(within(spellsRow("4th")).getByRole("slider", { name: "Pact slots, 4th level" })).toBeTruthy();
+  expect(spellsRow("4th").lastElementChild?.textContent).toBe("none known");
 });
 
 test("with onSpendSlots the pact diamonds change, and a screen reader reads the pact slots and the state (ORC-283)", () => {

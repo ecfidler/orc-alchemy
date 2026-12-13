@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { newCharacter } from "../engine/new-character.ts";
 import { toSheet } from "../engine/sheet.ts";
+import { loadSheetContent } from "../engine/sheet-content.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
@@ -17,9 +18,9 @@ test("renders the key values of a sheet", () => {
   expect(screen.getByLabelText("Hit Points").textContent).toBe("28 / 28");
   expect(screen.getByLabelText("Initiative").textContent).toBe("+0");
   expect(screen.getByLabelText("STR").textContent).toBe("16+3");
-  expect(screen.getByLabelText("INT").textContent).toBe("8-1");
+  expect(screen.getByLabelText("INT").textContent).toBe("8−1");
   expect(within(screen.getByText("+5 Athletics").closest("li")!).getByRole("img", { name: "Proficient" })).toBeTruthy();
-  expect(within(screen.getByText("-1 History").closest("li")!).queryByRole("img")).toBeNull();
+  expect(within(screen.getByText("−1 History").closest("li")!).queryByRole("img")).toBeNull();
   expect(screen.getByLabelText("Tools").textContent).toBe("Smith's Tools (+2)");
   // A race with only a cantrip is one line, not boxes and a table (ORC-176).
   expect(within(screen.getByRole("group", { name: "Spellcasting" })).getByRole("listitem").textContent).toBe("Guidance (Hill Dwarf, WIS, DC 11, +3)");
@@ -33,13 +34,39 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
   render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [longsword, net] }} />);
   const table = screen.getByRole("table", { name: "Weapon attacks" });
   expect(within(table).getByRole("columnheader", { name: "Damage" })).toBeTruthy();
-  expect(within(within(table).getByRole("row", { name: /^Longsword / })).getAllByRole("cell")[3].textContent).toBe("1d8+3 Slashing (1d10+3 two-handed)");
-  expect(within(within(table).getByRole("row", { name: /^Net / })).getAllByRole("cell")[3].textContent).toBe("+3");
+  expect(within(within(table).getByRole("row", { name: /^Longsword / })).getAllByRole("cell")[2].textContent).toBe("1d8+3 Slashing (1d10+3 two-handed)");
+  expect(within(within(table).getByRole("row", { name: /^Net / })).getAllByRole("cell")[2].textContent).toBe("+3");
   cleanup();
 
   // With no dice, as before the sheet content loads, the column is the damage modifier.
   render(<CharacterSheet sheet={sheet} />);
   expect(within(screen.getByRole("table", { name: "Weapon attacks" })).getByRole("columnheader", { name: "Damage modifier" })).toBeTruthy();
+});
+
+test("the attacks table has no Proficient? column: a tag marks a weapon that is not proficient, at all widths (ORC-485)", () => {
+  const club = { ...sheet.weaponAttacks[0], key: "club", name: "Club", proficient: false };
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [sheet.weaponAttacks[0], club] }} />);
+  const table = within(screen.getByRole("table", { name: "Weapon attacks" }));
+  expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Name", "To hit", "Damage modifier"]);
+  expect(table.getByRole("row", { name: /^Club / }).querySelector("td")?.textContent).toBe("Club not proficient");
+  expect(table.getByRole("row", { name: new RegExp(`^${sheet.weaponAttacks[0].name} `) }).querySelector("td")?.textContent).toBe(sheet.weaponAttacks[0].name);
+});
+
+test("the off-hand note gives the off-hand damage with dice, and the off-hand modifier without them (ORC-485)", async () => {
+  const handaxe = { ...sheet.weaponAttacks[0], key: "handaxe", name: "Handaxe", offHandDamageModifier: 0 };
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [{ ...handaxe, damage: "1d6+3 Slashing", offHandDamage: "1d6" }] }} />);
+  const damage = () => within(screen.getByRole("row", { name: /^Handaxe / })).getAllByRole("cell")[2].textContent;
+  expect(damage()).toBe("1d6+3 Slashing (off-hand 1d6)");
+  cleanup();
+
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [handaxe] }} />);
+  expect(damage()).toBe("+3 (off-hand +0)");
+  cleanup();
+
+  // toSheet gives the off-hand damage from the dice of the sheet content: the handaxe of fighter-20.
+  const built = expectedOf("fighter-20");
+  render(<CharacterSheet sheet={toSheet(built, {}, await loadSheetContent(built))} />);
+  expect(damage()).toBe("1d6+5 Slashing (off-hand 1d6)");
 });
 
 test("omits empty sections", () => {
@@ -115,12 +142,21 @@ test("layout F: header details, hit dice, empty death saves, and HP as current /
   expect(screen.getByLabelText("Inspiration").textContent).toBe("");
 });
 
+test("an empty background or race shows a muted dash on a rule of a minimum width (ORC-485)", () => {
+  render(<CharacterSheet sheet={{ ...sheet, background: null, race: null, subrace: null }} />);
+  for (const label of ["Background", "Race"]) {
+    const value = screen.getByLabelText(label);
+    expect([value.textContent, value.title, value.className.includes("text-ink-muted"), value.className.includes("min-w-24")]).toEqual(["—", "", true, true]);
+  }
+});
+
 test("a character with no class shows with play: the class line, the hit points and the hit dice are empty (ORC-342)", async () => {
   await loadEngine();
   const entity = newCharacter(engine());
   const play = playMocks();
   render(<CharacterSheet sheet={toSheet(engine().evaluate(entity).built, entity)} play={play} />);
-  expect(screen.getByLabelText("Class", { exact: true }).textContent).toBe("");
+  // An empty header value shows a muted dash (ORC-485).
+  expect(screen.getByLabelText("Class", { exact: true }).textContent).toBe("—");
   // The engine gives 1 for the maximum with no class: the box shows no number and has no popup, also for the
   // temporary hit points.
   expect(screen.getByRole("group", { name: "Hit Points" }).textContent).toBe("");

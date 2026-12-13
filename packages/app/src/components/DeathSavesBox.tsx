@@ -5,6 +5,7 @@
 import { Button, FramedBox, Label, SlotCircles } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { DEATH_SAVE_LIMIT, type DeathSaves } from "../engine/play.ts";
+import { NARROW_TAPS } from "./sheet-parts.tsx";
 
 export interface DeathSavesBoxProps {
   /** The stored counts, each from 0 to 3. */
@@ -18,6 +19,11 @@ export interface DeathSavesBoxProps {
   onChange?: (saves: DeathSaves) => void;
   /** Layout classes for the box. */
   className?: string;
+  /**
+   * A sheet under 720px, as on a phone (ORC-485): each circle that changes has a 40px tap area, not 28px. The rows are
+   * 40px apart, so the tap areas do not overlap.
+   */
+  narrow?: boolean;
 }
 
 /** The look of the red label "Dead". */
@@ -54,7 +60,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  *
  * The name of the box has the Stable tag or the Dead label in it.
  */
-export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, className }: DeathSavesBoxProps) {
+export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, className, narrow = false }: DeathSavesBoxProps) {
   const labelId = useId();
   const deadId = useId();
   const deadTextId = useId();
@@ -122,7 +128,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
       className={className ? `grid ${className}` : "grid"}
     >
       <FramedBox label={label} labelId={labelId} className="grid-rows-[1fr_auto]">
-        <div className="grid content-evenly gap-1.5">
+        <div className={`grid content-evenly ${narrow ? NARROW_TAPS : "gap-1.5"}`}>
           <Row label="Successes">
             <SlotCircles
               label="Death save successes"
@@ -143,7 +149,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
                   onChange={(next) => onChange({ successes, failures: next })}
                 />
               </div>
-              {/* A 28px tap area, as the circles have; the red label has the size of the circles. */}
+              {/* The tap area of the circles, 28px or 40px; the red label has the size of the circles. */}
               <Button
                 ref={deadButton}
                 variant="bare"
@@ -151,7 +157,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
                 aria-hidden={!deadButtonShows}
                 aria-describedby={hintId}
                 tabIndex={deadButtonShows ? 0 : -1}
-                className={`group/dead -m-[5.5px] grid cursor-pointer place-items-stretch p-[5.5px] outline-none [grid-area:1/1] ${deadButtonShows ? "" : "invisible"}`}
+                className={`group/dead grid cursor-pointer place-items-stretch outline-none ${narrow ? "-m-[11.5px] p-[11.5px]" : "-m-[5.5px] p-[5.5px]"} [grid-area:1/1] ${deadButtonShows ? "" : "invisible"}`}
                 onClick={clearOne}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowLeft" && event.key !== "ArrowDown") return;

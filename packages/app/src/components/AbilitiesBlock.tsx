@@ -13,8 +13,12 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
   return (
     <>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2.5 @max-[719px]:grid-cols-1">
-        <ShadedPanel className="content-start gap-4 px-1.5 pt-2 pb-[18px] @max-[719px]:grid-cols-3 @max-[719px]:gap-x-2.5 @max-[719px]:gap-y-5">
-          {/* With play, each ability box is a button that highlights the skills of its ability (ORC-324). */}
+        {/* In three columns, a box takes its 10 : 9 height from the sheet width (100cqw, less the 12px padding and the
+            two 10px gaps), not from aspect-ratio: the ratio in the container made each layout of a narrow sheet cost
+            about 40 ms (ORC-485). A box with taller content still grows. */}
+        <ShadedPanel className="content-start gap-4 px-1.5 pt-2 pb-[18px] @max-[719px]:grid-cols-3 @max-[719px]:gap-x-2.5 @max-[719px]:gap-y-5 @max-[719px]:[&>.ui-stat-box]:aspect-auto @max-[719px]:[&>.ui-stat-box]:min-h-[calc((100cqw-32px)*0.3)]">
+          {/* With play, each ability box is a button that highlights the save and the skills of its ability (ORC-324).
+              It has no touch mark: the highlight is a view aid, and it changes nothing on the character (ORC-485). */}
           {sheet.abilities.map((a) => (
             <StatBox
               key={a.ability}
@@ -25,22 +29,25 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
             />
           ))}
         </ShadedPanel>
-        <div className="grid min-w-0 content-start gap-2.5">
+        {/* Under 720px, Inspiration and Proficiency Bonus share a row, and the saving throws go in two columns (ORC-485). */}
+        <div className="grid min-w-0 content-start gap-2.5 @max-[719px]:grid-cols-2 @max-[719px]:[&>.ui-framed-box]:col-span-2">
           {/* With play, the box is a button that sets inspiration or removes it (ORC-324). The mark keeps the box's size. */}
           {play ? (
             <SmallBox
               label="Inspiration"
               value={sheet.inspiration && <InspirationMark />}
               toggle={{ pressed: sheet.inspiration, onPressedChange: (on) => play.onInspiration(on) }}
+              className="touch-mark"
             />
           ) : (
             <SmallBox label="Inspiration" value={sheet.inspiration && <InspirationMark label="Has inspiration" />} />
           )}
           <SmallBox label="Proficiency Bonus" value={bonusStr(sheet.proficiencyBonus)} />
           <FramedBox label="Saving Throws">
-            <ul className="grid gap-0.5">
+            {/* In two columns, the saves go down each column: STR, DEX, CON, then INT, WIS, CHA. */}
+            <ul className="grid gap-0.5 @max-[719px]:grid-flow-col @max-[719px]:grid-cols-2 @max-[719px]:grid-rows-3 @max-[719px]:gap-x-3">
               {sheet.abilities.map((a) => (
-                <Line key={a.ability} proficient={a.saveProficient}>
+                <Line key={a.ability} proficient={a.saveProficient} highlight={highlight.shown === a.ability}>
                   {bonusStr(a.save)} {ABILITY_NAMES[a.ability]}
                 </Line>
               ))}
@@ -119,7 +126,7 @@ function InspirationMark({ label }: { label?: string }) {
  * state: the app does not save it. A hover or the keyboard focus on an ability box shows its skills. A click keeps
  * them; a second click on the same box, or a click on another box, removes the kept one. A click that removes it also
  * hides the hover, so the change shows at once: the pointer stays on the box, so no new hover shows it again until the
- * pointer leaves. `shown` is the ability whose skills have the highlight, or null.
+ * pointer leaves. `shown` is the ability whose saving throw and skills have the highlight, or null (ORC-485).
  */
 export function useAbilityHighlight() {
   const [kept, setKept] = useState<Ability | null>(null);
@@ -128,7 +135,7 @@ export function useAbilityHighlight() {
   return {
     shown: pointed ?? kept,
     toggle: (ability: Ability): BoxToggleProps => ({
-      "aria-label": `${ABILITY_NAMES[ability]}: highlight the skills`,
+      "aria-label": `${ABILITY_NAMES[ability]}: highlight the save and skills`,
       pressed: kept === ability,
       onPressedChange: (pressed: boolean) => {
         setKept(pressed ? ability : null);

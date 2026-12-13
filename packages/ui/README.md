@@ -454,6 +454,7 @@ bun run test       # vitest
       example a button that opens more. It is not a part of the box's
       name, so give it its own name.
     - `SmallBox`: a small `value` in a cell, with the label beside it.
+      `className` adds classes to the box.
     - `StatBox`: a box with its label, a large `value` and an `oval` that
       hangs from the bottom edge. The label names the oval and the value
       together, the oval first. `name` names them when the label is short.
@@ -481,8 +482,15 @@ bun run test       # vitest
       less": a click on an empty circle gives `marked + 1`, and a click on
       a marked circle gives `marked - 1`. The owner sets the new `marked`.
       Its circles are drawn at 17px (15px without `onChange`), each with a
-      28px tap area, and under a mouse the circle that a click changes
-      shows a light fill. The group is a slider and one Tab stop: Right
+      tap area of 28px by default, and under a mouse the circle that a
+      click changes shows a light fill. The CSS variable `--circle-tap` on
+      `.ui-slot-circles` is the public hook for the tap size. Set it on the
+      `.ui-slot-circles` element with a utility, for example from an
+      ancestor with `[&_.ui-slot-circles]:[--circle-tap:40px]`. A value on
+      the ancestor alone has no effect, because the element declares its
+      own value. The drawing stays its size, and the group keeps the tap
+      areas out of the line height. The group is a slider and one Tab
+      stop: Right
       and Up give one more, Left and Down one less, and nothing goes past
       0 or `count`. A screen reader reads "{label}, {valueText}" and the
       new value after a change. `valueText(marked, count)` gives the

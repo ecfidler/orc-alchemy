@@ -33,8 +33,15 @@ test("the speed qualifier and the other speeds are separate small lines under th
   );
   const speed = screen.getByRole("group", { name: "Speed" });
   expect(speed.textContent).toBe("60 ft. unarmored30 ft. armored");
-  // The qualifier is not in the large number font.
-  expect(within(speed).getByText("unarmored").className).toContain("text-[9.5px]");
+  // The qualifier is not in the large number font: it has the label size (ORC-485).
+  expect(within(speed).getByText("unarmored").className).toContain("text-[10.5px]");
+});
+
+test("a character with no race shows no speed: a dash, with the muted caption No race (ORC-485)", () => {
+  render(<CharacterSheet sheet={{ ...sheet, race: null, subrace: null, speeds: [{ feet: 0, label: null }] }} />);
+  const speed = screen.getByRole("group", { name: "Speed" });
+  expect(speed.textContent).toBe("— No race");
+  expect(within(speed).getByText("No race").className).toContain("text-ink-muted");
 });
 
 /** A sheet with the rows of fighter-20, plate and a shield worn, and the AC pick `pick` (ORC-325). */

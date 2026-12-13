@@ -7,14 +7,14 @@ import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react"
 import { acRowName } from "../engine/ac-pick.ts";
 import type { OpenSpells, Sheet, SheetFeature, SheetPlay, SpendSlots } from "../engine/sheet.ts";
 import type { FeatureSection } from "../engine/sheet-features.ts";
-import { bonusStr, modStr } from "../engine/sheet-text.ts";
+import { bonusStr } from "../engine/sheet-text.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { FEATURE_SECTIONS, FeatureGroup, Features } from "./FeatureGroup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
 import { StatusToast } from "./StatusToast.tsx";
-import { ShortWhenNarrow, Tag } from "./sheet-parts.tsx";
+import { Tag } from "./sheet-parts.tsx";
 import { VitalsPanel } from "./VitalsPanel.tsx";
 
 /** A note after the damage of a weapon attack: on its own line and muted under 720px. */
@@ -53,7 +53,10 @@ export function CharacterSheet({
 }) {
   const { spellcasting, features, equipment, details } = sheet;
   const article = useRef<HTMLElement>(null);
-  const [narrow, setNarrow] = useState(false);
+  // The first render guesses from the window: the sheet is never wider than the window, so a window under 720px gives
+  // a narrow sheet, and a phone does not render layout F (and fit the name in it) first (ORC-485). The builder preview
+  // can be hidden, so it starts wide as before. jsdom has a window of 1024px, so a test starts wide.
+  const [narrow, setNarrow] = useState(() => !preview && window.innerWidth < 720);
   // Measured before paint, so a phone never shows layout F first. A narrow sheet goes in tabs, but the builder
   // preview keeps one long column. A width of 0 is a sheet that is not laid out (hidden, or in jsdom); it is not narrow.
   useLayoutEffect(() => {
@@ -93,12 +96,17 @@ export function CharacterSheet({
     <FramedBox label="Attacks">
       {sheet.weaponAttacks.length > 0 && (
         <>
-          {/* Under 720px the table has no Proficient? column. A tag marks a weapon that is not proficient. The attack
-                shows as "+11" under "To hit", and the off-hand modifier is on its own line. */}
+          {/* A tag marks a weapon that is not proficient, and the attack shows as "+11" under "To hit" (ORC-485). Under
+                720px the off-hand damage is on its own line. */}
           <Table
             caption="Weapon attacks"
-            headers={["Name", "Proficient?", <ShortWhenNarrow key="attack" text="Attack" short="To hit" />, withDice ? "Damage" : "Damage modifier"]}
-            hiddenNarrow={[1]}
+            headers={[
+              "Name",
+              "To hit",
+              <span key="damage" className="@max-[719px]:ml-1">
+                {withDice ? "Damage" : "Damage modifier"}
+              </span>,
+            ]}
           >
             {sheet.weaponAttacks.map((weapon) => (
               <tr key={weapon.key}>
@@ -111,21 +119,21 @@ export function CharacterSheet({
                     </>
                   )}
                   {!weapon.proficient && (
-                    <span className="@min-[720px]:hidden">
+                    <>
                       {" "}
                       <Tag>not proficient</Tag>
-                    </span>
+                    </>
                   )}
                 </Td>
-                <Td className="@max-[719px]:hidden">{weapon.proficient ? "Yes" : "No"}</Td>
-                <Td className="whitespace-nowrap">
-                  {modStr(weapon.attackBonus)}
-                  <span className="@max-[719px]:hidden"> to hit</span>
-                </Td>
-                <Td className="whitespace-nowrap">
-                  {weapon.damage ?? modStr(weapon.damageModifier)}
+                <Td className="whitespace-nowrap tabular-nums">{bonusStr(weapon.attackBonus)}</Td>
+                {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
+                <Td className="whitespace-nowrap @max-[719px]:pl-2">
+                  {weapon.damage ?? bonusStr(weapon.damageModifier)}
                   {weapon.versatileDamage !== undefined && <span className={ATTACK_NOTE}> ({weapon.versatileDamage} two-handed)</span>}
-                  {weapon.offHandDamageModifier !== null && <span className={ATTACK_NOTE}> (off-hand {modStr(weapon.offHandDamageModifier)})</span>}
+                  {/* A weapon with dice gives the off-hand damage, "(off-hand 1d6)"; one with no dice gives the modifier (ORC-485). */}
+                  {weapon.offHandDamageModifier !== null && (
+                    <span className={ATTACK_NOTE}> (off-hand {weapon.offHandDamage ?? bonusStr(weapon.offHandDamageModifier)})</span>
+                  )}
                 </Td>
               </tr>
             ))}
@@ -154,7 +162,15 @@ export function CharacterSheet({
     </FramedBox>
   );
   const armorOptionsSection = sheet.armorClassOptions.length > 0 && (
-    <FramedBox label="AC by armor">
+    <FramedBox
+      label="AC by armor"
+      // The key of the mark, at the end of the label row (ORC-485). The mark has the same text as its name.
+      action={
+        <span aria-hidden>
+          <Label>E: shown in AC</Label>
+        </span>
+      }
+    >
       {/* The row whose AC the Armor Class box shows has an "E" in a box and bold text, and the worn pair has the tag "worn" (ORC-325).
           The column of the mark and the width of the bold text are kept, so a pick moves no text. */}
       <Table
@@ -203,7 +219,7 @@ export function CharacterSheet({
       <div className="grid gap-1 text-[14.5px]">{paragraphs(details.notes)}</div>
     </FramedBox>
   );
-  const equipmentSection = <SheetEquipment equipment={equipment} />;
+  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} />;
   const spellcastingSection = spellcasting && (
     <SpellcastingBox spellcasting={spellcasting} classes={sheet.classes} narrow={narrow} onSpendSlots={onSpendSlots} onOpenSpells={onOpenSpells} />
   );
@@ -316,15 +332,14 @@ function FieldList({ fields }: { fields: [string, string[]][] }) {
   );
 }
 
-/** `hiddenNarrow`: the indexes of the columns that do not show under 720px. Their cells must hide too. */
-function Table({ caption, headers, hiddenNarrow = [], children }: { caption: string; headers: ReactNode[]; hiddenNarrow?: number[]; children: ReactNode }) {
+function Table({ caption, headers, children }: { caption: string; headers: ReactNode[]; children: ReactNode }) {
   return (
     <table className="w-full border-collapse text-left text-[14.5px]">
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
           {headers.map((header, i) => (
-            <th key={i} scope="col" className={`py-0.5 pr-1.5 font-normal ${hiddenNarrow.includes(i) ? "@max-[719px]:hidden" : ""}`}>
+            <th key={i} scope="col" className="py-0.5 pr-1.5 pl-1 font-normal">
               <Label>{header}</Label>
             </th>
           ))}

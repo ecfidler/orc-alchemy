@@ -168,7 +168,7 @@ test("the summary card has the same lines on each step, with the values of the c
     CON: "13 +1",
     INT: "12 +1",
     WIS: "10 +0",
-    CHA: "8 -1",
+    CHA: "8 −1",
   });
   // The card has no control but the button below it.
   expect(
@@ -190,7 +190,8 @@ test("a character with no class and no race shows in the card and in the full sh
   expect(cardLines()).toMatchObject({ Class: "", Level: "", Race: "", "Hit points": "", Speed: "", STR: "15 +2" });
   const panel = await openSheetPanel();
   expect(within(panel).getByRole("heading", { level: 1, name: "Unnamed character" })).toBeTruthy();
-  expect(within(panel).getByLabelText("Class", { exact: true }).textContent).toBe("");
+  // An empty header value shows a muted dash (ORC-485).
+  expect(within(panel).getByLabelText("Class", { exact: true }).textContent).toBe("—");
   // The Hit Points box shows no number, and the Hit dice box none.
   expect(within(panel).getByRole("group", { name: "Hit Points" }).textContent).toBe("");
   expect(within(panel).getByRole("group", { name: "Hit dice" }).textContent).toBe("");

@@ -13,10 +13,13 @@ const WIZARD = join(import.meta.dirname, "../../../fixtures/characters/wizard-5.
 const INSPIRATION = "~:orc-alchemy.play/inspiration";
 
 const inspiration = (page: Page) => page.getByRole("button", { name: "Inspiration", exact: true });
-const ability = (page: Page, name: string) => page.getByRole("button", { name: `${name}: highlight the skills` });
-/** The names of the skill lines with the highlight, as "Insight". */
+const ability = (page: Page, name: string) => page.getByRole("button", { name: `${name}: highlight the save and skills` });
+/** The names of the skill lines with the highlight, as "Insight". The saving throw line of the ability has it too (ORC-485). */
 const highlighted = (page: Page) =>
-  page.locator("li[data-highlight]").evaluateAll((lines) => lines.map((line) => line.textContent!.replace(/^\S+ (.*) \S+$/, "$1")));
+  page
+    .getByRole("group", { name: "Skills" })
+    .locator("li[data-highlight]")
+    .evaluateAll((lines) => lines.map((line) => line.textContent!.replace(/^\S+ (.*) \S+$/, "$1")));
 /** The abilities part of the left column: the ability boxes, Inspiration, Proficiency Bonus, the saving throws and the skills. */
 const leftColumn = (page: Page) =>
   page
@@ -81,15 +84,15 @@ test("no rest changes inspiration: Short rest, Long rest and Dawn", async ({ pag
   }
 });
 
-test("a hover or the focus on an ability box highlights only the skills of its ability, in the note color", async ({ page }) => {
+test("a hover or the focus on an ability box highlights only the saving throw and the skills of its ability, in the note color", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page);
   expect(await highlighted(page)).toEqual([]);
   await ability(page, "Wisdom").hover();
   await expect.poll(() => highlighted(page)).toEqual(["Animal Handling", "Insight", "Medicine", "Perception", "Survival"]);
-  // Only skills: the saving throws and the rest of the sheet have no highlight.
-  await expect(page.getByRole("group", { name: "Saving Throws" }).locator("li[data-highlight]")).toHaveCount(0);
-  await expect(page.locator("[data-highlight]")).toHaveCount(5);
+  // The saving throw of the ability has the highlight too (ORC-485), and the rest of the sheet has none.
+  await expect(page.getByRole("group", { name: "Saving Throws" }).locator("li[data-highlight]")).toHaveText(["+4 Wisdom"]);
+  await expect(page.locator("[data-highlight]")).toHaveCount(6);
   const colors = await page
     .locator("li[data-highlight]")
     .first()

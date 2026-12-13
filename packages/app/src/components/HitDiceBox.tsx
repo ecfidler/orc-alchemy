@@ -178,11 +178,12 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, className }: 
           widthOf={popupWidthOf}
           trigger={
             // A bare button that fills the box above its label. The ring is on the box; the focus ring of the button does not show.
+            // On a screen with no hover, it has the touch mark (index.css, ORC-485).
             <Button
               variant="bare"
               data-hd-button
               aria-label={hitDiceName(dice)}
-              className="-mx-2.5 -mt-2 grid cursor-pointer content-center px-1 pt-2 outline-none"
+              className="touch-mark -mx-2.5 -mt-2 grid cursor-pointer content-center px-1 pt-2 outline-none"
             >
               <DicePairs dice={dice} />
             </Button>

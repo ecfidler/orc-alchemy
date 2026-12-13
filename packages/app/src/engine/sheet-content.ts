@@ -5,7 +5,7 @@ import type { Built2014, ContentItem } from "@pubdoor/dmv";
 import { useEffect, useState } from "react";
 import { isMap, LANGUAGE_TYPE, MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, packItems, untag, WEAPON_NS } from "./content.ts";
 import type { Content } from "./engine.ts";
-import { capitalized, modStr } from "./sheet-text.ts";
+import { bonusStr, capitalized } from "./sheet-text.ts";
 import { type SrdListName, srdList } from "./srd-lists.ts";
 
 /** The damage dice of a weapon: "1d8 slashing", and "1d10" in two hands. */
@@ -229,16 +229,22 @@ export function useSheetContent(built: Built2014 | null, content: Content): Shee
 
 /** The damage of a weapon attack: "1d8+3 Slashing", and "1d8 Slashing" for the modifier 0. */
 const damageText = (count: number, die: number, modifier: number, type: string | null) =>
-  `${count}d${die}${modifier === 0 ? "" : modStr(modifier)}${type === null ? "" : ` ${capitalized(type)}`}`;
+  `${count}d${die}${modifier === 0 ? "" : bonusStr(modifier)}${type === null ? "" : ` ${capitalized(type)}`}`;
 
 /**
  * The damage texts of a weapon with a damage modifier: the damage, and the damage in two hands for a versatile
- * weapon. Null for a weapon with no dice in the content, such as the Net or a key that the content does not have.
+ * weapon, and the damage in the off hand ("1d6", "1d6+2") for a weapon with an off-hand modifier (ORC-485). Null for a
+ * weapon with no dice in the content, such as the Net or a key that the content does not have.
  */
-export function weaponDamage(dice: WeaponDice | undefined, modifier: number): { damage: string; versatileDamage: string | null } | null {
+export function weaponDamage(
+  dice: WeaponDice | undefined,
+  modifier: number,
+  offHandModifier: number | null = null,
+): { damage: string; versatileDamage: string | null; offHandDamage: string | null } | null {
   if (dice === undefined) return null;
   return {
     damage: damageText(dice.count, dice.die, modifier, dice.type),
     versatileDamage: dice.versatile === null ? null : damageText(dice.versatile.count, dice.versatile.die, modifier, null),
+    offHandDamage: offHandModifier === null ? null : damageText(dice.count, dice.die, offHandModifier, null),
   };
 }

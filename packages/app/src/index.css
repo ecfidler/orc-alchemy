@@ -25,6 +25,36 @@
 }
 
 /*
+ * Touch marks of the sheet (ORC-485, docs/design/theme.md "Touch marks"). A screen with no hover cannot show the ring
+ * that tells a box is a control, so: a small muted triangle in the top-right corner of each box that opens something
+ * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), a muted "+" in an
+ * empty Temporary, and a dotted line under a spell name that opens the Spells panel. The triangle is 4px in from the corner, so it stays inside the curve of the shield.
+ */
+@media (hover: none) {
+  .touch-mark {
+    position: relative;
+  }
+  .touch-mark::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    border-top: 7px solid var(--ink-muted);
+    border-left: 7px solid transparent;
+    pointer-events: none;
+  }
+  .touch-plus:empty::before {
+    content: "+";
+    color: var(--ink-muted);
+  }
+  .touch-underline {
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+}
+
+/*
  * The potion logo. The swirl is a sheet of twelve 16px frames in a row, and
  * the animation shows one whole frame at a time, so the pixels stay sharp.
  */

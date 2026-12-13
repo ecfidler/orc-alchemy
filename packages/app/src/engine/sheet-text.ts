@@ -83,14 +83,11 @@ export const UNNAMED_FEATURE = "Unnamed feature";
 // name out. Engine 0.3.1 also gave the Hunter's Evasion feature none (ORC-177).
 export const nameOf = (feature: { name?: string | null }) => feature.name || UNNAMED_FEATURE;
 
-/** The old app's bonus-str, for ability, save, skill and other bonuses: "+3", "-1", and "0" for zero. */
-export const bonusStr = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-
-/** A modifier as the builder shows it: bonusStr with a true minus sign (U+2212), "+2", "0", "−1". */
-export const modifierText = (n: number) => (n < 0 ? `−${-n}` : bonusStr(n));
-
-/** The old app's mod-str, for initiative and attack and damage rolls: "+0" for zero. */
-export const modStr = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
+/**
+ * A signed number, for each bonus and modifier of the sheet and the builder (ORC-485): "+3", "+0" for zero, and a
+ * true minus sign (U+2212) for a negative, "−1". Damage dice use it too: "1d6+3", "1d4−1".
+ */
+export const bonusStr = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** A number as an English ordinal for a level: 1st, 2nd, 3rd, 4th. */
 export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;

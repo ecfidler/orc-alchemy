@@ -185,11 +185,26 @@ test("a popup opens under the box; on a phone it has the width of the vitals pan
   expect(popup!.width).toBe(320);
   await page.keyboard.press("Escape");
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  // The phone is tall enough for the popup under the box: the 40px action row of a phone moves the box down (ORC-485).
+  await page.setViewportSize({ width: 390, height: 900 });
   await temporary(page).click();
   popup = await page.getByRole("dialog", { name: "Temporary hit points" }).boundingBox();
   under = (await box.boundingBox())!;
   const panel = (await vitals(page).boundingBox())!;
   expect(popup!.y).toBeGreaterThan(under.y + under.height);
   expect([popup!.x, popup!.width]).toEqual([panel.x, panel.width]);
+  await page.keyboard.press("Escape");
+
+  // On a 390×844 phone the popup can go above or under the box, but all of it is in the viewport.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await temporary(page).click();
+  const dialog = page.getByRole("dialog", { name: "Temporary hit points" });
+  await expect(dialog).toBeVisible();
+  popup = await dialog.boundingBox();
+  under = (await box.boundingBox())!;
+  expect(popup!.y >= under.y + under.height || popup!.y + popup!.height <= under.y).toBe(true);
+  expect(popup!.x).toBeGreaterThanOrEqual(0);
+  expect(popup!.y).toBeGreaterThanOrEqual(0);
+  expect(popup!.x + popup!.width).toBeLessThanOrEqual(390);
+  expect(popup!.y + popup!.height).toBeLessThanOrEqual(844);
 });
