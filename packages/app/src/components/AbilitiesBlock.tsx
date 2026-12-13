@@ -17,7 +17,8 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
             two 10px gaps), not from aspect-ratio: the ratio in the container made each layout of a narrow sheet cost
             about 40 ms (ORC-485). A box with taller content still grows. */}
         <ShadedPanel className="content-start gap-4 px-1.5 pt-2 pb-[18px] @max-[719px]:grid-cols-3 @max-[719px]:gap-x-2.5 @max-[719px]:gap-y-5 @max-[719px]:[&>.ui-stat-box]:aspect-auto @max-[719px]:[&>.ui-stat-box]:min-h-[calc((100cqw-32px)*0.3)]">
-          {/* With play, each ability box is a button that highlights the skills of its ability (ORC-324). */}
+          {/* With play, each ability box is a button that highlights the save and the skills of its ability (ORC-324).
+              It has no touch mark: the highlight is a view aid, and it changes nothing on the character (ORC-485). */}
           {sheet.abilities.map((a) => (
             <StatBox
               key={a.ability}
@@ -28,7 +29,8 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
             />
           ))}
         </ShadedPanel>
-        <div className="grid min-w-0 content-start gap-2.5">
+        {/* Under 720px, Inspiration and Proficiency Bonus share a row, and the saving throws go in two columns (ORC-485). */}
+        <div className="grid min-w-0 content-start gap-2.5 @max-[719px]:grid-cols-2 @max-[719px]:[&>.ui-framed-box]:col-span-2">
           {/* With play, the box is a button that sets inspiration or removes it (ORC-324). The mark keeps the box's size. */}
           {play ? (
             <SmallBox
@@ -41,7 +43,8 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           )}
           <SmallBox label="Proficiency Bonus" value={bonusStr(sheet.proficiencyBonus)} />
           <FramedBox label="Saving Throws">
-            <ul className="grid gap-0.5">
+            {/* In two columns, the saves go down each column: STR, DEX, CON, then INT, WIS, CHA. */}
+            <ul className="grid gap-0.5 @max-[719px]:grid-flow-col @max-[719px]:grid-cols-2 @max-[719px]:grid-rows-3 @max-[719px]:gap-x-3">
               {sheet.abilities.map((a) => (
                 <Line key={a.ability} proficient={a.saveProficient} highlight={highlight.shown === a.ability}>
                   {bonusStr(a.save)} {ABILITY_NAMES[a.ability]}
@@ -131,7 +134,7 @@ export function useAbilityHighlight() {
   return {
     shown: pointed ?? kept,
     toggle: (ability: Ability): BoxToggleProps => ({
-      "aria-label": `${ABILITY_NAMES[ability]}: highlight the skills`,
+      "aria-label": `${ABILITY_NAMES[ability]}: highlight the save and skills`,
       pressed: kept === ability,
       onPressedChange: (pressed: boolean) => {
         setKept(pressed ? ability : null);

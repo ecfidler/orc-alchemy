@@ -29,7 +29,7 @@ test("without play, the Inspiration box shows the mark and is not a button; the 
       .getByRole("img", { name: "Has inspiration" })
       .querySelector('svg[data-icon="check"]'),
   ).not.toBeNull();
-  expect(screen.queryByRole("button", { name: /highlight the skills/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /highlight the save and skills/ })).toBeNull();
   expect(screen.getByLabelText("STR").textContent).toBe("16+3");
 });
 
@@ -38,9 +38,9 @@ const highlighted = () => [...document.querySelectorAll("li[data-highlight]")].m
 
 test("with play, each ability box is a button that highlights the saving throw and the skills of its ability, and nothing else (ORC-324, ORC-485)", () => {
   render(<CharacterSheet sheet={sheet} play={playMocks()} />);
-  const str = screen.getByRole("button", { name: "Strength: highlight the skills" });
-  const int = screen.getByRole("button", { name: "Intelligence: highlight the skills" });
-  const con = screen.getByRole("button", { name: "Constitution: highlight the skills" });
+  const str = screen.getByRole("button", { name: "Strength: highlight the save and skills" });
+  const int = screen.getByRole("button", { name: "Intelligence: highlight the save and skills" });
+  const con = screen.getByRole("button", { name: "Constitution: highlight the save and skills" });
   expect(document.getElementById(str.getAttribute("aria-describedby") ?? "")?.textContent).toBe("16 +3");
   expect([str, int, con].map((box) => box.getAttribute("aria-pressed"))).toEqual(["false", "false", "false"]);
   expect(highlighted()).toEqual([]);

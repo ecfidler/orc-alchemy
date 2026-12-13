@@ -9,8 +9,12 @@ const COIN_GP: Record<string, number> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp:
 /** All coins as gold pieces, to two decimals. */
 const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
 
-/** The Equipment box of the sheet: all coins as gold in the Gold box, and the other items as gear lines. */
-export function SheetEquipment({ equipment }: { equipment: Sheet["equipment"] }) {
+/**
+ * The Equipment box of the sheet: all coins as gold in the Gold box, and the other items as gear lines. Only the armor
+ * and the shield of the row that the Armor Class box shows have the note "(equipped)": they change a value of the sheet.
+ * The equipped flag of a weapon changes nothing, as each carried weapon has a row in Attacks (ORC-485).
+ */
+export function SheetEquipment({ equipment, armorClassOptions }: { equipment: Sheet["equipment"]; armorClassOptions: Sheet["armorClassOptions"] }) {
   const gear = [
     ...equipment.weapons,
     ...equipment.armor,
@@ -18,11 +22,13 @@ export function SheetEquipment({ equipment }: { equipment: Sheet["equipment"] })
     ...equipment.other,
     ...equipment.treasure.filter((item) => !Object.hasOwn(COIN_GP, item.key)),
   ];
-  return <Equipment gold={goldOf(equipment.treasure)} gear={gear} />;
+  const shown = armorClassOptions.find((option) => option.shown);
+  const inAc = new Set([shown?.armor?.key, shown?.shield?.key].filter((key) => key !== undefined));
+  return <Equipment gold={goldOf(equipment.treasure)} gear={gear} inAc={inAc} />;
 }
 
 /** Equipment: the Gold box in the top-right corner, and the gear lines wrap beside it, then run the full width under it. */
-function Equipment({ gold, gear }: { gold: number; gear: SheetItem[] }) {
+function Equipment({ gold, gear, inAc }: { gold: number; gear: SheetItem[]; inAc: Set<string> }) {
   const id = useId();
   return (
     <FramedBox label="Equipment">
@@ -38,7 +44,7 @@ function Equipment({ gold, gear }: { gold: number; gear: SheetItem[] }) {
             {/* The count follows the name, "Torch ×10", so the names line up (ORC-485). A quantity of 1 has no count. */}
             {item.name}
             {item.quantity !== 1 && <span className="tabular-nums"> ×{item.quantity}</span>}
-            {item.equipped && <span className="text-xs text-ink-muted"> (equipped)</span>}
+            {inAc.has(item.key) && <span className="text-xs text-ink-muted"> (equipped)</span>}
           </p>
         ))}
       </div>

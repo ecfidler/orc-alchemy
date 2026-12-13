@@ -112,7 +112,9 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
     <>
       {confirmDialog}
       <div className="mb-4 @container">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Narrower than 720px, each button of the row is 40px tall, a tap target for a finger (ORC-485). The taller line
+            keeps the label in the middle of a link button too. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 @max-[719px]:[&_.ui-button]:min-h-10 @max-[719px]:[&_.ui-button]:leading-[27px]">
           <ButtonLink icon="left" render={<Link to="/characters" aria-label="Back to List" />}>
             Back<span className="@max-[719px]:hidden"> to List</span>
           </ButtonLink>
@@ -272,7 +274,7 @@ function SheetPage() {
       actions={(id, sheet) => (
         <>
           <RestButton sheet={sheet} onRest={(action) => say(rest(sheet, action))} />
-          <ButtonLink variant="solid" icon="pencil" render={<Link to={`/build/${id}`} />}>
+          <ButtonLink icon="pencil" render={<Link to={`/build/${id}`} />}>
             Edit
           </ButtonLink>
           <ExportCharacter id={id} label="Export" variant="ghost" onMessage={(message) => setExported({ id, message })} />

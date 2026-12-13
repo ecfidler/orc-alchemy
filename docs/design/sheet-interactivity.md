@@ -225,6 +225,8 @@ its part of the box.
 * The right part shows current / max.
 * On hover and on focus, the full box gets an inset ring, and the number
   of that part gets an underline.
+* On a screen with no hover, each part has the touch mark, and an empty
+  Temporary shows a muted "+" (see [Touch marks](theme.md#touch-marks)).
 * At 0 hit points, the current number is red (`--caution`).
 * The sheet shows the lower of the stored value and the maximum. This
   closes ORC-119. The builder does not change the stored value.
@@ -324,6 +326,9 @@ that shows.
   no second Dead tag beside the label "Death saves".
 * A hover on a group gives a light fill to the circle that a click
   changes.
+* When the sheet is narrower than 720px, each circle has a tap area of
+  40px, not 28px. The two rows are 40px apart or more, so the tap areas
+  do not overlap (ORC-485).
 * Heal, a Set HP above 0, and a long rest clear the two counts.
 * A click on the Dead label reverses an instant death, one failure at a
   time.
@@ -859,7 +864,10 @@ The decisions are in ORC-304, and the look is in ORC-312.[^orc-304] [^orc-312]
 * Only the sheet with play controls has the highlight. In the builder
   preview, the ability boxes are not buttons.
 * The button has `aria-pressed`. Its accessible name says what it does:
-  "Strength: highlight the skills".
+  "Strength: highlight the save and skills" (ORC-485).
+* An ability box has no touch mark (see
+  [Touch marks](theme.md#touch-marks)). The highlight is a view aid, and
+  it changes nothing on the character.
 
 # Keyboard and screen reader
 

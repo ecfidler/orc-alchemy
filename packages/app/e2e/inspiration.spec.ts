@@ -13,7 +13,7 @@ const WIZARD = join(import.meta.dirname, "../../../fixtures/characters/wizard-5.
 const INSPIRATION = "~:orc-alchemy.play/inspiration";
 
 const inspiration = (page: Page) => page.getByRole("button", { name: "Inspiration", exact: true });
-const ability = (page: Page, name: string) => page.getByRole("button", { name: `${name}: highlight the skills` });
+const ability = (page: Page, name: string) => page.getByRole("button", { name: `${name}: highlight the save and skills` });
 /** The names of the skill lines with the highlight, as "Insight". The saving throw line of the ability has it too (ORC-485). */
 const highlighted = (page: Page) =>
   page

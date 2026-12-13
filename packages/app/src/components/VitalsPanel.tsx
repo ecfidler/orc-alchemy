@@ -23,8 +23,10 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           <RowBox label="Armor Class" shield menu={play ? armorClassMenu(sheet, play) : undefined}>
             {sheet.armorClass}
           </RowBox>
-          <RowBox label="Initiative">{bonusStr(sheet.initiative)}</RowBox>
-          <RowBox label="Speed">
+          <RowBox label="Initiative" besideShield>
+            {bonusStr(sheet.initiative)}
+          </RowBox>
+          <RowBox label="Speed" besideShield>
             {/* Only the first speed's number is large. Its qualifier and the other speeds are small lines under it. When a
             condition changes the speed, a caption in red caps gives the cause in the place of the qualifier (ORC-322).
             On the sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. A
@@ -42,7 +44,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
                         data-speed-caption={i === 0 ? "" : undefined}
                         className={
                           i === 0
-                            ? `block min-h-[1lh] font-sans text-[9.5px] leading-tight tracking-[0.08em] uppercase ${sheet.speedCause ? "font-semibold text-danger" : "font-medium text-ink-muted"}`
+                            ? `block min-h-[1lh] font-sans text-[10.5px] leading-tight tracking-[0.08em] uppercase ${sheet.speedCause ? "font-semibold text-danger" : "font-medium text-ink-muted"}`
                             : undefined
                         }
                       >
@@ -55,13 +57,15 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             })}
           </RowBox>
         </div>
-        {/* The three boxes share a row only when the panel is wide enough for the death save circles. In a row, the Death
-        saves box is never narrower than its content, so a row of circles does not wrap (ORC-315). */}
+        {/* The three boxes share a row only when the panel is wide enough for the death save circles. The Death saves box
+        is never narrower than its content, so a row of circles does not wrap (ORC-315), also with the 40px tap areas of a
+        narrow sheet (ORC-485). Under the Hit points box it has the width of its content, and Hit dice the rest: an
+        intrinsic flexible column would grow to the width of the Hit points box above it. */}
         <div
           className={
             preview
               ? "grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2"
-              : "grid grid-cols-[minmax(0,4fr)_minmax(0,5fr)] gap-2 @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]"
+              : "grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[600px]/vitals:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(max-content,1.1fr)]"
           }
         >
           <HitPointsBox
@@ -76,7 +80,9 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             className={preview ? undefined : "col-span-2 @min-[600px]/vitals:col-span-1"}
           />
           <HitDiceBox dice={sheet.hitDice} onAction={sheet.hitDice.length > 0 ? play?.onHitDice : undefined} popupWidthOf={narrow ? vitals : null} />
-          {!preview && <DeathSavesBox saves={sheet.deathSaves} deadOfExhaustion={deadOfExhaustion(sheet.exhaustion)} onChange={play?.onDeathSaves} />}
+          {!preview && (
+            <DeathSavesBox saves={sheet.deathSaves} deadOfExhaustion={deadOfExhaustion(sheet.exhaustion)} onChange={play?.onDeathSaves} narrow={narrow} />
+          )}
         </div>
         <ConditionsBox sheet={sheet} onAction={play?.onConditions} popupWidthOf={narrow ? vitals : null} />
       </ShadedPanel>

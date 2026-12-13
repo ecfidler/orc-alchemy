@@ -81,7 +81,8 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
     </SmallPopup>
   );
   // A part: a bare button that fills its part of the box. The ring is on the box; the focus ring of the button does not show.
-  const part = "group/part grid h-full w-full cursor-pointer content-end px-2.5 pb-1 text-center outline-none";
+  // On a screen with no hover, each part has the touch mark, and an empty Temporary shows a muted "+" (index.css, ORC-485).
+  const part = "group/part touch-mark grid h-full w-full cursor-pointer content-end px-2.5 pb-1 text-center outline-none";
   return (
     <div ref={box} className={className ? `grid ${className}` : "grid"}>
       <FramedBox
@@ -95,7 +96,9 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
               "temporary",
               "Temporary hit points",
               <Button variant="bare" data-hp-part aria-label={`Temporary hit points, ${temp}`} className={`${part} pt-1`}>
-                <span className={`min-h-9 text-2xl leading-normal tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}>
+                <span
+                  className={`touch-plus min-h-9 text-2xl leading-normal tabular-nums group-hover/part:underline group-focus-visible/part:underline ${UNDERLINE}`}
+                >
                   {tempValue}
                 </span>
                 <Label>Temporary</Label>

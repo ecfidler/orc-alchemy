@@ -102,8 +102,8 @@ export function SpellcastingBox({
         <table className="w-full table-fixed border-collapse text-left text-[14.5px]">
           <caption className="sr-only">Spells by level</caption>
           <colgroup>
-            {/* Circles that change have 28px tap areas: the Slots column takes four on a line with space at each side, and the narrow
-                level column three. */}
+            {/* Circles that change have 28px tap areas: the Slots column takes four on a line with space at each side. In the
+                narrow level column they have 40px tap areas, two on a line. */}
             <col className={narrow && !onSpendSlots ? "w-[76px]" : "w-[80px]"} />
             {!narrow && <col className={onSpendSlots ? "w-[132px]" : "w-[98px]"} />}
             <col />
@@ -138,10 +138,15 @@ export function SpellcastingBox({
                   onChange: onSpendSlots && ((next: number) => onSpendSlots(group, next)),
                 }))}
               >
-                {/* role="list": without bullets, Safari does not name a ul as a list. */}
+                {/* role="list": without bullets, Safari does not name a ul as a list. The comma stays on the line of the
+                    spell name: a line can break after a button, so the item does not wrap, and only its parts do. The
+                    line breaks after the space of the comma (ORC-485). */}
                 {lookup !== null && spells.length === 0 && <span className="text-ink-muted">{none}</span>}
                 {lookup !== null && spells.length > 0 && (
-                  <ul role="list" className="[&>li]:inline [&>li:not(:last-child)]:after:content-[',_']">
+                  <ul
+                    role="list"
+                    className="[&>li]:inline [&>li]:whitespace-nowrap [&>li]:after:whitespace-normal [&>li:not(:last-child)]:after:content-[',_']"
+                  >
                     {spells.map((spell) => (
                       <li key={`${spell.source}/${spell.key}`}>
                         <SpellName spell={spell} onOpen={onOpenSpells} />
@@ -180,10 +185,11 @@ interface RowSlots {
  * each spell.
  */
 function SlotRow({ name, small, narrow, groups, children }: { name: string; small: boolean; narrow: boolean; groups: RowSlots[]; children: ReactNode }) {
+  // On a narrow sheet, circles that change have 40px tap areas, as on a phone (ORC-485): two go on a line of the narrow
+  // column. The space between the groups and around them keeps the tap areas apart and off the ordinal.
+  const taps = narrow && groups.some((group) => group.onChange);
   const circles = groups.map(({ label, count, spent, shape, onChange }) => (
-    // Four small circles fit on one line in the narrow column. Circles that change take three on a line, and
-    // four go two and two.
-    <span key={label} className={narrow && onChange && count === 4 ? "max-w-[56px]" : undefined}>
+    <span key={label}>
       <SlotCircles
         shape={shape}
         label={label}
@@ -207,7 +213,11 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
       >
         {name}
         {/* A group that does not fit beside the group before it goes on the next line. */}
-        {narrow && has && <span className="mt-1 flex flex-col items-center gap-0.5">{circles}</span>}
+        {narrow && has && (
+          <span className={`flex flex-col items-center ${taps ? "mt-3 mb-1.5 gap-[23px] [&_.ui-slot-circles]:[--circle-tap:40px]" : "mt-1 gap-0.5"}`}>
+            {circles}
+          </span>
+        )}
       </th>
       {!narrow && (
         <td className="border-r border-rule py-1.5 pl-2.5">{has && <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">{circles}</span>}</td>
@@ -219,12 +229,13 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
 
 /**
  * A spell name. With `onOpen`, it is a button with the look of plain text that opens the Spells panel at the
- * spell; else it is plain text.
+ * spell; else it is plain text. On a screen with no hover, the button has a dotted line under it (index.css, ORC-485).
+ * A long name can wrap in an item that does not.
  */
 function SpellName({ spell, onOpen }: { spell: ListedSpell; onOpen: OpenSpells | undefined }) {
-  if (!onOpen) return spell.name;
+  if (!onOpen) return <span className="whitespace-normal">{spell.name}</span>;
   return (
-    <Button variant="plain" onClick={() => onOpen({ key: spell.key, source: spell.source })}>
+    <Button variant="plain" className="touch-underline whitespace-normal" onClick={() => onOpen({ key: spell.key, source: spell.source })}>
       {spell.name}
     </Button>
   );
@@ -232,7 +243,7 @@ function SpellName({ spell, onOpen }: { spell: ListedSpell; onOpen: OpenSpells |
 
 /** A spell's cast note, in parentheses after the name and its mark: "Detect Magic (at will)". */
 function CastNote({ note }: { note: string | null }) {
-  return note === null ? null : <> ({note})</>;
+  return note === null ? null : <span className="whitespace-normal"> ({note})</span>;
 }
 
 type Caster = Spellcasting["casters"][number];

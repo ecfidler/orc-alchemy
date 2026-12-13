@@ -94,7 +94,7 @@ test("a homebrew golden character, imported after its pack, shows its expected.j
   for (const ability of ["str", "dex", "con", "int", "wis", "cha"] as const) {
     const key = `orcpub.dnd.e5.character/${ability}`;
     // The ability box is a button that names what it does; the score and the modifier describe it (ORC-324).
-    await expect(page.getByRole("button", { name: `${ABILITY_NAMES[ability]}: highlight the skills` })).toHaveAccessibleDescription(
+    await expect(page.getByRole("button", { name: `${ABILITY_NAMES[ability]}: highlight the save and skills` })).toHaveAccessibleDescription(
       `${built.abilities[key]} ${bonusStr(built["ability-bonuses"][key])}`,
     );
   }

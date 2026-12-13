@@ -905,11 +905,13 @@ same row.
   not show. If the save fails, the status is "Unsaved changes" and Save
   shows. See [How a sheet change saves](spells-panel.md#how-a-sheet-change-saves).
 * The page actions come after Save. On the sheet, they are a Rest button
-  with the moon icon, a solid Edit (to the builder) and a ghost Export.
-  Rest opens a menu with Short rest, Long rest and Dawn. Narrower than
+  with the moon icon, a ghost Edit (to the builder) and a ghost Export.
+  The sheet has no solid button (ORC-485). Rest opens a menu with Short
+  rest, Long rest and Dawn. Narrower than
   720px, the buttons after the save status (Save, Rest, Edit and Export)
   show their labels only, so that the row stays on one line at 390px
-  (ORC-318). See the
+  (ORC-318). Narrower than 720px, each button of the row is 40px tall
+  (ORC-485). See the
   [Sheet interactivity spec](sheet-interactivity.md#rests). In the
   builder, there is a solid Done (to the sheet).
 * Back to List, Edit and Done are links with the look of buttons
@@ -955,8 +957,10 @@ use the same rule: "1d4−1". The builder uses the same rule.
 * Saving throws and skills, one line each, with square proficiency marks.
   Expertise is a ring around the filled square, as on the paper sheet, with
   "Expertise" as its accessible name. There is no "expertise" text tag
-  (ORC-176). The ability tag after a skill is small Inter caps. There is no
-  underline under a bonus.
+  (ORC-176). The ability tag after a skill is Inter caps in the label
+  size, 10.5px (ORC-485). The tags "worn" and "not proficient", and the
+  qualifier under the speed, have the same size. There is no underline
+  under a bonus.
 * Passive perception.
 * **Equipment**, with one **Gold** box floated in its top-right corner. The
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
@@ -965,13 +969,18 @@ use the same rule: "1d4−1". The builder uses the same rule.
   Equipment step is a gear line as the other items, in the order of the
   names (ORC-121). A custom item with a blank name shows as "Unnamed
   item". The quantity follows the name: "Torch ×10" (ORC-485). A quantity
-  of 1 has no count.
+  of 1 has no count. Only the armor and the shield of the row with the
+  "E" in **AC by armor** have the muted note "(equipped)": they change a
+  value of the sheet. Other equipped items have no note. Each carried
+  weapon has a row in Attacks, equipped or not, so the note on a weapon
+  tells nothing (ORC-485).
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
 * **AC by armor**, a table of the AC with each armor the character has. The
   row whose AC shows in the Armor Class box has an "E" in a box and bold text, and
-  the worn pair has the tag "worn".
+  the worn pair has the tag "worn". The key "E: shown in AC", in the label
+  style, is at the end of the label row (ORC-485).
 
 The [Sheet interactivity spec](sheet-interactivity.md) has the rules for
 the ability highlight, inspiration and the AC pick.
@@ -981,6 +990,9 @@ the ability highlight, inspiration and the AC pick.
 * A shaded panel with AC (in a shield shape), initiative and speed, each
   sized to its content (at least 96px) and spaced evenly. Each label is at
   the bottom of its box, so a taller box does not move the other labels.
+  Each value is at the top of its box, so the three values are on one
+  line. Initiative and Speed have the bottom space of the shield, so the
+  three labels are on one line (ORC-485).
 * Speed: only the first speed's number is large ("60 ft."). Its qualifier
   ("UNARMORED") is small Inter caps under it. Other speeds (armored, swim,
   fly) are small lines under that (ORC-176).
@@ -1016,7 +1028,10 @@ the ability highlight, inspiration and the AC pick.
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for
   each control of this panel and for the toast.
 * **Attacks**, as a table. Attack cantrips such as Sacred Flame stay in it.
-  The numbers do not wrap. An attack shows its damage dice and damage
+  The numbers do not wrap. The columns are Name, "To hit" ("+11") and
+  Damage, at all widths. There is no "Proficient?" column: a weapon that
+  is not proficient has the tag "not proficient" after its name
+  (ORC-485). An attack shows its damage dice and damage
   type ("2d6+5 Slashing") in a "Damage" column. A 2024 attack also shows
   its mastery property as a tag after the weapon name (ORC-238). A 2014
   attack takes its dice from the content lists (ORC-105). A versatile
@@ -1070,6 +1085,8 @@ that name it are a summary.
   gives the source names ("Tiefling · Warlock"). A screen reader reads
   "Tiefling and Warlock". When the sheet is narrower than 720px, the ability
   box label is "Ability". Its accessible name stays "Spellcasting ability".
+  The three values are on one line, at the top of their boxes, also when
+  a label wraps to two lines (ORC-485).
 * **Cantrip-only sources:** a source that is not a class and knows only
   cantrips (for example a High Elf's cantrip) has no boxes and no tags. It
   is one line under the boxes: "Mending (High Elf, INT, DC 14, +6)". When
@@ -1082,7 +1099,9 @@ that name it are a summary.
     column. The circles are under the ordinal, and the spells get the width.
     A filled circle is a spent slot, and the user can change the circles
     (see Slot circles in Paper patterns). The change saves at once. In the
-    builder preview, the circles cannot change.
+    builder preview, the circles cannot change. Under the ordinal, each
+    circle that changes has a tap area of 40px, two on a line, and the
+    tap areas do not overlap (ORC-485).
   * **Prepared spells:** comma-separated, A to Z. A row with slots and no
     spells shows "none prepared" in `--ink-muted` (ORC-485). The word
     comes from the column title: "none known" under "Known spells", and
@@ -1124,7 +1143,29 @@ that name it are a summary.
   * A tag stays on the line of the last word of its spell name.
   * The list can wrap between spells and inside a long name. The page does
     not scroll sideways.
+  * The comma after a spell stays on the line of the spell name. A line
+    never starts with a comma. The line breaks after the space (ORC-485).
 * The sheet does not show how many spells the character can prepare.
+
+## Touch marks
+
+On a screen with a mouse, a ring under the pointer shows that a box is a
+control. A screen with no hover cannot show it. Under
+`@media (hover: none)` only, the sheet adds these marks (ORC-485). With a
+mouse, the sheet does not change.
+
+* **Corner mark:** a small triangle in `--ink-muted`, 7px, 4px in from the
+  top-right corner. A CSS pseudo-element draws it; it is not an icon. It
+  is on each box that opens something or that toggles: the Armor Class
+  box, the two parts of the Hit points box, the Hit dice box and the
+  Inspiration box.
+* A box that only shows a value has no corner mark: Initiative, Speed,
+  Proficiency Bonus and Passive Perception. The ability boxes have no
+  corner mark either. Their highlight is a view aid, and it changes
+  nothing on the character.
+* **Empty Temporary:** a muted "+" in the place of the number.
+* **Spell names:** a dotted line under each spell name that opens the
+  Spells panel.
 
 ## Not on the sheet in M8
 
@@ -1165,11 +1206,17 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   full width.
 * In one column, the AC, initiative and speed boxes share the width, up to
   112px each.
-* When the sheet is narrower than 720px, the attacks table has no
-  "Proficient?" column. A weapon that is not proficient gets a "not
-  proficient" tag after its name. The attack column is "To hit" and shows
-  "+11". The off-hand modifier and the two-handed damage are small lines
-  under the damage.
+* When the sheet is narrower than 720px, the off-hand damage and the
+  two-handed damage are small lines under the damage. The Damage column
+  has 8px at its left.
+* The Stats tab is compact (ORC-485). The order of its parts does not
+  change.
+  * The saving throws are in two columns: STR, DEX and CON, then INT, WIS
+    and CHA.
+  * Inspiration and Proficiency Bonus share one row.
+  * Each death save circle has a tap area of 40px. The circle stays its
+    size. The Death saves box has the width of its content, and Hit dice
+    gets the rest of the row.
 * These narrow rules (attacks, spell slots, the "Ability" label) apply in
   the builder preview too. The preview does not use tabs.
 * At 680px and below, the shell rail becomes a top strip with the margin

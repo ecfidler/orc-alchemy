@@ -185,7 +185,8 @@ test("a popup opens under the box; on a phone it has the width of the vitals pan
   expect(popup!.width).toBe(320);
   await page.keyboard.press("Escape");
 
-  await page.setViewportSize({ width: 390, height: 844 });
+  // The phone is tall enough for the popup under the box: the 40px action row of a phone moves the box down (ORC-485).
+  await page.setViewportSize({ width: 390, height: 900 });
   await temporary(page).click();
   popup = await page.getByRole("dialog", { name: "Temporary hit points" }).boundingBox();
   under = (await box.boundingBox())!;

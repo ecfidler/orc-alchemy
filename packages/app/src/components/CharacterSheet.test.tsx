@@ -34,8 +34,8 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
   render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [longsword, net] }} />);
   const table = screen.getByRole("table", { name: "Weapon attacks" });
   expect(within(table).getByRole("columnheader", { name: "Damage" })).toBeTruthy();
-  expect(within(within(table).getByRole("row", { name: /^Longsword / })).getAllByRole("cell")[3].textContent).toBe("1d8+3 Slashing (1d10+3 two-handed)");
-  expect(within(within(table).getByRole("row", { name: /^Net / })).getAllByRole("cell")[3].textContent).toBe("+3");
+  expect(within(within(table).getByRole("row", { name: /^Longsword / })).getAllByRole("cell")[2].textContent).toBe("1d8+3 Slashing (1d10+3 two-handed)");
+  expect(within(within(table).getByRole("row", { name: /^Net / })).getAllByRole("cell")[2].textContent).toBe("+3");
   cleanup();
 
   // With no dice, as before the sheet content loads, the column is the damage modifier.
@@ -43,10 +43,19 @@ test("a weapon attack shows its damage dice, or the damage modifier for a weapon
   expect(within(screen.getByRole("table", { name: "Weapon attacks" })).getByRole("columnheader", { name: "Damage modifier" })).toBeTruthy();
 });
 
+test("the attacks table has no Proficient? column: a tag marks a weapon that is not proficient, at all widths (ORC-485)", () => {
+  const club = { ...sheet.weaponAttacks[0], key: "club", name: "Club", proficient: false };
+  render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [sheet.weaponAttacks[0], club] }} />);
+  const table = within(screen.getByRole("table", { name: "Weapon attacks" }));
+  expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Name", "To hit", "Damage modifier"]);
+  expect(table.getByRole("row", { name: /^Club / }).querySelector("td")?.textContent).toBe("Club not proficient");
+  expect(table.getByRole("row", { name: new RegExp(`^${sheet.weaponAttacks[0].name} `) }).querySelector("td")?.textContent).toBe(sheet.weaponAttacks[0].name);
+});
+
 test("the off-hand note gives the off-hand damage with dice, and the off-hand modifier without them (ORC-485)", async () => {
   const handaxe = { ...sheet.weaponAttacks[0], key: "handaxe", name: "Handaxe", offHandDamageModifier: 0 };
   render(<CharacterSheet sheet={{ ...sheet, weaponAttacks: [{ ...handaxe, damage: "1d6+3 Slashing", offHandDamage: "1d6" }] }} />);
-  const damage = () => within(screen.getByRole("row", { name: /^Handaxe / })).getAllByRole("cell")[3].textContent;
+  const damage = () => within(screen.getByRole("row", { name: /^Handaxe / })).getAllByRole("cell")[2].textContent;
   expect(damage()).toBe("1d6+3 Slashing (off-hand 1d6)");
   cleanup();
 

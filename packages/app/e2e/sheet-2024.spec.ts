@@ -58,8 +58,8 @@ test("shows the golden Fighter at level 20 with its Weapon Mastery properties an
   await openFighter(page, 20);
   await expect(page.getByText("Fighter 20")).toBeVisible();
   const attacks = page.getByRole("table", { name: "Weapon attacks" });
-  await expect(attacks.getByRole("row", { name: /^Greatsword / }).getByRole("cell")).toHaveText(["Greatsword Graze", "Yes", "+11 to hit", "2d6+5 Slashing"]);
-  await expect(attacks.getByRole("row", { name: /^Longbow / }).getByRole("cell")).toHaveText(["Longbow Slow", "Yes", "+10 to hit", "1d8+2 Piercing"]);
+  await expect(attacks.getByRole("row", { name: /^Greatsword / }).getByRole("cell")).toHaveText(["Greatsword Graze", "+11", "2d6+5 Slashing"]);
+  await expect(attacks.getByRole("row", { name: /^Longbow / }).getByRole("cell")).toHaveText(["Longbow Slow", "+10", "1d8+2 Piercing"]);
   // Second Wind: 4 uses; one back on a Short Rest, all on a Long Rest.
   const secondWind = page.getByRole("group", { name: "Second Wind" });
   await expect(secondWind.getByRole("img", { name: "Second Wind uses spent: 0 of 4" })).toBeVisible();
@@ -79,11 +79,6 @@ test("shows the Monk's Martial Arts on the Shortsword and the Unarmed Strike", a
   await expect(page.getByRole("heading", { name: "Mei" })).toBeVisible();
   const attacks = page.getByRole("table", { name: "Weapon attacks" });
   // Dex 7 + PB 6, and the Martial Arts die 1d12 (golden/characters/monk.ts).
-  await expect(attacks.getByRole("row", { name: /^Shortsword / }).getByRole("cell")).toHaveText(["Shortsword", "Yes", "+13 to hit", "1d12+7 Piercing"]);
-  await expect(attacks.getByRole("row", { name: /^Unarmed Strike / }).getByRole("cell")).toHaveText([
-    "Unarmed Strike",
-    "Yes",
-    "+13 to hit",
-    "1d12+7 Bludgeoning",
-  ]);
+  await expect(attacks.getByRole("row", { name: /^Shortsword / }).getByRole("cell")).toHaveText(["Shortsword", "+13", "1d12+7 Piercing"]);
+  await expect(attacks.getByRole("row", { name: /^Unarmed Strike / }).getByRole("cell")).toHaveText(["Unarmed Strike", "+13", "1d12+7 Bludgeoning"]);
 });

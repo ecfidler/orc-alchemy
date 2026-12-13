@@ -87,15 +87,7 @@ test("Customize on a pack background makes '<Name> (Custom)', selects it by the 
   await waitFor(() => expect(document.activeElement).toBe(edit));
   await withSheetPanel(async (sheet) => {
     await waitFor(() => expect(sheet).toHaveTextContent("Sage (Custom)"));
-    for (const text of [
-      "+7 Arcana",
-      "+7 History",
-      "Smith's Tools (+6), Thieves' Tools (+6)",
-      "Common, Draconic, Elvish",
-      "Ink (equipped)",
-      "Ink pen (equipped)",
-      "Researcher",
-    ])
+    for (const text of ["+7 Arcana", "+7 History", "Smith's Tools (+6), Thieves' Tools (+6)", "Common, Draconic, Elvish", "Ink pen", "Researcher"])
       expect(sheet).toHaveTextContent(text);
     // The feature keeps its uses: one use, back on a long rest.
     const bubble = within(within(sheet).getByRole("group", { name: "Features & traits" })).getByRole("group", { name: "Researcher" });

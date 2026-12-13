@@ -22,6 +22,20 @@ test("a custom item is a gear line with its quantity, its name and its carried s
   const treasure = [...sheet.equipment.treasure, { key: "custom-treasure:0", name: "Ruby", quantity: 1, equipped: false }];
   render(<CharacterSheet sheet={{ ...sheet, equipment: { ...sheet.equipment, other, treasure } }} />);
   const equipment = within(screen.getByRole("group", { name: "Equipment" }));
-  expect(equipment.getByText("Lucky Coin").closest("p")?.textContent).toBe("Lucky Coin ×2 (equipped)");
+  expect(equipment.getByText("Lucky Coin").closest("p")?.textContent).toBe("Lucky Coin ×2");
   expect(equipment.getByText("Ruby").closest("p")?.textContent).toBe("Ruby");
+});
+
+test("only the armor and the shield of the AC that shows have the note (equipped), not an equipped weapon (ORC-485)", () => {
+  const item = (key: string, name: string) => ({ key, name, quantity: 1, equipped: true });
+  const equipment = {
+    ...sheet.equipment,
+    weapons: [item("longsword", "Longsword")],
+    armor: [item("chain-mail", "Chain Mail"), item("leather", "Leather"), item("shield", "Shield")],
+  };
+  render(<CharacterSheet sheet={{ ...sheet, equipment }} />);
+  const lines = within(screen.getByRole("group", { name: "Equipment" }))
+    .getAllByRole("paragraph")
+    .map((line) => line.textContent);
+  expect(lines).toEqual(["Longsword", "Chain Mail (equipped)", "Leather", "Shield (equipped)"]);
 });
