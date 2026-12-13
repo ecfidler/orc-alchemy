@@ -9,8 +9,8 @@ import { ExportCharacter, ExportEverything, ExportMessageLine } from "./Export.t
 const UNNAMED = "Unnamed character";
 
 /**
- * The actions of the Characters page, in one row that wraps, as on My Content: New character, Random character,
- * the link to Import, and Export everything with its note (ORC-484).
+ * The actions of the Characters page, in one row that wraps: New character, Random character, the link to Import,
+ * and Export everything with its note (ORC-484).
  */
 export function CharacterActions() {
   const { create, error } = useCreateCharacter();

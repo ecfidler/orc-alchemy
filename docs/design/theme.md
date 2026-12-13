@@ -826,10 +826,10 @@ ORC-484. Route `/characters`, linked from the yellow Characters tab. The
 page has the Standard width.
 
 * **The title:** "Characters", a page title.
-* **The action row:** one row that wraps, 16px under the title, as on My
-  Content. In order: New character and Random character (buttons), then
-  "Import homebrew and characters" and "Export everything" (links with
-  their icons). The row is aligned on the baseline of its text.
+* **The action row:** one row that wraps, 16px under the title. In order:
+  New character and Random character (buttons), then "Import homebrew and
+  characters" and "Export everything" (links with their icons). The row
+  is aligned on the baseline of its text.
 * **The note of Export everything:** one line of its own under the row,
   15px, `--ink-muted`, 720px wide at most. A message of the export shows
   on a line under the note.
@@ -842,9 +842,10 @@ page has the Standard width.
   classes are 14.5px in `--ink-muted`. A character with no race and no
   class has only its name. A portrait is a 48px square before the name.
   A portrait that does not load does not show, and leaves no empty box.
+  Home shows this row with no portrait and no actions.
 * **The actions of a row:** Export and Delete, link buttons at the end of
-  the row. At 600px and narrower they stand one over the other, Export
-  first, so the name has the width.
+  the row. On a page narrower than 600px they stand one over the other,
+  Export first, so the name has the width.
 * **A long name** wraps in its row, also a name with no space. The page
   does not scroll sideways.
 * **A message of a row,** for example why an export or a delete failed,
