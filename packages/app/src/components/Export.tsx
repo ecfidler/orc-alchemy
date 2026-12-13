@@ -75,13 +75,21 @@ async function exportEverything(): Promise<string | null> {
   return notices.join(" ") || null;
 }
 
-/** The Export everything button with its note on the .orcbrew file. exportEverything says what it writes. */
+/**
+ * The Export everything button with its note on the .orcbrew file, as parts of a row that wraps (ORC-484): the note
+ * and a message of the export each take a line of their own under the row. exportEverything says what it writes.
+ */
 export function ExportEverything() {
+  const [message, setMessage] = useState<string | null>(null);
   return (
-    <div>
-      <ExportButton label="Export everything" onExport={exportEverything} />
-      <p>With homebrew, it also writes all-content.orcbrew for the old app. That file has no magic items, because the old app has no magic-item homebrew.</p>
-    </div>
+    <>
+      <ExportButton label="Export everything" onExport={exportEverything} onMessage={setMessage} />
+      <p className="max-w-[720px] basis-full text-[15px] leading-[1.45] text-ink-muted">
+        With homebrew, Export everything also writes all-content.orcbrew for the old app. That file has no magic items, because the old app has no magic-item
+        homebrew.
+      </p>
+      <ExportMessageLine message={message} className="basis-full" />
+    </>
   );
 }
 

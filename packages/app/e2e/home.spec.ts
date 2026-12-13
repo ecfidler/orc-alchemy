@@ -28,7 +28,7 @@ test("/ is Home with no tab current, and the Characters tab opens the list", asy
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Characters" }).click();
   await expect(page).toHaveURL(/\/characters$/);
-  await expect(page.getByText("No characters yet. Import a character file to add one.")).toBeVisible();
+  await expect(page.getByText("No characters yet. Make a new character, or import a character file.")).toBeVisible();
 });
 
 test("a returning user sees recent characters on Home, and the stain covers no control", async ({ page }) => {

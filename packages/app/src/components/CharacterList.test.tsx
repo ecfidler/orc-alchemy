@@ -18,10 +18,15 @@ afterEach(() => {
 // expected.json is evaluate(strict).built, so these tests need no engine.
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 
-function store(id: string, fixture: string, portrait: string | null = null, fingerprint = "") {
+function store(
+  id: string,
+  fixture: string,
+  { portrait = null, fingerprint = "", name }: { portrait?: string | null; fingerprint?: string; name?: string | null } = {},
+) {
   const sheet = toSheet(JSON.parse(readFileSync(join(charactersDir, `${fixture}.expected.json`), "utf8")) as Built2014, {});
   const entity = { "~:orcpub.entity.strict/selections": [] };
   sheet.portrait = portrait;
+  if (name !== undefined) sheet.name = name;
   return saveCharacter(
     { format: "dmv-character", version: 1, rules: "2014", id, name: sheet.name, updatedAt: "2026-10-03T00:00:00.000Z", legacyId: null, entity },
     sheet,
@@ -35,10 +40,10 @@ test("the list follows the summaries index, and delete asks first", async () => 
       <CharacterList />
     </MemoryRouter>,
   );
-  expect(await screen.findByText("No characters yet. Import a character file to add one.")).toBeTruthy();
+  expect(await screen.findByText("No characters yet. Make a new character, or import a character file.")).toBeTruthy();
 
   await act(() => store("a", "fighter-3-wizard-2"));
-  await act(() => store("b", "wizard-5", "https://example.com/fimble.png"));
+  await act(() => store("b", "wizard-5", { portrait: "https://example.com/fimble.png" }));
   const corvin = await screen.findByRole("listitem", { name: "Corvin Half-Elven" });
   expect(within(corvin).getByRole("link", { name: "Corvin Half-Elven" }).getAttribute("href")).toBe("/sheet/a");
   expect(within(corvin).getByText("Half-Elf · Fighter 3 / Wizard 2")).toBeTruthy();
@@ -82,7 +87,7 @@ test("a failed read says so, without reporting a failed save, and Try again re-r
 test("a summary built with other homebrew is rebuilt with the loaded homebrew", async () => {
   // Built with a pack since removed: the stored summary is Brannor's, but the record's entity has no selections.
   // Not Korga, whom the test before leaves stored.
-  await store("f", "fighter-1", null, "stale");
+  await store("f", "fighter-1", { fingerprint: "stale" });
   render(
     <MemoryRouter>
       <CharacterList />
@@ -92,3 +97,33 @@ test("a summary built with other homebrew is rebuilt with the loaded homebrew", 
   expect(await screen.findByRole("listitem", { name: "Unnamed character" }, { timeout: 10000 })).toBeTruthy();
   expect((await listSummaries()).find((s) => s.id === "f")).toMatchObject({ name: null, fingerprint: "" });
 }, 20000);
+
+test("a character with no name has its place by the name that its row shows", async () => {
+  await store("g", "wizard-1");
+  await store("h", "fighter-20", { name: null });
+  await store("i", "wizard-11");
+  render(
+    <MemoryRouter>
+      <CharacterList />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("listitem", { name: "Ilyana Starweave" });
+  const names = screen.getAllByRole("listitem").map((item) => item.getAttribute("aria-label") ?? "");
+  expect(names).toContain("Unnamed character");
+  expect(names.at(-1)).toBe("Zariel Ashenwright");
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+});
+
+test("a portrait that does not load goes from its row", async () => {
+  await store("j", "fighter-5", { portrait: "https://example.com/gone.png" });
+  render(
+    <MemoryRouter>
+      <CharacterList />
+    </MemoryRouter>,
+  );
+  const durga = await screen.findByRole("listitem", { name: "Durga Anvilmar" });
+  const portrait = durga.querySelector("img");
+  expect(portrait).not.toBeNull();
+  fireEvent.error(portrait as HTMLImageElement);
+  expect(durga.querySelector("img")).toBeNull();
+});

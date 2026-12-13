@@ -1,35 +1,49 @@
-import { Button, type Confirm, useConfirm } from "@orc-alchemy/ui";
+import { Button, type Confirm, PixelIcon, useConfirm } from "@orc-alchemy/ui";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { removeCharacter } from "../state/character.ts";
 import type { CharacterSummary } from "../storage/characters.ts";
 import { raceAndClasses, useCreateCharacter, useSummaries } from "./character-hooks.ts";
-import { ExportCharacter, ExportMessageLine } from "./Export.tsx";
+import { ExportCharacter, ExportEverything, ExportMessageLine } from "./Export.tsx";
 
-/** The New character and Random character buttons of the character list. */
-export function NewCharacter() {
+const UNNAMED = "Unnamed character";
+
+/**
+ * The actions of the Characters page, in one row that wraps: New character, Random character, the link to Import,
+ * and Export everything with its note (ORC-484).
+ */
+export function CharacterActions() {
   const { create, error } = useCreateCharacter();
   return (
-    <div className="mt-4">
-      <div className="flex gap-2">
+    <>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <Button icon="plus" onClick={() => create(false)}>
           New character
         </Button>
         <Button icon="dice" onClick={() => create(true)}>
           Random character
         </Button>
+        <Link to="/import" className="underline">
+          <PixelIcon name="import" />
+          Import homebrew and characters
+        </Link>
+        <ExportEverything />
       </div>
-      {error && <p role="alert">{error}</p>}
-    </div>
+      {error && (
+        <p role="alert" className="mt-2">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
-/** The character list, sorted by name. */
+/** The character list, sorted by the name that each row shows. */
 export function CharacterList() {
   const { summaries, error, retry } = useSummaries();
   // Keeps keyboard focus in the list when a deleted row goes.
   const listRef = useRef<HTMLDivElement>(null);
-  const sorted = summaries && [...summaries].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+  const sorted = summaries && [...summaries].sort((a, b) => (a.name ?? UNNAMED).localeCompare(b.name ?? UNNAMED));
   const [confirm, confirmDialog] = useConfirm();
 
   return (
@@ -45,9 +59,9 @@ export function CharacterList() {
       ) : sorted === null ? (
         <p role="status">Loading characters…</p>
       ) : sorted.length === 0 ? (
-        <p>No characters yet. Import a character file to add one.</p>
+        <p>No characters yet. Make a new character, or import a character file.</p>
       ) : (
-        <ul aria-label="Characters" className="divide-y divide-rule">
+        <ul aria-label="Characters" className="border-t-[1.5px] border-rule-strong">
           {sorted.map((summary) => (
             <CharacterRow key={summary.id} summary={summary} confirm={confirm} onDeleted={() => listRef.current?.focus()} />
           ))}
@@ -58,10 +72,13 @@ export function CharacterList() {
 }
 
 function CharacterRow({ summary, confirm, onDeleted }: { summary: CharacterSummary; confirm: Confirm; onDeleted: () => void }) {
-  const name = summary.name ?? "Unnamed character";
+  const name = summary.name ?? UNNAMED;
+  const details = raceAndClasses(summary);
   const [error, setError] = useState<string | null>(null);
   // Why an export failed shows on a line under the row, as on the sheet, so the buttons keep their place.
   const [exportMessage, setExportMessage] = useState<string | null>(null);
+  // A portrait that does not load leaves no empty box before the name.
+  const [portraitFailed, setPortraitFailed] = useState(false);
 
   async function onDelete() {
     if (!(await confirm(`Delete ${name}? This cannot be undone.`, "Delete"))) return;
@@ -75,27 +92,37 @@ function CharacterRow({ summary, confirm, onDeleted }: { summary: CharacterSumma
   }
 
   return (
-    <li aria-label={name} className="flex flex-wrap items-center gap-3 py-2">
-      {summary.portrait && <img src={summary.portrait} alt="" className="h-12 w-12 object-cover" />}
-      <div className="flex-1">
-        <Link to={`/sheet/${summary.id}`} className="font-bold underline">
+    <li aria-label={name} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule px-0.5 py-2.5">
+      {summary.portrait && !portraitFailed && (
+        <img src={summary.portrait} alt="" onError={() => setPortraitFailed(true)} className="size-12 shrink-0 object-cover" />
+      )}
+      {/* min-w-0 and the wrap rule keep a long name with no space inside the row, so the page does not scroll sideways. */}
+      <div className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
+        <Link to={`/sheet/${summary.id}`} className="justify-self-start text-[19px] leading-[1.3] font-medium underline">
           {name}
         </Link>
-        <p>{raceAndClasses(summary)}</p>
+        {details && <p className="text-[14.5px] text-ink-muted">{details}</p>}
       </div>
-      <ExportCharacter
-        id={summary.id}
-        label={
-          <>
-            Export <span className="sr-only">{name}</span>
-          </>
-        }
-        onMessage={setExportMessage}
-      />
-      <Button icon="trash" onClick={onDelete} variant="link">
-        Delete <span className="sr-only">{name}</span>
-      </Button>
-      {error && <p role="alert">{error}</p>}
+      {/* On a phone the two actions stand one over the other, so the name has the width. */}
+      <div className="flex gap-x-4 gap-y-1 max-[600px]:flex-col max-[600px]:items-start">
+        <ExportCharacter
+          id={summary.id}
+          label={
+            <>
+              Export <span className="sr-only">{name}</span>
+            </>
+          }
+          onMessage={setExportMessage}
+        />
+        <Button icon="trash" onClick={onDelete} variant="link">
+          Delete <span className="sr-only">{name}</span>
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="basis-full">
+          {error}
+        </p>
+      )}
       <ExportMessageLine message={exportMessage} className="basis-full" />
     </li>
   );

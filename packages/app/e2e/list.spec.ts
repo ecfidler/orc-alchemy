@@ -6,7 +6,7 @@ const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
 
 test("an imported character appears in the list and opens its sheet", async ({ page }) => {
   await page.goto("/characters");
-  await expect(page.getByText("No characters yet. Import a character file to add one.")).toBeVisible();
+  await expect(page.getByText("No characters yet. Make a new character, or import a character file.")).toBeVisible();
   await page.getByRole("link", { name: "Import homebrew and characters" }).click();
   await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "fighter-3-wizard-2.strict.json"));
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
@@ -66,8 +66,29 @@ test("deleting a character asks first, and it stays deleted after reload", async
 
   await brannor.getByRole("button", { name: "Delete Brannor Ironfist" }).click();
   await dialog.getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("No characters yet. Import a character file to add one.")).toBeVisible();
+  await expect(page.getByText("No characters yet. Make a new character, or import a character file.")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("No characters yet. Import a character file to add one.")).toBeVisible();
+  await expect(page.getByText("No characters yet. Make a new character, or import a character file.")).toBeVisible();
+});
+
+test("at 390px a long name with no space stays in its row, and the two actions stand one over the other (ORC-484)", async ({ page }) => {
+  const name = "Pneumonoultramicroscopicsilicovolcanoconiosisborn";
+  const fighter = JSON.parse(readFileSync(join(charactersDir, "fighter-1.strict.json"), "utf8"));
+  fighter["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.character/character-name"] = name;
+  await page.goto("/import");
+  await page
+    .getByLabel("Import character file")
+    .setInputFiles({ name: "long-name.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(fighter)) });
+  await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/characters");
+
+  const row = page.getByRole("listitem", { name });
+  await expect(row).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  const exportBox = await row.getByRole("button", { name: `Export ${name}` }).boundingBox();
+  const deleteBox = await row.getByRole("button", { name: `Delete ${name}` }).boundingBox();
+  expect(deleteBox?.y).toBeGreaterThanOrEqual((exportBox?.y ?? 0) + (exportBox?.height ?? 0));
+  expect(deleteBox?.x).toBe(exportBox?.x);
 });
