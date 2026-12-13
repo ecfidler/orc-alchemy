@@ -927,6 +927,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -937,12 +941,24 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
       "page": 115,
       "summary": "When you finish a short rest, regain spell slots totalling no more than 10, and each must be 5th level or lower."
     },
     {
       "level": 10,
       "name": "Empowered Evocation",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "summary": "add your INT mod (5) to one damage roll of evocation spell you cast"
     },
@@ -951,6 +967,14 @@
       "description": "time and money to copy an evocation spell is halved",
       "level": 2,
       "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null
     },
@@ -958,6 +982,14 @@
       "class-key": "wizard",
       "level": 2,
       "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
@@ -966,6 +998,14 @@
       "class-key": "wizard",
       "level": 6,
       "name": "Potent Cantrip",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "creature take half damage on sucessful saves against your cantrips"
@@ -974,17 +1014,37 @@
       "class-key": "wizard",
       "level": 14,
       "name": "Overchannel",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 118,
       "source": null,
       "summary": "deal max damage with evocation spells 1st-5th level. You take necrotic damage if you use this feature more than once per long rest"
     },
     {
       "name": "Spell Mastery",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-18"
+      ],
       "page": 115,
       "summary": "Cast Alarm and Alter Self at lowest level without expending a slot if you have them prepared"
     },
     {
       "name": "Signature Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-20"
+      ],
       "page": 115,
       "summary": "Your signature spells are Animate Dead and Bestow Curse, you always have them prepared and can cast them once without expending a slot"
     }

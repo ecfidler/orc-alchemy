@@ -31,6 +31,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -106,6 +112,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +8 HPs"
     }
@@ -268,6 +278,12 @@
     {
       "description": "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
       "name": "Protection Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "protection"
+      ],
       "page": 72
     }
   ],

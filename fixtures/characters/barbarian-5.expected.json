@@ -111,6 +111,10 @@
         "units": "orcpub.dnd.e5.units/long-rest"
       },
       "name": "Rage",
+      "option-path": [
+        "class",
+        "barbarian"
+      ],
       "page": 48,
       "summary": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage"
     }
@@ -324,6 +328,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -332,6 +340,12 @@
       "class-key": "barbarian",
       "level": 2,
       "name": "Reckless Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
       "page": 48,
       "source": null,
       "summary": "Advantage on attacks using Strength, attacks against you have advantage as well."
@@ -340,6 +354,12 @@
       "class-key": "barbarian",
       "level": 2,
       "name": "Danger Sense",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
       "page": 48,
       "source": null,
       "summary": "Advantage on DEX saves against effects you can see."
@@ -348,17 +368,37 @@
       "class-key": "barbarian",
       "level": 3,
       "name": "Frenzy",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-3",
+        "primal-path",
+        "path-of-the-berserker"
+      ],
       "page": 49,
       "source": null,
       "summary": "You can frenzy when you rage, affording you a single melee weapon attack as a bonus action on each turn until the rage ends. When the rage ends, you suffer 1 level of exhaustion"
     },
     {
       "name": "Extra Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
       "page": 49,
       "summary": "Attack twice when taking Attack action"
     },
     {
       "name": "Fast Movement",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
       "page": 49,
       "summary": "Your speed increases to 40 when not heavily armored"
     }

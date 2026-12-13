@@ -31,6 +31,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -104,6 +110,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +5 HPs"
     }
@@ -344,6 +354,10 @@
     {
       "class-key": null,
       "name": "Dwarven Resilience",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
       "page": 20,
       "source": null,
       "summary": "Advantage on poison saves, resistance to poison damage"
@@ -351,6 +365,10 @@
     {
       "class-key": null,
       "name": "Stonecunning",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
       "page": 20,
       "source": null,
       "summary": "2X prof bonus on stonework-related history checks"
@@ -358,6 +376,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -365,6 +387,12 @@
     {
       "description": "When you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
       "name": "Dueling Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "dueling"
+      ],
       "page": 72
     }
   ],

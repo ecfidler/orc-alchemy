@@ -31,6 +31,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -101,6 +107,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +11 HPs"
     }
@@ -331,7 +341,15 @@
   "traits": [
     {
       "class-key": null,
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
       "name": "Relentless Endurance",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
       "page": 41,
       "source": null,
       "summary": "Drop to 1 hp instead of being reduced to 0."
@@ -339,6 +357,10 @@
     {
       "class-key": null,
       "name": "Savage Attacks",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
       "page": 41,
       "source": null,
       "summary": "On critical hit, add additional damage dice roll"
@@ -346,6 +368,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -353,11 +379,25 @@
     {
       "description": "When you roll a 1 or 2 on a damage die for an attack you make with a melee weapon that you are wielding with two hands, you can reroll the die and must use the new roll, even if the new roll is a 1 or a 2. The weapon must have the two-handed or versatile property for you to gain this benefit.",
       "name": "Great Weapon Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "great-weapon-fighting"
+      ],
       "page": 72
     },
     {
       "level": 7,
       "name": "Remarkable Athlete",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "champion"
+      ],
       "page": 72,
       "summary": "+2 to STR, DEX, or CON checks that don't already include prof bonus; running long jump increases by 5 ft."
     },
@@ -368,6 +408,12 @@
       },
       "level": 9,
       "name": "Indomitable",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-9"
+      ],
       "page": 72,
       "summary": "reroll a save if you fail"
     }

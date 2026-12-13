@@ -26,6 +26,12 @@
       },
       "level": 2,
       "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
       "page": 72,
       "summary": "take an extra action"
     }
@@ -96,6 +102,10 @@
         "units": "orcpub.dnd.e5.units/rest"
       },
       "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
       "page": 72,
       "summary": "regain 1d10 +3 HPs"
     }
@@ -496,6 +506,10 @@
     {
       "class-key": null,
       "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "half-elf"
+      ],
       "page": 39,
       "source": null,
       "summary": "advantage on charmed saves and immune to sleep magic"
@@ -503,6 +517,10 @@
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -510,6 +528,12 @@
     {
       "description": "While you are wearing armor, you gain a +1 bonus to AC.",
       "name": "Defense Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "defense"
+      ],
       "page": 72
     },
     {
@@ -518,6 +542,10 @@
         "units": "orcpub.dnd.e5.units/day"
       },
       "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
       "page": 115,
       "summary": "When you finish a short rest, regain spell slots totalling no more than 1, and each must be 5th level or lower."
     },
@@ -526,6 +554,14 @@
       "description": "time and money to copy an evocation spell is halved",
       "level": 2,
       "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null
     },
@@ -533,6 +569,14 @@
       "class-key": "wizard",
       "level": 2,
       "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
       "page": 117,
       "source": null,
       "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."

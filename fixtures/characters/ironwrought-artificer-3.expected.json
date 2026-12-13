@@ -232,11 +232,19 @@
       "class-key": null,
       "description": "You are resistant to poison and do not need to eat, drink, or breathe.",
       "name": "Constructed Resilience",
+      "option-path": [
+        "race",
+        "ironwrought"
+      ],
       "source": null
     },
     {
       "class-key": null,
       "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
       "page": 127,
       "source": null,
       "summary": "You and your companions can expect free healing at an establishment of your faith."
@@ -246,6 +254,12 @@
       "description": "You sow a bit of magical inspiration into mundane objects.",
       "level": 1,
       "name": "Experimental Tweaks",
+      "option-path": [
+        "class",
+        "artificer",
+        "levels",
+        "level-1"
+      ],
       "source": null
     },
     {
@@ -253,6 +267,12 @@
       "description": "You have studied the principles behind magic and crafting.",
       "level": 1,
       "name": "Spellcasting",
+      "option-path": [
+        "class",
+        "artificer",
+        "levels",
+        "level-1"
+      ],
       "source": null
     }
   ],

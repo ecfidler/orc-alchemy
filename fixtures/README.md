@@ -2,8 +2,8 @@
 
 > **Snapshot provenance.** This directory is a verbatim snapshot of the
 > fork's `fixtures/`, copied with `git archive` from `ecfidler/orcpub`
-> branch `pubdoor` at commit **`92b21f3d0cea626c5a35f8c71ee813009eba8a3b`** (tag `pubdoor-v0.5.1`), which
-> publishes **`@pubdoor/dmv@0.5.1`**. Only this note was added. Paths in the
+> branch `pubdoor` at commit **`cafec72db13e62ee1b5afe2b83f943659ec209ea`** (tag `pubdoor-v0.6.0`), which
+> publishes **`@pubdoor/dmv@0.6.0`**. Only this note was added. Paths in the
 > rest of this file (`scripts/`, `src/`, `test/`, `engine-js/`) are fork paths.
 >
 > Do not edit the fixtures here. To refresh, regenerate in the fork (see
@@ -42,6 +42,13 @@ no fixture pack has one, so no fixture changes (finding 20).
 ORC-436 removes the Druid's second Druidic Focus selection. It changes the
 baseline and the `templateDelta` of `community-gmbinder-homebrew` in one
 place each (finding 21).
+ORC-464 (engine patch D13) adds `option-path` to each feature and a `level`
+to 8 subclass features. The 25 `expected.json` files change only by those,
+and the baseline and the other fixtures do not change.
+ORC-307 fixes the uses of 9 SRD features and the names of 2. The baseline gets the new
+Breath Weapon action of the Dragonborn in one place, and
+`fighter-11.expected.json` gets the uses of Relentless Endurance. No pack
+`templateDelta` and no other fixture changes.
 Regenerate whenever
 `src/cljc` or one of the files the engine reads from `src/cljs` changes (see
 *Regenerating*): `orcpub/dnd/e5.cljc`, `spell_subs.cljs`,
@@ -376,7 +383,7 @@ macrovich, bidi) and runs the same scripts:
 ```sh
 scripts/oracle-env.sh scripts/golden-characters.clj
 scripts/oracle-env.sh scripts/dump-template.clj ...
-scripts/oracle-env.sh test      # the engine test namespaces (53 tests)
+scripts/oracle-env.sh test      # the engine test namespaces (59 tests)
 ```
 
 Generation is deterministic; a regeneration on unchanged engine source must
