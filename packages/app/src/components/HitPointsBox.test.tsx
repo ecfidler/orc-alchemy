@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, expect, test, vi } from "vitest";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import type { DeathSaves } from "../engine/play.ts";
-import type { Sheet, SheetPlay } from "../engine/sheet.ts";
+import type { Sheet } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 

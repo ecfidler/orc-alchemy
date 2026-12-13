@@ -6,8 +6,9 @@
 import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble } from "@orc-alchemy/ui";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
-import type { Sheet, SheetFeature, SheetPlay } from "../engine/sheet.ts";
+import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { recoveryTag } from "../engine/sheet-features.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { allRowIds, type Closer, openProps, useClosed } from "../features/closing.ts";
 import { type AppTab, allSections, appTabs, shortName, type TabItem } from "../features/tabs.ts";
 import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
