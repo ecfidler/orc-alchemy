@@ -4,7 +4,7 @@ title: 2024 content format
 description: The 2024 content format - JSON packs, two layers in each record, rules as data with named hooks, the record types and their fields, the value forms and conditions, the loader, the key scheme, the source data, attribution, and monsters - with an example species, background, feat, and spell.
 tags: [rules-2024, engine, content-format, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-11T23:35:00Z }
+generated: { by: antigravity/agent, at: 2026-12-13T16:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-96
 sources:
   - id: orc-96
@@ -202,7 +202,7 @@ Every record has `key`, `name`, and the optional fields `source`
 | `spells` | `level` (0 to 9), `school`, `classes` (references), `castingTime`, `ritual`, `range`, `components`, `duration`, `concentration`, and the optional `higherLevels`, `dealsDamage` (boolean; ORC-256), and `attackRoll` (boolean; ORC-256). |
 | `equipment` | `category`, for example `weapon` or `gaming-set`, and the optional `cost` (gp), `weight` (lb), `weapon`, `armor`, and `contents` (the items in a pack, as in starting equipment). A `weapon` has `category`, `ranged`, `damage`, `properties`, `mastery`, and the optional `range` and `versatile` (the damage with two hands). |
 | `abilities`, `skills`, `languages`, `conditions`, `damageTypes`, `weaponMasteries`, `weaponProperties` | Reference data: `key`, `name`, and the optional `source` and `description`. A skill also has `ability`, and a language has `rare`. The key of an ability is `str` to `cha`, and the key of a mastery property is one of the eight in the SRD. |
-| `monsters` | `size`, `creatureType`, `challengeRating`, `armorClass`, `hitPoints`, `speed` (feet for each kind), and `abilities`. ORC-236 adds the rest. |
+| `monsters` | `size` (a size, or two or more sizes such as `["medium", "small"]`), `creatureType`, `challengeRating`, `armorClass`, `hitPoints`, `speed` (feet for each kind), `abilities`, and the optional stat-block fields `alignment`, `hitDice`, `hover`, `proficiencyBonus`, `xp`, `savingThrows`, `skills`, `damageVulnerabilities`, `damageResistances`, `damageImmunities`, `conditionImmunities`, `senses` (`blindsight`, `darkvision`, `tremorsense`, `truesight`, `passivePerception`), `languages`, `gear`, `actions`, `bonusActions`, `reactions`, and `legendaryActions` (ORC-236). `traits` holds the Traits section. |
 | `metamagic` | `cost` (Sorcery Points, an integer of at least 1; ORC-255). |
 | `invocations` | `repeatable` (boolean, default `false`), and the optional `prerequisites` and `cantripRequirement` (`damage`, `damage-range-10`, or `damage-attack`; ORC-256). |
 
@@ -345,7 +345,8 @@ The real hooks:
 | `spellbook-always-prepared` (ORC-254, ORC-257) | `name`, `class` (default the record that calls the hook), `count` (default 1), `level`, `castingTime` (optional), `atWill` (default `false`), `uses` (optional) | Adds a choice of `count` spells of `level` from the class spellbook. When `castingTime` is set, it offers only spells with that casting time. Each chosen spell goes in `spells`, always prepared with the class spellcasting ability. Set `atWill: true` for at-will casts (Spell Mastery, SRD 5.2.1 p79), or `uses` (as in `always-prepared-spells`) for limited casts (Signature Spells, p80). |
 | `skill-bonus` (ORC-232) | `name`, `skills`, `bonus` (a value) | Adds `bonus` to the checks of `skills`, for example the Thaumaturge: the Wisdom modifier, minimum +1, to Arcana and Religion (SRD 5.2.1 p37). An `add` effect cannot change one entry of the sheet value `skillBonuses`. |
 | `save-bonus` (ORC-231) | `name`, `abilities` (optional list of abilities; default all six), `bonus` (a value) | Adds `bonus` to the saving throws of `abilities`, for example Aura of Protection: the Charisma modifier, minimum +1, to all saving throws (SRD 5.2.1 p55). An `add` effect cannot change entries of the sheet value `saveBonuses`. |
-| `wild-shape` (ORC-253) | `shapes`: each `{ level, knownForms, maxChallengeRating, flySpeed }`, the lowest level first; `class` (default the record that calls the hook) | Gives the Beast Shapes table of Wild Shape (SRD 5.2.1 p42). At a class level, the row of the highest `level` that is not more than the class level goes in the sheet value `wildShape`; below the first row, the value is null. `maxChallengeRating` is a number, for example `0.25` for 1/4. The uses of Wild Shape are a `uses` effect. |
+| `wild-shape` (ORC-253, ORC-236) | `shapes`: each `{ level, knownForms, maxChallengeRating, flySpeed }`, the lowest level first; `class` (default the record that calls the hook) | Gives the Beast Shapes table of Wild Shape (SRD 5.2.1 p42). At a class level, the row of the highest `level` that is not more than the class level goes in the sheet value `wildShape`, with `forms` initialized to `[]`; below the first row, the value is null. `maxChallengeRating` is a number, for example `0.25` for 1/4. The uses of Wild Shape are a `uses` effect. |
+| `wild-shape-forms` (ORC-236) | `count`, `class` (default the record that calls the hook) | Adds `count` known Beast forms to the Wild Shape Forms pool of `class` (`["class", class, "wild-shape-forms"]`, tagged `"monsters"`). The options are built lazily from the `monsters` records with `creatureType: "beast"` in `srd52-monsters` and any homebrew packs. Prerequisites hide forms above `wildShape.maxChallengeRating` or with a Fly Speed when `wildShape.flySpeed` is `false`. Each chosen form appends its reference to `wildShape.forms`. |
 | `metamagic` (ORC-255) | `count` | Adds `count` Metamagic options to the Metamagic choice of the character (SRD 5.2.1 p66). The options are the `metamagic` records in the loaded content. Every call adds to one pool, so a class calls the hook at each level that gives more options. The chosen references go in the sheet value `metamagic`. |
 | `eldritch-invocations` (ORC-256) | `count` | Opens `count` choices of one Eldritch Invocation from the `invocations` records in the loaded content (SRD 5.2.1 p71 to p74). Each option checks its `prerequisites` and blocks duplicate picks unless `repeatable` is `true`. It applies its `effects`, adds a feature, and records `{ key, name, cantrip?, feat? }` in `invocations`. When `cantripRequirement` is set, the option needs an eligible Warlock cantrip (a class cantrip or a Pact of the Tome cantrip). It opens a child choice of that cantrip and records it in `cantrip`. When `repeatable` is `true`, a child feat choice records the chosen feat in `feat` and blocks picking the same feat twice. |
 
@@ -361,12 +362,6 @@ The rules of the `spellcasting` hook (SRD 5.2.1 p104):
   count. Too many spells in a choice give a problem.
 - The DC is 8 plus the modifier of `ability` and the Proficiency Bonus.
 - The change arguments tell when the player can change the lists.
-
-The remaining probable hook is a judgment from the spike and from the 2014
-code, not a measured list:
-
-- Wild Shape forms (ORC-236): a list from monster data by Challenge Rating
-  and level.
 
 Multiclass spell slots need no separate hook. The engine builds the
 multiclass slot table directly into `spellcasting` (ORC-234).
@@ -445,7 +440,7 @@ scripts in `packages/engine/scripts/` made it for ORC-224.[^orc-224]
 
 | Script | Reads | Writes |
 |---|---|---|
-| `import-srd.ts` | A checkout of `5e-bits/5e-srd-api` at the pinned commit. The data is in `packages/5e-database/src/2024/en/`. | `content/srd52.json`, `content/srd52.provenance.json` (the repository, the commit, and the commit date), and `content/NOTICE-5e-bits.md`. |
+| `import-srd.ts` | A checkout of `5e-bits/5e-srd-api` at the pinned commit. The data is in `packages/5e-database/src/2024/en/`. | `content/srd52.json`, `content/srd52.provenance.json`, `content/srd52-monsters.json`, `content/srd52-monsters.provenance.json` (each provenance holds the repository, the commit, and the commit date), and `content/NOTICE-5e-bits.md`. Pass `--monsters` to update only the monsters pack, its provenance, and the notice. |
 | `extract-srd-text.ts` | The SRD 5.2.1 PDF, with `pdftotext`. | `src/srd52/fixtures/srd-5.2.1-text.json`: the header of each spell, and the weapon and armor tables of p91 and p92. |
 
 1. The import runs one time. After that, our files are the source. The
@@ -503,11 +498,13 @@ no other attribution to Wizards of the Coast.[^rules-delta]
 # 7. Monsters
 
 A monster is a record type, `monsters`, in this format. The SRD 5.2.1
-monsters are a separate pack file with the id `srd52-monsters`. The app
-loads that file only when a feature needs it, for example the Wild Shape
-forms. The file is thus not part of the first load.
-
-The work is last in E1, in ORC-236.
+monsters are in a separate pack file, `content/srd52-monsters.json`, with
+the pack id `srd52-monsters` and its provenance in
+`content/srd52-monsters.provenance.json` (ORC-236). The pack holds all 342
+SRD 5.2.1 monsters (including Octopus from p357 to p358, which upstream
+leaves out). The app loads that file on demand only when a feature needs
+it, for example Druid Wild Shape forms. The file is thus not part of the
+first load.
 
 # Example records
 

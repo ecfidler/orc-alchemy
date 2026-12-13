@@ -8,11 +8,12 @@ import { actualPath, availableSelections, build, buildWithContributions, countRe
 import type { OptionValue, Path, StrictEntity } from "../core/entity.ts";
 import type { Contributions } from "../core/modifiers.ts";
 import * as core from "../core/mutations.ts";
-import { SRD_PACK } from "../format/keys.ts";
+import { SRD_MONSTERS_PACK, SRD_PACK } from "../format/keys.ts";
 import type { Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
 import { BUILT_IN, SRD52 } from "./built-in.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
+import { getSrdMonsters, templateNeedsMonsters } from "./monsters.ts";
 import { createTemplate, template2024 } from "./template.ts";
 
 /** A stored 2024 character: the choices, and the free values. The `rules` tag is on its envelope, not here. */
@@ -74,8 +75,8 @@ function validatePack(pack: ContentPack, seen: Set<string>): void {
   if (typeof id !== "string" || id.length === 0) {
     throw new Error("Content pack must have a non-empty pack.id");
   }
-  if (id === SRD_PACK) {
-    throw new Error(`Homebrew pack cannot use reserved pack id "${SRD_PACK}"`);
+  if (id === SRD_PACK || id === SRD_MONSTERS_PACK) {
+    throw new Error(`Homebrew pack cannot use reserved pack id "${id}"`);
   }
   if (seen.has(id)) {
     throw new Error(`Duplicate content pack id "${id}"`);
@@ -98,14 +99,25 @@ function templateFor(options: EvaluateOptions2024) {
   return content === BUILT_IN ? template2024 : createTemplate(content);
 }
 
+function contentForRecordType(type: RecordType, options: EvaluateOptions2024): Content {
+  const content = contentFor(options);
+  if (type !== "monsters") return content;
+  return { packs: [content.packs[0], getSrdMonsters(), ...content.packs.slice(1)] };
+}
+
 /** Each record of `type` in the built-in pack and any homebrew packs, with its reference. */
 export function listRecords<T extends RecordType>(type: T, options: EvaluateOptions2024 = DEFAULT_OPTIONS): { reference: string; record: Records[T] }[] {
-  return recordsOf(contentFor(options), type);
+  return recordsOf(contentForRecordType(type, options), type);
 }
 
 /** The record of `type` that `reference` names in the built-in pack or any homebrew pack, or undefined. */
 export function getRecord<T extends RecordType>(type: T, reference: string, options: EvaluateOptions2024 = DEFAULT_OPTIONS): Records[T] | undefined {
-  return findRecord(contentFor(options), type, reference);
+  return findRecord(contentForRecordType(type, options), type, reference);
+}
+
+/** Returns true if any active selection of `entity` needs monster data (such as Druid Wild Shape forms). */
+export function needsMonsters(entity: Entity2024, options: EvaluateOptions2024 = DEFAULT_OPTIONS): boolean {
+  return templateNeedsMonsters(templateFor(options), entity);
 }
 
 /** The built 2024 character of an entity, as prerequisites read it. */

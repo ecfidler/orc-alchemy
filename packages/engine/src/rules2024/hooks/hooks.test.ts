@@ -257,8 +257,8 @@ describe("wild-shape", () => {
     expect(issues).toEqual([]);
     expect(HOOKS.has("wild-shape")).toBe(true);
     expect(build(1)?.wildShape).toBeNull();
-    expect(build(3)?.wildShape).toEqual({ knownForms: 4, maxChallengeRating: 0.25, flySpeed: false });
-    expect(build(5)?.wildShape).toEqual({ knownForms: 6, maxChallengeRating: 0.5, flySpeed: true });
+    expect(build(3)?.wildShape).toEqual({ knownForms: 4, maxChallengeRating: 0.25, flySpeed: false, forms: [] });
+    expect(build(5)?.wildShape).toEqual({ knownForms: 6, maxChallengeRating: 0.5, flySpeed: true, forms: [] });
   });
 
   it("is null when the character has no level in the class", () => {

@@ -4,8 +4,9 @@
 // section "The source data"), with its provenance file and the MIT notice
 // of 5e-bits.
 //
-//   bun scripts/import-srd.ts <checkout of 5e-srd-api>           write the files
-//   bun scripts/import-srd.ts <checkout of 5e-srd-api> --check   compare with the committed files
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api>                    write all files
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> --monsters         write monsters pack, provenance, and notice only
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] --check  compare with the committed files
 //
 // The script fills the display layer and the typed fields of each record.
 // The effects come from the rules tickets. The output has no date of the
@@ -19,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { keyFromName, parseReference, referenceTo, SRD_PACK } from "../src/format/keys.ts";
 import { loadPack } from "../src/format/load.ts";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
+import { buildMonstersPack } from "./import-monsters.ts";
 import { CORRECTIONS, type Corrections } from "./srd-corrections.ts";
 
 export const UPSTREAM = {
@@ -570,31 +572,48 @@ function notice(checkout: string): string {
   const license = readFileSync(join(checkout, "LICENSE.md"), "utf8").trim();
   return `# 5e-bits notice
 
-\`srd52.json\` is converted from the SRD 5.2 data of 5e-bits/5e-srd-api
-(${UPSTREAM.repository}), at the commit in \`srd52.provenance.json\`. The
-structure and the text that 5e-bits wrote have this license:
+\`srd52.json\` and \`srd52-monsters.json\` are converted from the SRD 5.2 data of
+5e-bits/5e-srd-api (${UPSTREAM.repository}), at the commit in
+\`srd52.provenance.json\` and \`srd52-monsters.provenance.json\`. The structure
+and the text that 5e-bits wrote have this license:
 
 ${license}
 `;
 }
 
+function validateGeneratedPack(name: string, pack: unknown) {
+  const { issues } = loadPack(pack);
+  if (issues.length) throw new Error(`The ${name} pack does not load:\n${issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n")}`);
+}
+
 function main(argv: string[]) {
-  const [checkout, flag] = argv;
-  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--check]");
+  const flags = new Set(argv.filter((arg) => arg.startsWith("--")));
+  const [checkout] = argv.filter((arg) => !arg.startsWith("--"));
+  const monstersOnly = flags.has("--monsters");
+  const check = flags.has("--check");
+  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] [--check]");
   const git = (...args: string[]) => execFileSync("git", ["-C", checkout, ...args], { encoding: "utf8" }).trim();
   const commit = git("rev-parse", "HEAD");
   if (commit !== UPSTREAM.commit) throw new Error(`The checkout is at ${commit}. Check out ${UPSTREAM.commit}, or change the pin in this script.`);
 
-  const pack = buildPack(join(checkout, UPSTREAM.data));
-  const { issues } = loadPack(pack);
-  if (issues.length) throw new Error(`The pack does not load:\n${issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n")}`);
+  const dataDir = join(checkout, UPSTREAM.data);
+  const provenance = json({ repository: UPSTREAM.repository, commit, date: git("log", "-1", "--format=%cI"), path: UPSTREAM.data });
+  const files: Record<string, string> = {};
 
-  const files: Record<string, string> = {
-    "srd52.json": json(pack),
-    "srd52.provenance.json": json({ repository: UPSTREAM.repository, commit, date: git("log", "-1", "--format=%cI"), path: UPSTREAM.data }),
-    "NOTICE-5e-bits.md": notice(checkout),
-  };
-  if (flag === "--check") {
+  if (!monstersOnly) {
+    const pack = buildPack(dataDir);
+    validateGeneratedPack("srd52", pack);
+    files["srd52.json"] = json(pack);
+    files["srd52.provenance.json"] = provenance;
+  }
+
+  const monstersPack = buildMonstersPack(dataDir, ATTRIBUTION);
+  validateGeneratedPack("srd52-monsters", monstersPack);
+  files["srd52-monsters.json"] = json(monstersPack);
+  files["srd52-monsters.provenance.json"] = provenance;
+  files["NOTICE-5e-bits.md"] = notice(checkout);
+
+  if (check) {
     const stale = Object.entries(files).filter(([name, content]) => readFileSync(join(CONTENT, name), "utf8") !== content);
     if (stale.length) throw new Error(`These files differ from a new run: ${stale.map(([name]) => name).join(", ")}`);
     console.log("The committed files are the same as a new run.");

@@ -7,6 +7,13 @@
     ".": "./src/index.ts",
     "./golden/characters": "./golden/characters/index.ts"
   },
+  "imports": {
+    "#monsters-sync": {
+      "node": "./src/rules2024/monsters-sync.node.ts",
+      "bun": "./src/rules2024/monsters-sync.node.ts",
+      "default": "./src/rules2024/monsters-sync.browser.ts"
+    }
+  },
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",

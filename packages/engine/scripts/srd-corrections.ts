@@ -15,6 +15,7 @@
 
 import { createHash } from "node:crypto";
 import { referenceTo, SRD_PACK } from "../src/format/keys.ts";
+import type { MonsterRecord } from "../src/format/schema.ts";
 
 /** One correction, for the list in the PR and the test. */
 export interface Correction {
@@ -378,6 +379,57 @@ const EQUIPMENT: Record<string, { page: number; what: string; known: (item: Equi
 
 const BLANKET = referenceTo(SRD_PACK, "blanket");
 
+/** Monsters in SRD 5.2.1 that upstream leaves out of 5e-SRD-Monsters.json. */
+const MISSING_MONSTERS: { page: number; what: string; record: MonsterRecord }[] = [
+  {
+    page: 357,
+    what: "Missing from upstream 5e-SRD-Monsters.json; added from SRD 5.2.1 p357–p358.",
+    record: {
+      key: "octopus",
+      name: "Octopus",
+      size: "small",
+      creatureType: "beast",
+      alignment: "unaligned",
+      challengeRating: 0,
+      armorClass: 12,
+      hitPoints: 3,
+      hitDice: "1d6",
+      speed: { walk: 5, swim: 30 },
+      abilities: { str: 4, dex: 15, con: 11, int: 3, wis: 10, cha: 4 },
+      proficiencyBonus: 2,
+      xp: 10,
+      skills: { perception: 2, stealth: 6 },
+      senses: { darkvision: 30, passivePerception: 12 },
+      traits: [
+        {
+          key: "compression",
+          name: "Compression",
+          text: "The octopus can move through a space as narrow as 1 inch without expending extra movement to do so.",
+        },
+        {
+          key: "water-breathing",
+          name: "Water Breathing",
+          text: "The octopus can breathe only underwater.",
+        },
+      ],
+      actions: [
+        {
+          key: "tentacles",
+          name: "Tentacles",
+          text: "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Bludgeoning damage.",
+        },
+      ],
+      reactions: [
+        {
+          key: "ink-cloud",
+          name: "Ink Cloud (1/Day)",
+          text: "Trigger: A creature ends its turn within 5 feet of the octopus while underwater. Response: The octopus releases ink that fills a 5-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink.",
+        },
+      ],
+    },
+  },
+];
+
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
 function replacePhrase(record: string, value: string, phrase: Phrase): string {
@@ -475,6 +527,13 @@ export const CORRECTIONS = {
       return correction.fix(item) as T;
     });
   },
+  monsters(records: MonsterRecord[]): MonsterRecord[] {
+    const present = MISSING_MONSTERS.filter((entry) => records.some((r) => r.key === entry.record.key));
+    if (present.length) {
+      throw new Error(`The missing-monster correction does not apply: upstream already has ${present.map((e) => e.record.key).join(", ")}`);
+    }
+    return [...records, ...MISSING_MONSTERS.map((entry) => entry.record)];
+  },
 };
 
 export type Corrections = typeof CORRECTIONS;
@@ -511,4 +570,5 @@ export const CORRECTION_LIST: Correction[] = [
     what: `The traits ${s.traits.map((t) => t.name).join(" and ")}, which upstream has only on the subspecies.`,
   })),
   ...Object.entries(EQUIPMENT).map(([record, e]) => ({ record: `equipment ${record}`, page: e.page, what: e.what })),
+  ...MISSING_MONSTERS.map((entry) => ({ record: `monster ${entry.record.key}`, page: entry.page, what: entry.what })),
 ];

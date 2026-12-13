@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-11T23:35:00Z }
+generated: { by: antigravity/agent, at: 2026-12-13T16:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -148,7 +148,13 @@ evaluate(entity, { rules: "2024", packs }): {
   app uses it for a random character.
 - **Content lists.** `listRecords`, `getRecord`, and `contentFor` read the
   loaded records by type for browse and for the builder. They take the same
-  options (`{ rules: "2024", packs }`) as `evaluate`.
+  options (`{ rules: "2024", packs }`) as `evaluate`. Calling `listRecords`
+  or `getRecord` with `"monsters"` includes `srd52-monsters` on demand.
+- **On-demand monsters.** `needsMonsters` reports whether an entity has an
+  active selection tagged `"monsters"` without loading the pack.
+  `loadMonsters` loads and caches `srd52-monsters` asynchronously in its
+  own browser chunk, and `isMonstersLoaded` reports whether it is loaded
+  (ORC-236).
 - **Packs.** Load, validate, and upgrade a pack file. See *Content*.
 
 The 2024 engine has no `.orcbrew` function.
@@ -197,9 +203,10 @@ The 2024 engine has no `.orcbrew` function.
     book.
   - `spellSlots` has the shared slots of spell levels 1 to 9.
   - `pactSlots` has the Pact Magic slots apart, or is null.
-- The Beast Shapes row of Wild Shape (`wildShape`, ORC-253): the number
-  of known forms, the maximum Challenge Rating, and the Fly Speed rule, or
-  null without Wild Shape. The forms come with the monster data (ORC-236).
+- The Beast Shapes row of Wild Shape (`wildShape`, ORC-253, ORC-236): the
+  number of known forms, the maximum Challenge Rating, the Fly Speed rule,
+  and the chosen Beast form references (`forms`), or null without Wild
+  Shape.
 - The Metamagic options that the character knows (`metamagic`, ORC-255):
   references to `metamagic` records (SRD 5.2.1 p66).
 - The Eldritch Invocations that the character knows (`invocations`, ORC-256):

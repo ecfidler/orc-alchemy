@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import examplePack from "./fixtures/example-pack.json" with { type: "json" };
 import { isKey, isReference, keyFromName, parseReference } from "./keys.ts";
 import { checkReferences, loadPack, type Upgrade } from "./load.ts";
-import { BackgroundRecord, FeatRecord, InvocationRecord, MetamagicRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
+import { BackgroundRecord, FeatRecord, InvocationRecord, MetamagicRecord, MonsterRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const noHooks = new Set<string>();
@@ -158,6 +158,52 @@ describe("validation", () => {
     expect(SpellRecord.safeParse({ ...base, dealsDamage: true, attackRoll: true }).success).toBe(true);
     expect(SpellRecord.safeParse({ ...base, dealsDamage: "yes" }).success).toBe(false);
     expect(SpellRecord.safeParse({ ...base, attackRoll: 1 }).success).toBe(false);
+  });
+
+  it("validates monster records with multi-size and optional stat-block fields", () => {
+    const minimal = {
+      key: "wolf",
+      name: "Wolf",
+      size: "medium",
+      creatureType: "beast",
+      challengeRating: 0.25,
+      armorClass: 12,
+      hitPoints: 11,
+      speed: { walk: 40 },
+      abilities: { str: 14, dex: 15, con: 12, int: 3, wis: 12, cha: 6 },
+    };
+    const full = {
+      ...minimal,
+      key: "bandit",
+      name: "Bandit",
+      size: ["medium", "small"],
+      creatureType: "humanoid",
+      alignment: "neutral",
+      hitDice: "2d8 + 2",
+      hover: false,
+      proficiencyBonus: 2,
+      xp: 25,
+      savingThrows: { dex: 3 },
+      skills: { stealth: 4, perception: 2 },
+      damageVulnerabilities: ["fire"],
+      damageResistances: ["cold"],
+      damageImmunities: ["poison"],
+      conditionImmunities: ["poisoned"],
+      senses: { darkvision: 60, passivePerception: 12 },
+      languages: "Common, Thieves' Cant",
+      gear: ["Leather Armor", "Scimitar"],
+      traits: [{ key: "pack-tactics", name: "Pack Tactics", text: "Advantage on attack rolls." }],
+      actions: [{ key: "scimitar", name: "Scimitar", text: "Melee Attack Roll: +3." }],
+      bonusActions: [{ key: "dash", name: "Dash", text: "Move extra speed." }],
+      reactions: [{ key: "parry", name: "Parry", text: "Add +2 to AC." }],
+      legendaryActions: [{ key: "strike", name: "Strike", text: "Make one attack." }],
+    };
+    expect(MonsterRecord.safeParse(minimal).success).toBe(true);
+    expect(MonsterRecord.safeParse(full).success).toBe(true);
+    expect(MonsterRecord.safeParse({ ...minimal, size: ["medium"] }).success).toBe(false);
+    expect(MonsterRecord.safeParse({ ...minimal, skills: { flying: 2 } }).success).toBe(false);
+    expect(MonsterRecord.safeParse({ ...minimal, senses: { darkvision: 60 } }).success).toBe(false);
+    expect(MonsterRecord.safeParse({ ...minimal, extra: true }).success).toBe(false);
   });
 
   it("checks skill keys against the 18 SRD skills on classes, backgrounds, and skills", () => {

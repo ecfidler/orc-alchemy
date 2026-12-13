@@ -158,12 +158,15 @@ export interface GrantedSpell extends SpellMarks, SpellNumbers {
 /**
  * The Beast Shapes row of Wild Shape at the class level (SRD 5.2.1 p42):
  * how many Beast forms the character knows, the highest Challenge Rating of
- * a form, and whether a form can have a Fly Speed. ORC-236 adds the forms.
+ * a form, whether a form can have a Fly Speed, and the known Beast form
+ * references (ORC-236).
  */
 export interface WildShape {
   knownForms: number;
   maxChallengeRating: number;
   flySpeed: boolean;
+  /** Monster record references of the chosen Beast forms, for example `srd52-monsters:wolf`. */
+  forms: readonly string[];
 }
 
 /** An attack that forces a saving throw, such as Breath Weapon (SRD 5.2.1 p84). */

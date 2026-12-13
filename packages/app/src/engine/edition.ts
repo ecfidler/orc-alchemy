@@ -33,6 +33,8 @@ export async function loadSheet(envelope: RulesTag, entity: StrictEntity | Entit
     const entity2014 = entity as StrictEntity;
     return toSheet(engine().evaluate(entity2014, content).built, entity2014);
   }
-  const [{ evaluate }, { toSheet2024 }] = await Promise.all([import("@orc-alchemy/engine"), import("./sheet-2024.ts")]);
-  return toSheet2024(evaluate(entity as Entity2024, { rules: "2024" }).built);
+  const [{ evaluate, loadMonsters, needsMonsters }, { toSheet2024 }] = await Promise.all([import("@orc-alchemy/engine"), import("./sheet-2024.ts")]);
+  const entity2024 = entity as Entity2024;
+  if (needsMonsters(entity2024)) await loadMonsters();
+  return toSheet2024(evaluate(entity2024, { rules: "2024" }).built);
 }

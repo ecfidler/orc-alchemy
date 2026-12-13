@@ -99,7 +99,8 @@ export function option<S>(config: OptionConfig<S>): Option<S> {
 
 export interface SelectionConfig<S> extends Partial<Omit<Selection<S>, "name" | "options">> {
   name: string;
-  options: readonly Option<S>[];
+  /** Either the options list, or a function called on demand when the selection is active. */
+  options: readonly Option<S>[] | (() => readonly Option<S>[]);
 }
 
 /**
@@ -110,16 +111,22 @@ export interface SelectionConfig<S> extends Partial<Omit<Selection<S>, "name" | 
  * 1, so `multiselect: false` does not turn that off.
  */
 export function selection<S>(config: SelectionConfig<S>): Selection<S> {
+  const { options, ...rest } = config;
   const min = config.min ?? 1;
   const max = config.max === undefined ? 1 : (config.max ?? (config.multiselect ? null : min));
-  return {
+  const result: Selection<S> = {
     key: nameToKey(config.name),
     sequential: false,
     requireValue: false,
     tags: [],
-    ...config,
+    ...rest,
+    options: typeof options === "function" ? [] : options,
     min,
     max,
     multiselect: Boolean(config.multiselect) || (config.max ?? 1) > 1,
   };
+  if (typeof options === "function") {
+    Object.defineProperty(result, "options", { get: options, enumerable: true, configurable: true });
+  }
+  return result;
 }

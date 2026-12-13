@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import pack from "../../content/srd52.json" with { type: "json" };
 import provenance from "../../content/srd52.provenance.json" with { type: "json" };
+import monstersPack from "../../content/srd52-monsters.json" with { type: "json" };
+import monstersProvenance from "../../content/srd52-monsters.provenance.json" with { type: "json" };
 import { CORRECTION_LIST } from "../../scripts/srd-corrections.ts";
 import { keyFromName, referenceTo, SRD_PACK } from "../format/keys.ts";
 import { loadPack } from "../format/load.ts";
@@ -18,6 +20,10 @@ const ATTRIBUTION =
 const loaded = loadPack(pack);
 if (!loaded.pack) throw new Error("The srd52 pack does not load");
 const content = loaded.pack;
+
+const loadedMonsters = loadPack(monstersPack);
+if (!loadedMonsters.pack) throw new Error("The srd52-monsters pack does not load");
+const monstersContent = loadedMonsters.pack;
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 const nameOf = (records: { key: string; name: string }[]) => {
@@ -60,6 +66,39 @@ describe("the srd52 pack", () => {
       commit: "3b6da29a45b3b328c2409cf97a14e2507e291bf8",
       date: expect.stringMatching(/^2026-11-14T/),
       path: "packages/5e-database/src/2024/en",
+    });
+  });
+});
+
+describe("the srd52-monsters pack", () => {
+  it("loads with no issue, in the schema and in the engine", () => {
+    expect(loadedMonsters.issues).toEqual([]);
+    expect(loadContentPack(monstersPack).issues).toEqual([]);
+  });
+
+  it("gives the SRD 5.2.1 attribution, says that the material is changed, and names the upstream commit", () => {
+    expect(monstersContent.pack).toMatchObject({ id: "srd52-monsters", license: "CC-BY-4.0", attribution: ATTRIBUTION, modified: true });
+    expect(monstersProvenance).toEqual({
+      repository: "https://github.com/5e-bits/5e-srd-api",
+      commit: "3b6da29a45b3b328c2409cf97a14e2507e291bf8",
+      date: expect.stringMatching(/^2026-11-14T/),
+      path: "packages/5e-database/src/2024/en",
+    });
+  });
+
+  it("has the monster and beast counts of SRD 5.2.1, including Octopus", () => {
+    expect(monstersContent.monsters).toHaveLength(342);
+    expect(monstersContent.monsters.filter((m) => m.creatureType === "beast")).toHaveLength(84);
+    expect(monstersContent.monsters.filter((m) => m.creatureType === "swarm-of-tiny-beasts")).toHaveLength(6);
+    const octopus = monstersContent.monsters.find((m) => m.key === "octopus");
+    expect(octopus).toMatchObject({
+      name: "Octopus",
+      size: "small",
+      creatureType: "beast",
+      challengeRating: 0,
+      armorClass: 12,
+      hitPoints: 3,
+      speed: { walk: 5, swim: 30 },
     });
   });
 });
@@ -184,6 +223,7 @@ describe("the corrections of the upstream data", () => {
     equipment: content.equipment,
     language: content.languages,
     feature: content.classes.flatMap((c) => c.features ?? []),
+    monster: monstersContent.monsters,
   };
 
   it.each(CORRECTION_LIST.map((c) => [c.record, c] as const))("%s names a record of the pack and its SRD page", (_, correction) => {
