@@ -91,7 +91,7 @@ and `project-workflow` are copies of [mattpocock/skills](https://github.com/matt
 `.claude/skills/impeccable/` and the `.claude/agents/impeccable-*.md` files
 are a copy of the Claude Code build of
 [pbakaus/impeccable](https://github.com/pbakaus/impeccable) at tag
-`skill-v4.9.1` (ORC-260). Do not edit the copy. To update it, copy
+`skill-v4.13.11` (ORC-260, ORC-483). Do not edit the copy. To update it, copy
 `.claude/skills/impeccable/` and the `.claude/agents/impeccable-*.md` files
 from a newer `skill-v*` tag. Do not replace the other files in
 `.claude/agents/`. The skill is for design work on `packages/app` and
@@ -103,9 +103,11 @@ SHA-256 digest.
 for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
 them. Do not edit `DESIGN.md` by hand. After a change to `theme.md` or
 to the tokens in `packages/ui`, run `/impeccable document` to write the two
-files again. `/impeccable doctor` reports the number of commits to the UI
-code after the last change to `DESIGN.md`. It does not examine `theme.md`.
-`.impeccable/config.json` holds the detector ignores of the project.
+files again. `/impeccable doctor` compares `DESIGN.md` with the code in two
+ways only. It reports a path in `DESIGN.md` that does not exist. It reports a
+color in `DESIGN.md` that no token file holds. It does not examine `theme.md`.
+`.impeccable/config.json` holds the detector ignores of the project. It also
+turns off the telemetry of Impeccable for the project (ORC-483).
 
 `.claude/skills/decision-rounds/` belongs to this project (ORC-261). The
 folder also holds the source of the round page, an Artifact.
