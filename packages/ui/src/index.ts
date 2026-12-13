@@ -4,12 +4,15 @@ export { AMOUNT_NOTE, type Amount, AmountField, type AmountFieldProps, NoteSpace
 export { Autocomplete, type AutocompleteProps } from "./Autocomplete.tsx";
 export { Button, ButtonLink, type ButtonProps, type ButtonSize, type ButtonVariant, XButton } from "./Button.tsx";
 export { Checkbox, type CheckboxProps } from "./Checkbox.tsx";
+export { ChevronButton, type ChevronButtonProps, type ClosesProps, ClosingName, chevronName } from "./ChevronButton.tsx";
 export { AddChip, type AddChipProps, Chips, type ChipsProps } from "./Chips.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Field, FieldErrors, FieldLabel, Fieldset } from "./Field.tsx";
 export { FileField, type FileFieldProps } from "./FileField.tsx";
+export { GroupPart, type GroupPartProps } from "./GroupPart.tsx";
 export { LockIcon, PixelIcon, type PixelIconName } from "./Icon.tsx";
+export { LetterMark, type LetterMarkProps } from "./LetterMark.tsx";
 export { type ListItem, ListModal, type ListModalProps } from "./ListModal.tsx";
 export { ListPanel, type ListPanelItem, type ListPanelPlace, type ListPanelProps } from "./ListPanel.tsx";
 export { ListRow, type ListRowProps } from "./ListRow.tsx";
@@ -41,6 +44,7 @@ export { LeftMark, leftMarkText, type RailStep, StepRail } from "./StepRail.tsx"
 export { StuckNote } from "./StuckNote.tsx";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";
 export { Table, type TableColumn, type TableProps, type TableSort } from "./Table.tsx";
+export { TabRow, type TabRowProps, type TabRowTab, tabRowOpenId } from "./TabRow.tsx";
 export { type Tab, Tabs } from "./Tabs.tsx";
 export { TextArea, type TextAreaProps, TextInput, type TextInputProps } from "./TextInput.tsx";
 export { TOAST_DURATION, Toast, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";

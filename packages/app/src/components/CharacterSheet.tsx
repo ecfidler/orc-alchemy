@@ -5,13 +5,12 @@
 import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
-import type { OpenSpells, Sheet, SheetFeature, SheetPlay, SpendSlots } from "../engine/sheet.ts";
-import type { FeatureSection } from "../engine/sheet-features.ts";
+import type { Edition } from "../engine/edition.ts";
+import type { OpenSpells, Sheet, SheetPlay, SpendSlots } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
-import { resourceEntries } from "../resources/sheet-resources.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
-import { FEATURE_SECTIONS, FeatureGroup, Features } from "./FeatureGroup.tsx";
-import { ResourceSection } from "./ResourceEntries.tsx";
+import { Features } from "./EntrySection.tsx";
+import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
@@ -39,6 +38,9 @@ const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i
  * "Features & traits" change the spent uses, and the cost buttons of the resource options spend (ORC-469). Without it, as in the builder preview and the
  * 2024 sheet, the sheet shows the play state and nothing changes it. A later ticket adds its control as a handler of
  * SheetPlay, not as a new prop.
+ * `characterId`: the id of the stored character. The box "Features & traits" keeps its open tab in localStorage by it
+ * (ORC-472). Without it, as in the builder preview and the 2024 sheet, the open tab is not kept.
+ * `edition`: the rules of the character, "2014" by default. A 2024 sheet has the tab Species and no group.
  */
 export function CharacterSheet({
   sheet,
@@ -46,14 +48,18 @@ export function CharacterSheet({
   onSpendSlots,
   onOpenSpells,
   play,
+  characterId,
+  edition = "2014",
 }: {
   sheet: Sheet;
   preview?: boolean;
   onSpendSlots?: SpendSlots;
   onOpenSpells?: OpenSpells;
   play?: SheetPlay;
+  characterId?: string;
+  edition?: Edition;
 }) {
-  const { spellcasting, features, equipment, details } = sheet;
+  const { spellcasting, equipment, details } = sheet;
   const article = useRef<HTMLElement>(null);
   // The first render guesses from the window: the sheet is never wider than the window, so a window under 720px gives
   // a narrow sheet, and a phone does not render layout F (and fit the name in it) first (ORC-485). The builder preview
@@ -85,16 +91,6 @@ export function CharacterSheet({
     ["Armor", sheet.armorProficiencies],
     ["Darkvision", sheet.darkvision > 0 ? [`${sheet.darkvision} ft.`] : []],
   ];
-  // The All tab of the box (features-and-traits.md, "The All tab"; ORC-469): the section Resources first, then the
-  // sections by type with the options of the resources. The engine features that the resources replace are not entries.
-  const { resources } = sheet;
-  const resourceList = resourceEntries(sheet);
-  const replaced = new Set(resources?.replaced);
-  const featureGroups = FEATURE_SECTIONS.map((section): [FeatureSection, SheetFeature[]] => [
-    section,
-    (resources?.features ?? features)[section].filter((feature) => !replaced.has(feature.id)),
-  ]);
-
   // Ability scores, saves, skills and passive perception: the left column of layout F, and part of the Stats tab.
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
   const abilitiesSection = <AbilitiesBlock sheet={sheet} play={play} highlight={highlight} />;
@@ -154,26 +150,10 @@ export function CharacterSheet({
       <Features items={sheet.specialAttacks} />
     </FramedBox>
   );
-  const featuresSection = (resourceList.length > 0 || featureGroups.some(([, items]) => items.length > 0)) && (
-    <FramedBox label="Features & traits">
-      <div className="grid gap-4">
-        {resourceList.length > 0 && <ResourceSection entries={resourceList} onUses={play?.onUses} />}
-        {featureGroups.map(
-          ([section, items]) =>
-            items.length > 0 && (
-              <FeatureGroup
-                key={section}
-                section={section}
-                items={items}
-                onUses={play?.onUses}
-                resources={resources}
-                slots={sheet.spellcasting}
-                onCost={play?.onCost}
-              />
-            ),
-        )}
-      </div>
-    </FramedBox>
+  // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
+  // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
+  const featuresSection = hasFeatures(sheet) && (
+    <FeaturesBox key={characterId} sheet={sheet} edition={edition} characterId={characterId} play={play} scrolls={!narrow} />
   );
   const proficienciesSection = proficiencies.some(([, values]) => values.length > 0) && (
     <FramedBox label="Other proficiencies & languages">

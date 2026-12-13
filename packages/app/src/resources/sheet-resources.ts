@@ -70,7 +70,7 @@ export interface ResourceEntry {
 }
 
 /** The order of the class tabs: the class levels, the highest first; for the same level, the order of the builder. */
-const classOrder = (sheet: Pick<Sheet, "classes">) =>
+export const classOrder = (sheet: Pick<Sheet, "classes">) =>
   sheet.classes
     .map((c, i) => ({ key: c.key, level: c.level, i }))
     .sort((a, b) => b.level - a.level || a.i - b.i)

@@ -464,8 +464,9 @@ of the option.
 * Outside a group, and in the All tab, the full name shows. The record
   uses the full name.
 
-**The code name.** The component `FeatureGroup` draws a section, not a
-group. The ticket that builds the tabs gives it the name of a section.
+**The code name.** The component that draws a section of the All tab is
+`EntrySection`. Before the tabs (ORC-472), its name was `FeatureGroup`,
+but it draws a section, not a group.
 
 # The resource control
 
@@ -656,7 +657,9 @@ The other tabs have no sections. They show groups.
   the subclass are one list. A pick group is at the level of its
   selection. An entry with no level goes after the entries of level 1.
 * **The Feats tab** is by feat name. The entries of one feat are
-  together, by name. The tab has no headings.
+  together, by name. The tab has no headings. The sheet does not hold
+  the name of a feat, thus the build sorts by the feat key, which comes
+  from the name.
 * **The Race tab, the Background tab and the Other tab** are by name.
 * **A pick group** is a heading with its options on a grey line at the
   left. The heading is the name of the selection in bold. It shows no
@@ -681,8 +684,8 @@ An entry, a group and a resource can close.[^orc-457]
 
 * A chevron before the name closes and opens. A click on the name does
   the same. The text of an entry starts below the name.
-* **A closed entry** shows its name, its type mark, its uses and its
-  cost button, and no text.
+* **A closed entry** shows its name, its type mark, its uses, its rest
+  tag and its cost button, and no text.
 * **A closed resource** shows its name and its count. It hides its
   text, its facts, its options, its rest tag and the unit name of a
   number.
@@ -910,6 +913,12 @@ The ids are the ids of features, of resources and of pick groups. The
 spent count of a shared count is under `shared/<key>`, with the key
 that the SRD data gives it: `shared/channel-divinity`.
 
+The closed ids also hold the id of a count of the All tab, for its
+bubble in the section Resources. The count of one resource has the id of
+the resource, thus it closes with the resource group of its class tab. A
+shared count has the id `shared/<key>`, thus its bubble in the All tab
+closes apart from the resource groups of the class tabs.
+
 One module reads and writes each key. A reader accepts a value that is
 not valid and gives the empty state for it. It ignores an id that no
 feature has now, and it keeps that id in the record.
@@ -1058,8 +1067,11 @@ its tests check them. The rules of the
 for circles, pools and popups apply to a resource.
 
 * The tab row is a tab list. The Left and Right arrow keys, Home and End
-  move between the tabs. The More button is a menu button, and the items
-  of its menu are tabs.
+  move between the tabs. The More button is a tab (`role="tab"`) with
+  `aria-haspopup="menu"`, and it is the open tab when the open tab is in
+  its menu. The items of its menu are radio menu items
+  (`menuitemradio`), and the item of the open tab is checked. The items
+  are not tabs, because ARIA does not permit a tab in a menu.
 * A chevron is a button with the name of the entry and its state: "Turn
   Undead, open" or "closed". The name of the entry does the same on a
   click and is not a second Tab stop.

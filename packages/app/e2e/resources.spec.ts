@@ -29,9 +29,11 @@ const bubble = (page: Page, name: string) => features(page).getByRole("group", {
 const cost = (page: Page, option: string) => features(page).getByRole("button", { name: new RegExp(`^${option}: spend`) });
 /**
  * The place and size of each part of the box. The status toast is not in it. An open popup adds its focus guards and
- * the span that owns its portal next to its button, clipped spans that take no space: they are left out.
+ * the span that owns its portal next to its button, clipped spans that take no space: they are left out. The hidden
+ * name of the open tab of the tab row (ORC-472) takes no space, and its box of 0 is at the top left of the page: it is
+ * left out too.
  */
-const boxLayout = (page: Page) => layoutOf(features(page), "[data-base-ui-focus-guard], span[aria-owns]");
+const boxLayout = (page: Page) => layoutOf(features(page), "[data-base-ui-focus-guard], span[aria-owns], [hidden]");
 
 test("a monk 20 spends ki points from the buttons of its options; the Ki count changes and saves", async ({ page }) => {
   await open(page, MONK);

@@ -47,7 +47,8 @@ test("None: no fields and no rest; the preview shows a plain feature; nothing is
   expect(screen.queryByRole("group", { name: "Feature 1 Recharges" })).toBeNull();
   expect(previewSection()).toBe("Features, Traits, and Feats");
   expect(within(preview()).queryByRole("group", { name: "Hold Breath" })).toBeNull();
-  expect(within(preview()).getByText("Hold Breath").tagName).toBe("B");
+  // A plain feature: its name in bold, in the chevron button of the preview (ORC-473), and no use bubble.
+  expect(within(preview()).getByRole("button", { name: "Hold Breath, open" }).closest("b")).toBeTruthy();
   expect(within(preview()).getByText("You can hold your breath for 1 hour.")).toBeTruthy();
   expect(sentence()).toBeNull();
   fireEvent.click(within(screen.getByRole("group", { name: "Feature 1 Uses" })).getByRole("button", { name: "None" }));

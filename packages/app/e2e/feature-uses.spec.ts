@@ -23,7 +23,7 @@ const features = (page: Page) => page.getByRole("group", { name: "Features & tra
 const bubble = (page: Page, name: string) => features(page).getByRole("group", { name, exact: true });
 const circles = (page: Page, name: string) => bubble(page, name).getByRole("slider", { name });
 const circle = (page: Page, name: string, i: number) => circles(page, name).locator(".ui-slot-circle").nth(i);
-const poolCount = (page: Page) => bubble(page, "Lay on Hands").getByRole("button", { name: /^Lay on Hands, / });
+const poolCount = (page: Page) => bubble(page, "Lay on Hands").getByRole("button", { name: /^Lay on Hands, \d+ of / });
 
 /** Opens the pool popup, types an amount and clicks one of its buttons; the popup closes. */
 async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | "Set") {
