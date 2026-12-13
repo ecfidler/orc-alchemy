@@ -29,12 +29,14 @@ export {
   getRecord,
   listRecords,
   type MutationOptions2024,
+  needsMonsters,
   removeLevel,
   select,
   setOptionValue,
   setValue,
 } from "./rules2024/evaluate.ts";
 export { defineHook, HOOKS, type Hook, type HookRegistry } from "./rules2024/hooks/index.ts";
+export { isMonstersLoaded, loadMonsters } from "./rules2024/monsters.ts";
 export { type ContentPackOptions, loadContentPack } from "./rules2024/packs.ts";
 export { RecordError } from "./rules2024/record-values.ts";
 export { backgroundOption, classOption, featOption, featSelection, speciesOption, subclassOption } from "./rules2024/records.ts";

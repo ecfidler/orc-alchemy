@@ -382,9 +382,18 @@ export const EquipmentRecord = z.strictObject({
   contents: z.array(EquipmentItem).optional(),
 });
 
+const MonsterSenses = z.strictObject({
+  blindsight: z.int().min(0).optional(),
+  darkvision: z.int().min(0).optional(),
+  tremorsense: z.int().min(0).optional(),
+  truesight: z.int().min(0).optional(),
+  passivePerception: z.int().min(0),
+});
+
 export const MonsterRecord = z.strictObject({
   ...recordFields,
-  size: Size,
+  /** One size, or two or more choices such as "Medium or Small" for Humanoid stat blocks. */
+  size: z.union([Size, z.array(Size).min(2)]),
   creatureType: ContentKey,
   challengeRating: z.number().min(0),
   armorClass: z.int().min(0),
@@ -392,6 +401,24 @@ export const MonsterRecord = z.strictObject({
   /** Feet, for each kind of speed: { "walk": 40, "swim": 40 }. */
   speed: z.record(ContentKey, z.int().min(0)),
   abilities: z.strictObject(Object.fromEntries(ABILITY_KEYS.map((a) => [a, z.int().min(1).max(30)])) as Record<(typeof ABILITY_KEYS)[number], z.ZodInt>),
+  alignment: z.string().min(1).optional(),
+  hitDice: z.string().min(1).optional(),
+  hover: z.boolean().optional(),
+  proficiencyBonus: z.int().min(1).optional(),
+  xp: z.int().min(0).optional(),
+  savingThrows: z.partialRecord(Ability, z.int()).optional(),
+  skills: z.partialRecord(SkillKey, z.int()).optional(),
+  damageVulnerabilities: z.array(z.string().min(1)).optional(),
+  damageResistances: z.array(z.string().min(1)).optional(),
+  damageImmunities: z.array(z.string().min(1)).optional(),
+  conditionImmunities: z.array(ContentKey).optional(),
+  senses: MonsterSenses.optional(),
+  languages: z.string().min(1).optional(),
+  gear: z.array(z.string().min(1)).optional(),
+  actions: z.array(Trait).optional(),
+  bonusActions: z.array(Trait).optional(),
+  reactions: z.array(Trait).optional(),
+  legendaryActions: z.array(Trait).optional(),
 });
 
 export const MetamagicRecord = z.strictObject({
@@ -454,6 +481,7 @@ export type MonsterRecord = z.infer<typeof MonsterRecord>;
 export type MetamagicRecord = z.infer<typeof MetamagicRecord>;
 export type InvocationRecord = z.infer<typeof InvocationRecord>;
 export type ClassLevelRow = z.infer<typeof ClassLevelRow>;
+export type Size = z.infer<typeof Size>;
 export type Trait = z.infer<typeof Trait>;
 export type Prerequisite = z.infer<typeof Prerequisite>;
 export type Recovery = z.infer<typeof Recovery>;

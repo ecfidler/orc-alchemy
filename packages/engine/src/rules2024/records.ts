@@ -9,7 +9,7 @@
 // record-values.ts.
 
 import type { Key, Modifier, OptionModifier, Reader } from "../core/modifiers.ts";
-import { type Option, type OptionParts, option, type Selection, selection } from "../core/template.ts";
+import { mapSelectionOptions, type Option, type OptionParts, option, type Selection, selection } from "../core/template.ts";
 import { featDescriptionKey, featDisplayTraits, type IssuePath } from "../format/load.ts";
 import type {
   BackgroundRecord,
@@ -387,11 +387,9 @@ export function subclassOption(content: Content, reference: string, subclass: Su
   });
   const gateSelection = (level: number, choice: Selection<Built2024>): Selection<Built2024> => {
     const own = choice.prereq;
-    return {
-      ...choice,
+    return mapSelectionOptions(choice, (chosen) => gateOption(level, chosen), {
       prereq: (built) => (built.classLevels[classRef] ?? 0) >= level && (!own || own(built)),
-      options: choice.options.map((chosen) => gateOption(level, chosen)),
-    };
+    });
   };
   const own = effectParts(context, subclass.effects ?? [], ["effects"]);
   const levelParts = (subclass.levels ?? []).map((entry, i) => {

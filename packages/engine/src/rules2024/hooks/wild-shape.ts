@@ -4,7 +4,7 @@
 // and from a level the forms can have a Fly Speed. The sheet value
 // `wildShape` is an object, and a `set` effect needs a constant or a number,
 // so the rule is a hook. The uses of Wild Shape are a `uses` effect of the
-// class record. The choice of the forms needs monster data (ORC-236).
+// class record. The choice of the forms is the `wild-shape-forms` hook (ORC-236).
 
 import { z } from "zod";
 import { ContentReference } from "../../format/schema.ts";
@@ -40,7 +40,7 @@ export const wildShapeHook = defineHook({
           (q) => {
             const level = q("classLevels")[of] ?? 0;
             const row = shapes.findLast((shape) => shape.level <= level);
-            return row ? { knownForms: row.knownForms, maxChallengeRating: row.maxChallengeRating, flySpeed: row.flySpeed } : null;
+            return row ? { knownForms: row.knownForms, maxChallengeRating: row.maxChallengeRating, flySpeed: row.flySpeed, forms: [] } : null;
           },
           { deps: ["classLevels"], name: "Wild Shape" },
         ),

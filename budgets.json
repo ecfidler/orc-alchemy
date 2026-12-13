@@ -2,7 +2,7 @@
   "e2eTests": 411,
   "unitTestFiles": 145,
   "unitTestFileSeconds": 40,
-  "bundleJsKB": 4890,
+  "bundleJsKB": 5315,
   "sourceLines": {
     "max": 600,
     "exceptions": {}
@@ -12,7 +12,8 @@
     "exceptions": [
       ".claude/skills/impeccable/scripts/data/font-index.json",
       ".claude/skills/impeccable/scripts/live-browser.js",
-      "packages/engine/content/srd52.json"
+      "packages/engine/content/srd52.json",
+      "packages/engine/content/srd52-monsters.json"
     ]
   },
   "imageFolders": ["packages/app/public"]

@@ -94,7 +94,12 @@ describe("level 2", () => {
   it("has Wild Shape twice, back one on a Short Rest, four known forms of CR 1/4 with no Fly Speed, and Wild Companion", () => {
     const { built } = build(druidAt(2));
     expect(feature(built, "Wild Shape")?.uses).toEqual({ amount: 2, recover: shortAndLong });
-    expect(built.wildShape).toEqual({ knownForms: 4, maxChallengeRating: 0.25, flySpeed: false });
+    expect(built.wildShape).toEqual({
+      knownForms: 4,
+      maxChallengeRating: 0.25,
+      flySpeed: false,
+      forms: ["srd52-monsters:rat", "srd52-monsters:riding-horse", "srd52-monsters:spider", "srd52-monsters:wolf"],
+    });
     expect(feature(built, "Wild Companion")).toMatchObject({ level: 2 });
   });
 });
@@ -137,7 +142,19 @@ describe("level 5", () => {
     const { built } = build(druidAt(5));
     expect(feature(built, "Wild Resurgence")).toMatchObject({ level: 5, uses: { amount: 1, recover: longRest } });
     expect(feature(built, "Wild Shape")?.uses?.amount).toBe(2);
-    expect(built.wildShape).toEqual({ knownForms: 6, maxChallengeRating: 0.5, flySpeed: false });
+    expect(built.wildShape).toEqual({
+      knownForms: 6,
+      maxChallengeRating: 0.5,
+      flySpeed: false,
+      forms: [
+        "srd52-monsters:rat",
+        "srd52-monsters:riding-horse",
+        "srd52-monsters:spider",
+        "srd52-monsters:wolf",
+        "srd52-monsters:ape",
+        "srd52-monsters:black-bear",
+      ],
+    });
   });
 });
 
@@ -145,7 +162,21 @@ describe("level 11", () => {
   it("has three uses of Wild Shape, Elemental Fury, and Nature's Ward", () => {
     const { built, selections } = build(druidAt(11));
     expect(feature(built, "Wild Shape")?.uses?.amount).toBe(3);
-    expect(built.wildShape).toEqual({ knownForms: 8, maxChallengeRating: 1, flySpeed: true });
+    expect(built.wildShape).toEqual({
+      knownForms: 8,
+      maxChallengeRating: 1,
+      flySpeed: true,
+      forms: [
+        "srd52-monsters:rat",
+        "srd52-monsters:riding-horse",
+        "srd52-monsters:spider",
+        "srd52-monsters:wolf",
+        "srd52-monsters:ape",
+        "srd52-monsters:black-bear",
+        "srd52-monsters:brown-bear",
+        "srd52-monsters:owl",
+      ],
+    });
     expect(selections.find((s) => s.key === "elemental-fury")).toMatchObject({ selected: ["primal-strike"], remaining: 0 });
     expect(built.conditionImmunities).toEqual(["srd52:poisoned"]);
     expect(built.resistances).toEqual(["srd52:lightning"]);

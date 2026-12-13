@@ -4,8 +4,9 @@
 // section "The source data"), with its provenance file and the MIT notice
 // of 5e-bits.
 //
-//   bun scripts/import-srd.ts <checkout of 5e-srd-api>           write the files
-//   bun scripts/import-srd.ts <checkout of 5e-srd-api> --check   compare with the committed files
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api>                    write all files
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> --monsters         write monsters pack, provenance, and notice only
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] --check  compare with the committed files
 //
 // The script fills the display layer and the typed fields of each record.
 // The effects come from the rules tickets. The output has no date of the
@@ -19,7 +20,9 @@ import { fileURLToPath } from "node:url";
 import { keyFromName, parseReference, referenceTo, SRD_PACK } from "../src/format/keys.ts";
 import { loadPack } from "../src/format/load.ts";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
+import { buildMonstersPack } from "./import-monsters.ts";
 import { CORRECTIONS, type Corrections } from "./srd-corrections.ts";
+import { compact, head, text, Upstream, type UpstreamRecord } from "./srd-import-helpers.ts";
 
 export const UPSTREAM = {
   repository: "https://github.com/5e-bits/5e-srd-api",
@@ -40,22 +43,8 @@ interface Ref {
   name: string;
   note?: string;
 }
-/** An upstream record: the script reads only the fields that it needs. */
-// biome-ignore lint/suspicious/noExplicitAny: the upstream JSON has no types, and each read names its field.
-type UpstreamRecord = Record<string, any>;
 
 const ref = (key: string) => referenceTo(SRD_PACK, key);
-
-/** The text of an upstream description: one string, with no indent at the start of a line and no line break in a sentence. */
-function text(value: unknown): string {
-  const joined = Array.isArray(value) ? value.join("\n") : String(value ?? "");
-  return joined
-    .split("\n")
-    .map((line) => line.trim())
-    .join("\n")
-    .replace(/\n(?=[a-z])/g, " ") // A line break in a sentence, from the upstream copy of the PDF.
-    .trim();
-}
 
 /** Gold pieces. */
 function gp(cost: { quantity: number; unit: string } | undefined): number | undefined {
@@ -87,37 +76,12 @@ function featureKeys(features: readonly { name: string; level: number }[]): stri
   });
 }
 
-/** The fields that start each record: the key and the name, and the upstream index in `source`. */
-const head = (u: UpstreamRecord, name = u.name as string) => ({ key: u.index as string, name, source: { index: u.index as string } });
-
-/** Drops the fields that are undefined, so that the JSON has no `null` for an absent value. */
-function compact<T extends Record<string, unknown>>(record: T): T {
-  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined)) as T;
-}
-
 const unique = <T>(value: T, index: number, list: readonly T[]) => list.indexOf(value) === index;
 const fail = (message: string): never => {
   throw new Error(message);
 };
 /** The level of a level index such as "barbarian-3". */
 const levelOf = (levelIndex: string) => Number(levelIndex.split("-").at(-1));
-
-// The reading of the upstream files.
-
-class Upstream {
-  constructor(readonly dir: string) {}
-  private cache = new Map<string, UpstreamRecord[]>();
-  read(name: string): UpstreamRecord[] {
-    const cached = this.cache.get(name);
-    if (cached) return cached;
-    const data = JSON.parse(readFileSync(join(this.dir, `5e-SRD-${name}.json`), "utf8")) as UpstreamRecord[];
-    this.cache.set(name, data);
-    return data;
-  }
-  byIndex(name: string): Map<string, UpstreamRecord> {
-    return new Map(this.read(name).map((r) => [r.index, r]));
-  }
-}
 
 // Equipment.
 
@@ -570,31 +534,48 @@ function notice(checkout: string): string {
   const license = readFileSync(join(checkout, "LICENSE.md"), "utf8").trim();
   return `# 5e-bits notice
 
-\`srd52.json\` is converted from the SRD 5.2 data of 5e-bits/5e-srd-api
-(${UPSTREAM.repository}), at the commit in \`srd52.provenance.json\`. The
-structure and the text that 5e-bits wrote have this license:
+\`srd52.json\` and \`srd52-monsters.json\` are converted from the SRD 5.2 data of
+5e-bits/5e-srd-api (${UPSTREAM.repository}), at the commit in
+\`srd52.provenance.json\` and \`srd52-monsters.provenance.json\`. The structure
+and the text that 5e-bits wrote have this license:
 
 ${license}
 `;
 }
 
+function validateGeneratedPack(name: string, pack: unknown) {
+  const { issues } = loadPack(pack);
+  if (issues.length) throw new Error(`The ${name} pack does not load:\n${issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n")}`);
+}
+
 function main(argv: string[]) {
-  const [checkout, flag] = argv;
-  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--check]");
+  const flags = new Set(argv.filter((arg) => arg.startsWith("--")));
+  const [checkout] = argv.filter((arg) => !arg.startsWith("--"));
+  const monstersOnly = flags.has("--monsters");
+  const check = flags.has("--check");
+  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] [--check]");
   const git = (...args: string[]) => execFileSync("git", ["-C", checkout, ...args], { encoding: "utf8" }).trim();
   const commit = git("rev-parse", "HEAD");
   if (commit !== UPSTREAM.commit) throw new Error(`The checkout is at ${commit}. Check out ${UPSTREAM.commit}, or change the pin in this script.`);
 
-  const pack = buildPack(join(checkout, UPSTREAM.data));
-  const { issues } = loadPack(pack);
-  if (issues.length) throw new Error(`The pack does not load:\n${issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n")}`);
+  const dataDir = join(checkout, UPSTREAM.data);
+  const provenance = json({ repository: UPSTREAM.repository, commit, date: git("log", "-1", "--format=%cI"), path: UPSTREAM.data });
+  const files: Record<string, string> = {};
 
-  const files: Record<string, string> = {
-    "srd52.json": json(pack),
-    "srd52.provenance.json": json({ repository: UPSTREAM.repository, commit, date: git("log", "-1", "--format=%cI"), path: UPSTREAM.data }),
-    "NOTICE-5e-bits.md": notice(checkout),
-  };
-  if (flag === "--check") {
+  if (!monstersOnly) {
+    const pack = buildPack(dataDir);
+    validateGeneratedPack("srd52", pack);
+    files["srd52.json"] = json(pack);
+    files["srd52.provenance.json"] = provenance;
+  }
+
+  const monstersPack = buildMonstersPack(dataDir, ATTRIBUTION);
+  validateGeneratedPack("srd52-monsters", monstersPack);
+  files["srd52-monsters.json"] = json(monstersPack);
+  files["srd52-monsters.provenance.json"] = provenance;
+  files["NOTICE-5e-bits.md"] = notice(checkout);
+
+  if (check) {
     const stale = Object.entries(files).filter(([name, content]) => readFileSync(join(CONTENT, name), "utf8") !== content);
     if (stale.length) throw new Error(`These files differ from a new run: ${stale.map(([name]) => name).join(", ")}`);
     console.log("The committed files are the same as a new run.");

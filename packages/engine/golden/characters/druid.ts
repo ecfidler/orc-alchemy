@@ -34,6 +34,24 @@ import { defineGolden } from "../define.ts";
 const CANTRIPS = ["produce-flame", "shillelagh", "starry-wisp", "poison-spray", "resistance"];
 
 /**
+ * Known Wild Shape Beast forms in order of learning (SRD 5.2.1 p42):
+ * 4 at level 2 (CR <= 1/4, no Fly Speed; the p42 examples), +2 at level 4 (CR <= 1/2, no Fly Speed),
+ * +2 at level 8 (CR <= 1, Fly Speed allowed).
+ */
+const WILD_SHAPE_FORMS = [
+  "srd52-monsters:rat",
+  "srd52-monsters:riding-horse",
+  "srd52-monsters:spider",
+  "srd52-monsters:wolf",
+  "srd52-monsters:ape",
+  "srd52-monsters:black-bear",
+  "srd52-monsters:brown-bear",
+  "srd52-monsters:owl",
+] as const;
+
+const wildShapeCount = (level: number) => (level >= 8 ? 8 : level >= 4 ? 6 : level >= 2 ? 4 : 0);
+
+/**
  * The prepared spells. The first n are the list at a level with n prepared
  * spells, and each of them has a spell level for which the Druid has slots
  * at that level (p41). None is a Circle Spell or Speak with Animals, which
@@ -93,6 +111,7 @@ export function druidAt(level: number, { warden = false, land = "temperate" }: {
               { key: "levels", options: classLevels(level, choicesAt) },
               { key: "cantrips", options: keyOptions(cantrips) },
               { key: "prepared-spells", options: keyOptions(PREPARED.slice(0, PREPARED_COUNT[level - 1])) },
+              ...(level >= 2 ? [{ key: "wild-shape-forms", options: WILD_SHAPE_FORMS.slice(0, wildShapeCount(level)).map((key) => ({ key })) }] : []),
             ],
           },
         ],
@@ -389,7 +408,7 @@ export const druid = defineGolden({
         // Wild Shape column, level 5: 2 (p41).
         classColumns: { "srd52:druid": { "wild-shape-uses": 2 } },
         // Beast Shapes, level 4: 6 known forms, CR 1/2, no Fly Speed (p42).
-        wildShape: { knownForms: 6, maxChallengeRating: 0.5, flySpeed: false },
+        wildShape: { knownForms: 6, maxChallengeRating: 0.5, flySpeed: false, forms: [...WILD_SHAPE_FORMS.slice(0, 6)] },
         // Nature's Ward comes at level 10 (p46).
         resistances: [],
         conditionImmunities: [],
@@ -468,7 +487,7 @@ export const druid = defineGolden({
         // Wild Shape column, level 20: 4 (p41).
         classColumns: { "srd52:druid": { "wild-shape-uses": 4 } },
         // Beast Shapes, level 8: 8 known forms, CR 1, a Fly Speed (p42).
-        wildShape: { knownForms: 8, maxChallengeRating: 1, flySpeed: true },
+        wildShape: { knownForms: 8, maxChallengeRating: 1, flySpeed: true, forms: [...WILD_SHAPE_FORMS] },
         // Nature's Ward, Temperate: Lightning, and immune to the Poisoned condition (p46).
         resistances: ["srd52:lightning"],
         conditionImmunities: ["srd52:poisoned"],

@@ -1,8 +1,9 @@
 # 5e-bits notice
 
-`srd52.json` is converted from the SRD 5.2 data of 5e-bits/5e-srd-api
-(https://github.com/5e-bits/5e-srd-api), at the commit in `srd52.provenance.json`. The
-structure and the text that 5e-bits wrote have this license:
+`srd52.json` and `srd52-monsters.json` are converted from the SRD 5.2 data of
+5e-bits/5e-srd-api (https://github.com/5e-bits/5e-srd-api), at the commit in
+`srd52.provenance.json` and `srd52-monsters.provenance.json`. The structure
+and the text that 5e-bits wrote have this license:
 
 MIT License
 

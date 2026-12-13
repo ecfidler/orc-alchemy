@@ -59,13 +59,16 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - `srd52/srd52.test.ts` compares the built-in pack with the text of the SRD
   5.2.1 PDF, in `srd52/fixtures/`.
 
-`content/` holds the built-in pack `srd52.json`, its provenance file, and
-the MIT notice of 5e-bits. `scripts/` makes them (ORC-224):
+`content/` holds the built-in pack `srd52.json`, the on-demand monsters
+pack `srd52-monsters.json`, their provenance files (`srd52.provenance.json`
+and `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
+`scripts/` makes them (ORC-224, ORC-236):
 
 ```bash
-bun run import-srd <5e-srd-api checkout>          # writes content/
-bun run import-srd <5e-srd-api checkout> --check  # compares a new run with content/
-bun run extract-srd-text <SRD_CC_v5.2.1.pdf>      # writes src/srd52/fixtures/
+bun run import-srd <5e-srd-api checkout>                      # writes all packs in content/
+bun run import-srd <5e-srd-api checkout> --check              # compares a new run with content/
+bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
+bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
 ```
 
 The content format spec, section _The source data_, gives the steps. The

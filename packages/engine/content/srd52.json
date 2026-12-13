@@ -2751,12 +2751,29 @@
           ]
         },
         {
+          "level": 2,
+          "effects": [
+            {
+              "hook": "wild-shape-forms",
+              "args": {
+                "count": 4
+              }
+            }
+          ]
+        },
+        {
           "level": 4,
           "effects": [
             {
               "hook": "feat-choice",
               "args": {
                 "name": "Ability Score Improvement"
+              }
+            },
+            {
+              "hook": "wild-shape-forms",
+              "args": {
+                "count": 2
               }
             }
           ]
@@ -2790,6 +2807,12 @@
               "hook": "feat-choice",
               "args": {
                 "name": "Ability Score Improvement"
+              }
+            },
+            {
+              "hook": "wild-shape-forms",
+              "args": {
+                "count": 2
               }
             }
           ]
