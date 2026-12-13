@@ -3,7 +3,7 @@
 // the Feature source, the id, the level and, for a pick, the selection of the feature.
 import type { AvailableSelection, Built2014, Feature } from "@pubdoor/dmv";
 import { selectionLevel } from "../resources/srd-resources.ts";
-import type { FeatureGroup, FeatureSource } from "./feature-identity.ts";
+import type { FeatureSource, SheetFeatureGroup } from "./feature-identity.ts";
 import { keyToName } from "./sheet-text.ts";
 
 /**
@@ -115,6 +115,6 @@ export function readFeaturePath(feature: Pick<Feature, "option-path" | "level">,
 }
 
 /** The pick group of a pick (features-and-traits.md, "Groups"): `pick/<class key>/<selection key>`, with the selection name as its heading. */
-export function pickGroup(classKey: string, pick: FeaturePick): FeatureGroup {
+export function pickGroup(classKey: string, pick: FeaturePick): SheetFeatureGroup {
   return { kind: "pick", id: `pick/${classKey}/${pick.key}`, key: pick.key, name: pick.name };
 }

@@ -18,27 +18,29 @@ export type FeatureSource =
   | { kind: "other" };
 
 /** The type of a feature: the section of the sheet that it is in. A trait and a special attack have the type "none". */
-export type FeatureType = "action" | "bonus action" | "reaction" | "none";
+export type SheetFeatureType = "action" | "bonus action" | "reaction" | "none";
 
 /**
  * The kind of a group (features-and-traits.md, "Groups"). A pick group holds the picks of one selection of one class.
- * ORC-468 adds "resource", a resource group with the id `resource/<class key>/<resource key>`.
+ * A resource group holds the options of one resource, with the id `resource/<class key>/<resource key>`
+ * (resources/resources.ts). An entry is in one group: a pick that a resource lists is in the resource group.
  */
-export type FeatureGroupKind = "pick";
+export type SheetFeatureGroupKind = "pick" | "resource";
 
 /** The group of a feature: one heading with the options of one ability below it. A group is not a feature. */
-export interface FeatureGroup {
-  kind: FeatureGroupKind;
+export interface SheetFeatureGroup {
+  kind: SheetFeatureGroupKind;
   /** The id of the group, for example `pick/warlock/eldritch-invocations`. It is not the id of a feature. */
   id: string;
-  /** The key of the group in its class: the selection key for a pick group, for example "eldritch-invocations". */
+  /** The key of the group in its class: the selection key for a pick group, for example "eldritch-invocations", or the resource key, for example "ki". */
   key: string;
-  /** The heading of the group: the selection name for a pick group, for example "Eldritch Invocations". */
+  /** The heading of the group: the selection name for a pick group, for example "Eldritch Invocations", or the name of the resource. */
   name: string;
 }
 
 /**
  * What an option spends (features-and-traits.md, "An option and its cost"): a fixed number, a number that the
- * player chooses, or a spell slot of each level. ORC-468 fills it; no mapping gives a cost now.
+ * player chooses, or a spell slot of each level. characterResources (resources/resources.ts) gives it to the options
+ * of a resource and to the features with a slot cost.
  */
 export type FeatureCost = { kind: "fixed"; amount: number } | { kind: "chosen" } | { kind: "slot" };

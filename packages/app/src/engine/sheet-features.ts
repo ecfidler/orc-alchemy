@@ -1,9 +1,10 @@
 // The features of the sheet: their uses, their sections, scaled amounts, and the special attacks.
 import type { Amount, AvailableSelection, Built2014, Feature, StrictEntity } from "@pubdoor/dmv";
+import { type AmountNumbers, type FormulaAmount, resourceAmountAt } from "../resources/amount.ts";
 import { unqualify, untag } from "./content.ts";
-import type { FeatureType } from "./feature-identity.ts";
+import type { SheetFeatureType } from "./feature-identity.ts";
 import { type PathContext, pickGroup, readFeaturePath } from "./feature-path.ts";
-import type { Ability, Sheet, SheetFeature } from "./sheet.ts";
+import type { Sheet, SheetFeature } from "./sheet.ts";
 import { abilityOfKey, bonusStr, byName, nameOf, sentence, unitAmount } from "./sheet-text.ts";
 import { featureSpent } from "./spent.ts";
 
@@ -82,14 +83,6 @@ export function sectionOf(type: string | null | undefined): FeatureSection {
   return SECTION_OF_TYPE[unqualify(type ?? "")] ?? "traits";
 }
 
-/** The numbers of a character that a scaled amount reads. */
-export interface ScaleNumbers {
-  /** The level that a level amount counts: the class level for a class or subclass feature, else the character level. */
-  level: number;
-  proficiencyBonus: number;
-  abilityModifier: (ability: Ability) => number;
-}
-
 /** Clojure truth, which the engine uses for a base: any stored value but absent, null and false. */
 const truthy = (value: unknown) => value !== undefined && value !== null && value !== false;
 /** A stored number, or the default when the value is absent or is not a number. */
@@ -132,18 +125,21 @@ export function scaledBase(amount: Record<string, unknown>): { ability: string }
  * the golden character's numbers, and uses-parity.test.tsx with an engine
  * evaluation, so that drift in the engine is caught.
  */
-export function scaledAmount(amount: Record<string, unknown>, numbers: ScaleNumbers): number {
+export function scaledAmount(amount: Record<string, unknown>, numbers: AmountNumbers): number {
+  // The stored map as an amount of the one amount rule of the app (resources/amount.ts). The engine amount has no table, thus no Unlimited.
   const from = scaledBase(amount);
-  let base = 0;
-  if (from === "prof") base = numbers.proficiencyBonus;
-  else if (from === "level") base = numbers.level * numberOr(amount["~:times"], 1);
-  else if (from !== undefined) {
-    const known = abilityOfKey(from.ability);
-    base = known === null ? 0 : numbers.abilityModifier(known);
-  }
-  const total = base + numberOr(amount["~:plus"], 0);
   const min = amount["~:min"];
-  return typeof min === "number" ? Math.max(total, min) : total;
+  const adjust = { plus: numberOr(amount["~:plus"], 0), ...(typeof min === "number" ? { min } : {}) };
+  const known = typeof from === "object" ? abilityOfKey(from.ability) : null;
+  const formula: FormulaAmount =
+    from === "prof"
+      ? { kind: "proficiency", ...adjust }
+      : from === "level"
+        ? { kind: "level", times: numberOr(amount["~:times"], 1), ...adjust }
+        : known !== null
+          ? { kind: "ability", ability: known, ...adjust }
+          : { kind: "number", value: 0, ...adjust };
+  return resourceAmountAt(formula, numbers);
 }
 
 /**
@@ -196,15 +192,20 @@ export function toSheetFeature(
 }
 
 /** The type of the features of each section. */
-const TYPE_OF_SECTION: Record<FeatureSection, FeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
+const TYPE_OF_SECTION: Record<FeatureSection, SheetFeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
 
 /** The uses of a feature of the sheet, with the id of the feature: the key of its spent count (spent.ts). */
 export type FeatureUses = NonNullable<SheetFeature["uses"]> & Pick<SheetFeature, "id">;
 
+/** The features of the four sections of the sheet, in the order of the sheet: actions, bonus actions, reactions, traits. */
+export function allFeatures(features: Sheet["features"]): SheetFeature[] {
+  const { actions, bonusActions, reactions, traits } = features;
+  return [...actions, ...bonusActions, ...reactions, ...traits];
+}
+
 /** The uses of each feature of the sheet that has them, with the id of the feature, in the order of the sheet. */
 export function featureUses(sheet: Pick<Sheet, "features">): FeatureUses[] {
-  const { actions, bonusActions, reactions, traits } = sheet.features;
-  return [...actions, ...bonusActions, ...reactions, ...traits].flatMap((feature) => (feature.uses ? [{ id: feature.id, ...feature.uses }] : []));
+  return allFeatures(sheet.features).flatMap((feature) => (feature.uses ? [{ id: feature.id, ...feature.uses }] : []));
 }
 
 /**

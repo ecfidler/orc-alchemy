@@ -7,7 +7,7 @@ import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pu
 import { acShown } from "./ac-pick.ts";
 import { type ConcentrationNote, type ConditionAction, conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
 import { CUSTOM_VALUES, customItems } from "./equipment.ts";
-import type { FeatureCost, FeatureGroup, FeatureSource, FeatureType } from "./feature-identity.ts";
+import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
 import { type HitDiceAction, type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import {
@@ -99,10 +99,10 @@ export interface SheetFeature {
   /** The level of the class that gives a class feature (features-and-traits.md, "The level of a feature"), or null. */
   level: number | null;
   /** Action, bonus action, reaction, or none. */
-  type: FeatureType;
-  /** The pick group of a pick, or none. The sheet shows a pick group only with two picks or more. */
-  group?: FeatureGroup;
-  /** What the feature spends, when it is an option with a cost. Empty until ORC-468. */
+  type: SheetFeatureType;
+  /** The pick group of a pick, or the resource group of an option (resources/resources.ts), or none. */
+  group?: SheetFeatureGroup;
+  /** What the feature spends, when it is an option with a cost (resources/resources.ts). The sheet mapping leaves it empty. */
   cost?: FeatureCost;
   name: string;
   /** Summary or description, with the old sheet's usage parenthetical, sentence-cased. */

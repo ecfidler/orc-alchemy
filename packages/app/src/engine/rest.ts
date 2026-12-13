@@ -9,7 +9,7 @@ import { unqualify } from "./content.ts";
 import { dieName, type HitDie, hitDieHealing, validRoll } from "./hit-dice.ts";
 import { rechargeGroup } from "./play.ts";
 import type { Sheet } from "./sheet.ts";
-import { featureUses } from "./sheet-features.ts";
+import { allFeatures, featureUses } from "./sheet-features.ts";
 import { ordinal } from "./sheet-text.ts";
 
 /** An entry of the Rest menu. */
@@ -110,8 +110,7 @@ export interface RestUse {
  */
 function restUses(sheet: Pick<Sheet, "features">, inGroup: (group: string) => boolean, all = false): RestUse[] {
   const uses = new Map<string, RestUse>();
-  const { actions, bonusActions, reactions, traits } = sheet.features;
-  for (const feature of [...actions, ...bonusActions, ...reactions, ...traits]) {
+  for (const feature of allFeatures(sheet.features)) {
     const u = feature.uses;
     if (!u || (!all && u.spent <= 0) || !inGroup(rechargeGroup(u.units))) continue;
     const known = uses.get(feature.id);

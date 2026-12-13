@@ -8,7 +8,7 @@ import { beforeAll, expect, test } from "vitest";
 import { characterContent, saveCopy } from "./custom.ts";
 import { srdRaceRecord } from "./custom-race.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import type { FeatureType } from "./feature-identity.ts";
+import type { SheetFeatureType } from "./feature-identity.ts";
 import { type SheetFeature, toSheet } from "./sheet.ts";
 import { sectionOf, usesDisplay } from "./sheet-features.ts";
 import { UNNAMED_FEATURE } from "./sheet-text.ts";
@@ -23,7 +23,7 @@ const strictOf = (name: string): StrictEntity => readFixture(`${name}.strict.jso
 beforeAll(() => loadEngine());
 
 /** The id, the source, the level and the type of a feature with the source "other": a feature with no option path. */
-const other = (name: string, type: FeatureType) => ({ id: `other/${name}`, source: { kind: "other" }, level: null, type });
+const other = (name: string, type: SheetFeatureType) => ({ id: `other/${name}`, source: { kind: "other" }, level: null, type });
 
 const allOf = (sheet: { features: Record<string, SheetFeature[]> }) => Object.values(sheet.features).flat();
 /** The features of a sheet by name. */

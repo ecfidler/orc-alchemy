@@ -13,7 +13,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
-import type { FeatureType } from "../../engine/feature-identity.ts";
+import type { SheetFeatureType } from "../../engine/feature-identity.ts";
 import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
 import { type SheetFeature, toSheet } from "../../engine/sheet.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
@@ -105,7 +105,7 @@ const SELECTIONS = "~:orcpub.entity.strict/selections";
  * as in the fork's golden scaled-uses character.
  */
 /** The id, the Feature source, the level and the type of a feature of the feat `key` on the sheet (ORC-466). */
-const ofFeat = (key: string, name: string, type: FeatureType) => ({ id: `feat/${key}/${name}`, source: { kind: "feat", key }, level: null, type });
+const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({ id: `feat/${key}/${name}`, source: { kind: "feat", key }, level: null, type });
 
 /** The preview of a stored feature with no id, source or level: the preview has no option path, so it has the source "other". */
 const withoutSource = ({ section, feature: { id, source, level, ...shown } }: { section: string; feature: SheetFeature }) => ({ section, feature: shown });
