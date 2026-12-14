@@ -113,6 +113,8 @@ test("the keyboard: Enter opens a popup with the focus in its field, Enter in th
   await expect(hitPoints(page)).toHaveAccessibleName("Hit points, 31 of 54");
   await expect(hitPoints(page)).toBeFocused();
   await page.keyboard.press("Enter");
+  // Type only when the field has the focus: a key before that goes to the button, and "+4" becomes "4".
+  await expect(popup.getByRole("textbox", { name: "Amount" })).toBeFocused();
   await page.keyboard.type("+4");
   await page.keyboard.press("Enter");
   await expect(popup).toHaveCount(0);
