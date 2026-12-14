@@ -844,6 +844,23 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   * The skills, the tools and the weapons are facts.
 * The app builds the text of a race one time for each content and
   keeps it. The list does not build it: a click on a name does.[^orc-355]
+* The text of a trait of an SRD race comes from the SRD text of the
+  Compendium entry of the race, by the name of the trait: "You have
+  advantage on saving throws against being charmed, and magic can't put
+  you to sleep." The traits of its one subrace and the Darkvision trait
+  come from the same entry. A trait that only the engine gives, such as
+  the Hellish Resistance of the Tiefling, also takes the SRD text when
+  the entry has a trait with its name. Then the trait gets no line with
+  the levels of its spells, because the SRD text says them. The Damage
+  Resistance of the Dragonborn takes its SRD text too, and the hit points
+  of the Hill Dwarf are its SRD trait, Dwarven Toughness. A name matches
+  with no regard to case or to the form of the apostrophe. A trait with
+  no SRD text keeps the text of the record or of the engine. The Breath
+  Weapon keeps our own text, because its SRD text needs the table of the
+  Draconic Ancestry. A pack race keeps the text of its record. The panel
+  shows when the SRD text has loaded, so the text does not change in
+  view. Offline, the panel shows the text of the record and of the
+  engine.[^orc-503]
 
 ## After the pick
 
@@ -1367,3 +1384,4 @@ one depends only on parts of the frame.
 [^orc-435]: Builder: show subraces before the race pick, subrace option text, and a feat list with a detail panel, <https://linear.app/orc-alchemy/issue/ORC-435>
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
+[^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>

@@ -114,13 +114,18 @@ test("the panel shows the traits that the engine gives: the Breath Weapon, the h
       .filter({ has: page.locator("b", { hasText: `${name}.` }) });
   await show(page, "Dragonborn");
   await expect(trait("Breath Weapon")).toContainText("Your Draconic Ancestry gives the area, the saving throw and the damage type.");
-  await expect(trait("Damage Resistance")).toHaveText("Damage Resistance. You have resistance to the damage type of your Draconic Ancestry.");
+  // The SRD text of the Compendium (ORC-503).
+  await expect(trait("Damage Resistance")).toHaveText("Damage Resistance. You have resistance to the damage type associated with your draconic ancestry.");
   await show(page, "Dwarf");
-  await expect(trait("Hit Points")).toHaveText("Hit Points. Your hit point maximum increases by 1 for each of your levels.");
+  // The hit points of the Hill Dwarf are its SRD trait (ORC-503).
+  await expect(trait("Dwarven Toughness")).toHaveText(
+    "Dwarven Toughness. Your hit point maximum increases by 1, and it increases by 1 every time you gain a level.",
+  );
   await expect(fact(page, "Weapons")).toHaveText("Battleaxe, Handaxe, Light hammer, Warhammer");
   await show(page, "Tiefling");
-  await expect(trait("Hellish Resistance")).toBeVisible();
-  await expect(trait("Infernal Legacy")).toContainText("You get Hellish Rebuke at level 3 and Darkness at level 5.");
+  // The SRD text of the Compendium, which says the level of each spell (ORC-503).
+  await expect(trait("Hellish Resistance")).toHaveText("Hellish Resistance. You have resistance to fire damage.");
+  await expect(trait("Infernal Legacy")).toContainText("When you reach 3rd level, you can cast the hellish rebuke spell");
 });
 
 test("Half-Elf: the panel shows the ability scores and the languages to choose", async ({ page }) => {
