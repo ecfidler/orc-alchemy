@@ -186,6 +186,14 @@
     color: var(--paper);
     background: var(--ink);
   }
+  /* The tint look of the current row, for a list where the ink fill would read as a pick, such as the spell lists of
+     the builder (ORC-488): the panel fill with an ink bar at the left. The row gives its name the bold weight. */
+  .ui-list-row:where([data-current-look="tint"][aria-current]:not([aria-current="false"])) {
+    --focus-ring: var(--ink);
+    color: var(--ink);
+    background: var(--panel);
+    box-shadow: inset 3px 0 0 var(--ink);
+  }
   .ui-list-none {
     margin: 0;
     padding: 12px 20px;

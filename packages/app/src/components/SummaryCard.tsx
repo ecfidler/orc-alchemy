@@ -1,18 +1,25 @@
 // The summary card of the builder (ORC-341, docs/design/character-builder.md "The summary card"): a narrow card at
 // the right of the step with the same lines on each step, and the button that opens the full sheet. Each line has a
-// fixed height, and a value is one line that is cut with "…", so a value that comes or goes moves nothing.
+// fixed height, and a value is one line that is cut with "…", so a value that comes or goes moves nothing. The name
+// and the class line have a fixed place of two lines (ORC-488).
 import { Button } from "@orc-alchemy/ui";
 import { useId } from "react";
+import { CLASS_TYPE } from "../engine/class-detail.ts";
+import { splitPack } from "../engine/content.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { useOptionPack } from "./OptionDetail.tsx";
 
-/** The lines of the card, as label and value. "" is a line with no value: it keeps its place and shows nothing. */
-export function summaryLines(sheet: Sheet): [string, string][] {
+/**
+ * The lines of the card, as label and value. "" is a line with no value: it keeps its place and shows nothing. With
+ * `packOf`, the pack of a class by its key, a class name shows without its pack (ORC-488).
+ */
+export function summaryLines(sheet: Sheet, packOf: (key: string) => string | undefined = () => undefined): [string, string][] {
   // A character with no class has no level and no hit points (spec, "A character with no class").
   const classed = sheet.classes.length > 0;
   const race = sheet.race === null ? "" : sheet.subrace ? `${sheet.race} (${sheet.subrace})` : sheet.race;
   return [
-    ["Class", sheet.classes.map((c) => `${c.name} ${c.level}`).join(", ")],
+    ["Class", sheet.classes.map((c) => `${splitPack(c.name, packOf(c.key)).name} ${c.level}`).join(", ")],
     ["Level", classed ? String(sheet.totalLevel) : ""],
     ["Background", sheet.background ?? ""],
     ["Race", race],
@@ -25,10 +32,12 @@ export function summaryLines(sheet: Sheet): [string, string][] {
 
 /**
  * The summary card, a region named "Summary", and the button "Open the full sheet" below it, which calls `onOpenSheet`.
- * The card has no other control. A long name is cut with "…" on its one line, and its full text is the title.
+ * The card has no other control. A long name, and a long class line, take two lines and are cut with "…" after them;
+ * the full text is the title.
  */
 export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet: () => void }) {
   const id = useId();
+  const packOf = useOptionPack(CLASS_TYPE);
   // An empty name is no name.
   const name = sheet.name || null;
   return (
@@ -45,17 +54,21 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
             <dd
               aria-labelledby={`${id}-name`}
               title={name ?? undefined}
-              className={`h-[31px] truncate text-[24px] leading-[30px] font-medium ${name ? "" : "text-ink-muted"}`}
+              className={`line-clamp-2 h-[61px] text-[24px] leading-[30px] font-medium [overflow-wrap:anywhere] ${name ? "" : "text-ink-muted"}`}
             >
               {name ?? "Unnamed character"}
             </dd>
           </div>
-          {summaryLines(sheet).map(([label, value], i) => (
-            <div key={label} className="flex h-7 items-center justify-between gap-2.5 border-b border-rule">
+          {summaryLines(sheet, packOf).map(([label, value], i) => (
+            <div key={label} className={`flex items-center justify-between gap-2.5 border-b border-rule ${label === "Class" ? "h-[46px]" : "h-7"}`}>
               <dt id={`${id}-${i}`} className="flex-none font-sans text-[11px] tracking-[0.06em] text-ink-muted uppercase">
                 {label}
               </dt>
-              <dd aria-labelledby={`${id}-${i}`} title={value || undefined} className="min-w-0 truncate text-right">
+              <dd
+                aria-labelledby={`${id}-${i}`}
+                title={value || undefined}
+                className={`min-w-0 text-right ${label === "Class" ? "line-clamp-2 leading-[20px]" : "truncate"}`}
+              >
                 {value}
               </dd>
             </div>

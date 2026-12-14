@@ -42,7 +42,7 @@ export { SidePanel, type SidePanelProps } from "./SidePanel.tsx";
 export { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./SplitButton.tsx";
 export { LeftMark, leftMarkText, type RailStep, StepRail } from "./StepRail.tsx";
-export { StuckNote } from "./StuckNote.tsx";
+export { NoteCount, StuckNote } from "./StuckNote.tsx";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";
 export { Table, type TableColumn, type TableProps, type TableSort } from "./Table.tsx";
 export { TabRow, type TabRowProps, type TabRowTab, tabRowOpenId } from "./TabRow.tsx";

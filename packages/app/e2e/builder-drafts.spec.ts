@@ -1,5 +1,5 @@
-// The draft and Save of the builder, in a browser: a reload mid-edit recovers the draft, and Save or leaving the builder
-// stores the changes.
+// The draft of the builder, in a browser: the status says Saved once the draft is written (ORC-488), a reload mid-edit
+// saves the draft with no note, and Done or leaving the builder stores the changes.
 import { expect, type Page, test } from "@playwright/test";
 import { newCharacter, openStep, pickIn, section } from "./builder-helpers.ts";
 import { summaryCard } from "./sheet-panel.ts";
@@ -22,15 +22,17 @@ const draftCount = (page: Page) =>
       }),
   );
 
-test("a reload mid-edit asks first, then recovers the draft", async ({ page }) => {
+test("a reload mid-edit asks first, then saves the draft with no note (ORC-488)", async ({ page }) => {
   await newCharacter(page);
   const race = summaryCard(page).getByLabel("Race", { exact: true });
   await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
   await openStep(page, "Race");
   await pickIn(section(page, "Race"), "Dwarf");
   await expect(race).toHaveText("Dwarf (Hill Dwarf)");
-  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Unsaved changes");
+  // The draft is written at once, so the status stays Saved, with no Save button.
   await expect.poll(() => draftCount(page)).toBe(1);
+  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
 
   // Autosave has not run yet, so leaving asks first.
   let dialogType = "";
@@ -40,21 +42,25 @@ test("a reload mid-edit asks first, then recovers the draft", async ({ page }) =
   });
   await page.reload();
   expect(dialogType).toBe("beforeunload");
-  await expect(page.getByText("Unsaved changes from your last visit were recovered.")).toBeVisible();
-  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Unsaved changes");
   await expect(race).toHaveText("Dwarf (Hill Dwarf)");
+  // The draft saves at once on the open: nothing was lost, so no note.
+  await expect.poll(() => draftCount(page)).toBe(0);
+  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
+  await expect(page.getByText(/were recovered/)).toHaveCount(0);
 });
 
-test("Save stores the changes now, and leaving the builder saves them too", async ({ page }) => {
+test("Done saves the changes before the sheet opens, and leaving the builder saves them too (ORC-488)", async ({ page }) => {
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });
   const race = summaryCard(page).getByLabel("Race", { exact: true });
   await openStep(page, "Race");
   await pickIn(section(page, "Race"), "Dwarf");
-  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Unsaved changes");
-  await page.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => draftCount(page)).toBe(1);
+  await page.getByRole("link", { name: "Done" }).click();
+  await expect(page.getByRole("link", { name: "Edit" })).toBeVisible();
+  await expect.poll(() => draftCount(page)).toBe(0);
   await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
-  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  await page.goBack();
 
   // Nothing is pending, so a reload does not ask (Playwright would dismiss the prompt and stay). The reload opens
   // the step of the URL, Race (ORC-434).

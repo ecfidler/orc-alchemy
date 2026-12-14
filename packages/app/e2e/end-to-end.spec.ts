@@ -71,12 +71,9 @@ test("a new character goes through the ten steps in order with Next, makes each 
   await pickIn(section(page, "Tools: Dwarf"), "Smith's Tools");
   await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies");
 
-  // A fighter 1 dwarf acolyte has no feat and no spell: the two steps are dimmed, and Next goes through them.
-  await next(page, "Feats");
-  await expect(builder(page).getByText("This character has no feat to pick.")).toBeVisible();
-  await next(page, "Spells");
-  await expect(builder(page).getByText("This character has no spell to pick.")).toBeVisible();
-
+  // A fighter 1 dwarf acolyte has no feat and no spell: the two steps are dimmed, and Next skips them (ORC-488).
+  await expect(stepButton(page, "Feats")).toHaveAttribute("data-dimmed", "");
+  await expect(stepButton(page, "Spells")).toHaveAttribute("data-dimmed", "");
   await next(page, "Equipment");
   for (const name of ["Chain Mail", "Martial Weapon and Shield", "Two Handaxes", "Dungeoneer's Pack", "Amulet", "Prayer Book"])
     await builder(page).getByRole("button", { name, exact: true }).click();
@@ -87,6 +84,8 @@ test("a new character goes through the ten steps in order with Next, makes each 
   await pickOption(builder(page).getByRole("combobox", { name: /^Alignment/ }), "Lawful Good");
   await expectNoPickLeft(page);
   await expect(builder(page).getByRole("button", { name: /^Next/ })).toHaveCount(0);
+  // No step has a pick left, so the last step has no row of steps with picks left (ORC-488).
+  await expect(builder(page).getByRole("list", { name: "Steps with picks left" })).toHaveCount(0);
 
   await builder(page).getByRole("link", { name: "Go to the sheet" }).click();
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);

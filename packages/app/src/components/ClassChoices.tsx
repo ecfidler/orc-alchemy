@@ -1,10 +1,10 @@
 // The section Choices of a class block (ORC-350, docs/design/character-builder.md "Choices"): a choice row for each
 // choice of the class, in groups by level. A click on the head of a row opens or closes it; a row with picks left is
-// open when the step opens, and a row stays open after a pick. An open row has the control of its selection, the
+// open when the step opens, and a row stays open after a pick, but the subclass row closes on its pick (ORC-488). An open row has the control of its selection, the
 // subclass row a Choose button that opens the subclass dialog, and the row "Ability Score Improvement or Feat" its two
 // cards and a line to the Ability scores step or the Feats step. The rules of the rows are in engine/class-choices.ts.
 import { Button, Dialog, LeftMark, ListPanel, type ListPanelItem, type ListPanelPlace, Token } from "@orc-alchemy/ui";
-import { type ReactNode, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { type ChoiceRow, choiceLevels, improvementLine, opensAtStart, rowPicks } from "../engine/class-choices.ts";
 import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
@@ -64,19 +64,37 @@ function LevelGroup({ level, children }: { level: number; children: ReactNode })
  * closes. The head keeps its height when a pick changes its value; on a narrow part the value is on a second line of
  * fixed height, with the value at the right as on a wide part. The row is a region named by its head, so a test or a
  * screen reader finds it by the choice. At its first render, the row is open when it has picks to make or to remove
- * (opensAtStart), and then only a click on its head changes it. A row that goes, such as after a lower level, loses
- * its state: when it shows again, it gets its state fresh.
+ * (opensAtStart), and then only a click on its head changes it, or a pick in the subclass dialog: the subclass row
+ * closes on the pick, since its head shows the pick (ORC-488), and the head gets the focus. A row that goes, such as
+ * after a lower level, loses its state: when it shows again, it gets its state fresh.
  */
 function ChoiceRowView({ row, classKey }: { row: ChoiceRow; classKey: string }) {
   const [open, setOpen] = useState(() => opensAtStart(row.selection));
   const headId = useId();
   const bodyId = useId();
+  const head = useRef<HTMLButtonElement>(null);
   const { selection, kind } = row;
   const picks = rowPicks(selection);
+  const picked = selection.selected.join();
+  const [seen, setSeen] = useState(picked);
+  const [focusHead, setFocusHead] = useState(false);
+  if (seen !== picked) {
+    setSeen(picked);
+    if (kind === "subclass" && picked !== "" && open) {
+      setOpen(false);
+      setFocusHead(true);
+    }
+  }
+  useEffect(() => {
+    if (!focusHead) return;
+    setFocusHead(false);
+    head.current?.focus();
+  }, [focusHead]);
   return (
     <section aria-labelledby={headId} data-choice-row={kind}>
       <h5>
         <Button
+          ref={head}
           variant="bare"
           id={headId}
           aria-expanded={open}

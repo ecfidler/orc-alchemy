@@ -101,6 +101,34 @@ test("the Description step has Go to the sheet in the place of Next", () => {
   expect(builder().getByRole("button", { name: "Back" })).toBeTruthy();
 });
 
+test("Next skips a step with nothing to pick and names the step after it (ORC-488)", () => {
+  // A barbarian 1 has no feat and no spell to pick.
+  open("Proficiencies");
+  fireEvent.click(builder().getByRole("button", { name: "Next: Equipment" }));
+  expect(title().textContent).toBe("Equipment");
+  // Back does not skip.
+  fireEvent.click(builder().getByRole("button", { name: "Back" }));
+  expect(title().textContent).toBe("Spells");
+});
+
+test("the last step has a button for each step with picks left, with its mark, and none when no pick is left (ORC-488)", () => {
+  open("Description", <a href="/sheet/builder-frame" />);
+  const list = within(builder().getByRole("list", { name: "Steps with picks left" }));
+  const names = list.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+  expect(names).toContain("Proficiencies, 2 picks left");
+  // Alignment is optional: Description is not a step with picks left.
+  expect(names.some((name) => name?.startsWith("Description"))).toBe(false);
+  fireEvent.click(list.getByRole("button", { name: "Proficiencies, 2 picks left" }));
+  expect(title().textContent).toBe("Proficiencies");
+  cleanup();
+  open("Description", <a href="/sheet/builder-frame" />, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  expect(builder().queryByRole("list", { name: "Steps with picks left" })).toBeNull();
+  // The other steps do not have the list.
+  cleanup();
+  open("Class");
+  expect(builder().queryByRole("list", { name: "Steps with picks left" })).toBeNull();
+});
+
 test("a step with nothing to pick is dimmed in the rail, still opens, and shows one line", () => {
   open();
   const feats = rail().getByRole("button", { name: "Feats" });

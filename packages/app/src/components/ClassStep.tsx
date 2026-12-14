@@ -21,6 +21,7 @@ import {
   raiseLevel,
   unavailableClasses,
 } from "../engine/class-block.ts";
+import { CLASS_TYPE } from "../engine/class-detail.ts";
 import {
   type ClassHitPoints,
   type ClassHitPointsMethod,
@@ -30,18 +31,20 @@ import {
   typeHitPoints,
   withAverageHitPoints,
 } from "../engine/classes.ts";
+import { splitPack } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
-import { ClassCards, ClassModal } from "./ClassCards.tsx";
+import { ClassCards, ClassModal, ClassName, useClassName } from "./ClassCards.tsx";
 import { ClassChoices } from "./ClassChoices.tsx";
 import { ClassHitPointsSection } from "./ClassHitPoints.tsx";
 import { classIcon } from "./class-icons.ts";
 import { LevelControl } from "./LevelControl.tsx";
 import { BlockFrame, BlockSection, ChooseAction, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
+import { useOptionPack } from "./OptionDetail.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -140,7 +143,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
                 chooseFirst(option.key);
               }}
             >
-              Choose {option.name}
+              Choose <ClassName option={option} />
             </Button>
           )}
         />
@@ -238,6 +241,7 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
 function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (key: string) => void }) {
   const id = useId();
   const { entity, content } = useOpenCharacter();
+  const packOf = useOptionPack(CLASS_TYPE);
   const needs = useMemo(
     () => (entity === null ? new Map<string, ClassNeeds>() : unavailableClasses(engine(), entity, content, options)),
     [entity, content, options],
@@ -248,7 +252,9 @@ function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (k
       needs={needs}
       action={(option, close) => {
         const need = needs.get(option.key);
-        const item: ListPanelItem<string> = { value: option.key, label: option.name, ...(need !== undefined && { unavailable: needsReason(need) }) };
+        // The name without its pack: "Add Artificer (Alternate)" (ORC-488).
+        const { name } = splitPack(option.name, packOf(option.key));
+        const item: ListPanelItem<string> = { value: option.key, label: name, ...(need !== undefined && { unavailable: needsReason(need) }) };
         return (
           <ChooseAction
             item={item}
@@ -297,6 +303,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
   const nameId = useId();
   const bodyId = useId();
   const icon = classIcon(option.key);
+  const { name, pack } = useClassName(option);
   const [about, setAbout] = useState(false);
   const [changing, setChanging] = useState(false);
   const [closedState, setClosed] = useState(false);
@@ -311,7 +318,11 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
             <div className="flex min-w-0 flex-[1_1_12rem] items-center gap-2.5">
               <h3 id={nameId} className="flex min-w-0 items-center gap-2.5 text-[24px] leading-tight font-semibold">
                 {icon && <PixelIcon name={icon} className="me-0 size-8" />}
-                <span className="min-w-0 [overflow-wrap:anywhere]">{option.name}</span>
+                <span className="grid min-w-0 [overflow-wrap:anywhere]">
+                  {name}
+                  {/* The pack once, small under the name (ORC-488). */}
+                  {pack && <small className="font-sans text-[12px] leading-tight font-medium text-ink-muted">{pack}</small>}
+                </span>
               </h3>
               {closed && <LeftMark left={blockMark(option)} />}
             </div>
@@ -369,7 +380,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
                 onReplace(to.key);
               }}
             >
-              Change to {to.name}
+              Change to <ClassName option={to} />
             </Button>
           )}
         />

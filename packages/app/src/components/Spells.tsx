@@ -426,10 +426,19 @@ export function PreparedSpells() {
         const spells = lookup ? prepareSpells(spellcasting, name, lookup).filter((spell) => spell.prepared) : null;
         return (
           <section key={name} aria-label={`Prepared spells: ${name}`} className="space-y-2">
-            <h3 className={HEADING_CLASSES}>Prepared spells: {name}</h3>
-            <p>
-              <PrepareCountText count={count} withClass={false} />
-            </p>
+            {/* The count is the usual mark at the right of the heading (ORC-488); a count with no limit is text. */}
+            <h3 className={HEADING_CLASSES}>
+              <span className="min-w-0">
+                Prepared spells: {name}
+                {count.limit !== null && <Comma />}
+              </span>
+              {count.limit !== null && <LeftMark left={count.limit - count.prepared} />}
+            </h3>
+            {count.limit === null && (
+              <p>
+                <PrepareCountText count={count} withClass={false} />
+              </p>
+            )}
             {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.kind === "can-change")} />}
             {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.kind === "always")} hideEmpty />}
           </section>

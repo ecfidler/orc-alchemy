@@ -35,6 +35,11 @@ export type ListPanelProps<T> = {
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
   /**
+   * With no `defaultCurrent`, the panel shows the first item at the mount, so it does not open empty (ORC-488). The
+   * focus does not move to its row.
+   */
+  showFirst?: boolean;
+  /**
    * The value of the picked row, or the values of the picked rows of a list with more than one pick: each is bold and has
    * the check icon. With a list, T must not be an array.
    */
@@ -62,9 +67,20 @@ const ROW = ".ui-list-panel-row";
  * Tab goes through the rows, and Up and Down, Home and End move between them, as in a `ListModal`. Down in the search
  * field goes to the first row, and Up on the first row goes back to the field.
  */
-export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, picked = null, search, detail, action, emptyText }: ListPanelProps<T>) {
+export function ListPanel<T>({
+  label,
+  items,
+  fixedRow,
+  defaultCurrent = null,
+  showFirst = false,
+  picked = null,
+  search,
+  detail,
+  action,
+  emptyText,
+}: ListPanelProps<T>) {
   const id = useId();
-  const [current, setCurrent] = useState<T | null>(defaultCurrent);
+  const [current, setCurrent] = useState<T | null>(defaultCurrent ?? (showFirst ? (items[0]?.value ?? null) : null));
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState(false);
   const root = useRef<HTMLDivElement>(null);

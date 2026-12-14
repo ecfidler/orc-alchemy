@@ -229,6 +229,8 @@ export function OptionList({ selection, options, picked, pickedText, noun, packO
       label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)}s`}
       items={items}
       defaultCurrent={picked[0] ?? null}
+      // With no pick, the panel shows the first option, so it does not open empty (ORC-488).
+      showFirst
       picked={picked}
       fixedRow={fixedRow && { value: FIXED_ROW, label: fixedRow.label, icon: fixedRow.icon }}
       search={hasSearch(options.length) ? { placeholder: `Search ${options.length} ${noun}s` } : undefined}

@@ -243,9 +243,9 @@ function LevelGroup<S extends ListSpell>({
             const mark = marks ? marks(spell) : null;
             return (
               <li key={id} className={mark ? "relative" : undefined}>
-                {mark?.kind === "box" && <RowCheckbox box={mark.box} onInk={id === selected} />}
+                {mark?.kind === "box" && <RowCheckbox box={mark.box} />}
                 {mark?.kind === "locked" && (
-                  <span aria-hidden="true" className={`absolute top-[11px] left-1.5 z-[1] flex ${id === selected ? "text-paper" : "text-ink-muted"}`}>
+                  <span aria-hidden="true" className="absolute top-[11px] left-1.5 z-[1] flex text-ink-muted">
                     <LockIcon />
                   </span>
                 )}
@@ -272,10 +272,10 @@ function LevelGroup<S extends ListSpell>({
 
 /**
  * The box of a row, at the left of the row, over its padding: in prepare mode a filled box is a prepared spell, and
- * the box of an always-prepared spell is filled and cannot change. The tap area is 28px. On the ink fill of the
- * selected row the box is paper. A description of the box is hidden text.
+ * the box of an always-prepared spell is filled and cannot change. The tap area is 28px. A description of the box is
+ * hidden text.
  */
-function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
+function RowCheckbox({ box }: { box: RowBox }) {
   const descriptionId = useId();
   return (
     // The mouse down does not move the focus, so the focus stays on the list or where it was.
@@ -289,7 +289,7 @@ function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
         tabIndex={-1}
         onCheckedChange={box.onChange}
         // The tap area: 28px. The inset is from the inner edge of the 1.5px border of the 14px box.
-        className={`relative before:absolute before:-inset-[8.5px] before:content-[''] ${onInk ? "border-paper [&_.ui-check-mark]:bg-paper aria-busy:[&_.ui-check-mark]:bg-transparent" : ""}`}
+        className="relative before:absolute before:-inset-[8.5px] before:content-['']"
       />
       {box.description && (
         <span id={descriptionId} hidden>
@@ -308,9 +308,9 @@ function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
 const ROW_CAPS = "font-sans text-[10.5px] leading-[1.6] tracking-[0.06em] whitespace-nowrap uppercase";
 
 /** A label of a row with a mark, in Inter caps with no box: "Known", or the lock and "Always prepared". */
-function RowLabel({ onInk, children }: { onInk: boolean; children: ReactNode }) {
+function RowLabel({ children }: { children: ReactNode }) {
   return (
-    <span aria-hidden="true" className={`inline-flex items-center gap-[5px] font-semibold ${ROW_CAPS} ${onInk ? "text-paper" : "text-ink-muted"}`}>
+    <span aria-hidden="true" className={`inline-flex items-center gap-[5px] font-semibold text-ink-muted ${ROW_CAPS}`}>
       {children}
     </span>
   );
@@ -321,11 +321,11 @@ function RowLabel({ onInk, children }: { onInk: boolean; children: ReactNode }) 
  * box: "CLERIC" (ORC-289). A no-break space keeps it on the line of the last
  * word of the name.
  */
-function SourceTag({ onInk, children }: { onInk: boolean; children: ReactNode }) {
+function SourceTag({ children }: { children: ReactNode }) {
   return (
     <>
       {"\u00a0"}
-      <span className={`ml-1 font-medium ${ROW_CAPS} ${onInk ? "text-paper" : "text-ink-muted"}`}>{children}</span>
+      <span className={`ml-1 font-medium text-ink-muted ${ROW_CAPS}`}>{children}</span>
     </>
   );
 }
@@ -333,8 +333,7 @@ function SourceTag({ onInk, children }: { onInk: boolean; children: ReactNode })
 /**
  * A row: a button with the spell name, its cast note in muted text and, with
  * `withSource`, the source tag; then the Ritual tag and the boxed "C" of
- * concentration. The selected row has the ink fill, and its focus ring is a
- * paper outline. A long name wraps inside the row. With a `mark` the row
+ * concentration. The selected row has the tint and a bold name (ORC-488). A long name wraps inside the row. With a `mark` the row
  * leaves space for the box, has the label of the mark, for example "Known" or
  * "Always prepared", and its name ends with the state of the mark. Space on a
  * row whose box can change changes the box; Enter and a click still select
@@ -383,8 +382,10 @@ function Row<S extends ListSpell>({
     if (down && !event.repeat) box.onChange(!box.checked);
   };
   return (
-    // The package row: the panel fill under a mouse, and the ink fill and a paper focus ring while it is current.
+    // The package row: the panel fill under a mouse. While it is current, the tint and a bold name, not the ink fill,
+    // which in the builder means a pick (ORC-488).
     <ListRow
+      currentLook="tint"
       {...{ [ROW]: spellId(spell), [INITIAL_FOCUS]: initial ? "" : undefined, "data-spell-name": spell.name }}
       tabIndex={tabStop ? 0 : -1}
       aria-current={selected ? "true" : undefined}
@@ -399,17 +400,17 @@ function Row<S extends ListSpell>({
       aria-label={name === spell.name ? undefined : [name, ritualWord && "Ritual", concentration].filter(Boolean).join(" ")}
       className={`gap-x-2 py-[5px] pr-1.5 ${mark ? "pl-[30px]" : "pl-1.5"}`}
     >
-      <span className={`min-w-0 [overflow-wrap:anywhere] ${locked !== undefined && !selected ? "text-ink-muted" : ""}`}>
+      <span className={`min-w-0 [overflow-wrap:anywhere] ${locked !== undefined ? "text-ink-muted" : ""} ${selected ? "font-semibold" : ""}`}>
         {spell.name}
-        {spell.castNote && <span className={selected ? "text-paper" : "text-ink-muted"}> ({spell.castNote})</span>}
-        {withSource && <SourceTag onInk={selected}>{spell.source}</SourceTag>}
+        {spell.castNote && <span className="font-normal text-ink-muted"> ({spell.castNote})</span>}
+        {withSource && <SourceTag>{spell.source}</SourceTag>}
         {description && (
           <span id={reasonId} hidden>
             {description}
           </span>
         )}
       </span>
-      <RowTags label={label} ritual={record?.ritual ?? false} concentration={concentration} onInk={selected} />
+      <RowTags label={label} ritual={record?.ritual ?? false} concentration={concentration} />
     </ListRow>
   );
 }
@@ -419,26 +420,24 @@ function RowTags({
   label,
   ritual,
   concentration,
-  onInk,
 }: {
   label: MarkWords["label"];
   ritual: boolean;
   /** The name of the "C", "Concentration" or "Concentrating", or null for a spell with no concentration. */
   concentration: "Concentration" | "Concentrating" | null;
-  onInk: boolean;
 }) {
   if (!ritual && !concentration && !label) return null;
   return (
     <span className="flex items-center gap-1">
       {label && (
-        <RowLabel onInk={onInk}>
+        <RowLabel>
           {label.lock && <LockIcon />}
           {label.text}
         </RowLabel>
       )}
-      {ritual && <BoxTag onInk={onInk}>Ritual</BoxTag>}
+      {ritual && <BoxTag>Ritual</BoxTag>}
       {concentration && (
-        <BoxTag onInk={onInk} label={concentration} filled={concentration === "Concentrating"}>
+        <BoxTag label={concentration} filled={concentration === "Concentrating"}>
           C
         </BoxTag>
       )}

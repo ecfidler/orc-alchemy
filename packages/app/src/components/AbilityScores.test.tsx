@@ -61,6 +61,19 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   expect(strip()).toBe("Six set scores: 15, 14, 13, 12, 10 and 8. Drag a score, or pick two, to swap them.");
 });
 
+test("the box of the key ability of the first class has the Key ability tag, in the place of a token (ORC-488)", () => {
+  // The engine's character is a barbarian: Strength.
+  open(dwarf());
+  expect(read("data-key-ability")).toEqual(["Key ability", "", "", "", "", ""]);
+  expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: key ability");
+  cleanup();
+  // A cleric: its spellcasting ability, Wisdom. The dwarf's +2 Constitution keeps its token.
+  open(engine().setClass(dwarf(), 0, "cleric"));
+  expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
+  expect(within(box("Wisdom")).getByText("Cleric: key ability")).toBeTruthy();
+  expect(read("data-token")[2]).toBe("+2 Race");
+});
+
 test("two clicks swap two scores, and a live region says the result; a second click on the same chip puts it down", () => {
   open(dwarf());
   fireEvent.click(chip("Strength"));

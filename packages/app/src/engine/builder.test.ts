@@ -525,7 +525,7 @@ test("unfilled and remainingByStep count a merged selection once", () => {
   expect(unfilled(steps).filter((s) => s.key === "languages")).toEqual([expect.objectContaining({ remaining: 3 })]);
   // Race: subrace 1 and variant 1. Proficiencies: the 3 languages and the
   // barbarian's 2 skills. Equipment: the barbarian's 2 weapons, and the
-  // acolyte's holy symbol and prayer book. Description: alignment 1.
+  // acolyte's holy symbol and prayer book. Description: alignment is optional, so 0 (ORC-488).
   const toDo = remainingByStep(steps).map((count) => count.toDo);
   expect(Object.fromEntries(steps.map((s, i) => [s.name, toDo[i]]))).toEqual({
     Name: 0,
@@ -537,7 +537,7 @@ test("unfilled and remainingByStep count a merged selection once", () => {
     Feats: 0,
     Spells: 0,
     Equipment: 4,
-    Description: 1,
+    Description: 0,
   });
   expect(remainingByStep(steps).every((count) => count.tooMany === 0)).toBe(true);
 });

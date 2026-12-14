@@ -33,11 +33,12 @@ interface CharacterState {
   dirty: boolean;
   /**
    * Whether the save status says that there are unsaved changes. It has a
-   * meaning only while dirty. A sheet change alone does not set it, because a
-   * sheet change saves at once. A builder change sets it, and a failed save.
+   * meaning only while dirty. A change does not set it, because each change
+   * keeps its draft at once (ORC-488). A failed save sets it, and a failed
+   * draft write.
    */
   unsaved: boolean;
-  /** Opens a character, as stored or, with dirty, with unsaved changes, and with its custom content. */
+  /** Opens a character, as stored or, with dirty, with the changes of its draft, and with its custom content. */
   load: (id: string, entity: StrictEntity, dirty?: boolean, custom?: object) => void;
   /** Applies an engine mutation, such as (e) => engine().select(e, path, key). The custom content stays. */
   update: (mutate: (entity: StrictEntity) => StrictEntity) => void;
@@ -67,12 +68,12 @@ export const useCharacter = create<CharacterState>()((set, get) => ({
   custom: undefined,
   dirty: false,
   unsaved: false,
-  load: (id, entity, dirty = false, custom = undefined) => set({ id, entity, dirty, unsaved: dirty, custom }),
+  load: (id, entity, dirty = false, custom = undefined) => set({ id, entity, dirty, unsaved: false, custom }),
   update: (mutate) => get().updateWithCustom(get().custom, mutate),
   updateWithCustom: (custom, mutate) => {
-    const { entity } = get();
+    const { entity, dirty, unsaved } = get();
     if (entity === null) throw new Error("No character is open");
-    set({ entity: mutate(entity), custom, dirty: true, unsaved: true });
+    set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved });
   },
   sheetChange: (mutate) => {
     const { entity, dirty, unsaved } = get();
@@ -230,6 +231,7 @@ export async function removeCharacter(id: string): Promise<void> {
 
 // Autosave, as the old app's autosave_fx.cljs: each change is kept as a draft
 // at once, and the record is saved once changes stop for AUTOSAVE_DELAY_MS.
+// The save status says "Saved" once the draft is kept (ORC-488).
 // A sheet change (sheetChange) is saved SHEET_SAVE_DELAY_MS after the last
 // sheet change, so that quick clicks go in one save. Each save writes all
 // pending changes of the character. Leaving the page before then asks for
@@ -261,7 +263,11 @@ useCharacter.subscribe((state, previous) => {
   if (state.entity === previous.entity && state.custom === previous.custom) return;
 
   const { id, entity, custom } = state;
-  saveDraft({ id, entity, ...(custom === undefined ? {} : { custom }), updatedAt: now() }).catch(console.error);
+  saveDraft({ id, entity, ...(custom === undefined ? {} : { custom }), updatedAt: now() }).catch((e) => {
+    console.error(e);
+    // The status says "Saved" because of the draft, so a draft that is not kept is an unsaved change to show.
+    if (useCharacter.getState().id === id) useCharacter.setState({ unsaved: true });
+  });
   if (pending === null) window.addEventListener("beforeunload", warnBeforeUnload);
   else clearTimeout(pending.timer);
   const sheetDue = inSheetChange ? Date.now() + SHEET_SAVE_DELAY_MS : pending?.id === id ? pending.sheetDue : undefined;

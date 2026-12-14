@@ -178,7 +178,8 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   useCharacter.getState().load("selection-control", entity);
   render(<Builder step="Feats" />);
   const feats = () => section("Feats");
-  expect(within(feats()).getByText("Select a feat to read about it.")).toBeTruthy();
+  // The panel opens on the first feat (ORC-488).
+  expect(within(feats()).queryByText("Select a feat to read about it.")).toBeNull();
   fireEvent.click(within(feats()).getByRole("button", { name: "Grappler" }));
   // The panel has the SRD text of the Compendium, once it loads.
   const panel = within(feats()).getByRole("region", { name: "Grappler" });

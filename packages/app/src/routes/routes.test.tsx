@@ -155,7 +155,7 @@ test("New character opens the builder on Name with the focus in the field, with 
   expect(screen.queryByRole("region", { name: /^Subrace/ })).toBeNull();
 });
 
-test("Save stores the changes now, and the status says when they are saved", async () => {
+test("a builder pick keeps its draft, so the status stays Saved; Done saves the record before the sheet opens (ORC-488)", async () => {
   renderAt("/");
   fireEvent.click(screen.getByRole("button", { name: "New character" }));
   await screen.findByRole("region", { name: "Summary" });
@@ -164,12 +164,17 @@ test("Save stores the changes now, and the status says when they are saved", asy
 
   openStep("Race");
   await pickIn(section("Race"), "Halfling");
-  expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Unsaved changes");
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved"));
   const id = useCharacter.getState().id!;
-  expect(engine().evaluate((await getCharacter(id))!.entity).built.race).toBe("Halfling");
+  expect(useCharacter.getState().dirty).toBe(true);
+  expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  await waitFor(async () => expect((await getDraft(id)) === undefined).toBe(false));
+
+  fireEvent.click(screen.getByRole("link", { name: "Done" }));
+  await screen.findByRole("link", { name: "Edit" });
+  await waitFor(async () => expect(engine().evaluate((await getCharacter(id))!.entity).built.race).toBe("Halfling"));
   expect(await getDraft(id)).toBeUndefined();
+  expect(useCharacter.getState().dirty).toBe(false);
 });
 
 test("a sheet change leaves the status at Saved with no Save button, and a failed save shows them", async () => {
@@ -263,12 +268,32 @@ test("Edit on a sheet opens the first step with a mark, or Class when no step ha
   expect((await screen.findByRole("heading", { level: 2 })).textContent).toBe("Class");
 });
 
-test("opening a character with a draft recovers it and says so", async () => {
+test("opening a character with a draft saves the draft at once, with no note (ORC-488)", async () => {
   const id = await addCharacter(engine().emptyCharacter(), "2014", null);
   await saveDraft({ id, entity: engine().select(engine().emptyCharacter(), ["race"], "gnome"), updatedAt: "2026-10-08T00:00:00.000Z" });
   renderAt(`/sheet/${id}`);
+  expect((await screen.findByLabelText("Race")).textContent).toBe("Gnome");
+  await waitFor(async () => expect(engine().evaluate((await getCharacter(id))!.entity).built.race).toBe("Gnome"));
+  expect(await getDraft(id)).toBeUndefined();
+  expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Saved");
+  expect(screen.queryByText(/were recovered/)).toBeNull();
+});
+
+test("a draft that does not save on open shows the note, Unsaved changes and Save (ORC-488)", async () => {
+  const id = await addCharacter(engine().emptyCharacter(), "2014", null);
+  await saveDraft({ id, entity: engine().select(engine().emptyCharacter(), ["race"], "gnome"), updatedAt: "2026-10-08T00:00:00.000Z" });
+  const get = IDBObjectStore.prototype.get;
+  let reads = 0;
+  // The two reads of the open succeed; the read of the save fails.
+  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (this: IDBObjectStore, key) {
+    if (++reads === 3) throw new DOMException("Read failed", "UnknownError");
+    return get.call(this, key);
+  });
+  renderAt(`/sheet/${id}`);
   expect(await screen.findByText("Unsaved changes from your last visit were recovered.")).toBeTruthy();
+  vi.restoreAllMocks();
   expect(screen.getByRole("status", { name: "Save status" }).textContent).toBe("Unsaved changes");
+  expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
   expect(screen.getByLabelText("Race").textContent).toBe("Gnome");
 });
 

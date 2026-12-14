@@ -289,10 +289,13 @@ test("a pick in an open row does not move the rows below it", async ({ page }) =
   await expect(picksIn(section(page, "Fighting Style"))).toHaveText(["Defense"]);
   expect(await Promise.all(below.map(box))).toEqual(before);
 
-  // The subclass and the improvement do not move the rows below them either. The line of the improvement has its place.
+  // The subclass row closes on its pick (ORC-488): its head shows the pick. The improvement does not move the rows
+  // below it. The line of the improvement has its place.
   await pickIn(section(page, "Martial Archetype"), "Champion");
-  await expect(picksIn(section(page, "Martial Archetype"))).toHaveText(["Champion"]);
-  expect(await Promise.all(below.map(box))).toEqual(before);
+  await expect(rowHead(section(page, "Martial Archetype"))).toContainText("Champion");
+  await expect(expanded(page, "Martial Archetype")).toHaveAttribute("aria-expanded", "false");
+  below.splice(0, 1);
+  before.splice(0, before.length, ...(await Promise.all(below.map(box))));
   await pickIn(section(page, IMPROVEMENT), "Ability Score Improvement");
   await expect(section(page, IMPROVEMENT).getByRole("button", { name: /^Place 2 points/ })).toBeVisible();
   expect(await Promise.all(below.map(box))).toEqual(before);
@@ -312,9 +315,10 @@ test("the subclass dialog has the names, the detail of the selected subclass, an
   await expect(dialog.getByRole("row").nth(1)).toHaveText("7Remarkable Athlete");
   await dialog.getByRole("button", { name: "Choose Champion" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(picksIn(row)).toHaveText(["Champion"]);
+  // The row closes on the pick, and its head, which shows the pick, has the focus (ORC-488).
   await expect(rowHead(row)).toContainText("Champion");
-  await expect(row.getByRole("button", { name: "Change Martial Archetype" })).toBeFocused();
+  await expect(rowHead(row)).toHaveAttribute("aria-expanded", "false");
+  await expect(rowHead(row)).toBeFocused();
 });
 
 test("the improvement or feat: two cards, then a line to the Ability scores step or the Feats step with the mark or the pick", async ({ page }) => {
@@ -351,7 +355,7 @@ test("a class with no choice at its levels shows: No choice at this level.", asy
   await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("No choice at this level.");
 });
 
-test("at 390px, Choose in the modal of the subclass dialog gives the focus to the Change button of the row", async ({ page }) => {
+test("at 390px, Choose in the modal of the subclass dialog closes the row and gives the focus to its head (ORC-488)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await classAt(page, "Fighter", 3);
   const row = section(page, "Martial Archetype");
@@ -361,8 +365,8 @@ test("at 390px, Choose in the modal of the subclass dialog gives the focus to th
   await dialog.locator(".ui-list-panel").getByRole("button", { name: "Champion", exact: true }).click();
   await page.getByRole("button", { name: "Choose Champion" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(picksIn(row)).toHaveText(["Champion"]);
-  await expect(row.getByRole("button", { name: "Change Martial Archetype" })).toBeFocused();
+  await expect(rowHead(row)).toContainText("Champion");
+  await expect(rowHead(row)).toBeFocused();
 });
 
 /** The hit points on the summary card, or on the full sheet panel under 720px. */

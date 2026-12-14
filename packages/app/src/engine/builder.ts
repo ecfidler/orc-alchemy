@@ -411,13 +411,19 @@ export function remainingByStep(steps: BuilderStep[]): { toDo: number; tooMany: 
   const seen = new Set<BuilderSelection>();
   return steps.map((step) => {
     const count = { toDo: 0, tooMany: 0 };
-    for (const { remaining } of nodes(step.selections, seen)) {
+    for (const node of nodes(step.selections, seen)) {
+      // Alignment is an optional field: it is not a pick left (ORC-488).
+      if (isAlignment(node)) continue;
+      const { remaining } = node;
       if (remaining > 0) count.toDo += remaining;
       else count.tooMany -= remaining;
     }
     return count;
   });
 }
+
+/** The alignment selection, which the Description step shows as a ui Select (ORC-352). It is optional (ORC-488). */
+export const isAlignment = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.key === "alignment";
 
 /**
  * The step that the Edit button of a sheet opens (spec, "The step that opens"): the first step with picks to make or

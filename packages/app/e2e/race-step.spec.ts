@@ -45,7 +45,9 @@ async function show(page: Page, name: string) {
 test("a race from the list: the panel shows its facts and traits, and Choose makes the pick, with the focus on Change", async ({ page }) => {
   await fighterOnRace(page);
   await expect(heading(page)).toHaveText("Race,1 left");
-  await expect(panel(page)).toHaveText("Select a race to read about it.");
+  // The panel opens on the first race, with no pick (ORC-488).
+  await expect(panel(page).getByRole("heading", { level: 4 })).toHaveText("Dragonborn");
+  await expect(row(page, "Dragonborn")).toHaveAttribute("aria-current", "true");
   await show(page, "Tiefling");
   await expect(row(page, "Tiefling")).toHaveAttribute("aria-current", "true");
   await expect(fact(page, "Ability scores")).toHaveText("Charisma +2, Intelligence +1");

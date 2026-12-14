@@ -12,6 +12,7 @@ import {
   canDecrease,
   canIncrease,
   foldIncreases,
+  INCREASE_ROOM,
   type Increase,
   increaseSectionName,
   type Method,
@@ -28,7 +29,7 @@ import {
 } from "../engine/abilities.ts";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { unqualify } from "../engine/content.ts";
-import type { Ability } from "../engine/sheet.ts";
+import type { Ability, Sheet } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { Heading } from "./selection-heading.tsx";
@@ -53,11 +54,40 @@ const HINTS: Record<Method, string> = {
 };
 const HELD_HINT = "Now pick the score to swap with. Escape puts it down.";
 
+/** The main ability of each SRD class, for a class that has no spellcasting ability yet, such as a Paladin 1 (ORC-488). */
+const MAIN_ABILITY: Record<string, Ability> = {
+  artificer: "int",
+  barbarian: "str",
+  bard: "cha",
+  cleric: "wis",
+  druid: "wis",
+  fighter: "str",
+  monk: "dex",
+  paladin: "str",
+  ranger: "dex",
+  rogue: "dex",
+  sorcerer: "cha",
+  warlock: "cha",
+  wizard: "int",
+};
+
+/**
+ * The key ability of the first class of the character, with the class name: its spellcasting ability, or else its main
+ * ability (MAIN_ABILITY). Null with no class, or for a pack class with neither.
+ */
+function keyAbility(sheet: Sheet | null): { ability: Ability; className: string } | null {
+  const first = sheet?.classes[0];
+  if (!first) return null;
+  const ability = sheet.spellcasting?.casters.find((c) => c.name === first.name)?.ability ?? MAIN_ABILITY[first.key];
+  return ability ? { ability, className: first.name } : null;
+}
+
 /** The ability-scores selection: the methods, the strip, and the six boxes. */
 export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const id = useId();
   const hintId = useId();
-  const { entity, built, selections } = useOpenCharacter();
+  const { entity, built, selections, sheet } = useOpenCharacter();
+  const key = keyAbility(sheet);
   const run = useMutation();
   const { method, scores } = useMemo(() => baseScores(entity!), [entity]);
   const rows = useMemo(() => abilityRows(built!, selections!), [built, selections]);
@@ -198,7 +228,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
               <span data-next-cost="" className="font-sans text-[11.5px] leading-4 text-ink-muted">
                 {method === "point-buy" && (cost === null ? (scores[ability] === POINT_BUY_MAX ? "max" : "") : `next: ${cost} pt`)}
               </span>
-              <IncreaseTokens increases={increases[ability]} />
+              <IncreaseTokens increases={increases[ability]} keyOf={key?.ability === ability ? key.className : undefined} />
               <div className="grid w-full justify-items-center gap-[3px] border-t border-rule-strong bg-panel px-1 pt-1.5 pb-[9px] in-data-[over]:bg-note/45">
                 <span data-total="" className="text-[34px] leading-[1.05] font-medium">
                   <span className="sr-only">Total </span>
@@ -278,13 +308,28 @@ const tokenText = ({ label, amount }: Increase) => `${bonusStr(amount)} ${label}
 /**
  * The increases of one ability, as source tags in an area of a fixed size: two lines of one tag. More than two fold
  * into one tag "+3 more" (foldIncreases). A screen reader gets the whole list. A source tag is not a ui Token: it has
- * no X and the lighter rule border (docs/design/theme.md, "Source tag").
+ * no X and the lighter rule border (docs/design/theme.md, "Source tag"). With `keyOf`, the name of a class, the first
+ * tag is "Key ability": the key ability of that class (ORC-488). It takes one of the two lines.
  */
-function IncreaseTokens({ increases }: { increases: Increase[] }) {
-  const shown = foldIncreases(increases);
-  const all = increases.map(tokenText).join(", ");
+function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: string }) {
+  const room = keyOf ? INCREASE_ROOM - 1 : INCREASE_ROOM;
+  const shown = foldIncreases(increases, room);
+  const all = [keyOf && `${keyOf}: key ability`, ...increases.map(tokenText)].filter(Boolean).join(", ");
   return (
-    <div data-tokens="" className="flex w-full flex-wrap content-start justify-center gap-0.5 px-1" title={shown.length < increases.length ? all : undefined}>
+    <div
+      data-tokens=""
+      className="flex w-full flex-wrap content-start justify-center gap-0.5 px-1"
+      title={shown.length < increases.length || keyOf ? all : undefined}
+    >
+      {keyOf && (
+        <span
+          aria-hidden="true"
+          data-key-ability=""
+          className="border border-ink bg-paper-raised px-[5px] font-sans text-[11.5px] leading-[18px] font-semibold whitespace-nowrap text-ink"
+        >
+          Key ability
+        </span>
+      )}
       {shown.map((increase) => (
         <span
           key={increase.label}

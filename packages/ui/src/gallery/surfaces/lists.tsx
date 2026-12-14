@@ -6,6 +6,7 @@ import { ListPanel, type ListPanelItem } from "../../ListPanel.tsx";
 import { ListRow } from "../../ListRow.tsx";
 import { type FlagColor, FlagTab, FlagTabs } from "../../Shell.tsx";
 import { LeftMark, type RailStep, StepRail } from "../../StepRail.tsx";
+import { NoteCount } from "../../StuckNote.tsx";
 import { Table, type TableColumn, type TableSort } from "../../Table.tsx";
 import { type Tab, Tabs } from "../../Tabs.tsx";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
@@ -88,6 +89,23 @@ function ListRowExamples() {
             <li key={row.value}>
               <ListRow className="px-2 py-1.5" aria-current={row.value === current ? "true" : undefined} onClick={() => setCurrent(row.value)}>
                 <span>{row.label}</span>
+                <span className="text-sm">{row.end}</span>
+              </ListRow>
+            </li>
+          ))}
+        </ul>
+      </Example>
+      <Example label="The tint look of the current row, where the ink fill would read as a pick" className="w-full max-w-sm">
+        <ul className="border-t border-rule">
+          {rows.map((row) => (
+            <li key={row.value}>
+              <ListRow
+                currentLook="tint"
+                className="px-2 py-1.5"
+                aria-current={row.value === current ? "true" : undefined}
+                onClick={() => setCurrent(row.value)}
+              >
+                <span className={row.value === current ? "font-semibold" : undefined}>{row.label}</span>
                 <span className="text-sm">{row.end}</span>
               </ListRow>
             </li>
@@ -226,6 +244,18 @@ function StepRailExamples() {
           <MarkHeading name="Tools" left={0} success />
         </div>
       </Example>
+      <Example label="NoteCount: a mark on a button, with the count in words in its name">
+        <div className="flex flex-wrap gap-2">
+          <Button aria-label="Sizes, 2 picks left">
+            Sizes
+            <NoteCount>2</NoteCount>
+          </Button>
+          <Button aria-label="Colors, remove 1 pick">
+            Colors
+            <NoteCount tone="failed">Remove 1</NoteCount>
+          </Button>
+        </div>
+      </Example>
       <Example label="LeftMark that changes; the heading does not move">
         <MarkHeading name="Fruit" left={left} />
         <div className="mt-2 flex flex-wrap gap-2">
@@ -272,6 +302,6 @@ export const LIST_SECTIONS: readonly GallerySection[] = [
   { id: "list-row", title: "List row", shows: ["ListRow"], Body: ListRowExamples },
   { id: "table", title: "Table", shows: ["Table"], Body: TableExamples },
   { id: "tabs", title: "Tabs", shows: ["Tabs"], Body: TabsExample },
-  { id: "step-rail", title: "Step rail and left mark", shows: ["StepRail", "LeftMark"], Body: StepRailExamples },
+  { id: "step-rail", title: "Step rail, left mark and note count", shows: ["StepRail", "LeftMark", "NoteCount"], Body: StepRailExamples },
   { id: "flag-tabs", title: "Flag tabs", shows: ["FlagTabs", "FlagTab"], Body: FlagTabsExample },
 ];
