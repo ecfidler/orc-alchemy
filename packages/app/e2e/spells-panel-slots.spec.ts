@@ -144,7 +144,9 @@ test("on a phone at 320px the note with Try again fits: no sideways scroll", asy
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(rows(page).first()).toBeFocused();
   await failSaves(page, true);
-  await blockSlider(page, "1st-level slots").locator(".ui-slot-circle").first().click();
+  // The block starts folded on a phone (ORC-501): the slots of the level heading change.
+  const slider = headingRow(page, "1st level").getByRole("slider", { name: "1st-level slots" });
+  await slider.locator(".ui-slot-circle").first().click();
   await expect(panelNote(page)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const bounds = await panelNote(page).boundingBox();
@@ -153,7 +155,7 @@ test("on a phone at 320px the note with Try again fits: no sideways scroll", asy
   await failSaves(page, false);
   await panelNote(page).getByRole("button", { name: "Try again" }).click();
   await expect(panelNote(page)).toHaveCount(0);
-  await expect(blockSlider(page, "1st-level slots")).toBeFocused();
+  await expect(slider).toBeFocused();
 });
 
 test("a wizard 20 shows nine columns, and a wizard 5 shows rows; a warlock has the Pact entry, a multiclass warlock its circles, then the Pact entry", async ({
@@ -273,6 +275,20 @@ test("on a phone the block is at the top of the list view and of the spell view;
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(block(page)).toBeVisible();
   expect((await block(page).boundingBox())!.y).toBeLessThan((await listPane(page).boundingBox())!.y);
+  // The block starts folded on a phone, with the slots left on one line, so the first spell is in the top third (ORC-501).
+  await expect(foldButton(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(block(page).locator("[data-slots-summary]")).toHaveText("1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
+  expect((await block(page).locator("[data-slots-summary]").boundingBox())!.height).toBeLessThan(24);
+  // The summary shows each level: it is not cut with three dots, and the label is one line.
+  expect(
+    await block(page)
+      .locator("[data-slots-summary]")
+      .evaluate((element) => element.scrollWidth - element.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  expect((await foldButton(page).locator(".ui-label").boundingBox())!.height).toBeLessThan(16);
+  expect((await rows(page).first().boundingBox())!.y).toBeLessThan(844 / 3);
+  // A fold that the user sets stays on the device.
+  await foldButton(page).click();
   await row(page, "Aid").click();
   await expect(viewHeading(page)).toHaveText("Aid");
   await expect(block(page)).toBeVisible();
@@ -303,9 +319,9 @@ test("at 320px the widest level heading is one line, and a row that gets the foc
   await page.getByRole("tab", { name: "Spells" }).click();
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(rows(page).first()).toBeFocused();
-  // Fold the block, so the list has the height to scroll, and the heading slots are the controls.
-  await foldButton(page).click();
-  await rows(page).first().focus();
+  // On a phone the block starts folded (ORC-501), so the list has the height to scroll, and the heading slots are the
+  // controls.
+  await expect(foldButton(page)).toHaveAttribute("aria-expanded", "false");
   const first = headingRow(page, "1st level");
   await expect(first.getByRole("slider", { name: "Pact slots, 1st level" })).toBeVisible();
   // The widest heading stays on one line at 320px, and the pact part is in that line.

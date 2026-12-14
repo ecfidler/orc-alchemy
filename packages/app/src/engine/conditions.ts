@@ -4,12 +4,16 @@
 // the Add condition menu, speed 0 with its cause, the Unconscious token at 0
 // hit points, the DC of the concentration note and the status texts, and
 // exhaustion (ORC-323, "Exhaustion"): its menu entry, its token, its effects
-// on the speed and the hit point maximum, and Dead at level 6. Pure
+// on the speed and the hit point maximum, and Dead at level 6. It also
+// holds the disadvantage marks (ORC-500, "Marks on the sheet"): the rolls
+// that the conditions and the exhaustion level give disadvantage. Pure
 // functions of the play state: no engine and no React. applyConditions
 // (conditions-apply.ts) writes a change with the play state writers.
 import { EXHAUSTION_TEXTS } from "./condition-texts.ts";
 import { unqualify, untag } from "./content.ts";
 import { CONDITION_KEYS, type Condition, DEATH_SAVE_LIMIT, type DeathSaves, EXHAUSTION_LIMIT } from "./play.ts";
+import type { Ability } from "./sheet.ts";
+import { ABILITIES } from "./sheet-text.ts";
 
 /** The name of a condition on the sheet: "Poisoned". */
 export const conditionName = (condition: Condition) => condition.charAt(0).toUpperCase() + condition.slice(1);
@@ -209,6 +213,64 @@ export const concentrationNoteText = (name: string, dc: number) => `Concentratio
 
 /** The name of the token of the mark: "Concentrating on Bless". */
 export const concentrationLabel = (name: string) => `Concentrating on ${name}`;
+
+// Disadvantage marks (ORC-500).
+
+/** The rolls of the sheet that a cause gives disadvantage on. `saves` is each save, or the saves of some abilities. */
+interface DisadvantageRolls {
+  checks?: true;
+  attacks?: true;
+  saves?: "all" | readonly Ability[];
+}
+
+/**
+ * The causes of disadvantage on the rolls of the sheet (SRD 5.1, Appendix A), in the order of the tokens: the
+ * conditions in the order of the menu, then the exhaustion levels. Exhaustion is cumulative, so a level applies from
+ * its level up. A condition that is not in the table gives no disadvantage on the rolls of the character. The table
+ * leaves out the rolls of other creatures against the character, and the saves that fail automatically (Paralyzed,
+ * Stunned). Frightened applies only while the source is in sight; the app does not know the line of sight, so the
+ * mark shows while the condition is set.
+ */
+export const DISADVANTAGE_TABLE: readonly { cause: Condition | { exhaustion: number }; rolls: DisadvantageRolls }[] = [
+  { cause: "blinded", rolls: { attacks: true } },
+  { cause: "frightened", rolls: { checks: true, attacks: true } },
+  { cause: "poisoned", rolls: { checks: true, attacks: true } },
+  { cause: "prone", rolls: { attacks: true } },
+  { cause: "restrained", rolls: { attacks: true, saves: ["dex"] } },
+  { cause: { exhaustion: 1 }, rolls: { checks: true } },
+  { cause: { exhaustion: 3 }, rolls: { attacks: true, saves: "all" } },
+];
+
+/** The causes of disadvantage on each kind of roll, by name ("Poisoned", "Exhaustion"). An empty list is no mark. */
+export interface RollDisadvantage {
+  /** Ability checks: each skill. */
+  checks: string[];
+  /** Attack rolls: each row of Attacks. */
+  attacks: string[];
+  /** Saving throws, by ability. */
+  saves: Record<Ability, string[]>;
+}
+
+/** The causes of disadvantage of the play state, from DISADVANTAGE_TABLE. Each cause is named one time in a list. */
+export function rollDisadvantage(state: Pick<StatusState, "conditions" | "exhaustion">): RollDisadvantage {
+  const result: RollDisadvantage = { checks: [], attacks: [], saves: { str: [], dex: [], con: [], int: [], wis: [], cha: [] } };
+  const add = (list: string[], name: string) => {
+    if (!list.includes(name)) list.push(name);
+  };
+  for (const { cause, rolls } of DISADVANTAGE_TABLE) {
+    const applies = typeof cause === "string" ? state.conditions.includes(cause) : exhaustionLevel(state.exhaustion) >= cause.exhaustion;
+    if (!applies) continue;
+    const name = typeof cause === "string" ? conditionName(cause) : EXHAUSTION_NAME;
+    if (rolls.checks) add(result.checks, name);
+    if (rolls.attacks) add(result.attacks, name);
+    const saves = rolls.saves === "all" ? ABILITIES : (rolls.saves ?? []);
+    for (const ability of saves) add(result.saves[ability], name);
+  }
+  return result;
+}
+
+/** The name of a disadvantage mark for a screen reader: "Disadvantage: Poisoned, Exhaustion". */
+export const disadvantageName = (causes: readonly string[]) => `Disadvantage: ${causes.join(", ")}`;
 
 // Actions of the box.
 

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { attunedItems, customItems } from "../engine/equipment.ts";
+import { addFirstClass, newCharacter } from "../engine/new-character.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -209,14 +210,14 @@ test("each inventory list is a table with its columns and its total weight; an e
     ["", "Plate", "65 lb.", "", ""],
   ]);
   expect(region("Armor").getByRole("table").getAttribute("aria-labelledby")).toBe(region("Armor").getByRole("heading").id);
-  // An arrow weighs 1 lb. for 20, and an item with no weight is a dash that does not count.
+  // An arrow weighs 1 lb. for 20. A pack has the weight of its items (ORC-510).
   expect(cells("Equipment")).toEqual([
     ["Carried", "Name", "Weight", "Quantity", "Remove"],
     // The fixed starting equipment of the barbarian has the Starting tag (ORC-506).
-    ["", "Explorer's PackStarting", "—", "", ""],
+    ["", "Explorer's PackStarting", "59 lb.", "", ""],
     ["", "Arrow", "0.05 lb.", "", ""],
   ]);
-  expect(region("Equipment").getByText(/^Total weight:/).textContent).toBe("Total weight: 1 lb.");
+  expect(region("Equipment").getByText(/^Total weight:/).textContent).toBe("Total weight: 60 lb.");
   // A magic list has the Attuned column. With no known weight, the total is a dash.
   expect(cells("Other Magic Items")).toEqual([
     ["Carried", "Name", "Attuned", "Weight", "Quantity", "Remove"],
@@ -251,4 +252,19 @@ test("a starting equipment pick shows as a row of its table with the Starting ta
   fireEvent.click(region("Martial Weapon").getByRole("button", { name: "None" }));
   await notBusy();
   expect(region("Weapons").queryByText("Greataxe")).toBeNull();
+}, 20_000);
+
+test("a starting pack is one row of the Equipment table, with the weight of its items; the sheet lists its items (ORC-510)", async () => {
+  const e = engine();
+  open(addFirstClass(e, newCharacter(e), "cleric"));
+  fireEvent.click(region("Equipment Pack").getByRole("button", { name: "Explorer's Pack" }));
+  await notBusy();
+  // The weights load as their own chunk.
+  await region("Equipment$").findAllByText("59 lb.");
+  const names = region("Equipment$")
+    .getAllByRole("rowheader")
+    .map((cell) => cell.textContent);
+  expect(names).toContain("Explorer's PackStarting");
+  expect(names.some((name) => /Bedroll|Backpack|Torch/.test(name ?? ""))).toBe(false);
+  expect(sheet().equipment.other.map((item) => item.name)).toEqual(expect.arrayContaining(["Bedroll", "Backpack"]));
 }, 20_000);

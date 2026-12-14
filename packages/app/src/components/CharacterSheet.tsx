@@ -3,24 +3,22 @@
 // the sections go in tabs ("Small screens and motion").
 // Each value is a group named by its label, so a screen reader and a test find it by its label.
 import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
 import type { Edition } from "../engine/edition.ts";
 import type { OpenSpells, Sheet, SpendSlots } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
-import { Features } from "./EntrySection.tsx";
+import { AttacksBox } from "./AttacksBox.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
 import { StatusToast } from "./StatusToast.tsx";
-import { Tag } from "./sheet-parts.tsx";
+import { useBalancedColumns } from "./sheet-columns.ts";
+import { FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 import { VitalsPanel } from "./VitalsPanel.tsx";
-
-/** A note after the damage of a weapon attack: on its own line and muted under 720px. */
-const ATTACK_NOTE = "@max-[719px]:block @max-[719px]:text-xs @max-[719px]:text-ink-muted";
 
 const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i}>{line}</p>);
 
@@ -96,61 +94,7 @@ export function CharacterSheet({
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
   const abilitiesSection = <AbilitiesBlock sheet={sheet} play={play} highlight={highlight} />;
   const vitalsSection = <VitalsPanel sheet={sheet} preview={preview} narrow={narrow} play={play} />;
-  // A 2024 attack has its damage dice. A 2014 attack has them when the sheet content has the weapon (ORC-105); until
-  // the content loads, and for a weapon with no dice, the cell shows the damage modifier.
-  const withDice = sheet.weaponAttacks.some((weapon) => weapon.damage !== undefined);
-  const attacksSection = (sheet.weaponAttacks.length > 0 || sheet.specialAttacks.length > 0) && (
-    <FramedBox label="Attacks">
-      {sheet.weaponAttacks.length > 0 && (
-        <>
-          {/* A tag marks a weapon that is not proficient, and the attack shows as "+11" under "To hit" (ORC-485). Under
-                720px the off-hand damage is on its own line. */}
-          <Table
-            caption="Weapon attacks"
-            headers={[
-              "Name",
-              "To hit",
-              <span key="damage" className="@max-[719px]:ml-1">
-                {withDice ? "Damage" : "Damage modifier"}
-              </span>,
-            ]}
-          >
-            {sheet.weaponAttacks.map((weapon) => (
-              <tr key={weapon.key}>
-                <Td>
-                  {weapon.name}
-                  {weapon.mastery && (
-                    <>
-                      {" "}
-                      <Tag>{weapon.mastery}</Tag>
-                    </>
-                  )}
-                  {!weapon.proficient && (
-                    <>
-                      {" "}
-                      <Tag>not proficient</Tag>
-                    </>
-                  )}
-                </Td>
-                <Td className="whitespace-nowrap tabular-nums">{bonusStr(weapon.attackBonus)}</Td>
-                {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
-                <Td className="whitespace-nowrap @max-[719px]:pl-2">
-                  {weapon.damage ?? bonusStr(weapon.damageModifier)}
-                  {weapon.versatileDamage !== undefined && <span className={ATTACK_NOTE}> ({weapon.versatileDamage} two-handed)</span>}
-                  {/* A weapon with dice gives the off-hand damage, "(off-hand 1d6)"; one with no dice gives the modifier (ORC-485). */}
-                  {weapon.offHandDamageModifier !== null && (
-                    <span className={ATTACK_NOTE}> (off-hand {weapon.offHandDamage ?? bonusStr(weapon.offHandDamageModifier)})</span>
-                  )}
-                </Td>
-              </tr>
-            ))}
-          </Table>
-        </>
-      )}
-      {sheet.numberOfAttacks > 1 && <FieldList fields={[["Number of Attacks", [String(sheet.numberOfAttacks)]]]} />}
-      <Features items={sheet.specialAttacks} />
-    </FramedBox>
-  );
+  const attacksSection = <AttacksBox sheet={sheet} edition={edition} />;
   // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
   // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
   const featuresSection = hasFeatures(sheet) && (
@@ -224,10 +168,24 @@ export function CharacterSheet({
       <div className="grid gap-1 text-[14.5px]">{paragraphs(details.notes)}</div>
     </FramedBox>
   );
-  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} />;
   const spellcastingSection = spellcasting && (
     <SpellcastingBox spellcasting={spellcasting} classes={sheet.classes} narrow={narrow} onSpendSlots={onSpendSlots} onOpenSpells={onOpenSpells} />
   );
+  // The parts that can move under the right column when it is shorter (ORC-498), in their order; the last one moves
+  // first. On the sheet, the character id, the levels, the column width, the fonts ready and the set of movable parts
+  // decide again; a play change does not. In the builder preview each edit decides again. See useBalancedColumns.
+  const movable = [
+    proficienciesSection && <Fragment key="proficiencies">{proficienciesSection}</Fragment>,
+    defensesSection && <Fragment key="defenses">{defensesSection}</Fragment>,
+    armorOptionsSection && <Fragment key="armor">{armorOptionsSection}</Fragment>,
+  ].filter((part) => part !== false);
+  const movableKeys = movable.map((part) => String(part.key));
+  const leftColumn = useRef<HTMLDivElement>(null);
+  const rightColumn = useRef<HTMLDivElement>(null);
+  const layoutKey = preview ? sheet : `${characterId}|${sheet.classes.map((sheetClass) => sheetClass.level).join(",")}`;
+  const { moved, equipmentColumns } = useBalancedColumns(leftColumn, rightColumn, movableKeys, layoutKey, !narrow);
+  // The balance also chooses one or two columns for the Equipment list. The phone tabs and the narrow preview keep one.
+  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} columns={equipmentColumns} />;
 
   // The phone layout (ORC-173): under 720px the sections go in tabs, without the empty ones.
   const tabs: Tab[] = [
@@ -269,20 +227,20 @@ export function CharacterSheet({
         <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} />
       ) : (
         <div className="grid items-start gap-4 @min-[720px]:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
-          <div className="grid min-w-0 content-start gap-3">
+          {/* A moved part is after Notes in the DOM, so the reading and Tab order is the order that shows. */}
+          <div ref={leftColumn} data-sheet-column="left" className="grid min-w-0 content-start gap-3">
             {abilitiesSection}
             {equipmentSection}
-            {proficienciesSection}
-            {defensesSection}
-            {armorOptionsSection}
+            {movable.slice(0, movable.length - moved)}
           </div>
 
-          <div className="grid min-w-0 content-start gap-3">
+          <div ref={rightColumn} data-sheet-column="right" className="grid min-w-0 content-start gap-3">
             {vitalsSection}
             {attacksSection}
             {spellcastingSection}
             {featuresSection}
             {notesSection}
+            {movable.slice(movable.length - moved)}
           </div>
         </div>
       )}
@@ -305,56 +263,4 @@ function BoldSpace({ children }: { children: ReactNode }) {
       </span>
     </span>
   );
-}
-
-/** A label and its value on one line; the dd is named by the label, so a test finds the value by label. */
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <div className="border-b border-rule py-0.5 last:border-0">
-      <dt className="mr-1.5 inline">
-        <Label id={id}>{label}</Label>
-      </dt>
-      <dd aria-labelledby={id} className="inline">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-function FieldList({ fields }: { fields: [string, string[]][] }) {
-  return (
-    <dl className="text-[14.5px]">
-      {fields.map(
-        ([label, values]) =>
-          values.length > 0 && (
-            <Field key={label} label={label}>
-              {values.join(", ")}
-            </Field>
-          ),
-      )}
-    </dl>
-  );
-}
-
-function Table({ caption, headers, children }: { caption: string; headers: ReactNode[]; children: ReactNode }) {
-  return (
-    <table className="w-full border-collapse text-left text-[14.5px]">
-      <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr>
-          {headers.map((header, i) => (
-            <th key={i} scope="col" className="py-0.5 pr-1.5 pl-1 font-normal">
-              <Label>{header}</Label>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>{children}</tbody>
-    </table>
-  );
-}
-
-function Td({ className, children }: { className?: string; children: ReactNode }) {
-  return <td className={`border-b border-rule-strong bg-panel py-[3px] pr-1.5 pl-1 ${className ?? ""}`}>{children}</td>;
 }

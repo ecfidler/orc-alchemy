@@ -9,10 +9,11 @@
 // the live region, which says the name of a new selected spell and each new message of the owner, for example a new
 // prepare count.
 import { Button } from "@orc-alchemy/ui";
-import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { SpellRef } from "../engine/sheet.ts";
 import { type ListSpell, type SpellGroup, searchSpellGroups, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup, SpellRecordResult } from "../engine/spell-records.ts";
+import { usePhone } from "../state/phone.ts";
 import { HEADING, INITIAL_FOCUS, LEVEL, NO_MATCH, ROW, type RowMark, SpellList } from "./SpellList.tsx";
 
 /** The attribute that marks the "Back to the list" button of the spell view on a phone. */
@@ -28,17 +29,6 @@ const SEARCH_MESSAGE_DELAY_MS = 500;
 
 /** A jump to a level does not scroll smoothly under this query. */
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
-/** The width at and under which the panes show one view at a time, as the Dialog fills the screen. */
-const PHONE = "(max-width: 600px)";
-
-const subscribePhone = (change: () => void) => {
-  const query = window.matchMedia?.(PHONE);
-  query?.addEventListener("change", change);
-  return () => query?.removeEventListener("change", change);
-};
-/** True at 600px and less. jsdom has no matchMedia: there it is false. */
-const usePhone = () => useSyncExternalStore(subscribePhone, () => window.matchMedia?.(PHONE).matches ?? false);
 
 /** What the spell view of the owner gets with the selected spell. */
 export interface SpellViewContext {
@@ -347,7 +337,7 @@ export function SpellPanes<S extends ListSpell>({
         ref={panes}
         className="grid min-h-0 flex-1 grid-cols-[minmax(240px,340px)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] max-[600px]:grid-cols-[minmax(0,1fr)]"
       >
-        <div className="col-start-1 row-start-1 min-w-0 border-r empty:hidden border-rule-strong pt-3 pr-4 pl-[18px] max-[600px]:border-r-0 max-[600px]:px-4 max-[600px]:pt-2.5">
+        <div className="col-start-1 row-start-1 min-w-0 border-r empty:hidden border-rule-strong pt-3 pr-4 pl-[18px] max-[600px]:border-r-0 max-[600px]:px-4 max-[600px]:pt-2">
           {top?.({ goTo: spellView ? null : goTo, shownLevels })}
         </div>
         <div
