@@ -25,8 +25,8 @@ export function ClassChoices({ option }: { option: BuilderOption }) {
   return (
     <div className="@container/choices border-b border-rule-strong">
       {levels.length === 0 ? (
-        <div className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong">
-          <span />
+        <div className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong @max-[479px]/choices:grid-cols-1">
+          <span className="@max-[479px]/choices:hidden" />
           <p className="flex min-h-[42px] items-center font-sans text-[13.5px] text-ink-muted">No choice at this level.</p>
         </div>
       ) : (
@@ -42,12 +42,15 @@ export function ClassChoices({ option }: { option: BuilderOption }) {
   );
 }
 
-/** The rows of one level: "Level 3" at the left, and the rows at the right, with a hairline between them. */
+/**
+ * The rows of one level: "Level 3" at the left, and the rows at the right, with a hairline between them. On a part
+ * narrower than 480px, "Level 3" is above the rows, so the option cards get the full width (ORC-488).
+ */
 function LevelGroup({ level, children }: { level: number; children: ReactNode }) {
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong">
-      <span id={id} className="pt-[11px] font-sans text-[12.5px] font-semibold">
+    <div role="group" aria-labelledby={id} className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong @max-[479px]/choices:grid-cols-1">
+      <span id={id} className="pt-[11px] font-sans text-[12.5px] font-semibold @max-[479px]/choices:pt-2">
         Level {level}
       </span>
       <div className="min-w-0 divide-y divide-rule">{children}</div>

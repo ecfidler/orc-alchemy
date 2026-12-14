@@ -300,7 +300,9 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     if (template === undefined) continue;
     const tags = template.tags ?? [];
     const options = template.options.map((o) => {
-      const option: BuilderOption = { key: o.key, name: o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
+      // The engine names the empty option of a starting equipment selection "<none>": the builder shows "None" (ORC-488).
+      const name = o.name === "<none>" ? "None" : o.name;
+      const option: BuilderOption = { key: o.key, name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
       orders.set(option, o.order);
       return option;
     });

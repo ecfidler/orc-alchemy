@@ -36,11 +36,9 @@ test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 in th
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set() });
 });
 
-test("a cleric is told it does not select known spells", () => {
+test("a cleric gets its prepare count, and no paragraph on known spells (ORC-488)", () => {
   open("spells-cleric-1", caster("cleric"));
-  expect(
-    screen.getByText("Except for cantrips, Clerics do not need to select known spells since they can prepare any spell available in their class spell lists."),
-  ).toBeTruthy();
+  expect(screen.queryByText(/Except for cantrips/)).toBeNull();
   // Wis 13: a cleric 1 prepares 2 of the spells it knows.
   expect(region("Prepared spells: Cleric").getByText("0 of 2 prepared")).toBeTruthy();
 });

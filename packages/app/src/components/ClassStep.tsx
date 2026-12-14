@@ -317,30 +317,32 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
             </div>
             <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
               <LevelControl name={option.name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
-              <span className="inline-flex items-center gap-0.5">
-                <Button variant="ghost" size="small" aria-label={`About ${option.name}`} onClick={() => setAbout(true)}>
+              {/* The buttons have the height of the level buttons, 34px, and Remove is in a group of its own, apart
+              from Change (ORC-488). */}
+              <span className="inline-flex items-center gap-1.5">
+                <Button variant="ghost" aria-label={`About ${option.name}`} onClick={() => setAbout(true)} className="h-[34px]">
                   About
                 </Button>
-                <Button ref={changeButton} variant="ghost" size="small" aria-label={`Change ${option.name}`} onClick={() => setChanging(true)}>
+                <Button ref={changeButton} variant="ghost" aria-label={`Change ${option.name}`} onClick={() => setChanging(true)} className="h-[34px]">
                   Change
                 </Button>
-                {many && (
-                  <>
-                    <Button variant="ghost" size="small" aria-label={`Remove ${option.name}`} onClick={onRemove}>
-                      Remove
-                    </Button>
-                    <Button
-                      aria-label={`${closed ? "Open" : "Close"} ${option.name}`}
-                      aria-expanded={!closed}
-                      aria-controls={bodyId}
-                      onClick={() => setClosed(!closed)}
-                      className="grid size-[34px] place-items-center p-0 font-sans text-[12px]"
-                    >
-                      <span aria-hidden="true">{closed ? "▾" : "▴"}</span>
-                    </Button>
-                  </>
-                )}
               </span>
+              {many && (
+                <span className="inline-flex items-center gap-1.5">
+                  <Button variant="ghost" aria-label={`Remove ${option.name}`} onClick={onRemove} className="h-[34px]">
+                    Remove
+                  </Button>
+                  <Button
+                    aria-label={`${closed ? "Open" : "Close"} ${option.name}`}
+                    aria-expanded={!closed}
+                    aria-controls={bodyId}
+                    onClick={() => setClosed(!closed)}
+                    className="grid size-[34px] place-items-center p-0 font-sans text-[12px]"
+                  >
+                    <span aria-hidden="true">{closed ? "▾" : "▴"}</span>
+                  </Button>
+                </span>
+              )}
             </span>
           </>
         }

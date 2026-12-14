@@ -42,12 +42,12 @@ const swaps = (method: Method | null) => method === "standard-scores" || method 
 const METHODS: Method[] = ["standard-scores", "standard-roll", "point-buy", "manual-entry"];
 
 /** The hint in the strip of the two methods whose chips swap. */
-const SWAP_HINT = "Drag a score to a different box, or pick two scores to swap them.";
+const SWAP_HINT = "Drag a score, or pick two, to swap them.";
 
-/** The hint in the strip, by method. */
+/** The hint in the strip, by method: what the method is, in one sentence first (ORC-488), then how to use it. */
 const HINTS: Record<Method, string> = {
-  "standard-scores": SWAP_HINT,
-  "standard-roll": SWAP_HINT,
+  "standard-scores": `Six set scores: 15, 14, 13, 12, 10 and 8. ${SWAP_HINT}`,
+  "standard-roll": `Each score is 4d6 without the lowest die. ${SWAP_HINT}`,
   "point-buy": "",
   "manual-entry": "Type each base score, from 1 to 30.",
 };

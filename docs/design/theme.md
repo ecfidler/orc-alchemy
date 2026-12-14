@@ -443,7 +443,10 @@ words.
   note after its name. A step with picks to remove shows a red inline
   note, "Remove 1". The name of the button has the marks in words:
   "Class, 2 picks left". A step with nothing to pick is faded, and it
-  still opens. The row does not wrap. When it is wider than its column,
+  still opens. Its text is the muted color mixed 86 percent with the
+  paper, at a regular weight, so it keeps 4.5 : 1. Each step keeps the
+  place of its mark, also with no mark, so a new mark moves no other
+  step (ORC-488). The row does not wrap. When it is wider than its column,
   it scrolls sideways, and the current step scrolls into view.
 * **LeftMark:** the mark at the right of a selection heading: "2 left" as
   a yellow inline note, "Remove 1" as a red inline note, or the `check`

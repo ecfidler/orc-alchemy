@@ -66,7 +66,7 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
             const label = `${id}-${a.ability}`;
             return (
               <div key={a.ability} className="grid h-[62px] content-center border border-rule-strong text-center">
-                <dt id={label} className="font-sans text-[9.5px] tracking-[0.08em] text-ink-muted">
+                <dt id={label} className="font-sans text-[10.5px] tracking-[0.08em] text-ink-muted">
                   {a.ability.toUpperCase()}
                 </dt>
                 <dd aria-labelledby={label} className="leading-tight">

@@ -83,7 +83,8 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, and the pick
   await show(page, "Dwarf");
   await expect(fact(page, "Subrace")).toHaveText("Hill Dwarf: Wisdom +1");
   await panel(page).getByRole("button", { name: "Choose Dwarf" }).click();
-  await expect(heading(page)).toHaveText("Dwarf,Done");
+  // The header names the one subrace under the race (ORC-488).
+  await expect(heading(page)).toHaveText("Dwarf,Hill Dwarf,Done");
   await expect(page.getByRole("region", { name: /^Subrace/ })).toHaveCount(0);
   await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Dwarf (Hill Dwarf)");
   // The tool of the Dwarf is a line to Proficiencies.

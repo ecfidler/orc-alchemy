@@ -221,7 +221,7 @@ test("a Druid's Druidic Focus shows one time, on the Equipment step only (ORC-43
   const at = steps.map((s) => ({ step: s.name, count: treeNodes(s.selections).filter((node) => node.actualPath.join("/") === path).length }));
   expect(at.filter(({ count }) => count > 0)).toEqual([{ step: "Equipment", count: 1 }]);
   const focus = steps.find((s) => s.name === "Equipment")!.selections.find((s) => s.actualPath.join("/") === path)!;
-  expect(focus.options.map((o) => o.name)).toEqual(["<none>", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
+  expect(focus.options.map((o) => o.name)).toEqual(["None", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
 });
 
 test("a Druid picks a Druidic Focus with engine 0.5.1, and the pick shows on Equipment only (ORC-436)", () => {

@@ -76,8 +76,11 @@ export function StepRail({
                   {i + 1}
                 </span>
                 <span className="ui-rail-label">{step.label}</span>
-                {left > 0 && <NoteCount>{left}</NoteCount>}
-                {over > 0 && <NoteCount tone="failed">Remove {over}</NoteCount>}
+                {/* The place of the marks is there before a mark shows, so a new mark does not move the steps (ORC-488). */}
+                <span className="ui-rail-marks">
+                  {left > 0 && <NoteCount>{left}</NoteCount>}
+                  {over > 0 && <NoteCount tone="failed">Remove {over}</NoteCount>}
+                </span>
               </Button>
             </li>
           );

@@ -58,7 +58,7 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   // A dwarf with no subrace has only the Con +2 of its race.
   expect(read("data-token")).toEqual(["", "", "+2 Race", "", "", ""]);
   expect(NAMES.map((name) => chip(name).getAttribute("aria-label"))).toEqual(NAMES.map((name, i) => `${name} base score ${[15, 14, 13, 12, 10, 8][i]}`));
-  expect(strip()).toBe("Drag a score to a different box, or pick two scores to swap them.");
+  expect(strip()).toBe("Six set scores: 15, 14, 13, 12, 10 and 8. Drag a score, or pick two, to swap them.");
 });
 
 test("two clicks swap two scores, and a live region says the result; a second click on the same chip puts it down", () => {

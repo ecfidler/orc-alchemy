@@ -93,7 +93,12 @@ export function ClassModal({
   const pack = useOptionPack(CLASS_TYPE)(option.key);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={option.name} size="narrow" footer={false} actions={action}>
-      <ClassDetail optionKey={option.key} name={option.name} pack={pack} />
+      {/* The features table shows a moment after the modal opens. On a wide page the detail has the height of the
+      window from the open, so the table does not move the action row (ORC-488, spec "No layout shift"). The extra
+      space is under the detail. On a phone the modal fills the screen already. */}
+      <div className="min-[601px]:min-h-[calc(100dvh-200px)]">
+        <ClassDetail optionKey={option.key} name={option.name} pack={pack} />
+      </div>
     </Dialog>
   );
 }

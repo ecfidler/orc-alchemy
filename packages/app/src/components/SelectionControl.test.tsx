@@ -252,7 +252,7 @@ test("the selections that a pick opens are flat sections in Choices, each with i
   await pickIn(subrace, "Hill Dwarf");
   // Now the Dwarf has its one subrace: it is a fact of the panel, and the block has no Choices.
   expect(screen.queryByRole("region", { name: /^Subrace/ })).toBeNull();
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Dwarf,Done");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Dwarf,Hill Dwarf,Done");
 });
 
 test("a pick shows that its button is busy at once, and happens after the next paint (ORC-369)", async () => {

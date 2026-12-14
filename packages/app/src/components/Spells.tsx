@@ -9,7 +9,7 @@
 import { Button, Checkbox, Dialog, Label, LeftMark, LockIcon, leftMarkText } from "@orc-alchemy/ui";
 import { Fragment, type RefObject, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { listText, notAvailableText } from "../engine/selection-control.ts";
+import { notAvailableText } from "../engine/selection-control.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
 import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
@@ -415,19 +415,11 @@ export function PreparedSpells() {
   const [open, setOpen] = useState(false);
   const spellcasting = sheet?.spellcasting;
   if (!spellcasting) return null;
-  // As the old known-mode-info: those classes know their whole spell list.
-  const knowAll = Object.entries(spellcasting.knownModes)
-    .filter(([, mode]) => mode === "all")
-    .map(([className]) => `${className}s`);
   const counts = prepareCounts(spellcasting, sheet.classes);
+  // The old known-mode-info paragraph ("Except for cantrips, Clerics do not need to select known spells...") went in
+  // ORC-488: the Prepared spells section shows the rule.
   return (
     <>
-      {knowAll.length > 0 && (
-        <p>
-          Except for cantrips, {listText(knowAll, { serialComma: true })} do not need to select known spells since they can prepare any spell available in their
-          class spell lists.
-        </p>
-      )}
       {counts.map((count) => {
         const name = count.className;
         // The names wait for the spell records, so that they show the names of the records at once, as the panel does.

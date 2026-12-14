@@ -84,3 +84,36 @@
     animation: none;
   }
 }
+
+/*
+ * The phone taps of the builder (ORC-488, docs/design/theme.md "Action row" and docs/design/character-builder.md "A
+ * narrow page"): narrower than 720px, each button of the builder, of its dialogs and of the sheet panel is 40px tall, as
+ * the buttons of the action row are. The X of a row is 40px square, and a box has a hit area 40px tall that does not
+ * change its look. Builder.tsx puts data-builder on the root while the builder shows, because its dialogs portal to the
+ * body. In the components layer, so a utility class of a part still wins.
+ */
+@layer components {
+  @media (max-width: 719px) {
+    :root[data-builder] :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment) {
+      min-height: 40px;
+    }
+    /* A link with the look of a button is inline: a flex box gives it the height. */
+    :root[data-builder] a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    :root[data-builder] .ui-x-button {
+      min-width: 40px;
+      min-height: 40px;
+    }
+    :root[data-builder] .ui-check {
+      position: relative;
+    }
+    :root[data-builder] .ui-check::after {
+      content: "";
+      position: absolute;
+      inset: -13px -8px;
+    }
+  }
+}
