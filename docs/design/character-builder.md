@@ -952,6 +952,30 @@ narrower one. The last bullet of the list below gives the widths.
   Entry first says what the method is: "Six set scores: 15, 14, 13, 12,
   10 and 8.", "Each score is 4d6 without the lowest die." and "Each
   score from 8 to 15 costs points."[^orc-488]
+* With Standard Scores and Standard Roll, the strip also has the button
+  "Arrange for {class}" before Re-roll. It puts the set in a good order
+  for the first class of the character: the highest score to the key
+  ability, the next to the second ability of the class, and so
+  on.[^orc-505] Point Buy and Manual Entry have no such button.
+  * Each SRD class has its order. The key ability is first.
+    Constitution is second, except for a Monk and a Ranger (Wisdom) and
+    a Paladin (Charisma). Then Dexterity, or Strength for a Cleric in
+    heavy armor. For example, a Cleric gets Wisdom 15, Constitution 14,
+    Strength 13, Dexterity 12, Charisma 10 and Intelligence 8.
+  * A pack class has its spellcasting ability first, from its record
+    when it casts from a later level. With no spellcasting, its first
+    saving throw that is not Constitution is first. Then come
+    Constitution, Dexterity, its other saving throws, and the rest from
+    Strength to Charisma.
+  * The button is disabled when the scores are in that order. The name
+    of a long pack class is cut with "…" in the button. A screen reader
+    hears the new scores: "Arranged for Cleric: Wisdom 15, Constitution
+    14, …".
+  * The strip has one height for each method, so the boxes do not move.
+    On a control narrower than 600px, it has two lines of text over a
+    row of buttons, 96px in all. The row stays empty for Point Buy and
+    Manual Entry. From 600px, the text and the buttons are on one line,
+    48px tall.
 * Each box reads from the top:
   1. The ability name, 13.5px, weight 600, in the ink color.
   2. The base score.
@@ -1382,3 +1406,4 @@ one depends only on parts of the frame.
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
+[^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>

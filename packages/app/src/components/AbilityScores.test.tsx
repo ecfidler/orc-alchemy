@@ -37,7 +37,8 @@ const status = () =>
   within(control())
     .getByRole("status")
     .textContent!.replace(/\u00a0$/, "");
-const strip = () => control().querySelector("[data-strip]")!.textContent;
+/** The text of the strip, without its buttons. */
+const strip = () => control().querySelector("[data-strip] > span")!.textContent;
 const built = () => {
   const abilities = engine().evaluate(useCharacter.getState().entity!).built.abilities;
   return ["str", "dex", "con", "int", "wis", "cha"].map((a) => abilities[`orcpub.dnd.e5.character/${a}` as keyof typeof abilities]);
@@ -72,6 +73,31 @@ test("the box of the key ability of the first class has the Key ability tag, in 
   expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
   expect(within(box("Wisdom")).getByText("Cleric: key ability")).toBeTruthy();
   expect(read("data-token")[2]).toBe("+2 Race");
+});
+
+test("Arrange for Cleric puts the highest scores in the order of the class, and is disabled once they are (ORC-505)", () => {
+  open(engine().setClass(dwarf(), 0, "cleric"));
+  const arrange = within(control()).getByRole("button", { name: "Arrange for Cleric" });
+  expect(arrange.hasAttribute("disabled")).toBe(false);
+  fireEvent.click(arrange);
+  // Wisdom 15, Constitution 14 (+2 Race), Strength 13, Dexterity 12, Charisma 10, Intelligence 8.
+  expect(built()).toEqual([13, 12, 16, 8, 15, 10]);
+  expect(status()).toBe("Arranged for Cleric: Wisdom 15, Constitution 14, Strength 13, Dexterity 12, Charisma 10, Intelligence 8.");
+  expect(within(control()).getByRole("button", { name: "Arrange for Cleric" }).hasAttribute("disabled")).toBe(true);
+  // A swap takes the order away, and the button can arrange again.
+  fireEvent.click(chip("Strength"));
+  fireEvent.click(chip("Charisma"));
+  expect(within(control()).getByRole("button", { name: "Arrange for Cleric" }).hasAttribute("disabled")).toBe(false);
+});
+
+test("the Arrange button shows for Standard Scores and Standard Roll only (ORC-505)", () => {
+  open(engine().setClass(dwarf(), 0, "cleric"));
+  fireEvent.click(method("Standard Roll"));
+  expect(within(control()).getByRole("button", { name: "Arrange for Cleric" })).toBeTruthy();
+  fireEvent.click(method("Point Buy"));
+  expect(within(control()).queryByRole("button", { name: /^Arrange/ })).toBeNull();
+  fireEvent.click(method("Manual Entry"));
+  expect(within(control()).queryByRole("button", { name: /^Arrange/ })).toBeNull();
 });
 
 test("two clicks swap two scores, and a live region says the result; a second click on the same chip puts it down", () => {
