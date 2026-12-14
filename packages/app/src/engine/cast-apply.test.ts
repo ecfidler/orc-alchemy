@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { clericPaladin, paladin5, paladinWarlock, sheetOf as resourceSheet } from "../resources/test-characters.ts";
 import type { CastAction } from "./cast.ts";
-import { applyCast, applySlotCost } from "./cast-apply.ts";
+import { applyCast, applyCastUndo, applySlotCost } from "./cast-apply.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { concentration, setConcentration, setFeatureUsesSpent } from "./play.ts";
 import { toSheet } from "./sheet.ts";
@@ -67,7 +67,11 @@ test("the Concentrate button only sets the mark", () => {
   const e = engine();
   const start = wizardWarlock();
   const result = cast(start, { kind: "concentrate", key: "guidance", name: "Guidance" });
-  expect(result).toEqual({ entity: setConcentration(e, start, "guidance"), status: "Concentrating on Guidance." });
+  expect(result).toEqual({
+    entity: setConcentration(e, start, "guidance"),
+    status: "Concentrating on Guidance.",
+    undo: { name: "Guidance", concentrate: true, slot: null, use: null, concentration: null },
+  });
 });
 
 // A spell with its own uses (ORC-321).
@@ -179,4 +183,53 @@ test("the first write of a cast with a use moves the old count of a resource to 
   };
   const { entity } = applyCast(engine(), old, sheet, action);
   expect(Object.fromEntries(spentCounts(entity))).toEqual({ "shared/channel-divinity": 1, "class/paladin/Divine Sense": 1 });
+});
+
+// The Undo button of the toast of a cast (ORC-502): it writes back what the cast changed, as one sheet change.
+
+/** Casts, then undoes the cast on the record after it: the record and the status text after the undo. */
+function castAndUndo(start: StrictEntity, action: CastAction) {
+  const result = cast(start, action);
+  expect(result.undo).toBeDefined();
+  if (!result.undo) throw new Error("no undo");
+  return applyCastUndo(engine(), result.entity, sheetOf(result.entity), result.undo);
+}
+
+test("the undo of a cast with a slot gives back the slot of its group, an other slot or a pact slot", () => {
+  const start = spend(spend(wizardWarlock(), 1, 1), "pact", 1);
+  expect(castAndUndo(start, missile(1))).toEqual({ entity: spend(start, 1, 1), status: "Cast of Magic Missile undone." });
+  expect(castAndUndo(start, missile(2))).toEqual({ entity: spend(start, 2, 0), status: "Cast of Magic Missile undone." });
+  expect(castAndUndo(start, missile("pact"))).toEqual({ entity: spend(start, "pact", 1), status: "Cast of Magic Missile undone." });
+});
+
+test("the undo of a cast with a use gives back the use, and with an invocation spell also the pact slot and the old mark", () => {
+  const e = engine();
+  const start = withSpent(warlock(), [ARCANUM, 1]);
+  expect(castAndUndo(start, suggestion)).toEqual({ entity: withSpent(warlock(), [ARCANUM, 1]), status: "Cast of Mass Suggestion undone." });
+  const marked = setConcentration(e, spend(withSpent(warlock(), [FATES, 0]), "pact", 2), "hex");
+  expect(castAndUndo(marked, bane)).toEqual({
+    entity: setConcentration(e, spend(withSpent(warlock(), [FATES, 0]), "pact", 2), "hex"),
+    status: "Cast of Bane undone.",
+  });
+});
+
+test("the undo of the Concentrate button sets the old mark again, or no mark", () => {
+  const e = engine();
+  const guidance: CastAction = { kind: "concentrate", key: "guidance", name: "Guidance" };
+  expect(castAndUndo(setConcentration(e, wizardWarlock(), "bless"), guidance)).toEqual({
+    entity: setConcentration(e, wizardWarlock(), "bless"),
+    status: "Concentration on Guidance undone.",
+  });
+  expect(castAndUndo(wizardWarlock(), guidance)).toEqual({ entity: setConcentration(e, wizardWarlock(), null), status: "Concentration on Guidance undone." });
+});
+
+test("the undo of a cast that ended another concentration gives back the slot and the old mark; a cast without concentration keeps the mark", () => {
+  const e = engine();
+  const start = setConcentration(e, wizardWarlock(), "hold-person");
+  const invisibility: CastAction = { kind: "slot", key: "invisibility", name: "Invisibility", level: 2, group: 2, concentration: true };
+  const undone = castAndUndo(start, invisibility);
+  expect(undone).toEqual({ entity: spend(start, 2, 0), status: "Cast of Invisibility undone." });
+  expect(concentration(undone.entity)).toBe("hold-person");
+  // Magic Missile needs no concentration, so its cast and its undo do not touch the mark.
+  expect(cast(start, missile(1)).undo).toEqual({ name: "Magic Missile", concentrate: false, slot: { group: 1, spent: 0 }, use: null });
 });
