@@ -214,23 +214,29 @@ const givesResistance = (s: TemplateSelection) =>
 /**
  * The listed traits with those that the engine gives the race (raceDetailGives) and the list does not have, after
  * them:
- * - each trait of the built character whose name the list does not have, with its text, such as the Hellish Resistance
- *   of the Tiefling;
- * - each area attack, such as the Breath Weapon of the Dragonborn (breathWeaponText);
+ * - each trait of the built character whose name the list does not have, with its SRD text (srdText) or else the
+ *   engine's text, such as the Hellish Resistance of the Tiefling;
+ * - each area attack, such as the Breath Weapon of the Dragonborn (breathWeaponText). It keeps the engine's text: the
+ *   SRD text of the Breath Weapon needs the table of the Draconic Ancestry, which the panel does not show;
  * - "Damage Resistance" for a required choice of the race whose each option gives a damage resistance, such as the
  *   Draconic Ancestry, and for a damage type that no text names;
  * - "Hit Points" for the hit points for each level, such as those of the Hill Dwarf, when no text names hit points;
  * - "Spells" for the spells that no text names.
- * A trait whose text names a spell that comes after level 1 gets the level of the spell: the engine's text of the
- * Infernal Legacy of the Tiefling is that of a character who has each spell.
+ * A trait whose engine text names a spell that comes after level 1 gets the level of the spell: the engine's text of
+ * the Infernal Legacy of the Tiefling is that of a character who has each spell. The SRD text says the levels.
  */
-function withEngineTraits(listed: DetailTrait[], option: TemplateOption | undefined, { gives, areaChoice }: RaceDetailGives): DetailTrait[] {
+function withEngineTraits(
+  listed: DetailTrait[],
+  option: TemplateOption | undefined,
+  { gives, areaChoice }: RaceDetailGives,
+  srdText: TraitTextOf = () => undefined,
+): DetailTrait[] {
   const listedNames = new Set(listed.map((t) => t.name));
   const all: DetailTrait[] = [
     ...listed,
     ...gives.traits.flatMap((t) => {
       const name = String(t.name ?? "").trim();
-      return listedNames.has(name) ? [] : [{ name, text: capitalized(String(t.summary ?? "").trim()) }];
+      return listedNames.has(name) ? [] : [{ name, text: srdText(name) ?? capitalized(String(t.summary ?? "").trim()) }];
     }),
     ...gives.attacks
       .filter((a) => !listedNames.has(a.name))
@@ -249,6 +255,8 @@ function withEngineTraits(listed: DetailTrait[], option: TemplateOption | undefi
   const late = gives.spells.filter((s) => s.level > 1);
   return [
     ...all.map((t) => {
+      // The SRD text of a trait already says the level of each spell: "When you reach 3rd level, you can cast…".
+      if (srdText(t.name) === t.text) return t;
       const mentioned = late.filter((s) => says(t.text, keyToName(s.value.key)));
       return mentioned.length > 0 ? { ...t, text: `${t.text} ${unlockText(mentioned)}` } : t;
     }),
@@ -406,7 +414,13 @@ export function subraceDetail(
   };
 }
 
-/** What raceDetail takes besides the record and the option: what the engine gives the race, and the names of the keys. */
+/** The SRD text of the trait of an SRD race with the name, as one plain text; undefined when the SRD has none. */
+export type TraitTextOf = (name: string) => string | undefined;
+
+/**
+ * What raceDetail takes besides the record and the option: what the engine gives the race, the names of the keys, and
+ * the SRD text of the traits.
+ */
 export interface RaceDetailFrom {
   /** The record of a pack subrace, for the subrace table (subraceRows). */
   subraceRecordOf?: SubraceRecordOf;
@@ -414,6 +428,11 @@ export interface RaceDetailFrom {
   engine?: RaceDetailGives;
   /** The name of a skill, a tool or a weapon by its key. The name of the key without it. */
   nameOf?: NameOf;
+  /**
+   * The SRD text of the Compendium for a trait of an SRD race and its one subrace (ORC-503). A trait with SRD text shows
+   * it in place of the text of the record or of the engine. Without it, or for a pack race, the traits keep their text.
+   */
+  srdText?: TraitTextOf;
 }
 
 /**
@@ -461,12 +480,13 @@ export function raceDetail(record: Record<string, unknown>, option: TemplateOpti
   }
   const darkvision =
     Number(record.darkvision) > 0 ? [{ name: "Darkvision", text: `You see in dim light within ${record.darkvision} feet as in bright light.` }] : [];
-  const listed = [...darkvision, ...traitsOf(record), ...(isMap(ofRecord) ? traitsOf(ofRecord) : [])];
+  const srdText = from.srdText ?? (() => undefined);
+  const listed = [...darkvision, ...traitsOf(record), ...(isMap(ofRecord) ? traitsOf(ofRecord) : [])].map((t) => ({ ...t, text: srdText(t.name) ?? t.text }));
   const subraces = subraceRows(option, record, from.subraceRecordOf);
   return {
     description: String(record.help ?? "").trim(),
     facts,
-    traits: from.engine === undefined ? listed : withEngineTraits(listed, option, from.engine),
+    traits: from.engine === undefined ? listed : withEngineTraits(listed, option, from.engine, srdText),
     ...(subraces.length > 0 && { subraces }),
   };
 }

@@ -119,8 +119,24 @@ test("the panel shows the traits that the engine gives: the Breath Weapon, the h
   await expect(trait("Hit Points")).toHaveText("Hit Points. Your hit point maximum increases by 1 for each of your levels.");
   await expect(fact(page, "Weapons")).toHaveText("Battleaxe, Handaxe, Light hammer, Warhammer");
   await show(page, "Tiefling");
-  await expect(trait("Hellish Resistance")).toBeVisible();
-  await expect(trait("Infernal Legacy")).toContainText("You get Hellish Rebuke at level 3 and Darkness at level 5.");
+  // The SRD text of the Compendium, which says the level of each spell (ORC-503).
+  await expect(trait("Hellish Resistance")).toHaveText("Hellish Resistance. You have resistance to fire damage.");
+  await expect(trait("Infernal Legacy")).toContainText("When you reach 3rd level, you can cast the hellish rebuke spell");
+});
+
+test("an SRD race shows the SRD text of the Compendium for its traits (ORC-503)", async ({ page }) => {
+  await fighterOnRace(page);
+  const trait = (name: string) =>
+    panel(page)
+      .getByRole("listitem")
+      .filter({ has: page.locator("b", { hasText: `${name}.` }) });
+  await show(page, "Elf");
+  await expect(trait("Fey Ancestry")).toHaveText(
+    "Fey Ancestry. You have advantage on saving throws against being charmed, and magic can\u2019t put you to sleep.",
+  );
+  await expect(trait("Trance")).toContainText("Elves don\u2019t need to sleep. Instead, they meditate deeply");
+  await show(page, "Gnome");
+  await expect(trait("Gnome Cunning")).toHaveText("Gnome Cunning. You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.");
 });
 
 test("Half-Elf: the panel shows the ability scores and the languages to choose", async ({ page }) => {

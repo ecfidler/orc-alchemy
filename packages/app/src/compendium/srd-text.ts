@@ -84,6 +84,17 @@ export interface SrdRace {
   subraces: SrdSubrace[];
 }
 
+/**
+ * The SRD text of each trait of the race and of its subrace with the name, as one plain text by the name of the trait,
+ * with Darkvision from the darkvision fact. The race panel of the builder shows it for an SRD race (ORC-503).
+ */
+export function srdTraitTexts(race: SrdRace, subrace?: string): (name: string) => string | undefined {
+  const traits = [...race.traits, ...(race.subraces.find((s) => s.name === subrace)?.traits ?? [])];
+  const texts = new Map(traits.map((t) => [t.name, blocksText(t.text)]));
+  if (race.facts.darkvision) texts.set("Darkvision", race.facts.darkvision);
+  return (name) => texts.get(name);
+}
+
 /** A background. The SRD background has no tool proficiencies, so it has no `tools` fact. */
 export interface SrdBackground {
   key: string;
