@@ -234,6 +234,35 @@ function AlertDialogExamples() {
           )}
         />
       </Example>
+      <Example label="A delete with the trash icon on the action">
+        <Opener
+          text="Delete the note"
+          part={(open, setOpen) => (
+            <AlertDialog
+              open={open}
+              message="Delete the note? It has two lines of text."
+              action="Delete note"
+              actionIcon="trash"
+              onAnswer={() => setOpen(false)}
+            />
+          )}
+        />
+      </Example>
+      <Example label="strong cancel: the button that keeps the work is the solid one">
+        <Opener
+          text="Leave the form"
+          part={(open, setOpen) => (
+            <AlertDialog
+              open={open}
+              message="This form has changes that are not saved. Leave anyway?"
+              action="Leave"
+              cancel="Stay"
+              strong="cancel"
+              onAnswer={() => setOpen(false)}
+            />
+          )}
+        />
+      </Example>
       <Example label="useConfirm">
         <ConfirmExample />
       </Example>

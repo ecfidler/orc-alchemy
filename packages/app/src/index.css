@@ -104,8 +104,10 @@
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
   the window at each width. The bar is in the flow at the end of the form, so it hides nothing there. A control that
   gets the focus scrolls clear of the bar, and the toast shows above it. */
+  /* The height of the bar with one row: a 30px button (40px under 720px), 12px above and below it, and the 1px rule.
+  A change to the padding of the bar or to the height of a button changes these numbers. */
   :root[data-forms] {
-    --form-bar-height: 61px;
+    --form-bar-height: 56px;
     scroll-padding-bottom: calc(var(--form-bar-height) + 24px);
   }
   :root[data-forms] [data-form-bar] {

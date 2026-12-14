@@ -17,6 +17,7 @@ import { type FeatureList, Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
   type BuilderType,
+  capital,
   editor,
   FieldRow,
   FormColumn,
@@ -262,7 +263,7 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
           "Alignment",
           record[tag("alignment")],
           // The stored words are those of a stat block, in lower case. The select shows each with a capital.
-          ALIGNMENTS.map((a) => [a, a[0].toUpperCase() + a.slice(1)]),
+          ALIGNMENTS.map((a) => [a, capital(a)]),
           (v) => set("alignment", v),
         )}
       </FieldRow>

@@ -8,7 +8,7 @@
 import { Checkbox, Field, FieldLabel, Fieldset, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import { packType, tag } from "../../engine/content.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
-import { type BuilderType, editor, FieldRow, FormColumn, type FormProps, fieldErrors, type ItemRecord, orFirst, title } from "./fields.tsx";
+import { type BuilderType, editor, FieldRow, FormColumn, type FormProps, fieldErrors, type ItemRecord, orFirst, type Problem, title } from "./fields.tsx";
 import { MapPicker, type PickItem } from "./picker-fields.tsx";
 
 const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"];
@@ -20,6 +20,12 @@ const COMPONENTS = ["verbal", "somatic", "material"];
 const LEVELS = Array.from({ length: 10 }, (_, n): [number, string] => [n, n === 0 ? "Cantrip" : ordinal(n)]);
 // The stored value is the lower-case word. The select shows it with a capital (ORC-489).
 const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, title(school)]);
+
+/**
+ * The problems of the class spell lists. The validator has two for this field, a field that is not there and a map
+ * with no class, and each one means that the spell has no class. So the text says what to do (ORC-489).
+ */
+const spellListErrors = (problems: Problem[]) => (problems.some((p) => p.path[0] === "spell-lists") ? ["Add at least one class."] : []);
 
 function SpellForm({ record, onChange, problems }: FormProps) {
   const set = (field: string, value: unknown) => onChange({ ...record, [tag(field)]: value });
@@ -82,7 +88,7 @@ function SpellForm({ record, onChange, problems }: FormProps) {
         )}
       </Fieldset>
       {text("duration", "Duration")}
-      <Fieldset legend="Class spell lists" look="section" errors={problems.some((p) => p.path[0] === "spell-lists") ? ["Add at least one class."] : []}>
+      <Fieldset legend="Class spell lists" look="section" errors={spellListErrors(problems)}>
         <MapPicker edit={editor(record, onChange)} path={["spell-lists"]} items={CLASSES} picker={{ add: "Add a class", others: true }} />
       </Fieldset>
     </FormColumn>

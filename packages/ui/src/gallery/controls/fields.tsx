@@ -20,7 +20,7 @@ function Fields() {
   const hourErrors = opens >= closes ? ["The shop closes before it opens."] : [];
   return (
     <Examples stack>
-      <Example label="Field with a label: clear the text for an error, type to remove it">
+      <Example label="Field with a label: clear the text for an error and the danger border, type to remove them">
         <Field label="City" errors={cityErrors}>
           <FieldLabel label="City">
             <TextInput value={city} onValueChange={setCity} />

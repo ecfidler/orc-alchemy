@@ -3,6 +3,9 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useStat
 import { Button } from "./Button.tsx";
 import type { PixelIconName } from "./Icon.tsx";
 
+/** Which button of the dialog is the solid one. */
+type StrongButton = "action" | "cancel";
+
 export type AlertDialogProps = {
   open: boolean;
   /** The question, for example "Delete the file? This cannot be undone." It names the dialog. */
@@ -26,7 +29,7 @@ export type AlertDialogProps = {
    * The solid button. It is the action by default. Give "cancel" when the action drops work, for example Leave on a
    * page with changes: then the button that keeps the work is the solid one (ORC-489).
    */
-  strong?: "action" | "cancel";
+  strong?: StrongButton;
 };
 
 /**
@@ -75,7 +78,7 @@ export function AlertDialog({
 }
 
 /** What a question can have more than its text and buttons: the AlertDialog `children` and `finalFocus`. */
-export type ConfirmOptions = { body?: ReactNode; finalFocus?: RefObject<HTMLElement | null>; actionIcon?: PixelIconName; strong?: "action" | "cancel" };
+export type ConfirmOptions = { body?: ReactNode; finalFocus?: RefObject<HTMLElement | null>; actionIcon?: PixelIconName; strong?: StrongButton };
 
 /**
  * Asks the question, and resolves to true when the user picks the action.

@@ -31,6 +31,7 @@ import {
   fieldErrors,
   Help,
   type ItemRecord,
+  NOT_IN_CONTENT,
   nameToKw,
   type Problem,
   range,
@@ -155,7 +156,7 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
                       // A spell that no loaded list has shows its key as a name, with a note (ORC-489).
                       <Token
                         label={known(spell)?.name ?? title(untag(spell))}
-                        note={known(spell) ? undefined : "not in your content"}
+                        note={known(spell) ? undefined : NOT_IN_CONTENT}
                         className="[&>.ui-token-note]:pl-[6px]"
                         onRemove={() => edit.set([field, intKey(level), intKey(slot)], undefined)}
                       />

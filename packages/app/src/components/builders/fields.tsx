@@ -4,9 +4,9 @@
 // the forms share: the old app's lists, a record editor, and the controls.
 // The pickers are in picker-fields.tsx, and the feature list in feature-fields.tsx.
 import { Button, Checkbox, Field, FieldLabel, Fieldset, NumberToggle, PixelIcon, Select, type SelectOption, TextArea, TextInput } from "@orc-alchemy/ui";
-import { type ComponentType, type ReactNode, useId } from "react";
+import { type ComponentType, type ReactNode, useEffect, useId, useRef } from "react";
 import { type BuilderChoices, type Choice, useBuilderChoices } from "../../engine/builder-choices.ts";
-import { nameToKw, tag } from "../../engine/content.ts";
+import { nameToKw, tag, untag } from "../../engine/content.ts";
 import type { ContentType, Engine, ValidationProblem } from "../../engine/engine.ts";
 import { ABILITY_NAMES, ordinal, ABILITIES as SHEET_ABILITIES } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -113,6 +113,8 @@ export const title = (key: string) =>
     .split("-")
     .map((word) => word[0].toUpperCase() + word.slice(1))
     .join(" ");
+/** A stored word with a capital at its start, such as "lawful evil" to "Lawful evil". The other words keep their case. */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export { nameToKw };
 
 /**
@@ -120,9 +122,9 @@ export { nameToKw };
  * key as a name, with a note (ORC-489). Without it the select shows its placeholder, and the row looks empty.
  */
 export const withStored = (options: Options, value: unknown): Options =>
-  typeof value !== "string" || options.some(([key]) => key === value)
-    ? options
-    : [...options, [value, `${title(value.replace(/^~:/, ""))} (not in your content)`]];
+  typeof value !== "string" || options.some(([key]) => key === value) ? options : [...options, [value, `${title(untag(value))} (${NOT_IN_CONTENT})`]];
+/** The note of a stored key that the loaded content does not have (ORC-489). */
+export const NOT_IN_CONTENT = "not in your content";
 /** The names as choices, each keyed by nameToKw. */
 export const named = (names: string[]): Choice[] => names.map((name) => ({ key: nameToKw(name), name }));
 
@@ -364,8 +366,36 @@ export const ROW_IN_LIST = "min-[720px]:col-span-full min-[720px]:grid min-[720p
  * min-[720px] variant), and each row takes its columns from the list, so the fields of the rows line up and a select
  * fills its column. Narrower, each row wraps as before.
  */
-export function RowList({ columns, children }: { columns: string; children: ReactNode }) {
-  return <div className={`min-[720px]:grid min-[720px]:gap-x-[10px] ${columns} min-[720px]:[&_.ui-select]:w-full`}>{children}</div>;
+export function RowList({ columns, className = "", children }: { columns: string; className?: string; children: ReactNode }) {
+  return <div className={`min-[720px]:grid min-[720px]:gap-x-[10px] ${columns} min-[720px]:[&_.ui-select]:w-full ${className}`}>{children}</div>;
+}
+
+/** The muted line under a row that holds an empty select: the row saves, and it gives the character nothing (ORC-489). */
+export function NotComplete({ className }: { className?: string }) {
+  return <p className={`text-[14.5px] text-ink-muted ${className ?? ""}`}>Not complete. This row gives nothing.</p>;
+}
+
+/**
+ * The classes of row n of a list whose rows have the same fields as the row above when `same` is true: at 720px and
+ * wider, the labels of such a row do not show, because the labels of the first row of the run are above them
+ * (ORC-489). Each select keeps its accessible name. A narrow page keeps each label, because a row wraps there.
+ */
+export const rowLabels = (same: boolean) => (same ? "min-[720px]:[&_.ui-label]:hidden" : "");
+
+/**
+ * Runs a function one time after the next render, such as to put the focus in a part that the render adds
+ * (ORC-489). The result takes the function.
+ */
+export function useAfterRender(): (run: () => void) => void {
+  const next = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const run = next.current;
+    next.current = null;
+    run?.();
+  });
+  return (run) => {
+    next.current = run;
+  };
 }
 
 /** The one column of a form: about 720px wide, with space between its fields and sections. */

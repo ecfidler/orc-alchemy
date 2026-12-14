@@ -107,8 +107,8 @@ Save and Cancel. A change to the frame changes each form.
 * **Sections:** the title of each section is also a heading of level 2.
   Thus a screen reader lists the sections of a long form. The titles in a
   [preview](#preview) are not headings.
-* **Pack field:** "Option source (pack)" is at most 26rem wide. A click or
-  the focus opens the list of the stored packs. A line under the field
+* **Pack field:** "Option source (pack)" is at most 26rem wide. A click
+  opens the list of the stored packs, and so does a letter. A line under the field
   says: "The pack to save the spell in. A new name makes a new pack." When
   the name is not a stored pack, the line says: "This is a new pack. The
   save creates it."
@@ -229,7 +229,9 @@ pass (ORC-489).
   This row gives nothing." It is a spell row with no ability or no spell,
   a level modifier with no type or no value, or a selection row with no
   type. The line does not stop Save, so an imported pack with such a row
-  still saves.
+  still saves. A row with no level applies from level 1, and a selection
+  with no amount gives one pick, so an empty Level or Amount is not a
+  reason for the line.
 * **Spell rows:** "Unlocks at" shows "Level 3". The spell level shows
   Cantrip, 1st, 2nd, 3rd. On a phone the spell select goes on its own line.
 * **Ability score increases (race, subrace):** six boxes. A click anywhere

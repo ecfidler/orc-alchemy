@@ -189,7 +189,7 @@ export function NewWeaponDetails({ record, onChange }: Pick<FormProps, "record" 
           <SelectField
             label="Damage type"
             value={edit.get(`${W}damage-type`)}
-            options={DAMAGE_TYPES.map((v) => [tag(v), v])}
+            options={DAMAGE_TYPES.map((v) => [tag(v), title(v)])}
             onSelect={(v) => edit.set([`${W}damage-type`], v)}
           />
         </FieldRow>

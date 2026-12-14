@@ -33,11 +33,15 @@ import {
   FormColumn,
   type FormProps,
   type ItemRecord,
+  NotComplete,
   numbers,
   orFirst,
   type Path,
   RecordTextArea,
+  ROW_IN_LIST,
+  RowList,
   range,
+  rowLabels,
   Section,
   SelectField,
   SKILLS,
@@ -60,7 +64,7 @@ import {
 } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { ChoicePicker, SetPicker } from "./picker-fields.tsx";
-import { NotComplete, rowLabels, useRowUndo } from "./row-undo.tsx";
+import { useRowUndo } from "./row-undo.tsx";
 
 export const SIZES = ["small", "medium", "large"];
 const bonus = (n: number) => `${n > 0 ? "+" : ""}${n}`;
@@ -83,7 +87,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
     <Section legend={legend}>
       {/* From 720px the list is one grid and each row takes its columns, so the rows line up, and the labels show above
           the first row only (ORC-489). */}
-      <div className="grid gap-2 min-[720px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] min-[720px]:gap-x-[10px] min-[720px]:[&_.ui-select]:w-full">
+      <RowList columns="min-[720px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto]" className="grid gap-2">
         {(blank ? [...spells, {}] : spells).map((spell, i) => {
           const n = i + 1;
           const stored = i < spells.length;
@@ -98,7 +102,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
           return (
             <div
               key={i}
-              className={`grid grid-cols-[max-content_max-content_minmax(0,1fr)_auto] items-end gap-x-[10px] gap-y-2 border-b border-rule pb-2 sm:max-[719px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0 min-[720px]:col-span-full min-[720px]:grid-cols-subgrid ${rowLabels(i > 0)}`}
+              className={`grid grid-cols-[max-content_max-content_minmax(0,1fr)_auto] items-end gap-x-[10px] gap-y-2 border-b border-rule pb-2 sm:max-[719px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0 ${ROW_IN_LIST} ${rowLabels(i > 0)}`}
             >
               <SelectField
                 label="Unlocks at"
@@ -142,7 +146,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
             </div>
           );
         })}
-      </div>
+      </RowList>
       {undo.note}
       <AddButton onClick={() => setBlank(true)}>Add a spell</AddButton>
     </Section>

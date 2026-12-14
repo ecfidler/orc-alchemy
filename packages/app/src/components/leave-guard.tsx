@@ -11,12 +11,14 @@ import { warnBeforeUnload } from "../state/unload-warning.ts";
  * it go on, and `cancel` stops it. Render the dialog of `confirm` in the
  * page.
  */
-export function useAskOnBlock(blocker: Blocker, confirm: Confirm, question: string, action: string, cancel?: string, options?: ConfirmOptions) {
+export function useAskOnBlock(blocker: Blocker, confirm: Confirm, question: string, action: string, cancel?: string, options?: Pick<ConfirmOptions, "strong">) {
+  // Only the value is a dependency, so an object that the caller makes at each render does not ask again.
+  const strong = options?.strong;
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     // A new blocker while the question is open asks again; the old answer is then dropped.
     let live = true;
-    confirm(question, action, cancel, options).then((leave) => {
+    confirm(question, action, cancel, { strong }).then((leave) => {
       if (!live) return;
       if (leave) blocker.proceed();
       else blocker.reset();
@@ -24,7 +26,7 @@ export function useAskOnBlock(blocker: Blocker, confirm: Confirm, question: stri
     return () => {
       live = false;
     };
-  }, [blocker, confirm, question, action, cancel, options]);
+  }, [blocker, confirm, question, action, cancel, strong]);
 }
 
 /** While `changed` is true, a reload or a close of the tab shows the browser's own warning. */

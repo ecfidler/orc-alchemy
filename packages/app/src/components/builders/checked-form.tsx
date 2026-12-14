@@ -72,7 +72,7 @@ function goTo(list: Element) {
 }
 
 /** The lists of problems that the form shows, in the order of the page. */
-const problemLists = (frame: HTMLElement | null) => [...(frame?.querySelectorAll('ul[aria-label^="Problems"]') ?? [])];
+const problemLists = (frame: HTMLElement | null) => [...(frame?.querySelectorAll("ul.ui-field-errors") ?? [])];
 
 export interface ShownProblems {
   /** The problems that the form shows now: give them to the Form and to FormProblems. */

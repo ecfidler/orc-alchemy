@@ -3,7 +3,8 @@
 // Undo puts it back, as the Remove of a modifier does. A wrong click then
 // costs one more click, and not the changes of the form.
 import { AlertNote, Button } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { useAfterRender } from "./fields.tsx";
 
 interface Removed<T> {
   text: string;
@@ -20,16 +21,11 @@ interface Removed<T> {
 export function useRowUndo<T>(rows: T[], setRows: (rows: T[]) => void): { remove: (index: number, text: string) => void; note: ReactNode } {
   const [last, setLast] = useState<Removed<T> | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const toUndo = useRef(false);
-  useEffect(() => {
-    if (!toUndo.current) return;
-    toUndo.current = false;
-    box.current?.querySelector<HTMLElement>(".ui-alert-note-message button")?.focus();
-  });
+  const afterRender = useAfterRender();
   const remove = (index: number, text: string) => {
     setLast({ text, row: rows[index], index });
     setRows(rows.filter((_, i) => i !== index));
-    toUndo.current = true;
+    afterRender(() => box.current?.querySelector<HTMLElement>(".ui-alert-note-message button")?.focus());
   };
   // The note goes away, so the focus goes to the add button after it.
   const close = () => {
@@ -56,15 +52,3 @@ export function useRowUndo<T>(rows: T[], setRows: (rows: T[]) => void): { remove
   );
   return { remove, note };
 }
-
-/** The muted line under a row that holds an empty select: the row saves, and it gives the character nothing (ORC-489). */
-export function NotComplete({ className }: { className?: string }) {
-  return <p className={`text-[14.5px] text-ink-muted ${className ?? ""}`}>Not complete. This row gives nothing.</p>;
-}
-
-/**
- * The classes of row n of a list whose rows have the same fields as the row above when `same` is true: at 720px and
- * wider, the labels of such a row do not show, because the labels of the first row of the run are above them
- * (ORC-489). Each select keeps its accessible name. A narrow page keeps each label, because a row wraps there.
- */
-export const rowLabels = (same: boolean) => (same ? "min-[720px]:[&_.ui-label]:hidden" : "");

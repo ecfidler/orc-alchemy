@@ -42,6 +42,7 @@ import {
   fieldErrors,
   Help,
   type ItemRecord,
+  NotComplete,
   nameToKw,
   numbers,
   type Options,
@@ -49,6 +50,7 @@ import {
   RecordTextArea,
   RowList,
   range,
+  rowLabels,
   SelectField,
   SKILLS,
   SPELL_LEVELS,
@@ -62,7 +64,7 @@ import {
 } from "./fields.tsx";
 import { ChoicePicker, type PickItem, SetPicker, withOthers } from "./picker-fields.tsx";
 import { ResourcesSection } from "./ResourcesSection.tsx";
-import { NotComplete, rowLabels, useRowUndo } from "./row-undo.tsx";
+import { useRowUndo } from "./row-undo.tsx";
 import { SelectionCosts } from "./SelectionCosts.tsx";
 
 /** The old app's spells-known schedules (classes.cljc), by the level at which slots start. */
@@ -111,13 +113,13 @@ interface ListProps {
   choices: BuilderChoices;
 }
 
-/** A row list as a section: its title, and the control on its rule, such as the Remove link of a modifier (modifiers.tsx). */
 // The columns of a row list from 720px (ORC-489). Modifiers: Type, Level, then the Value over three columns or the
 // Spell level, the Ability and the Spell, then the X. Selections: Type, Level, Amount, then the X.
 const MODIFIER_COLUMNS = "min-[720px]:grid-cols-[max-content_max-content_max-content_max-content_minmax(0,1fr)_auto]";
 const SELECTION_COLUMNS = "min-[720px]:grid-cols-[minmax(0,max-content)_max-content_max-content_minmax(0,1fr)_auto]";
 const LAST_COLUMN = "ml-auto min-[720px]:-col-end-1";
 
+/** A row list as a section: its title, and the control on its rule, such as the Remove link of a modifier (modifiers.tsx). */
 interface SectionProps extends ListProps {
   legend?: string;
   action?: ReactNode;
