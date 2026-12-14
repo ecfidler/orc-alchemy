@@ -1,10 +1,11 @@
 import "fake-indexeddb/auto";
-import { pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
+import { optionNames, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
+import { packCharacter, packSheetOf } from "../../resources/test-resource-pack.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { Builder } from "../Builder.tsx";
@@ -111,17 +112,17 @@ test("a cleric subclass stores its domain spells as the old app stores them, and
   expect(table("Domain Spells")[5]).toEqual(["9th", "5th", "Cone of Cold", "+"]);
   expect(tokens("Skill Proficiency Choice")).toEqual(["Religion"]);
   expect(shown("Modifier 1 value")).toBe("30 ft.");
-  expect(groups()).toEqual(["Domain Spells", "Skill Proficiency Choice", "Modifiers", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Domain Spells", "Skill Proficiency Choice", "Modifiers", "Resources", "Other modifiers", "Features"]);
 });
 
 test("a new subclass shows only the common groups, and the add list has the others in form order", async () => {
   renderAt("/content/new/subclass");
   await screen.findByRole("textbox", { name: "Name" });
-  expect(groups()).toEqual(["Modifiers", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Modifiers", "Resources", "Other modifiers", "Features"]);
   expect(await addList()).toEqual(["Skill Proficiency Choice", "Skill Expertise Choice", "Selections"]);
   await addModifier("Selections");
   await addModifier("Skill Expertise Choice");
-  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Selections", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
   expect(await addList()).toEqual(["Skill Proficiency Choice"]);
 });
 
@@ -142,7 +143,7 @@ test("an imported subclass opens with each group that holds a value, and a save 
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/subclasses", item);
   const router = renderAt("/content/edit/subclass/Reef/path-of-tides");
   await screen.findByRole("textbox", { name: "Name" });
-  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Selections", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
   expect(shown("Selection 1 level")).toBe("3");
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
@@ -371,3 +372,143 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     expect(itemAt(pack.plugin, "~:orcpub.dnd.e5/subclasses", item["~:key"])).toEqual(item);
   }
 }, 30_000);
+
+test("a monk subclass form shows the card of Ki, and a resource of the subclass gets a key that the class does not have (ORC-477)", async () => {
+  const router = renderAt("/content/new/subclass");
+  await screen.findByRole("textbox", { name: "Name" });
+  type("Name", "Way of the Kettle");
+  await choose("Class", "Monk");
+  const section = screen.getByRole("group", { name: "Resources" });
+  expect(within(section).getByText("A resource of the monk class")).toBeTruthy();
+  expect(
+    within(section).getByText("Ki points equal to the monk level · Short rest. The class sets these values, and this form cannot change them."),
+  ).toBeTruthy();
+  // The card of the class has no field, and its preview draws the group of the sheet.
+  expect(within(section).queryByRole("textbox")).toBeNull();
+  const preview = screen.getByRole("group", { name: "Ki (Monk) preview" });
+  expect(within(preview).getByRole("slider").querySelectorAll(".ui-slot-circle")).toHaveLength(5);
+  fireEvent.click(screen.getByRole("button", { name: "Add a resource" }));
+  type("Resource 1 name", "Ki");
+  await saved(router);
+  const resources = stored("way-of-the-kettle")?.["~:orc-alchemy.content/resources"] as Record<string, unknown>[];
+  expect(resources.map((r) => r["~:key"])).toEqual(["~:ki-2"]);
+});
+
+test("a subclass of a pack class shows the resources of the class item (ORC-477)", async () => {
+  await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/classes", {
+    "~:name": "Tinker",
+    "~:key": "~:tinker",
+    "~:option-pack": DEFAULT,
+    "~:hit-die": 8,
+    "~:orc-alchemy.content/resources": [
+      {
+        "~:key": "~:steam",
+        "~:name": "Steam",
+        "~:level": 2,
+        "~:unit": { "~:one": "steam point", "~:many": "steam points" },
+        "~:amount": { "~:kind": "~:proficiency", "~:times": 2 },
+        "~:rest": [{ "~:rest": "~:short", "~:amount": "~:all" }],
+      },
+    ],
+  });
+  renderAt("/content/new/subclass");
+  await screen.findByRole("textbox", { name: "Name" });
+  await choose("Class", "Tinker");
+  const section = screen.getByRole("group", { name: "Resources" });
+  expect(
+    within(section).getByText("Steam points equal to the proficiency bonus × 2 · Short rest. The class sets these values, and this form cannot change them."),
+  ).toBeTruthy();
+  expect(within(screen.getByRole("group", { name: "Steam (Tinker) preview" })).getByText("Steam")).toBeTruthy();
+});
+
+/** The segment `value` of the toggle named `group`, such as "Feature 1 Cost". */
+const segment = (group: string, value: string) => within(screen.getByRole("group", { name: group })).getByRole("button", { name: value });
+
+test("a monk subclass feature that costs 2 ki points: the Cost control, the preview below Ki, the count on the card, and Ki on the sheet (ORC-478)", async () => {
+  const router = renderAt("/content/new/subclass");
+  await screen.findByRole("textbox", { name: "Name" });
+  type("Name", "Way of the Kettle");
+  await choose("Class", "Monk");
+  fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
+  type("Feature 1 name", "Kettle Strike");
+  await choose("Feature 1 level", "3");
+  await choose("Feature 1 type", "Action");
+  expect(
+    within(screen.getByRole("group", { name: "Feature 1 Cost" }))
+      .getAllByRole("button")
+      .map((b) => b.textContent),
+  ).toEqual(["None", "A resource", "A spell slot"]);
+  // A spell slot has no other field.
+  fireEvent.click(segment("Feature 1 Cost", "A spell slot"));
+  expect(screen.getByText("The player chooses the slot level on the sheet.")).toBeTruthy();
+  expect(screen.queryByRole("combobox", { name: "Feature 1 cost resource" })).toBeNull();
+  // A resource: the list has the SRD resource of the class, and the amount starts at 1.
+  fireEvent.click(segment("Feature 1 Cost", "A resource"));
+  expect(await optionNames(screen.getByRole("combobox", { name: "Feature 1 cost resource" }))).toEqual(["Ki (Monk)"]);
+  expect(await optionNames(screen.getByRole("combobox", { name: "Feature 1 cost amount" }))).toEqual([
+    "No cost",
+    ...Array.from({ length: 10 }, (_, i) => String(i + 1)),
+    "The player chooses",
+  ]);
+  await choose("Feature 1 cost amount", "2");
+  // The preview is the group of Ki with only this feature below it, and its cost button spends from the example count.
+  const preview = within(screen.getByRole("group", { name: "Feature 1 preview" }));
+  expect(preview.getByRole("slider", { name: "Ki" }).querySelectorAll(".ui-slot-circle")).toHaveLength(5);
+  fireEvent.click(preview.getByRole("button", { name: /^Kettle Strike: spend/ }));
+  expect(preview.getByRole("slider", { name: "Ki" })).toHaveAttribute("aria-valuetext", "2 of 5 spent");
+  // The card of Ki counts the option, and its preview shows it.
+  expect(screen.getByText(/^1 option in this subclass\./)).toBeTruthy();
+  expect(within(screen.getByRole("group", { name: "Ki (Monk) preview" })).getByText("Kettle Strike")).toBeTruthy();
+  await saved(router);
+  const traits = (stored("way-of-the-kettle")?.["~:traits"] ?? []) as Record<string, unknown>[];
+  expect(traits[0]?.["~:orc-alchemy.content/cost"]).toEqual({ "~:resource": "~:ki", "~:amount": 2 });
+
+  // On the sheet, a monk 3 of the subclass spends 2 ki points from Ki with the feature.
+  const homebrew = useHomebrew.getState().homebrew ?? {};
+  const sheet = packSheetOf(packCharacter("monk", 3, { subclass: [3, "way-of-the-kettle"] }, homebrew), homebrew);
+  const strike = sheet.resources?.features.actions.find((f) => f.name === "Kettle Strike");
+  expect(strike).toMatchObject({ group: { kind: "resource", id: "resource/monk/ki" }, cost: { kind: "fixed", amount: 2 } });
+});
+
+test("the cost of the picks of a selection: one amount for all, an option with its own amount, the count and the preview of the resource (ORC-478)", async () => {
+  await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/selections", {
+    "~:name": "Gadgets",
+    "~:key": "~:gadgets",
+    "~:option-pack": DEFAULT,
+    "~:options": ["Spring", "Lamp", "Hook", "Bellows"].map((name) => ({ "~:name": name, "~:description": `${name} text.` })),
+  });
+  const router = renderAt("/content/new/class");
+  await screen.findByRole("textbox", { name: "Name" });
+  type("Name", "Tinker");
+  fireEvent.click(screen.getByRole("button", { name: "Add a resource" }));
+  type("Resource 1 name", "Steam");
+  fireEvent.click(screen.getByRole("button", { name: "Add selection" }));
+  await choose("Selection 1 type", "Gadgets");
+  const block = () => within(screen.getByRole("group", { name: "The picks of Gadgets" }));
+  expect(block().getByText("4 options")).toBeTruthy();
+  expect(block().getByText(/^The picks spend nothing/)).toBeTruthy();
+  await choose("Gadgets picks resource", "Steam");
+  expect(shown("Gadgets picks amount")).toBe("1");
+  // The link opens the list of the options; each shows "As the others" until it gets its own amount.
+  fireEvent.click(block().getByRole("button", { name: "Give some options their own amount" }));
+  expect(shown("Hook amount")).toBe("As the others");
+  await choose("Hook amount", "2");
+  expect(block().getByRole("button", { name: "Hide the options" })).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(block().getByRole("button", { name: "Hide the options" }));
+  expect(block().getByRole("button", { name: "1 option has its own amount. Show the options" })).toBeTruthy();
+  // The card counts the picks, and the preview shows three of them as examples, the Hook with its own amount.
+  expect(screen.getByText(/^4 options\. To add an option/)).toBeTruthy();
+  const preview = within(screen.getByRole("group", { name: "Resource 1 preview" }));
+  expect(["Spring", "Lamp", "Hook", "Bellows"].map((name) => preview.queryAllByText(name).length > 0)).toEqual([true, true, true, false]);
+  expect(preview.getByRole("button", { name: /^Hook: spend/ }).textContent).toBe("2 uses");
+  expect(preview.getByRole("button", { name: /^Spring: spend/ }).textContent).toBe("1 use");
+  expect(screen.getByText("The picks of Gadgets show here. These 3 options are examples.")).toBeTruthy();
+  // A new name of a new resource gives it a new key, and its costs follow it.
+  type("Resource 1 name", "Vapor");
+  await saved(router);
+  const pack = useHomebrew.getState().packs.find((p) => p.id === DEFAULT);
+  const tinker = pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/classes", "~:tinker") as Record<string, unknown>);
+  expect(tinker?.["~:orc-alchemy.content/pick-costs"]).toEqual([
+    { "~:selection": "~:gadgets", "~:resource": "~:vapor", "~:amount": 1, "~:picks": [{ "~:name": "Hook", "~:amount": 2 }] },
+  ]);
+});

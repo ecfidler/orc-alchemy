@@ -289,7 +289,7 @@ const Row = memo(function Row({
           <SelectField label="Type" name={`${name} type`} value={draft.choice.type ?? ""} options={row.types} onSelect={setType} />
         </div>
       )}
-      <UsesControl name={name} feature={feature} onChange={setFrequency} levelName={levelName} preview={false} />
+      <UsesControl name={name} feature={feature} onChange={setFrequency} levelName={levelName} preview={false} appAmounts={false} />
     </Card>
   );
 });

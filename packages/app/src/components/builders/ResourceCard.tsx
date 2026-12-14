@@ -1,0 +1,283 @@
+// The resource card of the class form and the subclass form (homebrew-forms.md, "The resource card" and "The preview
+// of a resource"; ORC-477), as in the Main artboard of the prototype "Resource section of the class forms". The card
+// always has the name, the two unit names, the level, the text, the amount and the first rest. "Add a part" adds a
+// die, a rest rule or a fact by level, each a block with an X, as "Add a modifier" adds a modifier. The preview is
+// at the end. The card writes the stored map of the resource (resource-form.ts); the options and their costs are
+// not on the card. The card says how many options the resource has, before the preview (ORC-478).
+import { AddButton, FieldLabel, Fieldset, ListModal, SegmentedToggle, TextArea, TextInput, XButton } from "@orc-alchemy/ui";
+import { useId, useRef, useState } from "react";
+import { maps, tag } from "../../engine/content.ts";
+import type { LevelStep, Rest } from "../../resources/amount.ts";
+import { readResource } from "../../resources/pack-resources.ts";
+import { writeSteps } from "../../resources/pack-writer.ts";
+import { AmountFields, LabelAbove, LabelledSelect, LEVELS, LevelRows } from "./amount-fields.tsx";
+import { optionCountText } from "./cost-form.ts";
+import { Card, numbers, range, SelectField } from "./fields.tsx";
+import {
+  firstRest,
+  RESOURCE_RESTS,
+  resourceActions,
+  resourceLevel,
+  resourceView,
+  restRules,
+  unitNames,
+  withFirstRest,
+  withResourceLevel,
+  withUnit,
+  withUnitOne,
+} from "./resource-form.ts";
+import { type ExamplesAt, ResourcePreview } from "./resource-preview.tsx";
+import type { AmountKind } from "./uses-amount.ts";
+
+type Rec = Record<string, unknown>;
+
+/** The kinds of the amount of a resource: the Uses control without None. */
+const KINDS: [AmountKind, string][] = [
+  ["fixed", "Fixed"],
+  ["scaled", "Scaled"],
+  ["level", "By level"],
+];
+/** The die sizes of a die part. */
+const DICE = [4, 6, 8, 10, 12];
+/** "All", or a number of spent units that a rest rule gives back. */
+const GIVES: [unknown, string][] = [[tag("all"), "All"], ...numbers(range(1, 11))];
+
+const PARTS = [
+  { value: "die", label: "Die", example: "A die size, with a larger die from given levels." },
+  { value: "rule", label: "Rest rule", example: "One more rest that gives back all or a number, from a level." },
+  { value: "fact", label: "Fact by level", example: "A label and a short value for each level step, such as a maximum." },
+];
+
+/** Stored level steps as LevelSteps, with the stored value of each step as it is. */
+const stepsOf = (value: unknown): LevelStep<unknown>[] => maps(value).map((step) => ({ from: Number(step[tag("from")] ?? 1), value: step[tag("value")] }));
+
+/**
+ * One resource of the form. n is its number in the list, for the names of its controls ("Resource 2 name").
+ * levelName is the name of the class, whose level a level amount counts. classKey and subclass give the class of the
+ * preview. onName gets a new name, so the list can make the key of a new resource. options is the number of options of
+ * the resource, and examples gives them to the preview (ORC-478).
+ */
+export function ResourceCard({
+  resource,
+  n,
+  levelName,
+  classKey,
+  subclass,
+  onChange,
+  onName,
+  onDelete,
+  options,
+  examples,
+}: {
+  resource: Rec;
+  n: number;
+  levelName: string;
+  classKey: string;
+  subclass?: string;
+  onChange: (resource: Rec) => void;
+  onName: (name: string) => void;
+  onDelete: () => void;
+  options: number;
+  examples?: ExamplesAt;
+}) {
+  const name = `Resource ${n}`;
+  const nameId = useId();
+  const [parts, setParts] = useState(false);
+  const addPart = useRef<HTMLButtonElement>(null);
+  const level = resourceLevel(resource);
+  const { one, many } = unitNames(resource);
+  const set = (key: string, value: unknown) => onChange({ ...resource, [tag(key)]: value });
+  const die = resource[tag("die")] === undefined ? undefined : stepsOf(resource[tag("die")]);
+  const rules = restRules(resource);
+  const facts = maps(resource[tag("facts")]);
+  const setRule = (i: number, key: string, value: unknown) => {
+    const rule = { ...rules[i], [tag(key)]: value };
+    if (value === undefined) delete rule[tag(key)];
+    set(
+      "rest",
+      rules.map((r, j) => (j === i ? rule : r)),
+    );
+  };
+  const setFact = (i: number, fact: Rec) =>
+    set(
+      "facts",
+      facts.map((f, j) => (j === i ? fact : f)),
+    );
+  const pick = (part: string) => {
+    if (part === "die") set("die", writeSteps([{ from: level, value: 6 }]));
+    else if (part === "rule")
+      set("rest", [...rules, { [tag("rest")]: tag(firstRest(resource) === "long" ? "short" : "long"), [tag("amount")]: tag("all"), [tag("from")]: level }]);
+    else set("facts", [...facts, { [tag("label")]: "", [tag("steps")]: writeSteps([{ from: level, value: "" }]) }]);
+  };
+  const record = readResource(resource, classKey, subclass);
+  return (
+    <Card
+      top={
+        <>
+          <FieldLabel label="Name" className="min-w-[11rem] flex-1">
+            <TextInput aria-label={`${name} name`} value={String(resource[tag("name")] ?? "")} onValueChange={onName} width="full" />
+          </FieldLabel>
+          <FieldLabel label="One unit">
+            <TextInput aria-label={`${name} one unit`} value={one} onValueChange={(text) => onChange(withUnitOne(resource, text))} width="short" />
+          </FieldLabel>
+          <FieldLabel label="More than one">
+            <TextInput aria-label={`${name} more than one unit`} value={many} onValueChange={(text) => onChange(withUnit(resource, one, text))} width="short" />
+          </FieldLabel>
+          <SelectField
+            label="Level"
+            name={`${name} level`}
+            value={level}
+            options={numbers(LEVELS)}
+            onSelect={(v) => onChange(withResourceLevel(resource, v as number))}
+          />
+          <XButton aria-label={`Delete resource ${n}`} onClick={onDelete} />
+        </>
+      }
+    >
+      <FieldLabel label="Text">
+        <TextArea aria-label={`${name} text`} value={String(resource[tag("description")] ?? "")} onValueChange={(text) => set("description", text)} rows={2} />
+      </FieldLabel>
+      <div className="grid gap-2 border-t border-dashed border-rule-strong pt-[10px]">
+        <span id={nameId} hidden>
+          {name}
+        </span>
+        <AmountFields
+          name={name}
+          nameId={nameId}
+          label="Amount"
+          kinds={KINDS}
+          view={resourceView(resource)}
+          on={resourceActions(resource, (amount) => set("amount", amount))}
+          levelName={levelName}
+          profTimes
+          lockFirst
+        />
+        <LabelAbove label="Recharges" nameId={nameId}>
+          {(labelledBy) => (
+            <SegmentedToggle<Rest>
+              aria-labelledby={labelledBy}
+              options={RESOURCE_RESTS}
+              value={firstRest(resource)}
+              onValueChange={(rest) => onChange(withFirstRest(resource, rest))}
+            />
+          )}
+        </LabelAbove>
+      </div>
+      {die && (
+        <Fieldset
+          legend="Die"
+          look="block"
+          action={<XButton size="small" aria-label={`Delete the die of resource ${n}`} onClick={() => set("die", undefined)} />}
+        >
+          <LevelRows
+            name={`${name} die`}
+            valueLabel="Die"
+            steps={die}
+            lockFirst
+            onChange={(steps) => set("die", writeSteps(steps))}
+            value={(step, put, label) => (
+              <LabelledSelect<number> label="Die" name={label} value={step.value} options={DICE.map((d) => [d, `d${d}`])} onSelect={put} />
+            )}
+          />
+        </Fieldset>
+      )}
+      {rules.slice(1).map((rule, j) => {
+        const i = j + 1;
+        return (
+          <Fieldset
+            key={`rule-${i}`}
+            legend="Rest rule"
+            look="block"
+            action={
+              <XButton
+                size="small"
+                aria-label={`Delete rest rule ${i} of resource ${n}`}
+                onClick={() =>
+                  set(
+                    "rest",
+                    rules.filter((_, k) => k !== i),
+                  )
+                }
+              />
+            }
+          >
+            <div className="flex flex-wrap items-end gap-[10px]">
+              <SelectField
+                label="Rest"
+                name={`${name} rest rule ${i} rest`}
+                value={rule[tag("rest")]}
+                options={RESOURCE_RESTS.map(([r, text]) => [tag(r), text])}
+                onSelect={(v) => setRule(i, "rest", v)}
+              />
+              <SelectField
+                label="Gives back"
+                name={`${name} rest rule ${i} gives back`}
+                value={rule[tag("amount")]}
+                options={GIVES}
+                onSelect={(v) => setRule(i, "amount", v)}
+              />
+              <SelectField
+                label="From level"
+                name={`${name} rest rule ${i} from level`}
+                value={rule[tag("from")]}
+                options={numbers(LEVELS)}
+                onSelect={(v) => setRule(i, "from", v)}
+                placeholder="-"
+              />
+            </div>
+          </Fieldset>
+        );
+      })}
+      {facts.map((fact, i) => (
+        <Fieldset
+          key={`fact-${i}`}
+          legend="Fact by level"
+          look="block"
+          action={
+            <XButton
+              size="small"
+              aria-label={`Delete fact ${i + 1} of resource ${n}`}
+              onClick={() =>
+                set(
+                  "facts",
+                  facts.filter((_, k) => k !== i),
+                )
+              }
+            />
+          }
+        >
+          <FieldLabel label="Label">
+            <TextInput
+              aria-label={`${name} fact ${i + 1} label`}
+              value={String(fact[tag("label")] ?? "")}
+              onValueChange={(text) => setFact(i, { ...fact, [tag("label")]: text })}
+            />
+          </FieldLabel>
+          <LevelRows
+            name={`${name} fact ${i + 1}`}
+            valueLabel="Value"
+            steps={stepsOf(fact[tag("steps")])}
+            lockFirst
+            onChange={(steps) => setFact(i, { ...fact, [tag("steps")]: writeSteps(steps) })}
+            value={(step, put, label) => (
+              <FieldLabel label="Value">
+                <TextInput aria-label={label} value={String(step.value ?? "")} onValueChange={put} width="short" />
+              </FieldLabel>
+            )}
+          />
+        </Fieldset>
+      ))}
+      <AddButton ref={addPart} label="Add a part" detail="Die, Rest rule, Fact by level" aria-haspopup="dialog" onClick={() => setParts(true)} />
+      <ListModal
+        title="Add a part"
+        open={parts}
+        onOpenChange={setParts}
+        items={PARTS.map((part) => (part.value === "die" && die ? { ...part, unavailable: "The resource has a die." } : part))}
+        onPick={pick}
+        finalFocus={addPart}
+      />
+      <p className="text-[14.5px] text-ink-muted">{optionCountText(options)}. To add an option, set a cost on a feature or on the picks of a selection.</p>
+      {record && <ResourcePreview name={name} record={record} examples={examples} />}
+    </Card>
+  );
+}

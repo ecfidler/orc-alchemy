@@ -7,13 +7,20 @@
 // choices, modifiers, selections and traits are as in the class form. The
 // form shows the level modifiers always, and the user adds the skill choices
 // and the selections from a list (modifiers.tsx). The spells are a table of
-// tokens (docs/design/homebrew-forms.md, "Subclass").
+// tokens (docs/design/homebrew-forms.md, "Subclass"). The Resources section
+// (ORC-477) is after the level modifiers and before the selections, as in the
+// class form, with the resources of the class as cards that the user cannot
+// change (ResourcesSection.tsx), each with the text of the SRD feature. The Cost
+// control of a feature lists the resources of the subclass and of its class,
+// with the SRD resource of an SRD class, such as Ki of the monk (ORC-478).
 import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token } from "@orc-alchemy/ui";
-import { useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
 import { intKey, packType, SUBCLASS_SPELL_LEVELS, tag, untag } from "../../engine/content.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
+import { useHomebrew } from "../../state/homebrew.ts";
 import { LevelModifiers, LevelSelections } from "./ClassForm.tsx";
+import { costResources, packSelections, withoutUnusedPickCosts } from "./cost-form.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
   type BuilderType,
@@ -23,6 +30,7 @@ import {
   type FormProps,
   fieldErrors,
   Help,
+  nameToKw,
   type Problem,
   range,
   SelectField,
@@ -33,6 +41,8 @@ import {
 } from "./fields.tsx";
 import { choiceModifier } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
+import { classResources, ResourcesSection, useSrdClass } from "./ResourcesSection.tsx";
+import { SelectionCosts } from "./SelectionCosts.tsx";
 
 /**
  * The parent classes whose subclasses add spells: the field, its title, and
@@ -165,8 +175,11 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
   );
 }
 
-/** The subclass's modifiers in form order (docs/design/homebrew-forms.md, "Subclass"). */
-function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoices): Modifier[] {
+/**
+ * The subclass's modifiers in form order (docs/design/homebrew-forms.md, "Subclass"). The Resources section is a common
+ * entry between the level modifiers and the selections, so that it keeps its place in the form order.
+ */
+function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoices, parts: { resources: ReactNode; costs: ReactNode }): Modifier[] {
   return [
     choiceModifier(edit, "skill-options", "Skill Proficiency Choice", "Choose n skills from a list", SKILLS, { add: "Add a skill option" }),
     choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", SKILLS, { add: "Add a skill option" }),
@@ -176,12 +189,17 @@ function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoi
       common: true,
       render: ({ name }) => <LevelModifiers edit={edit} problems={problems} choices={choices} legend={name} />,
     },
+    { id: "resources", name: "Resources", common: true, render: () => parts.resources },
     {
       id: "level-selections",
       name: "Selections",
       example: "Options to pick at a level, such as Martial Maneuvers",
       paths: [["level-selections"]],
-      render: ({ name, action }) => <LevelSelections edit={edit} problems={problems} choices={choices} legend={name} action={action} />,
+      render: ({ name, action }) => (
+        <LevelSelections edit={edit} problems={problems} choices={choices} legend={name} action={action}>
+          {parts.costs}
+        </LevelSelections>
+      ),
     },
   ];
 }
@@ -189,33 +207,58 @@ function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoi
 function SubclassForm({ record, onChange, problems }: FormProps) {
   const edit = editor(record, onChange);
   const parent = untag(edit.get("class"));
+  const homebrew = useHomebrew((state) => state.homebrew);
+  const selections = useMemo(() => packSelections(homebrew), [homebrew]);
+  const subclass = untag(edit.get("key")) || nameToKw(String(edit.get("name") ?? "")) || "subclass";
+  // The class key of the resources and the costs: the parent class, or "class" before the user chooses one.
+  const classKey = parent || "class";
+  // The texts of the SRD class features, loaded as the Compendium loads them, for the SRD resources of the class.
+  const srdClass = useSrdClass(parent);
+  const ofClass = parent ? classResources(parent, homebrew, srdClass) : [];
   return (
     <WithChoices>
-      {(choices) => (
-        <FormColumn>
-          <TextField edit={edit} problems={problems} field="name" label="Name" />
-          <Field label="Class" errors={fieldErrors(problems, "class", "Class")}>
-            <SelectField
-              label="Class"
-              value={edit.get("class")}
-              options={choices.classes.map(({ key, name }) => [tag(key), name])}
-              onSelect={(v) => edit.set(["class"], v)}
-              placeholder="<select class>"
-            />
-          </Field>
-          {(parent === "fighter" || parent === "rogue") && (
-            <SelectField
-              label="Casts wizard spells"
-              value={edit.get("spellcasting") !== undefined}
-              options={YES_NO}
-              onSelect={(yes) => edit.set(["spellcasting"], yes ? { [tag("level-factor")]: 3 } : undefined)}
-            />
-          )}
-          {Object.hasOwn(CLASS_SPELLS, parent) && <SpellsTable key={parent} edit={edit} parent={parent} choices={choices} />}
-          <Modifiers record={record} onChange={onChange} modifiers={subclassModifiers(edit, problems, choices)} />
-          <Traits edit={edit} problems={problems} levelName={choices.classes.find((c) => c.key === parent)?.name ?? "Class"} />
-        </FormColumn>
-      )}
+      {(choices) => {
+        const className = choices.classes.find((c) => c.key === parent)?.name ?? "Class";
+        // The Resource list of the Cost control: the resources of the subclass, then those of its class (ORC-478).
+        const cost = { resources: costResources(record, classKey, subclass, ofClass, className), source: { classKey, subclass } };
+        const costs = <SelectionCosts item={record} onChange={onChange} resources={cost.resources} selections={selections} />;
+        const resources = (
+          <ResourcesSection
+            record={record}
+            onChange={onChange}
+            classKey={classKey}
+            subclass={subclass}
+            levelName={className}
+            ofClass={ofClass}
+            selections={selections}
+          />
+        );
+        return (
+          <FormColumn>
+            <TextField edit={edit} problems={problems} field="name" label="Name" />
+            <Field label="Class" errors={fieldErrors(problems, "class", "Class")}>
+              <SelectField
+                label="Class"
+                value={edit.get("class")}
+                options={choices.classes.map(({ key, name }) => [tag(key), name])}
+                onSelect={(v) => edit.set(["class"], v)}
+                placeholder="<select class>"
+              />
+            </Field>
+            {(parent === "fighter" || parent === "rogue") && (
+              <SelectField
+                label="Casts wizard spells"
+                value={edit.get("spellcasting") !== undefined}
+                options={YES_NO}
+                onSelect={(yes) => edit.set(["spellcasting"], yes ? { [tag("level-factor")]: 3 } : undefined)}
+              />
+            )}
+            {Object.hasOwn(CLASS_SPELLS, parent) && <SpellsTable key={parent} edit={edit} parent={parent} choices={choices} />}
+            <Modifiers record={record} onChange={onChange} modifiers={subclassModifiers(edit, problems, choices, { resources, costs })} />
+            <Traits edit={edit} problems={problems} levelName={className} cost={cost} />
+          </FormColumn>
+        );
+      }}
     </WithChoices>
   );
 }
@@ -226,4 +269,5 @@ export const subclassBuilder: BuilderType = {
   empty: { [tag("class")]: tag("barbarian"), [tag("traits")]: [], [tag("level-modifiers")]: [] },
   fields: ["name", "class", "level-modifiers", "level-selections", "traits"],
   Form: SubclassForm,
+  toStore: withoutUnusedPickCosts,
 };

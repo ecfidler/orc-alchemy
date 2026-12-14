@@ -12,12 +12,18 @@
 // Where the old app stored nil, for spell slots "No" and the spell list
 // "Custom", the form removes the key: the importer and the export check
 // treat a nil as a problem. The modifiers and selections are also the
-// subclass form's.
+// subclass form's. The Resources section (ORC-477) writes
+// :orc-alchemy.content/resources (ResourcesSection.tsx). The Cost control of
+// each feature and the cost blocks of the Selections section (ORC-478) write
+// :orc-alchemy.content/cost and :orc-alchemy.content/pick-costs (cost-form.ts);
+// at Save the form drops the pick costs of a selection that no row gives.
 import { Chips, FieldErrors, Fieldset, XButton } from "@orc-alchemy/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
 import { intKey, intKeyValue, packType, setItems, tag, untag } from "../../engine/content.ts";
 import { ordinal } from "../../engine/sheet-text.ts";
+import { useHomebrew } from "../../state/homebrew.ts";
+import { costResources, packSelections, withoutUnusedPickCosts } from "./cost-form.ts";
 import { Traits } from "./feature-fields.tsx";
 import {
   ABILITIES,
@@ -45,6 +51,7 @@ import {
   SelectField,
   SKILLS,
   SPELL_LEVELS,
+  setIn,
   TextField,
   TOOLS,
   title,
@@ -52,6 +59,8 @@ import {
   YES_NO,
 } from "./fields.tsx";
 import { ChoicePicker, type PickItem, SetPicker, withOthers } from "./picker-fields.tsx";
+import { ResourcesSection } from "./ResourcesSection.tsx";
+import { SelectionCosts } from "./SelectionCosts.tsx";
 
 /** The old app's spells-known schedules (classes.cljc), by the level at which slots start. */
 const SCHEDULES: Record<number, Record<number, number>> = {
@@ -191,8 +200,10 @@ export function LevelModifiers({ edit, problems, choices, legend = "Modifiers", 
 }
 
 /** :level-selections, each a selection :type of the packs, the :level it is given at and the :num to select. */
-export function LevelSelections({ edit, problems, choices, legend = "Selections", action }: SectionProps) {
+export function LevelSelections({ edit, problems, choices, legend = "Selections", action, children }: SectionProps & { children?: ReactNode }) {
   const rows = (edit.get("level-selections") ?? []) as ItemRecord[];
+  // The pick costs of a selection that no row gives stay until Save (toStore), so a change and a change back keeps them (ORC-478).
+  const setRows = (next: ItemRecord[]) => edit.set(["level-selections"], next);
   return (
     <Fieldset legend={legend} look="section" action={action} errors={fieldErrors(problems, "level-selections", legend)}>
       <Help>
@@ -208,7 +219,7 @@ export function LevelSelections({ edit, problems, choices, legend = "Selections"
               name={`Selection ${n} type`}
               value={row[tag("type")]}
               options={choices.selections.map(({ key, name }) => [tag(key), name])}
-              onSelect={(v) => edit.set(["level-selections", i, "type"], v)}
+              onSelect={(v) => setRows(rows.map((r, j) => (j === i ? (setIn(r, ["type"], v) as ItemRecord) : r)))}
               placeholder="<select type>"
             />
             <SelectField
@@ -227,19 +238,11 @@ export function LevelSelections({ edit, problems, choices, legend = "Selections"
               onSelect={(v) => edit.set(["level-selections", i, "num"], v)}
               placeholder="-"
             />
-            <XButton
-              aria-label={`Delete selection ${n}`}
-              onClick={() =>
-                edit.set(
-                  ["level-selections"],
-                  rows.filter((_, j) => j !== i),
-                )
-              }
-              className="ml-auto"
-            />
+            <XButton aria-label={`Delete selection ${n}`} onClick={() => setRows(rows.filter((_, j) => j !== i))} className="ml-auto" />
           </FieldRow>
         );
       })}
+      {children}
       <AddButton onClick={() => edit.set(["level-selections"], [...rows, {}])}>Add selection</AddButton>
     </Fieldset>
   );
@@ -363,6 +366,12 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
 function ClassForm({ record, onChange, problems }: FormProps) {
   const edit = editor(record, onChange);
   const asiLevels = (edit.get("ability-increase-levels") ?? []) as number[];
+  const className = String(edit.get("name") ?? "").trim() || "Class";
+  const classKey = untag(edit.get("key")) || nameToKw(className);
+  const homebrew = useHomebrew((state) => state.homebrew);
+  const selections = useMemo(() => packSelections(homebrew), [homebrew]);
+  // The Resource list of the Cost control: the resources of this class (ORC-478).
+  const cost = { resources: costResources(record, classKey, undefined, [], className), source: { classKey } };
   return (
     <WithChoices>
       {(choices) => (
@@ -407,8 +416,11 @@ function ClassForm({ record, onChange, problems }: FormProps) {
           <ChoicePicker edit={edit} legend="Skill Proficiency Choice" field="skill-options" items={SKILLS} picker={{ add: "Add a skill option" }} />
           <ChoicePicker edit={edit} legend="Skill Expertise Choice" field="skill-expertise-options" items={SKILLS} picker={{ add: "Add a skill option" }} />
           <LevelModifiers edit={edit} problems={problems} choices={choices} />
-          <LevelSelections edit={edit} problems={problems} choices={choices} />
-          <Traits edit={edit} problems={problems} levelName={String(edit.get("name") ?? "").trim() || "Class"} />
+          <ResourcesSection record={record} onChange={onChange} classKey={classKey} levelName={className} selections={selections} />
+          <LevelSelections edit={edit} problems={problems} choices={choices}>
+            <SelectionCosts item={record} onChange={onChange} resources={cost.resources} selections={selections} />
+          </LevelSelections>
+          <Traits edit={edit} problems={problems} levelName={className} cost={cost} />
           <FieldErrors label="Proficiencies" errors={fieldErrors(problems, "profs", "Proficiencies")} />
         </FormColumn>
       )}
@@ -435,4 +447,5 @@ export const classBuilder: BuilderType = {
     "traits",
   ],
   Form: ClassForm,
+  toStore: withoutUnusedPickCosts,
 };

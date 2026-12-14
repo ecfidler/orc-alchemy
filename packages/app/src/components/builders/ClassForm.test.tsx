@@ -1,13 +1,20 @@
 import "fake-indexeddb/auto";
-import { optionNames, pickOption, removeToken } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, optionNames, pickFromPicker, pickOption, removeToken, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
-import { engine, loadEngine } from "../../engine/engine.ts";
+import { engine, loadEngine, type StrictEntity } from "../../engine/engine.ts";
+import { addFirstClass, newCharacter } from "../../engine/new-character.ts";
+import { toSheet } from "../../engine/sheet.ts";
+import { readPackResources } from "../../resources/pack-resources.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
+import { classBuilder } from "./ClassForm.tsx";
+import { plural, resourceActions, resourceKey, withFirstRest, withResourceLevel, withUnitOne } from "./resource-form.ts";
+import { subclassBuilder } from "./SubclassForm.tsx";
 import { choose, pick, shown, tokens, unpick } from "./test-picks.ts";
+import { engineAmount } from "./uses-amount.ts";
 
 beforeAll(() => loadEngine());
 afterEach(async () => {
@@ -370,4 +377,178 @@ test("a spell list picker has search, and a removed spell of another pack leaves
   expect(tokens("Level 1 spells")).toEqual(["Bless", "Cure Wounds"]);
   await saved(router);
   expect(stored("tide-sage")!["~:spellcasting"]).toEqual({ ...item["~:spellcasting"], "~:spell-list": { "~i1": { "~#set": ["~:bless", "~:cure-wounds"] } } });
+});
+
+const RESOURCES = "~:orc-alchemy.content/resources";
+const textbox = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
+const pressIn = (group: string, value: string) => fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("button", { name: value }));
+
+test("a resource that the class form saves shows on the sheet of a character of the class (ORC-477)", async () => {
+  const router = renderAt("/content/new/class");
+  await screen.findByRole("textbox", { name: "Name" });
+  type("Name", "Tinkerer");
+  // The section is before Selections and Features.
+  const sections = [...document.querySelectorAll(".ui-fieldset-legend")].map((legend) => legend.textContent);
+  expect(sections.indexOf("Resources")).toBeLessThan(sections.indexOf("Selections"));
+  fireEvent.click(screen.getByRole("button", { name: "Add a resource" }));
+  type("Resource 1 name", "Focus");
+  // The second unit name fills itself from the first until the user changes it.
+  type("Resource 1 one unit", "focus die");
+  expect(textbox("Resource 1 more than one unit").value).toBe("focus dice");
+  type("Resource 1 text", "You gather focus.");
+  await choose("Resource 1 level", "2");
+  pressIn("Resource 1 Amount", "Scaled");
+  await choose("Resource 1 n", "2");
+  pressIn("Resource 1 Recharges", "Short rest");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Die");
+  await choose("Resource 1 die row 1 die", "d8");
+  fireEvent.click(within(group("Resource 1 die by level")).getByRole("button", { name: "Add a level" }));
+  await choose("Resource 1 die row 2 from level", "11");
+  await choose("Resource 1 die row 2 die", "d10");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Rest rule");
+  await choose("Resource 1 rest rule 1 gives back", "2");
+  await choose("Resource 1 rest rule 1 from level", "10");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Fact by level");
+  type("Resource 1 fact 1 label", "Range");
+  type("Resource 1 fact 1 row 1 value", "30 ft.");
+  // The preview draws the group at the example level, and its buttons save nothing.
+  const preview = group("Resource 1 preview");
+  expect(within(preview).getByText("Focus")).toBeTruthy();
+  expect(within(preview).getByText("d8")).toBeTruthy();
+  await choose("Resource 1 example level", "17");
+  expect(within(preview).getByText("d10")).toBeTruthy();
+  const before = JSON.stringify(useHomebrew.getState().packs);
+  fireEvent.click(within(preview).getByRole("button", { name: "Spend 1 Focus" }));
+  expect(within(preview).getByRole("button", { name: "Focus, 11 of 12 left" })).toBeTruthy();
+  expect(warnsBeforeUnload()).toBe(true);
+  expect(JSON.stringify(useHomebrew.getState().packs)).toBe(before);
+  await saved(router);
+
+  const resource = (stored("tinkerer")?.[RESOURCES] as Record<string, unknown>[] | undefined)?.[0];
+  expect(resource).toEqual({
+    "~:key": "~:focus",
+    "~:name": "Focus",
+    "~:description": "You gather focus.",
+    "~:level": 2,
+    "~:unit": { "~:one": "focus die", "~:many": "focus dice" },
+    "~:amount": { "~:kind": "~:proficiency", "~:times": 2 },
+    "~:rest": [
+      { "~:rest": "~:short", "~:amount": "~:all" },
+      { "~:rest": "~:long", "~:amount": 2, "~:from": 10 },
+    ],
+    "~:die": [
+      { "~:from": 2, "~:value": 8 },
+      { "~:from": 11, "~:value": 10 },
+    ],
+    "~:facts": [{ "~:label": "Range", "~:steps": [{ "~:from": 2, "~:value": "30 ft." }] }],
+  });
+  // A character of the class has the resource on its sheet.
+  const homebrew = useHomebrew.getState().homebrew;
+  const e = engine();
+  let entity = addFirstClass(e, newCharacter(e), "tinkerer", { homebrew });
+  for (let n = 2; n <= 5; n++) entity = e.addLevel(entity, "tinkerer", { homebrew }) as StrictEntity;
+  const { built, selections } = e.evaluate(entity, { homebrew });
+  const sheet = toSheet(
+    built,
+    entity,
+    { itemNames: new Map(), languageNames: new Map(), weaponDice: new Map(), packResources: readPackResources(homebrew) },
+    selections,
+  );
+  const focus = sheet.resources?.resources.find((r) => r.key === "focus");
+  expect(focus).toMatchObject({ name: "Focus", classKey: "tinkerer", die: 8, unit: { one: "focus die", many: "focus dice" } });
+  expect(focus?.count.amount).toBe(6);
+});
+
+test("the X on a resource asks first, and the delete removes each cost that names it (ORC-477)", async () => {
+  const item = {
+    "~:name": "Tide Sage",
+    "~:key": "~:tide-sage",
+    "~:option-pack": DEFAULT,
+    "~:hit-die": 8,
+    [RESOURCES]: [{ "~:key": "~:focus", "~:name": "Focus", "~:level": 1, "~:amount": { "~:kind": "~:number", "~:value": 2 }, "~:rest": [] }],
+    "~:orc-alchemy.content/pick-costs": [{ "~:selection": "~:rune-carvings", "~:resource": "~:focus", "~:amount": 1 }],
+    "~:traits": [{ "~:name": "Calm", "~:level": 1, "~:orc-alchemy.content/cost": { "~:resource": "~:focus", "~:amount": 1 } }],
+  };
+  await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/classes", item);
+  const router = renderAt(`/content/edit/class/${encodeURIComponent(DEFAULT)}/tide-sage`);
+  await screen.findByRole("textbox", { name: "Resource 1 name" });
+  expect(warnsBeforeUnload()).toBe(false);
+  // A new name keeps the key of a stored resource.
+  type("Resource 1 name", "Calm Focus");
+  expect(warnsBeforeUnload()).toBe(true);
+  type("Resource 1 name", "Focus");
+  expect(warnsBeforeUnload()).toBe(false);
+  // The leave guard covers the parts too.
+  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Fact by level");
+  expect(warnsBeforeUnload()).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Delete fact 1 of resource 1" }));
+  expect(warnsBeforeUnload()).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Delete resource 1" }));
+  expect(await answerConfirmDialog("Cancel")).toBe("Delete \u201cFocus\u201d?");
+  expect(screen.getByRole("textbox", { name: "Resource 1 name" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Delete resource 1" }));
+  await answerConfirmDialog("Delete resource");
+  expect(screen.queryByRole("textbox", { name: "Resource 1 name" })).toBeNull();
+  await saved(router);
+  const saved_ = stored("tide-sage")!;
+  expect(saved_[RESOURCES] ?? []).toEqual([]);
+  expect(saved_["~:orc-alchemy.content/pick-costs"]).toBeUndefined();
+  expect(saved_["~:traits"]).toEqual([{ "~:name": "Calm", "~:level": 1 }]);
+});
+
+test("the resource logic of the forms: the key, the unit names, the level of the first rows, the amount (ORC-477)", () => {
+  expect(resourceKey("Focus Dice", [])).toBe("focus-dice");
+  expect(resourceKey("Ki", ["ki", "ki-2"])).toBe("ki-3");
+  expect(resourceKey("  ", [])).toBe("resource");
+  expect(["ki point", "die", "focus die", "charge", "battery", "box"].map(plural)).toEqual([
+    "ki points",
+    "dice",
+    "focus dice",
+    "charges",
+    "batteries",
+    "boxes",
+  ]);
+  // The second name follows the first until the user changes it.
+  const one = withUnitOne({}, "spark");
+  expect(one["~:unit"]).toEqual({ "~:one": "spark", "~:many": "sparks" });
+  expect(withUnitOne(one, "sparkle")["~:unit"]).toEqual({ "~:one": "sparkle", "~:many": "sparkles" });
+  const own = { "~:unit": { "~:one": "spark", "~:many": "many sparks" } };
+  expect(withUnitOne(own, "flash")["~:unit"]).toEqual({ "~:one": "flash", "~:many": "many sparks" });
+  expect(withUnitOne(one, "")["~:unit"]).toBeUndefined();
+  // A new level moves the first row of each table, and removes a later row at that level or lower.
+  const steps = (...pairs: [number, unknown][]) => pairs.map(([from, value]) => ({ "~:from": from, "~:value": value }));
+  const moved = withResourceLevel(
+    {
+      "~:level": 2,
+      "~:amount": { "~:kind": "~:table", "~:steps": steps([2, 1], [5, 2], [11, 3]) },
+      "~:die": steps([2, 6], [6, 8]),
+      "~:facts": [{ "~:label": "Max CR", "~:steps": steps([2, "1/4"], [8, "1"]) }],
+    },
+    6,
+  );
+  expect(moved).toEqual({
+    "~:level": 6,
+    "~:amount": { "~:kind": "~:table", "~:steps": steps([6, 1], [11, 3]) },
+    "~:die": steps([6, 6]),
+    "~:facts": [{ "~:label": "Max CR", "~:steps": steps([6, "1/4"], [8, "1"]) }],
+  });
+  // An ability from another base sets the minimum to 1; a table keeps its first number above 0 for the engine.
+  let amount: unknown;
+  resourceActions({ "~:amount": { "~:kind": "~:proficiency", "~:plus": 1 } }, (a) => {
+    amount = a;
+  }).base("cha");
+  expect(amount).toEqual({ "~:kind": "~:ability", "~:ability": "~:cha", "~:plus": 1, "~:min": 1 });
+  expect(engineAmount([{ from: 1, value: "unlimited" }])).toBe(1);
+  expect(
+    engineAmount([
+      { from: 3, value: 4 },
+      { from: 1, value: "unlimited" },
+    ]),
+  ).toBe(4);
+  // The first rest rule gives back all, and has no start level.
+  const ruled = withFirstRest({ "~:rest": [{ "~:rest": "~:long", "~:amount": 1, "~:from": 5 }] }, "short");
+  expect(ruled["~:rest"]).toEqual([{ "~:rest": "~:short", "~:amount": "~:all" }]);
+  // At Save, both forms drop the pick costs of a selection that no Selections row gives (ORC-478); the edit keeps them.
+  const costs = { "~:level-selections": [], "~:orc-alchemy.content/pick-costs": [{ "~:selection": "~:runes", "~:resource": "~:focus" }] };
+  for (const builder of [classBuilder, subclassBuilder]) expect(builder.toStore?.(costs)).toEqual({ "~:level-selections": [] });
 });

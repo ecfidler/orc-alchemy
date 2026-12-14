@@ -40,7 +40,7 @@ const sentence = () => screen.queryByText(/^Uses equal/)?.textContent ?? null;
 
 test("None: no fields and no rest; the preview shows a plain feature; nothing is written", () => {
   const start = renderTraits([{ "~:name": "Hold Breath", "~:description": "You can hold your breath for 1 hour." }]);
-  expect(segmentTexts("Feature 1 Uses")).toEqual(["None", "Fixed", "Scaled"]);
+  expect(segmentTexts("Feature 1 Uses")).toEqual(["None", "Fixed", "Scaled", "By level"]);
   expect(pressedSegment("Feature 1 Uses")).toBe("None");
   expect(screen.queryByRole("combobox", { name: "Feature 1 amount" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Feature 1 level" })).toBeNull();
@@ -93,8 +93,8 @@ test("Scaled: the proficiency bonus first; Equal to has the abilities and the ch
   ]);
   expect(await optionNames(combobox("Feature 1 plus"))).toEqual(["− 3", "− 2", "− 1", "+ 0", "+ 1", "+ 2", "+ 3", "+ 4", "+ 5"]);
   expect(await optionNames(combobox("Feature 1 minimum"))).toEqual(["None", "0", "1", "2", "3", "4", "5"]);
-  // n is only for a level.
-  expect(screen.queryByRole("combobox", { name: "Feature 1 n" })).toBeNull();
+  // n is for a level and for the proficiency bonus (ORC-477).
+  expect(combobox("Feature 1 n").textContent).toBe("1");
   expect(sentence()).toBe("Uses equal your proficiency bonus. A level 5 character gets 3.");
   expect(previewSection()).toBe("Reactions");
 
@@ -272,3 +272,55 @@ test("the shared list's title and add button; the monster's types: Other stores 
   fireEvent.click(screen.getByRole("button", { name: "Delete feature 2" }));
   expect(current["~:traits"]).toHaveLength(1);
 });
+
+test("By level and Proficiency bonus × n write the app amount, and keep an engine amount above 0 (ORC-477)", async () => {
+  const APP = "~:orc-alchemy.content/amount";
+  renderTraits([{ "~:name": "Tide Surge", "~:level": 3, "~:frequency": { "~:units": LONG, "~:amount": 2 } }], "Paladin");
+  press("Feature 1 Uses", "By level");
+  // The first row starts at the level of the feature, with the fixed amount.
+  expect(frequency()).toEqual({ "~:units": LONG, "~:amount": 2 });
+  expect(trait()[APP]).toEqual({ "~:kind": "~:table", "~:steps": [{ "~:from": 3, "~:value": 2 }] });
+  fireEvent.click(within(screen.getByRole("group", { name: "Feature 1 by level" })).getByRole("button", { name: "Add a level" }));
+  await choose("Feature 1 row 2 from level", "11");
+  await choose("Feature 1 row 2 amount", "Unlimited");
+  expect(trait()[APP]).toEqual({
+    "~:kind": "~:table",
+    "~:steps": [
+      { "~:from": 3, "~:value": 2 },
+      { "~:from": 11, "~:value": "~:unlimited" },
+    ],
+  });
+  // The From level of a row takes only a level between the rows around it.
+  expect(await optionNames(combobox("Feature 1 row 1 from level"))).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  // A table that starts with Unlimited keeps its first number above 0 for the engine, else 1.
+  await choose("Feature 1 row 1 amount", "Unlimited");
+  expect(frequency()).toEqual({ "~:units": LONG, "~:amount": 1 });
+  await choose("Feature 1 row 1 amount", "4");
+  expect(frequency()).toEqual({ "~:units": LONG, "~:amount": 4 });
+  // The preview has an example level for a table, and shows Unlimited with no circles.
+  expect(within(preview()).getByRole("slider").querySelectorAll(".ui-slot-circle")).toHaveLength(4);
+  await choose("Feature 1 example level", "11");
+  expect(within(preview()).getByText("Unlimited")).toBeTruthy();
+  expect(within(preview()).queryByRole("slider")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Delete Feature 1 row 2" }));
+  expect(tableRows()).toBe(1);
+
+  // Scaled removes the app amount. The n of the proficiency bonus is in the app amount only.
+  press("Feature 1 Uses", "Scaled");
+  expect(trait()[APP]).toBeUndefined();
+  await choose("Feature 1 n", "2");
+  expect(frequency()).toEqual({ "~:units": LONG, "~:amount": { "~:prof-bonus": true } });
+  expect(trait()[APP]).toEqual({ "~:kind": "~:proficiency", "~:times": 2 });
+  await choose("Feature 1 plus", "+ 1");
+  expect(frequency()).toEqual({ "~:units": LONG, "~:amount": { "~:prof-bonus": true, "~:plus": 1 } });
+  expect(trait()[APP]).toEqual({ "~:kind": "~:proficiency", "~:times": 2, "~:plus": 1 });
+  expect(sentence()).toBe("Uses equal 2 × your proficiency bonus + 1. A level 11 character gets 9.");
+  expect(within(preview()).getByRole("button", { name: /, 9 of 9 left$/ })).toBeTruthy();
+  await choose("Feature 1 n", "1");
+  expect(trait()[APP]).toBeUndefined();
+  press("Feature 1 Uses", "None");
+  expect(trait()["~:frequency"]).toBeUndefined();
+  expect(trait()[APP]).toBeUndefined();
+});
+
+const tableRows = () => screen.queryByRole("group", { name: "Feature 1 by level" })?.querySelectorAll('[aria-label$="from level"]').length ?? 0;
