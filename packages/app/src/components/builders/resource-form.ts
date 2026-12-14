@@ -200,12 +200,15 @@ export function withoutResource(record: ItemRecord, index: number): ItemRecord {
   return withResourceRefs({ ...record, [RESOURCES_KEY]: resources.filter((_, i) => i !== index) }, key, () => undefined);
 }
 
-/** "2 (3 at level 6, Unlimited at level 20)": the first value of the steps, then each later one with its level. */
-function stepsText<T>(steps: readonly LevelStep<T>[], text: (value: T) => string): string {
+/**
+ * "2 (3 at level 6, Unlimited at level 20)": the first value of the steps, then each later one with its level. `later`
+ * gives the words of a later value, for a text with the unit once: "1 use (2 at level 17)".
+ */
+export function stepsText<T>(steps: readonly LevelStep<T>[], text: (value: T) => string, later: (value: T) => string = text): string {
   const [first, ...more] = steps;
   if (!first) return "";
-  const later = more.map((step) => `${text(step.value)} at level ${step.from}`);
-  return `${text(first.value)}${later.length > 0 ? ` (${later.join(", ")})` : ""}`;
+  const rest = more.map((step) => `${later(step.value)} at level ${step.from}`);
+  return `${text(first.value)}${rest.length > 0 ? ` (${rest.join(", ")})` : ""}`;
 }
 
 /** The text of a rest rule: "Short rest", "Long rest (1) from level 10". */
@@ -216,14 +219,26 @@ const ruleText = (rule: RestRule, level: number) =>
  * The one line of a resource of the class in a subclass form, such as "Ki points equal to the monk level · Short
  * rest": the amount, the die, and the rest rules. className is the name of the class.
  */
-export function resourceSummary(record: ResourceRecord, className: string): string {
+export const resourceSummary = (record: ResourceRecord, className: string): string => summaryParts(record, className, false).join(" · ");
+
+/**
+ * The parts of a resource in a sentence (ORC-480), such as "4 superiority dice (5 at level 7, 6 at level 15)", "d8",
+ * "short rest": as resourceSummary, with the unit once in a table and each part in lower case, for "A resource: …"
+ * and "Suggested: a resource, …".
+ */
+export const resourceSentenceParts = (record: ResourceRecord, className: string): string[] =>
+  summaryParts(record, className, true).map((part) => `${part.charAt(0).toLowerCase()}${part.slice(1)}`);
+
+function summaryParts(record: ResourceRecord, className: string, unitOnce: boolean): string[] {
   const unit = record.unit ?? DEFAULT_RESOURCE_UNIT;
   const { amount } = record;
   const count = (n: number) => `${n} ${n === 1 ? unit.one : unit.many}`;
   let text: string;
   if (amount.kind === "number") text = count(amount.value);
-  else if (amount.kind === "table") text = stepsText(amount.steps, (v) => (v === UNLIMITED ? "Unlimited" : count(v)));
-  else {
+  else if (amount.kind === "table") {
+    const value = (v: TableValue) => (v === UNLIMITED ? "Unlimited" : count(v));
+    text = unitOnce ? stepsText(amount.steps, value, (v) => (v === UNLIMITED ? "unlimited" : String(v))) : stepsText(amount.steps, value);
+  } else {
     const times = amount.kind !== "ability" && (amount.times ?? 1) !== 1 ? ` × ${amount.times}` : "";
     const base =
       amount.kind === "ability"
@@ -236,6 +251,7 @@ export function resourceSummary(record: ResourceRecord, className: string): stri
   }
   const parts = [text];
   if (record.die) parts.push(stepsText(record.die, (v) => `d${v}`));
-  if (record.rest.length > 0) parts.push(record.rest.map((rule) => ruleText(rule, record.level)).join(", "));
-  return parts.join(" · ");
+  const rules = record.rest.map((rule) => ruleText(rule, record.level));
+  if (rules.length > 0) parts.push((unitOnce ? rules.map((rule) => rule.toLowerCase()) : rules).join(", "));
+  return parts;
 }

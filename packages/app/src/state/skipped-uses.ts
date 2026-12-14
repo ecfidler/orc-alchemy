@@ -4,7 +4,9 @@
 // it until the user turns on "Show skipped". Skipped rows are state of this
 // browser only, as the theme is. They are in localStorage under one key, by
 // pack name, and never go into a stored pack or an .orcbrew export. A row is
-// named by its id (review-uses.ts), which holds its item and its feature.
+// named by its id (review-uses.ts), which holds its item and its feature. The
+// id of a row of a resource, an option or a selection (ORC-480) ends with its
+// kind, so the ids of the rows of plain uses stay as they were.
 // When localStorage cannot be read or written, as in some private windows,
 // the skipped rows stay in memory until the page reloads.
 import { create } from "zustand";
@@ -54,9 +56,13 @@ export const skippedOf = (skipped: SkippedUses, pack: string): string[] => skipp
 /** Makes the rows `skip` skipped, and the rows `keep` not skipped, in the pack. */
 export function setSkipped(pack: string, skip: string[], keep: string[]) {
   const before = skippedOf(useSkippedUses.getState(), pack);
-  const ids = [...new Set([...before.filter((id) => !keep.includes(id)), ...skip])];
+  replaceSkipped(pack, [...new Set([...before.filter((id) => !keep.includes(id)), ...skip])]);
+}
+
+/** Makes the rows `ids`, and no other rows, skipped in the pack: after a write that moves features, and for Undo. */
+export function replaceSkipped(pack: string, ids: readonly string[]) {
   const { [pack]: _old, ...others } = useSkippedUses.getState();
-  const next = ids.length === 0 ? others : { ...others, [pack]: ids };
+  const next = ids.length === 0 ? others : { ...others, [pack]: [...ids] };
   write(next);
   useSkippedUses.setState(next, true);
 }

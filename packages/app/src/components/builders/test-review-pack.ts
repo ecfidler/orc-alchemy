@@ -4,7 +4,9 @@
 // The vitest tests and the e2e specs use it. It is not under fixtures/,
 // which is a copy of the fork.
 import { toEdn } from "../../engine/test-edn.ts";
-import { SUGGESTION_PACK } from "./test-suggestion-pack.ts";
+import type { SelectionInfo } from "./cost-form.ts";
+import { nameToKw } from "./fields.tsx";
+import { RESOURCE_PACK, type ResourcePackItem, resourcePackRecord, SUGGESTION_PACK } from "./test-suggestion-pack.ts";
 
 /** The name of the pack when the file is imported as "Review Pack.orcbrew". */
 export const REVIEW_PACK = "Review Pack";
@@ -121,3 +123,44 @@ export function bigPlugin(pack = "Big Pack"): TransitMap {
   }
   return { "~:orcpub.dnd.e5/races": races };
 }
+
+/** The name of the pack of RESOURCE_PACK (ORC-480) when "Resource Pack.orcbrew" is imported. */
+export const RESOURCE_REVIEW_PACK = "Resource Pack";
+
+/**
+ * The test pack of the rules for a resource and an option (RESOURCE_PACK) as a stored pack has it: the first item a
+ * class, the others subclasses of the class in their name, and the selections of the items. Each item has the fields
+ * that its type needs, so it imports with no fix.
+ */
+export function resourceReviewPlugin(pack = RESOURCE_REVIEW_PACK): TransitMap {
+  const keyOf = (name: string) => nameToKw(name.replace(/\s*\(.*\)$/, ""));
+  const item = (name: string, more: TransitMap) => ({ "~:key": `~:${keyOf(name)}`, "~:name": name.replace(/\s*\(.*\)$/, ""), "~:option-pack": pack, ...more });
+  const [first, ...rest] = RESOURCE_PACK;
+  const record = (i: ResourcePackItem) => {
+    const { "~:name": _name, ...fields } = resourcePackRecord(i);
+    return fields;
+  };
+  const selections = Object.assign({}, ...RESOURCE_PACK.map((i) => i.selections ?? {})) as Record<string, SelectionInfo>;
+  return {
+    "~:orcpub.dnd.e5/classes": {
+      [`~:${keyOf(first.name)}`]: item(first.name, {
+        "~:hit-die": 8,
+        "~:ability-increase-levels": [4, 8, 12, 16, 19],
+        "~:level-modifiers": [],
+        ...record(first),
+      }),
+    },
+    "~:orcpub.dnd.e5/subclasses": Object.fromEntries(
+      rest.map((i) => [`~:${keyOf(i.name)}`, item(i.name, { "~:class": `~:${i.context.classKey}`, "~:level-modifiers": [], ...record(i) })]),
+    ),
+    "~:orcpub.dnd.e5/selections": Object.fromEntries(
+      Object.entries(selections).map(([key, s]) => [
+        `~:${key}`,
+        { "~:key": `~:${key}`, "~:name": s.name, "~:option-pack": pack, "~:options": s.options.map((o) => ({ "~:name": o.name, "~:description": o.text })) },
+      ]),
+    ),
+  };
+}
+
+/** RESOURCE_PACK as the text of a single-plugin .orcbrew file. */
+export const resourceReviewOrcbrew = (pack = RESOURCE_REVIEW_PACK) => toEdn(resourceReviewPlugin(pack));

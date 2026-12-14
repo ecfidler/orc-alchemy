@@ -295,6 +295,7 @@ export function SelectField({
   onSelect,
   placeholder,
   className,
+  disabled,
 }: {
   label: string;
   name?: string;
@@ -303,12 +304,14 @@ export function SelectField({
   onSelect: (value: unknown) => void;
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const all: SelectOption<unknown>[] = placeholder === undefined ? options : [[null, placeholder], ...options];
   return (
     <FieldLabel label={label} className={className}>
       <Select
         aria-label={name}
+        disabled={disabled}
         value={placeholder === undefined ? orFirst(value, options) : value}
         options={all}
         onValueChange={(v) => onSelect(v ?? undefined)}

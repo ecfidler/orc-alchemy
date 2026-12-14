@@ -14,6 +14,8 @@ export type SegmentedToggleProps<T extends string> = {
    * two rows on a narrow page. Give the columns in `className`, for example `grid-cols-2 sm:grid-cols-4`.
    */
   fill?: boolean;
+  /** The group takes no input, and each segment has the disabled look. */
+  disabled?: boolean;
   /** Layout classes. */
   className?: string;
 } & (
@@ -34,12 +36,14 @@ export function SegmentedToggle<T extends string>({
   onValueChange,
   size = "normal",
   fill = false,
+  disabled,
   className,
   ...name
 }: SegmentedToggleProps<T>) {
   return (
     <ToggleGroup
       {...name}
+      disabled={disabled}
       value={value === null ? [] : [value]}
       data-size={size}
       data-fill={fill ? "" : undefined}

@@ -17,7 +17,16 @@ import { reloadSkipped, SKIPPED_USES_KEY, setSkipped, useSkippedUses } from "../
 import { listPacks } from "../storage/packs.ts";
 import { usesRows } from "./builders/review-uses.ts";
 import { choose, press, shown } from "./builders/test-picks.ts";
-import { bigPlugin, REVIEW_PACK, REVIEW_PACK_FILE, REVIEW_ROWS, reviewOrcbrew, reviewPlugin } from "./builders/test-review-pack.ts";
+import {
+  bigPlugin,
+  RESOURCE_REVIEW_PACK,
+  REVIEW_PACK,
+  REVIEW_PACK_FILE,
+  REVIEW_ROWS,
+  resourceReviewPlugin,
+  reviewOrcbrew,
+  reviewPlugin,
+} from "./builders/test-review-pack.ts";
 import { SUGGESTION_PACK } from "./builders/test-suggestion-pack.ts";
 import { suggestedFrequency } from "./builders/uses.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
@@ -71,6 +80,8 @@ function ImportLogPage() {
   return lastImport && <ImportLog result={lastImport} />;
 }
 
+/** The Save button of the page, which counts the rows that it writes: "Save 6 rows". */
+const SAVE = /^Save \d+ rows?$/;
 const box = (name: string) => screen.getByRole("checkbox", { name });
 const rowsShown = () =>
   screen
@@ -85,9 +96,9 @@ async function openPage() {
 /** Skips the row Sea Hag Tidal Surge, as an earlier Save would. */
 const skipSeaHag = () => setSkipped(REVIEW_PACK, [usesRows(stored().plugin).find((r) => r.name === "Sea Hag Tidal Surge")!.id], []);
 async function save() {
-  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(screen.getByRole("button", { name: SAVE }));
   // The save reads the whole pack again. On a busy machine that takes more than the default 1 s.
-  await screen.findByText(/^Saved \d+ features?\./, {}, { timeout: 10_000 });
+  await screen.findByText(/^Saved \d+ rows?\./, {}, { timeout: 10_000 });
 }
 
 test("the import log says how many features may have uses, with a Review uses link to the pack's page", async () => {
@@ -298,7 +309,7 @@ test("a checked row with no uses stores nothing and counts as unchecked; None un
   fireEvent.click(box("Tidecaller Tidal Surge"));
   expect(box("Tidecaller Tidal Surge")).toBeChecked();
   await save();
-  expect(screen.getByRole("status").textContent).toBe(`Saved ${SUGGESTIONS.length - 1} features. Skipped 1.`);
+  expect(screen.getByRole("status").textContent).toBe(`Saved ${SUGGESTIONS.length - 1} rows. Skipped 1.`);
 
   const traits = (itemAt(stored().plugin, RACES, "~:tidecaller") as Record<string, Traits>)["~:traits"];
   const original = (reviewPlugin() as Plugin)[RACES]["~:tidecaller"]["~:traits"] as Traits;
@@ -339,7 +350,7 @@ test("a failed save stores nothing, keeps the skipped rows as they were, and sho
   useHomebrew.setState({ saveItems: (_pack, changes) => saveItems("Not Stored", changes) });
   try {
     fireEvent.click(box("Tidecaller Song of Courage"));
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: SAVE }));
     expect((await screen.findByRole("alert")).textContent).toBe("No pack named Not Stored");
   } finally {
     useHomebrew.setState({ saveItems });
@@ -349,7 +360,7 @@ test("a failed save stores nothing, keeps the skipped rows as they were, and sho
   expect(localStorage.getItem(SKIPPED_USES_KEY)).toBe(skipped);
   // The rows are as the user left them.
   expect(box("Tidecaller Song of Courage")).not.toBeChecked();
-  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: SAVE })).toBeEnabled();
 });
 
 test("a subclass feature's level is named by the class, as in the subclass form", async () => {
@@ -538,4 +549,47 @@ test("a pack of 1,104 features shows its 224 rows", { timeout: 60_000 }, async (
   fireEvent.click(box("Race 1 Tidal Surge"));
   expect(box("Race 1 Tidal Surge")).not.toBeChecked();
   expect(screen.getByText("111 of 224 checked")).toBeTruthy();
+});
+
+test("a pack stored before gets the rows of a resource and its options; Change edits the resource; Save writes them, and a skipped row stays skipped (ORC-480)", async () => {
+  // The pack as an app before ORC-480 stored it: each item written as it is, with no import.
+  for (const [type, of] of Object.entries(resourceReviewPlugin() as Plugin).reverse())
+    for (const item of Object.values(of)) await useHomebrew.getState().saveItem(RESOURCE_REVIEW_PACK, type, item);
+  renderAt(`/content/review-uses/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
+  await screen.findByRole("checkbox", { name: "All rows" });
+  const row = (name: string) => box(name).closest(".grid") as HTMLElement;
+  expect(
+    within(row("Tinker Steam Engine")).getByText(/^A resource: 2 steam points \(4 at level 5, 6 at level 11\), short rest\. It has 10 options\.$/),
+  ).toBeTruthy();
+  expect(row("Tinker Gear Box").querySelector("s")?.textContent).toBe("1 use, long rest");
+  expect(screen.getByRole("button", { name: "Save 16 rows" })).toBeTruthy();
+
+  // An option waits for the row of its new resource.
+  fireEvent.click(box("Tinker Steam Engine"));
+  expect(box("Tinker Vent")).toHaveAttribute("aria-disabled", "true");
+  expect(within(row("Tinker Vent")).getByText("This row needs the resource of the row “Steam Engine”. Check that row first.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Save 9 rows" })).toBeTruthy();
+  fireEvent.click(box("Tinker Steam Engine"));
+  expect(box("Tinker Vent")).not.toHaveAttribute("aria-disabled", "true");
+
+  // Change opens the fields of the resource card; a change asks before the user leaves.
+  fireEvent.click(screen.getByRole("button", { name: "Tinker Focus Reserve: Change" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Tinker Focus Reserve resource name" }), { target: { value: "Focus Well" } });
+  expect(warnsBeforeUnload()).toBe(true);
+  fireEvent.click(box("Clockwork Path Cog Reserve"));
+  // Overdrive comes after Steam Engine and Focus Reserve, whose features Save takes out of :traits.
+  fireEvent.click(box("Tinker Overdrive"));
+  await save();
+  const plugin = useHomebrew.getState().packs.find((p) => p.id === RESOURCE_REVIEW_PACK)!.plugin as Plugin;
+  const tinker = plugin["~:orcpub.dnd.e5/classes"]["~:tinker"];
+  expect((tinker["~:orc-alchemy.content/resources"] as Traits).map((r) => r["~:name"])).toEqual(["Steam Engine", "Focus Well", "Gear Box"]);
+  expect((tinker["~:traits"] as Traits).find((t) => t["~:name"] === "Vent")?.["~:orc-alchemy.content/cost"]).toBeDefined();
+  expect(plugin["~:orcpub.dnd.e5/subclasses"]["~:clockwork-path"]["~:orc-alchemy.content/resources"]).toBeUndefined();
+  cleanup();
+
+  // The saved rows are gone; the skipped rows stay skipped after a reload, also Overdrive, whose feature moved.
+  reloadSkipped();
+  renderAt(`/content/review-uses/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
+  expect(await screen.findByText("Show skipped (2)")).toBeTruthy();
+  for (const name of ["Clockwork Path Cog Reserve", "Tinker Overdrive"]) expect(screen.queryByRole("checkbox", { name })).toBeNull();
 });

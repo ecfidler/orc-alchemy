@@ -29,19 +29,24 @@ function listLinkText(open: boolean, changed: number): string {
   return `${changed} ${changed === 1 ? "option has its" : "options have their"} own amount. Show the options`;
 }
 
-/** The block of one selection. name is the name of the selection; options are its options, from the loaded packs. */
-function SelectionCost({
+/**
+ * The block of one selection. name is the name of the selection; options are its options, from the loaded packs. With
+ * disabled, the controls of the block take no input.
+ */
+export function SelectionCost({
   name,
   options,
   value,
   resources,
   onChange,
+  disabled,
 }: {
   name: string;
   options: SelectionInfo["options"];
   value: PickCostValue | undefined;
   resources: readonly CostResource[];
   onChange: (value: PickCostValue | undefined) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -60,6 +65,7 @@ function SelectionCost({
           value={value?.resource ?? null}
           options={resourceOptions(resources, value?.resource)}
           placeholder="Nothing"
+          disabled={disabled}
           onSelect={(resource) =>
             onChange(resource === undefined ? undefined : { resource: String(resource), amount: value?.amount ?? 1, picks: value?.picks ?? {} })
           }
@@ -70,13 +76,14 @@ function SelectionCost({
             name={`${name} picks amount`}
             value={value.amount}
             options={COST_AMOUNTS}
+            disabled={disabled}
             onSelect={(amount) => onChange({ ...value, amount: amount as CostAmount })}
           />
         )}
       </FieldRow>
       {value && options.length > 0 && (
         <div className="grid justify-items-start gap-2">
-          <Button variant="link" aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)}>
+          <Button variant="link" disabled={disabled} aria-expanded={open} aria-controls={open ? listId : undefined} onClick={() => setOpen(!open)}>
             {listLinkText(open, changed)}
           </Button>
           {open && (
@@ -88,6 +95,7 @@ function SelectionCost({
                     aria-label={`${option.name} amount`}
                     value={value.picks[option.name] ?? AS_THE_OTHERS}
                     options={PICK_AMOUNTS}
+                    disabled={disabled}
                     onValueChange={(amount) => setPick(option.name, amount)}
                   />
                 </li>
