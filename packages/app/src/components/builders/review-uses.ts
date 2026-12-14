@@ -28,6 +28,9 @@ const WITH_FEATURES: ContentType[] = [
   "orcpub.dnd.e5/feats",
 ];
 
+/** The content types whose items can store a resource: a pool text in their features gives no row (suggested-resources.ts). */
+const RESOURCE_HOLDERS: ContentType[] = ["orcpub.dnd.e5/classes", "orcpub.dnd.e5/subclasses"];
+
 /** The content types whose items have features, in the order of My Content, with the name of one item. */
 export const FEATURE_HOLDERS = CONTENT_TYPES.filter(({ type }) => WITH_FEATURES.includes(type));
 
@@ -105,7 +108,11 @@ function rowOf(
 ): UsesRow | null {
   if (usesKind(feature[tag("frequency")]) !== "none") return null;
   const description = feature[tag("description")];
-  const reading = typeof description === "string" ? readFeatureText(description) : null;
+  const name = feature[tag("name")];
+  const reading =
+    typeof description === "string"
+      ? readFeatureText(description, { name: typeof name === "string" ? name : undefined, resources: RESOURCE_HOLDERS.includes(holder.type) })
+      : null;
   if (reading?.uses == null) return null;
   const option = suggestedTypeOption(reading.type, feature[tag("type")], types);
   return {

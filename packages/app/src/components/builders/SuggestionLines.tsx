@@ -59,7 +59,8 @@ export function SuggestionLines({
   onType: (type: unknown) => void;
 }) {
   const description = feature["~:description"];
-  const reading = typeof description === "string" ? readFeatureText(description) : null;
+  const featureName = feature["~:name"];
+  const reading = typeof description === "string" ? readFeatureText(description, { name: typeof featureName === "string" ? featureName : undefined }) : null;
   if (reading === null) return null;
   const { uses, type } = reading;
   const showUses = uses !== null && usesKind(feature["~:frequency"]) === "none";
