@@ -36,7 +36,8 @@ async function importGolden(page: Page, name: string) {
   await page.getByRole("button", { name: readFixture(`${name}.expected.json`)["character-name"], exact: true }).click();
 }
 
-test("importing fighter-1 opens its sheet", async ({ page }) => {
+test("importing fighter-1 opens its sheet, and at 1440px its two columns end near the same height (ORC-498)", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(join(charactersDir, "fighter-1.strict.json"));
 
@@ -44,6 +45,22 @@ test("importing fighter-1 opens its sheet", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Brannor Ironfist" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Armor class, 19", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Hit points, 12 of 12" })).toHaveText("12 / 12");
+
+  // The Equipment list is in two columns, but it keeps the left column taller, so Other proficiencies and AC by armor
+  // go under the right column. The column bottoms are then nearer than the height of the tallest movable part.
+  await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "2");
+  const equipment = page.getByRole("group", { name: "Equipment", exact: true });
+  const lineLefts = await equipment.locator("p").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
+  expect(lineLefts).toBe(2);
+  const column = (name: string) =>
+    page.getByRole("group", { name, exact: true }).evaluate((group) => group.closest("[data-sheet-column]")?.getAttribute("data-sheet-column"));
+  expect(await column("AC by armor")).toBe("right");
+  expect(await column("Other proficiencies & languages")).toBe("right");
+  const bottoms = await page.evaluate(() => [...document.querySelectorAll("[data-sheet-column]")].map((element) => element.getBoundingClientRect().bottom));
+  const movable = await Promise.all(
+    ["Other proficiencies & languages", "AC by armor"].map(async (name) => (await page.getByRole("group", { name, exact: true }).boundingBox())!.height),
+  );
+  expect(Math.abs(bottoms[0]! - bottoms[1]!)).toBeLessThan(Math.max(...movable));
 });
 
 test("an imported character survives reload", async ({ page }) => {
@@ -72,6 +89,15 @@ for (const name of srdGolden) {
     // The sheet shows the lower of the stored hit points and the maximum (ORC-119).
     const current = Math.min(built["current-hit-points"] ?? hp, hp);
     await expect(page.getByRole("button", { name: `Hit points, ${current} of ${hp}` })).toHaveText(`${current} / ${hp}`);
+    // ORC-498: at the desktop width the spells make the right column of wizard-20 taller, so no part moves, and the
+    // balance keeps the Equipment list in one column, which makes the left column longer.
+    if (name === "wizard-20") {
+      const left = page.locator('[data-sheet-column="left"]');
+      for (const part of ["Other proficiencies & languages", "AC by armor"]) {
+        await expect(left.getByRole("group", { name: part, exact: true })).toBeVisible();
+      }
+      await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "1");
+    }
   });
 }
 

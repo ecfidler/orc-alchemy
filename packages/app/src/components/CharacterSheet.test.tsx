@@ -8,6 +8,7 @@ import { toSheet } from "../engine/sheet.ts";
 import { loadSheetContent } from "../engine/sheet-content.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
+import { balance, movedParts } from "./sheet-columns.ts";
 import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
@@ -296,4 +297,60 @@ test("a condition or exhaustion that gives disadvantage on attack rolls marks ea
   expect(marks()).toEqual(sheet.weaponAttacks.map(() => "Disadvantage: Poisoned, Exhaustion"));
   rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["charmed"], exhaustion: 0 }} />);
   expect(marks()).toEqual([]);
+});
+
+test("movedParts moves the last parts first, and takes the count with the nearest column bottoms (ORC-498)", () => {
+  // Left 1000 and three parts of 100 (gap 10) against a right column of 800: two parts move (1110 to 1020).
+  expect(movedParts({ leftFixed: 1000, rightFixed: 800, parts: [100, 100, 100], gap: 10 })).toBe(2);
+  // A right column that is already the taller one gets no part.
+  expect(movedParts({ leftFixed: 500, rightFixed: 900, parts: [100, 100], gap: 10 })).toBe(0);
+  // A tie (110 each way) keeps the part where it is.
+  expect(movedParts({ leftFixed: 500, rightFixed: 500, parts: [100], gap: 10 })).toBe(0);
+  expect(movedParts({ leftFixed: 1000, rightFixed: 0, parts: [], gap: 10 })).toBe(0);
+  // The order is fixed: a tall last part moves alone when that is the nearest (860 to 910).
+  expect(movedParts({ leftFixed: 800, rightFixed: 700, parts: [50, 200], gap: 10 })).toBe(1);
+});
+
+test("balance chooses the Equipment columns with the nearer column bottoms, and two columns on a tie (ORC-498)", () => {
+  // Two columns make the left column shorter (950 against 1200); with one moved part the bottoms are 60 apart (950, 1010).
+  expect(balance({ leftFixed: 950, rightFixed: 900, parts: [100], gap: 10 }, 1200)).toEqual({ moved: 1, equipmentColumns: 2 });
+  // A right column that is taller than the left column with one Equipment column: one column, nothing moves.
+  expect(balance({ leftFixed: 1400, rightFixed: 2000, parts: [100, 100], gap: 10 }, 1700)).toEqual({ moved: 0, equipmentColumns: 1 });
+  // The same difference in the two layouts (100 under each) gives two columns.
+  expect(balance({ leftFixed: 1100, rightFixed: 1000, parts: [], gap: 10 }, 900)).toEqual({ moved: 0, equipmentColumns: 2 });
+});
+
+const groupName = (group: Element) => document.getElementById(group.getAttribute("aria-labelledby") ?? "")?.textContent ?? "";
+
+/** Gives each part of layout F a height, as jsdom has no layout: a group from `heights` (100 if not there), and another element the sum of its children. */
+function stubHeights(heights: Record<string, number>) {
+  const heightOf = (element: Element): number => {
+    if (element.getAttribute("role") === "group") return heights[groupName(element)] ?? 100;
+    return [...element.children].reduce((sum, child) => sum + heightOf(child), 0);
+  };
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return { height: heightOf(this) } as DOMRect;
+  });
+}
+
+test("the last parts of the left column move under a shorter right column, and a play change does not move them back (ORC-498)", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(960);
+  stubHeights({ Equipment: 2000 });
+  const play = playMocks();
+  const { rerender } = render(<CharacterSheet sheet={sheet} play={play} characterId="a" />);
+  const column = (name: string) => screen.getByRole("group", { name }).closest("[data-sheet-column]")?.getAttribute("data-sheet-column");
+  const movable = ["Other proficiencies & languages", "Defenses", "AC by armor"];
+  expect(movable.map(column)).toEqual(["right", "right", "right"]);
+  // The moved parts keep their order, after Notes.
+  const order = () => [...document.querySelectorAll('[data-sheet-column="right"] [role="group"]')].map(groupName);
+  expect(order().filter((name) => movable.includes(name))).toEqual(movable);
+
+  // A play change with other heights decides nothing.
+  stubHeights({ Equipment: 10 });
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"] }} play={play} characterId="a" />);
+  expect(movable.map(column)).toEqual(["right", "right", "right"]);
+
+  // A change of level decides again.
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], classes: [{ ...sheet.classes[0]!, level: 4 }] }} play={play} characterId="a" />);
+  expect(movable.map(column)).toEqual(["left", "left", "left"]);
 });

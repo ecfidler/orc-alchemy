@@ -3,7 +3,7 @@
 // the sections go in tabs ("Small screens and motion").
 // Each value is a group named by its label, so a screen reader and a test find it by its label.
 import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
 import type { Edition } from "../engine/edition.ts";
 import type { OpenSpells, Sheet, SpendSlots } from "../engine/sheet.ts";
@@ -16,6 +16,7 @@ import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
 import { StatusToast } from "./StatusToast.tsx";
+import { useBalancedColumns } from "./sheet-columns.ts";
 import { FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 import { VitalsPanel } from "./VitalsPanel.tsx";
 
@@ -167,10 +168,24 @@ export function CharacterSheet({
       <div className="grid gap-1 text-[14.5px]">{paragraphs(details.notes)}</div>
     </FramedBox>
   );
-  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} />;
   const spellcastingSection = spellcasting && (
     <SpellcastingBox spellcasting={spellcasting} classes={sheet.classes} narrow={narrow} onSpendSlots={onSpendSlots} onOpenSpells={onOpenSpells} />
   );
+  // The parts that can move under the right column when it is shorter (ORC-498), in their order; the last one moves
+  // first. On the sheet, the character id, the levels, the column width, the fonts ready and the set of movable parts
+  // decide again; a play change does not. In the builder preview each edit decides again. See useBalancedColumns.
+  const movable = [
+    proficienciesSection && <Fragment key="proficiencies">{proficienciesSection}</Fragment>,
+    defensesSection && <Fragment key="defenses">{defensesSection}</Fragment>,
+    armorOptionsSection && <Fragment key="armor">{armorOptionsSection}</Fragment>,
+  ].filter((part) => part !== false);
+  const movableKeys = movable.map((part) => String(part.key));
+  const leftColumn = useRef<HTMLDivElement>(null);
+  const rightColumn = useRef<HTMLDivElement>(null);
+  const layoutKey = preview ? sheet : `${characterId}|${sheet.classes.map((sheetClass) => sheetClass.level).join(",")}`;
+  const { moved, equipmentColumns } = useBalancedColumns(leftColumn, rightColumn, movableKeys, layoutKey, !narrow);
+  // The balance also chooses one or two columns for the Equipment list. The phone tabs and the narrow preview keep one.
+  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} columns={equipmentColumns} />;
 
   // The phone layout (ORC-173): under 720px the sections go in tabs, without the empty ones.
   const tabs: Tab[] = [
@@ -212,20 +227,20 @@ export function CharacterSheet({
         <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} />
       ) : (
         <div className="grid items-start gap-4 @min-[720px]:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
-          <div className="grid min-w-0 content-start gap-3">
+          {/* A moved part is after Notes in the DOM, so the reading and Tab order is the order that shows. */}
+          <div ref={leftColumn} data-sheet-column="left" className="grid min-w-0 content-start gap-3">
             {abilitiesSection}
             {equipmentSection}
-            {proficienciesSection}
-            {defensesSection}
-            {armorOptionsSection}
+            {movable.slice(0, movable.length - moved)}
           </div>
 
-          <div className="grid min-w-0 content-start gap-3">
+          <div ref={rightColumn} data-sheet-column="right" className="grid min-w-0 content-start gap-3">
             {vitalsSection}
             {attacksSection}
             {spellcastingSection}
             {featuresSection}
             {notesSection}
+            {movable.slice(movable.length - moved)}
           </div>
         </div>
       )}
