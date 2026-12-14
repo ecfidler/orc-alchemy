@@ -109,9 +109,9 @@ Save and Cancel. A change to the frame changes each form.
   [preview](#preview) are not headings.
 * **Pack field:** "Option source (pack)" is at most 26rem wide. A click
   opens the list of the stored packs, and so does a letter. A line under the field
-  says: "The pack to save the spell in. A new name makes a new pack." When
-  the name is not a stored pack, the line says: "This is a new pack. The
-  save creates it."
+  says: "The pack to save the spell in or the name of a new pack." When
+  the name is not a stored pack, the line says: "This is a new pack that
+  will be created on save."
 * **A name that is taken:** when the pack already has an item of the type
   with the same key, and that item is not the one that the form opened, the
   name has a problem: "This pack already has a spell with this name." Thus

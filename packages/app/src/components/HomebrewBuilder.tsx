@@ -251,8 +251,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
           </FieldLabel>
           <p className="mt-1 text-[14.5px] text-ink-muted">
             {typedPack !== "" && typedPack !== DEFAULT_PACK && !packNames.includes(typedPack)
-              ? "This is a new pack. The save creates it."
-              : `The pack to save the ${one} in. A new name makes a new pack.`}
+              ? "This is a new pack that will be created on save."
+              : `The pack to save the ${one} in or the name of a new pack.`}
           </p>
         </div>
       )}

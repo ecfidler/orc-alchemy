@@ -172,9 +172,9 @@ test("the title names the stored spell, each section is a heading, and Save give
   expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Components", "Class spell lists"]);
   expect(screen.getByRole("link", { name: "Back to My Content" }).getAttribute("href")).toBe("/content");
   // The line under the pack field says what a new name does.
-  expect(screen.getByText("The pack to save the spell in. A new name makes a new pack.")).toBeTruthy();
+  expect(screen.getByText("The pack to save the spell in or the name of a new pack.")).toBeTruthy();
   type("Option source (pack)", "Other Spells");
-  expect(screen.getByText("This is a new pack. The save creates it.")).toBeTruthy();
+  expect(screen.getByText("This is a new pack that will be created on save.")).toBeTruthy();
 });
 
 test("a name that another spell of the pack has is a problem, so that a save does not replace that spell (ORC-489)", async () => {
