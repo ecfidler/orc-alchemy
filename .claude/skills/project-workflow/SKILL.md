@@ -2,7 +2,7 @@
 name: "project-workflow"
 description: "Run a Linear project to done: order its issues, build them in slices of stacked PRs, take my feedback on the finished feature, then close the project. Use when asked to work on, finish, or pick up a project or one of its milestones (e.g. Spells panel, or an older name such as M9 or E1)."
 disable-model-invocation: false
-version: "0.8.2"
+version: "0.8.3"
 ---
 
 Each issue goes through `linear-issue-workflow`. This skill owns what sits around it: the **run plan**, the **slices**, the **feedback stage**, and closing the project.
@@ -16,6 +16,8 @@ A project is one feature, and a milestone is a stage inside it. `docs/agents/iss
 Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
 
 PubDoor issues are worked in `ecfidler/orcpub`, and an engine build needs my machine. In a cloud session, ask at the start of the run for a separate Remote Control thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. Engine issues are outside the slices.
+
+All other work runs in a cloud session (ORC-513). Ask for a Remote Control thread only for a step that needs my machine: `lein`, an npm publish, the Linear archive script, or the live mode of Impeccable. Stop the Remote Control session when that step is done.
 
 Done when you can name every open issue, its blockers, and its repo.
 
@@ -34,9 +36,9 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
 
 1. **Branch.** The slice uses the branch the session assigns. For the first slice, cut it from the base branch. For a later slice, cut it from the branch of the slice before. When one thread runs more than one slice, each later slice gets `<session-branch>-<first issue id>` (ex. `claude/project-thread-k15ffd-orc-289`).
 2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. A `worker` writes each issue, not the thread of the slice (`linear-issue-workflow`, section "Keep the Orchestrator Small").
-3. **Check.** Run lint, typecheck, and the test files that the slice changes. CI runs the full suite on the PR of the slice.
+3. **Check.** Run lint, typecheck, the test files that the slice changes, and the budget check (`CODING_STANDARDS.md`, section "Budgets"). CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
-5. **Hand over.** Write the PR description and mark the PR ready. Then send me one message with:
+5. **Hand over.** Write the PR description. Wait for the CI run of the last push, and mark the PR ready only when its `ci-ok` check passes. A local run is not that proof (ORC-513). Then send me one message with:
     - the PR;
     - what to know before merging: plan numbers that proved wrong, scope that moved, follow-ups filed, and each issue that waits on a question;
     - when the slice changes the UI, its screenshots (section "Screenshots") and a short list of things to try in the app.
@@ -131,7 +133,7 @@ Done when the Linear project is Completed.
 
 ## Run State
 
-In a project thread, keep the run state in project memory: one file for the Linear project with the run plan, the branch and PR of each slice, the next slice with its issues, the `-wip` branch of each issue that waits on a question, the stage of the run (build, feedback or close), the feedback issue, and the open decisions, under 4 KB. Write it at each hand-over: the thread of the next slice starts from it. Per-issue detail goes in the PR description and the Linear issue, where it does not fill the file.
+In a project thread, keep the run state in project memory: one file for the Linear project. The memory index gets one sentence for the project with a pointer to that file, written one time. State, PR numbers and dates go in the file, not in the index (ORC-513). The file holds the run plan, the branch and PR of each slice, the next slice with its issues, the `-wip` branch of each issue that waits on a question, the stage of the run (build, feedback or close), the feedback issue, and the open decisions, under 4 KB. Write it at each hand-over: the thread of the next slice starts from it. Per-issue detail goes in the PR description and the Linear issue, where it does not fill the file.
 
 ## Handoff
 

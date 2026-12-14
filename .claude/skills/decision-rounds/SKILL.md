@@ -2,10 +2,20 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.4.0"
+version: "0.5.0"
 ---
 
-A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask.
+A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
+
+## A round from a critique
+
+A critique, an audit or a review gives a list of findings. Most of them do not need my decision (ORC-513). Sort the findings before you write the round:
+
+- **A question** is a finding where the options give the user different results and I could select each of them: a preference, a change of scope, or a change that is hard to undo. A new text that the user reads is always a question.
+- **A planned fix** is a finding with one clear fix that is easy to undo. It is not a question. Put the planned fixes in `background`: first the sentence "I will make these changes unless you object in a note or in the thread:", then one paragraph for each fix. Build them while the round is open.
+- If you cannot tell which of the two a finding is, make it a question.
+
+A round from a critique usually has three or four questions. With three questions or fewer, the rule of step 1 still applies: use thread cards, and put the list of planned fixes in the message before the cards.
 
 ## 1. Pick the form
 

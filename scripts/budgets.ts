@@ -1,12 +1,13 @@
 // The budget check (ORC-362). budgets.json holds the limits, and CODING_STANDARDS.md, section "Budgets", gives the rules.
 //
-//   bun scripts/budgets.ts files               the tracked files: size, images, lines, the number of unit test files
+//   bun scripts/budgets.ts files               the tracked files: size, images, lines, the number of unit test files; and the steps of budgets.json
 //   bun scripts/budgets.ts staged              the same size and image rules, for the staged files (pre-commit)
 //   bun scripts/budgets.ts bundle              the JavaScript of packages/app/dist (run the build first)
 //   bun scripts/budgets.ts e2e                 the number of Playwright tests
 //   bun scripts/budgets.ts unit-times <file>   the time of each test file in a Vitest JSON report
 //
 // A check that fails prints each problem and exits with 1. To allow more, change budgets.json in the same PR.
+// A budget that has a step goes up to the next multiple of its step (ORC-513).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -17,6 +18,7 @@ export type Budgets = {
   unitTestFiles: number;
   unitTestFileSeconds: number;
   bundleJsKB: number;
+  steps: Partial<Record<NumberBudget, number>>;
   sourceLines: { max: number; exceptions: Record<string, number> };
   fileKB: { max: number; exceptions: string[] };
   imageFolders: string[];
@@ -63,6 +65,16 @@ export function overBudget(name: NumberBudget, value: number, budgets: Budgets, 
   return value > limit ? [`${name}: ${value}${unit}, and the budget is ${limit}${unit}.`] : [];
 }
 
+/** The problems of the steps: a budget that has a step is not a multiple of it. The message gives the next value on a step. */
+export function stepProblems(budgets: Budgets): string[] {
+  return (Object.entries(budgets.steps) as [NumberBudget, number][])
+    .filter(([name, step]) => budgets[name] % step !== 0)
+    .map(([name, step]) => {
+      const next = Math.ceil(budgets[name] / step) * step;
+      return `${name}: the budget is ${budgets[name]}, and it goes up in steps of ${step} (steps). Use ${next}.`;
+    });
+}
+
 /** The test files of a Vitest JSON report that took longer than the budget. The time is from the first test to the last, without the imports. */
 export function slowTestFiles(report: { testResults: { name: string; startTime: number; endTime: number }[] }, budgets: Budgets): string[] {
   return report.testResults
@@ -90,6 +102,7 @@ function run(mode: string, args: string[], budgets: Budgets): string[] {
       ...sizeProblems(withSizes(tracked), budgets),
       ...lineProblems(sources, budgets),
       ...overBudget("unitTestFiles", tracked.filter((path) => UNIT_TEST.test(path)).length, budgets),
+      ...stepProblems(budgets),
     ];
   }
   if (mode === "staged") return sizeProblems(withSizes(git("diff", "--cached", "--name-only", "--diff-filter=ACMR")), budgets);

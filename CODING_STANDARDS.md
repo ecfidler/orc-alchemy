@@ -52,9 +52,16 @@ not an accident.
 - **Try to stay in the budget first.** Replace a test, move a check to a
   unit test, split a file, or load the code only when it is necessary.
 - **To raise a budget, change `budgets.json` in the same PR.** In the PR
-  body, give the old value, the new value and the reason. Raise a count
-  to the value the PR needs plus a small margin, not to a round large
-  number.
+  body, give the old value, the new value and the reason.
+- **Three budgets go up in steps (ORC-513).** `steps` in `budgets.json`
+  gives the step of `e2eTests`, `unitTestFiles` and `bundleJsKB`. Raise
+  such a budget to the next multiple of its step, and no further. The
+  check refuses a value that is not on a step. A raise is then rare, and
+  two open PRs do not each change the same line.
+- **Run the budget check before the push.** `bun run budgets files` and
+  `bun run budgets e2e` take some seconds. After a change to the code of
+  the app, run `bun run build` in `packages/app`, then
+  `bun run budgets bundle`. A raise that CI finds costs one failed run.
 - **An exception in `sourceLines.exceptions` can only become smaller.**
   When a PR makes such a file shorter, it lowers the number. When the file
   is at or below `sourceLines.max`, the PR removes the exception. Do not
