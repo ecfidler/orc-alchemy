@@ -932,6 +932,7 @@ feature has now, and it keeps that id in the record.
 | `user-tabs` | A vector of maps: the id of the tab, its name, and a vector of the ids of its tab items |
 | `orders` | A map of tab id to a vector of the ids of its tab items, for each app tab that the user changed |
 | `option-orders` | A map of group id to a vector of feature ids, for each group that the user changed |
+| `next-tab` | The number of the next user tab, while the map holds other parts |
 
 * The tab ids are `class/<class key>`, `race`, `background`, `feats`,
   `other` and `user/<n>`. The number of a user tab is never used again

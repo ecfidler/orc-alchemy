@@ -1,6 +1,6 @@
 // The tab row on a rule (ORC-472, docs/design/features-and-traits.md "The tab row"): one line, and a More menu for the tabs that do not fit.
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { type KeyboardEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
 /** A tab of a TabRow: its id, and its name. */
 export type TabRowTab = { id: string; label: string };
@@ -20,6 +20,11 @@ export type TabRowProps = {
   panelId: string;
   /** Layout classes for the row, for example a margin. */
   className?: string;
+  /**
+   * A small control at the end of the row, after the tabs and the More button, on the same rule, for example a button
+   * that adds a tab. It is not a part of the tab list, so it is a Tab stop of its own. The tabs fit in the room before it.
+   */
+  end?: ReactNode;
 };
 
 /**
@@ -56,7 +61,7 @@ function fitCount(widths: readonly number[], row: number, gap: number, more: num
  * panel; see `panelId`. A ResizeObserver measures the row. With no layout
  * (a width of 0), the row shows all the tabs.
  */
-export function TabRow({ label, tabs, value, onChange, panelId, className }: TabRowProps) {
+export function TabRow({ label, tabs, value, onChange, panelId, className, end }: TabRowProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const stops = useRef<(HTMLButtonElement | null)[]>([]);
@@ -112,7 +117,7 @@ export function TabRow({ label, tabs, value, onChange, panelId, className }: Tab
 
   const moreText = openInMenu && open ? open.label : MORE;
   return (
-    <div className={className ? `ui-tab-row ${className}` : "ui-tab-row"}>
+    <div className={className ? `ui-tab-row ${className}` : "ui-tab-row"} data-end={end ? "" : undefined}>
       <div ref={listRef} role="tablist" aria-label={label} onKeyDown={onKeyDown} className="ui-tab-row-list">
         {inRow.map((tab, i) => (
           <button
@@ -169,6 +174,7 @@ export function TabRow({ label, tabs, value, onChange, panelId, className }: Tab
           </BaseMenu.Root>
         )}
       </div>
+      {end && <div className="ui-tab-row-end">{end}</div>}
       <span id={tabRowOpenId(panelId)} hidden>
         {open?.label}
       </span>

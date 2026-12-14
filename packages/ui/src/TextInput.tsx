@@ -20,6 +20,8 @@ export type TextInputProps = TextProps & {
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   /** The input gets the focus when it first shows. A later render does not move the focus. */
   autoFocus?: boolean;
+  /** The most characters that the field takes. Typing stops at it. */
+  maxLength?: number;
 };
 
 /**
@@ -27,10 +29,21 @@ export type TextInputProps = TextProps & {
  * on the raised paper. Its role is textbox. In a Field, the field's errors
  * describe it.
  */
-export function TextInput({ value, onValueChange, "aria-label": ariaLabel, width = "normal", className, onBlur, onKeyDown, autoFocus }: TextInputProps) {
+export function TextInput({
+  value,
+  onValueChange,
+  "aria-label": ariaLabel,
+  width = "normal",
+  className,
+  onBlur,
+  onKeyDown,
+  autoFocus,
+  maxLength,
+}: TextInputProps) {
   return (
     <Input
       type="text"
+      maxLength={maxLength}
       value={value}
       onValueChange={(next) => onValueChange(next)}
       onBlur={onBlur}

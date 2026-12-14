@@ -3,7 +3,8 @@
 // other than All has the resource groups, the pick groups and the plain entries of features/tabs.ts, with type marks.
 // Each entry, group and option closes (ORC-473, "Closed entries"), and on a wide sheet the list scrolls between the tab
 // row and the footer ("The box"). The tabs have the order of the organization of the character, and the Organize mode
-// moves their items and options (ORC-474, "The Organize mode").
+// moves their items and options (ORC-474, "The Organize mode"). The row has the order, the hidden tabs and the user tabs
+// of the organization, and the mode has the controls of the tabs (ORC-475, TabControls.tsx).
 import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble } from "@orc-alchemy/ui";
 import { useId, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
@@ -12,11 +13,14 @@ import type { Sheet, SheetFeature, SheetPlay } from "../engine/sheet.ts";
 import { recoveryTag } from "../engine/sheet-features.ts";
 import { allRowIds, type Closer, openProps, useClosed } from "../features/closing.ts";
 import { organizedTab } from "../features/organize.ts";
-import { type AppTab, allSections, appTabs, shortName, type TabItem } from "../features/tabs.ts";
+import { allSections, appTabs, shortName, type TabItem } from "../features/tabs.ts";
+import { orderedTabs, type SheetTab } from "../features/user-tabs.ts";
 import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
 import { bubbleUses, EntrySection, Features, typeMark } from "./EntrySection.tsx";
+import { FooterLinks, NoEntries } from "./FeaturesParts.tsx";
 import { OrganizeList, organizeHint, useOrganizeMode } from "./OrganizeList.tsx";
 import { type Costs, optionCost, ResourceSection, resourceBubbleProps } from "./ResourceEntries.tsx";
+import { useTabControls } from "./TabControls.tsx";
 
 /** The name of the box. It is also the name of its tab list. */
 const BOX = "Features & traits";
@@ -68,11 +72,14 @@ export function FeaturesBox({
   // An app tab with a saved order shows it, in play and in the Organize mode (ORC-474); the All tab keeps the app order.
   const organization = play?.organization ?? APP_LAYOUT;
   const tabs = useMemo(() => appTabs(sheet, edition).map((tab) => organizedTab(tab, organization)), [sheet, edition, organization]);
+  // The row (ORC-475): the order of the organization, with the user tabs, without the hidden app tabs.
+  const ordered = useMemo(() => orderedTabs(tabs, organization), [tabs, organization]);
+  const row = useMemo(() => ordered.filter((tab) => !tab.hidden), [ordered]);
   const [chosen, setChosen] = useState(() => (characterId === undefined ? undefined : storedFeaturesTab(characterId)) ?? "all");
-  const open: AppTab = tabs.find((tab) => tab.id === chosen) ?? tabs[0];
+  const open: SheetTab = row.find((tab) => tab.id === chosen) ?? row[0];
   const panelId = useId();
   const panel = useRef<HTMLDivElement>(null);
-  const row = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
   const onUses = play?.onUses;
 
@@ -85,50 +92,57 @@ export function FeaturesBox({
   const { organizing, said, setSaid, toggle, organizeButton, doneButton } = useOrganizeMode();
   const onOrganization = play?.onOrganization;
   const footer = organizing ? (
-    <span className="flex gap-3 font-sans text-[11px] font-medium">
+    <FooterLinks>
       <Button ref={doneButton} variant="solid" size="small" onClick={toggle}>
         Done
       </Button>
-    </span>
+    </FooterLinks>
   ) : (
     save && (
-      <span className="flex gap-3 font-sans text-[11px] font-medium">
+      <FooterLinks>
         <Button variant="link" onClick={closeAll}>
           Close all
         </Button>
         <Button variant="link" onClick={() => writeClosed([])}>
           Open all
         </Button>
-      </span>
+      </FooterLinks>
     )
   );
-  // The start of the footer: Organize in play. In the mode it has room for the controls of the tabs (ORC-475).
-  const lead =
-    onOrganization && !organizing ? (
-      <span className="flex gap-3 font-sans text-[11px] font-medium">
-        <Button ref={organizeButton} variant="link" onClick={toggle}>
-          Organize
-        </Button>
-      </span>
-    ) : undefined;
-
   const change = (id: string) => {
     setChosen(id);
     setSaid("");
     if (characterId !== undefined) storeFeaturesTab(characterId, id);
     // A change of the tab puts the list at its start: the top of the list, and the tab row in view.
     if (panel.current) panel.current.scrollTop = 0;
-    if (row.current && row.current.getBoundingClientRect().top < 0) row.current.scrollIntoView?.({ block: "nearest" });
+    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView?.({ block: "nearest" });
   };
+
+  // The controls of the tabs in the mode (ORC-475): the plus, Add entries, Edit tabs and Reset, and their dialogs.
+  const controls = useTabControls({ tabs: ordered, open, organization, onOrganization, organizing, said, setSaid, openTab: change });
+  // The start of the footer: Organize in play, Edit tabs and Reset in the mode.
+  const lead =
+    onOrganization && !organizing ? (
+      <FooterLinks>
+        <Button ref={organizeButton} variant="link" onClick={toggle}>
+          Organize
+        </Button>
+      </FooterLinks>
+    ) : (
+      controls.lead
+    );
 
   return (
     <FramedBox label={BOX} action={footer || undefined} lead={lead} className={scrolls ? "flex max-h-[max(100dvh,400px)] flex-col gap-1.5" : undefined}>
-      <div ref={row} className={scrolls ? "flex min-h-0 flex-col gap-2.5" : "grid gap-2.5"}>
-        <TabRow label={BOX} tabs={tabs} value={open.id} onChange={change} panelId={panelId} />
+      <div ref={top} className={scrolls ? "flex min-h-0 flex-col gap-2.5" : "grid gap-2.5"}>
+        <TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} />
         {organizing && (
-          <p role="status" className="m-0 flex min-h-9 items-center rounded bg-panel px-2 py-1 font-sans text-[12.5px] leading-snug">
-            {said || organizeHint(open)}
-          </p>
+          <div className="flex min-h-9 items-center gap-2 rounded bg-panel px-2 py-1 font-sans text-[12.5px] leading-snug">
+            <p role="status" className="m-0 min-w-0 flex-1">
+              {said || organizeHint(open)}
+            </p>
+            {controls.addEntries}
+          </div>
         )}
         <div
           ref={panel}
@@ -152,6 +166,8 @@ export function FeaturesBox({
                   ),
               )}
             </div>
+          ) : open.items.length === 0 ? (
+            <NoEntries />
           ) : (
             <div className="grid gap-2.5 text-[14.5px]">
               {open.items.map((item) => (
@@ -161,6 +177,7 @@ export function FeaturesBox({
           )}
         </div>
       </div>
+      {controls.dialogs}
     </FramedBox>
   );
 }

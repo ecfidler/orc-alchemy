@@ -30,6 +30,7 @@ const FULL: Organization = {
   ],
   orders: { "class/cleric": ["class/cleric/Turn Undead", "resource/cleric/channel-divinity", "class/gone/Old Feature"], "~odd tab": ["~a"] },
   optionOrders: { "resource/cleric/channel-divinity": ["class/cleric/Channel Divinity: Turn Undead", "class/cleric/Channel Divinity: Preserve Life"] },
+  nextTab: 3,
 };
 
 test("a character with no key has the layout of the app", () => {
@@ -41,7 +42,7 @@ test("a full organization reads back as written, also through the JSON text that
   expect(organization(written)).toEqual(FULL);
   expect(organization(JSON.parse(JSON.stringify(written)))).toEqual(FULL);
   // The parts are keywords, the tab ids and group ids are string keys.
-  expect(Object.keys(valuesOf(written)[KEY] as object).sort()).toEqual(["~:hidden", "~:option-orders", "~:orders", "~:tab-row", "~:user-tabs"]);
+  expect(Object.keys(valuesOf(written)[KEY] as object).sort()).toEqual(["~:hidden", "~:next-tab", "~:option-orders", "~:orders", "~:tab-row", "~:user-tabs"]);
 });
 
 test("a value that is not valid reads as the layout of the app; a part that is not valid is left out", () => {
@@ -52,6 +53,7 @@ test("a value that is not valid reads as the layout of the app; a part that is n
     "~:user-tabs": [{ "~:id": "user/1" }, { "~:id": "user/2", "~:name": "B", "~:items": 3 }, { "~:id": "user/2", "~:name": "C" }, "user/3"],
     "~:orders": { "class/cleric": ["a", 2, "b"], race: "a", other: [] },
     "~:option-orders": [["x"]],
+    "~:next-tab": 1.5,
   });
   expect(organization(mixed)).toEqual({ hidden: ["race"], userTabs: [{ id: "user/2", name: "B" }], orders: { "class/cleric": ["a", "b"] } });
 });
@@ -61,6 +63,10 @@ test("a write leaves out each empty part, and a write with no part removes the k
   expect(valuesOf(written)[KEY]).toEqual({ "~:option-orders": { g: ["a"] } });
   expect(KEY in valuesOf(setOrganization(engine(), written, { orders: {} }))).toBe(false);
   expect(valuesOf(setOrganization(engine(), written, {}))).toEqual(valuesOf(cleric()));
+  // next-tab stays only while the map holds another part (ORC-475).
+  expect(KEY in valuesOf(setOrganization(engine(), written, { nextTab: 4, userTabs: [] }))).toBe(false);
+  expect(organization(withRaw(cleric(), { "~:next-tab": 4 }))).toEqual({});
+  expect(organization(withRaw(cleric(), { "~:hidden": ["race"], "~:next-tab": -2 }))).toEqual({ hidden: ["race"] });
 });
 
 test("an export and an import keep the organization", () => {

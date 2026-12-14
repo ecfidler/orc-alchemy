@@ -44,7 +44,7 @@ export function organizedTab(tab: AppTab, organization: Organization): AppTab {
  * The full order after a move of the row at `from` to the place `to` of the shown ids. The saved ids that do not show
  * keep their places; an id that shows and is not saved yet joins the order at the end.
  */
-function reorder(saved: readonly string[] | undefined, shown: readonly string[], from: number, to: number): string[] {
+export function reorder(saved: readonly string[] | undefined, shown: readonly string[], from: number, to: number): string[] {
   const moved = [...shown];
   const [id] = moved.splice(from, 1);
   moved.splice(to, 0, id);
@@ -55,7 +55,7 @@ function reorder(saved: readonly string[] | undefined, shown: readonly string[],
 }
 
 /** A move in a list of rows: the row at `from` goes to the place `to`. A place that is not in the list is no move. */
-const isMove = (shown: readonly string[], from: number, to: number) =>
+export const isMove = (shown: readonly string[], from: number, to: number) =>
   from !== to && Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= 0 && from < shown.length && to < shown.length;
 
 /**

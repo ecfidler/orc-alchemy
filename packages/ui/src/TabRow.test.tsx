@@ -135,3 +135,12 @@ test("with the open tab in the menu, the More button makes room for its name", a
   await screen.findByRole("menu");
   expect(screen.getByRole("menuitemradio", { name: LONG }).getAttribute("aria-checked")).toBe("true");
 });
+
+test("an end control shows after the tabs, outside the tab list, and is a Tab stop of its own (ORC-475)", () => {
+  render(<TabRow label="Shelves" tabs={FEW} value="one" onChange={() => {}} panelId="panel" end={<button type="button">New shelf</button>} />);
+  const end = screen.getByRole("button", { name: "New shelf" });
+  expect(screen.getByRole("tablist").contains(end)).toBe(false);
+  expect(end.closest(".ui-tab-row-end")).toBeTruthy();
+  expect(end.tabIndex).toBe(0);
+  expect(screen.getAllByRole("tab")).toHaveLength(3);
+});

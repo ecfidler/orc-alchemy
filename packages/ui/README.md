@@ -137,7 +137,8 @@ bun run test       # vitest
     to 26rem), "short" (up to 7rem) or "full". `onBlur` and `onKeyDown`
     reach the input, for example to write the text on blur or on Enter.
     With `autoFocus`, the input gets the focus when it first shows; a
-    later render does not move the focus. Put it in a label, or give it an
+    later render does not move the focus. `maxLength` is the most
+    characters that it takes. Put it in a label, or give it an
     `aria-label`. `TextArea` is the same for more than one line, as a
     native textarea with `rows`. It takes `onBlur` too, but no `onKeyDown`:
     Enter in it is a new line. Styles: `src/field.css`.
@@ -183,6 +184,8 @@ bun run test       # vitest
   - `Field`: Base UI Field, for one control. It shows its `errors` after
     the control, as a list named "Problems: {label}", and is invalid while
     it has some. A Base UI control in it gets the list as its description.
+    With `reserveError`, it keeps a line of space below the control for
+    the errors, so the layout does not move when they show.
   - `FieldErrors`: the error list alone, for errors that belong to no
     field or group.
   - Styles for the three: `src/field.css`. A legend is semibold.
@@ -617,7 +620,11 @@ bun run test       # vitest
     accessible name are the full name. Left and Right, Home and End move
     the focus between the tabs and the More button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
-    shows all the tabs. Styles: `src/tab-row.css`.
+    shows all the tabs. `end` is a small control after the tabs on the
+    same rule, for example a button that adds a tab (ORC-475). It is not
+    in the tab list, so it is a Tab stop of its own, and the tabs fit in
+    the room before it. A `variant="bare"` Button in `end` has the look of
+    a tab name: muted, ink on hover. Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron
