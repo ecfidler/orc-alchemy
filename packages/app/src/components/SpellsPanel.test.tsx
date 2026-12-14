@@ -9,7 +9,7 @@ import { engine, loadEngine } from "../engine/engine.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { type KnownSpell, type Sheet, type Spellcasting, toSheet } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
-import { SpellsPanel } from "./SpellsPanel.tsx";
+import { SpellsPanel, type SpellsPanelProps } from "./SpellsPanel.tsx";
 
 beforeAll(async () => {
   await loadEngine();
@@ -28,7 +28,7 @@ const cleric = (): Sheet => {
 };
 
 /** Renders the open panel in a router, as the sheet page does. */
-function renderPanel(sheet: Sheet, at?: SpellRef) {
+function renderPanel(sheet: Sheet, at?: SpellRef, extra: Partial<SpellsPanelProps> = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -43,6 +43,7 @@ function renderPanel(sheet: Sheet, at?: SpellRef) {
             builderHref="/build/abc#spells"
             onSpendSlots={() => {}}
             onPrepare={() => {}}
+            {...extra}
           />
         ),
       },
@@ -67,7 +68,7 @@ test("the header has the title, the class line and, with one source, the three b
   expect(within(dialog).getByRole("group", { name: "Spellcasting ability" }).textContent).toBe("WIS");
   // No character name in the header.
   expect(within(dialog).queryByText("Ilsa Brightwater")).toBeNull();
-  expect(within(dialog).getByRole("link", { name: "Change known spells in the builder" }).getAttribute("href")).toBe("/build/abc#spells");
+  expect(within(dialog).getByRole("link", { name: "Change spells in the builder" }).getAttribute("href")).toBe("/build/abc#spells");
 });
 
 test("with two sources the header has the class line of each class, and a line of numbers for each source in place of the boxes", async () => {
@@ -142,6 +143,44 @@ test("the search filters the rows by name, hides a group with no match, and says
   fireEvent.change(search, { target: { value: "zzz" } });
   expect(rowNames(dialog)).toEqual([]);
   expect(within(dialog).getByText("No spells match.")).toBeTruthy();
+});
+
+test("Escape in the search clears it and does not close the panel; the X clears it; Down goes to the first match; the count is said (ORC-487)", async () => {
+  const onOpenChange = vi.fn();
+  const dialog = await renderPanel(cleric(), undefined, { onOpenChange });
+  const search = within(dialog).getByRole("textbox", { name: "Search spells" });
+  expect(within(dialog).queryByRole("button", { name: "Clear the search" })).toBeNull();
+  fireEvent.change(search, { target: { value: "cure" } });
+  await waitFor(() => expect(liveText(dialog)).toBe("2 spells match."), { timeout: 2000 });
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(search).toHaveProperty("value", "");
+  expect(onOpenChange).not.toHaveBeenCalled();
+  fireEvent.change(search, { target: { value: "zzz" } });
+  await waitFor(() => expect(liveText(dialog)).toBe("No spells match."), { timeout: 2000 });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Clear the search" }));
+  expect(search).toHaveProperty("value", "");
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(search, { target: { value: "heal" } });
+  fireEvent.keyDown(search, { key: "ArrowDown" });
+  expect(document.activeElement).toBe(row(dialog, "Healing Word"));
+});
+
+test("a letter on a row moves the focus to the next spell whose name starts with it (ORC-487)", async () => {
+  const dialog = await renderPanel(cleric());
+  await waitFor(() => expect(document.activeElement).toBe(row(dialog, "Guidance")));
+  fireEvent.keyDown(document.activeElement!, { key: "s" });
+  expect(document.activeElement).toBe(row(dialog, "Sacred Flame"));
+  fireEvent.keyDown(document.activeElement!, { key: "s" });
+  expect(document.activeElement).toBe(row(dialog, "Spare the Dying"));
+});
+
+test("the C of the spell with the concentration mark is filled and named Concentrating; the level links are not Tab stops (ORC-487)", async () => {
+  const dialog = await renderPanel(cleric(), undefined, { concentration: "bless" });
+  const filled = within(dialog).getByRole("img", { name: "Concentrating" });
+  expect(filled.closest("[data-spell-row]")?.getAttribute("data-spell-name")).toBe("Bless");
+  expect(filled.className).toContain("bg-ink");
+  expect(within(row(dialog, "Shield of Faith")).getByRole("img", { name: "Concentration" }).className).not.toContain("bg-ink");
+  expect(within(dialog).getByRole("button", { name: "Go to 1st level" }).tabIndex).toBe(-1);
 });
 
 const known = (key: string, name: string): KnownSpell => ({

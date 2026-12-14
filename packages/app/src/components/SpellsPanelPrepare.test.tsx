@@ -191,7 +191,7 @@ test("a sorcerer and a warlock: no count, no button and no boxes", async () => {
   expect(within(dialog).queryByRole("button", { name: "Prepare spells" })).toBeNull();
   expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
   // The bar has only the builder link.
-  expect(within(dialog).getByRole("link", { name: "Change known spells in the builder" })).toBeTruthy();
+  expect(within(dialog).getByRole("link", { name: "Change spells in the builder" })).toBeTruthy();
 });
 
 test("two classes that prepare: each count has the class name first", async () => {

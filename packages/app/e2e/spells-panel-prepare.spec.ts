@@ -258,8 +258,8 @@ test("a spell with at will shows the note in muted text on its row, and as a lin
   await importFile(page, "warlock-20.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();
   const disguise = panel(page).getByRole("button", { name: "Disguise Self, at will, Warlock", exact: true });
-  await expect(disguise).toContainText("Disguise Self at will");
-  const note = disguise.getByText("at will", { exact: true });
+  await expect(disguise).toContainText("Disguise Self (at will)");
+  const note = disguise.getByText("(at will)", { exact: true });
   expect(await note.evaluate((element) => getComputedStyle(element).color)).toBe(await tokenColor(page, "--ink-muted"));
   await disguise.click();
   await expect(viewHeading(page)).toHaveText("Disguise Self");

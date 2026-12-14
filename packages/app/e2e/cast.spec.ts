@@ -40,8 +40,8 @@ const arrow = (page: Page) => view(page).getByRole("button", { name: "Cast at a 
 const menu = (page: Page) => page.getByRole("menu", { name: "Cast at a higher level" });
 /** What the last cast did: the status text of the toast of the sheet page, over the panel (ORC-326). */
 const status = statusLine;
-/** The hint line under the control. It is the one line of the control. */
-const hint = (page: Page) => control(page).locator(":scope > p");
+/** The hint line under the control: the first line. A concentration spell has a second line under it (ORC-487). */
+const hint = (page: Page) => control(page).locator(":scope > p").first();
 /** The cells of each entry of the menu. It waits for the menu to open: a read before that gives no entries. */
 async function entries(page: Page) {
   await expect(menu(page)).toBeVisible();
@@ -214,7 +214,8 @@ test("a cast that needs concentration sets the mark; a second one asks first, an
   const ask = page.getByRole("dialog", { name: "Cast Shield of Faith?" });
   await expect(ask).toBeVisible();
   await expect(ask).toContainText("You concentrate on Bless. Shield of Faith also needs concentration, so Bless ends.");
-  await expect(ask.getByRole("button", { name: "Cast and end Bless" })).toBeFocused();
+  // Cancel has the focus: Enter does not end Bless by accident (ORC-487).
+  await expect(ask.getByRole("button", { name: "Cancel" })).toBeFocused();
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toBeHidden();
   // Cancel casts nothing, so the toast has no text of a new cast. The text of the last cast can hide with the time.
@@ -241,7 +242,7 @@ test("a cantrip that needs concentration has the Concentrate button; a cantrip w
   await ask.getByRole("button", { name: "Concentrate and end Bless" }).click();
   await expect(status(page)).toHaveText("Concentrating on Guidance.");
   await expect(concentrate).toBeDisabled();
-  await expect(concentrate).toHaveAccessibleDescription("You concentrate on this spell.");
+  await expect(concentrate).toHaveAccessibleDescription("You are concentrating on this spell.");
   await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:guidance");
   await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
   await openSpell(page, "Sacred Flame");

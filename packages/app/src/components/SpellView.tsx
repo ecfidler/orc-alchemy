@@ -84,7 +84,7 @@ export function SpellView({ name, spell, castNote, children, control }: SpellVie
       {children && <div className="mt-2.5">{children}</div>}
       {record === undefined && <p className="mt-3">The app has no text for this spell.</p>}
       <SpellFacts record={record} />
-      <SpellText record={record} className={`max-w-[56ch] ${hasFacts ? "" : "mt-3"}`} />
+      <SpellText record={record} className={`max-w-[56ch] [text-wrap:pretty] ${hasFacts ? "" : "mt-3"}`} />
     </section>
   );
 }

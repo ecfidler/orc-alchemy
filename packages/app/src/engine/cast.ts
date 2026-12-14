@@ -17,6 +17,9 @@ import type { SpellRecord } from "./spell-records.ts";
 import { durationParts } from "./spell-text.ts";
 import type { SlotGroup } from "./spells.ts";
 
+/** The line of a spell with the concentration mark, in its spell view (ORC-487). */
+export const CONCENTRATING = "You are concentrating on this spell.";
+
 /** A slot group that can cast a spell: the other slots of a level, or the pact slots. */
 export interface CastSlot {
   /** The group that the cast spends (see `setSpentSlots`). */
@@ -182,7 +185,7 @@ export function castChoices(spell: CastSpell, record: SpellRecord | undefined, {
   if (spell.level === 0 || AT_WILL.test(note)) {
     if (!needsConcentration(record)) return { kind: "none" };
     const active = concentration === spell.key;
-    return { kind: "concentrate", active, hint: active ? "You concentrate on this spell." : "This sets the concentration mark and spends nothing." };
+    return { kind: "concentrate", active, hint: active ? CONCENTRATING : "This sets the concentration mark and spends nothing." };
   }
   if (RITUAL.test(note)) return { kind: "none" };
   const preparer = slots.casters.some((caster) => caster.name === spell.source && caster.prepares);
