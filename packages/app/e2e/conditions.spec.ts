@@ -2,7 +2,8 @@
 // docs/design/sheet-interactivity.md "Conditions and statuses" and
 // "Concentration"): add and remove a condition, the rule popup, speed 0 with
 // its caption, the Unconscious token at 0 hit points, the token of the
-// concentration mark, and the concentration note after Damage.
+// concentration mark, the concentration note after Damage, and the
+// disadvantage marks of the saves, skills and Attacks (ORC-500).
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { aboveBox, concentrationNote, layout, layoutOf, openWithValues, pauseClock, statusLine, storedValues, vitals } from "./play-helpers.ts";
@@ -15,6 +16,8 @@ const FIGHTER = join(import.meta.dirname, "../../../fixtures/characters/fighter-
 const BARBARIAN = join(import.meta.dirname, "../../../fixtures/characters/barbarian-5.strict.json");
 
 const CONDITIONS = "~:orc-alchemy.play/conditions";
+/** The disadvantage marks and the space that a row of Attacks keeps for one, which a layout check leaves out. */
+const MARKS = "[data-disadvantage], td > [aria-hidden]";
 const CONCENTRATION = "~:orc-alchemy.play/concentration";
 const CURRENT = "~:orcpub.dnd.e5.character/current-hit-points";
 
@@ -120,10 +123,21 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await openSheet(page);
     const before = await layout(page);
+    // The disadvantage marks of Restrained (ORC-500): the Dexterity save and each attack. They move nothing in their boxes.
+    const saves = page.getByRole("group", { name: "Saving Throws", exact: true });
+    const attacks = page.getByRole("table", { name: "Weapon attacks", exact: true });
+    const marks = page.getByRole("img", { name: "Disadvantage: Restrained", exact: true });
+    const parts = () => Promise.all([layoutOf(saves, MARKS), layoutOf(attacks, MARKS)]);
+    const partsBefore = await parts();
+    await expect(marks).toHaveCount(0);
     const feet = await speed(page).locator("span").first().textContent();
     expect(feet).not.toMatch(/^0 ft\./);
     await add(page, "Restrained");
     await expect(speed(page)).toContainText(/^0 ft\.\s*Restrained/);
+    await expect(saves.getByRole("img", { name: "Disadvantage: Restrained", exact: true })).toHaveCount(1);
+    await expect(saves.locator("li", { has: marks })).toContainText("Dexterity");
+    await expect(attacks.getByRole("img", { name: "Disadvantage: Restrained", exact: true })).toHaveCount(await attacks.locator("tbody tr").count());
+    expect(await parts(), "the saves and Attacks after Restrained").toEqual(partsBefore);
     const caption = speed(page).locator("[data-speed-caption]");
     await expect(caption).toHaveText("Restrained");
     await expect(caption).toHaveCSS("text-transform", "uppercase");

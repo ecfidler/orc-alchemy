@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T06:21:40Z }
+generated: { by: claude-code/agent, at: 2026-12-14T06:40:07Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -916,9 +916,9 @@ The app applies these effects. It rounds down to a whole number, with no
 
 | Level | Rule text | What the app does |
 |---|---|---|
-| 1 | Disadvantage on ability checks | Text only |
+| 1 | Disadvantage on ability checks | A disadvantage mark on each skill |
 | 2 | Speed halved | Each speed shows at half |
-| 3 | Disadvantage on attack rolls and saving throws | Text only |
+| 3 | Disadvantage on attack rolls and saving throws | A disadvantage mark on each save and each row of Attacks |
 | 4 | Hit point maximum halved | The maximum shows at half |
 | 5 | Speed reduced to 0 | Each speed shows 0 |
 | 6 | Death | The Death saves box shows "Dead" |
@@ -951,6 +951,39 @@ The app applies these effects. It rounds down to a whole number, with no
   on the hit points part, and it can run a few pixels past that part.
   The box keeps the space of one line for it. It is 10.5px, the size of
   the other captions and tags of the vitals panel (ORC-486).
+* **Disadvantage.** A condition or an exhaustion level can give
+  disadvantage on a roll of the character. Then each row of that roll
+  gets a disadvantage mark: a skill (an ability check), a saving throw,
+  or a row of Attacks (ORC-500). The table below gives the rolls of each
+  cause, from SRD 5.1. Exhaustion is cumulative: level 3 also has the
+  effect of level 1. The other conditions give no mark.
+
+  | Cause | Skills | Saving throws | Attacks |
+  |---|---|---|---|
+  | Blinded | | | Yes |
+  | Frightened | Yes | | Yes |
+  | Poisoned | Yes | | Yes |
+  | Prone | | | Yes |
+  | Restrained | | Dexterity only | Yes |
+  | Exhaustion, level 1 and higher | Yes | | |
+  | Exhaustion, level 3 and higher | | Each | Yes |
+
+  * Frightened gives disadvantage only while the source of the fear is
+    in sight. The app does not know the line of sight, so the mark shows
+    while the condition is set.
+  * The mark does not show advantage that a condition gives to other
+    creatures, for example on attacks against a Prone character. It does
+    not show a save that fails automatically (Paralyzed, Stunned).
+  * The mark does not change the numbers. The initiative and the passive
+    perception have no mark.
+  * A screen reader reads the mark as "Disadvantage:" and the causes, in
+    the order of the tokens: "Disadvantage: Poisoned, Exhaustion". A
+    mouse shows the same text as a title.
+  * The mark moves no other part of the sheet. On a save or a skill line,
+    the text gives the mark its space, and a long line truncates the end
+    of its text. The "To hit" cell of a row of Attacks always keeps the
+    space of the mark. The engine table is `DISADVANTAGE_TABLE` in
+    `packages/app/src/engine/conditions.ts`.
 
 # Inspiration
 

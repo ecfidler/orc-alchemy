@@ -5,6 +5,7 @@
 import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
+import { rollDisadvantage } from "../engine/conditions.ts";
 import type { Edition } from "../engine/edition.ts";
 import type { OpenSpells, Sheet, SpendSlots } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -16,7 +17,7 @@ import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
 import { StatusToast } from "./StatusToast.tsx";
-import { Tag } from "./sheet-parts.tsx";
+import { DisadvantageMark, Tag } from "./sheet-parts.tsx";
 import { VitalsPanel } from "./VitalsPanel.tsx";
 
 /** A note after the damage of a weapon attack: on its own line and muted under 720px. */
@@ -99,6 +100,9 @@ export function CharacterSheet({
   // A 2024 attack has its damage dice. A 2014 attack has them when the sheet content has the weapon (ORC-105); until
   // the content loads, and for a weapon with no dice, the cell shows the damage modifier.
   const withDice = sheet.weaponAttacks.some((weapon) => weapon.damage !== undefined);
+  // A condition or exhaustion that gives disadvantage on attack rolls marks the To hit of each row (ORC-500). The cell
+  // keeps the space of the mark, so the table does not change when it comes.
+  const attackDisadvantage = rollDisadvantage(sheet).attacks;
   const attacksSection = (sheet.weaponAttacks.length > 0 || sheet.specialAttacks.length > 0) && (
     <FramedBox label="Attacks">
       {sheet.weaponAttacks.length > 0 && (
@@ -132,7 +136,10 @@ export function CharacterSheet({
                     </>
                   )}
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">{bonusStr(weapon.attackBonus)}</Td>
+                <Td className="whitespace-nowrap tabular-nums">
+                  {bonusStr(weapon.attackBonus)}
+                  <DisadvantageMark causes={attackDisadvantage} keepSpace />
+                </Td>
                 {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
                 <Td className="whitespace-nowrap @max-[719px]:pl-2">
                   {weapon.damage ?? bonusStr(weapon.damageModifier)}

@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T04:21:38Z }
+generated: { by: claude-code/agent, at: 2026-12-14T06:40:07Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1015,6 +1015,16 @@ use the same rule: "1d4−1". The builder uses the same rule.
   size, 10.5px (ORC-485). The tags "worn" and "not proficient", and the
   qualifier under the speed, have the same size. There is no underline
   under a bonus.
+* **Disadvantage mark** (ORC-500): "DIS" in Inter caps, 10.5px, weight
+  600, in `--danger`, after the text of a save or a skill line, and after
+  the "To hit" number of a row of Attacks. In the ability highlight it
+  takes the ink of the note, because `--danger` of dark mode on the
+  yellow note is under 3 : 1. Its name for a screen reader is
+  "Disadvantage:" and the causes. It is one app part,
+  `DisadvantageMark`, which each row of a roll uses, for example the
+  attack cantrips in Attacks. The
+  [Sheet interactivity spec](sheet-interactivity.md#marks-on-the-sheet)
+  gives when it shows.
 * Passive perception.
 * **Equipment**, with one **Gold** box floated in its top-right corner. The
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
@@ -1095,7 +1105,8 @@ the ability highlight, inspiration and the AC pick.
   The numbers do not wrap. The columns are Name, "To hit" ("+11") and
   Damage, at all widths. There is no "Proficient?" column: a weapon that
   is not proficient has the tag "not proficient" after its name
-  (ORC-485). An attack shows its damage dice and damage
+  (ORC-485). The "To hit" cell keeps the space of the disadvantage mark
+  (ORC-500). An attack shows its damage dice and damage
   type ("2d6+5 Slashing") in a "Damage" column. A 2024 attack also shows
   its mastery property as a tag after the weapon name (ORC-238). A 2014
   attack takes its dice from the content lists (ORC-105). A versatile

@@ -1,6 +1,8 @@
-// Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, and the row box.
+// Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, the
+// disadvantage mark, and the row box.
 import { Label, Menu, type MenuProps } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
+import { disadvantageName } from "../engine/conditions.ts";
 import type { Ability } from "../engine/sheet.ts";
 
 export const abbr = (ability: Ability) => ability.toUpperCase();
@@ -14,6 +16,28 @@ export const NARROW_TAPS = "gap-[23px] [&_.ui-slot-circles]:[--circle-tap:40px]"
 /** Small Inter caps text after a line's text, in the size of a label (ORC-485). */
 export function Tag({ children }: { children: ReactNode }) {
   return <span className="ml-1 font-sans text-[10.5px] font-normal tracking-[0.04em] text-ink-muted uppercase">{children}</span>;
+}
+
+/**
+ * The disadvantage mark of a roll (ORC-500): "DIS" in red Inter caps, in the size of a tag, after the text of a save, a
+ * skill or an attack. A screen reader reads its causes, "Disadvantage: Poisoned, Exhaustion", and a mouse shows them as
+ * a title. In the ability highlight it takes the ink of the note: the dark red on the yellow note is under 3 : 1.
+ * With no cause, it shows nothing, or, with `keepSpace`, it keeps its space, with no text in the row and nothing for a
+ * screen reader: a row whose width can change, such as a row of Attacks, does not move when the mark comes
+ * (docs/design/sheet-interactivity.md, "No layout shift").
+ */
+export function DisadvantageMark({ causes, keepSpace = false }: { causes: readonly string[]; keepSpace?: boolean }) {
+  const look = "ml-1 font-sans text-[10.5px] font-semibold tracking-[0.04em] whitespace-nowrap uppercase";
+  if (causes.length === 0) {
+    // The space holder draws its text from CSS, so the text of the row has no "Dis".
+    return keepSpace ? <span aria-hidden className={`${look} invisible before:content-['Dis']`} /> : null;
+  }
+  const name = disadvantageName(causes);
+  return (
+    <span role="img" aria-label={name} title={name} data-disadvantage="" className={`${look} text-danger [.skill-highlight_&]:text-ink`}>
+      Dis
+    </span>
+  );
 }
 
 /** A menu that a RowBox opens: the box is its button, named `name`. */
