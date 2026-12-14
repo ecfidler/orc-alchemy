@@ -4,9 +4,9 @@ import { Link } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 
 /**
- * The page for a thing that is not there (theme.md "Not found page"): the Back button, the heading as the page title,
- * then the text. The button and the title are where the page that the user asked for has them. With no heading, it is
- * the page for a path that the app does not have, with its one line of text. `children` is the text under a heading.
+ * The frame of the page for a thing that is not there (theme.md "Not found page"): the Back button, the heading as the
+ * page title, then the text. The button and the title are where a Compendium entry and a list have them. `children`
+ * is the text under the heading.
  */
 export function NotFound({
   heading,
@@ -14,12 +14,11 @@ export function NotFound({
   back = "Back to characters",
   children,
 }: {
-  heading?: string;
+  heading: string;
   to?: string;
   back?: string;
   children?: ReactNode;
 }) {
-  const text = children ?? (heading === undefined ? <p>Alchemy 5e has no page at this address.</p> : undefined);
   return (
     <>
       <ButtonLink icon="left" render={<Link to={to} />}>
@@ -28,10 +27,19 @@ export function NotFound({
       {/* A long name with no space, for example the name of a pack, wraps in the title and in the text. The text has
           the measure of the text of a Compendium entry, about 70 characters. */}
       <div className="[overflow-wrap:anywhere]">
-        <h1 className={`mt-4 ${PAGE_TITLE}`}>{heading ?? "Page not found"}</h1>
-        {text !== undefined && <div className="mt-3 flex max-w-[36rem] flex-col gap-3">{text}</div>}
+        <h1 className={`mt-5 ${PAGE_TITLE}`}>{heading}</h1>
+        {children !== undefined && <div className="mt-3 flex max-w-[36rem] flex-col gap-3">{children}</div>}
       </div>
     </>
+  );
+}
+
+/** The page for a path that the app does not have. The Compendium gives its own Back button, to its first page. */
+export function PageNotFound({ to, back }: { to?: string; back?: string }) {
+  return (
+    <NotFound heading="Page not found" to={to} back={back}>
+      <p>Alchemy 5e has no page at this address.</p>
+    </NotFound>
   );
 }
 

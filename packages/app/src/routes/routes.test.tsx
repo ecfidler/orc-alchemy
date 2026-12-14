@@ -120,7 +120,7 @@ test("the import route shows the import steps", () => {
 test("the sheet route for an unknown character says so once the engine loads, and says how to bring the character here (ORC-490)", async () => {
   renderAt("/sheet/no-such-id");
   const title = await screen.findByRole("heading", { level: 1, name: "Character not found" });
-  // The Back button is before the title, where the sheet has it.
+  // The Back button is before the title.
   const back = screen.getByRole("link", { name: "Back to characters" });
   expect(back.getAttribute("href")).toBe("/characters");
   expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -367,5 +367,7 @@ test("a list and an entry of the Compendium show their headings, and an address 
   expect(await at("/compendium/subclasses")).toBe("Page not found");
   // A type word that the app does not know.
   expect(await at("/compendium/potions")).toBe("Page not found");
+  expect(screen.getByText("Alchemy 5e has no page at this address.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Back to Compendium" }).getAttribute("href")).toBe("/compendium");
   expect(await at("/compendium/potions/srd/x")).toBe("Page not found");
 });

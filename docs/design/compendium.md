@@ -368,7 +368,8 @@ The owner approved the texts on 2026-12-04.
 
 An address with a type word that the Compendium does not have, for
 example `/compendium/nope`, shows "Page not found" with the button "Back
-to Compendium", to the first page.[^orc-407]
+to Compendium", to the first page, and the text "Alchemy 5e has no page
+at this address."[^orc-407]
 
 # The menu item
 

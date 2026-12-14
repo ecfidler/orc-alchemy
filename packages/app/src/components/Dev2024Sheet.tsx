@@ -10,7 +10,7 @@ import { DEV_2024_CHARACTERS, loadDevSheet } from "../engine/dev-2024.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { usePreview2024 } from "../state/preview-2024.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
-import { NotFound } from "./NotFound.tsx";
+import { PageNotFound } from "./NotFound.tsx";
 
 export function Dev2024Sheet() {
   const [params] = useSearchParams();
@@ -40,7 +40,7 @@ export function Dev2024Sheet() {
     };
   }, [index, level, on]);
 
-  if (!on) return <NotFound />;
+  if (!on) return <PageNotFound />;
   const href = (name: string, n: number) => `?${new URLSearchParams({ character: name, level: String(n) })}`;
   return (
     <>

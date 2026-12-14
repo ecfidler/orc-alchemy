@@ -14,7 +14,7 @@ import { HomebrewBuilder } from "../components/HomebrewBuilder.tsx";
 import { ImportPage } from "../components/ImportPage.tsx";
 import { useAskOnBlock } from "../components/leave-guard.tsx";
 import { MyContent } from "../components/MyContent.tsx";
-import { CharacterNotFound, NotFound } from "../components/NotFound.tsx";
+import { CharacterNotFound, NotFound, PageNotFound } from "../components/NotFound.tsx";
 import { PackPage } from "../components/PackPage.tsx";
 import { Preferences } from "../components/Preferences.tsx";
 import type { PageHandle } from "../components/page-width.ts";
@@ -502,7 +502,7 @@ export const routes: RouteObject[] = [
       {
         path: "*",
         handle: page("text"),
-        element: <NotFound />,
+        element: <PageNotFound />,
       },
     ],
   },

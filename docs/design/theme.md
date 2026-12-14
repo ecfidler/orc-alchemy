@@ -955,11 +955,10 @@ does not have, a character that the browser does not have, and an entry
 that is not in the Compendium. The component is `NotFound`. The page has
 the width of the page that the address asked for.
 
-* **The frame:** the Back button, then the heading as a page title, 16px
+* **The frame:** the Back button, then the heading as a page title, 20px
   under the button, then the text, 12px under the title. The button and
-  the title are where a page with a Back button has them, for example a
-  Compendium entry or the page of a pack. Thus they do not move when the
-  user comes from such a page.
+  the title are where a Compendium entry and a Compendium list have
+  them. Thus they do not move when the user comes from such a page.
 * **The Back button** is a button link with the left arrow. It opens the
   list that the thing is in: "Back to characters" by default, or the
   list of the type in the Compendium.
@@ -968,7 +967,9 @@ the width of the page that the address asked for.
   title and in the text. The page does not scroll sideways.
 * **An address that the app does not have:** the heading is "Page not
   found", and the text is "Alchemy 5e has no page at this address." The
-  2024 rules preview shows this page while the preview is off.
+  2024 rules preview shows this page while the preview is off. The
+  Compendium shows it for a type word that it does not have, with the
+  button "Back to Compendium".
 * **A character that the browser does not have** (`/sheet/<id>` and
   `/build/<id>`): the heading is "Character not found". A link to a sheet
   from another person gives this page, so the text says why and what to
