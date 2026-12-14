@@ -79,12 +79,32 @@
   .ui-resource-option-name {
     font-weight: 600;
   }
+  /*
+   * A resource group and a group part are containers (ORC-481). When one is
+   * 380px wide or less, the cost button of an open option goes on the line
+   * below its text, at the right, as the tag of a narrow use bubble does. A
+   * closed option stays one line.
+   */
+  .ui-resource-group,
+  .ui-group-part {
+    container: ui-option-group / inline-size;
+  }
+  @container ui-option-group (max-width: 380px) {
+    .ui-resource-option:not([data-closed]) {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 4px;
+    }
+    .ui-resource-option:not([data-closed]) > :not(.ui-resource-option-text) {
+      justify-self: end;
+    }
+  }
 
-  /* A cost button: a small ghost button on one line. */
+  /* A cost button: a small ghost button on one line. Under 720px its tap area (ui-tap-area) is 44px high. */
   .ui-button.ui-cost-button {
     font-size: 12.5px;
     padding: 3px 10px;
     white-space: nowrap;
+    --ui-tap-inset: -9.5px 0;
   }
   /* The popup of a chosen cost: the field and Spend on one line, then the space of the note. */
   .ui-cost-form {
@@ -132,6 +152,13 @@
     text-align: left;
     cursor: pointer;
   }
+  /* Under a mouse the name has a line under it, as a plain Button, so the row shows that a click closes it. */
+  @media (hover: hover) {
+    .ui-button.ui-chevron-button:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
   .ui-chevron {
     flex: none;
     transition: transform 0.12s;
@@ -152,11 +179,12 @@
    * A part that sticks to the top of the box that scrolls it (ORC-473): the
    * head of a resource group, the heading of a group part, the heading of a
    * section of the app. The fill of the box hides the parts that move below
-   * it.
+   * it. On a page that scrolls, the owner sets `--ui-sticky-top` to the
+   * height of the rows that stick above the part (ORC-481).
    */
   .ui-sticky {
     position: sticky;
-    top: 0;
+    top: var(--ui-sticky-top, 0px);
     z-index: 1;
     background: var(--ui-sticky-fill, var(--paper-raised));
   }

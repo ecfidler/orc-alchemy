@@ -86,6 +86,6 @@ test("nothing in the box moves after a click on a cost button in the Monk tab", 
   await flurry.click();
   await expect(statusLine(page)).toHaveText("Flurry of Blows: 1 ki point spent, 19 left.");
   expect(await boxLayout(page)).toEqual(before);
-  await expect(panel(page).getByRole("button", { name: "Ki, 19 of 20 left" })).toBeVisible();
+  await expect(panel(page).getByRole("button", { name: "Ki, 19 of 20 ki points left" })).toBeVisible();
   expect(await boxLayout(page)).toEqual(before);
 });

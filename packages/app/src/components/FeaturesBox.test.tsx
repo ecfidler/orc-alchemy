@@ -6,7 +6,7 @@ import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeAll, expect, test } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
@@ -18,6 +18,7 @@ import { clericPaladin, monk20, sheetOf } from "../resources/test-characters.ts"
 import { packCharacter, packSheetOf } from "../resources/test-resource-pack.ts";
 import { FEATURES_TAB_KEY } from "../state/features-tab.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
+import { FeaturesBox } from "./FeaturesBox.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
 
 sheetTestHooks();
@@ -168,7 +169,7 @@ test("an entry closed in one tab is closed in each tab, and a closed group shows
   click(panel().getByText("Ki"));
   expect(tag()).toBeNull();
   expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
-  expect(panel().getByRole("button", { name: "Ki, 20 of 20 left" })).toBeTruthy();
+  expect(panel().getByRole("button", { name: "Ki, 20 of 20 ki points left" })).toBeTruthy();
   expect(panel().queryByText("ki points")).toBeNull();
   expect(panel().queryByText("Flurry of Blows")).toBeNull();
   expect(closedNow()).toEqual(["class/monk/Flurry of Blows", "resource/monk/ki"]);
@@ -298,4 +299,18 @@ test("a pack subclass feature with a cost shows below Ki in the class tab, and i
   expect(button.textContent).toBe("2 ki points");
   click(button);
   expect(play.onCost).toHaveBeenCalledWith({ id: "resource/monk/ki", spent: 2, status: "Kettle Strike: 2 ki points spent, 1 left." });
+});
+
+test("a change from the wide layout to the phone layout without a remount sets the height of the stuck tab row (ORC-481)", () => {
+  // jsdom has no layout: each element is 37px high.
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(37);
+  try {
+    const sheet = sheetOf(monk20());
+    const { rerender } = render(<FeaturesBox sheet={sheet} edition="2014" scrolls />);
+    const rowHeight = () => box().getByRole("tablist").closest<HTMLElement>("[style]")?.style.getPropertyValue("--features-row-height");
+    rerender(<FeaturesBox sheet={sheet} edition="2014" scrolls={false} />);
+    expect(rowHeight()).toBe("37px");
+  } finally {
+    height.mockRestore();
+  }
 });

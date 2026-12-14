@@ -9,7 +9,7 @@ import { moveOption, moveTabItem, tabItemId } from "../features/organize.ts";
 import { itemName, shortName, type TabItem } from "../features/tabs.ts";
 import { moveInUserTab, removeCopy, type SheetTab } from "../features/user-tabs.ts";
 import { typeMark } from "./EntrySection.tsx";
-import { NoEntries } from "./FeaturesParts.tsx";
+import { MOVE_ROW_NAME, NoEntries } from "./FeaturesParts.tsx";
 
 /**
  * The state of the Organize mode of a box: on or off, in React state only, so the sheet always opens in play. `said`:
@@ -52,7 +52,7 @@ export function movedText(name: string, { by, from, to }: MoveListMove, count: n
 function RowName({ name, feature }: { name: string; feature?: SheetFeature }) {
   return (
     <>
-      <span className="truncate font-semibold">{name}</span>
+      <span className={`truncate ${MOVE_ROW_NAME}`}>{name}</span>
       {feature && typeMark(feature.type)}
     </>
   );

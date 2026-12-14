@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T22:46:59Z }
+generated: { by: claude-code/agent, at: 2026-12-14T04:21:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -677,7 +677,8 @@ The outline around a limited-use feature (ORC-146).
   text greys. There is no cross-out.
 * When the bubble is 380px wide or less, no column is kept free for the
   rest type (ORC-176). The name and the text use the full width, and the
-  circles and the rest type share the line under the name.
+  circles and the rest type share the line under the name. An action, for
+  example a cost button, is on that line too, beside the rest type.
 * **Recorded.** The app records spent uses. A click on a circle is a sheet
   change. A pool has a minus button and a plus button beside its number,
   and a click on the number opens a popup. A feature with the unit `turn`
@@ -697,6 +698,10 @@ The outline around a limited-use feature (ORC-146).
     before it: "MAX CR 1/2".
   * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
     is never spent.
+  * The rest rules of a 2014 resource are in the tag, as for a 2024
+    feature: "Short rest (4), Long rest". The number in parentheses is
+    what the rest gives back, when it is not all. A rule that starts at
+    a higher level than the class level does not show.
   * An action, for example a cost button, shows under the rest type.
 * **Resource group.** The options of a resource are below its bubble, on a
   1.5px `--info` line at the left. An option reads as a normal entry: its
@@ -704,7 +709,10 @@ The outline around a limited-use feature (ORC-146).
   the cost buttons of a group are in one column. When the resource is
   spent, the line is dashed `--ink-muted` also. The text of the options
   stays in ink. An option with free uses keeps its own bubble, with its
-  cost button under its rest type.
+  cost button under its rest type. When the group is 380px wide or less,
+  the cost button of an open option goes on the line below its text, at
+  the right (ORC-481). The group is a CSS container, so this also
+  applies in a narrow desktop column.
 * **Closed bubble** (ORC-473). With a chevron before the name, a bubble
   can close. A closed bubble keeps its name, its mark, its count, its die,
   its rest type and its action, and hides its text, its facts and its
@@ -1141,8 +1149,9 @@ the ability highlight, inspiration and the AC pick.
     are the word ("Bonus action").
   * **Closed entries** (ORC-473). A chevron before the name of each entry,
     group and option closes and opens it. A click on the name does the
-    same. The text starts below the name, past the chevron. A closed entry
-    shows its name, its type mark, its uses, its rest type and its cost
+    same. Under a mouse, the name gets a line under it on hover
+    (ORC-481). The text starts below the name, past the chevron. A
+    closed entry shows its name, its type mark, its uses, its rest type and its cost
     button. A closed resource shows its name and its count only. A closed
     pick group shows only its heading. A closed option is one line.
   * **The box height.** On a wide sheet the box is at most the height of
@@ -1150,8 +1159,8 @@ the ability highlight, inspiration and the AC pick.
     footer at the bottom, and only the list between them scrolls. The
     heading of a section, the bubble of a resource group and the heading
     of a pick group stick at the top of the list on the fill of the box,
-    while the list moves below them. The phone layout keeps the full list
-    for now; ORC-481 gives it its own layout.
+    while the list moves below them. On a phone the box has no maximum
+    height, and the page scrolls ([Phone layout](#phone-layout)).
   * **The footer** is the label row under the list. At the end of the row
     are two link buttons in 11px Inter, **Close all** and **Open all**.
     The builder preview and the 2024
@@ -1322,7 +1331,8 @@ The phone layout of the character sheet is ORC-173. These rules apply:
      column (abilities, inspiration, proficiency bonus, saving throws,
      skills, passive perception).
   2. **Spells:** Spellcasting.
-  3. **Features:** Features & traits.
+  3. **Features:** Features & traits, with the rules of
+     [Phone layout](#phone-layout).
   4. **More:** Equipment (with the Gold box), Other proficiencies &
      languages, Defenses, AC by armor and Notes.
 * A tab with nothing in it does not show. A non-caster has no Spells tab.
@@ -1369,6 +1379,31 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   (`ui-flash`).
 * Under `prefers-reduced-motion: reduce`, the toast does not fade or
   move.
+
+## Phone layout
+
+The look of the Features & traits box in the Features tab, below 720px.
+ORC-481 built it.[^orc-481] The
+[Features and traits spec](features-and-traits.md#on-a-phone) gives the
+behaviour: which rows stick, what scrolls, the footer row and the dialogs.
+
+* The tab row of the box keeps its form: names on a rule, one line, and
+  the More menu. When it sticks, it has the fill of the box. The flag
+  `Tabs` control holds the height of its row in `--ui-tabs-height`, and
+  the tab row of the box reads it as its `top`. `.ui-sticky` reads its
+  `top` from `--ui-sticky-top`, and the box sets it to the height of the
+  two rows.
+* The tabs of the box, the plus, the footer links, the cost buttons, the
+  arrows and the grip have a tap area 44px high. The area is out of
+  sight, and each control keeps its size. The room of a tab is above its
+  name, so the name stays on the rule. The `ui-tap-area` and
+  `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
+* A resource group and a group part are CSS containers. When one is
+  380px wide or less, the cost button of an open option goes on the line
+  below its text, at the right. A closed option stays one line.
+* In a use bubble of 380px or less, the cost button is on the line under
+  the name, beside the rest type ([Use bubble](#use-bubble)).
+* The Organize rows keep their form.
 
 # Build order
 
@@ -1423,3 +1458,4 @@ tests, because font rendering differs between machines.
 [^orc-102]: Map: settle the app theme, <https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme>
 [^theme-notes]: Alchemy Theme Notes, <https://linear.app/orc-alchemy/document/alchemy-theme-notes-ef04deb34a0a>
 [^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>
+[^orc-481]: Features & traits: the phone layout, the end-to-end pass and the docs, <https://linear.app/orc-alchemy/issue/ORC-481>

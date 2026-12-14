@@ -7,6 +7,7 @@ import { AlertDialog, Button, Dialog, Label, MoveList, type MoveListItem, type M
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Organization } from "../engine/organization.ts";
 import { entryCount, moveTab, renameUserTab, type SheetTab, takenNames } from "../features/user-tabs.ts";
+import { MOVE_ROW_NAME } from "./FeaturesParts.tsx";
 import { movedText } from "./OrganizeList.tsx";
 import { TabNameField, useTabName } from "./TabNameField.tsx";
 
@@ -164,7 +165,7 @@ export function EditTabsDialog({ open, onClose, back, tabs, organization, onChan
         />
       ) : (
         <>
-          <span className="truncate font-semibold">{tab.label}</span>
+          <span className={`truncate ${MOVE_ROW_NAME}`}>{tab.label}</span>
           {tab.user && <RowLabel>Your tab</RowLabel>}
           {tab.hidden && <RowLabel>Hidden</RowLabel>}
           {controls(tab, index)}
@@ -195,8 +196,9 @@ export function EditTabsDialog({ open, onClose, back, tabs, organization, onChan
           {said}
         </p>
         <div className="grid gap-1.5">
-          <div className="flex min-h-9 items-center gap-2 rounded border border-rule bg-panel py-1 pr-1.5 pl-7 font-semibold">
-            All
+          {/* pl-7.5 (30px): the name lines up with the names of the move rows, after the 4px padding, the grip and the gap. */}
+          <div className="flex min-h-9 items-center gap-2 rounded border border-rule bg-panel py-1 pr-1.5 pl-7.5">
+            <span className={MOVE_ROW_NAME}>All</span>
             <span className="ml-auto">
               <RowLabel>Always first</RowLabel>
             </span>

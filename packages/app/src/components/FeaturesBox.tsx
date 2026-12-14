@@ -5,8 +5,8 @@
 // row and the footer ("The box"). The tabs have the order of the organization of the character, and the Organize mode
 // moves their items and options (ORC-474, "The Organize mode"). The row has the order, the hidden tabs and the user tabs
 // of the organization, and the mode has the controls of the tabs (ORC-475, TabControls.tsx).
-import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble } from "@orc-alchemy/ui";
-import { useId, useMemo, useRef, useState } from "react";
+import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble, useHeightVar } from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
 import type { Organization } from "../engine/organization.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
@@ -27,6 +27,12 @@ import { useTabControls } from "./TabControls.tsx";
 const BOX = "Features & traits";
 
 type OnUses = SheetPlay["onUses"];
+
+/**
+ * The start of the box on a phone (ORC-481): the headings stick below the flag tabs of the sheet and the tab row, and
+ * a change of the tab scrolls the start of the box to below the flag tabs.
+ */
+const PHONE_TOP = "grid gap-2.5 scroll-mt-[var(--ui-tabs-height,0px)] [--ui-sticky-top:calc(var(--ui-tabs-height,0px)+var(--features-row-height,0px))]";
 
 /** The organization of a character with no change: the layout of the app. */
 const APP_LAYOUT: Organization = {};
@@ -50,7 +56,9 @@ export function hasFeatures(sheet: Sheet): boolean {
  * The closed entries (ORC-473): with `play.onClosed`, the closed ids are in the record (`play.closed`), and the footer
  * has Close all and Open all. Without it, the chevrons change the view only, and the box has no footer. `scrolls`: the
  * box is at most the height of the window (400px at the least), the list scrolls between the tab row and the footer,
- * and the heading of a group or a section sticks at the top of the list. The phone layout leaves it out.
+ * and the heading of a group or a section sticks at the top of the list. The phone layout leaves it out (ORC-481): the
+ * page scrolls, the tab row sticks below the flag tabs of the sheet (`--ui-tabs-height`), the footer controls are a row
+ * below the tab row, and a heading sticks below the two rows.
  *
  * The organization (ORC-474): with `play.onOrganization`, the footer has Organize at its start. It starts the Organize
  * mode, which is in React state only: a status line under the tab row, short rows that move (OrganizeList.tsx), and
@@ -116,7 +124,11 @@ export function FeaturesBox({
     if (characterId !== undefined) storeFeaturesTab(characterId, id);
     // A change of the tab puts the list at its start: the top of the list, and the tab row in view.
     if (panel.current) panel.current.scrollTop = 0;
-    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView?.({ block: "nearest" });
+    // On a phone the row sticks below the flag tabs: the scroll margin of the start is their height.
+    const start = top.current;
+    if (start && start.getBoundingClientRect().top < (Number.parseFloat(getComputedStyle(start).scrollMarginTop) || 0)) {
+      start.scrollIntoView?.({ block: "start" });
+    }
   };
 
   // The controls of the tabs in the mode (ORC-475): the plus, Add entries, Edit tabs and Reset, and their dialogs.
@@ -134,51 +146,108 @@ export function FeaturesBox({
     );
 
   return (
-    <FramedBox label={BOX} action={footer || undefined} lead={lead} className={scrolls ? "flex max-h-[max(100dvh,400px)] flex-col gap-1.5" : undefined}>
-      <div ref={top} className={scrolls ? "flex min-h-0 flex-col gap-2.5" : "grid gap-2.5"}>
-        <TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} />
-        {organizing && (
-          <div className="flex min-h-9 items-center gap-2 rounded bg-panel px-2 py-1 font-sans text-[12.5px] leading-snug">
-            <p role="status" className="m-0 min-w-0 flex-1">
-              {said || organizeHint(open)}
-            </p>
-            {controls.addEntries}
+    <BoxFrame
+      scrolls={scrolls}
+      top={top}
+      lead={lead}
+      footer={footer || undefined}
+      tabRow={<TabRow label={BOX} tabs={row} value={open.id} onChange={change} panelId={panelId} end={controls.plus} />}
+      dialogs={controls.dialogs}
+    >
+      {organizing && (
+        <div className="flex min-h-9 items-center gap-2 rounded bg-panel px-2 py-1 font-sans text-[12.5px] leading-snug">
+          <p role="status" className="m-0 min-w-0 flex-1">
+            {said || organizeHint(open)}
+          </p>
+          {controls.addEntries}
+        </div>
+      )}
+      <div
+        ref={panel}
+        id={panelId}
+        role="tabpanel"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a tab panel takes the focus after its tab, as the ARIA tabs pattern says.
+        tabIndex={0}
+        aria-labelledby={tabRowOpenId(panelId)}
+        className={scrolls ? "-mx-1 min-h-0 min-w-0 overflow-y-auto px-1 pb-0.5" : "min-w-0"}
+      >
+        {organizing && onOrganization ? (
+          // In the mode the All tab has no rows: the status line says that it keeps the order of the app.
+          open.id !== "all" && <OrganizeList tab={open} organization={organization} onChange={onOrganization} onSaid={setSaid} />
+        ) : open.id === "all" ? (
+          <div className="grid gap-4">
+            {all.resources.length > 0 && <ResourceSection entries={all.resources} onUses={onUses} closer={closer} sticky />}
+            {all.sections.map(
+              ([section, items]) =>
+                items.length > 0 && <EntrySection key={section} section={section} items={items} onUses={onUses} closer={closer} sticky {...costs} />,
+            )}
+          </div>
+        ) : open.items.length === 0 ? (
+          <NoEntries />
+        ) : (
+          <div className="grid gap-2.5 text-[14.5px]">
+            {open.items.map((item) => (
+              <Item key={item.kind === "entry" ? item.feature.id : item.id} item={item} onUses={onUses} costs={costs} closer={closer} sticky />
+            ))}
           </div>
         )}
-        <div
-          ref={panel}
-          id={panelId}
-          role="tabpanel"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: a tab panel takes the focus after its tab, as the ARIA tabs pattern says.
-          tabIndex={0}
-          aria-labelledby={tabRowOpenId(panelId)}
-          className={scrolls ? "-mx-1 min-h-0 min-w-0 overflow-y-auto px-1 pb-0.5" : "min-w-0"}
-        >
-          {organizing && onOrganization ? (
-            // In the mode the All tab has no rows: the status line says that it keeps the order of the app.
-            open.id !== "all" && <OrganizeList tab={open} organization={organization} onChange={onOrganization} onSaid={setSaid} />
-          ) : open.id === "all" ? (
-            <div className="grid gap-4">
-              {all.resources.length > 0 && <ResourceSection entries={all.resources} onUses={onUses} closer={closer} sticky={scrolls} />}
-              {all.sections.map(
-                ([section, items]) =>
-                  items.length > 0 && (
-                    <EntrySection key={section} section={section} items={items} onUses={onUses} closer={closer} sticky={scrolls} {...costs} />
-                  ),
-              )}
-            </div>
-          ) : open.items.length === 0 ? (
-            <NoEntries />
-          ) : (
-            <div className="grid gap-2.5 text-[14.5px]">
-              {open.items.map((item) => (
-                <Item key={item.kind === "entry" ? item.feature.id : item.id} item={item} onUses={onUses} costs={costs} closer={closer} sticky={scrolls} />
-              ))}
-            </div>
-          )}
-        </div>
       </div>
-      {controls.dialogs}
+    </BoxFrame>
+  );
+}
+
+/**
+ * The frame of the box: the tab row, then the children, with the footer controls. On a wide sheet (`scrolls`) the
+ * footer is the label row of the box. On a phone (ORC-481) the tab row sticks below the flag tabs, the footer controls
+ * are a row below it, and the label of the box is alone at its foot.
+ */
+function BoxFrame({ scrolls, ...props }: FrameProps & { scrolls: boolean }) {
+  if (!scrolls) return <PhoneFrame {...props} />;
+  const { top, lead, footer, tabRow, dialogs, children } = props;
+  return (
+    <FramedBox label={BOX} action={footer} lead={lead} className="flex max-h-[max(100dvh,400px)] flex-col gap-1.5">
+      <div ref={top} className="flex min-h-0 flex-col gap-2.5">
+        {tabRow}
+        {children}
+      </div>
+      {dialogs}
+    </FramedBox>
+  );
+}
+
+type FrameProps = {
+  top: RefObject<HTMLDivElement>;
+  lead: ReactNode;
+  footer: ReactNode;
+  tabRow: ReactNode;
+  dialogs: ReactNode;
+  children: ReactNode;
+};
+
+/**
+ * The frame on a phone. It is a component of its own, so that a change from the wide layout mounts it and the height
+ * of the stuck tab row is measured on the new nodes (the builder preview gets narrow after its first render).
+ */
+function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps) {
+  // The height of the stuck tab row, for the headings that stick below it.
+  const stuckRow = useRef<HTMLDivElement>(null);
+  useHeightVar(stuckRow, top, "--features-row-height");
+  return (
+    <FramedBox label={BOX} className="isolate">
+      <div ref={top} className={PHONE_TOP}>
+        <div ref={stuckRow} className="sticky top-[var(--ui-tabs-height,0px)] z-[2] min-w-0 bg-[var(--ui-sticky-fill,var(--paper-raised))]">
+          {tabRow}
+        </div>
+        {/* A link of the row is 44px high for a finger (ui-tap-links). */}
+        {(lead || footer) && (
+          <div className="ui-tap-links flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            {lead || <span />}
+            {footer}
+          </div>
+        )}
+        {children}
+      </div>
+      {dialogs}
     </FramedBox>
   );
 }

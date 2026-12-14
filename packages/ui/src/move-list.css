@@ -1,8 +1,10 @@
 /* MoveList: rows that move, each with a grip, its content and two arrows (docs/design/features-and-traits.md, "A move"). */
 
 @layer components {
+  /* One column that can be narrower than its rows: a long name is cut, and the list does not grow past its box (ORC-481). */
   .ui-move-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     margin: 0;
     padding: 0;
@@ -15,6 +17,7 @@
   .ui-move-item {
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
   /* The rows of a list in a row: below the row, on a line at the left, as the parts of a group. */
@@ -57,8 +60,13 @@
     border: 1px solid var(--rule-strong);
     border-radius: 4px;
   }
+  /*
+   * Under 720px the arrows and the grip have a tap area for a finger (ui-tap-area): 44px high, and as wide as the gap
+   * to the next control allows. The rows keep their size.
+   */
   .ui-move-row > .ui-button {
     flex: none;
+    --ui-tap-inset: -12px -4px;
   }
 
   /* The grip is not a Tab stop. touch-action: none gives a finger drag to the pointer events, not to the scroll. */
@@ -72,6 +80,7 @@
     cursor: grab;
     touch-action: none;
     user-select: none;
+    --ui-tap-inset: -9px -4px;
   }
   .ui-move-list[data-dragging] .ui-move-grip {
     cursor: grabbing;
