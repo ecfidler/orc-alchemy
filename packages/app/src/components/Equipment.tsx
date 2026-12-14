@@ -19,7 +19,6 @@ import {
   itemWeights,
   type PackContents,
   packContents,
-  packWeight,
   pickedItems,
   removeCustomItem,
   setAttuned,
@@ -27,6 +26,7 @@ import {
   setQuantity,
   storedItems,
   wield,
+  withPackWeights,
 } from "../engine/equipment.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { BoundedNumberField } from "./AbilityScores.tsx";
@@ -129,7 +129,7 @@ const POUNDS = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 /** A weight in pounds, as the inventory tables show it: "65 lb.", "0.05 lb."; a dash for no weight. */
 const lb = (pounds: number | null) => (pounds === null ? "—" : `${POUNDS.format(pounds)} lb.`);
 
-/** The weight of each SRD item and the items of each SRD pack (itemWeights, packContents). */
+/** The weight of each SRD item and pack, and the items of each SRD pack (itemWeights, packContents). */
 type ItemData = { weights: Map<string, number>; packs: PackContents };
 let loadedData: ItemData | null = null;
 const NO_DATA: ItemData = { weights: new Map(), packs: new Map() };
@@ -145,7 +145,7 @@ function useItemData(): ItemData {
     let live = true;
     Promise.all([itemWeights(), packContents()])
       .then(([weights, packs]) => {
-        loadedData = { weights, packs };
+        loadedData = { weights: withPackWeights(weights, packs), packs };
         if (live) setData(loadedData);
       })
       // Offline, the weights show as dashes.
@@ -273,8 +273,6 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
   const { entity, built } = useOpenCharacter();
   const run = useMutation();
   const { weights, packs } = useItemData();
-  // A pack has the weight of its items (ORC-510).
-  const weightOf = (key: string) => weights.get(key) ?? (packs.has(key) ? packWeight(packs.get(key)!, weights) : null);
   const list = selection.key;
   const customKey = CUSTOM_VALUES[list];
   const items = useMemo(() => storedItems(entity!, list), [entity, list]);
@@ -285,7 +283,7 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
   const nameOf = (key: string) => selection.options.find((o) => o.key === key)?.name ?? key;
   const magic = MAGIC_LISTS.includes(list);
   const known = [...items, ...picked].flatMap((item) => {
-    const weight = weightOf(item.key);
+    const weight = weights.get(item.key) ?? null;
     return weight === null ? [] : [weight * item.quantity];
   });
   const total = known.length > 0 ? known.reduce((sum, weight) => sum + weight, 0) : null;
@@ -339,7 +337,7 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
                   carried={item.equipped}
                   onCarried={(carried) => run((e, entity, opts) => setCarried(e, entity, list, item.key, carried, opts))}
                   attuned={magic ? attunedBox(item.key) : undefined}
-                  weight={weightOf(item.key)}
+                  weight={weights.get(item.key) ?? null}
                   quantity={item.quantity}
                   onQuantity={(n) => run((e, entity, opts) => setQuantity(e, entity, list, item.key, n, opts))}
                   // An item removed is no longer attuned.
@@ -348,7 +346,7 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
               );
             })}
             {picked.map((item) => (
-              <PickedRow key={`picked-${item.key}`} name={nameOf(item.key)} item={item} weight={weightOf(item.key)} magic={magic} />
+              <PickedRow key={`picked-${item.key}`} name={nameOf(item.key)} item={item} weight={weights.get(item.key) ?? null} magic={magic} />
             ))}
             {custom.map((item, i) => (
               <ItemRow

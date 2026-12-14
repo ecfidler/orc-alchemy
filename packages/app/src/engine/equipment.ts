@@ -159,10 +159,21 @@ export function foldPacks(picked: Item[], entity: StrictEntity, packs: PackConte
   return [...rest, ...folded];
 }
 
-/** The weight of a pack: the weight × the quantity of each of its items with a known weight; null when none has one. */
-export function packWeight(contents: Map<string, number>, weights: Map<string, number>): number | null {
-  const known = [...contents].filter(([key]) => weights.has(key));
-  return known.length > 0 ? known.reduce((sum, [key, quantity]) => sum + weights.get(key)! * quantity, 0) : null;
+/**
+ * The weights with the weight of each pack added (ORC-510): the weight × the quantity of each of its items with a known
+ * weight. A pack without an item of known weight has no weight.
+ */
+export function withPackWeights(weights: Map<string, number>, packs: PackContents): Map<string, number> {
+  const result = new Map(weights);
+  for (const [pack, contents] of packs) {
+    const known = [...contents].filter(([key]) => weights.has(key));
+    if (known.length > 0 && !weights.has(pack))
+      result.set(
+        pack,
+        known.reduce((sum, [key, quantity]) => sum + weights.get(key)! * quantity, 0),
+      );
+  }
+  return result;
 }
 
 /** A character value, such as "worn-armor", as stored. */

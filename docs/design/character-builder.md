@@ -1290,7 +1290,9 @@ Treasure and Weapons, in the order of the step.
   the item, the row has the rest of the quantity that the sheet counts.
   A pack that a pick gives, such as the Explorer's Pack, is one row of
   the Equipment table, with the quantity 1, in place of a row for each
-  item in it.[^orc-510] The sheet lists the items of the pack. So the
+  item in it.[^orc-510] The pack is one row only when the table has
+  each item of the pack, and its Carried box is checked when each item
+  of the pack is carried. The sheet lists the items of the pack. So the
   tables list the same items as the sheet, with a pack in place of its
   items. The engine adds the item from the pick, so the player
   changes it with the pick: its Carried box is disabled, its quantity is

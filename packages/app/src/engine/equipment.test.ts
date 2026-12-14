@@ -8,13 +8,13 @@ import {
   customItems,
   foldPacks,
   itemWeights,
-  packWeight,
   pickedItems,
   setAttuned,
   setCarried,
   setQuantity,
   storedItems,
   wield,
+  withPackWeights,
 } from "./equipment.ts";
 import { toSheet } from "./sheet.ts";
 import { UNNAMED_ITEM } from "./sheet-text.ts";
@@ -208,6 +208,6 @@ test("foldPacks: the items of a picked pack fold into one row of the pack, only 
   expect(foldPacks(items, picked("priests-pack"), packs)).toEqual(items);
   expect(foldPacks(items.slice(1), picked("explorers-pack"), packs)).toEqual(items.slice(1));
   // The weight of a pack counts the items with a known weight.
-  expect(packWeight(packs.get("explorers-pack")!, new Map([["torch", 1]]))).toBe(10);
-  expect(packWeight(packs.get("explorers-pack")!, new Map())).toBeNull();
+  expect(withPackWeights(new Map([["torch", 1]]), packs).get("explorers-pack")).toBe(10);
+  expect(withPackWeights(new Map(), packs).has("explorers-pack")).toBe(false);
 });
