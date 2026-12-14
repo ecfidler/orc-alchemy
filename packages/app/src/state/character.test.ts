@@ -263,7 +263,7 @@ test("three sheet changes in 300 ms make one save, after the last one", async ()
   await deleteCharacter(id);
 });
 
-test("a sheet change with a pending builder change saves the two together, and the status stays Unsaved until then", async () => {
+test("a sheet change with a pending builder change saves the two together, and the status stays Saved (ORC-488)", async () => {
   const id = await addCharacter(engine().emptyCharacter(), "2014", null);
   await openCharacter(id);
   vi.useFakeTimers(SHEET_TIMERS);
@@ -272,7 +272,7 @@ test("a sheet change with a pending builder change saves the two together, and t
   setPlayer("Ashley");
   await vi.advanceTimersByTimeAsync(1000);
   sheetRename("Pike");
-  expect(useCharacter.getState()).toMatchObject({ dirty: true, unsaved: true });
+  expect(useCharacter.getState()).toMatchObject({ dirty: true, unsaved: false });
   await vi.advanceTimersByTimeAsync(SHEET_SAVE_DELAY_MS);
   await vi.waitFor(async () => expect((await getCharacter(id))?.name).toBe("Pike"));
   await flushAutosave();
@@ -297,7 +297,7 @@ test("a builder change after a sheet change does not move the save of the sheet 
   expect(asksBeforeUnload()).toBe(true);
   await vi.advanceTimersByTimeAsync(200);
   setPlayer("Ashley");
-  expect(useCharacter.getState().unsaved).toBe(true);
+  expect(useCharacter.getState().unsaved).toBe(false);
   await vi.advanceTimersByTimeAsync(SHEET_SAVE_DELAY_MS - 200 - 1);
   expect(saves()).toBe(0);
   await vi.advanceTimersByTimeAsync(1);

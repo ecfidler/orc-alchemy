@@ -30,21 +30,21 @@ test("the step has no name field; the name is on the Name step", () => {
   expect(builder().getAllByRole("textbox")[0]).toBe(field("Player Name"));
 });
 
-test("Alignment is the first field, a ui Select with its left mark in its name; a pick writes it and the mark is Done (ORC-352)", async () => {
+test("Alignment is the first field, an optional ui Select with no mark; a pick writes it (ORC-352, ORC-488)", async () => {
   open("description-alignment");
-  const alignment = builder().getByRole("combobox", { name: /^Alignment, ?1 left$/ });
+  const alignment = builder().getByRole("combobox", { name: "Alignment" });
+  // It is optional: no pick left, in the field or in the rail.
+  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Description" })).toBeTruthy();
   // It is before each text field.
   expect(alignment.compareDocumentPosition(field("Player Name")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(alignment.className).toContain("ui-select");
   expect(await optionNames(alignment)).toHaveLength(9);
   await pickOption(alignment, "Lawful Good");
   expect(engine().evaluate(useCharacter.getState().entity!).built.alignment).toBe("Lawful Good");
-  expect(builder().getByRole("combobox", { name: /^Alignment, ?Done$/ }).textContent).toBe("Lawful Good");
+  expect(builder().getByRole("combobox", { name: "Alignment" }).textContent).toBe("Lawful Good");
   // A pick in the place of the first one replaces it.
-  await pickOption(builder().getByRole("combobox", { name: /^Alignment, ?Done$/ }), "Chaotic Neutral");
+  await pickOption(builder().getByRole("combobox", { name: "Alignment" }), "Chaotic Neutral");
   expect(engine().evaluate(useCharacter.getState().entity!).built.alignment).toBe("Chaotic Neutral");
-  // The step has no pick left, so its button in the rail has no mark.
-  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Description" })).toBeTruthy();
 });
 
 test("the other 18 fields are ui TextInput and TextArea fields with the label above the field (ORC-352)", () => {

@@ -178,7 +178,8 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   useCharacter.getState().load("selection-control", entity);
   render(<Builder step="Feats" />);
   const feats = () => section("Feats");
-  expect(within(feats()).getByText("Select a feat to read about it.")).toBeTruthy();
+  // The panel opens on the first feat (ORC-488).
+  expect(within(feats()).queryByText("Select a feat to read about it.")).toBeNull();
   fireEvent.click(within(feats()).getByRole("button", { name: "Grappler" }));
   // The panel has the SRD text of the Compendium, once it loads.
   const panel = within(feats()).getByRole("region", { name: "Grappler" });
@@ -252,7 +253,7 @@ test("the selections that a pick opens are flat sections in Choices, each with i
   await pickIn(subrace, "Hill Dwarf");
   // Now the Dwarf has its one subrace: it is a fact of the panel, and the block has no Choices.
   expect(screen.queryByRole("region", { name: /^Subrace/ })).toBeNull();
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Dwarf,Done");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Dwarf,Hill Dwarf,Done");
 });
 
 test("a pick shows that its button is busy at once, and happens after the next paint (ORC-369)", async () => {

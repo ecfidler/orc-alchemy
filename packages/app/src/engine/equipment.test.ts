@@ -1,8 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { addCustomItem, changeCustomItem, customItems, itemWeights, setAttuned, setCarried, setQuantity, storedItems, wield } from "./equipment.ts";
+import { type Built2014, engine, loadEngine, type StrictEntity } from "./engine.ts";
+import {
+  addCustomItem,
+  changeCustomItem,
+  customItems,
+  foldPacks,
+  itemWeights,
+  pickedItems,
+  setAttuned,
+  setCarried,
+  setQuantity,
+  storedItems,
+  wield,
+  withPackWeights,
+} from "./equipment.ts";
 import { toSheet } from "./sheet.ts";
 import { UNNAMED_ITEM } from "./sheet-text.ts";
 
@@ -64,7 +77,12 @@ test("a carried change keeps the starting-equipment flags; a quantity change dro
 
   const uncarried = setCarried(e, entity, "equipment", "clothes-common", false);
   expect(raw(uncarried)[flag]).toBe(true);
-  expect(storedItems(uncarried, "equipment").find((i) => i.key === "clothes-common")).toEqual({ key: "clothes-common", quantity: 1, equipped: false });
+  expect(storedItems(uncarried, "equipment").find((i) => i.key === "clothes-common")).toEqual({
+    key: "clothes-common",
+    quantity: 1,
+    equipped: false,
+    starting: true,
+  });
 
   const two = setQuantity(e, uncarried, "equipment", "clothes-common", 2);
   expect(raw(two)).toEqual({
@@ -143,4 +161,53 @@ test("the sheet lists the custom equipment and the custom treasure with the item
   expect(other.filter((item) => !item.key.startsWith("custom-"))).toEqual(before.other);
   expect(other.map((item) => item.name.toLowerCase())).toEqual(other.map((item) => item.name.toLowerCase()).sort((a, b) => a.localeCompare(b)));
   expect(treasure).toHaveLength(before.treasure.length + 1);
+});
+
+test("pickedItems: a built item that no list stores, and the rest of the built quantity of a stored item (ORC-506)", () => {
+  const entity = readJson("fighter-20.strict.json");
+  const [stored] = storedItems(entity, "equipment");
+  const q = "orcpub.dnd.e5.character.equipment/quantity";
+  const built = { equipment: { [stored.key]: { [q]: stored.quantity + 1 }, mace: { [q]: 2 } } } as unknown as Built2014;
+  expect(pickedItems(built, entity, "equipment")).toEqual([
+    { key: stored.key, quantity: 1, equipped: false },
+    { key: "mace", quantity: 2, equipped: false },
+  ]);
+  const same = { equipment: { [stored.key]: { [q]: stored.quantity } } } as unknown as Built2014;
+  expect(pickedItems(same, entity, "equipment")).toEqual([]);
+});
+
+test("foldPacks: the items of a picked pack fold into one row of the pack, only when the entity picks it and has all its items (ORC-510)", () => {
+  const packs = new Map([
+    [
+      "explorers-pack",
+      new Map([
+        ["bedroll", 1],
+        ["torch", 10],
+      ]),
+    ],
+  ]);
+  const picked = (key: string) => ({
+    "~:orcpub.entity.strict/selections": [
+      { "~:orcpub.entity.strict/key": "~:equipment-pack", "~:orcpub.entity.strict/option": { "~:orcpub.entity.strict/key": `~:${key}` } },
+    ],
+  });
+  const items = [
+    { key: "bedroll", quantity: 1, equipped: false },
+    { key: "torch", quantity: 12, equipped: false },
+    { key: "mace", quantity: 1, equipped: false },
+  ];
+  expect(foldPacks(items, picked("explorers-pack"), packs)).toEqual([
+    { key: "torch", quantity: 2, equipped: false },
+    { key: "mace", quantity: 1, equipped: false },
+    { key: "explorers-pack", quantity: 1, equipped: false },
+  ]);
+  // The pack is carried when each of its items is.
+  const carried = items.map((item) => ({ ...item, equipped: true }));
+  expect(foldPacks(carried, picked("explorers-pack"), packs).at(-1)).toEqual({ key: "explorers-pack", quantity: 1, equipped: true });
+  // No pick of the pack, or an item of the pack missing: no fold.
+  expect(foldPacks(items, picked("priests-pack"), packs)).toEqual(items);
+  expect(foldPacks(items.slice(1), picked("explorers-pack"), packs)).toEqual(items.slice(1));
+  // The weight of a pack counts the items with a known weight.
+  expect(withPackWeights(new Map([["torch", 1]]), packs).get("explorers-pack")).toBe(10);
+  expect(withPackWeights(new Map(), packs).has("explorers-pack")).toBe(false);
 });

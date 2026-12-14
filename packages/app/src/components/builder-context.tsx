@@ -88,8 +88,31 @@ export const useStepFrame = () => useContext(StepFrameContext);
 
 /** The heading name of the selection on the open step: its name, with its sources when another section has the name. */
 export function useSectionName(selection: BuilderSelection): string {
-  return useStepFrame().names.get(selection) ?? selection.name;
+  const name = useStepFrame().names.get(selection) ?? selection.name;
+  const prefix = useContext(SectionGroup)?.prefix ?? "";
+  return prefix && name.startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : name;
 }
+
+/**
+ * A group of sections under one heading, such as "Starting equipment" on the Equipment step (ORC-506): the start of the
+ * section names that the group heading already says, which the section headings leave out ("Starting Equipment: Armor"
+ * is "Armor"). Null outside a group. In a group, the option cards are compact: as wide as their names, in a line that
+ * wraps.
+ */
+const SectionGroup = createContext<{ prefix: string } | null>(null);
+
+/** The sections in `children` are a group under a heading: their headings are h4 and leave out `prefix`, and their cards are compact. */
+export function SectionGroupProvider({ prefix, children }: { prefix: string; children: ReactNode }) {
+  const group = useMemo(() => ({ prefix }), [prefix]);
+  return (
+    <SectionLevelProvider level={4}>
+      <SectionGroup.Provider value={group}>{children}</SectionGroup.Provider>
+    </SectionLevelProvider>
+  );
+}
+
+/** True for option cards as wide as their names, in a line that wraps (SectionGroupProvider). */
+export const useCompactCards = () => useContext(SectionGroup) !== null;
 
 /**
  * True when `name` is the name of the open step, for example the section "Race" on the Race step. The step title

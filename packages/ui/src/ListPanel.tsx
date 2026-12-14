@@ -35,6 +35,11 @@ export type ListPanelProps<T> = {
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
   /**
+   * With no `defaultCurrent`, the panel shows the first item at the mount, so it does not open empty (ORC-488). The
+   * focus does not move to its row.
+   */
+  showFirst?: boolean;
+  /**
    * The value of the picked row, or the values of the picked rows of a list with more than one pick: each is bold and has
    * the check icon. With a list, T must not be an array.
    */
@@ -54,7 +59,7 @@ const ROW = ".ui-list-panel-row";
 /**
  * A list with a detail panel: the list at the left, 250px wide, and the panel at the right. The two have one fixed
  * height, 440px, so a change of the current row moves nothing. A click on a row shows it in the panel and gives the
- * row `aria-current`; it picks nothing. The owner's `action` row at the bottom of the panel makes the pick.
+ * row `aria-current` and the tint look of ListRow; it picks nothing. The owner's `action` row at the bottom of the panel makes the pick.
  *
  * When the part is narrower than 560px, the list has the full width and a height of 400px, the panel does not show,
  * and a click on a row opens the detail in a modal (`Dialog`), with the action in its footer.
@@ -62,9 +67,20 @@ const ROW = ".ui-list-panel-row";
  * Tab goes through the rows, and Up and Down, Home and End move between them, as in a `ListModal`. Down in the search
  * field goes to the first row, and Up on the first row goes back to the field.
  */
-export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, picked = null, search, detail, action, emptyText }: ListPanelProps<T>) {
+export function ListPanel<T>({
+  label,
+  items,
+  fixedRow,
+  defaultCurrent = null,
+  showFirst = false,
+  picked = null,
+  search,
+  detail,
+  action,
+  emptyText,
+}: ListPanelProps<T>) {
   const id = useId();
-  const [current, setCurrent] = useState<T | null>(defaultCurrent);
+  const [current, setCurrent] = useState<T | null>(defaultCurrent ?? (showFirst ? (items[0]?.value ?? null) : null));
   const [query, setQuery] = useState("");
   const [modal, setModal] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -107,6 +123,8 @@ export function ListPanel<T>({ label, items, fixedRow, defaultCurrent = null, pi
     const described = [i.aside && asideId, locked && reasonId].filter(Boolean).join(" ");
     return (
       <ListRow
+        // The row that the panel shows has the tint: the ink fill would read as a pick (ORC-488).
+        currentLook="tint"
         className="ui-list-panel-row"
         data-unavailable={locked ? "" : undefined}
         data-picked={isPicked ? "" : undefined}

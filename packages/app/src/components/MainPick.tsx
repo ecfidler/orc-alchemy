@@ -9,6 +9,7 @@ import { BACKGROUND_TYPE } from "../engine/content.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
+import { soleSubraceName } from "../engine/race-step.ts";
 import { hasSearch, notAvailableText, shownOptions } from "../engine/selection-control.ts";
 import { useSectionName, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
@@ -228,6 +229,8 @@ export function OptionList({ selection, options, picked, pickedText, noun, packO
       label={`${noun.charAt(0).toUpperCase()}${noun.slice(1)}s`}
       items={items}
       defaultCurrent={picked[0] ?? null}
+      // With no pick, the panel shows the first option, so it does not open empty (ORC-488).
+      showFirst
       picked={picked}
       fixedRow={fixedRow && { value: FIXED_ROW, label: fixedRow.label, icon: fixedRow.icon }}
       search={hasSearch(options.length) ? { placeholder: `Search ${options.length} ${noun}s` } : undefined}
@@ -319,12 +322,14 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
   const block = useRef<HTMLDivElement>(null);
   const [about, setAbout] = useState(false);
   const hasChoices = children !== undefined && children !== null && children !== false;
+  // The one subrace of a race has no row in Choices, so the header names it under the race (ORC-488).
+  const subrace = soleSubraceName(option);
   return (
     <BlockFrame
       frameRef={block}
       header={
         <>
-          <BlockTitle name={option.name} pack={pack} left={stepMark([selection])} />
+          <BlockTitle name={option.name} pack={pack} sub={subrace} left={stepMark([selection])} />
           <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
             <Button variant="ghost" size="small" aria-label={`About ${option.name}`} onClick={() => setAbout(true)}>
               About
@@ -352,13 +357,34 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
  * The title of the block of a pick, at the left of its header: the name with the pack small after it, and the left mark.
  * It is an h3, or an h4 at 22px for a block under a section heading, such as a feat block (ORC-435).
  */
-export function BlockTitle({ name, pack, left, level = 3 }: { name: string; pack: string | undefined; left: number; level?: 3 | 4 }) {
+export function BlockTitle({
+  name,
+  pack,
+  sub,
+  left,
+  level = 3,
+}: {
+  name: string;
+  pack: string | undefined;
+  /** A line under the name, such as the one subrace of a race. */
+  sub?: string;
+  left: number;
+  level?: 3 | 4;
+}) {
   const H = level === 4 ? "h4" : "h3";
   return (
     <H className="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
       <span className={`min-w-0 leading-tight font-semibold ${level === 4 ? "text-[22px]" : "text-[24px]"}`}>
         <span data-pick-name="">{name}</span>
         {pack && <small className="ml-2.5 font-sans text-[12px] font-medium text-ink-muted">{pack}</small>}
+        {sub && (
+          <>
+            <Comma />
+            <small data-pick-sub="" className="block font-sans text-[12.5px] font-medium text-ink-muted">
+              {sub}
+            </small>
+          </>
+        )}
         <Comma />
       </span>
       <span className="flex-1" />

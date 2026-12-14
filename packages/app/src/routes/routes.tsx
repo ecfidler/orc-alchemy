@@ -52,8 +52,8 @@ import { useStorage } from "../storage/characters.ts";
  * open and built, under one row of buttons: Back to List on the left; on the
  * right, the save status, Save while it has unsaved changes to show (a sheet
  * change on its way to the record is not one), then the page's
- * `actions`, which get the id and the sheet, as `children` do. A note under the row says when unsaved
- * changes were recovered from a draft on open.
+ * `actions`, which get the id and the sheet, as `children` do. A draft found on open saves at
+ * once; a note under the row says so only when that save fails (ORC-488).
  */
 function OpenCharacter({ actions, children }: { actions: (id: string, sheet: Sheet) => ReactNode; children: (id: string, sheet: Sheet) => ReactNode }) {
   const { id } = useParams() as { id: string };
@@ -74,7 +74,8 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
           if (!current) return;
           if (found) {
             useCharacter.getState().load(id, found.entity, found.dirty, found.custom);
-            setRecovered(found.dirty);
+            // The draft kept the changes, so nothing is lost unless they still do not save.
+            if (found.dirty) flushAutosave().catch(() => current && setRecovered(true));
           } else setProblem("Character not found");
         },
         () => current && setProblem("The character could not be read from this browser"),
@@ -85,13 +86,14 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
     };
   }, [id]);
 
-  // Leaving the character's pages saves its pending changes at once; its draft keeps them until then,
-  // so nothing is lost. It asks first only when a save has failed (beforeunload asks while one is pending too).
+  // Going to another page starts the save of the pending changes at once; their draft keeps them
+  // until then, so nothing is lost. Done and "Go to the sheet" thus do not wait for the timer (ORC-488). Leaving the
+  // character's pages asks first only when a save has failed (beforeunload asks while one is pending too).
   const [confirm, confirmDialog] = useConfirm();
-  const blocker = useBlocker(({ nextLocation }) => {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     const open = useCharacter.getState();
-    if (!open.dirty || open.id !== id || [`/sheet/${id}`, `/build/${id}`].includes(nextLocation.pathname)) return false;
-    if (!useStorage.getState().failed) {
+    if (!open.dirty || open.id !== id || nextLocation.pathname === currentLocation.pathname) return false;
+    if (!useStorage.getState().failed || [`/sheet/${id}`, `/build/${id}`].includes(nextLocation.pathname)) {
       flushAutosave().catch(console.error);
       return false;
     }
@@ -421,7 +423,7 @@ function BuildPage() {
   return (
     <OpenCharacter
       actions={(id) => (
-        <ButtonLink variant="solid" icon="check" render={<Link to={`/sheet/${id}`} />}>
+        <ButtonLink icon="check" render={<Link to={`/sheet/${id}`} />}>
           Done
         </ButtonLink>
       )}

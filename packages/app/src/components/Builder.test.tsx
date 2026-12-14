@@ -12,6 +12,7 @@ import { newCharacter } from "../engine/new-character.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { BuilderStatusToast, useBuilderStatus } from "./builder-context.tsx";
+import { summaryLineParts } from "./SummaryCard.tsx";
 import { chooseFirstClass, pickIn, section } from "./test-pick.ts";
 import { closeSheetPanel, openSheetPanel, summaryCard } from "./test-sheet-panel.ts";
 
@@ -99,6 +100,34 @@ test("the Description step has Go to the sheet in the place of Next", () => {
   expect(builder().queryByRole("button", { name: /^Next/ })).toBeNull();
   expect(builder().getByRole("link", { name: "Go to the sheet" }).getAttribute("href")).toBe("/sheet/builder-frame");
   expect(builder().getByRole("button", { name: "Back" })).toBeTruthy();
+});
+
+test("Next skips a step with nothing to pick and names the step after it (ORC-488)", () => {
+  // A barbarian 1 has no feat and no spell to pick.
+  open("Proficiencies");
+  fireEvent.click(builder().getByRole("button", { name: "Next: Equipment" }));
+  expect(title().textContent).toBe("Equipment");
+  // Back does not skip.
+  fireEvent.click(builder().getByRole("button", { name: "Back" }));
+  expect(title().textContent).toBe("Spells");
+});
+
+test("the last step has a button for each step with picks left, with its mark, and none when no pick is left (ORC-488)", () => {
+  open("Description", <a href="/sheet/builder-frame" />);
+  const list = within(builder().getByRole("list", { name: "Steps with picks left" }));
+  const names = list.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+  expect(names).toContain("Proficiencies, 2 picks left");
+  // Alignment is optional: Description is not a step with picks left.
+  expect(names.some((name) => name?.startsWith("Description"))).toBe(false);
+  fireEvent.click(list.getByRole("button", { name: "Proficiencies, 2 picks left" }));
+  expect(title().textContent).toBe("Proficiencies");
+  cleanup();
+  open("Description", <a href="/sheet/builder-frame" />, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  expect(builder().queryByRole("list", { name: "Steps with picks left" })).toBeNull();
+  // The other steps do not have the list.
+  cleanup();
+  open("Class");
+  expect(builder().queryByRole("list", { name: "Steps with picks left" })).toBeNull();
 });
 
 test("a step with nothing to pick is dimmed in the rail, still opens, and shows one line", () => {
@@ -287,4 +316,28 @@ test("the Sheet button is between Back and Next", () => {
       .getAllByRole("button")
       .map((b) => b.textContent),
   ).toEqual(["Back", "Sheet", "Next: Background"]);
+});
+
+test("the summary line of a narrow page: the class line, HP, AC and speed, with No class and no empty part (ORC-508)", () => {
+  const line = (lines: [string, string][]) =>
+    summaryLineParts(new Map(lines))
+      .map(([, shown]) => shown)
+      .join(" · ");
+  expect(
+    line([
+      ["Class", "Cleric 1"],
+      ["Hit points", "11"],
+      ["Armor Class", "18"],
+      ["Speed", "25 ft."],
+    ]),
+  ).toBe("Cleric 1 · HP 11 · AC 18 · 25 ft.");
+  // No class has no hit points; no race has no speed.
+  expect(
+    line([
+      ["Class", ""],
+      ["Hit points", ""],
+      ["Armor Class", "10"],
+      ["Speed", ""],
+    ]),
+  ).toBe("No class · AC 10");
 });

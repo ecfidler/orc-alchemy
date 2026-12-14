@@ -20,11 +20,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 3px;
     width: 100%;
     min-height: 40px;
     margin-bottom: -1px;
-    padding: 8px 10px 7px;
+    /* 6px at the sides, so the ten steps with the places of their marks fit a 1036px rail (ORC-488). */
+    padding: 8px 6px 7px;
     border-bottom: 3px solid transparent;
     font-family: var(--font-sans);
     font-size: 13.5px;
@@ -45,16 +46,30 @@
     color: var(--ink);
     background: var(--panel);
   }
+  /* The number is smaller than the name, in the same muted color: 4.5 : 1 or more (ORC-488). */
   .ui-rail-number {
     font-size: 11px;
-    opacity: 0.7;
   }
-  .ui-rail-step > .ui-inline-note {
+  /* The place of the marks: the width of a one-digit count, there with no mark too (ORC-488). */
+  .ui-rail-marks {
+    display: inline-flex;
+    gap: 4px;
+    justify-content: center;
+    min-width: 20px;
+  }
+  .ui-rail-marks > .ui-inline-note {
     margin-left: 0;
   }
-  /* A step with nothing to pick is dimmed, and it still opens. */
+  /*
+   * A step with nothing to pick is dimmed, and it still opens. It is a control, so its text keeps
+   * 4.5 : 1: the muted color mixed toward the paper, not an opacity (ORC-488). Only the color changes,
+   * so the row does not move. On the panel fill of a hover, it is the full muted color.
+   */
   .ui-rail-step[data-dimmed] > :is(.ui-rail-number, .ui-rail-label) {
-    opacity: 0.5;
+    color: color-mix(in srgb, var(--ink-muted) 86%, var(--paper));
+  }
+  .ui-rail-step[data-dimmed]:hover > :is(.ui-rail-number, .ui-rail-label) {
+    color: var(--ink-muted);
   }
 
   /*

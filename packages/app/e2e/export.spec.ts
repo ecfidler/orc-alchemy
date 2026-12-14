@@ -69,8 +69,8 @@ async function customizeGrappler(page: Page) {
   await expect(dialog).toBeHidden();
   await page.getByRole("link", { name: "Done", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Ser Aldric" })).toBeVisible();
-  // Saves now, so that a page load does not leave the change in its draft.
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  // Done saved the change before the sheet opened (ORC-488), so the sheet has no Save button.
+  await expect(page.getByRole("status", { name: "Save status" })).toHaveText("Saved");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeHidden();
 }
 

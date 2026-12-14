@@ -122,7 +122,7 @@ test("a sorcerer and a warlock: no count, no Prepare spells button and no boxes"
   await expect(panel(page).getByRole("checkbox")).toHaveCount(0);
 });
 
-test("the box of a row: a 28px tap area, in line with the name, and paper on the selected row; after Prepare spells and Done the selected row is in view", async ({
+test("the box of a row: a 28px tap area, in line with the name, and ink on the tint of the selected row; after Prepare spells and Done the selected row is in view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
@@ -150,9 +150,10 @@ test("the box of a row: a 28px tap area, in line with the name, and paper on the
   // The box is in line with the first line of the name.
   const name = (await stateRow(page, "Flame Strike", "prepared").locator("span").first().boundingBox())!;
   expect(Math.abs(bounds.y + bounds.height / 2 - (name.y + Math.min(name.height, 26) / 2))).toBeLessThanOrEqual(2);
-  // On the ink fill of the selected row the box is paper.
-  const paper = await tokenColor(page, "--paper");
-  expect(await flame.evaluate((element) => getComputedStyle(element).borderTopColor)).toBe(paper);
+  // The selected row has the tint, not the ink fill (ORC-488), so its box keeps the ink border.
+  const ink = await tokenColor(page, "--ink");
+  expect(await flame.evaluate((element) => getComputedStyle(element).borderTopColor)).toBe(ink);
+  await expect(stateRow(page, "Flame Strike", "prepared")).toHaveAttribute("data-current-look", "tint");
   // Done: the list loses the rows that are not prepared, and the selected row is in view again.
   await listPane(page).evaluate((pane) => {
     pane.scrollTop = 0;

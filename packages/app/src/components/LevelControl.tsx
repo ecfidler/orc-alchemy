@@ -23,13 +23,15 @@ interface LevelControlProps {
  * level from the level of the class, and drops a typed level that did not count yet.
  */
 export function LevelControl({ name, level, canRaise, onLevel, field }: LevelControlProps) {
+  // "an Artificer level", not "a Artificer level" (ORC-488).
+  const a = /^[aeiou]/i.test(name) ? "an" : "a";
   return (
     <span className="inline-flex items-center gap-1 font-sans text-[13px]">
       <span aria-hidden="true" className="mr-1 font-semibold">
         Level
       </span>
       <Button
-        aria-label={`Remove a ${name} level`}
+        aria-label={`Remove ${a} ${name} level`}
         icon="minus"
         disabled={level <= 1}
         onClick={() => onLevel(level - 1)}
@@ -49,7 +51,7 @@ export function LevelControl({ name, level, canRaise, onLevel, field }: LevelCon
         className="h-[34px] w-[46px] px-0 text-center font-serif text-[19px] font-medium"
       />
       <Button
-        aria-label={`Add a ${name} level`}
+        aria-label={`Add ${a} ${name} level`}
         icon="plus"
         disabled={!canRaise}
         onClick={() => onLevel(level + 1)}
