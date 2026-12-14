@@ -15,7 +15,7 @@ export function BoxTag({ children, className = "", label, onInk = false }: { chi
       role={label === undefined ? undefined : "img"}
       aria-label={label}
       title={label}
-      className={`inline-block border px-[5px] align-[2px] font-sans text-[10px] leading-[1.6] font-semibold tracking-[0.06em] whitespace-nowrap not-italic uppercase ${
+      className={`inline-block border px-[5px] align-[2px] font-sans text-[10.5px] leading-[1.6] font-semibold tracking-[0.06em] whitespace-nowrap not-italic uppercase ${
         onInk ? "border-paper text-paper" : "border-rule-strong text-ink-muted"
       } ${className}`}
     >

@@ -83,11 +83,16 @@ export function CastControl({ spell, name, record, choices, concentration, conce
   return (
     <div ref={column} data-cast-control className={`${COLUMN} gap-1`}>
       {choices.kind === "concentrate" ? (
-        <Button aria-describedby={hintId} disabled={choices.active} onClick={() => cast({ kind: "concentrate", key: spell.key, name })}>
+        <Button
+          aria-describedby={hintId}
+          disabled={choices.active}
+          className="max-[600px]:min-h-10"
+          onClick={() => cast({ kind: "concentrate", key: spell.key, name })}
+        >
           Concentrate
         </Button>
       ) : choices.kind === "uses" ? (
-        <div className="flex self-stretch justify-end max-[600px]:justify-start">
+        <div className="flex self-stretch justify-end max-[600px]:justify-start max-[600px]:[&_.ui-button]:min-h-10">
           <SplitButton
             aria-label={`Cast ${name}`}
             icon="sparkles"
@@ -102,7 +107,7 @@ export function CastControl({ spell, name, record, choices, concentration, conce
           </SplitButton>
         </div>
       ) : (
-        <div ref={buttonRow} className="flex self-stretch justify-end max-[600px]:justify-start">
+        <div ref={buttonRow} className="flex self-stretch justify-end max-[600px]:justify-start max-[600px]:[&_.ui-button]:min-h-10">
           <SplitButton
             aria-label={`Cast ${name}`}
             icon="sparkles"
@@ -146,7 +151,9 @@ export function CastControl({ spell, name, record, choices, concentration, conce
         onOpenChange={(open) => open || setAsk(null)}
         size="narrow"
         title={question.title}
-        initialFocus={confirm}
+        // Cancel has the focus at the open, as in an AlertDialog, so an Enter by habit does not end the concentration
+        // (ORC-487). Cancel is the first button of the footer, before the action.
+        initialFocus={() => confirm.current?.parentElement?.querySelector<HTMLElement>("button") ?? null}
         actions={
           <Button
             variant="solid"

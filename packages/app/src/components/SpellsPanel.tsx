@@ -388,13 +388,19 @@ function PanelBody({
               <CountText key={count.className} count={count} withClass={withClass} prepareMode={prepareMode} />
             ))}
             {/* One button that changes its label. It has no pressed state. */}
-            <Button size="small" icon={prepareMode ? "check" : "sparkles"} onClick={onDone ?? (() => setPrepareMode((on) => !on))}>
+            {/* On a phone the button and the link below are 40px tall, as the buttons of the sheet popups (ORC-486, ORC-487). */}
+            <Button
+              size="small"
+              icon={prepareMode ? "check" : "sparkles"}
+              className="max-[600px]:min-h-10"
+              onClick={onDone ?? (() => setPrepareMode((on) => !on))}
+            >
               {prepareMode ? "Done" : "Prepare spells"}
             </Button>
           </div>
         )}
         {builderHref && (
-          <Link to={builderHref} className="ml-auto underline underline-offset-2">
+          <Link to={builderHref} className="ml-auto underline underline-offset-2 max-[600px]:py-2.5">
             <PixelIcon name="pencil" />
             Change known spells in the builder
           </Link>

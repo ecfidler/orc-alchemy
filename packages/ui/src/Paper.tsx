@@ -266,6 +266,8 @@ export function SlotCircles({
       data-changes=""
       {...common}
       onKeyDown={(event) => {
+        // One slot for each key. Home and End are left out on purpose, though a slider has them: they would spend or
+        // give back all the slots at once, a bulk change with no question first (theme.md "Slot circles", ORC-487).
         const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
         if (step === undefined) return;
         event.preventDefault();

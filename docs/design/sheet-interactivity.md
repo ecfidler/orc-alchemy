@@ -773,7 +773,9 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
 * If a mark is set for another spell, the app asks first. The dialog has
   the title "Cast Invisibility?" and the text "You concentrate on Hold
   Person. Invisibility also needs concentration, so Hold Person ends."
-  The buttons are Cancel and "Cast and end Hold Person".
+  The buttons are Cancel and "Cast and end Hold Person". Cancel has the
+  focus when the dialog opens, as in an AlertDialog, so an Enter by habit
+  does not end the concentration (ORC-487).
 * A cantrip or an at-will spell that needs concentration has an outline
   **Concentrate** button in the place of the Cast control. It sets the
   mark and spends nothing. The hint says "This sets the concentration

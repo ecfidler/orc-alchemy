@@ -189,12 +189,12 @@ test("a spell with a cast note shows it in muted text after its name on its row,
   // e2e/warlock-20.strict.json: Mask of Many Faces gives Disguise Self at will.
   const { dialog } = await renderLive(e2eFile("warlock-20"), { key: "disguise-self", source: "Warlock" });
   const row = within(dialog).getByRole("button", { name: "Disguise Self, at will, Warlock" });
-  expect(row.textContent).toBe("Disguise Self at will Warlock");
-  expect(within(row).getByText("at will").className).toContain("text-paper");
+  expect(row.textContent).toBe("Disguise Self (at will) Warlock");
+  expect(within(row).getByText("(at will)").className).toContain("text-paper");
   expect(view(dialog).querySelector("h3")!.textContent).toBe("Disguise Self");
   expect(within(view(dialog)).getByText("At will")).toBeTruthy();
   // On a row that is not selected, the note is muted.
-  expect(within(within(dialog).getByRole("button", { name: "Silent Image, at will, Warlock Concentration" })).getByText("at will").className).toContain(
+  expect(within(within(dialog).getByRole("button", { name: "Silent Image, at will, Warlock Concentration" })).getByText("(at will)").className).toContain(
     "text-ink-muted",
   );
 });

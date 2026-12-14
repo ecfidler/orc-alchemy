@@ -595,7 +595,9 @@ These patterns are in the package. They have no game meaning.
   circles are always together on the left. A circle that can change
   has a 17px drawing and a tap area of 28px or more. A circle that cannot
   change has a 15px drawing. The group is one Tab stop,
-  and the arrow keys change it. With the diamond form, each circle is a
+  and the arrow keys change it by one. Home and End do nothing: they
+  would spend or give back all the slots at once, a bulk change with no
+  question first (ORC-487). With the diamond form, each circle is a
   diamond, for Pact Magic slots. A group can be a column, with the first
   circle at the top, for the columns of the Spell slots block. A copy of
   a group takes clicks only: it is not a Tab stop, and a screen reader
