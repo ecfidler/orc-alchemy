@@ -32,7 +32,7 @@ type OnUses = SheetPlay["onUses"];
 const APP_LAYOUT: Organization = {};
 
 /** What an item of a tab needs: the spent uses, the cost buttons, the open state and the stuck headings. */
-type ItemProps = { onUses?: OnUses; costs: Costs; closer: Closer; sticky: boolean };
+type ItemProps = { onUses?: OnUses; costs: Costs; closer: Closer; sticky?: boolean };
 
 /** True when the box has something to show: a resource or an entry. A sheet with neither has no box. */
 export function hasFeatures(sheet: Sheet): boolean {
@@ -214,9 +214,9 @@ function Item({ item, ...props }: { item: TabItem } & ItemProps) {
 /**
  * An option of a group: its short name, its type mark, its text and its cost button in the form of a class tab. An
  * option with uses of its own keeps its own bubble, with its circles after the name and the cost button under its tag.
- * It closes by its id to one line.
+ * It closes by its id to one line. The preview of a resource in the forms draws its options with it (ORC-478).
  */
-function GroupOption({ feature, group, onUses, costs, closer }: { feature: SheetFeature; group: string } & ItemProps) {
+export function GroupOption({ feature, group, onUses, costs, closer }: { feature: SheetFeature; group: string } & ItemProps) {
   const name = shortName(feature.name, group);
   const mark = typeMark(feature.type);
   const cost = optionCost(feature, costs, "tab") ?? undefined;

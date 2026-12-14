@@ -20,7 +20,7 @@ export interface CheckedRecord {
 }
 
 /**
- * Checks the record with the builder's validator. With optionPack, the
+ * Checks the record with the builder's validator, after its toStore. With optionPack, the
  * validator gets the record with that option source. check gives more
  * problems with the validated item; give a stable function (useCallback),
  * so the check runs only when the record changes.
@@ -31,11 +31,13 @@ export function useCheckedRecord(
   initial: ItemRecord,
   { optionPack, check }: { optionPack?: string; check?: (item: ItemRecord) => Problem[] } = {},
 ): CheckedRecord {
-  const { validator } = builder;
+  const { validator, toStore } = builder;
   const { problems, item } = useMemo(() => {
-    const { problems, item } = engine().validate[validator](optionPack === undefined ? record : { ...record, [OPTION_PACK]: optionPack });
+    // The record to save: the cleanup of the type at Save (BuilderType.toStore), with the option source.
+    const stored = toStore ? toStore(record) : record;
+    const { problems, item } = engine().validate[validator](optionPack === undefined ? stored : { ...stored, [OPTION_PACK]: optionPack });
     return { problems: [...problems, ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
-  }, [validator, record, optionPack, check]);
+  }, [validator, toStore, record, optionPack, check]);
   const changed = useMemo(() => !sameRecord(record, initial), [record, initial]);
   return { problems, item, ok: problems.length === 0, changed };
 }
