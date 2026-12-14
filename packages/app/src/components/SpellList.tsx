@@ -92,6 +92,8 @@ export interface SpellListProps<S extends ListSpell> {
   marks?: (spell: S) => RowMark;
   /** True when the character has two or more sources (ORC-289): each row has a source tag, and its name has the source. */
   withSource?: boolean;
+  /** The key of the spell with the concentration mark, or null: its "C" is filled and named "Concentrating" (ORC-487). */
+  concentration?: string | null;
 }
 
 /** The keys that move the focus in the list, and where each goes from row `at` of `count` rows. */
@@ -120,6 +122,7 @@ export function SpellList<S extends ListSpell>({
   headingSlots,
   marks,
   withSource = false,
+  concentration = null,
 }: SpellListProps<S>) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const row = (event.target as HTMLElement).closest<HTMLElement>(`[${ROW}]`);
@@ -195,6 +198,7 @@ export function SpellList<S extends ListSpell>({
             headingSlots={headingSlots}
             marks={marks}
             withSource={withSource}
+            concentration={concentration}
           />
         ))}
       </div>
@@ -214,6 +218,7 @@ function LevelGroup<S extends ListSpell>({
   headingSlots,
   marks,
   withSource = false,
+  concentration = null,
 }: Omit<SpellListProps<S>, "groups" | "query" | "onQueryChange" | "lookup"> & { group: SpellGroup<S>; lookup: SpellLookup }) {
   const headingId = useId();
   return (
@@ -252,6 +257,7 @@ function LevelGroup<S extends ListSpell>({
                   initial={markTabStop && id === tabStop}
                   mark={mark}
                   withSource={withSource}
+                  concentrating={concentration === spell.key}
                 />
               </li>
             );
@@ -342,6 +348,7 @@ function Row<S extends ListSpell>({
   initial,
   mark,
   withSource,
+  concentrating,
 }: {
   spell: S;
   lookup: SpellLookup;
@@ -352,10 +359,14 @@ function Row<S extends ListSpell>({
   initial: boolean;
   mark: RowMark | null;
   withSource: boolean;
+  /** True: the spell has the concentration mark. */
+  concentrating: boolean;
 }) {
   const reasonId = useId();
   const record = lookup(spell.key)?.record;
-  const concentration = record?.duration ? durationParts(record.duration).concentration : false;
+  const needsConcentration = record?.duration ? durationParts(record.duration).concentration : false;
+  // The "C" of the spell with the mark is filled, and says "Concentrating" in place of "Concentration".
+  const concentration = needsConcentration ? (concentrating ? "Concentrating" : "Concentration") : null;
   const locked = mark?.kind === "locked" ? mark.reason : undefined;
   const box = mark?.kind === "box" ? mark.box : undefined;
   const label = mark?.kind === "locked" ? undefined : mark?.label;
@@ -384,7 +395,7 @@ function Row<S extends ListSpell>({
       // The name has the cast note, the source when the tag shows, and with a mark its state, after the spell name.
       // A hidden text in the row would get a space before its comma in some browsers, so the name is given whole:
       // "Bless, Cleric, always prepared Concentration".
-      aria-label={name === spell.name ? undefined : [name, ritualWord && "Ritual", concentration && "Concentration"].filter(Boolean).join(" ")}
+      aria-label={name === spell.name ? undefined : [name, ritualWord && "Ritual", concentration].filter(Boolean).join(" ")}
       className={`gap-x-2 py-[5px] pr-1.5 ${mark ? "pl-[30px]" : "pl-1.5"}`}
     >
       <span className={`min-w-0 [overflow-wrap:anywhere] ${locked !== undefined && !selected ? "text-ink-muted" : ""}`}>
@@ -403,7 +414,18 @@ function Row<S extends ListSpell>({
 }
 
 /** The end of a row: the label of its mark, the Ritual tag and the boxed "C" of concentration. Nothing when it has none. */
-function RowTags({ label, ritual, concentration, onInk }: { label: MarkWords["label"]; ritual: boolean; concentration: boolean; onInk: boolean }) {
+function RowTags({
+  label,
+  ritual,
+  concentration,
+  onInk,
+}: {
+  label: MarkWords["label"];
+  ritual: boolean;
+  /** The name of the "C", "Concentration" or "Concentrating", or null for a spell with no concentration. */
+  concentration: "Concentration" | "Concentrating" | null;
+  onInk: boolean;
+}) {
   if (!ritual && !concentration && !label) return null;
   return (
     <span className="flex items-center gap-1">
@@ -415,7 +437,7 @@ function RowTags({ label, ritual, concentration, onInk }: { label: MarkWords["la
       )}
       {ritual && <BoxTag onInk={onInk}>Ritual</BoxTag>}
       {concentration && (
-        <BoxTag onInk={onInk} label="Concentration">
+        <BoxTag onInk={onInk} label={concentration} filled={concentration === "Concentrating"}>
           C
         </BoxTag>
       )}

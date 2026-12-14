@@ -103,6 +103,8 @@ export interface SpellPanesProps<S extends ListSpell> {
   messages?: string[];
   /** A value whose change scrolls the selected row into view, as a search does, for example prepare mode. */
   scrollKey?: unknown;
+  /** The key of the spell with the concentration mark, or null (see SpellList). */
+  concentration?: string | null;
 }
 
 /** Whether `list` has the spell of `id`. */
@@ -147,6 +149,7 @@ export function SpellPanes<S extends ListSpell>({
   view: renderView,
   messages = [],
   scrollKey,
+  concentration = null,
 }: SpellPanesProps<S>) {
   const loaded = lookup !== null;
   const phone = usePhone();
@@ -368,6 +371,7 @@ export function SpellPanes<S extends ListSpell>({
             headingSlots={headingSlots}
             marks={keptMarks}
             withSource={withSource}
+            concentration={concentration}
           />
           <div ref={spacer} aria-hidden="true" />
         </div>

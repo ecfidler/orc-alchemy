@@ -75,9 +75,11 @@ test("Cast is beside the name with the sparkles icon and its hint; it casts at t
   expect(hint?.textContent).toBe("1st-level slot · 4 left");
   fireEvent.click(cast);
   expect(onCast).toHaveBeenCalledWith({ kind: "slot", key: "bless", name: "Bless", level: 1, group: 1, concentration: true });
-  // The sheet page says what the cast did in its status toast (ORC-326); the name block keeps only the hint line.
+  // The sheet page says what the cast did in its status toast (ORC-326); the name block keeps the hint line, and for a
+  // concentration spell the empty line of the mark under it (ORC-487).
   expect(view.queryByRole("status")).toBeNull();
-  expect(hint?.closest("[data-cast-control]")?.querySelectorAll("p").length).toBe(1);
+  const lines = [...(hint?.closest("[data-cast-control]")?.querySelectorAll("p") ?? [])];
+  expect(lines.map((line) => line.textContent)).toEqual(["1st-level slot · 4 left", ""]);
 });
 
 test("the arrow part opens the menu 'Cast at a higher level' with the levels, the amounts and the slots left", async () => {
@@ -149,7 +151,7 @@ test("a cast that disables each button of the control gives the focus to the hin
   fireEvent.click(concentrate);
   await waitFor(() => expect((concentrate as HTMLButtonElement).disabled).toBe(true));
   const hint = document.getElementById(concentrate.getAttribute("aria-describedby")!)!;
-  expect(hint.textContent).toBe("You concentrate on this spell.");
+  expect(hint.textContent).toBe("You are concentrating on this spell.");
   expect(document.activeElement).toBe(hint);
 });
 

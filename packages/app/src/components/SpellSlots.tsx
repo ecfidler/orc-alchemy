@@ -92,7 +92,7 @@ export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedCh
   if (entries.length === 0) return null;
   const columns = slotColumns(spellcasting);
   return (
-    <div role="group" aria-labelledby={buttonId} {...{ [SLOTS_BLOCK]: "" }} className="bg-panel">
+    <div role="group" aria-labelledby={buttonId} {...{ [SLOTS_BLOCK]: "" }} className="border border-rule bg-panel">
       <Button
         variant="plain"
         id={buttonId}
@@ -152,6 +152,8 @@ function Entry({
       variant="plain"
       aria-label={goTo}
       title={goTo}
+      // Out of the Tab order: the slot group is the one Tab stop of a level, and the arrow keys move in the list (ORC-487).
+      tabIndex={-1}
       disabled={!shown}
       onClick={() => onGoTo(slots.level)}
       className={`${size} py-[7px] whitespace-nowrap underline decoration-dotted decoration-1 underline-offset-[3px] disabled:text-ink-muted disabled:no-underline ${column ? "-my-[7px] text-center" : "-my-[7px]"}`}

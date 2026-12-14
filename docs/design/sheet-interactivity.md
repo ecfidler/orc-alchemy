@@ -781,7 +781,11 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   mark and spends nothing. The hint says "This sets the concentration
   mark and spends nothing."
 * While the mark is set for this spell, the Concentrate button is
-  disabled. The hint then says "You concentrate on this spell."
+  disabled. The hint then says "You are concentrating on this spell."
+* A spell with a slot or a use that needs concentration has a line under
+  the hint, which says "You are concentrating on this spell." while the
+  mark is on it. The line keeps its space when it is empty, so a cast
+  does not move the text below (ORC-487).
 * After the Concentrate button, the status toast says "Concentrating on
   Guidance."
 * If the mark is set for another spell, the Concentrate button also asks

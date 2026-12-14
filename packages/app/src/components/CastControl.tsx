@@ -9,7 +9,7 @@
 // renders them.
 import { Button, Dialog, SplitButton } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { asksFirst, type CastAction, type CastChoices, type CastSpell, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
+import { asksFirst, type CastAction, type CastChoices, type CastSpell, CONCENTRATING, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
 import type { SpellRecord } from "../engine/spell-records.ts";
 import type { SlotGroup } from "../engine/spells.ts";
 
@@ -146,6 +146,12 @@ export function CastControl({ spell, name, record, choices, concentration, conce
       >
         {choices.hint}
       </p>
+      {/* A spell that needs concentration keeps a line for the mark under the hint, so a cast does not move the text
+          below (No layout shift). The line shows while the mark is on this spell (ORC-487). The Concentrate button
+          of a cantrip says it in its hint. */}
+      {choices.kind !== "concentrate" && needsConcentration(record) && (
+        <p className="min-h-[19px] self-stretch font-sans text-[12.5px] leading-[19px] font-semibold">{concentration === spell.key ? CONCENTRATING : null}</p>
+      )}
       <Dialog
         open={ask !== null}
         onOpenChange={(open) => open || setAsk(null)}

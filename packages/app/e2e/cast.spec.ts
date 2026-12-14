@@ -241,7 +241,7 @@ test("a cantrip that needs concentration has the Concentrate button; a cantrip w
   await ask.getByRole("button", { name: "Concentrate and end Bless" }).click();
   await expect(status(page)).toHaveText("Concentrating on Guidance.");
   await expect(concentrate).toBeDisabled();
-  await expect(concentrate).toHaveAccessibleDescription("You concentrate on this spell.");
+  await expect(concentrate).toHaveAccessibleDescription("You are concentrating on this spell.");
   await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:guidance");
   await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
   await openSpell(page, "Sacred Flame");

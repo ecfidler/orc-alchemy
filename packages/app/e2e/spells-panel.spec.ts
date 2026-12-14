@@ -254,7 +254,7 @@ test("the builder link goes to the Spells step of the builder", async ({ page })
   await page.setViewportSize({ width: 1280, height: 900 });
   await importFile(page, "life-cleric-9.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();
-  await panel(page).getByRole("link", { name: "Change known spells in the builder" }).click();
+  await panel(page).getByRole("link", { name: "Change spells in the builder" }).click();
   await expect(page).toHaveURL(/\/build\/[0-9a-f-]+#spells$/);
   await expect(page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: /^Spells/ })).toHaveAttribute("aria-current", "step");
   await expect(panel(page)).toBeHidden();

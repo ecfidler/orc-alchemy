@@ -229,7 +229,8 @@ The bar is under the header. It always shows.
 * On the left is the prepare count of each class that prepares, then the
   button "Prepare spells". In prepare mode, the button is "Done". It is
   one button that changes its label. It has no pressed state.
-* On the right is the link "Change known spells in the builder". It goes
+* On the right is the link "Change spells in the builder" (ORC-487: a
+  class that prepares has no known spells in the rules sense). It goes
   to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
 * A character with no class that prepares has no count and no button. The
@@ -257,7 +258,8 @@ group. A group has a heading and one row for each spell, A to Z by name.
 
 * A click on the row selects the spell and shows its text, in the two
   modes. The selected row has the ink fill.
-* The spell name is first. A cast note follows it as muted text.
+* The spell name is first. A cast note follows it as muted text, in
+  parentheses as on the sheet: "Detect Magic (at will)" (ORC-487).
 * When the character has two or more sources, each row has a small
   source tag in words, for example "CLERIC", in Inter caps. The tag
   follows the name and the cast note.
@@ -267,6 +269,11 @@ group. A group has a heading and one row for each spell, A to Z by name.
   has the accessible name "Concentration", which is its tooltip
   too.[^orc-414] The boxes are at the right end
   of the row. On the selected row they are paper.
+* The "C" of the spell with the concentration mark is filled: an ink box
+  with a paper letter, or a paper box with an ink letter on the selected
+  row. Its name and tooltip are "Concentrating" (ORC-487).
+* The Inter caps of a row (the source tag, the box tags, "Known" and
+  "Always prepared") are 10.5px, the label size of the theme (ORC-487).
 * A long name wraps inside its row.
 
 **A level heading**
@@ -287,6 +294,12 @@ group. A group has a heading and one row for each spell, A to Z by name.
   label "Search spells".
 * It filters the rows by name as the user types, in the two modes. A
   group with no rows that match does not show.
+* With text in the field, a clear button (an X named "Clear the search")
+  is at its right end. A click clears the field, and the focus stays in
+  it. Escape in a field with text clears it and does not close the
+  panel; a second Escape closes the panel (ORC-487).
+* Down and Enter in the field move the focus to the first row that
+  shows (ORC-487).
 * If no row matches, the list says "No spells match."
 * The search does not change the selected spell. The spell view keeps it
   when its row does not match.
@@ -358,7 +371,9 @@ that the user clicked on the sheet.
 
 At 600px and less:
 
-* The panel fills the screen. The X is 44px or more.
+* The panel fills the screen. The X is 44px or more. "Back to the list",
+  the prepare button, the builder link, Cast and Concentrate are 40px
+  tall, as the buttons of the sheet popups (ORC-486, ORC-487).
 * The list and the spell view are two views. A tap on a row replaces the
   list with the spell view. The spell view has a "Back to the list"
   button with the look of a link at its top. After a tap on it, the list
@@ -465,7 +480,8 @@ mode. The user prepares spells with the rules of the panel. The boxes are
 not disabled at the limit. A class with no known limit prepares with no
 limit. In the builder, the panel has these differences:
 
-* It opens in prepare mode. "Done" closes it.
+* It opens in prepare mode. "Done" closes it. It opens on the first spell
+  whose box can change, not on a cantrip (ORC-487).
 * It has no Spell slots block and no slots on the level headings. The
   builder changes nothing in the spent slots.
 * It has no Cast control and no builder link.
@@ -517,18 +533,27 @@ same state.
   areas. A level with four slots then shows them in two lines of two.
 * **In the panel, the Spell slots block:** a shaded block with the label
   "Spell slots", fixed above the list. It does not scroll with the list.
+  It has a `--rule` border, and the prepare bar has a `--rule` line at
+  its bottom, so the two shaded areas have an edge in dark mode too
+  (ORC-487).
   * With two or more entries and 5th-level slots or higher, the block has
     one column for each entry, with the 1st level on the left and the
     circles going down. Else it has one row for each entry. Pact slots
     count for the 5th level, and the "Pact" entry counts as an entry. A
     warlock with no other caster class has one entry, so a row.
   * The block has no total.
+  * On a phone the circles are 40px apart, as on a narrow sheet
+    (ORC-485): in columns with a 12px gap down the column, in rows with
+    40px tap areas (ORC-487).
   * At 320px, nine columns fit in the block. The "Pact" column is wide
     enough for its word. If the columns do not fit, the block scrolls
     them sideways, and the panel does not scroll.
   * A level name in the block is a link that scrolls the list to that
     level, so that its heading is at the top of the list. The focus
-    stays on the link.
+    stays on the link. Near the end of the list, a space under the last
+    group lets the heading of a last level reach the top (ORC-487).
+  * A level link has a dotted underline and the tooltip "Go to 1st
+    level". Its tap area is 32px tall (ORC-487).
   * When a search hides the group of a level, the link of that level is
     disabled. The entry and its circles stay in the block.
   * In the spell view of a phone, the list does not show. There the
@@ -657,6 +682,10 @@ slots to `wizard-5` or `warlock-10-drow` with `setValue`.
 * The sheet behind the panel shows the same note, the status "Unsaved
   changes" and the Save button.
 * A save that works shows nothing in the panel, and it removes the note.
+* "Try again" is busy while it saves. When that save fails too, the
+  second sentence of the note changes to "Still not saved. Your changes
+  stay on this screen while it is open." The alert speaks again, so the
+  user knows that the retry ran (ORC-487).
 * "Try again" has the action look of the alert note, a link button, as
   "Reload this page" has, as the other alert-note actions of the app
   have. This wins over the small bordered button of the prototype.
@@ -702,6 +731,8 @@ not move the focus. Space on the row changes the box.
   not stops.
 * At more than 600px, the row with the focus is the selected row, so the
   spell view follows the arrow keys.
+* A letter or a digit on a row moves the focus to the next row whose
+  spell name starts with it (type-ahead, ORC-487).
 * In prepare mode, Space on a row changes its box.
 * The name of the row for a screen reader has the spell name, the cast
   note, the source when the tag shows, and in prepare mode "prepared",
@@ -731,8 +762,10 @@ not move the focus. Space on the row changes the box.
   move the focus in the list.
 * The fold button says "Spell slots" with its open or closed state.
 * The level links in the block have the names "Go to 1st level" and so
-  on. They are buttons with the look of plain text, because they do not
-  change the URL.
+  on. They are buttons with a dotted underline, because they do not
+  change the URL. They are not Tab stops: the slot group is the one Tab
+  stop of a level, and the arrow keys move in the list. A mouse and a
+  screen reader reach them (ORC-487).
 
 **Announcements**
 
@@ -745,6 +778,9 @@ not move the focus. Space on the row changes the box.
   8 prepared. Remove 1 spell." The message always has the class name,
   also when the character has one class that prepares.
 * The failed-save note in the panel has the alert role.
+* After a search, the live region says the number of rows that match
+  when the user stops typing: "2 spells match.", "1 spell matches." or
+  "No spells match." (ORC-487).
 
 **Motion.** Under `prefers-reduced-motion: reduce`, a jump to a level
 does not scroll smoothly. Without it, the list scrolls smoothly. In the

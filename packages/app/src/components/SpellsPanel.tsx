@@ -381,7 +381,10 @@ function PanelBody({
         </div>
       )}
       {/* The prepare bar: the count of each class that prepares and the button on the left, the builder link on the right. */}
-      <div ref={bar} className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4">
+      <div
+        ref={bar}
+        className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4"
+      >
         {counts.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {counts.map((count) => (
@@ -402,7 +405,7 @@ function PanelBody({
         {builderHref && (
           <Link to={builderHref} className="ml-auto underline underline-offset-2 max-[600px]:py-2.5">
             <PixelIcon name="pencil" />
-            Change known spells in the builder
+            Change spells in the builder
           </Link>
         )}
       </div>
@@ -434,6 +437,7 @@ function PanelBody({
         headingSlots={onSpendSlots && ((level) => <HeadingSlots spellcasting={spellcasting} level={level} onSpendSlots={onSpendSlots} copy={!folded} />)}
         marks={prepareMode ? (spell) => prepareMark(spell, prepareKind(spell, spellcasting.casters), withSource, onPrepare) : undefined}
         withSource={withSource}
+        concentration={concentration}
         view={(selected, { record, phone, kept }) => {
           const kind = prepareKind(selected, spellcasting.casters);
           // What the selected spell can do now. Without a cast handler, or for a spell with no control, the spell view has no control.
