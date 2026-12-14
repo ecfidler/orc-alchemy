@@ -1,7 +1,7 @@
 // Small parts that more than one section of the character sheet uses: the ability abbreviation, the tag, the
-// disadvantage mark, and the row box.
+// disadvantage mark, the row box, the field list and the table.
 import { Label, Menu, type MenuProps } from "@orc-alchemy/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { disadvantageName } from "../engine/conditions.ts";
 import type { Ability } from "../engine/sheet.ts";
 
@@ -114,4 +114,56 @@ export function ShortWhenNarrow({ text, short }: { text: string; short: string }
       <span className="@min-[720px]:hidden">{short}</span>
     </>
   );
+}
+
+/** A label and its value on one line; the dd is named by the label, so a test finds the value by label. */
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="border-b border-rule py-0.5 last:border-0">
+      <dt className="mr-1.5 inline">
+        <Label id={id}>{label}</Label>
+      </dt>
+      <dd aria-labelledby={id} className="inline">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+export function FieldList({ fields }: { fields: [string, string[]][] }) {
+  return (
+    <dl className="text-[14.5px]">
+      {fields.map(
+        ([label, values]) =>
+          values.length > 0 && (
+            <Field key={label} label={label}>
+              {values.join(", ")}
+            </Field>
+          ),
+      )}
+    </dl>
+  );
+}
+
+export function Table({ caption, headers, children }: { caption: string; headers: ReactNode[]; children: ReactNode }) {
+  return (
+    <table className="w-full border-collapse text-left text-[14.5px]">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          {headers.map((header, i) => (
+            <th key={i} scope="col" className="py-0.5 pr-1.5 pl-1 font-normal">
+              <Label>{header}</Label>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
+}
+
+export function Td({ className, children }: { className?: string; children: ReactNode }) {
+  return <td className={`border-b border-rule-strong bg-panel py-[3px] pr-1.5 pl-1 ${className ?? ""}`}>{children}</td>;
 }

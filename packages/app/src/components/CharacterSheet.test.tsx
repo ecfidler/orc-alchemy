@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
@@ -236,4 +238,62 @@ test("with play, the status text and the concentration note show in the toast, n
 test("without play, as a read-only sheet, there is no toast (ORC-326)", () => {
   render(<CharacterSheet sheet={sheet} />);
   expect(document.querySelector(".ui-toast")).toBeNull();
+});
+
+/** The cells of each row of a table, as text. */
+const rowTexts = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    );
+
+test("a character with only attack cantrips shows the Attacks box: Sacred Flame of the Life cleric 9, as the fork gives it (ORC-497)", async () => {
+  await loadEngine();
+  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
+  const cleric = toSheet(engine().evaluate(entity).built, entity);
+  expect(cleric.weaponAttacks).toEqual([]);
+  // The engine gives the Cleric the spell save DC 15. Sacred Flame is a Dexterity save, 2d8 at 9th level. Guidance,
+  // Light and Spare the Dying are not attacks.
+  expect(cleric.spellcasting?.casters[0]?.saveDc).toBe(15);
+  render(<CharacterSheet sheet={{ ...cleric, conditions: ["restrained"] }} />);
+  const table = within(screen.getByRole("group", { name: "Attacks" })).getByRole("table", { name: "Spell attacks" });
+  expect(
+    within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent),
+  ).toEqual(["Name", "To hit", "Damage"]);
+  expect(rowTexts(table)).toEqual([["Sacred Flame", "DEX DC 15", "2d8 Radiant"]]);
+  // A save is the roll of the target: no disadvantage mark.
+  expect(within(table).queryAllByRole("img", { name: /^Disadvantage/ })).toEqual([]);
+});
+
+test("weapon rows come first, then the attack cantrips; a spell attack roll has the disadvantage mark (ORC-497)", () => {
+  const built = expectedOf("warlock-10-drow");
+  const warlock = toSheet(built, {});
+  render(<CharacterSheet sheet={{ ...warlock, conditions: ["restrained"] }} />);
+  const table = screen.getByRole("table", { name: "Weapon and spell attacks" });
+  const weapons = warlock.weaponAttacks.map((weapon) => weapon.name);
+  expect(weapons.length).toBeGreaterThan(0);
+  const rows = rowTexts(table);
+  expect(rows.map((cells) => cells[0])).toEqual([...weapons, "Eldritch Blast"]);
+  // The Warlock's spell attack bonus is +7; at 10th level Eldritch Blast makes two beams of 1d10.
+  expect(rows.at(-1)).toEqual(["Eldritch Blast", "+7Dis", "1d10 Force (2 beams)"]);
+  expect(within(table).getAllByRole("img", { name: "Disadvantage: Restrained" })).toHaveLength(rows.length);
+});
+
+test("a condition or exhaustion that gives disadvantage on attack rolls marks each weapon row, with its causes as the name (ORC-500)", () => {
+  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, conditions: ["restrained"] }} />);
+  const marks = () =>
+    within(screen.getByRole("table", { name: "Weapon attacks" }))
+      .queryAllByRole("img", { name: /^Disadvantage/ })
+      .map((mark) => mark.getAttribute("aria-label"));
+  expect(marks()).toEqual(sheet.weaponAttacks.map(() => "Disadvantage: Restrained"));
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], exhaustion: 3 }} />);
+  expect(marks()).toEqual(sheet.weaponAttacks.map(() => "Disadvantage: Poisoned, Exhaustion"));
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["charmed"], exhaustion: 0 }} />);
+  expect(marks()).toEqual([]);
 });
