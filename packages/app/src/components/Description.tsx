@@ -3,13 +3,12 @@
 // label above the field. Each field keeps its text while the user types, and writes it on blur, or on Enter in a
 // one-line field. A write evaluates the whole character, so a keystroke does not write. The character name is on the
 // Name step (ORC-342).
-import { FieldLabel, LeftMark, Select, TextArea, TextInput } from "@orc-alchemy/ui";
+import { FieldLabel, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { usePick } from "./SelectionControl.tsx";
-import { Comma } from "./selection-heading.tsx";
 import { useDraft } from "./use-draft.ts";
 import { useMutation } from "./use-mutation.ts";
 
@@ -41,9 +40,8 @@ export function Description({ alignment }: { alignment?: BuilderSelection }) {
 }
 
 /**
- * Alignment, a ui Select with the label "Alignment". The left mark of the selection is at the right of the label, in
- * a fixed place, and is a part of the name of the select: "Alignment, 1 left". A pick is a pick of the selection, so a
- * refusal of the engine shows in the status toast.
+ * Alignment, a ui Select with the label "Alignment". It is optional, so it has no left mark and is not a pick left
+ * (ORC-488). A pick is a pick of the selection, so a refusal of the engine shows in the status toast.
  */
 function AlignmentField({ selection }: { selection: BuilderSelection }) {
   // A Select has no busy look, so its pick happens at once (usePick).
@@ -51,19 +49,7 @@ function AlignmentField({ selection }: { selection: BuilderSelection }) {
   const current = selection.selected[0] ?? null;
   return (
     <div className="col-span-full">
-      <FieldLabel
-        label={
-          <span className="flex w-64 max-w-full items-center gap-3">
-            <span>
-              {selection.name}
-              <Comma />
-            </span>
-            <span className="ml-auto flex tracking-normal normal-case">
-              <LeftMark left={selection.remaining} />
-            </span>
-          </span>
-        }
-      >
+      <FieldLabel label={selection.name}>
         <Select
           value={current}
           options={shownOptions(selection).map((option): [string, string] => [option.key, option.name])}

@@ -221,7 +221,7 @@ test("a Druid's Druidic Focus shows one time, on the Equipment step only (ORC-43
   const at = steps.map((s) => ({ step: s.name, count: treeNodes(s.selections).filter((node) => node.actualPath.join("/") === path).length }));
   expect(at.filter(({ count }) => count > 0)).toEqual([{ step: "Equipment", count: 1 }]);
   const focus = steps.find((s) => s.name === "Equipment")!.selections.find((s) => s.actualPath.join("/") === path)!;
-  expect(focus.options.map((o) => o.name)).toEqual(["<none>", "Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand"]);
+  expect(focus.options.map((o) => o.name)).toEqual(["Sprig of mistletoe", "Totem", "Wooden staff", "Yew wand", "None"]);
 });
 
 test("a Druid picks a Druidic Focus with engine 0.5.1, and the pick shows on Equipment only (ORC-436)", () => {
@@ -525,7 +525,7 @@ test("unfilled and remainingByStep count a merged selection once", () => {
   expect(unfilled(steps).filter((s) => s.key === "languages")).toEqual([expect.objectContaining({ remaining: 3 })]);
   // Race: subrace 1 and variant 1. Proficiencies: the 3 languages and the
   // barbarian's 2 skills. Equipment: the barbarian's 2 weapons, and the
-  // acolyte's holy symbol and prayer book. Description: alignment 1.
+  // acolyte's holy symbol and prayer book. Description: alignment is optional, so 0 (ORC-488).
   const toDo = remainingByStep(steps).map((count) => count.toDo);
   expect(Object.fromEntries(steps.map((s, i) => [s.name, toDo[i]]))).toEqual({
     Name: 0,
@@ -537,7 +537,7 @@ test("unfilled and remainingByStep count a merged selection once", () => {
     Feats: 0,
     Spells: 0,
     Equipment: 4,
-    Description: 1,
+    Description: 0,
   });
   expect(remainingByStep(steps).every((count) => count.tooMany === 0)).toBe(true);
 });

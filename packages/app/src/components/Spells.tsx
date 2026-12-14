@@ -9,7 +9,7 @@
 import { Button, Checkbox, Dialog, Label, LeftMark, LockIcon, leftMarkText } from "@orc-alchemy/ui";
 import { Fragment, type RefObject, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { listText, notAvailableText } from "../engine/selection-control.ts";
+import { notAvailableText } from "../engine/selection-control.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
 import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
@@ -415,29 +415,28 @@ export function PreparedSpells() {
   const [open, setOpen] = useState(false);
   const spellcasting = sheet?.spellcasting;
   if (!spellcasting) return null;
-  // As the old known-mode-info: those classes know their whole spell list.
-  const knowAll = Object.entries(spellcasting.knownModes)
-    .filter(([, mode]) => mode === "all")
-    .map(([className]) => `${className}s`);
   const counts = prepareCounts(spellcasting, sheet.classes);
   return (
     <>
-      {knowAll.length > 0 && (
-        <p>
-          Except for cantrips, {listText(knowAll, { serialComma: true })} do not need to select known spells since they can prepare any spell available in their
-          class spell lists.
-        </p>
-      )}
       {counts.map((count) => {
         const name = count.className;
         // The names wait for the spell records, so that they show the names of the records at once, as the panel does.
         const spells = lookup ? prepareSpells(spellcasting, name, lookup).filter((spell) => spell.prepared) : null;
         return (
           <section key={name} aria-label={`Prepared spells: ${name}`} className="space-y-2">
-            <h3 className={HEADING_CLASSES}>Prepared spells: {name}</h3>
-            <p>
-              <PrepareCountText count={count} withClass={false} />
-            </p>
+            {/* The count is the usual mark at the right of the heading (ORC-488); a count with no limit is text. */}
+            <h3 className={HEADING_CLASSES}>
+              <span className="min-w-0">
+                Prepared spells: {name}
+                {count.limit !== null && <Comma />}
+              </span>
+              {count.limit !== null && <LeftMark left={count.limit - count.prepared} />}
+            </h3>
+            {count.limit === null && (
+              <p>
+                <PrepareCountText count={count} withClass={false} />
+              </p>
+            )}
             {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.kind === "can-change")} />}
             {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.kind === "always")} hideEmpty />}
           </section>

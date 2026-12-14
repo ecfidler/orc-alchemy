@@ -107,7 +107,7 @@ test("a row with its picks made is closed when the step opens", () => {
   expect(rowHead(row("Martial Archetype")).textContent).toBe("Martial Archetype,Champion▾");
 });
 
-test("the subclass dialog: the names, the detail of the selected subclass, and Choose; the focus goes back to the row", async () => {
+test("the subclass dialog: the names, the detail of the selected subclass, and Choose; the row closes on the pick, with the focus on its head (ORC-488)", async () => {
   open("fighter", 3, [[FIGHTING_STYLE, "defense"]]);
   const choose = within(row("Martial Archetype")).getByRole("button", { name: "Choose Martial Archetype" });
   fireEvent.click(choose);
@@ -122,10 +122,10 @@ test("the subclass dialog: the names, the detail of the selected subclass, and C
   expect(within(table).getAllByRole("row")[1].textContent).toBe("7Remarkable Athlete");
   fireEvent.click(within(dialog).getByRole("button", { name: "Choose Champion" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await waitFor(() => expect(picksIn(row("Martial Archetype"))).toEqual(["Champion"]));
-  // The row stays open, its button is Change now, and it has the focus.
-  expect(expanded("Martial Archetype")).toBe("true");
-  await waitFor(() => expect(document.activeElement).toBe(within(row("Martial Archetype")).getByRole("button", { name: "Change Martial Archetype" })));
+  // The head shows the pick, so the row closes, and its head has the focus.
+  await waitFor(() => expect(rowHead(row("Martial Archetype")).textContent).toBe("Martial Archetype,Champion▾"));
+  expect(expanded("Martial Archetype")).toBe("false");
+  await waitFor(() => expect(document.activeElement).toBe(rowHead(row("Martial Archetype"))));
 }, 30_000);
 
 test("the rows that a subclass pick opens are after it, at its level", () => {

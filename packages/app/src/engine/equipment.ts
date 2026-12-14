@@ -2,9 +2,9 @@
 // attunement, read from the strict entity, and the writes the old builder
 // and sheet make. Only this file knows the Transit keys of the items; the
 // keys of the strict entity are in strict.ts.
-import type { Content, Engine, StrictEntity } from "./engine.ts";
+import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { srdList } from "./srd-lists.ts";
-import { KEY, MAP_VALUE, OPTIONS, rootOf, SELECTIONS, unkeyword, VALUES } from "./strict.ts";
+import { KEY, keyOf, MAP_VALUE, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
 const QUANTITY = "~:orcpub.dnd.e5.character.equipment/quantity";
 const EQUIPPED = "~:orcpub.dnd.e5.character.equipment/equipped?";
@@ -29,6 +29,8 @@ export interface Item {
   key: string;
   quantity: number;
   equipped: boolean;
+  /** From the fixed starting equipment of a class or a background, such as the Shield of a Cleric (ORC-506). */
+  starting?: true;
 }
 
 export interface CustomItem {
@@ -48,7 +50,131 @@ function storedValues(entity: StrictEntity, list: string): [key: string, value: 
 
 /** The items stored in an inventory list, such as "armor", in the entity's order. */
 export const storedItems = (entity: StrictEntity, list: string): Item[] =>
-  storedValues(entity, list).map(([key, value]) => ({ key, quantity: Number(value[QUANTITY] ?? 1), equipped: value[EQUIPPED] === true }));
+  storedValues(entity, list).map(([key, value]) => ({
+    key,
+    quantity: Number(value[QUANTITY] ?? 1),
+    equipped: value[EQUIPPED] === true,
+    ...((value[BACKGROUND_STARTING] === true || value[CLASS_STARTING] === true) && { starting: true as const }),
+  }));
+
+/** The inventory of the built character for each inventory list. "other-magic-items" is the built "magic-items". */
+const BUILT_LISTS: Record<string, "weapons" | "armor" | "equipment" | "treasure" | "magic-weapons" | "magic-armor" | "magic-items"> = {
+  weapons: "weapons",
+  armor: "armor",
+  equipment: "equipment",
+  treasure: "treasure",
+  "magic-weapons": "magic-weapons",
+  "magic-armor": "magic-armor",
+  "other-magic-items": "magic-items",
+};
+
+const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
+
+/**
+ * The items of an inventory list that the starting equipment picks give, such as the Mace of the "Cleric Weapon" pick
+ * (ORC-506): the items of the built character's list that no inventory list of the entity stores, and for an item that
+ * the list stores, the rest of the built quantity. The engine adds them from the pick, so the player changes them with
+ * the pick, not in the table. A magic weapon or a magic armor is not an
+ * other magic item.
+ */
+export function pickedItems(built: Built2014, entity: StrictEntity, list: string): Item[] {
+  const accessor = BUILT_LISTS[list];
+  if (accessor === undefined) return [];
+  const own = new Map(storedItems(entity, list).map((i) => [i.key, i.quantity]));
+  const elsewhere = new Set(
+    Object.keys(BUILT_LISTS)
+      .filter((l) => l !== list)
+      .flatMap((l) => storedValues(entity, l).map(([key]) => key)),
+  );
+  if (list === "other-magic-items") for (const key of Object.keys({ ...built["magic-weapons"], ...built["magic-armor"] })) elsewhere.add(key);
+  return Object.entries(built[accessor] ?? {}).flatMap(([key, item]) => {
+    // An item that the list also stores gets a row for the rest of the built quantity, so the table counts as the sheet.
+    const quantity = Number(item[`${EQUIPMENT_NS}quantity`] ?? 1) - (own.get(key) ?? 0);
+    if (elsewhere.has(key) || quantity <= 0) return [];
+    return [{ key, quantity, equipped: !own.has(key) && item[`${EQUIPMENT_NS}equipped?`] === true }];
+  });
+}
+
+/** The items in each SRD pack, by the key of the pack: the quantity of each item by its key (ORC-510). */
+export type PackContents = Map<string, Map<string, number>>;
+
+let packs: Promise<PackContents> | undefined;
+
+/**
+ * The items in each SRD pack, such as the bedroll and the 10 torches of the Explorer's Pack, from the engine's
+ * equipment list. The map is made once; after a failed load, the next call tries again.
+ */
+export function packContents(): Promise<PackContents> {
+  packs ??= srdList("equipment").then(
+    (list) =>
+      new Map(
+        list.flatMap((item) => {
+          const items = item.items;
+          if (typeof items !== "object" || items === null) return [];
+          return [[item.key, new Map(Object.entries(items).map(([key, quantity]) => [key, Number(quantity)]))]];
+        }),
+      ),
+    (error) => {
+      packs = undefined;
+      throw error;
+    },
+  );
+  return packs;
+}
+
+/** The keys of the options that the entity picks, at each depth of its tree. */
+function pickedOptionKeys(entity: StrictEntity): Set<string> {
+  const keys = new Set<string>();
+  const walk = (node: StrictNode) => {
+    for (const selection of selectionsOf(node))
+      for (const option of optionsOf(selection)) {
+        keys.add(keyOf(option));
+        walk(option);
+      }
+  };
+  walk(rootOf(entity));
+  return keys;
+}
+
+/**
+ * The picked items (pickedItems) with each pack that a starting equipment pick gives as one item of the pack, with the
+ * quantity 1 (ORC-510): the items of the pack leave the list. A pack folds only when the entity picks it and the picked
+ * items hold all the items of the pack. The sheet still lists the items of the pack.
+ */
+export function foldPacks(picked: Item[], entity: StrictEntity, packs: PackContents): Item[] {
+  const chosen = pickedOptionKeys(entity);
+  const left = new Map(picked.map((item) => [item.key, item.quantity]));
+  const carried = new Set(picked.filter((item) => item.equipped).map((item) => item.key));
+  const folded: Item[] = [];
+  for (const [pack, contents] of packs) {
+    if (!chosen.has(pack) || ![...contents].every(([key, quantity]) => (left.get(key) ?? 0) >= quantity)) continue;
+    for (const [key, quantity] of contents) left.set(key, (left.get(key) ?? 0) - quantity);
+    // The pack is carried when each of its items is.
+    folded.push({ key: pack, quantity: 1, equipped: [...contents.keys()].every((key) => carried.has(key)) });
+  }
+  const rest = picked.flatMap((item) => {
+    const quantity = left.get(item.key) ?? 0;
+    return quantity > 0 ? [{ ...item, quantity }] : [];
+  });
+  return [...rest, ...folded];
+}
+
+/**
+ * The weights with the weight of each pack added (ORC-510): the weight × the quantity of each of its items with a known
+ * weight. A pack without an item of known weight has no weight.
+ */
+export function withPackWeights(weights: Map<string, number>, packs: PackContents): Map<string, number> {
+  const result = new Map(weights);
+  for (const [pack, contents] of packs) {
+    const known = [...contents].filter(([key]) => weights.has(key));
+    if (known.length > 0 && !weights.has(pack))
+      result.set(
+        pack,
+        known.reduce((sum, [key, quantity]) => sum + weights.get(key)! * quantity, 0),
+      );
+  }
+  return result;
+}
 
 /** A character value, such as "worn-armor", as stored. */
 const value = (entity: StrictEntity, key: string) => strict(entity)[VALUES]?.[`~:orcpub.dnd.e5.character/${key}`];

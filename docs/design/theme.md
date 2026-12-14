@@ -239,7 +239,11 @@ The homebrew forms (ORC-195) add these parts. The
   flat, with a hairline under it, and an optional part at its end. It has
   the panel fill under a mouse or the focus. While it is current
   (`aria-current`) it has the ink fill and paper text, and its focus ring
-  is paper, inside the row. The rows of the ListModal are ListRows.
+  is paper, inside the row. The rows of the ListModal are ListRows. With
+  `currentLook="tint"`, the current row has the panel fill and an ink bar
+  at its left. Use it where the ink fill would read as a pick, as in the
+  ListPanel and in the spell lists of the Spells panel and of the builder,
+  which also make the name bold (ORC-488).
 * **Fieldset `action`:** a small control at the end of the section rule,
   for example the "Remove" link of an added modifier (ORC-197). It is not a
   part of the section's name.
@@ -287,8 +291,9 @@ homebrew forms. They have no game words: the app gives the lists.
   A row has a 16px place for the check of the picked row or the lock,
   the name in 14px Inter, and a short aside in 11px muted Inter under
   the name, for example the pack. The name has the full width of the
-  row, and a long aside wraps (ORC-429). The current row has the ink fill of a
-  ListModal row. The panel content scrolls, and its action row stays at
+  row, and a long aside wraps (ORC-429). The current row has the tint look
+  of a ListRow: the panel fill and an ink bar. The ink fill would read as
+  a pick, which has the check and a bold name (ORC-488). The panel content scrolls, and its action row stays at
   the bottom on a `--rule-strong` line. Both parts are `--paper-raised`
   with a `--rule-strong` border. A part narrower than 560px has the list
   at the full width, 400px high, and the detail opens in a Dialog.
@@ -443,7 +448,10 @@ words.
   note after its name. A step with picks to remove shows a red inline
   note, "Remove 1". The name of the button has the marks in words:
   "Class, 2 picks left". A step with nothing to pick is faded, and it
-  still opens. The row does not wrap. When it is wider than its column,
+  still opens. Its text is the muted color mixed 86 percent with the
+  paper, at a regular weight, so it keeps 4.5 : 1. Each step keeps the
+  place of its mark, also with no mark, so a new mark moves no other
+  step (ORC-488). The row does not wrap. When it is wider than its column,
   it scrolls sideways, and the current step scrolls into view.
 * **LeftMark:** the mark at the right of a selection heading: "2 left" as
   a yellow inline note, "Remove 1" as a red inline note, or the `check`
@@ -952,9 +960,12 @@ same row.
 * On the right, from left to right: the save status in muted text ("Saved"
   or "Unsaved changes"), then a ghost Save button. Save is the same size as
   the other buttons, and shows only while there are unsaved changes.
-* A sheet change saves at once, so the status stays "Saved" and Save does
-  not show. If the save fails, the status is "Unsaved changes" and Save
-  shows. See [How a sheet change saves](spells-panel.md#how-a-sheet-change-saves).
+* Each change keeps its draft at once, so the status says "Saved" once the
+  draft is written, on the sheet and in the builder (ORC-488). "Unsaved
+  changes" and Save show only when a save, or the write of the draft,
+  fails. See [How a sheet change saves](spells-panel.md#how-a-sheet-change-saves).
+* A move to another page starts the save of the pending changes at once,
+  so Done and "Go to the sheet" do not wait 7.5 s for it (ORC-488).
 * The page actions come after Save. On the sheet, they are a Rest button
   with the moon icon, a ghost Edit (to the builder) and a ghost Export.
   The action row has no solid button (ORC-485). Rest opens a menu with Short
@@ -965,11 +976,13 @@ same row.
   (ORC-485). The builder uses the same row, so its buttons are also 40px
   tall there. See the
   [Sheet interactivity spec](sheet-interactivity.md#rests). In the
-  builder, there is a solid Done (to the sheet).
+  builder, there is a ghost Done (to the sheet), so each step has one
+  solid button: Next, or "Go to the sheet" on the last step (ORC-488).
 * Back to List, Edit and Done are links with the look of buttons
   (`ButtonLink`). Export is a button.
-* When unsaved changes come back from a draft, a blue info note under the
-  row says so.
+* A draft found when a character opens saves at once, with no note. Only
+  when that save fails does a blue info note under the row say that the
+  unsaved changes were recovered (ORC-488).
 * Why an export failed shows as an alert line under the row, not in it,
   so the row keeps its one line (ORC-137). In the character list, it shows
   on a line under the character's row, after Export and Delete.

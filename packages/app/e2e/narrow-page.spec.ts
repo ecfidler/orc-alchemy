@@ -20,7 +20,8 @@ const pastTheStep = (page: Page) =>
     return [...step.querySelectorAll("*")]
       .filter((el) => {
         const box = el.getBoundingClientRect();
-        return box.width > 1 && box.right > right && !cut(el);
+        // The phone bar is fixed to the window, not a part of the step (ORC-508).
+        return box.width > 1 && box.right > right && !cut(el) && getComputedStyle(el).position !== "fixed";
       })
       .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`);
   });
@@ -195,4 +196,41 @@ test("the summary card shows from 860px: at 720px and 800px the step has the She
       expect(await pastTheStep(page), `${step}, ${width}px`).toEqual([]);
     }
   }
+});
+
+test("under 720px Back, Sheet and Next are a bar at the foot of the window, and a summary line stays under the rail (ORC-508)", async ({ page }) => {
+  await openFixture(page, "fighter-3-wizard-2", "Name");
+  const bar = builder(page).locator("[data-builder-bar]");
+  const line = page.getByRole("region", { name: "Summary line", exact: true });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const step of STEPS) {
+      await openStep(page, step);
+      await expect.poll(() => pageScrollsSideways(page), `${step}, ${width}px`).toBe(false);
+      // The bar is on the foot of the window, and each of its buttons is a phone tap of 40px or more, in the window.
+      const box = (await bar.boundingBox())!;
+      expect(Math.round(box.y + box.height), `${step}, ${width}px`).toBe(700);
+      // The labels stay on one line, so the bar has the height of the place after the step.
+      expect(Math.round(box.height), `${step}, ${width}px`).toBe(57);
+      for (const button of await bar.locator(".ui-button").all()) {
+        const b = (await button.boundingBox())!;
+        expect(b.height, `${step}, ${width}px`).toBeGreaterThanOrEqual(40);
+        expect(b.x + b.width, `${step}, ${width}px`).toBeLessThanOrEqual(width);
+      }
+    }
+  }
+  // The Equipment step scrolls: the summary line stays at the top with the class line and the main numbers, and at the
+  // end of the page the bar does not cover the last part of the step.
+  await openStep(page, "Equipment");
+  await expect(line).toHaveText(/^ClassFighter 3, Wizard 2·Hit pointsHP \d+·Armor ClassAC \d+·Speed\d+ ft\.$/);
+  const top = (await line.boundingBox())!;
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(async () => (await line.boundingBox())!.y).toBe(0);
+  expect((await line.boundingBox())!.height).toBe(top.height);
+  const last = (await builder(page).getByRole("region", { name: "Equipped Items" }).boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
+  // A desktop page has the row of Back and Next at the end of the step, and the summary card in place of the line.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe("static");
+  await expect(line).toBeHidden();
 });

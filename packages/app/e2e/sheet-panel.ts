@@ -3,7 +3,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** The summary card of the builder. Read a line by its label: `summaryCard(page).getByLabel("Race", { exact: true })`. */
-export const summaryCard = (page: Page) => page.getByRole("region", { name: "Summary" });
+export const summaryCard = (page: Page) => page.getByRole("region", { name: "Summary", exact: true });
 
 /** Opens the full sheet panel with the button below the summary card, and gives the panel. */
 export async function openSheetPanel(page: Page) {

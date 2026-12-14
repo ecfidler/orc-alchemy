@@ -98,13 +98,8 @@
     overflow-wrap: anywhere;
     color: var(--ink-muted);
   }
-  /* On the current row (the ink fill), the muted texts are a mix of the paper and the ink. */
-  .ui-list-panel-row:where([aria-current]:not([aria-current="false"])) :where(.ui-list-panel-aside, .ui-list-panel-name) {
-    color: color-mix(in srgb, var(--paper) 78%, var(--ink));
-  }
-  .ui-list-panel-row:where([aria-current]:not([aria-current="false"]):not([data-unavailable])) .ui-list-panel-name {
-    color: var(--paper);
-  }
+  /* The current row has the tint look of ListRow, not the ink fill, which in the builder means a pick (ORC-488): the
+     picked row has the check and the bold name. The muted texts stay muted on the tint. */
   /* The fixed last row does not scroll with the list. */
   .ui-list-panel-fixed {
     flex: none;

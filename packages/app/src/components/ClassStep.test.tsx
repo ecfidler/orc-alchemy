@@ -178,10 +178,22 @@ test("About opens the modal of the class with no Choose button; a pack class car
   // The card shows the name, and the pack small under it (ORC-429).
   expect([pack.querySelector("[data-class-name]")?.textContent, pack.querySelector("small")?.textContent]).toEqual(["Rune Knight", CLASS_PACK]);
   fireEvent.click(pack);
-  const packModal = await screen.findByRole("dialog", { name: "Rune Knight (Class Pack)" });
+  // The title and the button name the class without its pack; the pack is once, under the title (ORC-488).
+  const packModal = await screen.findByRole("dialog", { name: "Rune Knight" });
   expect(within(packModal).getByText("A warrior of runes.")).toBeTruthy();
   expect(within(packModal).getByText(`From ${CLASS_PACK}`)).toBeTruthy();
-  expect(within(packModal).getByRole("button", { name: "Change to Rune Knight (Class Pack)" })).toBeTruthy();
+  expect(within(packModal).getByRole("button", { name: "Change to Rune Knight" })).toBeTruthy();
+});
+
+test("a pack class shows its pack once, small under its name in the block, and the summary card has no pack (ORC-488)", async () => {
+  await useHomebrew.getState().load(`${CLASS_PACK}.orcbrew`, runeKnightOrcbrew());
+  open(addFirstClass(engine(), newCharacter(engine()), "rune-knight", useHomebrew.getState().content));
+  const name = screen.getByRole("heading", { level: 3, name: /^Rune Knight/ });
+  const pack = name.querySelector("small");
+  expect([pack?.previousSibling?.textContent, pack?.textContent]).toEqual(["Rune Knight", CLASS_PACK]);
+  const card = screen.getByRole("region", { name: "Summary" });
+  const classLine = within(card).getByText("Class").nextElementSibling;
+  expect(classLine?.textContent).toBe("Rune Knight 1");
 });
 
 test("a change of class with picks asks first: Cancel keeps the class, and Replace makes the change", async () => {

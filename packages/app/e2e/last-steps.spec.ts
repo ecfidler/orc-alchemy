@@ -121,14 +121,14 @@ test("a pick in a starting equipment selection does not move it, its cards or th
   await newCharacter(page);
   await addFirstClass(page, "Fighter");
   await openStep(page, "Equipment");
-  const armor = section(page, "Starting Equipment: Armor");
+  const armor = section(page, "Armor,");
   const heading = armor.getByRole("heading").first();
   const card = (name: string) => armor.getByRole("button", { name, exact: true });
-  await expect(heading).toHaveAccessibleName("Starting Equipment: Armor, 1 left");
-  const parts = [armor, heading, card("Chain Mail"), card("Leather Armor, Longbow, 20 Arrows"), section(page, "Starting Equipment: Equipment Pack")];
+  await expect(heading).toHaveAccessibleName("Armor, 1 left");
+  const parts = [armor, heading, card("Chain Mail"), card("Leather Armor, Longbow, 20 Arrows"), section(page, "Equipment Pack,")];
   const before = await boxes(parts);
   await card("Chain Mail").click();
-  await expect(heading).toHaveAccessibleName("Starting Equipment: Armor, Done");
+  await expect(heading).toHaveAccessibleName("Armor, Done");
   await expect(card("Chain Mail")).toHaveAttribute("aria-pressed", "true");
   expect(await boxes(parts)).toEqual(before);
   // A pick in the place of the first one moves nothing either.
@@ -167,15 +167,17 @@ test("the feat section names its source, with its mark, and each feat is a block
   await expect(feats.locator(".ui-list-panel")).toHaveCount(0);
 });
 
-test("Alignment is the first field of the Description step, a select; a pick writes it, and the mark keeps its place", async ({ page }) => {
+test("Alignment is the first field of the Description step, an optional select with no mark; a pick writes it, and moves nothing (ORC-488)", async ({
+  page,
+}) => {
   await newCharacter(page);
   await openStep(page, "Description");
   const alignment = builder(page).getByRole("combobox", { name: /^Alignment/ });
-  await expect(alignment).toHaveAccessibleName("Alignment, 1 left");
+  await expect(alignment).toHaveAccessibleName("Alignment");
   const before = await boxes([alignment, builder(page).getByLabel("Player Name")]);
   await pickOption(alignment, "Neutral Good");
   await expect(alignment).toHaveText("Neutral Good");
-  await expect(alignment).toHaveAccessibleName(/^Alignment, Done/);
+  await expect(alignment).toHaveAccessibleName("Alignment");
   await expect(stepButton(page, "Description")).toHaveAccessibleName("Description");
   expect(await boxes([alignment, builder(page).getByLabel("Player Name")])).toEqual(before);
   // The Background step no longer shows Alignment.
