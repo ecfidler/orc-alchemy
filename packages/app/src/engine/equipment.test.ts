@@ -6,7 +6,9 @@ import {
   addCustomItem,
   changeCustomItem,
   customItems,
+  foldPacks,
   itemWeights,
+  packWeight,
   pickedItems,
   setAttuned,
   setCarried,
@@ -172,4 +174,40 @@ test("pickedItems: a built item that no list stores, and the rest of the built q
   ]);
   const same = { equipment: { [stored.key]: { [q]: stored.quantity } } } as unknown as Built2014;
   expect(pickedItems(same, entity, "equipment")).toEqual([]);
+});
+
+test("foldPacks: the items of a picked pack fold into one row of the pack, only when the entity picks it and has all its items (ORC-510)", () => {
+  const packs = new Map([
+    [
+      "explorers-pack",
+      new Map([
+        ["bedroll", 1],
+        ["torch", 10],
+      ]),
+    ],
+  ]);
+  const picked = (key: string) => ({
+    "~:orcpub.entity.strict/selections": [
+      { "~:orcpub.entity.strict/key": "~:equipment-pack", "~:orcpub.entity.strict/option": { "~:orcpub.entity.strict/key": `~:${key}` } },
+    ],
+  });
+  const items = [
+    { key: "bedroll", quantity: 1, equipped: false },
+    { key: "torch", quantity: 12, equipped: false },
+    { key: "mace", quantity: 1, equipped: false },
+  ];
+  expect(foldPacks(items, picked("explorers-pack"), packs)).toEqual([
+    { key: "torch", quantity: 2, equipped: false },
+    { key: "mace", quantity: 1, equipped: false },
+    { key: "explorers-pack", quantity: 1, equipped: false },
+  ]);
+  // The pack is carried when each of its items is.
+  const carried = items.map((item) => ({ ...item, equipped: true }));
+  expect(foldPacks(carried, picked("explorers-pack"), packs).at(-1)).toEqual({ key: "explorers-pack", quantity: 1, equipped: true });
+  // No pick of the pack, or an item of the pack missing: no fold.
+  expect(foldPacks(items, picked("priests-pack"), packs)).toEqual(items);
+  expect(foldPacks(items.slice(1), picked("explorers-pack"), packs)).toEqual(items.slice(1));
+  // The weight of a pack counts the items with a known weight.
+  expect(packWeight(packs.get("explorers-pack")!, new Map([["torch", 1]]))).toBe(10);
+  expect(packWeight(packs.get("explorers-pack")!, new Map())).toBeNull();
 });
