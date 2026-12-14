@@ -85,6 +85,11 @@
   }
 }
 
+/* The height of the phone bar of the builder (ORC-508). */
+:root {
+  --builder-bar-height: 57px;
+}
+
 /*
  * The phone taps of the builder (ORC-488, docs/design/theme.md "Action row" and docs/design/character-builder.md "A
  * narrow page"): narrower than 720px, each button, select and combobox of the builder, of its dialogs and of the sheet
@@ -116,19 +121,19 @@
       position: absolute;
       inset: -13px -8px;
     }
-  }
-}
-
-/*
- * The phone bar of the builder (ORC-508, docs/design/character-builder.md "A narrow page"): narrower than 720px, Back,
- * Sheet and Next are a bar fixed at the foot of the window. Its height is a 40px button with 8px above and below and the
- * 1px rule. The toast of the builder shows above the bar, not under it.
- */
-:root {
-  --builder-bar-height: 57px;
-}
-@layer components {
-  @media (max-width: 719px) {
+    /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
+    area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The
+    labels stay on one line, so the bar keeps the height of the place after the step. The toast of the builder shows
+    above the bar. */
+    :root[data-builder] [data-builder-bar] {
+      align-items: center;
+      box-sizing: border-box;
+      height: calc(var(--builder-bar-height) + env(safe-area-inset-bottom, 0px));
+      padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    }
+    :root[data-builder] [data-builder-bar] .ui-button {
+      white-space: nowrap;
+    }
     :root[data-builder] .ui-toast {
       bottom: calc(var(--builder-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
     }

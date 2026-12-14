@@ -1,8 +1,19 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { addCustomItem, changeCustomItem, customItems, itemWeights, setAttuned, setCarried, setQuantity, storedItems, wield } from "./equipment.ts";
+import { type Built2014, engine, loadEngine, type StrictEntity } from "./engine.ts";
+import {
+  addCustomItem,
+  changeCustomItem,
+  customItems,
+  itemWeights,
+  pickedItems,
+  setAttuned,
+  setCarried,
+  setQuantity,
+  storedItems,
+  wield,
+} from "./equipment.ts";
 import { toSheet } from "./sheet.ts";
 import { UNNAMED_ITEM } from "./sheet-text.ts";
 
@@ -148,4 +159,17 @@ test("the sheet lists the custom equipment and the custom treasure with the item
   expect(other.filter((item) => !item.key.startsWith("custom-"))).toEqual(before.other);
   expect(other.map((item) => item.name.toLowerCase())).toEqual(other.map((item) => item.name.toLowerCase()).sort((a, b) => a.localeCompare(b)));
   expect(treasure).toHaveLength(before.treasure.length + 1);
+});
+
+test("pickedItems: a built item that no list stores, and the rest of the built quantity of a stored item (ORC-506)", () => {
+  const entity = readJson("fighter-20.strict.json");
+  const [stored] = storedItems(entity, "equipment");
+  const q = "orcpub.dnd.e5.character.equipment/quantity";
+  const built = { equipment: { [stored.key]: { [q]: stored.quantity + 1 }, mace: { [q]: 2 } } } as unknown as Built2014;
+  expect(pickedItems(built, entity, "equipment")).toEqual([
+    { key: stored.key, quantity: 1, equipped: false },
+    { key: "mace", quantity: 2, equipped: false },
+  ]);
+  const same = { equipment: { [stored.key]: { [q]: stored.quantity } } } as unknown as Built2014;
+  expect(pickedItems(same, entity, "equipment")).toEqual([]);
 });

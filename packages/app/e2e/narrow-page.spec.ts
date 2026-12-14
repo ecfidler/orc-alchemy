@@ -198,10 +198,10 @@ test("the summary card shows from 860px: at 720px and 800px the step has the She
   }
 });
 
-test("under 720px Back, Sheet and Next are a bar at the foot of the window, and a summary strip stays under the rail (ORC-508)", async ({ page }) => {
+test("under 720px Back, Sheet and Next are a bar at the foot of the window, and a summary line stays under the rail (ORC-508)", async ({ page }) => {
   await openFixture(page, "fighter-3-wizard-2", "Name");
   const bar = builder(page).locator("[data-builder-bar]");
-  const strip = page.getByRole("region", { name: "Summary line", exact: true });
+  const line = page.getByRole("region", { name: "Summary line", exact: true });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 700 });
     for (const step of STEPS) {
@@ -210,6 +210,8 @@ test("under 720px Back, Sheet and Next are a bar at the foot of the window, and 
       // The bar is on the foot of the window, and each of its buttons is a phone tap of 40px or more, in the window.
       const box = (await bar.boundingBox())!;
       expect(Math.round(box.y + box.height), `${step}, ${width}px`).toBe(700);
+      // The labels stay on one line, so the bar has the height of the place after the step.
+      expect(Math.round(box.height), `${step}, ${width}px`).toBe(57);
       for (const button of await bar.locator(".ui-button").all()) {
         const b = (await button.boundingBox())!;
         expect(b.height, `${step}, ${width}px`).toBeGreaterThanOrEqual(40);
@@ -217,18 +219,18 @@ test("under 720px Back, Sheet and Next are a bar at the foot of the window, and 
       }
     }
   }
-  // The Equipment step scrolls: the strip stays at the top with the class line and the main numbers, and at the end of
-  // the page the bar does not cover the last part of the step.
+  // The Equipment step scrolls: the summary line stays at the top with the class line and the main numbers, and at the
+  // end of the page the bar does not cover the last part of the step.
   await openStep(page, "Equipment");
-  await expect(strip).toHaveText(/^ClassFighter 3, Wizard 2·Hit pointsHP \d+·Armor ClassAC \d+·Speed\d+ ft\.$/);
-  const top = (await strip.boundingBox())!;
+  await expect(line).toHaveText(/^ClassFighter 3, Wizard 2·Hit pointsHP \d+·Armor ClassAC \d+·Speed\d+ ft\.$/);
+  const top = (await line.boundingBox())!;
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect.poll(async () => (await strip.boundingBox())!.y).toBe(0);
-  expect((await strip.boundingBox())!.height).toBe(top.height);
+  await expect.poll(async () => (await line.boundingBox())!.y).toBe(0);
+  expect((await line.boundingBox())!.height).toBe(top.height);
   const last = (await builder(page).getByRole("region", { name: "Equipped Items" }).boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
-  // A desktop page has the row of Back and Next at the end of the step, and the summary card in place of the strip.
+  // A desktop page has the row of Back and Next at the end of the step, and the summary card in place of the line.
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(await bar.evaluate((el) => getComputedStyle(el).position)).toBe("static");
-  await expect(strip).toBeHidden();
+  await expect(line).toBeHidden();
 });

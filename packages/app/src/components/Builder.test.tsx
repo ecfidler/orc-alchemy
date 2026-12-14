@@ -12,6 +12,7 @@ import { newCharacter } from "../engine/new-character.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { BuilderStatusToast, useBuilderStatus } from "./builder-context.tsx";
+import { summaryLineParts } from "./SummaryCard.tsx";
 import { chooseFirstClass, pickIn, section } from "./test-pick.ts";
 import { closeSheetPanel, openSheetPanel, summaryCard } from "./test-sheet-panel.ts";
 
@@ -315,4 +316,28 @@ test("the Sheet button is between Back and Next", () => {
       .getAllByRole("button")
       .map((b) => b.textContent),
   ).toEqual(["Back", "Sheet", "Next: Background"]);
+});
+
+test("the summary line of a narrow page: the class line, HP, AC and speed, with No class and no empty part (ORC-508)", () => {
+  const line = (lines: [string, string][]) =>
+    summaryLineParts(new Map(lines))
+      .map(([, shown]) => shown)
+      .join(" · ");
+  expect(
+    line([
+      ["Class", "Cleric 1"],
+      ["Hit points", "11"],
+      ["Armor Class", "18"],
+      ["Speed", "25 ft."],
+    ]),
+  ).toBe("Cleric 1 · HP 11 · AC 18 · 25 ft.");
+  // No class has no hit points; no race has no speed.
+  expect(
+    line([
+      ["Class", ""],
+      ["Hit points", ""],
+      ["Armor Class", "10"],
+      ["Speed", ""],
+    ]),
+  ).toBe("No class · AC 10");
 });

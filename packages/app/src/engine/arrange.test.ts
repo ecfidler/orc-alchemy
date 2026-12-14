@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { STANDARD_SCORES } from "./abilities.ts";
-import { arrangeOrder, arrangeScores, CLASS_ORDERS } from "./arrange.ts";
+import { keyAbility, STANDARD_SCORES } from "./abilities.ts";
+import { arrangeOrder, arrangeScores, CLASS_ORDERS, packClassAbilities } from "./arrange.ts";
 import type { Ability, Sheet } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
 
@@ -48,12 +48,12 @@ test("a rolled set keeps its scores and only changes their places", () => {
 
 test("a pack class: its spellcasting ability first, then Constitution and Dexterity", () => {
   const sheet = sheetOf("witch", "Witch", { casts: "int", saves: ["int", "wis"] });
-  expect(arrangeOrder(sheet)).toEqual({ order: ["int", "con", "dex", "wis", "str", "cha"], className: "Witch" });
+  expect(arrangeOrder(sheet)).toEqual({ order: ["int", "con", "dex", "wis", "str", "cha"], className: "Witch", classKey: "witch" });
 });
 
 test("a pack class that casts from a later level: the spellcasting ability of its record", () => {
   const sheet = sheetOf("warden", "Warden", { saves: ["str", "con"] });
-  expect(arrangeOrder(sheet, "wis")?.order).toEqual(["wis", "con", "dex", "str", "int", "cha"]);
+  expect(arrangeOrder(sheet, { spellcasting: "wis", saves: ["str", "con"] })?.order).toEqual(["wis", "con", "dex", "str", "int", "cha"]);
 });
 
 test("a pack class with no spellcasting: its first saving throw that is not Constitution", () => {
@@ -66,4 +66,23 @@ test("a pack class with no spellcasting: its first saving throw that is not Cons
 test("no class gives no order", () => {
   expect(arrangeOrder(null)).toBeNull();
   expect(arrangeOrder({ classes: [] } as unknown as Sheet)).toBeNull();
+});
+
+test("a pack class: the saving throws of its record, not the saving throws of the race or a feat on the sheet", () => {
+  // The sheet has Dexterity from a feat; the record gives Constitution and Charisma.
+  const sheet = sheetOf("brute", "Brute", { saves: ["dex", "con", "cha"] });
+  expect(arrangeOrder(sheet, { spellcasting: null, saves: ["con", "cha"] })?.order).toEqual(["cha", "con", "dex", "str", "int", "wis"]);
+});
+
+test("packClassAbilities reads the spellcasting ability and the saving throws of the record, in its order", () => {
+  const record = { spellcasting: { ability: "orcpub.dnd.e5.character/wis" }, profs: { save: { con: true, "orcpub.dnd.e5.character/int": true, str: false } } };
+  expect(packClassAbilities(record)).toEqual({ spellcasting: "wis", saves: ["con", "int"] });
+  expect(packClassAbilities(undefined)).toEqual({ spellcasting: null, saves: [] });
+});
+
+test("the key ability tag is the first of the order, so a Paladin 2 that casts with Charisma has Strength", () => {
+  expect(keyAbility(sheetOf("paladin", "Paladin", { casts: "cha" }))?.ability).toBe("str");
+  expect(keyAbility(sheetOf("ranger", "Ranger", { casts: "wis" }))?.ability).toBe("dex");
+  expect(keyAbility(sheetOf("witch", "Witch", { casts: "int" }))?.ability).toBe("int");
+  expect(keyAbility(sheetOf("brute", "Brute"))).toBeNull();
 });

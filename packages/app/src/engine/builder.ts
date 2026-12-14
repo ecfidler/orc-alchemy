@@ -93,6 +93,9 @@ export const PROFICIENCIES_STEP: StepName = "Proficiencies";
 /** The step of the feats (ORC-352). Each feat selection names its sources in its heading. */
 export const FEATS_STEP: StepName = "Feats";
 
+/** The step of the starting equipment and the inventory lists. */
+export const EQUIPMENT_STEP: StepName = "Equipment";
+
 /** The step of Alignment and the other description fields, the last step (ORC-352). */
 export const DESCRIPTION_STEP: StepName = "Description";
 

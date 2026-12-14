@@ -10,6 +10,7 @@ import {
   type BuilderStep,
   CLASS_STEP,
   DESCRIPTION_STEP,
+  EQUIPMENT_STEP,
   isAlignment,
   NAME_STEP,
   openingStep,
@@ -36,7 +37,7 @@ import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
-import { SummaryCard, SummaryStrip } from "./SummaryCard.tsx";
+import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
 import { Heading } from "./selection-heading.tsx";
 
 /** The name of the builder's Spells step, for example for a link to it (`/build/{id}#spells`, stepHash). */
@@ -148,7 +149,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
       <div className="space-y-5">
         {step && <StepRail steps={rail} current={step.name} onStepChange={pickOnRail} />}
         {/* Under 860px, where the summary card does not show, a one-line summary under the rail (ORC-508). */}
-        {step && sheet && <SummaryStrip sheet={sheet} />}
+        {step && sheet && <SummaryLine sheet={sheet} />}
         {/* The step at the left, and the summary card at the right. At 860px, beside the app rail and the card, the step
         is 338px wide, a little more than the 323px that its controls need. Under 860px the card does not show, so the
         step does not get narrower than its controls (ORC-353). */}
@@ -230,7 +231,7 @@ function StepFoot({ open, back, next, go, sheetLink, onOpenSheet }: StepFootProp
       place of the bar's height after the step keeps the last content above it (ORC-508). */}
       <div
         data-builder-bar=""
-        className="flex flex-wrap justify-between gap-2 max-[720px]:fixed max-[720px]:inset-x-0 max-[720px]:my-0 max-[720px]:bottom-0 max-[720px]:z-10 max-[720px]:flex-nowrap max-[720px]:border-t max-[720px]:border-rule-strong max-[720px]:bg-paper max-[720px]:px-4 max-[720px]:pt-2 max-[720px]:pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
+        className="flex flex-wrap justify-between gap-2 max-[720px]:fixed max-[720px]:inset-x-0 max-[720px]:my-0 max-[720px]:bottom-0 max-[720px]:z-10 max-[720px]:flex-nowrap max-[720px]:border-t max-[720px]:border-rule-strong max-[720px]:bg-paper"
       >
         {back ? <Button onClick={() => go(back.name)}>Back</Button> : <span />}
         {onOpenSheet && (
@@ -288,9 +289,6 @@ function stepSection(step: BuilderStep, selection: BuilderSelection): ReactNode 
   if (step.name === DESCRIPTION_STEP && isAlignment(selection)) return null;
   return <Selection key={key} selection={selection} />;
 }
-
-/** The name of the Equipment step. */
-const EQUIPMENT_STEP = "Equipment";
 
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");
