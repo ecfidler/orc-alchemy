@@ -28,14 +28,14 @@ import {
   setBaseScores,
   swapAbilities,
 } from "../engine/abilities.ts";
-import { arrangeOrder, arrangeScores } from "../engine/arrange.ts";
+import { arrangeOrder, arrangeScores, type PackClassAbilities, packClassAbilities } from "../engine/arrange.ts";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { CLASS_TYPE } from "../engine/class-detail.ts";
 import { unqualify } from "../engine/content.ts";
 import { packItemByOptionKey } from "../engine/custom.ts";
 import { plainRecord } from "../engine/origin-detail.ts";
 import type { Ability } from "../engine/sheet.ts";
-import { ABILITIES, ABILITY_NAMES, abilityOfKey, bonusStr } from "../engine/sheet-text.ts";
+import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
@@ -68,11 +68,13 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const { entity, built, selections, sheet } = useOpenCharacter();
   const key = keyAbility(sheet);
   const splitClass = useSplitClassName();
-  const arrange = arrangeOrder(sheet, usePackSpellcasting(sheet?.classes[0]?.key));
+  const arrange = arrangeOrder(sheet, usePackClassAbilities(sheet?.classes[0]?.key));
   // The button names the class without its pack, as the class cards do.
-  const arrangeName = arrange ? splitClass(arrange.className, sheet?.classes[0]?.key ?? "").name : "";
+  const arrangeName = arrange ? splitClass(arrange.className, arrange.classKey).name : "";
   const run = useMutation();
   const { method, scores } = useMemo(() => baseScores(entity!), [entity]);
+  // The scores that the Arrange button gives (ORC-505).
+  const arranged = arrange ? arrangeScores(scores, arrange.order) : null;
   const rows = useMemo(() => abilityRows(built!, selections!), [built, selections]);
   const increases = useMemo(() => abilityIncreases(built!, selections!, scores), [built, selections, scores]);
   // The chip that the player picked up, for a swap by two clicks or by the keyboard.
@@ -106,9 +108,9 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
 
   /** The base scores in the order of the first class (ORC-505), with the new score of each ability for a screen reader. */
   function arrangeFor() {
-    if (arrange === null || !swaps(method) || method === null) return;
+    if (arrange === null || arranged === null || !swaps(method) || method === null) return;
     setHeld(null);
-    const next = arrangeScores(scores, arrange.order);
+    const next = arranged;
     if (write(method, next)) setSaid(`Arranged for ${arrangeName}: ${arrange.order.map((a) => `${ABILITY_NAMES[a]} ${next[a]}`).join(", ")}.`);
   }
 
@@ -195,7 +197,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
         {arrange && swaps(method) && (
           <Button
             onClick={arrangeFor}
-            disabled={ABILITIES.every((a) => arrangeScores(scores, arrange.order)[a] === scores[a])}
+            disabled={ABILITIES.every((a) => arranged?.[a] === scores[a])}
             title={`The highest score to the key ability of the ${arrangeName}`}
             className="min-w-0"
           >
@@ -479,14 +481,13 @@ export function BoundedNumberField({
 }
 
 /**
- * The ability of the spellcasting of the record of a pack class with the key, for the Arrange button of a pack class
- * that casts from a later level (arrangeOrder). Null for an SRD class and for a pack class with no spellcasting.
+ * The spellcasting ability and the saving throws of the record of a pack class with the key (packClassAbilities), for
+ * the Arrange button. Null for an SRD class.
  */
-function usePackSpellcasting(classKey: string | undefined): Ability | null {
+function usePackClassAbilities(classKey: string | undefined): PackClassAbilities | null {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   return useMemo(() => {
     const item = classKey === undefined ? undefined : packItemByOptionKey(homebrew, CLASS_TYPE, classKey);
-    const record = item === undefined ? undefined : (plainRecord(item) as { spellcasting?: { ability?: unknown } });
-    return abilityOfKey(record?.spellcasting?.ability);
+    return item === undefined ? null : packClassAbilities(plainRecord(item));
   }, [homebrew, classKey]);
 }
