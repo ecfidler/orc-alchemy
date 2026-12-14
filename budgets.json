@@ -2,7 +2,7 @@
   "e2eTests": 438,
   "unitTestFiles": 162,
   "unitTestFileSeconds": 40,
-  "bundleJsKB": 5446,
+  "bundleJsKB": 5450,
   "sourceLines": {
     "max": 600,
     "exceptions": {}

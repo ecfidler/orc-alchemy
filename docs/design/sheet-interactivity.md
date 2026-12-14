@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T06:40:07Z }
+generated: { by: claude-code/agent, at: 2026-12-14T07:08:50Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -96,6 +96,9 @@ change the size of a dialog.[^orc-309] [^orc-312]
 * A control that cannot be used stays in its place, disabled.
 * The Conditions and statuses box is the one exception. It can get one
   more line when its tokens do not fit on the lines that it has.
+* A play change does not move a part between the two columns of the
+  sheet. The sheet decides the place of a part only on a change of layout
+  ([Theme spec, "Column balance"](theme.md#column-balance), ORC-498).
 * A text that comes and goes, for example what the last action did,
   shows in [the status toast](#the-status-toast). The toast is over the
   page and takes no space in it.[^orc-326] Reserved space is only for a

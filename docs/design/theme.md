@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T06:49:36Z }
+generated: { by: claude-code/agent, at: 2026-12-14T14:27:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1028,19 +1028,33 @@ use the same rule: "1d4−1". The builder uses the same rule.
 * Passive perception.
 * **Equipment**, with one **Gold** box floated in its top-right corner. The
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
-  converted to gold pieces. The gear lines wrap beside it, then run the full
-  width under it. Other treasure stays in the list. A custom item of the
-  Equipment step is a gear line as the other items, in the order of the
-  names (ORC-121). A custom item with a blank name shows as "Unnamed
-  item". The quantity follows the name: "Torch ×10" (ORC-485). A quantity
-  of 1 has no count. The muted note "(equipped)" shows only on an item that
-  changes a value of the sheet now: the armor and the shield of the row
-  with the "E" in **AC by armor**, when they are equipped. An AC pick can
-  show a pair that is not equipped. Then no item has the note, and the
-  worn armor also has no note, because it does not make the AC that
-  shows. Other equipped items have no note. Each carried
-  weapon has a row in Attacks, equipped or not, so the note on a weapon
-  tells nothing (ORC-485).
+  converted to gold pieces. Other treasure stays in the list.
+
+  The gear lines are in one column or in two columns (ORC-498). In one
+  column, the lines wrap beside the Gold box, then run the full width under
+  it. In two columns, the lines go down the first column, then down the
+  second column under the Gold box. The first column has half the lines
+  plus one, because the Gold box is about two lines tall. A list reads
+  down, and the kinds of items (weapons, armor, magic items, gear) stay
+  together. The order in the DOM is the same in the two layouts.
+
+  On the two-column sheet, the [column balance](#column-balance) chooses
+  one or two Equipment columns. The phone tabs and the builder preview in
+  one column always use one Equipment column. In two columns, a long name
+  wraps, and a long word breaks, in the half column of about 143px.
+
+  A custom item of the Equipment step is a gear line as the other items, in
+  the order of the names (ORC-121). A custom item with a blank name shows
+  as "Unnamed item". The quantity follows the name: "Torch ×10" (ORC-485).
+  A quantity of 1 has no count.
+
+  The muted note "(equipped)" shows only on an item that changes a value of
+  the sheet now: the armor and the shield of the row with the "E" in **AC
+  by armor**, when they are equipped. An AC pick can show a pair that is
+  not equipped. Then no item has the note, and the worn armor also has no
+  note, because it does not make the AC that shows. Other equipped items
+  have no note. Each carried weapon has a row in Attacks, equipped or not,
+  so the note on a weapon tells nothing (ORC-485).
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
@@ -1049,8 +1063,65 @@ use the same rule: "1d4−1". The builder uses the same rule.
   the worn pair has the tag "worn". The key "E: shown in AC", in the label
   style, is at the end of the label row (ORC-485).
 
+The last three parts can move under the right column. See
+[Column balance](#column-balance).
+
 The [Sheet interactivity spec](sheet-interactivity.md) has the rules for
 the ability highlight, inspiration and the AC pick.
+
+## Column balance
+
+The two columns of layout F end near the same height (ORC-498). When the
+right column is shorter, the last parts of the left column move under
+it. The movable parts are Other proficiencies & languages, Defenses and
+AC by armor, in that order. The other parts do not move. The balance
+also chooses one or two columns for the Equipment list
+([Left column](#left-column)). Two columns make the left column shorter.
+
+* **The order.** The last movable part moves first: AC by armor, then
+  Defenses, then Other proficiencies. Thus each column keeps the order of
+  its parts. The moved parts go after Notes, in the order of the list.
+* **The count.** The sheet measures the two columns without the movable
+  parts, and the height of each movable part. It moves the count of parts
+  that gives the smallest difference between the two column bottoms. On a
+  tie, the smaller count wins. When the right column is already the taller
+  one, no part moves.
+* **The Equipment columns.** The sheet measures the Equipment list in two
+  columns and in one column. For each layout it finds the count of moved
+  parts as above. It uses the layout that gives the smaller difference
+  between the column bottoms. On a tie, two columns win. A short list has
+  the same height in the two layouts, thus it gets two columns.
+* **When it decides.** The sheet decides when it opens, when the fonts are
+  ready, and when the width of the columns changes. A change of level, or
+  of the set of movable parts, also decides again. In the builder preview,
+  each change of the character decides again. To decide, the sheet puts
+  all the parts in the left column and measures them with two Equipment
+  columns, then with one. It does this before the screen shows them, so
+  no part jumps.
+* **No layout shift.** A play change, for example a condition or a change
+  of hit points, does not decide again. A change of a column height alone,
+  for example a closed entry in Features & traits, also does not. Thus a
+  part does not jump between the columns while the user plays, and a part
+  does not move back and forth ([Sheet interactivity spec, "No layout
+  shift"](sheet-interactivity.md#no-layout-shift)). A change of the window
+  height alone also does not decide again.
+* **Width.** A moved part has the width of the right column. Its fields
+  and its table use the full width.
+* **Reading order.** A moved part is after Notes in the DOM. The reading
+  order and the Tab order are the same as the order on the screen.
+* **Narrow sheets.** Under 720px the sheet uses tabs, and no part moves
+  ([Phone layout](#phone-layout)). The builder preview in one column also
+  keeps the parts in their place. These sheets use one Equipment column.
+
+At 1440px, the left column of fighter-1 ended 954px below the right
+column. With AC by armor and Other proficiencies under the right column,
+it ended 282px below. With two Equipment columns, it ends 68px below.
+
+When the right column is taller, no part moves, and the empty area is
+under the left column. Then one Equipment column makes the left column
+longer. At 1440px, wizard-20 gets one Equipment column, and the empty
+area is 347px. With two columns, it was 534px. The Equipment list of the
+Life cleric 9 is short, thus it gets two columns, and the area is 336px.
 
 ## Right column
 
@@ -1230,6 +1301,7 @@ the ability highlight, inspiration and the AC pick.
     dialogs: an intro line, a list of the parts that go, and a closing
     line.
 * **Notes.**
+* Moved parts can follow Notes ([Column balance](#column-balance)).
 
 ## Spellcasting
 
