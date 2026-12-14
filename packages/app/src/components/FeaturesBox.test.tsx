@@ -15,6 +15,7 @@ import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { clericPaladin, monk20, sheetOf } from "../resources/test-characters.ts";
+import { packCharacter, packSheetOf } from "../resources/test-resource-pack.ts";
 import { FEATURES_TAB_KEY } from "../state/features-tab.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheetTestHooks } from "./test-sheet.ts";
@@ -267,4 +268,34 @@ test("in the mode the All tab has the note and no move control; a change of the 
   expect(panel().queryAllByRole("button")).toEqual([]);
   click(box().getByRole("tab", { name: "Monk" }));
   expect(statusLine()).toBe("The tab Monk. Drag a row, or use the arrows.");
+});
+
+test("a pack resource shows with its options and costs, and a plain use with Unlimited shows the word in its bubble (ORC-476)", () => {
+  render(<CharacterSheet sheet={packSheetOf(packCharacter("tinker", 5, { picks: ["gadgets", ["spring", "hook"]] }))} play={playMocks()} />);
+  // The section Resources has Steam: 2 × the proficiency bonus 3.
+  expect(box().getByRole("slider", { name: "Steam" })).toHaveAttribute("aria-valuetext", "0 of 6 spent");
+  expect(box().getByRole("button", { name: /^Hook: spend/ }).textContent).toBe("2 steam points");
+  expect(box().getByRole("button", { name: /^Spring: spend/ }).textContent).toBe("1 steam point");
+  // Spark: a table by level, Unlimited at level 5. No circles and no count.
+  const spark = box().getByRole("group", { name: "Spark" });
+  expect(within(spark).getByText("Unlimited")).toBeTruthy();
+  expect(spark.querySelectorAll(".ui-slot-circle")).toHaveLength(0);
+  expect(within(spark).queryByRole("img", { name: /uses spent/ })).toBeNull();
+  expect(box().getByRole("group", { name: "Tool Sense" }).querySelectorAll(".ui-slot-circle")).toHaveLength(6);
+  // The class tab has the Steam group with its options.
+  click(box().getByRole("tab", { name: /^Tinker/ }));
+  const steam = within(panel().getByRole("group", { name: "Steam" }).closest(".ui-resource-group") as HTMLElement);
+  expect(["Hook", "Spring", "Vent", "Overdrive"].map((name) => steam.queryAllByText(name).length > 0)).toEqual([true, true, true, true]);
+  expect(steam.queryByText("Boiler Burst")).toBeNull();
+});
+
+test("a pack subclass feature with a cost shows below Ki in the class tab, and its cost button spends 2 ki points (ORC-478)", () => {
+  const play = playMocks();
+  render(<CharacterSheet sheet={packSheetOf(packCharacter("monk", 3, { subclass: [3, "way-of-the-kettle"] }))} play={play} />);
+  click(box().getByRole("tab", { name: /^Monk/ }));
+  const ki = within(panel().getByRole("slider", { name: "Ki" }).closest(".ui-resource-group") as HTMLElement);
+  const button = ki.getByRole("button", { name: /^Kettle Strike: spend/ });
+  expect(button.textContent).toBe("2 ki points");
+  click(button);
+  expect(play.onCost).toHaveBeenCalledWith({ id: "resource/monk/ki", spent: 2, status: "Kettle Strike: 2 ki points spent, 1 left." });
 });

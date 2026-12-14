@@ -1,6 +1,8 @@
 // The strict entity as the app reads it (src/cljc/orcpub/entity/strict.cljc in the fork): its Transit-JSON keys, the
 // parse of an entity that is a text, and the walk of its selections and options. The modules that read or change the
 // entity's tree take the keys from here.
+import type { AmountOrigin } from "../resources/pack-resources.ts";
+import { tag } from "./content.ts";
 import type { StrictEntity } from "./engine.ts";
 
 export const SELECTIONS = "~:orcpub.entity.strict/selections";
@@ -39,4 +41,19 @@ export function optionsOf(selection: StrictNode): StrictNode[] {
 export function classesOf(entity: StrictEntity): string[] {
   const selection = selectionsOf(rootOf(entity)).find((s) => s[KEY] === "~:class");
   return selection === undefined ? [] : optionsOf(selection).map(keyOf);
+}
+
+/** The option of the selection `key` of a node of the strict entity, such as the race of the character, or undefined. */
+export const originPick = (node: StrictNode | undefined, key: string): StrictNode | undefined => {
+  const selection = node && selectionsOf(node).find((s) => s[KEY] === tag(key));
+  return selection && optionsOf(selection)[0];
+};
+
+/** Whether the character has the race, subrace or background item of an app amount, by the option keys of its strict entity (`root`). */
+export function hasOriginPick(root: StrictNode, origin: AmountOrigin): boolean {
+  const race = originPick(root, "race");
+  const key = (node: StrictNode | undefined) => (node ? keyOf(node) : undefined);
+  if (origin.kind === "background") return key(originPick(root, "background")) === origin.key;
+  if (origin.kind === "race") return key(race) === origin.key;
+  return key(originPick(race, "subrace")) === origin.key && (origin.race === undefined || key(race) === origin.race);
 }

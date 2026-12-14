@@ -30,8 +30,8 @@ export interface ResourceUnit {
 
 /**
  * A resource (features-and-traits.md, "The parts of a resource"): the parts that a pack resource and an SRD resource
- * share. A pack resource (ORC-476) adds its own name and text; an SRD resource adds the feature that it replaces and
- * its options.
+ * share. A pack resource (PackResourceRecord in pack-resources.ts, ORC-476) adds its own name and text; an SRD
+ * resource adds the feature that it replaces and its options.
  */
 export interface ResourceRecord extends Scaling {
   /** Unique in its class, for example "ki". The key does not change when the name changes. */
@@ -54,6 +54,8 @@ export interface SelectionOption {
   /** The selection key, for example "metamagic". */
   selection: string;
   costs: Record<string, FeatureCost>;
+  /** The cost of each pick that `costs` does not name. A pack gives it (pack-resources.ts); the SRD data names each pick. */
+  cost?: FeatureCost;
 }
 
 export type ResourceOption = FeatureOption | SelectionOption;

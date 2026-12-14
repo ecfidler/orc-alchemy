@@ -59,11 +59,13 @@ export function EntrySection({
 
 /**
  * The UseBubble props for these uses: circles, or a pool for more than 8,
- * with the spent count. Uses each turn have no circles and no count. With
- * `onUses`, the circles and the pool change the count of the feature `id`.
+ * with the spent count. Uses each turn have no circles and no count. Unlimited
+ * uses show the word "Unlimited" (ORC-476). With `onUses`, the circles and the
+ * pool change the count of the feature `id`.
  */
 export const bubbleUses = (id: string, uses: NonNullable<SheetFeature["uses"]>, onUses: OnUses | undefined) => {
   const display = usesDisplay(uses);
+  if (display.kind === "unlimited") return { unlimited: true as const };
   const count = { spent: uses.spent, onSpentChange: onUses && ((spent: number) => onUses(id, spent)) };
   if (display.kind === "pool") return { pool: display.max, ...count };
   // A sheet feature's uses are 1 or more, so "plain" does not occur here; it would draw no circles.

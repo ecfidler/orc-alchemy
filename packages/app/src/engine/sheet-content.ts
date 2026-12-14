@@ -1,8 +1,10 @@
 // The content data that the 2014 sheet shows and the built character does not have (ORC-105): the name of each item
 // and language, and the damage dice of each weapon. The SRD part is from the engine's content lists (srd-lists.ts).
-// The custom magic items and the languages of the loaded packs give the rest.
+// The custom magic items and the languages of the loaded packs give the rest, and the resource data of the packs
+// (ORC-476).
 import type { Built2014, ContentItem } from "@pubdoor/dmv";
 import { useEffect, useState } from "react";
+import { type PackResources, readPackResources } from "../resources/pack-resources.ts";
 import { isMap, LANGUAGE_TYPE, MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, packItems, untag, WEAPON_NS } from "./content.ts";
 import type { Content } from "./engine.ts";
 import { bonusStr, capitalized } from "./sheet-text.ts";
@@ -26,6 +28,8 @@ export interface SheetContent {
   languageNames: ReadonlyMap<string, string>;
   /** The damage dice of each weapon and magic weapon that has a damage die, by key. */
   weaponDice: ReadonlyMap<string, WeaponDice>;
+  /** The resource data of the loaded packs (resources/pack-resources.ts, ORC-476). Content with no pack has none. */
+  packResources?: PackResources;
 }
 
 /** The SRD part of the sheet content, with the base items that a custom magic item can name. */
@@ -158,7 +162,10 @@ function addCustomItem(item: Record<string, unknown>, srd: SrdContent, itemNames
   }
 }
 
-/** The SRD sheet content with the custom magic items and the pack languages of the content. Content that has neither gives the SRD content itself. */
+/**
+ * The SRD sheet content with the custom magic items, the pack languages and the pack resource data of the content.
+ * Content that has no pack and no custom magic item gives the SRD content itself.
+ */
 function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetContent {
   const packs = isMap(homebrew) ? Object.entries(homebrew) : [];
   if (packs.length === 0 && !(Array.isArray(magicItems) && magicItems.length > 0)) return srd;
@@ -171,7 +178,7 @@ function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetCo
   for (const [pack, plugin] of packs) {
     if (isMap(plugin)) for (const language of packItems(pack, plugin, LANGUAGE_TYPE)) languageNames.set(language.key, language.name);
   }
-  return { itemNames, languageNames, weaponDice };
+  return { itemNames, languageNames, weaponDice, ...(packs.length === 0 ? {} : { packResources: readPackResources(homebrew) }) };
 }
 
 // The last result of sheetContent. Each component that reads the open character asks for the same one.

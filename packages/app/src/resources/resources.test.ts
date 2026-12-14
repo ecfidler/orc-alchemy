@@ -113,6 +113,7 @@ describe("the resources of a character", () => {
         text: "Ki text.",
         type: "none",
         replaces: "class/monk/Ki",
+        gained: kiFeature.level ?? 0,
         level: 5,
         unit: DEFAULT_RESOURCE_UNIT,
         count: { id: "resource/monk/ki", amount: 5, resources: ["resource/monk/ki"] },

@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T20:45:00Z }
+generated: { by: claude-code/agent, at: 2026-12-14T00:31:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -361,12 +361,42 @@ ignore them, and the export stays a valid `.orcbrew` file.[^orc-452]
   `{:resource :ki :amount 2}` on its feature and no resource.
 * The engine gives no feature for a pack resource. The app adds the
   resource to the sheet when the character has the class or the subclass
-  at the level of the resource.
-* The ticket that builds the reader settles the names of the keys inside
-  a record. It tests that each key stays through `parseOrcbrew`,
-  `validateForExport`, `orcbrewToEdn` and a build of a character with
-  that subclass. If a test forces a different shape, the ticket corrects
-  this section.
+  at the level of the resource. A record with a `:level` that is not a
+  whole number of 1 or more is not valid.
+* A pack resource has the type "none". Its level in the order of the
+  entries is the level of its record.
+
+**The keys inside the values.** Only the four outer keys have the
+namespace. The keys inside are not qualified. A value that is not valid
+is left out, and the sheet shows no error.[^orc-476]
+
+| Value | Keys |
+|---|---|
+| Resource record | `:key` (keyword), `:name`, `:description` (the text), `:level`, `:unit` (`{:one "ki point" :many "ki points"}`, optional), `:amount` (an amount map), `:rest` (a vector of rest rules), `:die` (a vector of level steps with a die size, optional), `:facts` (a vector of `{:label "Max CR" :steps [...]}`, where each step value is a string, optional) |
+| Amount map | `:kind`, one of `:number`, `:ability`, `:level`, `:proficiency` and `:table`. `:number` has `:value`. `:ability` has `:ability`, the ability key, bare or qualified: `:wis` or `:orcpub.dnd.e5.character/wis`. `:level` and `:proficiency` have `:times` (1 when it is absent). Each kind but `:table` can have `:plus` and `:min`. `:table` has `:steps`: level steps with a number or `:unlimited` as the value. |
+| Level step | `{:from <level> :value <value>}`. The value of the last step whose `:from` is the level or lower applies. |
+| Rest rule | `{:rest <:short, :long or :dawn> :amount <:all or n>}`, and `:from <level>` for a rule that starts at a level |
+| Cost map | `{:resource <key> :amount <n>}`, `{:resource <key> :amount :choice}`, `{:resource <key>}` for no cost, or `{:slot true}` |
+| Pick-costs map | `{:selection <key> :resource <key> :amount <n or :choice> :picks [{:name "Hook" :amount 2}]}`. `:picks` names a pick by the name of its option. |
+
+An example of a class with a resource:
+
+```clojure
+{:key :tinker
+ :orc-alchemy.content/resources
+ [{:key :steam :name "Steam" :level 2
+   :unit {:one "steam point" :many "steam points"}
+   :amount {:kind :proficiency :times 2}
+   :rest [{:rest :short :amount :all}]}]
+ :orc-alchemy.content/pick-costs
+ [{:selection :gadgets :resource :steam :amount 1}]
+ :traits [{:name "Vent" :level 2
+           :orc-alchemy.content/cost {:resource :steam :amount :choice}}]}
+```
+
+A test pack in the tests of the app has each key. Each key stays through
+`validateForExport`, `orcbrewToEdn`, `parseOrcbrew` and a second parse of
+the exported text, and a character with the subclass of the pack builds.
 
 ## The new amounts of a plain use
 
@@ -377,11 +407,21 @@ proficiency bonus times a number above 1, and a table by level.
 * The form writes a new amount under `:orc-alchemy.content/amount` of
   the feature. The `:frequency` of the feature keeps the unit, and it
   keeps an amount that the engine can read: the proficiency bonus, or
-  the value of the first row of the table.
+  for a table the first value above 0 in the order of the levels, or 1
+  when the table has none. The engine gives a feature with an amount of
+  0 no uses, and the app amount then cannot apply.
+* The app amount of a race, subrace or background feature applies only
+  when the character has that race, subrace or background item of the
+  pack, by its key. A feature of the same name from another race does
+  not change.
 * After the build, the app computes the amount with the function that
   counts a resource. The app amount wins over the engine amount.
 * A value of Unlimited shows the word "Unlimited" in the use bubble, with
-  no circles and no count.
+  no circles and no count. An Unlimited use has no spent count, and a
+  rest does not list it.
+* A class feature counts the level of its class. Each other feature
+  counts the character level. An app amount of 0 or less makes the
+  feature a plain entry, as an engine amount does.
 * A plain use keeps its one recharge. Only a resource has a list of rest
   rules.
 
@@ -1258,3 +1298,4 @@ the rule "No layout shift".
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-463]: Prototype how the user organizes: the order, user tabs, hidden tabs and Reset, <https://linear.app/orc-alchemy/issue/ORC-463>
 [^orc-466]: Give each feature on the sheet a Feature source, an id, a level, a type and a pick group, <https://linear.app/orc-alchemy/issue/ORC-466>
+[^orc-476]: Pack resources: the stored keys, the reader, and the new amounts of a plain use, <https://linear.app/orc-alchemy/issue/ORC-476>
