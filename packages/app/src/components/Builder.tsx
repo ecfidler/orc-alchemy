@@ -4,9 +4,10 @@
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
 import { Button, ButtonLink, NoteCount, SidePanel, StepRail } from "@orc-alchemy/ui";
-import { Fragment, type ReactElement, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   type BuilderSelection,
+  type BuilderStep,
   CLASS_STEP,
   DESCRIPTION_STEP,
   EQUIPMENT_STEP,
@@ -36,7 +37,7 @@ import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
-import { SummaryCard } from "./SummaryCard.tsx";
+import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
 import { Heading } from "./selection-heading.tsx";
 
 /** The name of the builder's Spells step, for example for a link to it (`/build/{id}#spells`, stepHash). */
@@ -147,6 +148,8 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
     <BuilderStatusToast>
       <div className="space-y-5">
         {step && <StepRail steps={rail} current={step.name} onStepChange={pickOnRail} />}
+        {/* Under 860px, where the summary card does not show, a one-line summary under the rail (ORC-508). */}
+        {step && sheet && <SummaryLine sheet={sheet} />}
         {/* The step at the left, and the summary card at the right. At 860px, beside the app rail and the card, the step
         is 338px wide, a little more than the 323px that its controls need. Under 860px the card does not show, so the
         step does not get narrower than its controls (ORC-353). */}
@@ -172,72 +175,12 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                     )}
                     {/* Alignment is the first field of the Description step (ORC-352). */}
                     {step.name === DESCRIPTION_STEP && <Description alignment={step.selections.find(isAlignment)} />}
-                    {!step.empty &&
-                      step.name !== PROFICIENCIES_STEP &&
-                      step.selections.map((selection) => {
-                        // A class and a background can have starting equipment with the same key.
-                        const key = JSON.stringify(selection.actualPath);
-                        if (selection.key === "ability-scores") return <AbilityScores key={key} selection={selection} />;
-                        // The starting equipment picks are one group under one heading, above the tables (ORC-506).
-                        if (step.name === EQUIPMENT_STEP && !isList(selection)) {
-                          const starting = step.selections.filter((s) => !isList(s));
-                          if (selection !== starting[0]) return null;
-                          return <StartingEquipment key="starting-equipment" picks={starting} section={(pick) => <Selection selection={pick} />} />;
-                        }
-                        if (isList(selection))
-                          return (
-                            <Fragment key={key}>
-                              {/* One "Add items" button for all the inventory lists, above the first (ORC-373). */}
-                              {selection === step.selections.find(isList) && <AddItems lists={step.selections.filter(isList)} />}
-                              <Inventory selection={selection} />
-                            </Fragment>
-                          );
-                        if (step.name === SPELLS_STEP) return <SpellStepSelection key={key} selection={selection} />;
-                        if (step.name === DESCRIPTION_STEP && isAlignment(selection)) return null;
-                        return <Selection key={key} selection={selection} />;
-                      })}
+                    {!step.empty && step.name !== PROFICIENCIES_STEP && step.selections.map((selection) => stepSection(step, selection))}
                     {step.name === NAME_STEP && <NameStep autoFocus={focusName.current} onEnter={() => go(CLASS_STEP)} />}
                     {/* A class that prepares from its whole list can have no spell to pick, and still spells to prepare. */}
                     {step.name === SPELLS_STEP && <PreparedSpells />}
                     {step.name === EQUIPMENT_STEP && <Hands lists={step.selections.filter(isList)} />}
-                    {/* The last step: a button for each step with picks left, with its mark, above Back and "Go to the sheet".
-                    Nothing shows when no pick is left (ORC-488). */}
-                    <div className="space-y-3 border-t border-rule pt-3">
-                      {open.length > 0 && (
-                        <ul aria-label="Steps with picks left" className="flex flex-wrap gap-2">
-                          {open.map((s) => (
-                            <li key={s.name}>
-                              <Button aria-label={pickWords(s.name, s.toDo, s.tooMany)} onClick={() => go(s.name)}>
-                                {s.name}
-                                {s.toDo > 0 && <NoteCount>{s.toDo}</NoteCount>}
-                                {s.tooMany > 0 && <NoteCount tone="failed">Remove {s.tooMany}</NoteCount>}
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      {/* Back and Next. The Name step has no Back, and Next stays at the right. Under 860px the Sheet button is
-                  between them. */}
-                      <div className="flex flex-wrap justify-between gap-2">
-                        {back ? <Button onClick={() => go(back.name)}>Back</Button> : <span />}
-                        {sheet && (
-                          <Button className="min-[860px]:hidden" onClick={() => setSheetOpen(true)}>
-                            Sheet
-                          </Button>
-                        )}
-                        {next ? (
-                          <Button variant="solid" onClick={() => go(next.name)}>
-                            Next: {next.name}
-                          </Button>
-                        ) : (
-                          sheetLink && (
-                            <ButtonLink variant="solid" render={sheetLink}>
-                              Go to the sheet
-                            </ButtonLink>
-                          )
-                        )}
-                      </div>
-                    </div>
+                    <StepFoot open={open} back={back} next={next} go={go} sheetLink={sheetLink} onOpenSheet={sheet ? () => setSheetOpen(true) : undefined} />
                   </>
                 )}
               </OpenStepProvider>
@@ -254,11 +197,98 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   );
 }
 
+interface StepFootProps {
+  open: { name: StepName; toDo: number; tooMany: number }[];
+  back: BuilderStep | undefined;
+  next: BuilderStep | undefined;
+  go: (to: StepName) => void;
+  sheetLink: BuilderProps["sheetLink"];
+  /** Opens the sheet panel; undefined before the character has a sheet. */
+  onOpenSheet: (() => void) | undefined;
+}
+
+/** The foot of the open step: the steps with picks left on the last step, then Back, Sheet and Next. */
+function StepFoot({ open, back, next, go, sheetLink, onOpenSheet }: StepFootProps) {
+  // On the last step, a button for each step with picks left, with its mark, above Back and "Go to the sheet". Nothing
+  // shows when no pick is left (ORC-488).
+  return (
+    <div className="space-y-3 border-t border-rule pt-3 max-[720px]:border-t-0 max-[720px]:pt-0">
+      {open.length > 0 && (
+        <ul aria-label="Steps with picks left" className="flex flex-wrap gap-2">
+          {open.map((s) => (
+            <li key={s.name}>
+              <Button aria-label={pickWords(s.name, s.toDo, s.tooMany)} onClick={() => go(s.name)}>
+                {s.name}
+                {s.toDo > 0 && <NoteCount>{s.toDo}</NoteCount>}
+                {s.tooMany > 0 && <NoteCount tone="failed">Remove {s.tooMany}</NoteCount>}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* Back and Next. The Name step has no Back, and Next stays at the right. Under 860px the Sheet button is
+      between them. Under 720px they are a bar fixed at the foot of the window, above the safe area, and a
+      place of the bar's height after the step keeps the last content above it (ORC-508). */}
+      <div
+        data-builder-bar=""
+        className="flex flex-wrap justify-between gap-2 max-[720px]:fixed max-[720px]:inset-x-0 max-[720px]:my-0 max-[720px]:bottom-0 max-[720px]:z-10 max-[720px]:flex-nowrap max-[720px]:border-t max-[720px]:border-rule-strong max-[720px]:bg-paper"
+      >
+        {back ? <Button onClick={() => go(back.name)}>Back</Button> : <span />}
+        {onOpenSheet && (
+          <Button className="min-[860px]:hidden" onClick={onOpenSheet}>
+            Sheet
+          </Button>
+        )}
+        {next ? (
+          <Button variant="solid" onClick={() => go(next.name)}>
+            Next: {next.name}
+          </Button>
+        ) : (
+          sheetLink && (
+            <ButtonLink variant="solid" render={sheetLink}>
+              Go to the sheet
+            </ButtonLink>
+          )
+        )}
+      </div>
+      <div aria-hidden="true" className="hidden h-[calc(var(--builder-bar-height)+env(safe-area-inset-bottom,0px))] max-[720px]:block" />
+    </div>
+  );
+}
+
 /** The name of a step button with its marks in words, as the rail gives it: "Equipment, 7 picks left". */
 const pickWords = (name: string, toDo: number, tooMany: number) => {
   const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
   return [name, toDo > 0 && `${picks(toDo)} left`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
 };
+
+/**
+ * The part of the open step for one of its selections: the ability score control, the starting equipment group (for
+ * the first starting equipment selection, ORC-506), an inventory list, a spell selection, or the control of the
+ * selection. Null for a selection that another part shows.
+ */
+function stepSection(step: BuilderStep, selection: BuilderSelection): ReactNode {
+  // A class and a background can have starting equipment with the same key.
+  const key = JSON.stringify(selection.actualPath);
+  if (selection.key === "ability-scores") return <AbilityScores key={key} selection={selection} />;
+  // The starting equipment picks are one group under one heading, above the tables (ORC-506).
+  if (step.name === EQUIPMENT_STEP && !isList(selection)) {
+    const starting = step.selections.filter((s) => !isList(s));
+    if (selection !== starting[0]) return null;
+    return <StartingEquipment key="starting-equipment" picks={starting} section={(pick) => <Selection selection={pick} />} />;
+  }
+  if (isList(selection))
+    return (
+      <Fragment key={key}>
+        {/* One "Add items" button for all the inventory lists, above the first (ORC-373). */}
+        {selection === step.selections.find(isList) && <AddItems lists={step.selections.filter(isList)} />}
+        <Inventory selection={selection} />
+      </Fragment>
+    );
+  if (step.name === SPELLS_STEP) return <SpellStepSelection key={key} selection={selection} />;
+  if (step.name === DESCRIPTION_STEP && isAlignment(selection)) return null;
+  return <Selection key={key} selection={selection} />;
+}
 
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");

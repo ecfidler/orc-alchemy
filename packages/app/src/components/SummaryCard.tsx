@@ -99,3 +99,50 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
     </section>
   );
 }
+
+/**
+ * The parts of the summary line (SummaryLine, ORC-508) from the lines of the card (summaryLines), as label and the text
+ * that shows: "Cleric 1", "HP 11", "AC 18", "25 ft.". A character with no class has "No class", and a part with no
+ * value is left out.
+ */
+export function summaryLineParts(lines: Map<string, string>): [label: string, shown: string][] {
+  const parts: [string, string][] = [
+    ["Class", lines.get("Class") || "No class"],
+    ["Hit points", lines.get("Hit points") ? `HP ${lines.get("Hit points")}` : ""],
+    ["Armor Class", lines.get("Armor Class") ? `AC ${lines.get("Armor Class")}` : ""],
+    ["Speed", lines.get("Speed") ?? ""],
+  ];
+  return parts.filter(([, shown]) => shown !== "");
+}
+
+/**
+ * The summary line of a page narrower than 860px, where the summary card does not show (ORC-508): the class line and
+ * the main numbers, "Cleric 1 · HP 11 · AC 18 · 25 ft.". It has a fixed height, and a long line is cut with "…", so a
+ * change does not move the page. It sticks at the top of the window while the step scrolls, so the player sees a pick
+ * change the numbers.
+ */
+export function SummaryLine({ sheet }: { sheet: Sheet }) {
+  const splitClass = useSplitClassName();
+  const parts = summaryLineParts(new Map(summaryLines(sheet, (name, key) => splitClass(name, key).name)));
+  const text = parts.map(([, shown]) => shown).join(" · ");
+  return (
+    <section
+      aria-label="Summary line"
+      className="sticky top-0 z-10 -mx-4 flex h-9 items-center border-b border-rule bg-paper px-4 font-sans text-[13.5px] min-[860px]:hidden"
+    >
+      <dl title={text} className="flex min-w-0 items-center truncate">
+        {parts.map(([label, shown], i) => (
+          <div key={label} className="contents">
+            {i > 0 && (
+              <span aria-hidden="true" className="px-1.5 text-ink-muted">
+                ·
+              </span>
+            )}
+            <dt className="sr-only">{label}</dt>
+            <dd className={`whitespace-nowrap ${i === 0 ? "truncate font-semibold" : ""}`}>{shown}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
