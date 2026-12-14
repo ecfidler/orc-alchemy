@@ -69,6 +69,9 @@ export function shortName(optionName: string, groupName: string): string {
   return optionName;
 }
 
+/** The name of a tab item: the full name of an entry, or the name of a group. */
+export const itemName = (item: TabItem) => (item.kind === "entry" ? item.feature.name : item.kind === "pick" ? item.name : item.entry.resource.name);
+
 /** The order of a level in a class tab: an entry with no level goes after the entries of level 1. */
 const levelRank = (level: number | null) => level ?? 1.5;
 

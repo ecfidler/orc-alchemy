@@ -137,7 +137,8 @@ bun run test       # vitest
     to 26rem), "short" (up to 7rem) or "full". `onBlur` and `onKeyDown`
     reach the input, for example to write the text on blur or on Enter.
     With `autoFocus`, the input gets the focus when it first shows; a
-    later render does not move the focus. Put it in a label, or give it an
+    later render does not move the focus. `maxLength` is the most
+    characters that it takes. Put it in a label, or give it an
     `aria-label`. `TextArea` is the same for more than one line, as a
     native textarea with `rows`. It takes `onBlur` too, but no `onKeyDown`:
     Enter in it is a new line. Styles: `src/field.css`.
@@ -183,6 +184,8 @@ bun run test       # vitest
   - `Field`: Base UI Field, for one control. It shows its `errors` after
     the control, as a list named "Problems: {label}", and is invalid while
     it has some. A Base UI control in it gets the list as its description.
+    With `reserveError`, it keeps a line of space below the control for
+    the errors, so the layout does not move when they show.
   - `FieldErrors`: the error list alone, for errors that belong to no
     field or group.
   - Styles for the three: `src/field.css`. A legend is semibold.
@@ -461,7 +464,8 @@ bun run test       # vitest
       makes a value in it a group with `aria-labelledby={labelId}`.
       `action` is a small control at the end of the label row, for
       example a button that opens more. It is not a part of the box's
-      name, so give it its own name.
+      name, so give it its own name. `lead` is a small control at the
+      start of the label row (ORC-474).
     - `SmallBox`: a small `value` in a cell, with the label beside it.
       `className` adds classes to the box.
     - `StatBox`: a box with its label, a large `value` and an `oval` that
@@ -622,7 +626,11 @@ bun run test       # vitest
     accessible name are the full name. Left and Right, Home and End move
     the focus between the tabs and the More button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
-    shows all the tabs. Styles: `src/tab-row.css`.
+    shows all the tabs. `end` is a small control after the tabs on the
+    same rule, for example a button that adds a tab (ORC-475). It is not
+    in the tab list, so it is a Tab stop of its own, and the tabs fit in
+    the room before it. A `variant="bare"` Button in `end` has the look of
+    a tab name: muted, ink on hover. Styles: `src/tab-row.css`.
   - `GroupPart`: a `heading` in bold with its `children` below it on a
     grey line at the left (ORC-472). It is a group named by its heading,
     and shows no count. With `open` and `onOpenChange` (ORC-473) a chevron
@@ -643,6 +651,23 @@ bun run test       # vitest
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
     Styles: `src/resource.css`.
+  - `MoveList`, `MoveListItem`, `MoveListMove` and `MoveListProps`: a
+    list of rows that move (ORC-474). `MoveList` takes a `label` (the
+    name of the list), `items` (`MoveListItem[]`, each `{ id, name,
+    content, below? }`) and `onMove(move)`, where `move` is `{ id, from,
+    to, by }` and `by` is "drag" or "arrow"; the owner puts the row at
+    its new place, and writes a status text. Each row has a grip, its
+    `content`, and an up and a down button named "Move {name} up" and
+    "Move {name} down". The arrow of a row at an end is disabled. After a
+    move with an arrow, the focus stays on that arrow of the row, or goes
+    to the other arrow when the move disabled it. The grip is not a Tab
+    stop. The drag uses pointer events on the grip with pointer capture
+    and `touch-action: none`, with no HTML drag and drop: a line shows
+    where the row goes, the drop moves it, Escape and a pointer cancel
+    put it back, and near the top or bottom edge the box that scrolls the
+    list scrolls. `below` shows under the row and moves with it, for
+    example a `MoveList` of its parts on a line at the left. Styles:
+    `src/move-list.css`.
   - `LetterMark`: one or two letters (`letter`, for example "QS") in a
     small square with an ink outline, after a name (ORC-472). Its title
     and its accessible name are the `label` ("Quick step"); a screen

@@ -1,0 +1,87 @@
+/* MoveList: rows that move, each with a grip, its content and two arrows (docs/design/features-and-traits.md, "A move"). */
+
+@layer components {
+  .ui-move-list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ui-move-list[data-dragging] {
+    user-select: none;
+  }
+
+  .ui-move-item {
+    position: relative;
+    display: grid;
+    gap: 4px;
+  }
+  /* The rows of a list in a row: below the row, on a line at the left, as the parts of a group. */
+  .ui-move-item > .ui-move-list {
+    gap: 4px;
+    margin-left: 13px;
+    padding-left: 12px;
+    border-left: 1.5px solid var(--rule-strong);
+  }
+
+  /* The line where the row goes: in the gap before the row, or after the last row. */
+  .ui-move-item[data-drop]::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--ink);
+    pointer-events: none;
+  }
+  .ui-move-item[data-drop="before"]::before {
+    top: -4px;
+  }
+  .ui-move-item[data-drop="after"]::before {
+    bottom: -4px;
+  }
+  .ui-move-item[data-dragged] > .ui-move-row {
+    opacity: 0.5;
+  }
+
+  .ui-move-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 3px 6px 3px 4px;
+    background: var(--paper-raised);
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+  }
+  .ui-move-row > .ui-button {
+    flex: none;
+  }
+
+  /* The grip is not a Tab stop. touch-action: none gives a finger drag to the pointer events, not to the scroll. */
+  .ui-move-grip {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 26px;
+    color: var(--ink-muted);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .ui-move-list[data-dragging] .ui-move-grip {
+    cursor: grabbing;
+  }
+
+  .ui-move-content {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+}

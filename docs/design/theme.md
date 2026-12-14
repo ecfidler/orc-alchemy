@@ -1156,6 +1156,41 @@ the ability highlight, inspiration and the AC pick.
     are two link buttons in 11px Inter, **Close all** and **Open all**.
     The builder preview and the 2024
     sheet have no footer: there, the chevrons change the view only.
+    At the start of the row is the link button **Organize** (ORC-474).
+  * **The Organize mode** (ORC-474). Under the tab row is the status line:
+    12.5px Inter on the `--panel` fill, with a small radius, at least 36px
+    high. Each tab item is a short row (`MoveList`): a 1px `--rule-strong`
+    border with a 4px radius on `--paper-raised`, at least 36px high, with
+    the grip (six `--ink-muted` dots) at the left, the name in bold and its
+    type mark, and two small ghost buttons with the up and down pixel icons
+    at the right. The options of a group are short rows below it, on a
+    1.5px `--rule-strong` line at the left. During a drag the row is at
+    half opacity, and a 2px ink line shows where it goes. The footer has
+    a small solid **Done** button at its end, and no Close all or Open all.
+  * **The controls of the tabs** (ORC-475). In the mode only, a plus (the
+    `plus` pixel icon, `--ink-muted`, `--ink` on hover) is at the end of
+    the tab row on its rule (the `end` slot of `TabRow`), after the More
+    button. It opens the narrow dialog **New tab**. A user tab has a small
+    ghost **Add entries** button with the plus at the end of the status
+    line, and each of its short rows has a small ghost **Remove** button
+    before the arrows. The start of the footer has the link buttons **Edit
+    tabs** and **Reset**; Reset is muted while it is disabled. The message
+    of a tab name is the field error, in the space under the field that the
+    field keeps for it.
+  * **The Edit tabs dialog** (ORC-475): a narrow dialog with an X and a
+    solid **Done**. All is the first row, on the `--panel` fill with the
+    label "Always first" and no control. The other tabs are short rows of
+    a `MoveList` with small ghost buttons: **Hide** or **Show** for an app
+    tab, **Rename** and **Delete** for a user tab. A label in 10.5px Inter
+    caps, `--ink-muted`, follows the name: "Hidden" or "Your tab". Under a
+    rule below the list is the field **New tab** with the ghost button
+    **Add the tab**.
+  * **Add entries and Reset** (ORC-475). Add entries is a narrow dialog: a
+    12.5px muted count line, then a fieldset for each app tab with a
+    checkbox for each tab item; a group has "with its 3 options" in
+    `--ink-muted` after its name. Reset and the delete question are alert
+    dialogs: an intro line, a list of the parts that go, and a closing
+    line.
 * **Notes.**
 
 ## Spellcasting

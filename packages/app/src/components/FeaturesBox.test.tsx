@@ -1,6 +1,7 @@
 // The box "Features & traits" with its tabs (ORC-472, features-and-traits.md "The tabs" and "Groups"): the tab row,
 // a resource group in each class tab with the shared count, the cost button of a class tab, the type marks, and the
-// open tab in localStorage by the id of the character; the closed entries and Close all (ORC-473).
+// open tab in localStorage by the id of the character; the closed entries and Close all (ORC-473); the Organize mode
+// (ORC-474).
 import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -8,6 +9,7 @@ import { useState } from "react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { organization, setOrganization } from "../engine/organization.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
@@ -30,7 +32,7 @@ const clericPaladinElf = () => {
 /** The record of the last PlaySheet, for a test that reads the closed ids. */
 let record: StrictEntity | null = null;
 
-/** The sheet page in small: the spent counts and the closed ids of the character change with the controls. */
+/** The sheet page in small: the spent counts, the closed ids and the organization of the character change with the controls. */
 function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: string }) {
   const [entity, setEntity] = useState(start);
   record = entity;
@@ -43,6 +45,8 @@ function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: 
     },
     closed: closedIds(entity),
     onClosed: (ids) => setEntity((now) => setClosedIds(engine(), now, ids)),
+    organization: organization(entity),
+    onOrganization: (next) => setEntity((now) => setOrganization(engine(), now, next)),
   };
   return <CharacterSheet sheet={sheetOf(entity)} play={play} characterId={characterId} />;
 }
@@ -191,8 +195,76 @@ test("Close all closes each entry, group and option; a click on a heading then s
 test("without play, the chevrons change the view only, and the box has no footer", () => {
   render(<CharacterSheet sheet={sheetOf(monk20())} preview />);
   expect(box().queryByRole("button", { name: "Close all" })).toBeNull();
+  expect(box().queryByRole("button", { name: "Organize" })).toBeNull();
   click(panel().getByRole("button", { name: "Flurry of Blows, open" }));
   expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
   click(box().getByRole("tab", { name: "Monk" }));
   expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
+});
+
+/** The names of the rows of a list of the Organize mode, without the rows of the lists in them. */
+const rowNames = (list: HTMLElement) => [...list.children].map((row) => row.querySelector(".ui-move-content > span")?.textContent ?? "");
+const statusLine = () => box().getByRole("status").textContent;
+const organizeMonk = () => {
+  render(<PlaySheet start={monk20()} />);
+  click(box().getByRole("tab", { name: "Monk" }));
+  click(box().getByRole("button", { name: "Organize" }));
+};
+
+test("Organize starts the mode: a status line, one short row for each item, and the options of a group closed in play", () => {
+  render(<PlaySheet start={monk20()} />);
+  click(box().getByRole("tab", { name: "Monk" }));
+  click(panel().getByRole("button", { name: "Ki, open" }));
+  click(box().getByRole("button", { name: "Organize" }));
+  expect(document.activeElement).toBe(box().getByRole("button", { name: "Done" }));
+  expect(statusLine()).toBe("The tab Monk. Drag a row, or use the arrows.");
+  expect(box().queryByRole("button", { name: "Close all" })).toBeNull();
+  // A short row has no count, no cost button and no text.
+  expect(panel().queryByRole("button", { name: /: spend|left$/ })).toBeNull();
+  expect(panel().queryByText("ki points", { exact: false })).toBeNull();
+  const rows = rowNames(panel().getByRole("list", { name: "Monk" }));
+  expect(rows[0]).toBe("Ki");
+  expect(panel().getByRole("button", { name: "Move Ki up" })).toHaveProperty("disabled", true);
+  expect(rowNames(panel().getByRole("list", { name: "Ki" }))).toContain("Flurry of Blows");
+
+  click(box().getByRole("button", { name: "Done" }));
+  expect(document.activeElement).toBe(box().getByRole("button", { name: "Organize" }));
+  expect(box().queryByRole("status")).toBeNull();
+  expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
+  expect(organization(record as StrictEntity)).toEqual({});
+});
+
+test("an arrow moves a row and saves the full order of the tab at once; the status line says it; play shows the order", () => {
+  organizeMonk();
+  const list = () => panel().getByRole("list", { name: "Monk" });
+  const names = rowNames(list());
+  const second = names[1];
+  click(panel().getByRole("button", { name: `Move ${second} up` }));
+  expect(rowNames(list())).toEqual([second, names[0], ...names.slice(2)]);
+  expect(statusLine()).toBe(`${second} moved up: place 1 of ${names.length}.`);
+  expect(organization(record as StrictEntity).orders?.["class/monk"]).toHaveLength(names.length);
+  // An option moves in its group.
+  const options = rowNames(panel().getByRole("list", { name: "Ki" }));
+  click(panel().getByRole("button", { name: `Move ${options[0]} down` }));
+  expect(rowNames(panel().getByRole("list", { name: "Ki" }))).toEqual([options[1], options[0], ...options.slice(2)]);
+  expect(statusLine()).toBe(`${options[0]} moved down: place 2 of ${options.length}.`);
+  expect(organization(record as StrictEntity).optionOrders?.["resource/monk/ki"]?.slice(0, 2)).toEqual(
+    [options[1], options[0]].map((name) => `class/monk/${name}`),
+  );
+
+  click(box().getByRole("button", { name: "Done" }));
+  const before = (a: string, b: string) => panel().getAllByText(a)[0].compareDocumentPosition(panel().getAllByText(b)[0]) & Node.DOCUMENT_POSITION_FOLLOWING;
+  expect(before(second, "Ki")).toBeTruthy();
+  expect(before(options[1], options[0])).toBeTruthy();
+});
+
+test("in the mode the All tab has the note and no move control; a change of the tab gives the hint of the new tab", () => {
+  organizeMonk();
+  click(panel().getByRole("button", { name: "Move Ki down" }));
+  expect(statusLine()).toMatch(/^Ki moved down/);
+  click(box().getByRole("tab", { name: "All" }));
+  expect(statusLine()).toBe("The All tab keeps the order of the app. Open a different tab to change its order.");
+  expect(panel().queryAllByRole("button")).toEqual([]);
+  click(box().getByRole("tab", { name: "Monk" }));
+  expect(statusLine()).toBe("The tab Monk. Drag a row, or use the arrows.");
 });

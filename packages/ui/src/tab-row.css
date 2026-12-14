@@ -82,6 +82,36 @@
     border-top: 1px solid var(--rule);
   }
 
+  /* The `end` control: after the tab list, on the same rule. The list takes the room before it. */
+  .ui-tab-row:where([data-end]) {
+    display: flex;
+    align-items: flex-end;
+  }
+  .ui-tab-row:where([data-end]) > .ui-tab-row-list:not(.ui-tab-row-measure) {
+    flex: 1;
+    min-width: 0;
+  }
+  .ui-tab-row-end {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    align-self: stretch;
+    padding-left: 10px;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  /* A bare Button in `end`, for example a plus, has the look of a tab name: muted, ink on hover. */
+  .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {
+    display: grid;
+    place-items: center;
+    padding: 6px 2px;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .ui-tab-row-end > .ui-button:where([data-variant="bare"]):hover {
+    color: var(--ink);
+  }
+
   /*
    * The copy that the row measures: out of sight. It has the width of the row and clips the copies that do not fit,
    * so a long row does not make the page scroll sideways; each copy keeps its own width (flex: none).

@@ -3,6 +3,7 @@
 // its line budget (ORC-486).
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
+import type { FeaturesRecord } from "./features-record.ts";
 import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import type { AcPick, DeathSaves } from "./play.ts";
@@ -12,7 +13,7 @@ import type { AcPick, DeathSaves } from "./play.ts";
  * text of the status toast. The sheet page gives it; without it, as in the builder preview, the sheet shows the play
  * state and cannot change it. Later tickets add a handler for each new control.
  */
-export interface SheetPlay {
+export interface SheetPlay extends FeaturesRecord {
   /** The text of the last action for the status toast of the sheet (ORC-326): "" when the sheet opens. */
   status: string;
   /** Changes with each action, so that the toast also shows and reads out a text that is the same as the last one. */
@@ -43,9 +44,6 @@ export interface SheetPlay {
   onInspiration: (on: boolean) => void;
   /** Writes the AC pick after a pick in the menu of the Armor Class box, as one sheet change; null is "Worn armor" (ORC-325). */
   onAcPick: (pick: AcPick | null) => void;
-  /** The ids of the closed entries of "Features & traits" (engine/closed.ts, ORC-473), and their write as one sheet change. */
-  closed?: readonly string[];
-  onClosed?: (ids: readonly string[]) => void;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
    * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.

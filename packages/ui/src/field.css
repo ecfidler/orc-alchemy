@@ -140,6 +140,13 @@
     justify-self: stretch;
   }
 
+  /* reserveError: a row below the control that keeps a line of space for the errors. */
+  .ui-field:where([data-reserve-error]) {
+    display: grid;
+    grid-template-rows: auto minmax(1.5rem, auto);
+    gap: 4px;
+  }
+
   .ui-field-errors {
     color: var(--danger);
   }

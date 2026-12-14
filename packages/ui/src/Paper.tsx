@@ -29,6 +29,7 @@ export function FramedBox({
   className,
   labelId,
   action,
+  lead,
 }: {
   label: ReactNode;
   children: ReactNode;
@@ -36,6 +37,8 @@ export function FramedBox({
   labelId?: string;
   /** A small control at the end of the label row, for example a button that opens more. It is not a part of the box's name, so give it its own name. */
   action?: ReactNode;
+  /** A small control at the start of the label row (ORC-474), as `action` is at its end. */
+  lead?: ReactNode;
 }) {
   const ownId = useId();
   const grouped = labelId === undefined;
@@ -43,12 +46,13 @@ export function FramedBox({
   return (
     <div role={grouped ? "group" : undefined} aria-labelledby={grouped ? id : undefined} className={className ? `ui-framed-box ${className}` : "ui-framed-box"}>
       {children}
-      {action === undefined ? (
+      {action === undefined && lead === undefined ? (
         <Label id={id}>{label}</Label>
       ) : (
         <div className="ui-framed-box-foot">
+          {lead !== undefined && <span className="ui-framed-box-lead">{lead}</span>}
           <Label id={id}>{label}</Label>
-          <span className="ui-framed-box-action">{action}</span>
+          {action !== undefined && <span className="ui-framed-box-action">{action}</span>}
         </div>
       )}
     </div>
