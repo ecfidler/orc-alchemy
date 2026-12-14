@@ -97,12 +97,12 @@ test("the list is one Tab stop: the arrow keys, Home and End move the selection,
   await expect(viewHeading(page)).toHaveText("Raise Dead");
   await page.keyboard.press("Home");
   await expect(row(page, "Guidance")).toBeFocused();
-  // The focus ring of the selected row is a paper outline on the ink fill.
+  // The focus ring of the selected row is an ink outline on its tint (ORC-488).
   const ring = await row(page, "Guidance").evaluate((element) => {
     const style = getComputedStyle(element);
     return { outline: style.outlineColor, style: style.outlineStyle, text: style.color, fill: style.backgroundColor };
   });
-  // The text of the selected row is paper, on the ink fill.
+  // The text of the selected row is ink, on the tint.
   expect(ring).toEqual({ outline: ring.text, style: "solid", text: ring.text, fill: expect.not.stringMatching(ring.text) });
   // The rows are one stop: Tab goes on to the other controls of the panel, and never to the sheet or another row.
   const focusedRows = new Set<string>();

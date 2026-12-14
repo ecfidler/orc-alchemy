@@ -30,7 +30,7 @@ interface ClassCardsProps {
  */
 export function ClassCards({ options, action, needs }: ClassCardsProps) {
   const id = useId();
-  const packOf = useOptionPack(CLASS_TYPE);
+  const splitClass = useSplitClassName();
   const [shown, setShown] = useState<BuilderOption | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -40,7 +40,7 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
           const icon = classIcon(option.key);
           const need = needs?.get(option.key);
           const needId = `${id}-${option.key}`;
-          const { name, pack } = splitPack(option.name, packOf(option.key));
+          const { name, pack } = splitClass(option.name, option.key);
           return (
             <li key={option.key}>
               <Button
@@ -76,6 +76,25 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
 }
 
 /**
+ * The name of a class option without its pack, and the pack: a pack class shows its pack once, as small text under
+ * its name (ORC-488). The name is the full name for an SRD class.
+ */
+export function useClassName(option: BuilderOption): { name: string; pack?: string } {
+  return useSplitClassName()(option.name, option.key);
+}
+
+/** Splits a class name, by the class key, into the name without its pack and the pack (useClassName). */
+export function useSplitClassName(): (name: string, key: string) => { name: string; pack?: string } {
+  const packOf = useOptionPack(CLASS_TYPE);
+  return (name, key) => splitPack(name, packOf(key));
+}
+
+/** The name of a class option without its pack (useClassName), as text, for a button such as "Choose Fighter". */
+export function ClassName({ option }: { option: BuilderOption }) {
+  return useClassName(option).name;
+}
+
+/**
  * The modal of a class: the detail of the class (ClassDetail), which scrolls, and, when it has one, the action in a
  * row at the bottom right that stays in view (ORC-367), such as "Choose Fighter". About opens it with no action.
  */
@@ -90,10 +109,16 @@ export function ClassModal({
   onOpenChange: (open: boolean) => void;
   action?: ReactNode;
 }) {
-  const pack = useOptionPack(CLASS_TYPE)(option.key);
+  const { name, pack } = useClassName(option);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={option.name} size="narrow" footer={false} actions={action}>
-      <ClassDetail optionKey={option.key} name={option.name} pack={pack} />
+    // The title is the name without its pack: "From {pack}" is under it (ORC-488).
+    <Dialog open={open} onOpenChange={onOpenChange} title={name} size="narrow" footer={false} actions={action}>
+      {/* The features table shows a moment after the modal opens. On a wide page the detail has the height of the
+      window from the open, so the table does not move the action row (ORC-488, spec "No layout shift"). The extra
+      space is under the detail. On a phone the modal fills the screen already. */}
+      <div className="min-[601px]:min-h-[calc(100dvh-200px)]">
+        <ClassDetail optionKey={option.key} name={option.name} pack={pack} />
+      </div>
     </Dialog>
   );
 }

@@ -51,7 +51,8 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, the pick pic
   open();
   expect(await facts("Dwarf")).toContainEqual(["Subrace", "Hill Dwarf: Wisdom +1"]);
   fireEvent.click(within(race()).getByRole("button", { name: "Choose Dwarf" }));
-  await waitFor(() => expect(header()).toBe("Dwarf,Done"));
+  // The header names the one subrace under the race (ORC-488).
+  await waitFor(() => expect(header()).toBe("Dwarf,Hill Dwarf,Done"));
   expect(subracePicks()).toEqual([["hill-dwarf"]]);
   expect(within(race()).queryByRole("region", { name: "Choices" })).toBeNull();
   expect(within(race()).getByRole("listitem").textContent).toBe("Tools,Proficiencies");

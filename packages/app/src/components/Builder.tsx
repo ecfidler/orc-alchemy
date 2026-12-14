@@ -3,12 +3,13 @@
 // autosaves. The step rail, the step title, Back and Next, and the left marks
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
-import { Button, ButtonLink, SidePanel, StepRail } from "@orc-alchemy/ui";
+import { Button, ButtonLink, NoteCount, SidePanel, StepRail } from "@orc-alchemy/ui";
 import { Fragment, type ReactElement, useEffect, useId, useRef, useState } from "react";
 import {
   type BuilderSelection,
   CLASS_STEP,
   DESCRIPTION_STEP,
+  isAlignment,
   NAME_STEP,
   openingStep,
   PROFICIENCIES_STEP,
@@ -97,6 +98,15 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   const counts = remainingByStep(steps);
   const rail = steps.map((s, i) => ({ value: s.name, label: s.name, left: counts[i].toDo, over: counts[i].tooMany, dimmed: s.empty }));
 
+  // The phone taps of the builder (ORC-488, index.css): the mark is on the root, because the dialogs of the builder
+  // portal to the body.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-builder", true);
+    return () => {
+      document.documentElement.toggleAttribute("data-builder", false);
+    };
+  }, []);
+
   // After Next, Back, or the browser's Back and Forward, the focus goes to the step title (spec, "Keyboard and screen
   // reader"). After a click on the rail, the focus stays on the rail. The step that opens does not take the focus.
   const title = useRef<HTMLHeadingElement>(null);
@@ -128,7 +138,10 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const back = steps[index - 1];
-  const next = steps[index + 1];
+  // Next skips a step with nothing to pick, which still opens from the rail (ORC-488).
+  const next = steps.slice(index + 1).find((s, i, after) => !s.empty || i === after.length - 1);
+  // On the last step, the steps that still have picks, as buttons with their marks (ORC-488).
+  const open = next ? [] : steps.flatMap((s, i) => (counts[i].toDo > 0 || counts[i].tooMany > 0 ? [{ name: s.name, ...counts[i] }] : []));
   return (
     <BuilderStatusToast>
       <div className="space-y-5">
@@ -180,26 +193,43 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                     {/* A class that prepares from its whole list can have no spell to pick, and still spells to prepare. */}
                     {step.name === SPELLS_STEP && <PreparedSpells />}
                     {step.name === "Equipment" && <Hands lists={step.selections.filter(isList)} />}
-                    {/* Back and Next. The Name step has no Back, and Next stays at the right. Under 860px the Sheet button is
+                    {/* The last step: a button for each step with picks left, with its mark, above Back and "Go to the sheet".
+                    Nothing shows when no pick is left (ORC-488). */}
+                    <div className="space-y-3 border-t border-rule pt-3">
+                      {open.length > 0 && (
+                        <ul aria-label="Steps with picks left" className="flex flex-wrap gap-2">
+                          {open.map((s) => (
+                            <li key={s.name}>
+                              <Button aria-label={pickWords(s.name, s.toDo, s.tooMany)} onClick={() => go(s.name)}>
+                                {s.name}
+                                {s.toDo > 0 && <NoteCount>{s.toDo}</NoteCount>}
+                                {s.tooMany > 0 && <NoteCount tone="failed">Remove {s.tooMany}</NoteCount>}
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {/* Back and Next. The Name step has no Back, and Next stays at the right. Under 860px the Sheet button is
                   between them. */}
-                    <div className="flex flex-wrap justify-between gap-2 border-t border-rule pt-3">
-                      {back ? <Button onClick={() => go(back.name)}>Back</Button> : <span />}
-                      {sheet && (
-                        <Button className="min-[860px]:hidden" onClick={() => setSheetOpen(true)}>
-                          Sheet
-                        </Button>
-                      )}
-                      {next ? (
-                        <Button variant="solid" onClick={() => go(next.name)}>
-                          Next: {next.name}
-                        </Button>
-                      ) : (
-                        sheetLink && (
-                          <ButtonLink variant="solid" render={sheetLink}>
-                            Go to the sheet
-                          </ButtonLink>
-                        )
-                      )}
+                      <div className="flex flex-wrap justify-between gap-2">
+                        {back ? <Button onClick={() => go(back.name)}>Back</Button> : <span />}
+                        {sheet && (
+                          <Button className="min-[860px]:hidden" onClick={() => setSheetOpen(true)}>
+                            Sheet
+                          </Button>
+                        )}
+                        {next ? (
+                          <Button variant="solid" onClick={() => go(next.name)}>
+                            Next: {next.name}
+                          </Button>
+                        ) : (
+                          sheetLink && (
+                            <ButtonLink variant="solid" render={sheetLink}>
+                              Go to the sheet
+                            </ButtonLink>
+                          )
+                        )}
+                      </div>
                     </div>
                   </>
                 )}
@@ -217,8 +247,11 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   );
 }
 
-/** The alignment selection, which the Description step shows as a ui Select (ORC-352). */
-const isAlignment = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.key === "alignment";
+/** The name of a step button with its marks in words, as the rail gives it: "Equipment, 7 picks left". */
+const pickWords = (name: string, toDo: number, tooMany: number) => {
+  const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
+  return [name, toDo > 0 && `${picks(toDo)} left`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
+};
 
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");

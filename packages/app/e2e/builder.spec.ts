@@ -2,7 +2,7 @@
 // pick, a change of class, a second class, the Spells step, Random character, the marks of picks left, a pick that does
 // not move its heading, and the Name and Description steps.
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   addClass,
   addFirstClass,
@@ -14,6 +14,7 @@ import {
   pickIn,
   picksIn,
   removeClass,
+  rowHead,
   section,
   stepButton,
 } from "./builder-helpers.ts";
@@ -125,7 +126,8 @@ test("a half-elf fighter 3 adds wizard levels, then removes them", async ({ page
   await expect(klass).toHaveText("Fighter 3");
   await expect(hitPointsTotal(page, "Fighter")).toHaveText("25");
   await pickIn(section(page, "Martial Archetype"), "Champion");
-  await expect(picksIn(section(page, "Martial Archetype"))).toHaveText(["Champion"]);
+  // The subclass row closes on the pick, with the pick in its head (ORC-488).
+  await expect(rowHead(section(page, "Martial Archetype"))).toContainText("Champion");
   await expect(hp).toHaveText("25");
 
   // A wizard's hit die is d6: the average is 4.
@@ -134,7 +136,7 @@ test("a half-elf fighter 3 adds wizard levels, then removes them", async ({ page
   await expect(builder.getByRole("heading", { level: 3, name: "Wizard", exact: true })).toBeVisible();
   await builder.getByRole("button", { name: "Add a Wizard level" }).click();
   await pickIn(section(page, "Arcane Tradition"), "School of Evocation");
-  await expect(picksIn(section(page, "Arcane Tradition"))).toHaveText(["School of Evocation"]);
+  await expect(rowHead(section(page, "Arcane Tradition"))).toContainText("School of Evocation");
   await expect(klass).toHaveText("Fighter 3, Wizard 2");
   await expect(preview.getByLabel("Level", { exact: true })).toHaveText("5");
   await expect(hp).toHaveText("35");
@@ -171,25 +173,30 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
 
   // The standard scores have Int 12: a wizard 1 prepares 2 spells.
   const prepared = builder.getByRole("region", { name: "Prepared spells: Wizard" });
-  await expect(prepared).toContainText("0 of 2 prepared");
+  // The count is the left mark of the heading (ORC-488).
+  const mark = prepared.locator("h3 .ui-left-mark");
+  await expect(mark).toHaveText("2 left");
   // The sheet lists only prepared spells: none yet, then Magic Missile.
   const spellTable = page.getByRole("dialog", { name: "Sheet" }).getByRole("table", { name: "Spells by level" });
   const firstLevel = spellTable.getByRole("row", { name: /^1st / });
   await openSheetPanel(page);
   await expect(firstLevel.getByRole("listitem")).toHaveCount(0);
   await closeSheetPanel(page);
-  // "Prepare spells" opens the Spells panel of the sheet in prepare mode (ORC-437); "Done" closes it.
+  // "Prepare spells" opens the Spells panel of the sheet in prepare mode (ORC-437); "Close" closes it (ORC-488).
   await expect(prepared.getByText("Prepared: None")).toBeVisible();
   const panel = await openPreparer(page);
   await panel.getByRole("checkbox", { name: "Prepared: Magic Missile" }).check();
-  await panel.getByRole("button", { name: "Done" }).click();
+  await closeButton(panel).click();
   await expect(panel).toBeHidden();
-  await expect(prepared).toContainText("1 of 2 prepared");
+  await expect(mark).toHaveText("1 left");
   await expect(prepared.getByText("Prepared: Magic Missile")).toBeVisible();
   await openSheetPanel(page);
   await expect(firstLevel.getByRole("listitem")).toHaveText(["Magic Missile"]);
   await expect(spellTable.getByRole("row", { name: /^Cantrips / })).toContainText("Fire Bolt");
 });
+
+/** The "Close" button of the prepare bar of the builder's Spells panel: the X of the panel has the same name, and no text. */
+const closeButton = (panel: Locator) => panel.getByRole("button", { name: "Close", exact: true }).filter({ hasText: "Close" });
 
 /** Clicks "Prepare spells" on the Spells step and returns the Spells panel that it opens. */
 async function openPreparer(page: Page) {
@@ -212,7 +219,9 @@ async function openClericSpells(page: Page) {
 
 test("the Spells step prepares in the panel: no limit on the boxes, and a red count over the limit (ORC-288, ORC-437)", async ({ page }) => {
   const prepared = await openClericSpells(page);
-  await expect(prepared.locator("[data-prepare-count]")).toHaveText("8 of 12 prepared");
+  // The step shows the count as the left mark of its heading (ORC-488).
+  const mark = prepared.locator("h3 .ui-left-mark");
+  await expect(mark).toHaveText("4 left");
   const panel = await openPreparer(page);
   // The count of the panel's prepare bar: the page behind the panel is hidden from the accessibility tree.
   const count = panel.locator("[data-prepare-count]").first();
@@ -231,9 +240,10 @@ test("the Spells step prepares in the panel: no limit on the boxes, and a red co
   await expect(count).toHaveText("13 of 12 prepared. Remove 1 spell.");
   await expect(count).toHaveAttribute("data-prepare-count", "over");
   await expect(box("Detect Magic")).toBeChecked();
-  // "Done" closes the panel, and the step shows the same count.
-  await panel.getByRole("button", { name: "Done" }).click();
-  await expect(prepared.locator("[data-prepare-count]")).toHaveText("13 of 12 prepared. Remove 1 spell.");
+  // "Close" closes the panel, and the step shows the same count as a red mark.
+  await closeButton(panel).click();
+  await expect(mark).toHaveText("Remove 1");
+  await expect(mark).toHaveAttribute("data-left", "over");
 });
 
 test("Random character opens a complete character in the builder", async ({ page }) => {
@@ -253,11 +263,11 @@ test("the rail and the headings show the picks left as marks, and a pick changes
   const builder = page.getByRole("region", { name: "Builder" });
   await expect(page.getByText("Every choice is made.")).toHaveCount(0);
   await expect(page.getByText(/more '.*' selection/)).toHaveCount(0);
-  // A new character has a class to pick, and the alignment on the Description step. The name has no mark.
+  // A new character has a class to pick. The name has no mark, and the alignment is optional, so no mark (ORC-488).
   await expect(stepButton(page, "Name")).toHaveAccessibleName("Name");
   await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, 1 pick left");
   await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies");
-  await expect(stepButton(page, "Description")).toHaveAccessibleName("Description, 1 pick left");
+  await expect(stepButton(page, "Description")).toHaveAccessibleName("Description");
   await expect(stepButton(page, "Equipment")).toHaveAccessibleName("Equipment");
   await expect(stepButton(page, "Race")).toHaveAccessibleName("Race, 1 pick left");
   // The mark on a step is the number only; the mark at a heading is "1 left", in the heading text.
@@ -328,13 +338,13 @@ test("the Description step has no name field, and writes XP on blur as an int", 
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });
 
-  // Description is the last step of ten, and it has the alignment to pick.
+  // Description is the last step of ten. Its alignment is optional, so it has no mark (ORC-488).
   const buttons = page.getByRole("navigation", { name: "Steps" }).getByRole("button");
   const order = ["Name", "Class", "Background", "Race", "Ability scores", "Proficiencies", "Feats", "Spells", "Equipment", "Description"];
   // Each button shows the number of its step, then its name.
   await expect(buttons).toHaveText(order.map((name, i) => new RegExp(`^${i + 1}${name}`)));
   const description = buttons.last();
-  await expect(description).toHaveAccessibleName("Description, 1 pick left");
+  await expect(description).toHaveAccessibleName("Description");
   await description.click();
   await expect(builder.getByLabel(/Character name/i)).toHaveCount(0);
 

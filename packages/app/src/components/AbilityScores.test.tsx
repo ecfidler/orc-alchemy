@@ -58,7 +58,20 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   // A dwarf with no subrace has only the Con +2 of its race.
   expect(read("data-token")).toEqual(["", "", "+2 Race", "", "", ""]);
   expect(NAMES.map((name) => chip(name).getAttribute("aria-label"))).toEqual(NAMES.map((name, i) => `${name} base score ${[15, 14, 13, 12, 10, 8][i]}`));
-  expect(strip()).toBe("Drag a score to a different box, or pick two scores to swap them.");
+  expect(strip()).toBe("Six set scores: 15, 14, 13, 12, 10 and 8. Drag a score, or pick two, to swap them.");
+});
+
+test("the box of the key ability of the first class has the Key ability tag, in the place of a token (ORC-488)", () => {
+  // The engine's character is a barbarian: Strength.
+  open(dwarf());
+  expect(read("data-key-ability")).toEqual(["Key ability", "", "", "", "", ""]);
+  expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: key ability");
+  cleanup();
+  // A cleric: its spellcasting ability, Wisdom. The dwarf's +2 Constitution keeps its token.
+  open(engine().setClass(dwarf(), 0, "cleric"));
+  expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
+  expect(within(box("Wisdom")).getByText("Cleric: key ability")).toBeTruthy();
+  expect(read("data-token")[2]).toBe("+2 Race");
 });
 
 test("two clicks swap two scores, and a live region says the result; a second click on the same chip puts it down", () => {
@@ -147,7 +160,7 @@ test("Point Buy starts at 8s, shows the cost of the next point, and counts point
   open(dwarf());
   fireEvent.click(method("Point Buy"));
   expect(built()).toEqual([8, 8, 10, 8, 8, 8]);
-  expect(strip()).toBe("27 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 27 of 27 points left");
   expect(read("data-next-cost")).toEqual(Array(6).fill("next: 1 pt"));
   const decrease = within(box("Strength")).getByRole("button", { name: "Decrease Strength" });
   const increase = within(box("Strength")).getByRole("button", { name: "Increase Strength" });
@@ -157,11 +170,11 @@ test("Point Buy starts at 8s, shows the cost of the next point, and counts point
   expect(read("data-next-cost")[0]).toBe("next: 2 pt");
   for (let i = 0; i < 2; i++) fireEvent.click(increase);
   expect(built()[0]).toBe(15);
-  expect(strip()).toBe("18 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 18 of 27 points left");
   expect(read("data-next-cost")[0]).toBe("max");
   expect(increase.hasAttribute("disabled")).toBe(true);
   fireEvent.click(decrease);
-  expect(strip()).toBe("20 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 20 of 27 points left");
   expect(increase.hasAttribute("disabled")).toBe(false);
 
   // Clicking the selected method again changes nothing.

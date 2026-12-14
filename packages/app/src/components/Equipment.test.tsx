@@ -52,7 +52,7 @@ test("a starting equipment selection has the control of its rule: option cards t
   // The barbarian's martial weapon: 3 options, so option cards, with the source in the name and the left mark.
   const weapon = region("Starting Equipment: Martial Weapon");
   expect(weapon.getByRole("heading").textContent).toBe("Starting Equipment: Martial Weapon,1 left");
-  expect(weapon.getAllByRole("button").map((b) => b.textContent)).toEqual(["<none>", "Any Martial Weapon", "Greataxe"]);
+  expect(weapon.getAllByRole("button").map((b) => b.textContent)).toEqual(["Any Martial Weapon", "Greataxe", "None"]);
   fireEvent.click(weapon.getByRole("button", { name: "Any Martial Weapon" }));
   await notBusy();
   // The pick opens a flat section below it: one pick of more than 6 options, a Choose button.

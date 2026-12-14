@@ -3,7 +3,7 @@
 // (ORC-373), and the worn armor, shield and weapons in hand, as the old
 // sheet's Equipped Items. Each list is a table (ORC-374). Each change is an
 // engine mutation.
-import { AddButton, Button, Checkbox, type ListItem, ListModal, Select, TextInput, XButton } from "@orc-alchemy/ui";
+import { AddButton, Button, Checkbox, FieldLabel, type ListItem, ListModal, Select, TextInput, XButton } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import {
@@ -317,16 +317,17 @@ export function Hands({ lists }: { lists: BuilderSelection[] }) {
   const showOff = off !== "none" || dualWield.includes(main);
 
   const dropdown = (label: string, key: Hand, value: string, keys: string[]) => (
-    <label className="flex flex-col">
-      <span>{label}</span>
+    // The label style of each other builder field: Inter caps above the select (ORC-488).
+    <FieldLabel label={label}>
       <Select
         aria-label={label}
         // A stored item that is no longer carried shows as none, as the old dropdowns did.
         value={keys.includes(value) ? value : "none"}
-        options={[["none", "<none>"], ...keys.map((k): [string, string] => [k, nameOf(k)])]}
+        options={[["none", "None"], ...keys.map((k): [string, string] => [k, nameOf(k)])]}
         onValueChange={(next) => run((e, entity) => wield(e, entity, key, next))}
+        className="w-56 max-w-full"
       />
-    </label>
+    </FieldLabel>
   );
   return (
     <section aria-labelledby={id} className="space-y-2">

@@ -268,6 +268,12 @@ From the top, the builder page has the action row, the step rail, and
 two columns: the open step at the left and the summary card at the
 right.
 
+* **Phone taps.** When the page is narrower than 720px, each button,
+  select and combobox of the builder, of its dialogs and of the sheet
+  panel is 40px tall or more, as the buttons of the action row are. The X of a row is 40px
+  square. A checkbox keeps its 14px look and has a hit area 40px
+  tall.[^orc-488]
+
 ## The action row
 
 The action row stays as the [Theme spec](theme.md#action-row) gives it:
@@ -300,6 +306,14 @@ step.[^orc-330]
 * A step with no selection for this character stays in the rail,
   dimmed. It opens, and it shows one line: "This character has no feat
   to pick." or "This character has no spell to pick."
+* A dimmed step is a control, so its text keeps a contrast of 4.5 : 1:
+  the muted color mixed 86 percent with the paper. Only the color
+  changes, so the row does not move. Under the pointer, the step has
+  the panel fill and the full muted color. The step number is 11px in the muted color, with no
+  opacity.[^orc-488]
+* Each step has the place of its mark, the width of a one-digit count,
+  also with no mark. So a new mark does not move the other
+  steps.[^orc-488]
 * The Spells step is not such a step when a class of the character
   prepares spells. The step then has spells to prepare.
 * The rail does not wrap. When it is wider than the page, it scrolls
@@ -308,6 +322,17 @@ step.[^orc-330]
 * Back and Next are below the step. Next names the step that follows:
   "Next: Background". The Name step has no Back. The Description step
   has "Go to the sheet" in the place of Next.
+* Next skips a dimmed step and names the step after it: on Proficiencies
+  of a character with no feat, "Next: Spells". The dimmed step stays in
+  the rail and still opens from there. Back does not skip.[^orc-488]
+* On the last step, a row of buttons above Back and "Go to the sheet"
+  names each step that still has picks, with its mark: "Proficiencies
+  2", "Equipment 7". A click opens that step. The name of a button has
+  the mark in words, as the rail: "Equipment, 7 picks left". With no
+  pick left, the row does not show.[^orc-488]
+* Alignment is an optional field. It is not a pick left: it puts no
+  mark on the Description step, and the step does not open first for
+  it.[^orc-488]
 * The step is the hash of the URL: the step name in lower case, with a
   hyphen for each space, for example `/build/{id}#ability-scores`. Each
   step change adds an entry to the browser history, so the Back and
@@ -342,13 +367,17 @@ The card has the same lines on each step:
 | Hit points | The maximum |
 | Armor Class | The value |
 | Speed | The value |
-| The six abilities | The total and the modifier of each, three in a row |
+| The six abilities | The total and the modifier of each, three in a row, under the 10.5px label of the ability[^orc-488] |
 
 * A line with no value keeps its place and shows nothing at the right.
 * When the character has no name, the Name line shows "Unnamed
   character", muted.
 * When a value is too long for its line, the line cuts it with "…" and
   stays on one line. The `title` of the value has the full text.
+* The Name line and the Class line have a fixed place of two lines. A
+  long name, or the class line of a character with two classes, takes
+  the two lines, and then cuts with "…". The class line names a pack
+  class without its pack: "Fighter 2, Artificer (Alternate) 1".[^orc-488]
 * When the character has no race, the Speed line is empty.
 * When the character has no class, the Level line and the Hit points
   line are empty.
@@ -455,7 +484,10 @@ no class equipment.
 * The modal has the button "Choose {class}" with the check icon. It
   makes the pick and closes the modal.
 * The content of the modal scrolls. The button is in a row at the bottom
-  of the modal that does not scroll, so it stays in view. The modals of
+  of the modal that does not scroll, so it stays in view. On a page wider
+  than 600px the modal has the height of the window from the open, so
+  the features table, which shows a moment later, does not move the
+  button.[^orc-488] The modals of
   Change and "Add a class" have the same row.[^orc-367]
 * The width of the part counts, not the width of the page, as for the
   list with a detail panel. Each card has the same size, also a card with
@@ -463,8 +495,12 @@ no class equipment.
 * The name of a pack class has its pack at the end: "Rune Knight
   (Class Pack)". The card shows the name without the pack, and the pack
   as small text under it. A long name makes its card higher, and all the
-  cards of its row get that height. No text goes out of a card. The
-  block of a class shows the full name on more lines, not cut.[^orc-429]
+  cards of its row get that height. No text goes out of a card.[^orc-429]
+* The pack shows once, as small text under the name, also in the block
+  and in the modal. The block shows the name without the pack on more
+  lines, not cut. The modal title is the name without the pack, and the
+  line "From {pack}" is under it. The buttons name the class without the
+  pack: "Choose Rune Knight", "Add Artificer (Alternate)".[^orc-488]
 * The facts and the features table come from a trial character that the
   engine builds with the class: at level 1 for the facts, and at each
   level from 1 to 20 for the table. The same rules thus give the text of
@@ -518,18 +554,25 @@ After the pick, each class is a **class block**.
 * The header does not move when the level or the class changes. On a
   narrow part, the level control, About and Change go to a second row
   below the name.[^orc-349]
+* The buttons of the header have the height of the level buttons,
+  34px. About and Change are one group. Remove and the button that
+  closes the block are a second group, apart from Change.[^orc-488]
 
 ## Choices
 
 * Each choice of the class is a **choice row**. The rows are in groups
   by level, with "Level 3" at the left of the group. Only a level with a
-  choice shows.
+  choice shows. On a part narrower than 480px, "Level 3" is above the
+  rows of its group, so the rows have the full width.[^orc-488]
 * A row shows the name of the choice at the left. At the right it shows
   the pick, or the left mark.
 * A click on the head of a row opens or closes the row. A row with
   picks left is open when the step opens. A row with its picks made is
   closed when the step opens.
 * A row stays open after a pick, until the player closes it.[^orc-336]
+  The subclass row is the exception: it closes on the pick in its
+  dialog, because its head shows the pick. The head then has the
+  focus.[^orc-488]
 * An open row shows the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
 * The subclass row has a Choose button. It opens a dialog with the
@@ -723,8 +766,10 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   equipment. The content of the panel scrolls. The row of the button
   stays at the bottom.
 * The button "Choose {name}", with the check icon, makes the pick.
-* Before a click on a name, the panel shows "Select a race to read
-  about it."
+* When it opens with no pick, the panel shows the first option of the
+  list. The focus does not move to its row. "Choose {name}" is still a
+  click. The row that the panel shows has a tint and an ink bar, not the
+  ink fill, so it does not look picked.[^orc-488]
 * A race with one subrace has no Subrace choice. The panel shows the
   subrace as one of the facts. A race with more than one subrace gets a
   Subrace row in Choices.
@@ -807,6 +852,9 @@ with the look of the class block.
 
 * The header has the name, with the pack as small text, the left mark
   of the step, and the ghost buttons About, Customize and Change.
+* A race with one subrace has the name of the subrace as small text on a
+  line under the race name, because Choices has no Subrace row for
+  it.[^orc-488]
 * About opens the content of the detail panel in a modal.
 * Customize opens the Customize dialog. The button text follows the
   [Homebrew forms spec](homebrew-forms.md#customize): Customize, Edit
@@ -886,12 +934,23 @@ narrower one. The last bullet of the list below gives the widths.
   Scores, Standard Roll, Point Buy, Manual Entry.
 * Under the toggle, a strip of fixed height holds the points that are
   left with a meter (Point Buy), a hint and the Re-roll button (Standard
-  Roll), or a hint (the two others).
+  Roll), or a hint (the two others). The text of each method but Manual
+  Entry first says what the method is: "Six set scores: 15, 14, 13, 12,
+  10 and 8.", "Each score is 4d6 without the lowest die." and "Each
+  score from 8 to 15 costs points."[^orc-488]
 * Each box reads from the top:
   1. The ability name, 13.5px, weight 600, in the ink color.
   2. The base score.
   3. The increases from other sources, as source tags (see the
      [Theme spec](theme.md)): "+2 Race", "+1 Subrace", "+2 Improvement".
+     The box of the key ability of the first class has the tag "Key
+     ability" first, with an ink border, in one of the two places of
+     the tag area. The key ability is the spellcasting ability of the
+     class, or else its main ability: Strength for a Barbarian, a
+     Fighter or a Paladin, Dexterity for a Monk, a Ranger or a Rogue.
+     A pack class with no spellcasting ability has no tag. The `title`
+     of the tag area and the text for a screen reader say "Cleric: key
+     ability".[^orc-488]
   4. The total and the modifier, large, on a shaded band at the bottom.
 * The boxes do not move and do not change their size when the method or
   a score changes.
@@ -1014,6 +1073,21 @@ hands and the prepared spells stay as today.
 
 * The steps get the step title, the marks and the rules of this
   document.
+* The empty option of a starting equipment selection shows "None", not
+  the "<none>" of the engine. It is the last card. The selects of the
+  hands show "None" too, first, as the empty value of a
+  select.[^orc-488]
+* The selects of the hands under "Equipped Items" are ui `Select`s with
+  the label style of each other builder field: Inter caps above the
+  select.[^orc-488]
+* The Spells step does not show the paragraph of the old app
+  "Except for cantrips, Clerics do not need to select known
+  spells...". The Prepared spells section of each class shows the
+  rule.[^orc-488]
+* The heading of the Prepared spells section of a class has the prepare
+  count as the left mark at its right, as each other selection: "1
+  left", "Done" or "Remove 1". A class with no known limit shows its
+  count as text under the heading: "8 prepared".[^orc-488]
 * A spell selection shows its heading with the left mark, the names of
   its picks, and an "Add spells" button with the `sparkles`
   icon.[^orc-357] The name of the button has the selection: "Add spells:
@@ -1146,9 +1220,8 @@ Treasure and Weapons, in the order of the step.
   the blur, "12.9" becomes "12", and a text that is not a number
   removes the value. The URL fields are `TextInput`s too.[^orc-352]
 * The step has "Go to the sheet" in the place of Next.
-* The left mark of Alignment is at the right of its label, in a fixed
-  place, and is a part of the name of the select: "Alignment, 1
-  left".[^orc-352]
+* Alignment is optional, so it has no left mark. Its label is
+  "Alignment".[^orc-488]
 * The one-line fields are three in a row on a step 600px wide or more,
   and one on a narrower step, as on a phone. The width of the step
   counts, not the width of the page. A text area and a URL field have the
@@ -1293,3 +1366,4 @@ one depends only on parts of the frame.
 [^orc-434]: Builder: rename Abilities to Ability scores, and the browser Back and Forward move between steps, <https://linear.app/orc-alchemy/issue/ORC-434>
 [^orc-435]: Builder: show subraces before the race pick, subrace option text, and a feat list with a detail panel, <https://linear.app/orc-alchemy/issue/ORC-435>
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
+[^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>

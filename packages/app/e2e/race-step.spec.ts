@@ -45,7 +45,9 @@ async function show(page: Page, name: string) {
 test("a race from the list: the panel shows its facts and traits, and Choose makes the pick, with the focus on Change", async ({ page }) => {
   await fighterOnRace(page);
   await expect(heading(page)).toHaveText("Race,1 left");
-  await expect(panel(page)).toHaveText("Select a race to read about it.");
+  // The panel opens on the first race, with no pick (ORC-488).
+  await expect(panel(page).getByRole("heading", { level: 4 })).toHaveText("Dragonborn");
+  await expect(row(page, "Dragonborn")).toHaveAttribute("aria-current", "true");
   await show(page, "Tiefling");
   await expect(row(page, "Tiefling")).toHaveAttribute("aria-current", "true");
   await expect(fact(page, "Ability scores")).toHaveText("Charisma +2, Intelligence +1");
@@ -83,7 +85,8 @@ test("Dwarf with one subrace: the panel shows Hill Dwarf as a fact, and the pick
   await show(page, "Dwarf");
   await expect(fact(page, "Subrace")).toHaveText("Hill Dwarf: Wisdom +1");
   await panel(page).getByRole("button", { name: "Choose Dwarf" }).click();
-  await expect(heading(page)).toHaveText("Dwarf,Done");
+  // The header names the one subrace under the race (ORC-488).
+  await expect(heading(page)).toHaveText("Dwarf,Hill Dwarf,Done");
   await expect(page.getByRole("region", { name: /^Subrace/ })).toHaveCount(0);
   await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Dwarf (Hill Dwarf)");
   // The tool of the Dwarf is a line to Proficiencies.

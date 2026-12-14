@@ -167,15 +167,17 @@ test("the feat section names its source, with its mark, and each feat is a block
   await expect(feats.locator(".ui-list-panel")).toHaveCount(0);
 });
 
-test("Alignment is the first field of the Description step, a select; a pick writes it, and the mark keeps its place", async ({ page }) => {
+test("Alignment is the first field of the Description step, an optional select with no mark; a pick writes it, and moves nothing (ORC-488)", async ({
+  page,
+}) => {
   await newCharacter(page);
   await openStep(page, "Description");
   const alignment = builder(page).getByRole("combobox", { name: /^Alignment/ });
-  await expect(alignment).toHaveAccessibleName("Alignment, 1 left");
+  await expect(alignment).toHaveAccessibleName("Alignment");
   const before = await boxes([alignment, builder(page).getByLabel("Player Name")]);
   await pickOption(alignment, "Neutral Good");
   await expect(alignment).toHaveText("Neutral Good");
-  await expect(alignment).toHaveAccessibleName(/^Alignment, Done/);
+  await expect(alignment).toHaveAccessibleName("Alignment");
   await expect(stepButton(page, "Description")).toHaveAccessibleName("Description");
   expect(await boxes([alignment, builder(page).getByLabel("Player Name")])).toEqual(before);
   // The Background step no longer shows Alignment.
