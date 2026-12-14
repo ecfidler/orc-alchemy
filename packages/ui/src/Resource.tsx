@@ -1,6 +1,6 @@
 // The resource control (ORC-469, docs/design/features-and-traits.md "The resource control"): a resource group, its options and their cost buttons.
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
 import { NoteSpace, selectOnFocus } from "./AmountField.tsx";
 import { Button } from "./Button.tsx";
 import { type ClosesProps, ClosingName } from "./ChevronButton.tsx";
@@ -81,7 +81,7 @@ const USE: CostUnit = { one: "use", many: "uses" };
 const CHOSEN_NOTE = "Type a number of 1 or more.";
 
 export type CostButtonProps = {
-  /** The name of the option. The accessible name of the button starts with it: "{name}: spend 1 point". */
+  /** The name of the option. The accessible name of the button starts with it: "{name}: spend 1 point, 5 left". */
   name: string;
   /** The units that one click spends, or "choose" for a cost that the player chooses in a popup. */
   cost: number | "choose";
@@ -103,20 +103,45 @@ export type CostButtonProps = {
  * button is disabled and keeps its place.
  */
 export function CostButton({ name, cost, left, unit = USE, label, onSpend }: CostButtonProps) {
-  const unlimited = left === "unlimited";
+  const disabled = cost !== "choose" && left !== "unlimited" && left < cost;
+  const reason = useNotEnough(disabled, unit);
   if (cost === "choose") return <ChosenCost name={name} left={left} unit={unit} label={label} onSpend={onSpend} />;
   const text = label ?? `${cost} ${cost === 1 ? unit.one : unit.many}`;
   return (
-    <Button
-      className="ui-cost-button"
-      aria-label={`${name}: spend ${text}`}
-      disabled={!unlimited && left < cost}
-      focusableWhenDisabled
-      onClick={() => onSpend(cost)}
-    >
-      {text}
-    </Button>
+    <>
+      <Button
+        className="ui-cost-button ui-tap-area"
+        aria-label={`${name}: spend ${text}${leftText(left)}`}
+        aria-describedby={reason.describedBy}
+        disabled={disabled}
+        focusableWhenDisabled
+        onClick={() => onSpend(cost)}
+      >
+        {text}
+      </Button>
+      {reason.node}
+    </>
   );
+}
+
+/** The end of the name of a cost button (ORC-481): the count that is left, ", 5 left". An Unlimited resource has none. */
+const leftText = (left: number | "unlimited") => (left === "unlimited" ? "" : `, ${left} left`);
+
+/**
+ * The description of a disabled cost button (ORC-481): the reason, "Not enough points", which does not show. Gives the
+ * `aria-describedby` of the button and the node of the reason; both are undefined when the button is not disabled.
+ */
+function useNotEnough(disabled: boolean, unit: CostUnit) {
+  const id = useId();
+  if (!disabled) return { describedBy: undefined, node: undefined };
+  return {
+    describedBy: id,
+    node: (
+      <span id={id} hidden>
+        Not enough {unit.many}
+      </span>
+    ),
+  };
 }
 
 function ChosenCost({
@@ -134,26 +159,37 @@ function ChosenCost({
 }) {
   const [open, setOpen] = useState(false);
   const max = left === "unlimited" ? undefined : left;
+  const disabled = max !== undefined && max < 1;
+  const reason = useNotEnough(disabled, unit);
   return (
-    <SmallPopup
-      open={open}
-      onOpenChange={setOpen}
-      title={`${name}: ${unit.many} to spend`}
-      trigger={
-        <Button className="ui-cost-button" aria-label={`${name}: spend ${unit.many}`} disabled={max !== undefined && max < 1} focusableWhenDisabled>
-          {label ?? "Spend…"}
-        </Button>
-      }
-    >
-      <ChosenForm
-        max={max}
-        unit={unit}
-        onSpend={(amount) => {
-          onSpend(amount);
-          setOpen(false);
-        }}
-      />
-    </SmallPopup>
+    <>
+      <SmallPopup
+        open={open}
+        onOpenChange={setOpen}
+        title={`${name}: ${unit.many} to spend`}
+        trigger={
+          <Button
+            className="ui-cost-button ui-tap-area"
+            aria-label={`${name}: spend ${unit.many}${leftText(left)}`}
+            aria-describedby={reason.describedBy}
+            disabled={disabled}
+            focusableWhenDisabled
+          >
+            {label ?? "Spend…"}
+          </Button>
+        }
+      >
+        <ChosenForm
+          max={max}
+          unit={unit}
+          onSpend={(amount) => {
+            onSpend(amount);
+            setOpen(false);
+          }}
+        />
+      </SmallPopup>
+      {reason.node}
+    </>
   );
 }
 
@@ -185,7 +221,9 @@ export function CostMenu<T>({ name, label, icon, items, onPick, disabled = false
   const off = disabled ? { "aria-disabled": true, "data-disabled": "" } : {};
   return (
     <BaseMenu.Root open={open && !disabled} onOpenChange={(next) => setOpen(next && !disabled)}>
-      <BaseMenu.Trigger render={<Button ref={button} icon={icon} className="ui-cost-button" aria-label={`${name}: ${label.toLowerCase()}`} {...off} />}>
+      <BaseMenu.Trigger
+        render={<Button ref={button} icon={icon} className="ui-cost-button ui-tap-area" aria-label={`${name}: ${label.toLowerCase()}`} {...off} />}
+      >
         {label}
       </BaseMenu.Trigger>
       <ItemsMenu menuLabel={label} items={items} onPick={onPick} anchor={button} align="end" />

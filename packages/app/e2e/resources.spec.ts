@@ -45,20 +45,20 @@ test("a monk 20 spends ki points from the buttons of its options; the Ki count c
     "Features, Traits, and Feats",
   ]);
   const ki = bubble(page, "Ki");
-  await expect(ki.getByRole("button", { name: "Ki, 20 of 20 left" })).toBeVisible();
+  await expect(ki.getByRole("button", { name: "Ki, 20 of 20 ki points left" })).toBeVisible();
   await expect(ki.locator(".ui-use-bubble-unit")).toHaveText("ki points");
   await expect(cost(page, "Flurry of Blows")).toHaveText("1 ki point");
   await cost(page, "Flurry of Blows").click();
   await expect(statusLine(page)).toHaveText("Flurry of Blows: 1 ki point spent, 19 left.");
   await cost(page, "Quivering Palm").click();
   await expect(statusLine(page)).toHaveText("Quivering Palm: 3 ki points spent, 16 left.");
-  await expect(ki.getByRole("button", { name: "Ki, 16 of 20 left" })).toBeVisible();
+  await expect(ki.getByRole("button", { name: "Ki, 16 of 20 ki points left" })).toBeVisible();
   // The minus button of the count shows no text.
   await ki.getByRole("button", { name: "Spend 1 Ki" }).click();
   await expect(statusLine(page)).toHaveText("");
   await expect.poll(async () => (await storedValues(page))["~:orc-alchemy.play/spent"]).toEqual({ "resource/monk/ki": 5 });
   await page.reload();
-  await expect(bubble(page, "Ki").getByRole("button", { name: "Ki, 15 of 20 left" })).toBeVisible();
+  await expect(bubble(page, "Ki").getByRole("button", { name: "Ki, 15 of 20 ki points left" })).toBeVisible();
 });
 
 test("a cleric 6 / paladin 4 has one Channel Divinity entry; the options of both classes spend from it", async ({ page }) => {
@@ -83,7 +83,7 @@ test("nothing in the box moves after a click on a cost button, on a circle, or o
   await expect(statusLine(page)).toHaveText("Flurry of Blows: 1 ki point spent, 19 left.");
   expect(await boxLayout(page)).toEqual(before);
   await bubble(page, "Ki").getByRole("button", { name: "Spend 1 Ki" }).click();
-  await expect(bubble(page, "Ki").getByRole("button", { name: "Ki, 18 of 20 left" })).toBeVisible();
+  await expect(bubble(page, "Ki").getByRole("button", { name: "Ki, 18 of 20 ki points left" })).toBeVisible();
   expect(await boxLayout(page)).toEqual(before);
 
   await open(page, CLERIC_PALADIN);

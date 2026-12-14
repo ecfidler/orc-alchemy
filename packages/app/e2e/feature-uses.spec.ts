@@ -36,17 +36,19 @@ async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | 
 
 /**
  * The size of the features section, and the place in it and size of each bubble and each part of a bubble. The
- * places are from the top left of the section, so a scroll of the page does not change them.
+ * places are from the top left of the section, so a scroll of the page does not change them. The tabs of the box are
+ * not parts: on a phone the tab row sticks below the flag tabs, so a scroll moves it in the section (ORC-481).
  */
 const layout = (page: Page) =>
   features(page).evaluate((section) => {
     const origin = section.getBoundingClientRect();
-    return [section, ...section.querySelectorAll(".ui-use-bubble, .ui-slot-circles, .ui-slot-circle, .ui-use-pool, button, .ui-use-bubble-tag")].map(
-      (element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return [x - origin.x, y - origin.y, width, height].map((n) => Math.round(n * 10) / 10).join(" ");
-      },
-    );
+    return [
+      section,
+      ...section.querySelectorAll(".ui-use-bubble, .ui-slot-circles, .ui-slot-circle, .ui-use-pool, button:not([role=tab]), .ui-use-bubble-tag"),
+    ].map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x - origin.x, y - origin.y, width, height].map((n) => Math.round(n * 10) / 10).join(" ");
+    });
   });
 
 test("a click on a free circle spends the first free one, a click on a spent circle gives the last one back, and the count saves", async ({ page }) => {

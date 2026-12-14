@@ -420,7 +420,7 @@ test("a resource that the class form saves shows on the sheet of a character of 
   expect(within(preview).getByText("d10")).toBeTruthy();
   const before = JSON.stringify(useHomebrew.getState().packs);
   fireEvent.click(within(preview).getByRole("button", { name: "Spend 1 Focus" }));
-  expect(within(preview).getByRole("button", { name: "Focus, 11 of 12 left" })).toBeTruthy();
+  expect(within(preview).getByRole("button", { name: "Focus, 11 of 12 focus dice left" })).toBeTruthy();
   expect(warnsBeforeUnload()).toBe(true);
   expect(JSON.stringify(useHomebrew.getState().packs)).toBe(before);
   await saved(router);

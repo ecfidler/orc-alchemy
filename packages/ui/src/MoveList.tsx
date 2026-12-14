@@ -181,7 +181,7 @@ export function MoveList({ label, items, onMove, className }: MoveListProps) {
       {items.map((item, index) => (
         <li key={item.id} className="ui-move-item" data-drop={lineAt(index)} data-dragged={shown?.from === index ? "" : undefined}>
           <div className="ui-move-row">
-            <span className="ui-move-grip" aria-hidden="true" title="Drag to move" {...gripProps(index)}>
+            <span className="ui-move-grip ui-tap-area" aria-hidden="true" title="Drag to move" {...gripProps(index)}>
               <svg aria-hidden="true" width="10" height="16" viewBox="0 0 10 16" fill="currentColor">
                 {[3, 8, 13].map((y) => (
                   <g key={y}>
@@ -196,6 +196,7 @@ export function MoveList({ label, items, onMove, className }: MoveListProps) {
               ref={buttonRef(item.id, "up")}
               size="small"
               icon="up"
+              className="ui-tap-area"
               aria-label={`Move ${item.name} up`}
               disabled={index === 0}
               onClick={() => arrow(item, index, "up")}
@@ -204,6 +205,7 @@ export function MoveList({ label, items, onMove, className }: MoveListProps) {
               ref={buttonRef(item.id, "down")}
               size="small"
               icon="down"
+              className="ui-tap-area"
               aria-label={`Move ${item.name} down`}
               disabled={index === items.length - 1}
               onClick={() => arrow(item, index, "down")}

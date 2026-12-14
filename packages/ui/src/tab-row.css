@@ -113,6 +113,22 @@
   }
 
   /*
+   * Under 720px a tab and the `end` control are 44px high for a finger. The room is above the name, so the name keeps
+   * its place on the rule. The plus takes its room at the start, so it stays at the end of the rule.
+   */
+  @media (max-width: 719.98px) {
+    .ui-tab-row-tab,
+    .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {
+      padding-top: 21px;
+    }
+    .ui-tab-row-end > .ui-button:where([data-variant="bare"]) {
+      box-sizing: border-box;
+      min-width: 44px;
+      place-items: end end;
+    }
+  }
+
+  /*
    * The copy that the row measures: out of sight. It has the width of the row and clips the copies that do not fit,
    * so a long row does not make the page scroll sideways; each copy keeps its own width (flex: none).
    */

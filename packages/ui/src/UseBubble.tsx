@@ -180,7 +180,7 @@ export function UseBubble({
         {(tagText !== undefined || pool !== undefined || unlimited || action !== undefined) && (
           <span className="ui-use-bubble-side">
             {tagText !== undefined && <span className="ui-use-bubble-tag">{tagText}</span>}
-            {pool !== undefined && <Pool title={title} max={pool} spent={spent} onSpentChange={onSpentChange} />}
+            {pool !== undefined && <Pool title={title} max={pool} spent={spent} unit={unit} onSpentChange={onSpentChange} />}
             {pool !== undefined && unitText !== undefined && <span className="ui-use-bubble-unit">{unitText}</span>}
             {unlimited && <span className="ui-use-bubble-unlimited">Unlimited</span>}
             {action}
@@ -194,7 +194,20 @@ export function UseBubble({
 /** The uses left / max of a pool. The left part keeps the width of the maximum, its largest value. */
 const PoolCount = ({ left, max }: { left: number; max: number }) => <CurrentMax current={left} max={max} reserve={max} />;
 
-function Pool({ title, max, spent, onSpentChange }: { title: string; max: number; spent: number; onSpentChange?: (spent: number) => void }) {
+/** A pool: its count, and with `onSpentChange` its minus and plus. The count button reads "Steam, 17 of 20 steam points left" (ORC-481). */
+function Pool({
+  title,
+  max,
+  spent,
+  unit,
+  onSpentChange,
+}: {
+  title: string;
+  max: number;
+  spent: number;
+  unit?: string;
+  onSpentChange?: (spent: number) => void;
+}) {
   const [open, setOpen] = useState(false);
   const left = max - spent;
   if (!onSpentChange)
@@ -214,7 +227,7 @@ function Pool({ title, max, spent, onSpentChange }: { title: string; max: number
         onOpenChange={setOpen}
         title={title}
         trigger={
-          <Button variant="bare" className="ui-use-pool-count" aria-label={`${title}, ${left} of ${max} left`}>
+          <Button variant="bare" className="ui-use-pool-count" aria-label={`${title}, ${left} of ${max}${unit ? ` ${unit.toLowerCase()}` : ""} left`}>
             <PoolCount left={left} max={max} />
           </Button>
         }

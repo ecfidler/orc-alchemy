@@ -186,6 +186,9 @@ test("a pool shows its unit under the number; circles do not", () => {
   expect(unit?.previousElementSibling?.className).toBe("ui-use-pool-count");
   rerender(<UseBubble title="Steam" uses={4} unit="Steam points" />);
   expect(bubble("Steam").querySelector(".ui-use-bubble-unit")).toBeNull();
+  // A screen reader reads the count of the pool with its unit (ORC-481).
+  rerender(<UseBubble title="Steam" pool={20} spent={3} unit="Steam points" onSpentChange={() => {}} />);
+  expect(screen.getByRole("button", { name: "Steam, 17 of 20 steam points left" })).toBeTruthy();
 });
 
 test("an Unlimited bubble shows the word in place of the count and is never spent", () => {
@@ -234,11 +237,11 @@ test("a cost button shows the cost and the unit, has the name of the option, and
       <CostButton name="Turn" cost={1} left={1} label="1 Spark charge" onSpend={onSpend} />
     </>,
   );
-  expect(screen.getByRole("button", { name: "Vent: spend 1 steam point" }).textContent).toBe("1 steam point");
-  expect(screen.getByRole("button", { name: "Glide: spend 3 steam points" }).textContent).toBe("3 steam points");
-  expect(screen.getByRole("button", { name: "Push: spend 1 use" }).textContent).toBe("1 use");
-  expect(screen.getByRole("button", { name: "Turn: spend 1 Spark charge" }).textContent).toBe("1 Spark charge");
-  fireEvent.click(screen.getByRole("button", { name: "Glide: spend 3 steam points" }));
+  expect(screen.getByRole("button", { name: "Vent: spend 1 steam point, 3 left" }).textContent).toBe("1 steam point");
+  expect(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }).textContent).toBe("3 steam points");
+  expect(screen.getByRole("button", { name: "Push: spend 1 use, 1 left" }).textContent).toBe("1 use");
+  expect(screen.getByRole("button", { name: "Turn: spend 1 Spark charge, 1 left" }).textContent).toBe("1 Spark charge");
+  fireEvent.click(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }));
   expect(onSpend).toHaveBeenLastCalledWith(3);
 });
 
@@ -250,7 +253,7 @@ test("a cost button is disabled when less than the cost is left, keeps its place
       <CostButton name="Shape" cost={1} left="unlimited" onSpend={onSpend} />
     </>,
   );
-  const purge = screen.getByRole("button", { name: "Purge: spend 4 uses" });
+  const purge = screen.getByRole("button", { name: "Purge: spend 4 uses, 3 left", description: "Not enough uses" });
   expect(disabled(purge)).toBe(true);
   fireEvent.click(purge);
   expect(onSpend).not.toHaveBeenCalled();
@@ -278,14 +281,14 @@ const SPARK = { one: "spark", many: "sparks" };
 
 /** Opens the popup of the chosen cost of "Flare" and returns it. */
 function openChosen() {
-  fireEvent.click(screen.getByRole("button", { name: "Flare: spend sparks" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Flare: spend sparks/ }));
   return screen.getByRole("dialog", { name: "Flare: sparks to spend" });
 }
 
 test("a chosen cost opens a popup with a field that starts at 1, spends the number, and closes", () => {
   const onSpend = vi.fn();
   render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} label="Spend sparks…" onSpend={onSpend} />);
-  expect(screen.getByRole("button", { name: "Flare: spend sparks" }).textContent).toBe("Spend sparks…");
+  expect(screen.getByRole("button", { name: "Flare: spend sparks, 3 left" }).textContent).toBe("Spend sparks…");
   let popup = openChosen();
   const field = within(popup).getByRole("textbox", { name: "Sparks to spend" }) as HTMLInputElement;
   expect(field.value).toBe("1");
@@ -302,14 +305,14 @@ test("a chosen cost opens a popup with a field that starts at 1, spends the numb
 test("with no number, the popup of a chosen cost stays open and a note says so; with none left, the button is disabled", () => {
   const onSpend = vi.fn();
   const { rerender } = render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} onSpend={onSpend} />);
-  expect(screen.getByRole("button", { name: "Flare: spend sparks" }).textContent).toBe("Spend…");
+  expect(screen.getByRole("button", { name: /^Flare: spend sparks/ }).textContent).toBe("Spend…");
   const popup = openChosen();
   fireEvent.change(within(popup).getByRole("textbox", { name: "Sparks to spend" }), { target: { value: "" } });
   fireEvent.click(within(popup).getByRole("button", { name: "Spend" }));
   expect(within(popup).getByText("Type a number of 1 or more.")).toBeTruthy();
   expect(onSpend).not.toHaveBeenCalled();
   rerender(<CostButton name="Flare" cost="choose" left={0} unit={SPARK} onSpend={onSpend} />);
-  expect(disabled(screen.getByRole("button", { name: "Flare: spend sparks" }))).toBe(true);
+  expect(disabled(screen.getByRole("button", { name: "Flare: spend sparks, 0 left", description: "Not enough sparks" }))).toBe(true);
 });
 
 test("a free use and a cost: one bubble, with the circles after the name and the cost button under the tag", () => {
@@ -323,7 +326,7 @@ test("a free use and a cost: one bubble, with the circles after the name and the
   );
   const side = bubble("Push").querySelector(".ui-use-bubble-side");
   expect(side?.firstElementChild?.textContent).toBe("Short break");
-  expect(side?.lastElementChild).toBe(screen.getByRole("button", { name: "Push: spend 1 die" }));
+  expect(side?.lastElementChild).toBe(screen.getByRole("button", { name: "Push: spend 1 die, 2 left" }));
   expect(within(bubble("Push")).getByRole("img", { name: "Push uses spent: 0 of 1" })).toBeTruthy();
 });
 

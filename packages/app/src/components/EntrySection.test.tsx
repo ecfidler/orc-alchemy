@@ -136,7 +136,7 @@ test("a monk 20 has the section Resources first, with the Ki count, and its opti
   render(<PlaySheet start={monk20()} />);
   expect(headings()).toEqual(["Resources", "Actions", "Bonus Actions", "Reactions", "Features, Traits, and Feats"]);
   const ki = within(box().getByRole("group", { name: "Ki" }));
-  expect(ki.getByRole("button", { name: "Ki, 20 of 20 left" })).toBeTruthy();
+  expect(ki.getByRole("button", { name: "Ki, 20 of 20 ki points left" })).toBeTruthy();
   expect(ki.getByText("ki points")).toBeTruthy();
   expect(ki.getByText("Short rest")).toBeTruthy();
   // The engine feature Ki is not an entry: the resource takes its place.
@@ -146,7 +146,7 @@ test("a monk 20 has the section Resources first, with the Ki count, and its opti
   expect(costButton("Quivering Palm").textContent).toBe("3 ki points");
   expect(box().queryByRole("button", { name: /^Perfect Self: / })).toBeNull();
   click(costButton("Flurry of Blows"));
-  expect(ki.getByRole("button", { name: "Ki, 19 of 20 left" })).toBeTruthy();
+  expect(ki.getByRole("button", { name: "Ki, 19 of 20 ki points left" })).toBeTruthy();
   expect(screen.getByText("Flurry of Blows: 1 ki point spent, 19 left.")).toBeTruthy();
   click(costButton("Empty Body: Astral Projection"));
   click(costButton("Empty Body: Astral Projection"));
@@ -156,7 +156,7 @@ test("a monk 20 has the section Resources first, with the Ki count, and its opti
   expect(isDisabled(costButton("Quivering Palm"))).toBe(false);
   // The user gives back by hand on the count. It shows no text.
   click(ki.getByRole("button", { name: "Regain 1 Ki" }));
-  expect(ki.getByRole("button", { name: "Ki, 4 of 20 left" })).toBeTruthy();
+  expect(ki.getByRole("button", { name: "Ki, 4 of 20 ki points left" })).toBeTruthy();
   expect(screen.queryByText(/spent, \d+ left\.$/)).toBeNull();
 });
 

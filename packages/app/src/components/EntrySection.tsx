@@ -114,12 +114,8 @@ export function Features({
                 <ClosingName name={item.name} {...closing}>
                   {item.name}
                 </ClosingName>
-                {mark && (
-                  <>
-                    {" "}
-                    <span className="font-normal">{mark}</span>
-                  </>
-                )}
+                {/* The 8px gap and the 10px text of the mark of a use bubble, so the marks line up; not a word space. */}
+                {mark && <span className="ml-2 font-normal text-[10px]">{mark}</span>}
                 {item.category && (
                   <>
                     {" "}
