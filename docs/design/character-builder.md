@@ -955,6 +955,32 @@ narrower one. The last bullet of the list below gives the widths.
   Entry first says what the method is: "Six set scores: 15, 14, 13, 12,
   10 and 8.", "Each score is 4d6 without the lowest die." and "Each
   score from 8 to 15 costs points."[^orc-488]
+* With Standard Scores and Standard Roll, the strip also has the button
+  "Arrange for {class}" before Re-roll. It puts the set in a good order
+  for the first class of the character: the highest score to the key
+  ability, the next to the second ability of the class, and so
+  on.[^orc-505] Point Buy and Manual Entry have no such button.
+  * Each SRD class has its order. The key ability is first.
+    Constitution is second, except for a Bard (Dexterity), a Monk and a
+    Ranger (Wisdom) and a Paladin (Charisma). Then Dexterity, or
+    Strength for a Cleric, for heavy armor. For example, a Cleric gets Wisdom 15, Constitution 14,
+    Strength 13, Dexterity 12, Charisma 10 and Intelligence 8.
+  * A pack class has its spellcasting ability first, from its record
+    when it casts from a later level. With no spellcasting, its first
+    saving throw that is not Constitution is first. Then come
+    Constitution, Dexterity, its other saving throws, and the rest from
+    Strength to Charisma. The saving throws come from the record of the
+    class, not from the sheet, which also has those of a race or a
+    feat.
+  * The button is disabled when the scores are in that order. The name
+    of a long pack class is cut with "…" in the button. A screen reader
+    hears the new scores: "Arranged for Cleric: Wisdom 15, Constitution
+    14, …".
+  * The strip has one height for each method, so the boxes do not move.
+    On a control narrower than 600px, it has two lines of text over a
+    row of buttons, 96px in all. The row stays empty for Point Buy and
+    Manual Entry. From 600px, the text and the buttons are on one line,
+    48px tall.
 * Each box reads from the top:
   1. The ability name, 13.5px, weight 600, in the ink color.
   2. The base score.
@@ -962,10 +988,12 @@ narrower one. The last bullet of the list below gives the widths.
      [Theme spec](theme.md)): "+2 Race", "+1 Subrace", "+2 Improvement".
      The box of the key ability of the first class has the tag "Key
      ability" first, with an ink border, in one of the two places of
-     the tag area. The key ability is the spellcasting ability of the
-     class, or else its main ability: Strength for a Barbarian, a
-     Fighter or a Paladin, Dexterity for a Monk, a Ranger or a Rogue.
-     A pack class with no spellcasting ability has no tag. The `title`
+     the tag area. The key ability of an SRD class is the first ability
+     of its order for the "Arrange for {class}" button: its
+     spellcasting ability, or Strength for a Barbarian, a Fighter or a
+     Paladin, Dexterity for a Monk, a Ranger or a Rogue.[^orc-505] The
+     key ability of a pack class is its spellcasting ability. A pack
+     class with no spellcasting ability has no tag. The `title`
      of the tag area and the text for a screen reader say "Cleric: key
      ability".[^orc-488]
   4. The total and the modifier, large, on a shaded band at the bottom.
@@ -1385,3 +1413,4 @@ one depends only on parts of the frame.
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
+[^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>

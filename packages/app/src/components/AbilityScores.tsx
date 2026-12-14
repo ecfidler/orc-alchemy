@@ -28,11 +28,16 @@ import {
   setBaseScores,
   swapAbilities,
 } from "../engine/abilities.ts";
+import { arrangeOrder, arrangeScores, type PackClassAbilities, packClassAbilities } from "../engine/arrange.ts";
 import type { BuilderSelection } from "../engine/builder.ts";
+import { CLASS_TYPE } from "../engine/class-detail.ts";
 import { unqualify } from "../engine/content.ts";
+import { packItemByOptionKey } from "../engine/custom.ts";
+import { plainRecord } from "../engine/origin-detail.ts";
 import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useChipDrag } from "./use-chip-drag.ts";
@@ -63,8 +68,13 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const { entity, built, selections, sheet } = useOpenCharacter();
   const key = keyAbility(sheet);
   const splitClass = useSplitClassName();
+  const arrange = arrangeOrder(sheet, usePackClassAbilities(sheet?.classes[0]?.key));
+  // The button names the class without its pack, as the class cards do.
+  const arrangeName = arrange ? splitClass(arrange.className, arrange.classKey).name : "";
   const run = useMutation();
   const { method, scores } = useMemo(() => baseScores(entity!), [entity]);
+  // The scores that the Arrange button gives (ORC-505).
+  const arranged = arrange ? arrangeScores(scores, arrange.order) : null;
   const rows = useMemo(() => abilityRows(built!, selections!), [built, selections]);
   const increases = useMemo(() => abilityIncreases(built!, selections!, scores), [built, selections, scores]);
   // The chip that the player picked up, for a swap by two clicks or by the keyboard.
@@ -94,6 +104,14 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
     setHeld(null);
     if (a === b || method === null) return;
     if (write(method, swapAbilities(scores, a, b))) setSaid(`${ABILITY_NAMES[a]} ${scores[b]}, ${ABILITY_NAMES[b]} ${scores[a]}`);
+  }
+
+  /** The base scores in the order of the first class (ORC-505), with the new score of each ability for a screen reader. */
+  function arrangeFor() {
+    if (arrange === null || arranged === null || !swaps(method) || method === null) return;
+    setHeld(null);
+    const next = arranged;
+    if (write(method, next)) setSaid(`Arranged for ${arrangeName}: ${arrange.order.map((a) => `${ABILITY_NAMES[a]} ${next[a]}`).join(", ")}.`);
   }
 
   function press(ability: Ability) {
@@ -175,7 +193,18 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
         fill
         className="grid-cols-2 @min-[560px]/abilities:grid-cols-4"
       />
-      <Strip method={method} scores={scores} held={held !== null} hintId={hintId} onReroll={() => method && write(method, rollScores())} />
+      <Strip method={method} scores={scores} held={held !== null} hintId={hintId} onReroll={() => method && write(method, rollScores())}>
+        {arrange && swaps(method) && (
+          <Button
+            onClick={arrangeFor}
+            disabled={ABILITIES.every((a) => arranged?.[a] === scores[a])}
+            title={`The highest score to the key ability of the ${arrangeName}`}
+            className="min-w-0"
+          >
+            <span className="truncate">Arrange for {arrangeName}</span>
+          </Button>
+        )}
+      </Strip>
       {/* Six in a row only when each box has room for a "+2 Improvement" tag (102px) with the 4px padding of the tag
           area at each side, and so for the point-buy grid (98px): 6 × (110px + 3px of border) + 5 gaps of 10px = 728px.
           Three in a row when each box has room for the point-buy grid: 3 × (98px + 3px) + 2 gaps = 323px; else two
@@ -231,7 +260,22 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
 }
 
 /** The strip under the methods, of one fixed height: the points left with a meter, or a hint, and Re-roll. */
-function Strip({ method, scores, held, hintId, onReroll }: { method: Method | null; scores: Scores; held: boolean; hintId: string; onReroll: () => void }) {
+function Strip({
+  method,
+  scores,
+  held,
+  hintId,
+  onReroll,
+  children,
+}: {
+  method: Method | null;
+  scores: Scores;
+  held: boolean;
+  hintId: string;
+  onReroll: () => void;
+  /** The Arrange button, before Re-roll (ORC-505). */
+  children?: ReactNode;
+}) {
   const left = method === "point-buy" ? pointsLeft(scores) : null;
   let text: ReactNode = method ? HINTS[method] : "";
   if (held) text = HELD_HINT;
@@ -252,13 +296,24 @@ function Strip({ method, scores, held, hintId, onReroll }: { method: Method | nu
         </span>
       );
   return (
-    <div data-strip="" className="flex h-16 items-center justify-between gap-3 font-sans text-[13.5px] leading-snug text-ink-muted @min-[600px]/abilities:h-12">
-      <span id={hintId}>{text}</span>
-      {method === "standard-roll" && (
-        <Button icon="dice" onClick={onReroll} className="shrink-0 whitespace-nowrap">
-          Re-roll
-        </Button>
-      )}
+    // One height for each method, so that the boxes do not move: on a narrow control, two lines of text over a row of
+    // buttons; from 600px, the text and the buttons on one line. The row of buttons stays empty for Point Buy and Manual
+    // Entry, which have no button.
+    <div
+      data-strip=""
+      className="grid h-24 grid-rows-[1fr_auto] gap-x-3 gap-y-1.5 font-sans text-[13.5px] leading-snug text-ink-muted @min-[600px]/abilities:h-12 @min-[600px]/abilities:grid-cols-[1fr_auto] @min-[600px]/abilities:grid-rows-1 @min-[600px]/abilities:items-center"
+    >
+      <span id={hintId} className="self-center">
+        {text}
+      </span>
+      <div className="flex min-w-0 items-center gap-2">
+        {children}
+        {method === "standard-roll" && (
+          <Button icon="dice" onClick={onReroll} className="shrink-0 whitespace-nowrap">
+            Re-roll
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
@@ -423,4 +478,16 @@ export function BoundedNumberField({
       className={className}
     />
   );
+}
+
+/**
+ * The spellcasting ability and the saving throws of the record of a pack class with the key (packClassAbilities), for
+ * the Arrange button. Null for an SRD class.
+ */
+function usePackClassAbilities(classKey: string | undefined): PackClassAbilities | null {
+  const homebrew = useHomebrew((state) => state.content.homebrew);
+  return useMemo(() => {
+    const item = classKey === undefined ? undefined : packItemByOptionKey(homebrew, CLASS_TYPE, classKey);
+    return item === undefined ? null : packClassAbilities(plainRecord(item));
+  }, [homebrew, classKey]);
 }
