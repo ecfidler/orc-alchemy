@@ -83,14 +83,13 @@ interface ClassContext {
   resources: CharacterResource[];
   options: Map<string, SheetFeature[]>;
   spent: Readonly<Record<string, number>>;
-  levelOf: (r: CharacterResource) => number;
 }
 
 /** The items of a class tab: its resources by level and name, then its pick groups and plain entries by level and name. */
-function classItems(key: string, features: SheetFeature[], { resources, options, spent, levelOf }: ClassContext): TabItem[] {
+function classItems(key: string, features: SheetFeature[], { resources, options, spent }: ClassContext): TabItem[] {
   const resourceItems = resources
     .filter((r) => r.classKey === key)
-    .sort((a, b) => levelOf(a) - levelOf(b) || byName(a, b))
+    .sort((a, b) => a.gained - b.gained || byName(a, b))
     .map(
       (resource): TabItem => ({
         kind: "resource",
@@ -151,9 +150,7 @@ export function appTabs(sheet: TabSheet, edition: Edition): AppTab[] {
   const order = classOrder(sheet);
   const classKeys = new Set(order.map(sourceKey));
   const of = (kind: string) => rest.filter((f) => f.source.kind === kind);
-  const engineFeatures = allFeatures(sheet.features);
-  const levelOf = (r: CharacterResource) => engineFeatures.find((f) => f.id === r.replaces)?.level ?? 0;
-  const context: ClassContext = { resources, options, spent: sheet.resources?.spent ?? {}, levelOf };
+  const context: ClassContext = { resources, options, spent: sheet.resources?.spent ?? {} };
   const classTabs = order.map((classKey): AppTab => {
     const key = sourceKey(classKey);
     const own = rest.filter((f) => f.source.kind === "class" && f.source.key === key);

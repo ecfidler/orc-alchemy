@@ -34,6 +34,24 @@ export function blocksText(blocks: readonly Block[]): string {
     .join(" ");
 }
 
+/**
+ * The text of the SRD feature of the class with the name, from the class or one of its subclasses, or else the part
+ * of a feature under a heading with the name, as Sorcery Points in Font of Magic; "" with none. The resources of a
+ * class in a subclass form show it (ORC-477).
+ */
+export function srdFeatureText(srd: SrdClass | undefined, name: string): string {
+  const features = [...(srd?.features ?? []), ...(srd?.subclasses.flatMap((s) => s.features) ?? [])];
+  const feature = features.find((f) => f.name === name);
+  if (feature) return blocksText(feature.text);
+  for (const { text } of features) {
+    const at = text.findIndex((block) => typeof block === "object" && "heading" in block && block.heading === name);
+    if (at < 0) continue;
+    const end = text.findIndex((block, i) => i > at && typeof block === "object" && "heading" in block);
+    return blocksText(text.slice(at + 1, end < 0 ? undefined : end));
+  }
+  return "";
+}
+
 /** A trait of a race, or the feature of a background: its name and its text. */
 export interface SrdTrait {
   name: string;

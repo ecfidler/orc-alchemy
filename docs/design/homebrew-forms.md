@@ -592,14 +592,17 @@ look is in the prototype
   options are not set on the card. See [Cost](#cost).
 * The form makes the key of a resource from its first name. The key
   does not change when the name changes. When a resource of the same
-  class has the key, the form adds a number.
+  class has the key, the form adds a number. The resources of the same
+  class are those of the class item and of each subclass of the class in
+  the loaded packs, and the SRD resources of the class.
 * The X on a resource asks first: "Delete "Focus"?" with Cancel and
   Delete resource. At Save, the form removes each cost that names a
   deleted resource.
 * In a subclass form, each resource of the class shows above the cards
   of the subclass, as a card that the user cannot change, with its
   preview. For a subclass of an SRD class, this is the SRD resource, for
-  example Ki in a monk subclass.
+  example Ki in a monk subclass, with the text of the SRD feature that
+  it replaces.
 
 ## The preview of a resource
 
@@ -645,6 +648,9 @@ resource. The forms have no Group field.
   its own amount.
 * With no resource in the block, the picks have no cost, and they are a
   group of their own on the sheet.
+* At Save, the form removes the pick costs of each selection that no
+  Selections row gives. During the edit it keeps them, so a row that
+  changes its type and changes back keeps its costs.
 
 # Suggested uses
 

@@ -1,21 +1,26 @@
 // The resources on the sheet (features-and-traits.md, "The resource control" and "The All tab"; ORC-469). toSheet
 // adds them to a 2014 sheet with the spent count of each count. The box of "Features & traits" shows each count in
-// the section Resources, and each option of a resource with its cost button in the section of its type.
-import type { StrictEntity } from "../engine/engine.ts";
-import type { Sheet, SheetFeature } from "../engine/sheet.ts";
-import { allFeatures, DAWN, type FeatureUses, featureUses } from "../engine/sheet-features.ts";
+// the section Resources, and each option of a resource with its cost button in the section of its type. From ORC-476
+// it also adds the resources of the loaded packs, and the app amounts of the plain uses (sheetWithResources).
+import type { Built2014, StrictEntity } from "../engine/engine.ts";
+import type { Ability, Sheet, SheetFeature } from "../engine/sheet.ts";
+import { allFeatures, DAWN, type FeatureUses, featureUses, recharge } from "../engine/sheet-features.ts";
 import type { SlotGroup } from "../engine/spells.ts";
-import { resourceSpent, type SpentFeature } from "../engine/spent.ts";
-import { type Rest, type RestRule, UNLIMITED } from "./amount.ts";
+import { featureSpent, resourceSpent, type SpentFeature } from "../engine/spent.ts";
+import { hasOriginPick, rootOf } from "../engine/strict.ts";
+import { type AmountNumbers, type ResourceAmount, type Rest, type RestRule, resourceAmountAt, UNLIMITED } from "./amount.ts";
+import { NO_PACK_RESOURCES, type PackAmount, type PackResources } from "./pack-resources.ts";
 import {
+  type CharacterPack,
   type CharacterResource,
   type CharacterResources,
   characterResources,
   DEFAULT_RESOURCE_UNIT,
+  isFeature,
   type ResourceCount,
   type ResourceSheet,
 } from "./resources.ts";
-import type { ResourceUnit } from "./srd-resources.ts";
+import { type ResourceUnit, SRD_RESOURCES } from "./srd-resources.ts";
 
 /** The resources of a sheet, with the spent count of each count. */
 export interface SheetResources extends CharacterResources {
@@ -28,9 +33,12 @@ export interface SheetResources extends CharacterResources {
   oldKeys: SpentFeature[];
 }
 
-/** The resources of a built sheet, with the spent counts of the record: the count by id, or the old count of the replaced features. */
-export function sheetResources(sheet: ResourceSheet, entity: StrictEntity): SheetResources {
-  const resources = characterResources(sheet);
+/**
+ * The resources of a built sheet, with the spent counts of the record: the count by id, or the old count of the
+ * replaced features. `pack` gives the resources and the options of the loaded packs.
+ */
+export function sheetResources(sheet: ResourceSheet, entity: StrictEntity, pack?: CharacterPack): SheetResources {
+  const resources = characterResources(sheet, SRD_RESOURCES, pack);
   const all = allFeatures(sheet.features);
   const oldKeys = resources.resources.flatMap((r) => {
     const uses = all.find((f) => f.id === r.replaces)?.uses;
@@ -47,6 +55,58 @@ export function sheetResources(sheet: ResourceSheet, entity: StrictEntity): Shee
     );
   }
   return { ...resources, spent, oldKeys };
+}
+
+/**
+ * A sheet feature with the app amount of its plain use at the numbers: Unlimited has no spent count, and an amount of
+ * 0 or less makes the feature a plain feature. `spentOf` gives the spent count for a number amount. A feature with no
+ * engine uses does not change. withPackAmounts and the uses preview of the forms (engine/uses-preview.ts) call it.
+ */
+export function withAppAmount(feature: SheetFeature, amount: ResourceAmount, numbers: AmountNumbers, spentOf: (amount: number) => number): SheetFeature {
+  const { uses, ...rest } = feature;
+  if (!uses) return feature;
+  const n = resourceAmountAt(amount, numbers);
+  if (n === UNLIMITED) return { ...rest, uses: { ...uses, amount: n, spent: 0 } };
+  if (n <= 0) return rest;
+  return { ...rest, uses: { ...uses, amount: n, recharge: recharge(uses.units ?? undefined, n), spent: spentOf(n) } };
+}
+
+/** The parts of a sheet that the app amounts of the plain uses read. */
+type AmountSheet = Pick<Sheet, "features" | "classes" | "abilities" | "proficiencyBonus" | "totalLevel">;
+
+/**
+ * The features of a sheet with the app amount of each plain use that a pack gives one (features-and-traits.md, "The
+ * new amounts of a plain use"). The app amount wins over the engine amount. A class feature counts the level of its
+ * class, each other feature the character level. The amount of a race, subrace or background feature applies only
+ * when the character has that item of the pack. An Unlimited amount has no spent count; an amount of 0 or less makes
+ * the feature a plain feature, as an engine amount does. A feature with no engine uses does not change.
+ */
+export function withPackAmounts(sheet: AmountSheet, entity: StrictEntity, amounts: readonly PackAmount[]): Sheet["features"] {
+  // The amount of a race, subrace or background feature applies only with that item: the feature of another race can have the name.
+  const root = rootOf(entity);
+  const shown = amounts.filter((a) => a.origin === undefined || hasOriginPick(root, a.origin));
+  if (shown.length === 0) return sheet.features;
+  const abilityModifier = (ability: Ability) => sheet.abilities.find((a) => a.ability === ability)?.modifier ?? 0;
+  const levelOf = ({ source }: SheetFeature) => (source.kind === "class" ? (sheet.classes.find((c) => c.key === source.key)?.level ?? 0) : sheet.totalLevel);
+  const patch = (feature: SheetFeature): SheetFeature => {
+    const { uses } = feature;
+    const found = uses && shown.find((a) => isFeature(feature, a.feature));
+    if (!uses || !found) return feature;
+    const numbers = { level: levelOf(feature), proficiencyBonus: sheet.proficiencyBonus, abilityModifier };
+    return withAppAmount(feature, found.amount, numbers, (amount) => featureSpent(entity, { id: feature.id, units: uses.units, name: uses.name }, amount));
+  };
+  const { actions, bonusActions, reactions, traits } = sheet.features;
+  return { actions: actions.map(patch), bonusActions: bonusActions.map(patch), reactions: reactions.map(patch), traits: traits.map(patch) };
+}
+
+/**
+ * The sheet with the app amounts of the plain uses and the resources (toSheet calls it last; ORC-476). `levels` gives
+ * the subclass key of each class; `pack` is the resource data of the loaded packs (sheet-content.ts).
+ */
+export function sheetWithResources(sheet: Sheet, entity: StrictEntity, levels: Built2014["levels"], pack: PackResources = NO_PACK_RESOURCES): Sheet {
+  const withAmounts: Sheet = { ...sheet, features: withPackAmounts(sheet, entity, pack.amounts) };
+  const subclasses = Object.fromEntries(Object.entries(levels ?? {}).map(([key, level]) => [key, level?.subclass]));
+  return { ...withAmounts, resources: sheetResources(withAmounts, entity, { data: pack, subclasses }) };
 }
 
 /**
@@ -78,16 +138,14 @@ export const classOrder = (sheet: Pick<Sheet, "classes">) =>
 
 /**
  * The entries of the section Resources (features-and-traits.md, "The All tab"): one for each count, also a shared
- * count. The order is the order of the class tabs, then the level of the replaced feature, then the name.
+ * count. The order is the order of the class tabs, then the level that gives the resource, then the name.
  */
 export function resourceEntries(sheet: Pick<Sheet, "classes" | "features" | "resources">): ResourceEntry[] {
   const resources = sheet.resources;
   if (!resources) return [];
   const order = classOrder(sheet);
-  const all = allFeatures(sheet.features);
   const rank = (r: CharacterResource) => order.indexOf(r.classKey);
-  const level = (r: CharacterResource) => all.find((f) => f.id === r.replaces)?.level ?? 0;
-  const sorted = [...resources.resources].sort((a, b) => rank(a) - rank(b) || level(a) - level(b) || a.name.localeCompare(b.name));
+  const sorted = [...resources.resources].sort((a, b) => rank(a) - rank(b) || a.gained - b.gained || a.name.localeCompare(b.name));
   const entries: ResourceEntry[] = [];
   for (const resource of sorted) {
     if (entries.some((entry) => entry.count.id === resource.count.id)) continue;

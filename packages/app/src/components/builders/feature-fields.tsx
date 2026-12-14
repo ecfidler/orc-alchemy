@@ -1,6 +1,10 @@
-// The feature list of the homebrew forms, and the type and uses controls of one feature.
+// The feature list of the homebrew forms, and the type and uses controls of one feature, with the Cost control in
+// the class form and the subclass form (ORC-478).
 import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm, XButton } from "@orc-alchemy/ui";
 import { tag, untag } from "../../engine/content.ts";
+import { AMOUNT_FIELD, COST_KEY } from "../../resources/pack-keys.ts";
+import { type CostContext, CostControl, FeaturePreview } from "./CostControl.tsx";
+import { withFeatureCost } from "./cost-form.ts";
 import {
   AddButton,
   Card,
@@ -20,13 +24,13 @@ import { UsesControl } from "./UsesControl.tsx";
 
 /**
  * Whether a feature has content, so that its X asks first
- * (docs/design/homebrew-forms.md, "Features"): a name, text, uses, or a
+ * (docs/design/homebrew-forms.md, "Features"): a name, text, uses, a cost, or a
  * type other than Other. A type of "" is Other, as the monster form has it.
  */
 export function featureHasContent(trait: ItemRecord): boolean {
   const text = (key: string) => String(trait[tag(key)] ?? "").trim() !== "";
   const type = untag(trait[tag("type")]);
-  return text("name") || text("description") || trait[tag("frequency")] !== undefined || (type !== "" && type !== "other");
+  return text("name") || text("description") || trait[tag("frequency")] !== undefined || trait[COST_KEY] !== undefined || (type !== "" && type !== "other");
 }
 
 /** The question of the confirm dialog that deletes a feature. */
@@ -66,10 +70,13 @@ export function FeatureType({ edit, path, name, types = TRAIT_TYPES }: { edit: E
 
 /**
  * The uses control and the preview of the feature at path, which write its
- * :frequency. No uses removes the key. Under the toggles are the lines of
+ * :frequency and its app amount, :orc-alchemy.content/amount (ORC-477). No
+ * uses removes the keys. Under the toggles are the lines of
  * suggested uses and a suggested type that its :description gives
  * (SuggestionLines). name and levelName are as for UsesControl. types is
- * the list of the feature's type select, as FeatureType has it.
+ * the list of the feature's type select, as FeatureType has it. With cost,
+ * in the class form and the subclass form, the Cost control comes after
+ * Uses and the preview after it (CostControl.tsx; ORC-478).
  */
 export function FeatureUses({
   edit,
@@ -77,19 +84,40 @@ export function FeatureUses({
   name,
   levelName,
   types = TRAIT_TYPES,
+  cost,
 }: {
   edit: Edit;
   path: Path;
   name: string;
   levelName: string | null;
   types?: Options;
+  cost?: CostContext;
 }) {
   const feature = (edit.get(...path) ?? {}) as ItemRecord;
-  const setFrequency = (frequency: ItemRecord | undefined) => edit.set([...path, "frequency"], frequency);
+  // The app amount (ORC-477) goes with the frequency, in one change; suggested uses have none.
+  const setUses = (frequency: ItemRecord | undefined, amount?: ItemRecord) =>
+    edit.setAll([
+      [[...path, "frequency"], frequency],
+      [[...path, AMOUNT_FIELD], amount],
+    ]);
   return (
-    <UsesControl name={name} feature={feature} onChange={setFrequency} levelName={levelName}>
-      <SuggestionLines name={name} feature={feature} types={types} onUses={setFrequency} onType={(type) => edit.set([...path, "type"], type)} />
-    </UsesControl>
+    <>
+      <UsesControl name={name} feature={feature} onChange={setUses} levelName={levelName} preview={!cost}>
+        <SuggestionLines
+          name={name}
+          feature={feature}
+          types={types}
+          onUses={(frequency) => setUses(frequency)}
+          onType={(type) => edit.set([...path, "type"], type)}
+        />
+      </UsesControl>
+      {cost && (
+        <>
+          <CostControl name={name} trait={feature} resources={cost.resources} onChange={(value) => edit.set(path, withFeatureCost(feature, value))} />
+          <FeaturePreview name={name} trait={feature} levelName={levelName} cost={cost} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -100,18 +128,21 @@ export function FeatureUses({
  * counts that class's level. In other forms it is null, and a level amount
  * counts the character level. list gives the type options, the title and
  * the add button, such as the monster's. The X of a feature with content
- * asks first; an empty feature goes at once.
+ * asks first; an empty feature goes at once. cost gives each feature the
+ * Cost control, in the class form and the subclass form (ORC-478).
  */
 export function Traits({
   edit,
   problems = [],
   levelName = null,
   list = FEATURE_LIST,
+  cost,
 }: {
   edit: Edit;
   problems?: Problem[];
   levelName?: string | null;
   list?: FeatureList;
+  cost?: CostContext;
 }) {
   const [confirm, confirmDialog] = useConfirm();
   const traits = (edit.get("traits") ?? []) as ItemRecord[];
@@ -164,7 +195,7 @@ export function Traits({
                 rows={3}
               />
             </FieldLabel>
-            <FeatureUses edit={edit} path={["traits", i]} name={`Feature ${n}`} levelName={levelName} types={list.types} />
+            <FeatureUses edit={edit} path={["traits", i]} name={`Feature ${n}`} levelName={levelName} types={list.types} cost={cost} />
           </Card>
         );
       })}

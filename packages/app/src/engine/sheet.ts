@@ -4,7 +4,8 @@
 // second sheet. Numbers stay numbers and components format them; only the
 // ready-to-print feature and attack text is formatted here.
 import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
-import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
+import type { Unlimited } from "../resources/amount.ts";
+import { type SheetResources, sheetWithResources } from "../resources/sheet-resources.ts";
 import { acShown } from "./ac-pick.ts";
 import { conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
 import { CUSTOM_VALUES, customItems } from "./equipment.ts";
@@ -108,12 +109,11 @@ export interface SheetFeature {
   /** Summary or description, with the old sheet's usage parenthetical, sentence-cased. */
   text: string;
   /**
-   * For a limited-use feature: how many uses, and when they come back ("Short rest", "Long rest", "Dawn",
-   * "Once per turn"), or null for a frequency with no unit. The amount is 1 or more: toSheet gives a feature with
-   * 0 uses or fewer no `uses`, so it is a plain feature.
+   * For a limited-use feature: how many uses and when they come back ("Short rest", "Dawn", "Once per turn"), or null for
+   * no unit. The amount is 1 or more, or Unlimited (an app amount, ORC-476); with 0 or fewer uses a feature has no `uses`.
    */
   uses?: {
-    amount: number;
+    amount: number | Unlimited;
     recharge: string | null;
     /**
      * The unit as built gives it, such as "orcpub.dnd.e5.units/long-rest", or null for none. A rest reads it. With
@@ -554,5 +554,5 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
       notes: text("notes"),
     },
   };
-  return { ...sheet, resources: sheetResources(sheet, entity) };
+  return sheetWithResources(sheet, entity, built.levels, content?.packResources);
 }

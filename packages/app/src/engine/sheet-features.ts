@@ -1,6 +1,6 @@
 // The features of the sheet: their uses, their sections, scaled amounts, and the special attacks.
 import type { Amount, AvailableSelection, Built2014, Feature, StrictEntity } from "@pubdoor/dmv";
-import { type AmountNumbers, type FormulaAmount, resourceAmountAt } from "../resources/amount.ts";
+import { type AmountNumbers, type FormulaAmount, resourceAmountAt, UNLIMITED, type Unlimited } from "../resources/amount.ts";
 import { unqualify, untag } from "./content.ts";
 import type { SheetFeatureType } from "./feature-identity.ts";
 import { type PathContext, pickGroup, readFeaturePath } from "./feature-path.ts";
@@ -17,9 +17,9 @@ const isTurn = (units: string | null | undefined) => typeof units === "string" &
 /**
  * When a feature's uses come back. A DMV "rest" is a short or a long rest, so a short rest is enough. The unit
  * `day` is "Dawn", and a turn says how many: "Once per turn", "2 per turn". A frequency with no unit, which a pack
- * can have, gives null: the bubble has no tag.
+ * can have, gives null: the bubble has no tag. The app amount of a plain use (resources/sheet-resources.ts) calls it again.
  */
-const recharge = (units: string | undefined, amount: number) => {
+export const recharge = (units: string | undefined, amount: number) => {
   if (typeof units !== "string" || units === "") return null;
   if (isTurn(units)) return amount === 1 ? "Once per turn" : `${amount} per turn`;
   const unit = unqualify(units).replace(/-/g, " ");
@@ -40,7 +40,7 @@ export const FEATURE_SECTIONS: readonly FeatureSection[] = ["actions", "bonusAct
  * with a pool, in a use bubble with no circles for uses each turn, or as
  * plain text with no bubble.
  */
-export type UsesDisplay = { kind: "circles"; count: number } | { kind: "pool"; max: number } | { kind: "turn" } | { kind: "plain" };
+export type UsesDisplay = { kind: "circles"; count: number } | { kind: "pool"; max: number } | { kind: "turn" } | { kind: "unlimited" } | { kind: "plain" };
 
 /** The section of each homebrew feature type. A type the sheet does not know, "other", or none, is a trait. */
 const SECTION_OF_TYPE: Record<string, FeatureSection> = {
@@ -55,10 +55,12 @@ const SECTION_OF_TYPE: Record<string, FeatureSection> = {
  * draw circles or a pool. No frequency is plain text. A frequency with no
  * amount is 1 use. An amount of 0 or fewer is plain text. The unit `turn` has
  * no circles (sheet-interactivity.md, "Feature uses"). 8 uses or fewer are
- * circles; more than 8 are a pool, such as Lay on Hands' 25 hit points.
+ * circles; more than 8 are a pool, such as Lay on Hands' 25 hit points. An Unlimited app amount (ORC-476) shows the
+ * word "Unlimited", with no circles and no count.
  */
-export function usesDisplay(frequency: { amount?: number | null; units?: string | null } | null | undefined): UsesDisplay {
+export function usesDisplay(frequency: { amount?: number | Unlimited | null; units?: string | null } | null | undefined): UsesDisplay {
   if (!frequency) return { kind: "plain" };
+  if (frequency.amount === UNLIMITED) return { kind: "unlimited" };
   const amount = frequency.amount ?? 1;
   if (amount <= 0) return { kind: "plain" };
   if (isTurn(frequency.units)) return { kind: "turn" };
@@ -197,17 +199,20 @@ export function toSheetFeature(
 /** The type of the features of each section. */
 const TYPE_OF_SECTION: Record<FeatureSection, SheetFeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
 
-/** The uses of a feature of the sheet, with the id of the feature: the key of its spent count (spent.ts). */
-export type FeatureUses = NonNullable<SheetFeature["uses"]> & Pick<SheetFeature, "id">;
+/** The uses of a feature of the sheet that have a count, with the id of the feature: the key of its spent count (spent.ts). */
+export type FeatureUses = Omit<NonNullable<SheetFeature["uses"]>, "amount"> & { amount: number } & Pick<SheetFeature, "id">;
 
 /** The features of the four sections of the sheet, in the order of the sheet: actions, bonus actions, reactions, traits. */
 export function allFeatures(features: Sheet["features"]): SheetFeature[] {
   return FEATURE_SECTIONS.flatMap((section) => features[section]);
 }
 
-/** The uses of each feature of the sheet that has them, with the id of the feature, in the order of the sheet. */
+/**
+ * The uses of each feature of the sheet that has them, with the id of the feature, in the order of the sheet. Unlimited
+ * uses (ORC-476) have no count to spend or to give back, so they are not in the list.
+ */
 export function featureUses(sheet: Pick<Sheet, "features">): FeatureUses[] {
-  return allFeatures(sheet.features).flatMap((feature) => (feature.uses ? [{ id: feature.id, ...feature.uses }] : []));
+  return allFeatures(sheet.features).flatMap(({ id, uses }) => (uses && uses.amount !== UNLIMITED ? [{ id, ...uses, amount: uses.amount }] : []));
 }
 
 /**

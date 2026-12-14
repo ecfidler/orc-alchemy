@@ -2,7 +2,7 @@
 // an entry"): a part with a heading, the text of a pack, a relation of the data, and the load of an SRD text file.
 
 import { ButtonLink, SectionRule } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { editPath, type FromEntry } from "../components/HomebrewBuilder.tsx";
 import { Fact } from "../components/SpellView.tsx";
@@ -12,27 +12,7 @@ import { PACT_BOON_ID } from "./EntryText.tsx";
 import { type CompendiumIndex, type CompendiumItem, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 
-/**
- * What `load` gives once it resolves, or nothing while it loads, after a load that fails, or with no id. `id` names
- * what loads: a new id starts a new load.
- */
-export function useLoaded<T>(id: string | undefined, load: () => Promise<T>): { value?: T; failed?: boolean } {
-  const [state, setState] = useState<{ id?: string; value?: T; failed?: boolean }>({});
-  const loader = useRef(load);
-  loader.current = load;
-  useEffect(() => {
-    if (id === undefined) return;
-    let current = true;
-    loader.current().then(
-      (value) => current && setState({ id, value }),
-      () => current && setState({ id, failed: true }),
-    );
-    return () => {
-      current = false;
-    };
-  }, [id]);
-  return state.id === id ? state : {};
-}
+export { useLoaded } from "./use-loaded.ts";
 
 export const LOAD_PROBLEM = <p>The text of this entry could not load. Reload the page to try again.</p>;
 

@@ -1,12 +1,13 @@
 // The resources of a built character (features-and-traits.md, "Resources", "Groups" and "A resource or an option that
 // is not there"; ORC-468). characterResources reads the sheet features of toSheet and the SRD resource data. It gives
 // each resource with its count, and the sheet features with the group and the cost of each option. The sheet uses it
-// from ORC-469; pack resources come with ORC-476.
+// from ORC-469; the resources and the options of the loaded packs (pack-resources.ts) go the same way from ORC-476.
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "../engine/feature-identity.ts";
 import type { Ability, Sheet, SheetFeature } from "../engine/sheet.ts";
 import { allFeatures } from "../engine/sheet-features.ts";
 import { type AmountNumbers, type RestRule, scaleResource, UNLIMITED, type Unlimited } from "./amount.ts";
-import { type FeatureRef, type ResourceOption, type ResourceUnit, SRD_RESOURCES, type SrdResourceRecord } from "./srd-resources.ts";
+import { NO_PACK_RESOURCES, type PackResources } from "./pack-resources.ts";
+import { type FeatureRef, type ResourceOption, type ResourceRecord, type ResourceUnit, SRD_RESOURCES, type SrdResourceRecord } from "./srd-resources.ts";
 
 /** The unit of a resource with no unit name. */
 export const DEFAULT_RESOURCE_UNIT: ResourceUnit = { one: "use", many: "uses" };
@@ -33,12 +34,14 @@ export interface CharacterResource {
   classKey: string;
   /** The resource group of its options. */
   group: SheetFeatureGroup;
-  /** The name, the text and the type of the engine feature that the resource replaces. */
+  /** The name, the text and the type of the engine feature that the resource replaces; of a pack resource, its own name and text, and the type "none". */
   name: string;
   text: string;
   type: SheetFeatureType;
-  /** The id of the engine feature that the resource replaces. The sheet does not show that feature as an entry. */
-  replaces: string;
+  /** The id of the engine feature that the resource replaces. The sheet does not show that feature as an entry. A pack resource replaces none. */
+  replaces?: string;
+  /** The class level that gives the resource, for the order of the entries: the level of the replaced engine feature, or the level of a pack record. */
+  gained: number;
   /** The level of the class of the resource. */
   level: number;
   unit: ResourceUnit;
@@ -92,7 +95,7 @@ function optionFeatures(option: ResourceOption, classKey: string, features: read
   if ("feature" in option) return features.filter((f) => isFeature(f, option.feature)).map((f) => [f, option.cost]);
   return features
     .filter((f) => f.source.kind === "class" && f.source.key === classKey && f.group?.kind === "pick" && f.group.key === option.selection)
-    .map((f) => [f, option.costs[f.name]]);
+    .map((f) => [f, option.costs[f.name] ?? option.cost]);
 }
 
 /** What changes on a sheet feature: its group, and its cost. */
@@ -106,23 +109,65 @@ function patched(feature: SheetFeature, patch: Patch | undefined): SheetFeature 
   return { ...rest, ...(group ? { group } : {}), ...(cost ? { cost } : {}) };
 }
 
+/** The pack data that the resources read (pack-resources.ts), with the subclass key of each class of the character. */
+export interface CharacterPack {
+  data: PackResources;
+  /** The subclass key of each class, by class key, as `built.levels` gives it. A pack resource of a subclass reads it. */
+  subclasses: Readonly<Record<string, string | undefined>>;
+}
+
+const NO_PACK: CharacterPack = { data: NO_PACK_RESOURCES, subclasses: {} };
+
+/** A resource that the character has before its level check: an SRD record with its engine feature, or a pack record. */
+interface Found {
+  record: ResourceRecord & { shared?: string };
+  name: string;
+  text: string;
+  type: SheetFeatureType;
+  replaces?: string;
+  gained: number;
+  options: readonly ResourceOption[];
+}
+
 /**
- * The resources of a built character (features-and-traits.md, "The SRD resources"). A resource shows when the
- * character has the engine feature that its record names and its class has the level of the resource. It shows only
- * the options that the character has. The amount, the die, the facts and the rest rules come from the class level,
- * the ability modifiers and the proficiency bonus of the sheet (amount.ts).
+ * The resources of a built character (features-and-traits.md, "The SRD resources" and "A resource in a pack"). An SRD
+ * resource shows when the character has the engine feature that its record names, a pack resource when the character
+ * has its class, and its subclass for a resource of a subclass. Each shows only when its class has the level of the
+ * resource, and only with the options that the character has. A pack option belongs to the resource of its class with
+ * its resource key, also to an SRD resource. The amount, the die, the facts and the rest rules come from the class
+ * level, the ability modifiers and the proficiency bonus of the sheet (amount.ts).
  */
-export function characterResources(sheet: ResourceSheet, data: ResourceData = SRD_RESOURCES): CharacterResources {
+export function characterResources(sheet: ResourceSheet, data: ResourceData = SRD_RESOURCES, pack: CharacterPack = NO_PACK): CharacterResources {
   const { actions, bonusActions, reactions, traits } = sheet.features;
   const all = allFeatures(sheet.features);
   const modifier = (ability: Ability) => sheet.abilities.find((a) => a.ability === ability)?.modifier ?? 0;
   const patches = new Map<SheetFeature, Patch>();
   const counts = new Map<string, ResourceCount>();
   const resources: CharacterResource[] = [];
+  const found: Found[] = [];
   for (const record of data.resources) {
-    const level = sheet.classes.find((c) => c.key === record.class)?.level ?? 0;
     const replaced = all.find((f) => isFeature(f, record.replaces));
-    if (!replaced || level < record.level) continue;
+    if (replaced)
+      found.push({
+        record,
+        name: replaced.name,
+        text: replaced.text,
+        type: replaced.type,
+        replaces: replaced.id,
+        gained: replaced.level ?? 0,
+        options: record.options,
+      });
+  }
+  for (const record of pack.data.resources) {
+    const known = found.some((f) => f.record.class === record.class && f.record.key === record.key);
+    // A pack record shows only with its class, and its subclass for a record of a subclass.
+    const hasClass = sheet.classes.some((c) => c.key === record.class);
+    if (known || !hasClass || (record.subclass !== undefined && pack.subclasses[record.class] !== record.subclass)) continue;
+    found.push({ record, name: record.name, text: record.text, type: "none", gained: record.level, options: [] });
+  }
+  for (const { record, options: own, ...shown } of found) {
+    const level = sheet.classes.find((c) => c.key === record.class)?.level ?? 0;
+    if (level < record.level) continue;
     const numbers: AmountNumbers = { level, proficiencyBonus: sheet.proficiencyBonus, abilityModifier: modifier };
     const { amount, ...scaled } = scaleResource(record, numbers);
     const id = `resource/${record.class}/${record.key}`;
@@ -131,18 +176,16 @@ export function characterResources(sheet: ResourceSheet, data: ResourceData = SR
     count.amount = larger(count.amount, amount);
     count.resources.push(id);
     counts.set(countId, count);
-    const group: SheetFeatureGroup = { kind: "resource", id, key: record.key, name: replaced.name };
-    const options = record.options.flatMap((option) => optionFeatures(option, record.class, all));
+    const group: SheetFeatureGroup = { kind: "resource", id, key: record.key, name: shown.name };
+    const packOptions = pack.data.options.filter((o) => o.class === record.class && o.resource === record.key).map((o) => o.option);
+    const options = [...own, ...packOptions].flatMap((option) => optionFeatures(option, record.class, all));
     for (const [feature, cost] of options) patches.set(feature, { group, cost });
     resources.push({
       id,
       key: record.key,
       classKey: record.class,
       group,
-      name: replaced.name,
-      text: replaced.text,
-      type: replaced.type,
-      replaces: replaced.id,
+      ...shown,
       level,
       unit: record.unit ?? DEFAULT_RESOURCE_UNIT,
       count,
@@ -150,12 +193,13 @@ export function characterResources(sheet: ResourceSheet, data: ResourceData = SR
       options: [...new Set(options.map(([feature]) => feature.id))],
     });
   }
-  for (const ref of data.slotCosts) for (const feature of all.filter((f) => isFeature(f, ref))) patches.set(feature, { cost: { kind: "slot" } });
+  for (const ref of [...data.slotCosts, ...pack.data.slotCosts])
+    for (const feature of all.filter((f) => isFeature(f, ref))) patches.set(feature, { cost: { kind: "slot" } });
   const list = (features: SheetFeature[]) => features.map((feature) => patched(feature, patches.get(feature)));
   return {
     resources,
     counts: [...counts.values()],
     features: { actions: list(actions), bonusActions: list(bonusActions), reactions: list(reactions), traits: list(traits) },
-    replaced: resources.map((r) => r.replaces),
+    replaced: resources.flatMap((r) => (r.replaces === undefined ? [] : [r.replaces])),
   };
 }

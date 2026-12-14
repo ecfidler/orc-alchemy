@@ -6,6 +6,7 @@
 // engine and no React: applyRest (rest-apply.ts) writes the changes with
 // play.ts and spells.ts.
 
+import { UNLIMITED } from "../resources/amount.ts";
 import { resourceRestUses } from "../resources/resource-rest.ts";
 import { shownMaxHitPoints } from "./conditions.ts";
 import { unqualify } from "./content.ts";
@@ -127,7 +128,8 @@ function restUses(sheet: UsesSheet, inGroup: (group: string) => boolean, rest: R
   const uses = new Map<string, RestUse>();
   for (const feature of allFeatures(sheet.features)) {
     const u = feature.uses;
-    if (!u || replaced.has(feature.id) || (!all && u.spent <= 0) || !inGroup(rechargeGroup(u.units))) continue;
+    // Unlimited uses (ORC-476) have no count to give back.
+    if (!u || u.amount === UNLIMITED || replaced.has(feature.id) || (!all && u.spent <= 0) || !inGroup(rechargeGroup(u.units))) continue;
     const known = uses.get(feature.id);
     const spent = Math.max(known?.spent ?? 0, u.spent);
     uses.set(feature.id, { id: feature.id, name: known?.name ?? feature.name, spent, back: spent });

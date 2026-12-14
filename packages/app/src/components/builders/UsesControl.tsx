@@ -1,83 +1,56 @@
 // The uses control of a homebrew feature and its preview (ORC-204,
 // docs/design/homebrew-forms.md, "Uses control" and "Preview"): variant A of
 // the uses prototype. The control reads the stored :frequency and writes it
-// only on a change by the user (uses.ts). The preview gets the feature as the
-// sheet shows it from previewFeature (engine/uses-preview.ts), and draws it
-// with the sheet's EntrySection.
-import { FieldLabel, Label, SegmentedToggle, Select, type SelectOption } from "@orc-alchemy/ui";
+// only on a change by the user (uses.ts). From ORC-477 it has By level and
+// "Proficiency bonus × n", the two amounts that the app computes, which it
+// writes under :orc-alchemy.content/amount (uses-amount.ts). The fields are
+// AmountFields (amount-fields.tsx), which the resource card shares. The
+// preview gets the feature as the sheet shows it from previewFeature
+// (engine/uses-preview.ts), and draws it with the sheet's EntrySection.
+import { Label, SegmentedToggle, Select } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
-import { ABILITIES, ABILITY_NAMES } from "../../engine/sheet-text.ts";
+import { ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { useClosed } from "../../features/closing.ts";
+import { UNLIMITED } from "../../resources/amount.ts";
+import { AMOUNT_KEY } from "../../resources/pack-keys.ts";
 import { EntrySection } from "../EntrySection.tsx";
+import { type AmountActions, AmountFields, type AmountView, LabelAbove, LEVELS } from "./amount-fields.tsx";
+import { amountOf, baseAbility, baseOf, rechargeOptions, scaledNumber, USES_KINDS, unitName, usesKind, withUnit } from "./uses.ts";
 import {
-  amountOf,
-  baseAbility,
-  baseOf,
-  FIXED_AMOUNTS,
-  MINIMUMS,
-  NUMBER_DEFAULTS,
-  PLUSES,
-  plusText,
-  rechargeOptions,
-  scaledNumber,
-  TIMES,
-  USES_KINDS,
-  unitName,
-  usesKind,
-  withBase,
-  withFixed,
-  withKind,
-  withScaledNumber,
-  withUnit,
-} from "./uses.ts";
+  type AmountKind,
+  appAmountOf,
+  type FeatureUsesValue,
+  featureUsesKind,
+  profTimes,
+  tableSteps,
+  withAmountBase,
+  withAmountKind,
+  withAmountNumber,
+  withFixedUses,
+  withTable,
+} from "./uses-amount.ts";
 import { EXAMPLE_LEVEL, EXAMPLE_SCORE, usesSentence } from "./uses-example.ts";
 
-/** The levels and the ability scores that the example character can have. */
-const LEVELS = Array.from({ length: 20 }, (_, i) => i + 1);
+/** The ability scores that the example character can have. */
 const SCORES = Array.from({ length: 30 }, (_, i) => i + 1);
 
-/** The options of the numbers, and the stored number when it is none of them, so a stored value shows as it is. */
-function numberOptions(values: number[], stored: unknown, text: (n: number) => string = String): SelectOption<number>[] {
-  const all = typeof stored === "number" && !values.includes(stored) ? [...values, stored].sort((a, b) => a - b) : values;
-  return all.map((n) => [n, text(n)]);
-}
+/** The segments of the Uses toggle, with By level (ORC-477). */
+const KINDS: [AmountKind, string][] = [...USES_KINDS, ["level", "By level"]];
 
-/**
- * A visible label above a control that is not a form field, such as a
- * toggle group. The control is named by `nameId` (the id of the hidden name of the
- * feature, such as "Feature 2") and the label: "Feature 2 Uses".
- */
-function LabelAbove({ label, nameId, children }: { label: string; nameId: string; children: (labelledBy: string) => ReactNode }) {
-  const id = useId();
-  return (
-    // The label's weight is that of a FieldLabel, as on the selects beside it.
-    <div className="grid content-start justify-items-start gap-[3px] [&>.ui-label]:font-medium">
-      <Label id={id}>{label}</Label>
-      {children(`${nameId} ${id}`)}
-    </div>
-  );
-}
-
-/** A select with its label above it. name is its accessible name, which holds the label's words. */
-function LabelledSelect<T>({
-  label,
-  name,
-  value,
-  options,
-  onSelect,
-}: {
-  label: string;
-  name: string;
-  value: unknown;
-  options: readonly SelectOption<T>[];
-  onSelect: (value: T) => void;
-}) {
-  return (
-    <FieldLabel label={label}>
-      <Select<T> aria-label={name} value={value as T} options={options} onValueChange={onSelect} placeholder="-" />
-    </FieldLabel>
-  );
+/** The stored uses of a feature as the amount fields show them. */
+function usesView(feature: Record<string, unknown>): AmountView {
+  const frequency = feature["~:frequency"];
+  const base = baseOf(frequency);
+  return {
+    kind: featureUsesKind(feature),
+    fixed: amountOf(frequency),
+    base,
+    times: base === "prof" ? profTimes(feature) : scaledNumber(frequency, "times"),
+    plus: scaledNumber(frequency, "plus"),
+    min: scaledNumber(frequency, "min"),
+    steps: tableSteps(feature),
+  };
 }
 
 /**
@@ -86,10 +59,12 @@ function LabelledSelect<T>({
  * feature's name for the controls, such as "Feature 2". levelName is the
  * class of a class or subclass form, whose level a level amount counts; in
  * other forms it is null, and a level is the character level. onChange gets
- * the frequency to store, or undefined for no uses. children go under the
- * toggles and above the preview, such as the lines of suggested uses.
- * preview false leaves out the preview, as on the Review uses page, which
- * shows many features.
+ * the frequency to store, or undefined for no uses, and the app amount to
+ * store under :orc-alchemy.content/amount, or undefined for none. children go
+ * under the toggles and above the preview, such as the lines of suggested
+ * uses. preview false leaves out the preview, as on the Review uses page,
+ * which shows many features. appAmounts false leaves out By level and the n
+ * of the proficiency bonus, for an owner that stores only the frequency.
  */
 export function UsesControl({
   name,
@@ -98,82 +73,45 @@ export function UsesControl({
   levelName,
   children,
   preview = true,
+  appAmounts = true,
 }: {
   name: string;
-  onChange: (frequency: Record<string, unknown> | undefined) => void;
-  /** The stored feature: its :frequency, and the rest for the preview. */
+  onChange: (frequency: Record<string, unknown> | undefined, amount: Record<string, unknown> | undefined) => void;
+  /** The stored feature: its :frequency and its app amount, and the rest for the preview. */
   feature: Record<string, unknown>;
   levelName: string | null;
   children?: ReactNode;
   preview?: boolean;
+  appAmounts?: boolean;
 }) {
   const nameId = useId();
   const frequency = feature["~:frequency"];
-  const kind = usesKind(frequency);
-  const base = baseOf(frequency);
-  const levelLabel = `${levelName ?? "Character"} level × n`;
-  const baseOptions: SelectOption<string>[] = [
-    ["prof", "Proficiency bonus"],
-    ...ABILITIES.map((ability): [string, string] => [ability, `${ABILITY_NAMES[ability]} modifier`]),
-    ["level", levelLabel],
-  ];
-  if (base !== undefined && !baseOptions.some(([value]) => value === base)) baseOptions.push([base, base]);
+  const kind = featureUsesKind(feature);
+  const put = ({ frequency, amount }: FeatureUsesValue) => onChange(frequency, amount);
+  // A table starts at the level of the feature in a class or subclass form.
+  const firstLevel = typeof feature["~:level"] === "number" ? (feature["~:level"] as number) : 1;
+  const on: AmountActions = {
+    kind: (next) => put(withAmountKind(feature, next, firstLevel)),
+    fixed: (n) => put(withFixedUses(feature, n)),
+    base: (next) => put(withAmountBase(feature, next)),
+    number: (key, value) => put(withAmountNumber(feature, key, value)),
+    steps: (steps) => put(withTable(feature, steps)),
+  };
   return (
     <div className="grid gap-2 border-t border-dashed border-rule-strong pt-[10px]">
       <span id={nameId} hidden>
         {name}
       </span>
-      <div className="flex flex-wrap items-end gap-x-[14px] gap-y-[10px]">
-        <LabelAbove label="Uses" nameId={nameId}>
-          {(labelledBy) => (
-            <SegmentedToggle aria-labelledby={labelledBy} options={USES_KINDS} value={kind} onValueChange={(next) => onChange(withKind(frequency, next))} />
-          )}
-        </LabelAbove>
-        {kind === "fixed" && (
-          <LabelledSelect
-            label="Amount"
-            name={`${name} amount`}
-            // No amount is 1 use, as the sheet shows it.
-            value={amountOf(frequency) ?? 1}
-            options={numberOptions(FIXED_AMOUNTS, amountOf(frequency))}
-            onSelect={(n) => onChange(withFixed(frequency, n))}
-          />
-        )}
-        {kind === "scaled" && (
-          <>
-            <LabelledSelect
-              label="Equal to"
-              name={`${name} equal to`}
-              value={base ?? null}
-              options={baseOptions}
-              onSelect={(next) => onChange(withBase(frequency, next))}
-            />
-            {base === "level" && (
-              <LabelledSelect
-                label="n"
-                name={`${name} n`}
-                value={scaledNumber(frequency, "times") ?? NUMBER_DEFAULTS.times}
-                options={numberOptions(TIMES, scaledNumber(frequency, "times"))}
-                onSelect={(n) => onChange(withScaledNumber(frequency, "times", n))}
-              />
-            )}
-            <LabelledSelect
-              label="Plus"
-              name={`${name} plus`}
-              value={scaledNumber(frequency, "plus") ?? NUMBER_DEFAULTS.plus}
-              options={numberOptions(PLUSES, scaledNumber(frequency, "plus"), plusText)}
-              onSelect={(n) => onChange(withScaledNumber(frequency, "plus", n))}
-            />
-            <LabelledSelect<number | null>
-              label="Minimum"
-              name={`${name} minimum`}
-              value={scaledNumber(frequency, "min") ?? null}
-              options={[[null, "None"], ...numberOptions(MINIMUMS, scaledNumber(frequency, "min"))]}
-              onSelect={(n) => onChange(withScaledNumber(frequency, "min", n ?? undefined))}
-            />
-          </>
-        )}
-      </div>
+      <AmountFields
+        name={name}
+        nameId={nameId}
+        label="Uses"
+        kinds={appAmounts ? KINDS : USES_KINDS}
+        view={usesView(feature)}
+        on={on}
+        levelName={levelName}
+        profTimes={appAmounts}
+      />
       {kind !== "none" && (
         <LabelAbove label="Recharges" nameId={nameId}>
           {(labelledBy) => (
@@ -181,7 +119,7 @@ export function UsesControl({
               aria-labelledby={labelledBy}
               options={rechargeOptions(frequency)}
               value={unitName(frequency) ?? null}
-              onValueChange={(unit) => onChange(withUnit(frequency, unit))}
+              onValueChange={(unit) => onChange(withUnit(frequency, unit), feature[AMOUNT_KEY] as Record<string, unknown> | undefined)}
             />
           )}
         </LabelAbove>
@@ -195,28 +133,30 @@ export function UsesControl({
 /**
  * The feature as the sheet draws it, in the sheet section of its type, for
  * an example character. Its use bubble takes clicks, and nothing is saved.
- * For scaled uses the user can change the example's level and, for an
- * ability, its score; one sentence under the preview says how the amount is
- * worked out.
+ * For scaled uses and uses by level the user can change the example's level
+ * and, for an ability, its score; for scaled uses one sentence under the
+ * preview says how the amount is worked out.
  */
 export function UsesPreview({ name, feature, levelName }: { name: string; feature: Record<string, unknown>; levelName: string | null }) {
   const [level, setLevel] = useState(EXAMPLE_LEVEL);
   const [score, setScore] = useState(EXAMPLE_SCORE);
   const frequency = feature["~:frequency"];
   const scaled = usesKind(frequency) === "scaled";
+  const byLevel = featureUsesKind(feature) === "level";
   const known = baseAbility(frequency);
   const ability = known && ABILITY_NAMES[known];
   const shown = previewFeature(feature, exampleNumbers(level, score));
   // The spent uses of the preview: they change on a click, as on the sheet, and are never saved.
   const [spent, setSpent] = useState(0);
-  const item = shown.feature.uses ? { ...shown.feature, uses: { ...shown.feature.uses, spent } } : shown.feature;
+  const uses = shown.feature.uses;
+  const item = uses && uses.amount !== UNLIMITED ? { ...shown.feature, uses: { ...uses, spent: Math.min(spent, uses.amount) } } : shown.feature;
   // The chevron of the sheet (ORC-473) closes the preview for the view only, as in the builder preview of the sheet.
   const { closer } = useClosed();
   return (
     <div className="grid gap-[6px]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <Label>Preview</Label>
-        {scaled && (
+        {(scaled || byLevel) && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-xs text-ink-muted">
             Example: level
             <Select
@@ -246,7 +186,7 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
       </div>
       {scaled && (
         <p aria-live="polite" className="text-[14.5px] text-ink-muted">
-          {usesSentence(frequency, levelName, level, score)}
+          {usesSentence(frequency, levelName, level, score, appAmountOf(feature))}
         </p>
       )}
     </div>

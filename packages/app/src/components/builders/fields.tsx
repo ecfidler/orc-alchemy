@@ -67,6 +67,8 @@ interface BuilderBase {
    */
   fields: string[];
   Form: ComponentType<FormProps>;
+  /** The record as the frame checks and saves it, when it differs from the record of the form: a cleanup at Save. */
+  toStore?: (record: ItemRecord) => ItemRecord;
 }
 
 export const DAMAGE_TYPES = [
