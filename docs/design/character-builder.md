@@ -1274,7 +1274,8 @@ Treasure and Weapons, in the order of the step.
   longsword (ORC-377). The shield has no weight in the content, so the
   shield and each magic shield show a dash. Many other magic items
   have no weight in the content, and show a dash. An item of a
-  homebrew pack also shows a dash.
+  homebrew pack also shows a dash. An SRD pack, such as the Explorer's
+  Pack, has the weight of the items in it: 59 lb.[^orc-510]
 * Under the table is the line "Total weight: 66 lb.". The total adds
   the weight × the quantity of each item with a known weight. An item
   with a dash does not count. When no item has a known weight, the
@@ -1285,10 +1286,15 @@ Treasure and Weapons, in the order of the step.
   the starting equipment, as in the old builder.[^orc-506]
 * An item that a starting equipment pick gives, such as the Mace of
   "Cleric Weapon", is a row of the table of its list, after the stored
-  items, with the "Starting" tag.[^orc-506] A pack gives a row for each
-  item in it, as the sheet lists them. When the list also stores the
-  item, the row has the rest of the quantity that the sheet counts. So
-  the tables list the same items as the sheet. The engine adds the item from the pick, so the player
+  items, with the "Starting" tag.[^orc-506] When the list also stores
+  the item, the row has the rest of the quantity that the sheet counts.
+  A pack that a pick gives, such as the Explorer's Pack, is one row of
+  the Equipment table, with the quantity 1, in place of a row for each
+  item in it.[^orc-510] The pack is one row only when the table has
+  each item of the pack, and its Carried box is checked when each item
+  of the pack is carried. The sheet lists the items of the pack. So the
+  tables list the same items as the sheet, with a pack in place of its
+  items. The engine adds the item from the pick, so the player
   changes it with the pick: its Carried box is disabled, its quantity is
   text, and it has no X. A change of the pick changes the row. The total
   weight counts the row.
@@ -1465,3 +1471,4 @@ one depends only on parts of the frame.
 [^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>
+[^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>

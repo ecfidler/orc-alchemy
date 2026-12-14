@@ -4,7 +4,7 @@
 // keys of the strict entity are in strict.ts.
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { srdList } from "./srd-lists.ts";
-import { KEY, MAP_VALUE, OPTIONS, rootOf, SELECTIONS, unkeyword, VALUES } from "./strict.ts";
+import { KEY, keyOf, MAP_VALUE, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
 const QUANTITY = "~:orcpub.dnd.e5.character.equipment/quantity";
 const EQUIPPED = "~:orcpub.dnd.e5.character.equipment/equipped?";
@@ -93,6 +93,87 @@ export function pickedItems(built: Built2014, entity: StrictEntity, list: string
     if (elsewhere.has(key) || quantity <= 0) return [];
     return [{ key, quantity, equipped: !own.has(key) && item[`${EQUIPMENT_NS}equipped?`] === true }];
   });
+}
+
+/** The items in each SRD pack, by the key of the pack: the quantity of each item by its key (ORC-510). */
+export type PackContents = Map<string, Map<string, number>>;
+
+let packs: Promise<PackContents> | undefined;
+
+/**
+ * The items in each SRD pack, such as the bedroll and the 10 torches of the Explorer's Pack, from the engine's
+ * equipment list. The map is made once; after a failed load, the next call tries again.
+ */
+export function packContents(): Promise<PackContents> {
+  packs ??= srdList("equipment").then(
+    (list) =>
+      new Map(
+        list.flatMap((item) => {
+          const items = item.items;
+          if (typeof items !== "object" || items === null) return [];
+          return [[item.key, new Map(Object.entries(items).map(([key, quantity]) => [key, Number(quantity)]))]];
+        }),
+      ),
+    (error) => {
+      packs = undefined;
+      throw error;
+    },
+  );
+  return packs;
+}
+
+/** The keys of the options that the entity picks, at each depth of its tree. */
+function pickedOptionKeys(entity: StrictEntity): Set<string> {
+  const keys = new Set<string>();
+  const walk = (node: StrictNode) => {
+    for (const selection of selectionsOf(node))
+      for (const option of optionsOf(selection)) {
+        keys.add(keyOf(option));
+        walk(option);
+      }
+  };
+  walk(rootOf(entity));
+  return keys;
+}
+
+/**
+ * The picked items (pickedItems) with each pack that a starting equipment pick gives as one item of the pack, with the
+ * quantity 1 (ORC-510): the items of the pack leave the list. A pack folds only when the entity picks it and the picked
+ * items hold all the items of the pack. The sheet still lists the items of the pack.
+ */
+export function foldPacks(picked: Item[], entity: StrictEntity, packs: PackContents): Item[] {
+  const chosen = pickedOptionKeys(entity);
+  const left = new Map(picked.map((item) => [item.key, item.quantity]));
+  const carried = new Set(picked.filter((item) => item.equipped).map((item) => item.key));
+  const folded: Item[] = [];
+  for (const [pack, contents] of packs) {
+    if (!chosen.has(pack) || ![...contents].every(([key, quantity]) => (left.get(key) ?? 0) >= quantity)) continue;
+    for (const [key, quantity] of contents) left.set(key, (left.get(key) ?? 0) - quantity);
+    // The pack is carried when each of its items is.
+    folded.push({ key: pack, quantity: 1, equipped: [...contents.keys()].every((key) => carried.has(key)) });
+  }
+  const rest = picked.flatMap((item) => {
+    const quantity = left.get(item.key) ?? 0;
+    return quantity > 0 ? [{ ...item, quantity }] : [];
+  });
+  return [...rest, ...folded];
+}
+
+/**
+ * The weights with the weight of each pack added (ORC-510): the weight × the quantity of each of its items with a known
+ * weight. A pack without an item of known weight has no weight.
+ */
+export function withPackWeights(weights: Map<string, number>, packs: PackContents): Map<string, number> {
+  const result = new Map(weights);
+  for (const [pack, contents] of packs) {
+    const known = [...contents].filter(([key]) => weights.has(key));
+    if (known.length > 0 && !weights.has(pack))
+      result.set(
+        pack,
+        known.reduce((sum, [key, quantity]) => sum + weights.get(key)! * quantity, 0),
+      );
+  }
+  return result;
 }
 
 /** A character value, such as "worn-armor", as stored. */
