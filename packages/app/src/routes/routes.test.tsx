@@ -117,10 +117,25 @@ test("the import route shows the import steps", () => {
   expect(screen.getByLabelText("Import character file")).toBeTruthy();
 });
 
-test("the sheet route for an unknown character says so once the engine loads", async () => {
+test("the sheet route for an unknown character says so once the engine loads, and says how to bring the character here (ORC-490)", async () => {
   renderAt("/sheet/no-such-id");
-  expect(await screen.findByRole("heading", { name: "Character not found" })).toBeTruthy();
+  const title = await screen.findByRole("heading", { level: 1, name: "Character not found" });
+  // The Back button is before the title, where the sheet has it.
+  const back = screen.getByRole("link", { name: "Back to characters" });
+  expect(back.getAttribute("href")).toBe("/characters");
+  expect(back.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByText(/^This browser does not have a character with this address\./)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Import page" }).getAttribute("href")).toBe("/import");
+});
+
+test("a character that the browser cannot read shows the problem as the title, with the Back button (ORC-490)", async () => {
+  vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(() => {
+    throw new DOMException("Read failed", "UnknownError");
+  });
+  renderAt("/sheet/no-such-id");
+  expect(await screen.findByRole("heading", { level: 1, name: "The character could not be read from this browser" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to characters" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Import page" })).toBeNull();
 });
 
 test("the build route for an unknown character says so once the engine loads", async () => {
@@ -296,7 +311,9 @@ test("a draft that does not save on open shows the note, Unsaved changes and Sav
 
 test("unknown paths render the not-found page", () => {
   renderAt("/no-such-page");
-  expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+  expect(screen.getByText("Alchemy 5e has no page at this address.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Back to characters" }).getAttribute("href")).toBe("/characters");
 });
 
 test("the first page of the Compendium shows the types that have a card as links, with their counts, and the credit line (ORC-391)", async () => {

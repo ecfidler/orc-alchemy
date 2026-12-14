@@ -1,4 +1,4 @@
-import { AlertNote, AlertNotes, Button, ButtonLink, PixelIcon, useConfirm } from "@orc-alchemy/ui";
+import { AlertNote, AlertNotes, Button, ButtonLink, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { RouteObject } from "react-router";
 import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
@@ -14,7 +14,7 @@ import { HomebrewBuilder } from "../components/HomebrewBuilder.tsx";
 import { ImportPage } from "../components/ImportPage.tsx";
 import { useAskOnBlock } from "../components/leave-guard.tsx";
 import { MyContent } from "../components/MyContent.tsx";
-import { NotFound } from "../components/NotFound.tsx";
+import { CharacterNotFound, NotFound } from "../components/NotFound.tsx";
 import { PackPage } from "../components/PackPage.tsx";
 import { Preferences } from "../components/Preferences.tsx";
 import type { PageHandle } from "../components/page-width.ts";
@@ -59,7 +59,7 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
   const { id } = useParams() as { id: string };
   const openId = useCharacter((state) => state.id);
   const { sheet, dirty, unsaved } = useOpenCharacter();
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<"missing" | "unreadable" | null>(null);
   const [recovered, setRecovered] = useState(false);
 
   useEffect(() => {
@@ -76,9 +76,9 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
             useCharacter.getState().load(id, found.entity, found.dirty, found.custom);
             // The draft kept the changes, so nothing is lost unless they still do not save.
             if (found.dirty) flushAutosave().catch(() => current && setRecovered(true));
-          } else setProblem("Character not found");
+          } else setProblem("missing");
         },
-        () => current && setProblem("The character could not be read from this browser"),
+        () => current && setProblem("unreadable"),
       );
     }
     return () => {
@@ -101,17 +101,8 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
   });
   useAskOnBlock(blocker, confirm, "Saving your changes to this browser failed. Leave anyway?", "Leave");
 
-  if (problem !== null) {
-    return (
-      <>
-        <h1 className="text-xl">{problem}</h1>
-        <Link to="/characters" className="underline">
-          <PixelIcon name="left" />
-          Back to characters
-        </Link>
-      </>
-    );
-  }
+  if (problem === "missing") return <CharacterNotFound />;
+  if (problem === "unreadable") return <NotFound heading="The character could not be read from this browser" />;
   if (openId !== id || sheet === null) return <p role="status">Opening the character…</p>;
   return (
     <>

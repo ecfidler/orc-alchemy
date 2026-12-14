@@ -118,18 +118,18 @@ function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: st
   if (pack.on)
     return (
       <NotFound heading={`This ${one} is not in the pack "${pack.name}"`} to={to} back={back}>
-        <p className="max-w-prose">
+        <p>
           The pack is in your Compendium, but it has no {one} with this address. The {one} was possibly deleted, renamed, or turned off in My Content.
         </p>
       </NotFound>
     );
   return (
     <NotFound heading={`The pack "${pack.name}" is not in your Compendium`} to={to} back={back}>
-      <p className="max-w-prose">
+      <p>
         This link opens {/^[aeiou]/.test(one) ? "an" : "a"} {one} from a pack named "{pack.name}". A pack is homebrew content, and each person keeps their own
         packs in their own browser. The person who made the link has this pack, but this browser does not have it, or the pack is off.
       </p>
-      <p className="max-w-prose">
+      <p>
         To read the {one}, import the pack on the{" "}
         <Link to="/import" className="underline">
           Import page
