@@ -152,7 +152,7 @@ test("a pack class with a resource gives the character the resource on the sheet
   // The card of a pack class names its pack.
   await openStep(page, "Class");
   await classCard(builder(page), "Tinker (Steamworks)").click();
-  await page.getByRole("button", { name: "Choose Tinker (Steamworks)", exact: true }).click();
+  await page.getByRole("button", { name: "Choose Tinker", exact: true }).click();
   await expect(builder(page).getByRole("button", { name: /^Change Tinker/ })).toBeVisible();
   // The builder saves the character as it changes; its sheet has the same id.
   await page.goto(page.url().replace("/build/", "/sheet/").replace(/#.*$/, ""));
