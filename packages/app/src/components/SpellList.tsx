@@ -20,9 +20,9 @@
 // as its description.
 import { Button, Checkbox, Label, ListRow, LockIcon, TextInput } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import { needsConcentration } from "../engine/cast.ts";
 import { type ListSpell, levelHeading, type SpellGroup, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
-import { durationParts } from "../engine/spell-text.ts";
 import { BoxTag } from "./BoxTag.tsx";
 
 /** The attribute that marks a row button, with the row's id (see `spellId`). */
@@ -33,6 +33,8 @@ export const HEADING = "data-level-heading";
 export const LEVEL = "data-spell-level";
 /** The attribute that marks the element that gets the focus when the panel opens. */
 export const INITIAL_FOCUS = "data-spells-focus";
+/** The text of a search with no result, in the list and in the live region (ORC-487). */
+export const NO_MATCH = "No spells match.";
 
 /** The box at the left of a row. */
 export interface RowBox {
@@ -183,7 +185,7 @@ export function SpellList<S extends ListSpell>({
           />
         )}
       </div>
-      {groups.length === 0 && query.trim() !== "" && <p className="py-3">No spells match.</p>}
+      {groups.length === 0 && query.trim() !== "" && <p className="py-3">{NO_MATCH}</p>}
       <div ref={rowsBox} onKeyDown={onKeyDown}>
         {groups.map((group) => (
           <LevelGroup
@@ -364,9 +366,8 @@ function Row<S extends ListSpell>({
 }) {
   const reasonId = useId();
   const record = lookup(spell.key)?.record;
-  const needsConcentration = record?.duration ? durationParts(record.duration).concentration : false;
   // The "C" of the spell with the mark is filled, and says "Concentrating" in place of "Concentration".
-  const concentration = needsConcentration ? (concentrating ? "Concentrating" : "Concentration") : null;
+  const concentration = needsConcentration(record) ? (concentrating ? "Concentrating" : "Concentration") : null;
   const locked = mark?.kind === "locked" ? mark.reason : undefined;
   const box = mark?.kind === "box" ? mark.box : undefined;
   const label = mark?.kind === "locked" ? undefined : mark?.label;

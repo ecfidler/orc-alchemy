@@ -40,7 +40,7 @@ const arrow = (page: Page) => view(page).getByRole("button", { name: "Cast at a 
 const menu = (page: Page) => page.getByRole("menu", { name: "Cast at a higher level" });
 /** What the last cast did: the status text of the toast of the sheet page, over the panel (ORC-326). */
 const status = statusLine;
-/** The hint line under the control. It is the one line of the control. */
+/** The hint line under the control: the first line. A concentration spell has a second line under it (ORC-487). */
 const hint = (page: Page) => control(page).locator(":scope > p").first();
 /** The cells of each entry of the menu. It waits for the menu to open: a read before that gives no entries. */
 async function entries(page: Page) {

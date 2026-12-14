@@ -274,6 +274,8 @@ group. A group has a heading and one row for each spell, A to Z by name.
   row. Its name and tooltip are "Concentrating" (ORC-487).
 * The Inter caps of a row (the source tag, the box tags, "Known" and
   "Always prepared") are 10.5px, the label size of the theme (ORC-487).
+  The box tags are one shared part, so the tags of the Compendium spells
+  table are 10.5px too.
 * A long name wraps inside its row.
 
 **A level heading**
@@ -297,7 +299,9 @@ group. A group has a heading and one row for each spell, A to Z by name.
 * With text in the field, a clear button (an X named "Clear the search")
   is at its right end. A click clears the field, and the focus stays in
   it. Escape in a field with text clears it and does not close the
-  panel; a second Escape closes the panel (ORC-487).
+  panel; a second Escape closes the panel (ORC-487). The field is not
+  `type="search"`: the browser would add its own clear button beside
+  this one.
 * Down and Enter in the field move the focus to the first row that
   shows (ORC-487).
 * If no row matches, the list says "No spells match."
@@ -544,7 +548,8 @@ same state.
   * The block has no total.
   * On a phone the circles are 40px apart, as on a narrow sheet
     (ORC-485): in columns with a 12px gap down the column, in rows with
-    40px tap areas (ORC-487).
+    40px tap areas and a 15px row gap, so two levels are 40px apart and
+    their tap areas do not overlap (ORC-487).
   * At 320px, nine columns fit in the block. The "Pact" column is wide
     enough for its word. If the columns do not fit, the block scrolls
     them sideways, and the panel does not scroll.
@@ -682,10 +687,12 @@ slots to `wizard-5` or `warlock-10-drow` with `setValue`.
 * The sheet behind the panel shows the same note, the status "Unsaved
   changes" and the Save button.
 * A save that works shows nothing in the panel, and it removes the note.
-* "Try again" is busy while it saves. When that save fails too, the
-  second sentence of the note changes to "Still not saved. Your changes
-  stay on this screen while it is open." The alert speaks again, so the
-  user knows that the retry ran (ORC-487).
+* "Try again" is busy while it saves, and a click then does nothing.
+  When that save fails too, the second sentence of the note changes to
+  "Still not saved. Your changes stay on this screen while it is open."
+  The alert speaks again, so the user knows that the retry ran. Each
+  later failure puts the sentence in again, so the alert speaks each
+  time (ORC-487).
 * "Try again" has the action look of the alert note, a link button, as
   "Reload this page" has, as the other alert-note actions of the app
   have. This wins over the small bordered button of the prototype.

@@ -40,7 +40,7 @@ import { hasPrepareBox, type PrepareCount, type PrepareKind, prepareCounts, prep
 import { spellName } from "../engine/spell-records.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
-import { CastControl } from "./CastControl.tsx";
+import { CastControl, ConcentratingLine } from "./CastControl.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
@@ -448,21 +448,26 @@ function PanelBody({
               spell={record}
               castNote={selected.castNote}
               control={
-                onCast &&
-                choices &&
-                choices.kind !== "none" && (
-                  <CastControl
-                    // A new spell has a new control, so a question of the last one does not stay.
-                    key={spellId(selected)}
-                    spell={selected}
-                    name={selected.name}
-                    record={record?.record}
-                    choices={choices}
-                    concentration={concentration}
-                    concentrationName={concentration && lookup && spellName(lookup, concentration, keyToName(concentration))}
-                    onCast={onCast}
-                    phone={phone}
-                  />
+                // A spell with no control can still have the mark, set on the sheet: the view says so (ORC-487).
+                (!choices || choices.kind === "none") && concentration === selected.key ? (
+                  <ConcentratingLine />
+                ) : (
+                  onCast &&
+                  choices &&
+                  choices.kind !== "none" && (
+                    <CastControl
+                      // A new spell has a new control, so a question of the last one does not stay.
+                      key={spellId(selected)}
+                      spell={selected}
+                      name={selected.name}
+                      record={record?.record}
+                      choices={choices}
+                      concentration={concentration}
+                      concentrationName={concentration && lookup && spellName(lookup, concentration, keyToName(concentration))}
+                      onCast={onCast}
+                      phone={phone}
+                    />
+                  )
                 )
               }
             >

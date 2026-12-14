@@ -111,10 +111,11 @@ export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedCh
           className={
             // On a phone the circles are 40px apart, as on a narrow sheet (ORC-485, ORC-487). In columns, nine columns of
             // 28px tap areas fit at 320px with no gap across, so the 12px gap is down the column only; a narrower pane
-            // scrolls the columns here, not the page. In rows, the tap areas are 40px.
+            // scrolls the columns here, not the page. In rows, the tap areas are 40px, and the row gap makes the levels 40px
+            // apart, so the tap areas of two levels do not overlap.
             columns
               ? "flex overflow-x-auto px-3 pt-0.5 pb-3 max-[600px]:[&_.ui-slot-circles]:gap-y-3"
-              : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1.5 pt-0.5 pr-3 pb-3 pl-8 max-[600px]:[&_.ui-slot-circles]:[--circle-tap:40px]"
+              : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1.5 pt-0.5 pr-3 pb-3 pl-8 max-[600px]:gap-y-[15px] max-[600px]:[&_.ui-slot-circles]:[--circle-tap:40px]"
           }
         >
           {entries.map((slots) => (

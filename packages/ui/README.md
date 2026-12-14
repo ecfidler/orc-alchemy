@@ -222,7 +222,8 @@ bun run test       # vitest
     `finalFocus` (a ref, or a function that runs at the close), or else
     back to where it was before it opened. `initialFocus` (a ref, or a
     function that runs at the open) gives the focus to another element at
-    the open. With `size="narrow"` it is up to 520px wide, for a short
+    the open; `initialFocus="cancel"` gives it to Cancel, as an AlertDialog
+    does, when the action would end or delete something (ORC-487). With `size="narrow"` it is up to 520px wide, for a short
     form or list; at 600px and less it fills the screen too. With
     `size="wide"` it is up to 1100px wide. A dialog of any size takes
     `footer={false}`, for content to read: it has no Cancel, and an X

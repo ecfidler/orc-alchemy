@@ -17,10 +17,10 @@ import type { SpellRecord } from "./spell-records.ts";
 import { durationParts } from "./spell-text.ts";
 import type { SlotGroup } from "./spells.ts";
 
-/** A slot group that can cast a spell: the other slots of a level, or the pact slots. */
-
 /** The line of a spell with the concentration mark, in its spell view (ORC-487). */
 export const CONCENTRATING = "You are concentrating on this spell.";
+
+/** A slot group that can cast a spell: the other slots of a level, or the pact slots. */
 export interface CastSlot {
   /** The group that the cast spends (see `setSpentSlots`). */
   group: SlotGroup;

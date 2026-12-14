@@ -46,7 +46,6 @@ export function CastControl({ spell, name, record, choices, concentration, conce
   // The question stays while the dialog closes, so its text does not go blank.
   const [question, setQuestion] = useState({ title: "", text: "", action: "" });
   const casting = useRef(false);
-  const confirm = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
   // A cast can disable the button that has the focus, for example Cast after the last slot of its level. The focus
   // then goes to the first control of the column that is not disabled, or else to the hint line, which says why the
@@ -76,6 +75,7 @@ export function CastControl({ spell, name, record, choices, concentration, conce
     return (
       <div data-cast-control className={COLUMN}>
         <p className="self-stretch font-sans text-[12.5px] leading-[19px] text-ink-muted">{choices.text}</p>
+        {concentration === spell.key && <ConcentratingLine />}
       </div>
     );
   }
@@ -149,22 +149,19 @@ export function CastControl({ spell, name, record, choices, concentration, conce
       {/* A spell that needs concentration keeps a line for the mark under the hint, so a cast does not move the text
           below (No layout shift). The line shows while the mark is on this spell (ORC-487). The Concentrate button
           of a cantrip says it in its hint. */}
-      {choices.kind !== "concentrate" && needsConcentration(record) && (
-        <p className="min-h-[19px] self-stretch font-sans text-[12.5px] leading-[19px] font-semibold">{concentration === spell.key ? CONCENTRATING : null}</p>
-      )}
+      {choices.kind !== "concentrate" && needsConcentration(record) && <ConcentratingLine shown={concentration === spell.key} />}
       <Dialog
         open={ask !== null}
         onOpenChange={(open) => open || setAsk(null)}
         size="narrow"
         title={question.title}
         // Cancel has the focus at the open, as in an AlertDialog, so an Enter by habit does not end the concentration
-        // (ORC-487). Cancel is the first button of the footer, before the action.
-        initialFocus={() => confirm.current?.parentElement?.querySelector<HTMLElement>("button") ?? null}
+        // (ORC-487).
+        initialFocus="cancel"
         actions={
           <Button
             variant="solid"
             icon="check"
-            ref={confirm}
             onClick={() => {
               if (ask) {
                 casting.current = true;
@@ -181,4 +178,12 @@ export function CastControl({ spell, name, record, choices, concentration, conce
       </Dialog>
     </div>
   );
+}
+
+/**
+ * The line of the spell with the concentration mark (ORC-487). `shown={false}` keeps its height with no text, so a cast
+ * does not move the text below. The spell view of a spell with no Cast control shows it alone.
+ */
+export function ConcentratingLine({ shown = true }: { shown?: boolean }) {
+  return <p className="min-h-[19px] self-stretch font-sans text-[12.5px] leading-[19px] font-semibold">{shown ? CONCENTRATING : null}</p>;
 }

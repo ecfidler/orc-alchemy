@@ -13,7 +13,7 @@ import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandl
 import type { SpellRef } from "../engine/sheet.ts";
 import { type ListSpell, type SpellGroup, searchSpellGroups, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup, SpellRecordResult } from "../engine/spell-records.ts";
-import { HEADING, INITIAL_FOCUS, LEVEL, ROW, type RowMark, SpellList } from "./SpellList.tsx";
+import { HEADING, INITIAL_FOCUS, LEVEL, NO_MATCH, ROW, type RowMark, SpellList } from "./SpellList.tsx";
 
 /** The attribute that marks the "Back to the list" button of the spell view on a phone. */
 const BACK = "data-spells-back";
@@ -195,10 +195,7 @@ export function SpellPanes<S extends ListSpell>({
   // biome-ignore lint/correctness/useExhaustiveDependencies: the count is said when the query changes, not when a row changes.
   useEffect(() => {
     if (matches === null) return;
-    const timer = setTimeout(
-      () => say(matches === 0 ? "No spells match." : matches === 1 ? "1 spell matches." : `${matches} spells match.`),
-      SEARCH_MESSAGE_DELAY_MS,
-    );
+    const timer = setTimeout(() => say(matches === 0 ? NO_MATCH : matches === 1 ? "1 spell matches." : `${matches} spells match.`), SEARCH_MESSAGE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [query]);
   const list = useRef<HTMLDivElement>(null);
@@ -302,9 +299,8 @@ export function SpellPanes<S extends ListSpell>({
   // the focus. After an open in the spell view there is no position, so the row scrolls into view. This runs before
   // the paint, so the focus does not go to the dialog when the focused button goes.
   const wasSpellView = useRef<boolean | null>(null);
-  // For the message at the open: the view now, and whether the panes still show.
-  const spellViewNow = useRef(spellView);
-  spellViewNow.current = spellView;
+  // For the message at the open: a count of the changes of the view, and whether the panes still show.
+  const viewChanges = useRef(0);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -317,6 +313,8 @@ export function SpellPanes<S extends ListSpell>({
     const opened = wasSpellView.current === null;
     if (spellView === wasSpellView.current) return;
     wasSpellView.current = spellView;
+    viewChanges.current += 1;
+    const change = viewChanges.current;
     if (spellView) {
       // A live region that has just shown can miss a message, so at the open the message waits a moment. While the
       // spells load the name is not known yet; the effect above says it when they show.
@@ -327,11 +325,11 @@ export function SpellPanes<S extends ListSpell>({
         return;
       }
       if (!loaded || !name) return;
-      // A close or a Back in the delay cancels the message: the timer checks that the spell view still shows. The
-      // cleanup does not clear the timer, because StrictMode runs the cleanup at the mount and the second run stops
+      // A close, or a Back and an open again, in the delay cancels the message: the timer checks that the view did not
+      // change. The cleanup does not clear the timer, because StrictMode runs the cleanup at the mount and the second run stops
       // at the check of wasSpellView, so the name would never be said (ORC-487).
       setTimeout(() => {
-        if (alive.current && spellViewNow.current) say(name);
+        if (alive.current && viewChanges.current === change) say(name);
       }, OPEN_MESSAGE_DELAY_MS);
       return;
     }

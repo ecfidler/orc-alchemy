@@ -18,24 +18,27 @@ export function useSaveFailed(): boolean {
 
 /**
  * The alert note of a failed save. Its "Try again" button saves the pending changes of the open character again. The
- * button is busy while the save runs. When the save fails again, the second sentence changes, so the alert speaks
- * again and the user knows that the retry ran (ORC-487).
+ * button is busy while the save runs, and a click then does nothing. When the save fails again, the second sentence
+ * changes, so the alert speaks again and the user knows that the retry ran. Each later failure puts the sentence in
+ * again, so the alert speaks each time (ORC-487).
  */
 export function SaveFailedNote() {
   const [busy, setBusy] = useState(false);
-  const [again, setAgain] = useState(false);
+  const [failures, setFailures] = useState(0);
   const retry = () => {
+    if (busy) return;
     setBusy(true);
     flushAutosave()
       .catch((error) => {
         console.error(error);
-        setAgain(true);
+        setFailures((count) => count + 1);
       })
       .finally(() => setBusy(false));
   };
   return (
     <AlertNote tone="failed">
-      <b>Saving to this browser failed.</b> {again ? "Still not saved. Your changes stay on this screen while it is open." : "Recent changes may not be kept."}{" "}
+      <b>Saving to this browser failed.</b>{" "}
+      <span key={failures}>{failures > 0 ? "Still not saved. Your changes stay on this screen while it is open." : "Recent changes may not be kept."}</span>{" "}
       <Button variant="link" aria-busy={busy || undefined} onClick={retry}>
         Try again
       </Button>

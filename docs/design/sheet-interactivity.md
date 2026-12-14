@@ -786,6 +786,10 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   the hint, which says "You are concentrating on this spell." while the
   mark is on it. The line keeps its space when it is empty, so a cast
   does not move the text below (ORC-487).
+* A spell with no Cast control can have the mark too, set on the sheet,
+  for example a spell that is not prepared now. Its spell view shows the
+  same line in the place of the control while the mark is on it
+  (ORC-487).
 * After the Concentrate button, the status toast says "Concentrating on
   Guidance."
 * If the mark is set for another spell, the Concentrate button also asks
