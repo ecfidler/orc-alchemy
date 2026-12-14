@@ -3,7 +3,7 @@
 // engine/hit-dice.ts; the sheet page applies an action as one sheet change.
 // HitDiceRow is also the row of the Short rest dialog (ORC-318), without
 // Regain.
-import { Button, CurrentMax, FramedBox, Label, NoteSpace, NumberField, SmallPopup, selectOnFocus } from "@orc-alchemy/ui";
+import { Button, CurrentMax, FramedBox, Label, NumberField, SmallPopup, selectOnFocus } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type RefObject, useId, useRef, useState } from "react";
 import { dieName, type HitDiceAction, type HitDie, rollDie, validRoll } from "../engine/hit-dice.ts";
 
@@ -22,20 +22,24 @@ export interface HitDiceRowProps {
   onRegain?: () => void;
   /** True: the Roll field, Spend and Roll for me are disabled also with dice left, for example at full hit points in the Short rest dialog. */
   disabled?: boolean;
-  /** Gets the note when the field has no valid roll, and null when the field changes. The owner shows it in a space that it keeps. */
-  onProblem: (problem: string | null) => void;
+  /** Gets the note when Spend finds no valid roll. The owner shows it in the toast (ORC-486). */
+  onRefusal: (text: string) => void;
   /** The random source of Roll for me, from 0 up to 1. Math.random by default. */
   random?: () => number;
 }
 
+/** The buttons of a row: the normal size with less side padding, so "Roll for me" stays on one line, and 40px tall on a phone (ORC-486). */
+const ROW_BUTTON = "px-2 whitespace-nowrap max-[719px]:min-h-10";
+
 /**
  * One row of hit dice controls: the die size, a Roll field, Spend, Roll for
  * me and Regain. Spend takes the roll of the field; with no valid roll, it
- * gives the note to `onProblem`. Enter in the field does Spend. Spend and
+ * gives the note to `onRefusal`. Enter in the field does Spend. Spend and
  * Roll for me are disabled when no die of that size is left, and Regain
- * when none is spent. Each control stays in its place.
+ * when none is spent. Regain gives back a die that was spent by mistake, so
+ * it is muted. Each control stays in its place.
  */
-export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProblem, random }: HitDiceRowProps) {
+export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onRefusal, random }: HitDiceRowProps) {
   const id = useId();
   const { die, total, left } = hitDie;
   const [roll, setRoll] = useState<number | null>(null);
@@ -43,7 +47,7 @@ export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProb
   const spend = () => {
     if (!canSpend) return;
     const valid = validRoll(roll, die);
-    if (valid === null) onProblem(rollProblem(die));
+    if (valid === null) onRefusal(rollProblem(die));
     else onSpend(valid);
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -62,24 +66,21 @@ export function HitDiceRow({ hitDie, onSpend, onRegain, disabled = false, onProb
         <NumberField
           value={roll}
           disabled={disabled}
-          onValueChange={(next) => {
-            setRoll(next);
-            onProblem(null);
-          }}
+          onValueChange={setRoll}
           min={1}
           max={die}
           className="w-full border-[1.5px] px-2 py-0.5 text-center text-xl leading-[1.3] tabular-nums"
         />
       </label>
       <div className={`col-start-2 grid gap-1.5 ${onRegain ? "grid-cols-[1fr_1.6fr_1.2fr]" : "grid-cols-[1fr_1.6fr]"}`}>
-        <Button size="small" disabled={!canSpend} onClick={spend}>
+        <Button disabled={!canSpend} onClick={spend} className={ROW_BUTTON}>
           Spend
         </Button>
-        <Button size="small" disabled={!canSpend} onClick={() => onSpend(rollDie(die, random))}>
+        <Button disabled={!canSpend} onClick={() => onSpend(rollDie(die, random))} className={ROW_BUTTON}>
           Roll for me
         </Button>
         {onRegain && (
-          <Button size="small" disabled={left >= total} onClick={onRegain}>
+          <Button disabled={left >= total} onClick={onRegain} className={`${ROW_BUTTON} border-rule-strong font-medium text-ink-muted`}>
             Regain
           </Button>
         )}
@@ -97,6 +98,8 @@ export interface HitDiceBoxProps {
   popupWidthOf?: RefObject<HTMLElement | null> | null;
   /** The random source of Roll for me. Math.random by default. */
   random?: () => number;
+  /** Shows the note of a roll that is not valid in the toast (ORC-486). */
+  onRefusal?: (text: string) => void;
   /** Layout classes for the box. */
   className?: string;
 }
@@ -138,14 +141,14 @@ function DicePairs({ dice }: { dice: HitDie[] }) {
 /**
  * Hit dice: the dice left for each die size. With `onAction`, the box is a
  * button that opens the popup "Hit dice" under it, with one HitDiceRow for
- * each die size and a note line whose space is kept. After an action, the
- * popup closes. On a hover or the focus, the box gets an inset ring.
+ * each die size. A roll that is not valid shows its note in the toast, so
+ * the popup keeps no space for it (ORC-486). After an action, the popup
+ * closes. On a hover or the focus, the box gets an inset ring.
  */
-export function HitDiceBox({ dice, onAction, popupWidthOf, random, className }: HitDiceBoxProps) {
+export function HitDiceBox({ dice, onAction, popupWidthOf, random, onRefusal, className }: HitDiceBoxProps) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
   if (!onAction)
     return (
@@ -169,10 +172,7 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, className }: 
       >
         <SmallPopup
           open={open}
-          onOpenChange={(next) => {
-            setOpen(next);
-            setProblem(null);
-          }}
+          onOpenChange={setOpen}
           title="Hit dice"
           anchor={box}
           widthOf={popupWidthOf}
@@ -196,13 +196,12 @@ export function HitDiceBox({ dice, onAction, popupWidthOf, random, className }: 
                   hitDie={hitDie}
                   onSpend={(roll) => act({ kind: "spend", die: hitDie.die, roll })}
                   onRegain={() => act({ kind: "regain", die: hitDie.die })}
-                  onProblem={setProblem}
+                  onRefusal={onRefusal ?? (() => {})}
                   random={random}
                 />
               </div>
             ))}
           </div>
-          <NoteSpace note={problem} />
         </SmallPopup>
       </FramedBox>
     </div>

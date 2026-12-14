@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T00:49:00Z }
+generated: { by: claude-code/agent, at: 2026-12-13T22:46:59Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -254,13 +254,15 @@ The homebrew forms (ORC-195) add these parts. The
   (`--paper-raised`, an ink border, the `--note-shadow` offset shadow),
   and above it one note in the note yellow with a folded corner and one
   action button. The text hides after 6 seconds, but not while the
-  pointer or the focus is on the toast; the note stays. On a phone it
+  focus is on the toast or the pointer is on its X; the note stays. On a phone it
   keeps a 16px gutter, and a long text wraps. It is above a modal dialog
   and under a small popup or a menu. The text and the note are at least
   320px wide (less on a narrow screen), and the text has a small X
   ("Dismiss the message") at its right end. An error (a refusal) has the `--paper`
   color on a `--danger` fill and border, 5.6 : 1 light and 6.9 : 1 dark
-  (ORC-372).
+  (ORC-372). An error is above the small popups too. Only the X and the
+  buttons of the note take a tap: a tap on the text or on the note goes
+  through to the page under it (ORC-486).
 
 The picker controls (ORC-196) replace the groups of checkboxes on the
 homebrew forms. They have no game words: the app gives the lists.
@@ -341,7 +343,9 @@ homebrew forms. They have no game words: the app gives the lists.
   named "Remove {name}". Tokens sit on one line that wraps, and a long name
   wraps inside its token. A token can hold a small control. A token can
   have a short muted note after its name, a dashed border (a token that
-  the app adds by itself) or the `--bubble` fill with an `--info` border.
+  the app adds by itself), a 2px border (a condition that takes the
+  character out of the fight, ORC-486) or the `--bubble` fill with an
+  `--info` border.
   Its name can be a button that opens a small popup under it. A small
   token has 13px semibold Inter text (ORC-322). The popup can also open
   when a mouse is over the token, with no focus move, and it closes when
@@ -382,9 +386,15 @@ homebrew forms. They have no game words: the app gives the lists.
   goes over the items and names the list. A menu that picks one of its
   items has radio items, and the checked item is bold. A menu that picks
   some of its items, for example a filter, has checkbox items with the
-  square mark, and it stays open after a pick (ORC-393). The trigger is a
+  square mark, and it stays open after a pick (ORC-393). The checked
+  radio item also has a check mark before its name, in a 16px column
+  that each radio item keeps (ORC-486). An item can be disabled: it is
+  muted and takes no pick. The trigger is a
   ghost button, or a bare button that has no look of its own, for
-  example the Armor Class box of the sheet (ORC-325).
+  example the Armor Class box of the sheet (ORC-325). The owner can give
+  the menu the width of another part, for example the vitals panel on a
+  phone; the menu is then at least that wide and as tall as the screen
+  lets it be. Narrower than 720px, each item is 40px tall.
 * **SplitButton** (ORC-320): a Button and an arrow part that touch, in a
   group. The main part does the usual action and can show a pixel icon.
   The arrow part has a down mark, a 1px line of the paper color on its
@@ -937,7 +947,7 @@ same row.
   shows. See [How a sheet change saves](spells-panel.md#how-a-sheet-change-saves).
 * The page actions come after Save. On the sheet, they are a Rest button
   with the moon icon, a ghost Edit (to the builder) and a ghost Export.
-  The sheet has no solid button (ORC-485). Rest opens a menu with Short
+  The action row has no solid button (ORC-485). Rest opens a menu with Short
   rest, Long rest and Dawn. Narrower than
   720px, the buttons after the save status (Save, Rest, Edit and Export)
   show their labels only, so that the row stays on one line at 390px
@@ -1037,25 +1047,32 @@ the ability highlight, inspiration and the AC pick.
   `--ink-muted`, in the place of the qualifier (ORC-485). The sheet does
   not show a speed of "0 ft." that only comes from the missing race. A
   condition caption takes the place of "No race".
-* The AC box is a button that opens the menu "Armor class shows" (the AC
-  pick).
+* The AC box is a button that opens the menu "Show AC for" (the AC
+  pick, ORC-486).
 * A caption in red caps under the speed gives the cause when a condition
-  or exhaustion changes it.
+  or exhaustion changes it. While the character is dead, the speed is
+  "—" with the caption "DEAD" (ORC-486).
 * Hit points: temporary on the left, then current / max on the right. Each
   part is a button that opens a popup. When the record has no current HP,
   show the max as the current value. At 0, the current number is
   `--caution`. The caption "MAXIMUM HALVED · EXHAUSTION" shows under the
   box at exhaustion level 4, in a space of one line that the box keeps.
-  The caption does not wrap. Where the part is narrow, it runs into the
-  padding on both sides, and in a vitals panel narrower than 330px its
-  letter spacing is 0.03em.
+  It is 10.5px, as the other labels, with a letter spacing of −0.02em so
+  that it fits beside three digits of temporary hit points at 1280px
+  (ORC-486). The caption does not wrap. Where the part is narrow, it runs
+  into the padding on both sides, and in a vitals panel narrower than
+  330px its letter spacing is −0.03em.
 * Hit dice: a button with the dice left for each die size ("3 / 5" and
   "d10") and the "Hit dice" label. It opens a popup.
 * Death saves: two rows of three slot circles, successes `--success` and
   failures `--caution`. The "Death saves" label is at the bottom, and the
   two rows fill the space above it. The circles change. A Stable tag
-  shows beside the label, and a Dead label takes the place of the
-  failure circles.
+  (10.5px) shows beside the label, and a Dead label takes the place of the
+  failure circles. The words of the label are a button that opens the
+  rules, and the Dead label is a button that opens the cause (ORC-486).
+* Hit points popup: **Damage** is a solid button, because it is the
+  action of most turns (ORC-486). Hit points popup and Hit dice popup: narrower than
+  720px, the buttons are 40px tall.
 * **Conditions and statuses**, a box in a row under the hit points. It holds
   tokens for the concentration mark, the conditions and exhaustion, and
   the button "+ Add condition".
@@ -1279,6 +1296,9 @@ mouse, the sheet does not change.
 * **Empty Temporary:** a muted "+" in the place of the number.
 * **Spell names:** a dotted line under each spell name that opens the
   Spells panel.
+* **Condition names and Death saves:** the same dotted line under the
+  name of each condition token that opens its rules, and under the words
+  "Death saves" of the box label (ORC-486).
 
 ## Not on the sheet in M8
 

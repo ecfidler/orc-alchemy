@@ -7,7 +7,7 @@ import { beforeAll, expect, test } from "vitest";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import type { SheetPlay } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setSpentCounts, spentCounts } from "../engine/spent.ts";
 import { clericPaladin, sheetOf } from "../resources/test-characters.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";

@@ -5,7 +5,7 @@
 // applies a rest as one sheet change.
 import { Menu } from "@orc-alchemy/ui";
 import { type ReactNode, useRef, useState } from "react";
-import { REST_NAMES, type RestAction, type RestKind, restKinds } from "../engine/rest.ts";
+import { dawnUses, REST_NAMES, type RestAction, type RestKind, restKinds } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { DawnDialog, LongRestDialog } from "./LongRestDialog.tsx";
 import type { RestDialogProps } from "./RestDialog.tsx";
@@ -15,12 +15,16 @@ export interface RestButtonProps {
   sheet: Sheet;
   /** Applies a rest that the user finished, as one sheet change. */
   onRest: (action: RestAction) => void;
+  /** A pick in the menu opens a dialog: the toast hides the text of the last action, so it does not cover Finish (ORC-486). */
+  onOpen?: () => void;
+  /** Shows a refusal of a dialog in the toast, for example a roll that is not valid (ORC-486). */
+  onRefusal?: (text: string) => void;
   /** The random source of Roll for me. Math.random by default. */
   random?: () => number;
 }
 
 /** The dialog of each entry of the menu. */
-const DIALOGS: Record<RestKind, (props: RestDialogProps & { random?: () => number }) => ReactNode> = {
+const DIALOGS: Record<RestKind, (props: RestDialogProps & { random?: () => number; onRefusal: (text: string) => void }) => ReactNode> = {
   short: ShortRestDialog,
   long: LongRestDialog,
   dawn: DawnDialog,
@@ -28,10 +32,12 @@ const DIALOGS: Record<RestKind, (props: RestDialogProps & { random?: () => numbe
 
 /**
  * The Rest button of the action row, with the moon icon: a menu of the
- * rests (Dawn only with Dawn uses), and the dialog of each. At the close of
- * a dialog, the focus goes back to the button.
+ * rests (Dawn only with Dawn uses), and the dialog of each. Dawn stays in
+ * the menu, disabled, with the note "nothing spent" when no Dawn use is
+ * spent (ORC-486). At the close of a dialog, the focus goes back to the
+ * button.
  */
-export function RestButton({ sheet, onRest, random }: RestButtonProps) {
+export function RestButton({ sheet, onRest, onOpen, onRefusal, random }: RestButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<RestKind | null>(null);
   // The last entry picked: its dialog stays mounted while it closes.
@@ -39,6 +45,7 @@ export function RestButton({ sheet, onRest, random }: RestButtonProps) {
   // Each open mounts the dialog again, so it starts with no picks and reads the sheet of now.
   const [opens, setOpens] = useState(0);
   const RestKindDialog = kind && DIALOGS[kind];
+  const dawnSpent = dawnUses(sheet).some((use) => use.spent > 0);
   return (
     <>
       <Menu
@@ -46,8 +53,10 @@ export function RestButton({ sheet, onRest, random }: RestButtonProps) {
         icon="moon"
         size="normal"
         buttonRef={button}
-        items={restKinds(sheet).map((entry) => [entry, REST_NAMES[entry]])}
+        items={restKinds(sheet).map((entry) => [entry, REST_NAMES[entry], entry === "dawn" && !dawnSpent ? "nothing spent" : undefined] as const)}
+        disabledValues={dawnSpent ? undefined : (["dawn"] as RestKind[])}
         onPick={(entry) => {
+          onOpen?.();
           setOpens((n) => n + 1);
           setKind(entry);
           setOpen(entry);
@@ -65,6 +74,7 @@ export function RestButton({ sheet, onRest, random }: RestButtonProps) {
           }}
           finalFocus={button}
           random={random}
+          onRefusal={onRefusal ?? (() => {})}
         />
       )}
     </>

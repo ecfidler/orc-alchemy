@@ -3,7 +3,8 @@
 // cost (ORC-470).
 import { CostButton, CostMenu, UseBubble } from "@orc-alchemy/ui";
 import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
-import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
+import type { SheetFeature } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";

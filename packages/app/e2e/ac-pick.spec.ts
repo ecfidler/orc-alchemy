@@ -15,7 +15,7 @@ const AC_PICK = "~:orc-alchemy.play/ac-pick";
 
 const acBox = (page: Page, ac: number) => page.getByRole("button", { name: `Armor class, ${ac}`, exact: true });
 const anyAcBox = (page: Page) => page.getByRole("button", { name: /^Armor class, \d+$/ });
-const menu = (page: Page) => page.getByRole("menu", { name: "Armor class shows" });
+const menu = (page: Page) => page.getByRole("menu", { name: "Show AC for" });
 /** A menu entry by its text and AC. The AC is a part of its name, after a space. */
 const entry = (page: Page, text: string, ac: number) => menu(page).getByRole("menuitemradio", { name: `${text} ${ac}`, exact: true });
 const table = (page: Page) => page.getByRole("table", { name: "Armor class options" });
@@ -57,13 +57,13 @@ async function pick(page: Page, from: number, text: string, ac: number) {
 
 const WORN = ["Chain mail + Shield 18", "Chain mail 16", "E Plate + Shield worn 20 bold", "Plate 18", "Unarmored + Shield 15", "Unarmored 13"];
 
-test("the box opens the menu Armor class shows: Worn armor, then each row of the table with its AC", async ({ page }) => {
+test("the box opens the menu Show AC for: Worn armor, then each row of the table with its AC", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page);
   await acBox(page, 20).click();
   await expect(menu(page)).toBeVisible();
   await expect(menu(page).getByRole("menuitemradio")).toHaveText([
-    "Worn armor 20",
+    "Worn armor (Plate + Shield) 20",
     "Chain mail + Shield 18",
     "Chain mail 16",
     "Plate + Shield 20",
@@ -72,9 +72,9 @@ test("the box opens the menu Armor class shows: Worn armor, then each row of the
     "Unarmored 13",
   ]);
   // Without a pick, Worn armor is checked, and it is bold.
-  await expect(entry(page, "Worn armor", 20)).toHaveAttribute("aria-checked", "true");
+  await expect(entry(page, "Worn armor (Plate + Shield)", 20)).toHaveAttribute("aria-checked", "true");
   await expect(menu(page).getByRole("menuitemradio", { checked: true })).toHaveCount(1);
-  expect(await entry(page, "Worn armor", 20).evaluate((item) => Number(getComputedStyle(item).fontWeight))).toBeGreaterThanOrEqual(600);
+  expect(await entry(page, "Worn armor (Plate + Shield)", 20).evaluate((item) => Number(getComputedStyle(item).fontWeight))).toBeGreaterThanOrEqual(600);
   await page.keyboard.press("Escape");
   await expect(menu(page)).toHaveCount(0);
   await expect(acBox(page, 20)).toBeFocused();
@@ -106,7 +106,7 @@ test("a pick changes only the number and the marks of the table; the record chan
   await expect(acBox(page, 15)).toBeVisible();
   await expect.poll(() => storedValues(page)).toEqual({ ...before, [AC_PICK]: { "~:armor": null, "~:shield": "~:shield" } });
 
-  await pick(page, 15, "Worn armor", 20);
+  await pick(page, 15, "Worn armor (Plate + Shield)", 20);
   await expect(acBox(page, 20)).toBeVisible();
   await expect.poll(() => storedValues(page)).toEqual(before);
   expect(await tableRows(page)).toEqual(WORN);
@@ -129,7 +129,7 @@ test("a pick takes the status text away: after Damage, the status toast says the
   await popup.getByRole("textbox", { name: "Amount" }).fill("2");
   await popup.getByRole("button", { name: "Heal", exact: true }).click();
   await expect(statusLine(page)).toHaveText("2 healed.");
-  await pick(page, 16, "Worn armor", 20);
+  await pick(page, 16, "Worn armor (Plate + Shield)", 20);
   await expect(acBox(page, 20)).toBeVisible();
   await expect(statusLine(page)).toHaveText("");
 });
@@ -142,7 +142,7 @@ test("a pick of a pair that is not in the table is ignored with no message: the 
   await expect(statusLine(page)).toHaveText("");
   await expect(page.getByRole("alert")).toHaveCount(0);
   await acBox(page, 20).click();
-  await expect(entry(page, "Worn armor", 20)).toHaveAttribute("aria-checked", "true");
+  await expect(entry(page, "Worn armor (Plate + Shield)", 20)).toHaveAttribute("aria-checked", "true");
 });
 
 test("a pick of the worn row is stored as a pick, and the menu checks that row, not Worn armor", async ({ page }) => {
@@ -154,7 +154,7 @@ test("a pick of the worn row is stored as a pick, and the menu checks that row, 
   expect(await tableRows(page)).toEqual(WORN);
   await acBox(page, 20).click();
   await expect(entry(page, "Plate + Shield", 20)).toHaveAttribute("aria-checked", "true");
-  await expect(entry(page, "Worn armor", 20)).toHaveAttribute("aria-checked", "false");
+  await expect(entry(page, "Worn armor (Plate + Shield)", 20)).toHaveAttribute("aria-checked", "false");
 });
 
 test("the table marks: the mark E is an image with a name, the worn tag, and the bold row", async ({ page }) => {
@@ -196,7 +196,7 @@ test("the keyboard: Enter opens the menu, the arrow keys move, Enter picks, and 
   await acBox(page, 20).focus();
   await expect(acBox(page, 20)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(entry(page, "Worn armor", 20)).toBeFocused();
+  await expect(entry(page, "Worn armor (Plate + Shield)", 20)).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(entry(page, "Chain mail + Shield", 18)).toBeFocused();
   await page.keyboard.press("ArrowDown");

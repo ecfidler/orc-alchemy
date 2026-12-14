@@ -1,15 +1,13 @@
 // The Short rest dialog (ORC-318, docs/design/sheet-interactivity.md
 // "Short rest"): Spend hit dice, Arcane Recovery and "This rest will
 // change". The rules are in engine/rest.ts.
-import { Button, NoteSpace, Token, Tokens } from "@orc-alchemy/ui";
+import { Button, Token, Tokens } from "@orc-alchemy/ui";
 import { useLayoutEffect, useRef, useState } from "react";
 import { dieName, hitDieHealing } from "../engine/hit-dice.ts";
 import {
-  arrow,
   canPickSlot,
   canSpendDie,
   diceLeft,
-  hitPointsAfter,
   nothingChanges,
   type ShortRest,
   type SpentDie,
@@ -53,9 +51,23 @@ function SpentDice({ die, results, room, onTakeBack }: { die: number; results: n
   );
 }
 
-/** The section "Spend hit dice": a HitDiceRow without Regain for each die size, its spent dice, and the hit points after them. */
-function SpendHitDice({ rest, dice, onChange, random }: { rest: ShortRest; dice: SpentDie[]; onChange: (dice: SpentDie[]) => void; random?: () => number }) {
-  const [problem, setProblem] = useState<string | null>(null);
+/**
+ * The section "Spend hit dice": a HitDiceRow without Regain for each die size, and its spent dice. The list "This rest
+ * will change" shows the hit points after them. A roll that is not valid shows its note in the toast (ORC-486).
+ */
+function SpendHitDice({
+  rest,
+  dice,
+  onChange,
+  onRefusal,
+  random,
+}: {
+  rest: ShortRest;
+  dice: SpentDie[];
+  onChange: (dice: SpentDie[]) => void;
+  onRefusal: (text: string) => void;
+  random?: () => number;
+}) {
   const section = useRef<HTMLDivElement>(null);
   // The die size whose last token the user took back: its X went, so the focus goes to the X before it, or else to its Roll field.
   const [refocus, setRefocus] = useState<number | null>(null);
@@ -69,7 +81,6 @@ function SpendHitDice({ rest, dice, onChange, random }: { rest: ShortRest; dice:
     (xs.at(-1) ?? block?.querySelector<HTMLElement>("input:not([disabled])"))?.focus();
   }, [refocus]);
   const left = diceLeft(rest, dice);
-  const after = hitPointsAfter(rest, dice);
   return (
     <Section title="Spend hit dice">
       <div ref={section} className="grid gap-2.5">
@@ -82,11 +93,8 @@ function SpendHitDice({ rest, dice, onChange, random }: { rest: ShortRest; dice:
                 <HitDiceRow
                   hitDie={hitDie}
                   disabled={!canSpendDie(rest, dice, hitDie.die)}
-                  onSpend={(roll) => {
-                    setProblem(null);
-                    onChange([...dice, { die: hitDie.die, roll }]);
-                  }}
-                  onProblem={setProblem}
+                  onSpend={(roll) => onChange([...dice, { die: hitDie.die, roll }])}
+                  onRefusal={onRefusal}
                   random={random}
                 />
               </div>
@@ -103,16 +111,6 @@ function SpendHitDice({ rest, dice, onChange, random }: { rest: ShortRest; dice:
             </div>
           );
         })}
-        <div className="relative">
-          <TotalLine label="Hit points" current={arrow(rest.current, after)} max={rest.max} reserve={arrow(rest.max, rest.max)} />
-          {/*
-           * The note of a roll that is not valid shows on the total line, over the gap under it, so it takes no space of its
-           * own and the dialog keeps its size. The list "This rest will change" also shows the hit points.
-           */}
-          <div className="pointer-events-none absolute inset-x-0 -top-2">
-            <NoteSpace note={problem} />
-          </div>
-        </div>
       </div>
     </Section>
   );
@@ -175,6 +173,8 @@ const oneSlotName = (name: string) => name.replace(/s$/, "");
 export interface ShortRestDialogProps extends RestDialogProps {
   /** The random source of Roll for me. Math.random by default. */
   random?: () => number;
+  /** Shows the note of a roll that is not valid in the toast (ORC-486). */
+  onRefusal: (text: string) => void;
 }
 
 /**
@@ -185,14 +185,14 @@ export interface ShortRestDialogProps extends RestDialogProps {
  * Nothing changes before Finish. Mount it again for each open, so that it
  * starts with no picks.
  */
-export function ShortRestDialog({ open, sheet, onCancel, onFinish, finalFocus, random }: ShortRestDialogProps) {
+export function ShortRestDialog({ open, sheet, onCancel, onFinish, finalFocus, random, onRefusal }: ShortRestDialogProps) {
   const [rest] = useState(() => shortRest(sheet));
   const [dice, setDice] = useState<SpentDie[]>([]);
   const [picks, setPicks] = useState(new Map<number, number>());
   const rows = shortRestRows(rest, { dice, arcaneRecovery: picks });
   return (
     <RestDialog kind="short" open={open} onCancel={onCancel} finalFocus={finalFocus} onFinish={() => onFinish({ kind: "short", dice, arcaneRecovery: picks })}>
-      <SpendHitDice rest={rest} dice={dice} onChange={setDice} random={random} />
+      <SpendHitDice rest={rest} dice={dice} onChange={setDice} onRefusal={onRefusal} random={random} />
       <ArcaneRecoveryPicks rest={rest} picks={picks} onChange={setPicks} />
       <RestChanges rows={rows} nothing={nothingChanges(rows)} reserve={shortRestPicks(rest)} />
     </RestDialog>

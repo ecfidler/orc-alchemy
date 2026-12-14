@@ -1,6 +1,6 @@
 // The AC pick (ORC-325, docs/design/sheet-interactivity.md "AC pick"): the AC
 // that the Armor Class box shows, the marks of the table "AC by armor", and
-// the entries of the menu "Armor class shows". A pick changes only the number
+// the entries of the menu "Show AC for". A pick changes only the number
 // in the box. The app never writes the worn armor or the wielded shield from
 // the sheet.
 import type { AcPick } from "./play.ts";
@@ -52,19 +52,19 @@ export interface NamedAcRow {
   ac: number;
 }
 
-/** The name of a row of the table "AC by armor" and of its menu entry: "Chain Mail + Shield", "Unarmored". */
+/** The name of a row of the table "AC by armor" and of its menu entry: "Chain mail + Shield", "Unarmored". */
 export const acRowName = ({ armor, shield }: Pick<NamedAcRow, "armor" | "shield">) => `${armor ? armor.name : "Unarmored"}${shield ? ` + ${shield.name}` : ""}`;
 
 /** The name of the Armor Class box as a button, with the AC that shows (sheet-interactivity.md, "Keyboard and screen reader"). */
 export const acBoxName = (ac: number) => `Armor class, ${ac}`;
 
 /** The title of the menu of the Armor Class box. */
-export const AC_MENU_TITLE = "Armor class shows";
+export const AC_MENU_TITLE = "Show AC for";
 
 /** The value of the menu entry "Worn armor". The value of a row is its item keys, so the two never match. */
 export const WORN_ARMOR = "worn";
 
-/** An entry of the menu "Armor class shows". */
+/** An entry of the menu "Show AC for". */
 export interface AcMenuEntry {
   /** The value of the menu item: WORN_ARMOR, or the item keys of the row. */
   value: string;
@@ -75,7 +75,7 @@ export interface AcMenuEntry {
   pick: AcPick | null;
 }
 
-/** The menu "Armor class shows", as the Armor Class box gives it to its Menu. */
+/** The menu "Show AC for", as the Armor Class box gives it to its Menu. */
 export interface AcMenu {
   entries: AcMenuEntry[];
   /** The value of the entry that is checked. */
@@ -85,19 +85,22 @@ export interface AcMenu {
 }
 
 /**
- * The menu "Armor class shows": first "Worn armor", with the AC of the worn
- * armor, then one entry for each row of the table, with its AC. `checked` is
+ * The menu "Show AC for": first "Worn armor", with the AC of the worn
+ * armor and, when a row of the table is worn, its name: "Worn armor (Chain
+ * Mail + Shield)" (ORC-486). Then one entry for each row of the table, with
+ * its AC. `checked` is
  * the value of the entry that shows: with a pick (`picked`), the row whose
  * AC shows; without one, "Worn armor". A pick of the worn row is a pick, so
  * that row is checked, not "Worn armor".
  */
-export function acMenu(rows: readonly (NamedAcRow & { shown: boolean })[], wornAc: number, picked: boolean): AcMenu {
+export function acMenu(rows: readonly (NamedAcRow & { shown: boolean; worn?: boolean })[], wornAc: number, picked: boolean): AcMenu {
   const entries = rows.map((row): AcMenuEntry => {
     const pick = { armor: row.armor?.key ?? null, shield: row.shield?.key ?? null };
     return { value: `${pick.armor ?? ""}/${pick.shield ?? ""}`, text: acRowName(row), note: String(row.ac), pick };
   });
   const shownIndex = picked ? rows.findIndex((row) => row.shown) : -1;
-  const all = [{ value: WORN_ARMOR, text: "Worn armor", note: String(wornAc), pick: null }, ...entries];
+  const worn = rows.find((row) => row.worn);
+  const all = [{ value: WORN_ARMOR, text: worn ? `Worn armor (${acRowName(worn)})` : "Worn armor", note: String(wornAc), pick: null }, ...entries];
   return {
     entries: all,
     checked: shownIndex < 0 ? WORN_ARMOR : entries[shownIndex]!.value,

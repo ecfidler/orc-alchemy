@@ -45,7 +45,15 @@ export interface HitPointChange {
 
 /** An action of the two popups. The amount is a whole number of 0 or more. */
 export type HitPointAction =
-  | { kind: "damage" | "heal" | "set" | "set-temp"; amount: number }
+  | {
+      kind: "damage" | "heal" | "set" | "set-temp";
+      amount: number;
+      /**
+       * The name of the spell of the concentration mark as the sheet shows it, for the status text when the hit points
+       * go to 0 and the mark ends (ORC-486). Without it, the text uses a name made from the spell key.
+       */
+      markName?: string;
+    }
   | {
       kind: "remove-temp";
     };
@@ -65,10 +73,13 @@ const toStored = (current: number, state: HitPointState) => (current >= state.fu
  * past 0 is the maximum or more, the character dies at once: three
  * failures. Damage at 0 hit points adds one failure, and it clears the
  * successes of a Stable character. Damage that the temporary hit points
- * take all of adds no failure.
+ * take all of adds no failure. Damage that takes the hit points to 0 says
+ * so: "0 hit points: unconscious, make a death save" (ORC-486). Damage of
+ * 0 changes nothing and says nothing.
  */
 export function damage(state: HitPointState, amount: number): HitPointChange {
   const hit = whole(amount);
+  if (hit === 0) return { temp: state.temp, deathSaves: state.deathSaves, status: "" };
   const fromTemp = Math.min(state.temp, hit);
   const left = hit - fromTemp;
   const temp = state.temp - fromTemp;
@@ -82,6 +93,7 @@ export function damage(state: HitPointState, amount: number): HitPointChange {
     status: `${text}${result}.`,
   });
   if (left > 0 && current === 0 && over >= state.max) return change({ successes: 0, failures: DEATH_SAVE_LIMIT }, ": instant death");
+  if (state.current > 0 && current === 0) return change(state.deathSaves, ". 0 hit points: unconscious, make a death save");
   if (state.current > 0 || left === 0) return change(state.deathSaves);
   // At 0 hit points before the damage.
   const { successes, failures } = state.deathSaves;

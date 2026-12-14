@@ -1,7 +1,7 @@
 // The Hit points box of the vitals panel, with its two popups (ORC-314,
 // docs/design/sheet-interactivity.md "Hit points"). The rules are in
 // engine/hit-points.ts; the sheet page applies an action as one sheet change.
-import { AmountField, Button, CurrentMax, FramedBox, Label, NoteSpace, SmallPopup, useAmount } from "@orc-alchemy/ui";
+import { AmountField, Button, CurrentMax, FramedBox, Label, SmallPopup, useAmount } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type ReactElement, type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import type { HitPointAction } from "../engine/hit-points.ts";
 
@@ -24,12 +24,17 @@ export interface HitPointsBoxProps {
   onAction?: (action: HitPointAction) => void;
   /** The element whose width a popup takes, for example the vitals panel on a narrow sheet. Without it, a popup is 320px wide. */
   popupWidthOf?: RefObject<HTMLElement | null> | null;
+  /** Shows the note of an empty Amount field in the toast (ORC-486). */
+  onRefusal?: (text: string) => void;
   /** Layout classes for the box. */
   className?: string;
 }
 
-/** The look of the caption under current / max: red caps, as the caption under the speed. */
-const CAPTION = "font-sans text-[9.5px] leading-[1.1] font-semibold tracking-[0.04em] text-danger uppercase";
+/** The look of the caption under current / max: red caps at the label size, as the caption under the speed (ORC-486). */
+const CAPTION = "font-sans text-[10.5px] leading-[1.1] font-semibold text-danger uppercase";
+
+/** The buttons of a popup: the normal size, and 40px tall on a phone (ORC-486). */
+const POPUP_BUTTON = "max-[719px]:min-h-10";
 
 /** The look of a number of the box under a mouse or the focus on its part. */
 const UNDERLINE = "decoration-[1.5px] underline-offset-[5px]";
@@ -42,7 +47,7 @@ const UNDERLINE = "decoration-[1.5px] underline-offset-[5px]";
  * under it. The box keeps its size when a number changes or the temporary
  * hit points come or go.
  */
-export function HitPointsBox({ current, max, caption = null, temp, temporary, onAction, popupWidthOf, className }: HitPointsBoxProps) {
+export function HitPointsBox({ current, max, caption = null, temp, temporary, onAction, popupWidthOf, onRefusal, className }: HitPointsBoxProps) {
   const id = useId();
   const temporaryId = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -103,7 +108,7 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
                 </span>
                 <Label>Temporary</Label>
               </Button>,
-              <TemporaryForm temp={temp} onAction={act} />,
+              <TemporaryForm temp={temp} onAction={act} onRefusal={onRefusal} />,
             )}
           </div>
           {popup(
@@ -116,11 +121,14 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
               {/* The one line of the caption is always there, so a caption that comes moves nothing. The line does not wrap: where
                 the part is narrow, it runs into the padding on both sides by the same width. In a very narrow panel, its
                 letters are closer together, so that it stays in the box. */}
-              <span data-hp-caption="" className={`${CAPTION} flex min-h-[1lh] min-w-0 justify-center whitespace-nowrap @max-[329px]/vitals:tracking-[0.03em]`}>
+              <span
+                data-hp-caption=""
+                className={`${CAPTION} flex min-h-[1lh] min-w-0 justify-center whitespace-nowrap tracking-[-0.02em] @max-[329px]/vitals:tracking-[-0.03em]`}
+              >
                 {caption}
               </span>
             </Button>,
-            <HitPointsForm onAction={act} />,
+            <HitPointsForm onAction={act} onRefusal={onRefusal} />,
           )}
         </div>
       </FramedBox>
@@ -129,38 +137,44 @@ export function HitPointsBox({ current, max, caption = null, temp, temporary, on
 }
 
 /**
- * The Amount field of a popup and the note under it (AmountField and
- * NoteSpace of the package). `submit` gives the amount to `act` when the
- * field has a number of 0 or more. Without one, the note shows, and it goes
- * away when the field changes. The space of the note is kept, so the popup
- * keeps its size when it shows.
+ * The Amount field of a popup (AmountField of the package). `submit` gives
+ * the amount to `act` when the field has a number of 0 or more. Without one,
+ * the note "Type a number of 0 or more." shows in the toast, and the popup
+ * stays open with no space kept for a note (ORC-486).
  */
-function useAmountField(initial: number | null) {
-  const amount = useAmount(initial);
-  const field = (
-    <>
-      <AmountField amount={amount} className="w-full border-[1.5px] px-2.5 py-1 text-center text-[26px] leading-[1.3] tabular-nums" />
-      <NoteSpace note={amount.note} />
-    </>
-  );
+function useAmountField(initial: number | null, onRefusal: ((text: string) => void) | undefined) {
+  const amount = useAmount(initial, onRefusal ?? (() => {}));
+  const field = <AmountField amount={amount} className="w-full border-[1.5px] px-2.5 py-1 text-center text-[26px] leading-[1.3] tabular-nums" />;
   return { field, submit: amount.submit };
 }
 
 /**
- * The popup "Hit points": the Amount field, Damage, Heal and Set HP. Enter
- * in the field does nothing, because the popup has three actions. With no
- * number, the popup stays open and the note says so.
+ * The popup "Hit points": the Amount field, Damage (the solid button), Heal
+ * and Set HP. Enter in the field does Damage, and a number with a plus sign
+ * ("+8") does Heal; a hint under the field says so (ORC-486).
  */
-function HitPointsForm({ onAction }: { onAction: (action: HitPointAction) => void }) {
-  const { field, submit } = useAmountField(null);
+function HitPointsForm({ onAction, onRefusal }: { onAction: (action: HitPointAction) => void; onRefusal?: (text: string) => void }) {
+  const { field, submit } = useAmountField(null, onRefusal);
   const run = (kind: "damage" | "heal" | "set") => submit((amount) => onAction({ kind, amount }));
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    run(event.target.value.trim().startsWith("+") ? "heal" : "damage");
+  };
   return (
     <>
-      {field}
+      <div className="grid gap-1" onKeyDown={onKeyDown}>
+        {field}
+        <p className="text-center font-sans text-[12.5px] leading-snug text-ink-muted">Enter: damage. +8: heal.</p>
+      </div>
       <div className="grid grid-cols-2 gap-1.5">
-        <Button onClick={() => run("damage")}>Damage</Button>
-        <Button onClick={() => run("heal")}>Heal</Button>
-        <Button className="col-span-2" onClick={() => run("set")}>
+        <Button variant="solid" onClick={() => run("damage")} className={POPUP_BUTTON}>
+          Damage
+        </Button>
+        <Button onClick={() => run("heal")} className={POPUP_BUTTON}>
+          Heal
+        </Button>
+        <Button className={`col-span-2 ${POPUP_BUTTON}`} onClick={() => run("set")}>
           Set HP
         </Button>
       </div>
@@ -173,8 +187,8 @@ function HitPointsForm({ onAction }: { onAction: (action: HitPointAction) => voi
  * now, Set temp HP and Remove. Enter in the field does Set temp HP. Remove is
  * disabled when there are none.
  */
-function TemporaryForm({ temp, onAction }: { temp: number; onAction: (action: HitPointAction) => void }) {
-  const { field, submit } = useAmountField(temp > 0 ? temp : null);
+function TemporaryForm({ temp, onAction, onRefusal }: { temp: number; onAction: (action: HitPointAction) => void; onRefusal?: (text: string) => void }) {
+  const { field, submit } = useAmountField(temp > 0 ? temp : null, onRefusal);
   const set = () => submit((amount) => onAction({ kind: "set-temp", amount }));
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
@@ -187,10 +201,10 @@ function TemporaryForm({ temp, onAction }: { temp: number; onAction: (action: Hi
         {field}
       </div>
       <div className="grid grid-cols-2 gap-1.5">
-        <Button variant="solid" onClick={set}>
+        <Button variant="solid" onClick={set} className={POPUP_BUTTON}>
           Set temp HP
         </Button>
-        <Button disabled={temp === 0} onClick={() => onAction({ kind: "remove-temp" })}>
+        <Button disabled={temp === 0} onClick={() => onAction({ kind: "remove-temp" })} className={POPUP_BUTTON}>
           Remove
         </Button>
       </div>

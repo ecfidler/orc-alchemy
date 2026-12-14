@@ -9,8 +9,9 @@ import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, ta
 import { useId, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
 import type { Organization } from "../engine/organization.ts";
-import type { Sheet, SheetFeature, SheetPlay } from "../engine/sheet.ts";
+import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { recoveryTag } from "../engine/sheet-features.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { allRowIds, type Closer, openProps, useClosed } from "../features/closing.ts";
 import { organizedTab } from "../features/organize.ts";
 import { allSections, appTabs, shortName, type TabItem } from "../features/tabs.ts";

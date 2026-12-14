@@ -5,16 +5,17 @@
 // nothing. The route gives the text and the note in the play props.
 import { Toast } from "@orc-alchemy/ui";
 import { concentrationNoteText } from "../engine/conditions.ts";
-import type { SheetPlay } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
-export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "statusKey" | "concentrationNote" | "onDismissNote"> }) {
+export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "concentrationNote" | "onDismissNote"> }) {
   const note = play.concentrationNote ?? null;
   const name = useMarkName(note?.spell ?? "");
   return (
     <Toast
       status={play.status}
       statusKey={play.statusKey ?? 0}
+      tone={play.statusRefused ? "error" : "status"}
       noteName="Concentration note"
       note={
         note && {

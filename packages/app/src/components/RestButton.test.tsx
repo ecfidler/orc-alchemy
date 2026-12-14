@@ -46,11 +46,18 @@ const openShortRest = () => openRest("Short rest");
 /** The text of the section "This rest will change". */
 const changes = (dialog: HTMLElement) => within(dialog).getByRole("region", { name: "This rest will change" }).textContent;
 
-test("the menu lists Short rest and Long rest, and Dawn only with Dawn uses", async () => {
+test("the menu lists Short rest and Long rest, and Dawn only with Dawn uses; Dawn is disabled when nothing is spent (ORC-486)", async () => {
   render(<RestButton sheet={sheet()} onRest={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Rest" }));
-  // The wizard level gives Arcane Recovery, which comes back at dawn.
-  expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual(["Short rest", "Long rest", "Dawn"]);
+  // The wizard level gives Arcane Recovery, which comes back at dawn. It is not spent.
+  const items = await screen.findAllByRole("menuitem");
+  expect(items.map((item) => item.textContent)).toEqual(["Short rest", "Long rest", "Dawn nothing spent"]);
+  expect(items.map((item) => item.getAttribute("aria-disabled") === "true")).toEqual([false, false, true]);
+  cleanup();
+  render(<RestButton sheet={wizard()} onRest={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Rest" }));
+  const spent = await screen.findAllByRole("menuitem");
+  expect(spent.map((item) => item.getAttribute("aria-disabled") === "true")).toEqual([false, false, false]);
   cleanup();
   render(<RestButton sheet={fighter()} onRest={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "Rest" }));
@@ -88,7 +95,7 @@ test("Finish gives the picks of the dialog once; Cancel gives nothing", async ()
 });
 
 test("the rest dialogs are narrow", async () => {
-  render(<RestButton sheet={sheet()} onRest={vi.fn()} />);
+  render(<RestButton sheet={wizard()} onRest={vi.fn()} />);
   for (const name of ["Short rest", "Long rest", "Dawn"]) {
     const dialog = await openRest(name);
     expect(dialog.dataset.size).toBe("narrow");

@@ -31,8 +31,21 @@ describe("Damage", () => {
     expect(damage(state({ temp: 5 }), 75).status).toBe("75 damage (5 from the temporary hit points): instant death.");
   });
 
-  test("stops at 0", () => {
-    expect(damage(state(), 30)).toMatchObject({ current: 0, deathSaves: { successes: 0, failures: 0 }, status: "30 damage." });
+  test("stops at 0, and says what 0 hit points means (ORC-486)", () => {
+    expect(damage(state(), 30)).toMatchObject({
+      current: 0,
+      deathSaves: { successes: 0, failures: 0 },
+      status: "30 damage. 0 hit points: unconscious, make a death save.",
+    });
+  });
+
+  test("of 0 changes nothing and says nothing (ORC-486)", () => {
+    expect(damage(state({ temp: 4 }), 0)).toEqual({ temp: 4, deathSaves: { successes: 0, failures: 0 }, status: "" });
+    expect(damage(state({ current: 0, deathSaves: { successes: 1, failures: 1 } }), 0)).toEqual({
+      temp: 0,
+      deathSaves: { successes: 1, failures: 1 },
+      status: "",
+    });
   });
 
   test("kills at once when the damage left past 0 is the maximum or more: three failures", () => {

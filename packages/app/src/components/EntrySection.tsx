@@ -3,8 +3,9 @@
 import { ClosingName, LetterMark, UseBubble } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { SheetFeatureType } from "../engine/feature-identity.ts";
-import type { SheetFeature, SheetPlay } from "../engine/sheet.ts";
+import type { SheetFeature } from "../engine/sheet.ts";
 import { type FeatureSection, recoveryTag, usesDisplay } from "../engine/sheet-features.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
 import { type CostForm, type Costs, optionCost } from "./ResourceEntries.tsx";
 

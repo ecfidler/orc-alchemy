@@ -78,21 +78,21 @@ test("Spend and Roll for me are disabled with no die of the size left, and Regai
   expect(disabled("d6")).toEqual([false, false, true]);
 });
 
-test("an empty field or a roll outside 1 to the die size keeps the popup open with a note; a change of the field clears it", async () => {
+test("an empty field or a roll outside 1 to the die size keeps the popup open and gives the note to the toast; the popup has no note line (ORC-486)", async () => {
   const onAction = vi.fn();
-  render(<HitDiceBox dice={multiclass} onAction={onAction} />);
+  const onRefusal = vi.fn();
+  render(<HitDiceBox dice={multiclass} onAction={onAction} onRefusal={onRefusal} />);
   const popup = await openPopup();
   const d10 = rowOf(popup, "d10");
-  const note = () => within(popup).getByRole("status").textContent;
+  expect(within(popup).queryByRole("status")).toBeNull();
   fireEvent.click(d10.getByRole("button", { name: "Spend" }));
-  expect(note()).toBe(rollProblem(10));
+  expect(onRefusal).toHaveBeenLastCalledWith(rollProblem(10));
   expect(rollProblem(10)).toBe("Type a roll from 1 to 10 for the d10.");
   for (const value of ["0", "11"]) {
     fireEvent.change(d10.getByRole("textbox", { name: "Roll" }), { target: { value } });
-    expect(note()).toBe("");
     fireEvent.click(d10.getByRole("button", { name: "Spend" }));
-    expect(note()).toBe(rollProblem(10));
   }
+  expect(onRefusal).toHaveBeenCalledTimes(3);
   expect(onAction).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog")).toBeTruthy();
 });
@@ -109,7 +109,7 @@ test("Enter in a Roll field does Spend of that row", async () => {
 
 test("HitDiceRow without onRegain has no Regain, as in the Short rest dialog; disabled keeps the Roll field, Spend and Roll for me disabled", () => {
   const onSpend = vi.fn();
-  render(<HitDiceRow hitDie={{ die: 8, total: 4, left: 2 }} onSpend={onSpend} onProblem={vi.fn()} disabled />);
+  render(<HitDiceRow hitDie={{ die: 8, total: 4, left: 2 }} onSpend={onSpend} onRefusal={vi.fn()} disabled />);
   expect(screen.getAllByRole("button").map((b) => [b.textContent, (b as HTMLButtonElement).disabled])).toEqual([
     ["Spend", true],
     ["Roll for me", true],

@@ -28,7 +28,9 @@
  * Touch marks of the sheet (ORC-485, docs/design/theme.md "Touch marks"). A screen with no hover cannot show the ring
  * that tells a box is a control, so: a small muted triangle in the top-right corner of each box that opens something
  * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), a muted "+" in an
- * empty Temporary, and a dotted line under a spell name that opens the Spells panel. The triangle is 4px in from the corner, so it stays inside the curve of the shield.
+ * empty Temporary, and a dotted line under a spell name that opens the Spells panel, under the name of a condition
+ * token that opens its rules, and under the label "Death saves" (ORC-486). The triangle is 4px in from the corner, so it
+ * stays inside the curve of the shield.
  */
 @media (hover: none) {
   .touch-mark {
@@ -47,7 +49,8 @@
     content: "+";
     color: var(--ink-muted);
   }
-  .touch-underline {
+  .touch-underline,
+  .touch-underline-open > .ui-token-open {
     text-decoration: underline dotted;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 3px;
