@@ -9,6 +9,7 @@ import {
   type BuilderSelection,
   CLASS_STEP,
   DESCRIPTION_STEP,
+  EQUIPMENT_STEP,
   isAlignment,
   NAME_STEP,
   openingStep,
@@ -258,9 +259,6 @@ const pickWords = (name: string, toDo: number, tooMany: number) => {
   const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
   return [name, toDo > 0 && `${picks(toDo)} left`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
 };
-
-/** The name of the Equipment step. */
-const EQUIPMENT_STEP = "Equipment";
 
 /** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
 const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");

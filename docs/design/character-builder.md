@@ -851,7 +851,10 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   come from the same entry. A trait that only the engine gives, such as
   the Hellish Resistance of the Tiefling, also takes the SRD text when
   the entry has a trait with its name. Then the trait gets no line with
-  the levels of its spells, because the SRD text says them. A trait with
+  the levels of its spells, because the SRD text says them. The Damage
+  Resistance of the Dragonborn takes its SRD text too, and the hit points
+  of the Hill Dwarf are its SRD trait, Dwarven Toughness. A name matches
+  with no regard to case or to the form of the apostrophe. A trait with
   no SRD text keeps the text of the record or of the engine. The Breath
   Weapon keeps our own text, because its SRD text needs the table of the
   Draconic Ancestry. A pack race keeps the text of its record. The panel
@@ -958,15 +961,17 @@ narrower one. The last bullet of the list below gives the widths.
   ability, the next to the second ability of the class, and so
   on.[^orc-505] Point Buy and Manual Entry have no such button.
   * Each SRD class has its order. The key ability is first.
-    Constitution is second, except for a Monk and a Ranger (Wisdom) and
-    a Paladin (Charisma). Then Dexterity, or Strength for a Cleric in
-    heavy armor. For example, a Cleric gets Wisdom 15, Constitution 14,
+    Constitution is second, except for a Bard (Dexterity), a Monk and a
+    Ranger (Wisdom) and a Paladin (Charisma). Then Dexterity, or
+    Strength for a Cleric, for heavy armor. For example, a Cleric gets Wisdom 15, Constitution 14,
     Strength 13, Dexterity 12, Charisma 10 and Intelligence 8.
   * A pack class has its spellcasting ability first, from its record
     when it casts from a later level. With no spellcasting, its first
     saving throw that is not Constitution is first. Then come
     Constitution, Dexterity, its other saving throws, and the rest from
-    Strength to Charisma.
+    Strength to Charisma. The saving throws come from the record of the
+    class, not from the sheet, which also has those of a race or a
+    feat.
   * The button is disabled when the scores are in that order. The name
     of a long pack class is cut with "…" in the button. A screen reader
     hears the new scores: "Arranged for Cleric: Wisdom 15, Constitution
@@ -983,10 +988,12 @@ narrower one. The last bullet of the list below gives the widths.
      [Theme spec](theme.md)): "+2 Race", "+1 Subrace", "+2 Improvement".
      The box of the key ability of the first class has the tag "Key
      ability" first, with an ink border, in one of the two places of
-     the tag area. The key ability is the spellcasting ability of the
-     class, or else its main ability: Strength for a Barbarian, a
-     Fighter or a Paladin, Dexterity for a Monk, a Ranger or a Rogue.
-     A pack class with no spellcasting ability has no tag. The `title`
+     the tag area. The key ability of an SRD class is the first ability
+     of its order for the "Arrange for {class}" button: its
+     spellcasting ability, or Strength for a Barbarian, a Fighter or a
+     Paladin, Dexterity for a Monk, a Ranger or a Rogue.[^orc-505] The
+     key ability of a pack class is its spellcasting ability. A pack
+     class with no spellcasting ability has no tag. The `title`
      of the tag area and the text for a screen reader say "Cleric: key
      ability".[^orc-488]
   4. The total and the modifier, large, on a shaded band at the bottom.
@@ -1207,8 +1214,9 @@ step.[^orc-506]
   that wraps, so most sections have one line of cards.
 * A selection and the sections that its pick opens, such as the weapon
   of "Simple Weapon", are one cell. When the group is 640px wide or
-  more, the cells are two in a row. A pick does not move the other
-  cells, because the sections that it opens stay in its own cell.
+  more, the cells are two in a row. A pick that opens a section makes
+  its cell taller, so the rows below it move down. The cells above it
+  and the cell beside it do not move.
 
 ## The inventory lists
 
@@ -1261,8 +1269,9 @@ Treasure and Weapons, in the order of the step.
 * An item that a starting equipment pick gives, such as the Mace of
   "Cleric Weapon", is a row of the table of its list, after the stored
   items, with the "Starting" tag.[^orc-506] A pack gives a row for each
-  item in it, as the sheet lists them. So the tables list the same items
-  as the sheet. The engine adds the item from the pick, so the player
+  item in it, as the sheet lists them. When the list also stores the
+  item, the row has the rest of the quantity that the sheet counts. So
+  the tables list the same items as the sheet. The engine adds the item from the pick, so the player
   changes it with the pick: its Carried box is disabled, its quantity is
   text, and it has no X. A change of the pick changes the row. The total
   weight counts the row.

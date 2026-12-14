@@ -72,18 +72,27 @@ const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
 
 /**
  * The items of an inventory list that the starting equipment picks give, such as the Mace of the "Cleric Weapon" pick
- * (ORC-506): the items of the built character's list that no inventory list of the entity stores. The engine adds them
- * from the pick, so the player changes them with the pick, not in the table. A magic weapon or a magic armor is not an
+ * (ORC-506): the items of the built character's list that no inventory list of the entity stores, and for an item that
+ * the list stores, the rest of the built quantity. The engine adds them from the pick, so the player changes them with
+ * the pick, not in the table. A magic weapon or a magic armor is not an
  * other magic item.
  */
 export function pickedItems(built: Built2014, entity: StrictEntity, list: string): Item[] {
   const accessor = BUILT_LISTS[list];
   if (accessor === undefined) return [];
-  const stored = new Set(Object.keys(BUILT_LISTS).flatMap((l) => storedValues(entity, l).map(([key]) => key)));
-  if (list === "other-magic-items") for (const key of Object.keys({ ...built["magic-weapons"], ...built["magic-armor"] })) stored.add(key);
-  return Object.entries(built[accessor] ?? {})
-    .filter(([key]) => !stored.has(key))
-    .map(([key, item]) => ({ key, quantity: Number(item[`${EQUIPMENT_NS}quantity`] ?? 1), equipped: item[`${EQUIPMENT_NS}equipped?`] === true }));
+  const own = new Map(storedItems(entity, list).map((i) => [i.key, i.quantity]));
+  const elsewhere = new Set(
+    Object.keys(BUILT_LISTS)
+      .filter((l) => l !== list)
+      .flatMap((l) => storedValues(entity, l).map(([key]) => key)),
+  );
+  if (list === "other-magic-items") for (const key of Object.keys({ ...built["magic-weapons"], ...built["magic-armor"] })) elsewhere.add(key);
+  return Object.entries(built[accessor] ?? {}).flatMap(([key, item]) => {
+    // An item that the list also stores gets a row for the rest of the built quantity, so the table counts as the sheet.
+    const quantity = Number(item[`${EQUIPMENT_NS}quantity`] ?? 1) - (own.get(key) ?? 0);
+    if (elsewhere.has(key) || quantity <= 0) return [];
+    return [{ key, quantity, equipped: !own.has(key) && item[`${EQUIPMENT_NS}equipped?`] === true }];
+  });
 }
 
 /** A character value, such as "worn-armor", as stored. */
