@@ -263,4 +263,25 @@
     color: var(--ink-muted);
     border-top: 1px solid var(--rule);
   }
+
+  /*
+   * Tap areas for a finger, under 720px (ORC-481). A control with `ui-tap-area` gets an area out of sight around it,
+   * and keeps its size; `--ui-tap-inset` is the `inset` of the area (0 by default, a negative value makes it larger).
+   * The links in a part with `ui-tap-links` are 44px high: 17px of text and 13.5px above and below it. The negative
+   * margin puts the area in the gaps around the part, so the layout does not change.
+   */
+  @media (max-width: 719.98px) {
+    .ui-tap-area {
+      position: relative;
+    }
+    .ui-tap-area::after {
+      content: "";
+      position: absolute;
+      inset: var(--ui-tap-inset, 0);
+    }
+    .ui-tap-links .ui-button:where([data-variant="link"]) {
+      margin-block: -10px;
+      padding-block: 13.5px;
+    }
+  }
 }

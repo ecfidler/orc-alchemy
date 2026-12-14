@@ -19,7 +19,9 @@ import {
   SelectField,
   TRAIT_TYPES,
 } from "./fields.tsx";
+import { costLines, formItemContext } from "./resource-suggestion-form.ts";
 import { SuggestionLines } from "./SuggestionLines.tsx";
+import { type OptionSuggestion, suggestItemResources } from "./suggested-resources.ts";
 import { UsesControl } from "./UsesControl.tsx";
 
 /**
@@ -76,7 +78,8 @@ export function FeatureType({ edit, path, name, types = TRAIT_TYPES }: { edit: E
  * (SuggestionLines). name and levelName are as for UsesControl. types is
  * the list of the feature's type select, as FeatureType has it. With cost,
  * in the class form and the subclass form, the Cost control comes after
- * Uses and the preview after it (CostControl.tsx; ORC-478).
+ * Uses and the preview after it (CostControl.tsx; ORC-478). costSuggestion is
+ * the cost that its text gives, for the line below the Cost control (ORC-480).
  */
 export function FeatureUses({
   edit,
@@ -85,6 +88,7 @@ export function FeatureUses({
   levelName,
   types = TRAIT_TYPES,
   cost,
+  costSuggestion,
 }: {
   edit: Edit;
   path: Path;
@@ -92,9 +96,10 @@ export function FeatureUses({
   levelName: string | null;
   types?: Options;
   cost?: CostContext;
+  costSuggestion?: OptionSuggestion;
 }) {
   const feature = (edit.get(...path) ?? {}) as ItemRecord;
-  // The app amount (ORC-477) goes with the frequency, in one change; suggested uses have none.
+  // The app amount (ORC-477) goes with the frequency, in one change: suggested uses by level have a table.
   const setUses = (frequency: ItemRecord | undefined, amount?: ItemRecord) =>
     edit.setAll([
       [[...path, "frequency"], frequency],
@@ -107,13 +112,20 @@ export function FeatureUses({
           name={name}
           feature={feature}
           types={types}
-          onUses={(frequency) => setUses(frequency)}
+          resources={cost !== undefined}
+          onUses={({ frequency, amount }) => setUses(frequency, amount)}
           onType={(type) => edit.set([...path, "type"], type)}
         />
       </UsesControl>
       {cost && (
         <>
-          <CostControl name={name} trait={feature} resources={cost.resources} onChange={(value) => edit.set(path, withFeatureCost(feature, value))} />
+          <CostControl
+            name={name}
+            trait={feature}
+            resources={cost.resources}
+            onChange={(value) => edit.set(path, withFeatureCost(feature, value))}
+            suggestion={costSuggestion}
+          />
           <FeaturePreview name={name} trait={feature} levelName={levelName} cost={cost} />
         </>
       )}
@@ -129,7 +141,8 @@ export function FeatureUses({
  * counts the character level. list gives the type options, the title and
  * the add button, such as the monster's. The X of a feature with content
  * asks first; an empty feature goes at once. cost gives each feature the
- * Cost control, in the class form and the subclass form (ORC-478).
+ * Cost control, in the class form and the subclass form (ORC-478), with the
+ * line of the cost that the text of a feature gives (ORC-480).
  */
 export function Traits({
   edit,
@@ -146,6 +159,10 @@ export function Traits({
 }) {
   const [confirm, confirmDialog] = useConfirm();
   const traits = (edit.get("traits") ?? []) as ItemRecord[];
+  // The costs that the texts give, of a resource that the Cost control lists already (ORC-480).
+  const costSuggestions = cost
+    ? costLines(suggestItemResources(edit.get() as ItemRecord, formItemContext(cost.source.classKey, cost.resources)), cost.resources)
+    : undefined;
   const remove = async (i: number) => {
     const trait = traits[i];
     if (featureHasContent(trait) && !(await confirm(deleteFeatureQuestion(trait), "Delete feature"))) return;
@@ -195,7 +212,15 @@ export function Traits({
                 rows={3}
               />
             </FieldLabel>
-            <FeatureUses edit={edit} path={["traits", i]} name={`Feature ${n}`} levelName={levelName} types={list.types} cost={cost} />
+            <FeatureUses
+              edit={edit}
+              path={["traits", i]}
+              name={`Feature ${n}`}
+              levelName={levelName}
+              types={list.types}
+              cost={cost}
+              costSuggestion={costSuggestions?.get(i)}
+            />
           </Card>
         );
       })}

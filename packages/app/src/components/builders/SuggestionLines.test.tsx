@@ -10,7 +10,8 @@ import { tag } from "../../engine/content.ts";
 import { type FeatureList, Traits } from "./feature-fields.tsx";
 import { editor, type ItemRecord } from "./fields.tsx";
 import { press } from "./test-picks.ts";
-import { SUGGESTION_PACK } from "./test-suggestion-pack.ts";
+import { RULES_PACK, SUGGESTION_PACK } from "./test-suggestion-pack.ts";
+import { tableSteps } from "./uses-amount.ts";
 
 afterEach(cleanup);
 
@@ -28,9 +29,9 @@ const renderTraits = (traits: ItemRecord[], list?: FeatureList) => {
 };
 const trait = (i = 0) => (current["~:traits"] as ItemRecord[])[i];
 
-/** The feature of the test pack with the name, as a stored feature with no uses and no type. */
+/** The feature of the test packs with the name, as a stored feature with no uses and no type. */
 const packFeature = (name: string): ItemRecord => {
-  const feature = SUGGESTION_PACK.find((f) => f.name === name)!;
+  const feature = [...SUGGESTION_PACK, ...RULES_PACK].find((f) => f.name === name)!;
   return { "~:name": feature.name, "~:description": feature.description };
 };
 const usesButton = (n = 1) => screen.queryByRole("button", { name: `Feature ${n} uses: Use this` });
@@ -166,4 +167,16 @@ test("the monster's list: Other is no type; a type that is not in the list shows
   expect(usesButton(2)).not.toBeNull();
   fireEvent.click(typeButton(1)!);
   expect(trait(0)["~:type"]).toBe("~:action");
+});
+
+test("an amount by level: the line names each step, and Use this stores the table with the first amount in the frequency (ORC-480)", () => {
+  renderTraits([{ ...packFeature("Rising Wave"), "~:level": 3 }]);
+  expect(lineOf(usesButton())).toContain("Suggested: 1 use (2 at level 10), long rest. Use this");
+  fireEvent.click(usesButton()!);
+  expect(trait()["~:frequency"]).toEqual({ "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": 1 });
+  expect(tableSteps(trait())).toEqual([
+    { from: 3, value: 1 },
+    { from: 10, value: 2 },
+  ]);
+  expect(usesButton()).toBeNull();
 });

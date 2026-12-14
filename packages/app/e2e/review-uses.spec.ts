@@ -26,8 +26,9 @@ test("the import log links to the page; Save writes the checked rows; a skipped 
   await page.getByRole("group", { name: "Pearl Diver Old Charm Uses" }).getByRole("button", { name: "Fixed" }).click();
   await expect(box(page, "Pearl Diver Old Charm")).toBeChecked();
   await box(page, "Sea Hag Song of Courage").click();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(`Saved ${REVIEW_ROWS.length - HINTS.length} features. Skipped 1.`);
+  const saved = REVIEW_ROWS.length - HINTS.length;
+  await page.getByRole("button", { name: `Save ${saved} rows`, exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText(`Saved ${saved} rows. Skipped 1.`);
   await expect(box(page, "Sea Hag Song of Courage")).toHaveCount(0);
 
   await page.reload();

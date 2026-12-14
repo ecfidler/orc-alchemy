@@ -1,9 +1,10 @@
 import { Button, ButtonLink } from "@orc-alchemy/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { type LastImport, useHomebrew } from "../state/homebrew.ts";
-import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
-import { reviewUsesPath, suggestedChanges, suggestedRows, usesCount } from "./builders/review-uses.ts";
+import { itemAt } from "../engine/content.ts";
+import { type ItemChange, type LastImport, useHomebrew } from "../state/homebrew.ts";
+import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
+import { pageRows, reviewUsesPath, type SuggestedOffer, shiftSkipped, suggestedOffer, usesCount } from "./builders/review-uses.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 
 /** One automatic fix from the importer's log, as the engine gives it. Keywords are "ns/name" strings. */
@@ -182,6 +183,35 @@ const NO_PACKS: string[] = [];
 const featuresHave = (n: number) => `${n} ${n === 1 ? "feature has" : "features have"}`;
 
 /**
+ * The kinds of the suggestions, when one is a resource or an option: "3 get a use bubble. 2 are a resource, and 4 are
+ * an option of a resource." A kind with no rows is left out. With only plain uses, null.
+ */
+function kindsText({ uses, resources, options }: Omit<SuggestedOffer["counts"], "features">): string | null {
+  if (resources === 0 && options === 0) return null;
+  const bubbles = uses > 0 ? `${uses} ${uses === 1 ? "gets" : "get"} a use bubble. ` : "";
+  const parts = [
+    resources > 0 && `${resources} ${resources === 1 ? "is" : "are"} a resource`,
+    options > 0 && `${options} ${options === 1 ? "is" : "are"} an option of a resource`,
+  ].filter((part) => part !== false);
+  return `${bubbles}${parts.join(", and ")}.`;
+}
+
+/** The items of the changes as they are in plugin before the add, so that Undo can store them again. */
+const itemsBefore = (plugin: object, changes: readonly ItemChange[]): ItemChange[] =>
+  changes.map(({ contentType, key }) => {
+    const item = itemAt(plugin, contentType, key);
+    if (item === undefined) throw new Error(`No item ${key} in the pack`);
+    return { contentType, key, item };
+  });
+
+/** What Undo writes back for one pack: the items that the add changed, as they were before it, and the skipped rows before it. */
+interface PackUndo {
+  id: string;
+  items: ItemChange[];
+  skipped: string[];
+}
+
+/**
  * The suggested uses of the packs of the file (docs/design/homebrew-forms.md, "Suggested uses", "After an import",
  * ORC-424). While some features have a suggestion, a note offers to add them all in one step, with a link to review
  * them first and a button that hides the note. The add writes each suggestion to its feature, as Save on the Review
@@ -196,6 +226,9 @@ function SuggestedUses({ result }: { result: LastImport }) {
   const [hidden, setHidden] = useState(false);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
+  // The items of each pack that the add changed, as they were before it. Only in this state: Undo goes when the page goes.
+  // The skipped rows of each pack before the add, too: the add moves features down, and with them the ids of the skipped rows.
+  const [undo, setUndo] = useState<PackUndo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A new import starts the note again, also when its file has the name of the last one.
   const [seen, setSeen] = useState(result);
@@ -203,36 +236,88 @@ function SuggestedUses({ result }: { result: LastImport }) {
     setSeen(result);
     setHidden(false);
     setAdded(null);
+    setUndo(null);
     setError(null);
   }
-  const found = packs.flatMap((id) => {
-    const pack = stored.find((p) => p.id === id);
-    if (pack === undefined) return [];
-    const skippedRows = skippedOf(skipped, id);
-    const n = usesCount(pack.plugin, skippedRows);
-    return n > 0 ? [{ id, n, rows: suggestedRows(pack.plugin, skippedRows) }] : [];
-  });
-  const suggested = found.reduce((sum, { rows }) => sum + rows.length, 0);
-  const total = found.reduce((sum, { n }) => sum + n, 0);
+  const found = useMemo(
+    () =>
+      packs.flatMap((id) => {
+        const pack = stored.find((p) => p.id === id);
+        if (pack === undefined) return [];
+        const skippedRows = skippedOf(skipped, id);
+        const n = usesCount(pack.plugin, skippedRows);
+        if (n === 0) return [];
+        // The rows of a feature that are not skipped: all but the selection rows.
+        const features = pageRows(pack.plugin).filter((row) => row.kind !== "selection" && !skippedRows.includes(row.id)).length;
+        return [{ id, n, features, offer: suggestedOffer(pack.plugin, skippedRows) }];
+      }),
+    [packs, stored, skipped],
+  );
+  // The offer counts the features, not the selection rows, and shows while it writes a feature. A pack with only
+  // selection rows has no offer: its line below links to its Review uses page.
+  const suggested = found.reduce((sum, { offer }) => sum + offer.counts.features, 0);
+  const offered = suggested > 0;
+  // The rows of a feature that the offer does not write: the hints, and the rows whose resource row is skipped. As the
+  // offer, this counts features: a selection row is not one of them.
+  const byHand = found.reduce((sum, { features, offer }) => sum + features - offer.counts.features, 0);
+  const kinds = kindsText(
+    found.reduce(
+      (sum, { offer: { counts } }) => ({ uses: sum.uses + counts.uses, resources: sum.resources + counts.resources, options: sum.options + counts.options }),
+      {
+        uses: 0,
+        resources: 0,
+        options: 0,
+      },
+    ),
+  );
 
   async function add() {
     setError(null);
     setAdding(true);
     let done = 0;
+    const before: PackUndo[] = [];
     try {
-      for (const { id, rows } of found) {
-        if (rows.length === 0) continue;
+      for (const { id, offer } of found) {
+        if (offer.rows.length === 0) continue;
         // The pack as stored now.
         const plugin = useHomebrew.getState().packs.find((p) => p.id === id)?.plugin;
         if (plugin === undefined) throw new Error(`No pack named ${id}`);
-        await useHomebrew.getState().saveItems(id, suggestedChanges(plugin, rows));
-        done += rows.length;
+        const skippedRows = skippedOf(useSkippedUses.getState(), id);
+        const { rows, changes, counts } = suggestedOffer(plugin, skippedRows);
+        const items = itemsBefore(plugin, changes);
+        await useHomebrew.getState().saveItems(id, changes);
+        replaceSkipped(id, shiftSkipped(skippedRows, rows));
+        before.push({ id, items, skipped: skippedRows });
+        done += counts.features;
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      // After a failure, the line counts the features of the packs that were saved before it.
-      if (done > 0) setAdded((before) => (before ?? 0) + done);
+      // After a failure, the line counts the features of the packs that were saved before it, and Undo writes them back.
+      if (done > 0) {
+        setAdded((count) => (count ?? 0) + done);
+        setUndo((earlier) => [...(earlier ?? []), ...before]);
+      }
+      setAdding(false);
+    }
+  }
+
+  /** Stores the items of each pack as they were before the add, the last pack first. Then the offer shows again. */
+  async function undoAdd() {
+    if (undo === null) return;
+    setError(null);
+    setAdding(true);
+    try {
+      for (const { id, items, skipped: ids } of [...undo].reverse()) {
+        await useHomebrew.getState().saveItems(id, items);
+        replaceSkipped(id, ids);
+      }
+      setAdded(null);
+      setUndo(null);
+      setHidden(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
       setAdding(false);
     }
   }
@@ -240,13 +325,14 @@ function SuggestedUses({ result }: { result: LastImport }) {
   if (found.length === 0 && added === null) return null;
   return (
     <>
-      {suggested > 0 && !hidden && (
+      {offered && !hidden && (
         <section aria-label="Add the suggested uses" className="border border-rule-strong bg-panel p-3">
           <h4 className="font-bold">{featuresHave(suggested)} suggested uses</h4>
           <p className="text-[15px]">
             {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With uses, a feature gets
             its use bubbles on the sheet.
-            {total > suggested && ` ${total - suggested} more ${total - suggested === 1 ? "feature needs" : "features need"} a look by hand.`}
+            {kinds !== null && ` ${kinds}`}
+            {byHand > 0 && ` ${byHand} more ${byHand === 1 ? "feature needs" : "features need"} a look by hand.`}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button variant="solid" icon="check" onClick={() => void add()} disabled={adding}>
@@ -262,7 +348,16 @@ function SuggestedUses({ result }: { result: LastImport }) {
         </section>
       )}
       {error && <p role="alert">{error}</p>}
-      {added !== null && <p role="status">Added uses to {added === 1 ? "1 feature" : `${added} features`}.</p>}
+      {added !== null && (
+        <p className="flex flex-wrap items-baseline gap-x-4">
+          <span role="status">Added uses to {added === 1 ? "1 feature" : `${added} features`}.</span>
+          {undo !== null && (
+            <Button variant="link" onClick={() => void undoAdd()} disabled={adding}>
+              Undo
+            </Button>
+          )}
+        </p>
+      )}
       {found.length > 0 && (
         <ul aria-label="Suggested uses">
           {found.map(({ id, n }) => (

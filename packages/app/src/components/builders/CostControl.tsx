@@ -2,7 +2,9 @@
 // ORC-478), as in row 4 of the prototype "Resource section of the class forms": None / A resource / A spell slot,
 // after Uses. A resource shows the Resource and Amount selects; a spell slot has no other field. The control writes
 // :orc-alchemy.content/cost of the feature (cost-form.ts). The preview of a feature with a cost is the group of its
-// resource with only that feature below it (FeaturePreview); a feature with no cost shows itself, as today.
+// resource with only that feature below it (FeaturePreview); a feature with no cost shows itself, as today. When the
+// text of a feature with no cost gives a cost of a resource of the list, or of a spell slot, a yellow line below the
+// control suggests it (ORC-480; homebrew-forms.md, "In the form").
 import { SegmentedToggle } from "@orc-alchemy/ui";
 import { useEffect, useId, useState } from "react";
 import { tag } from "../../engine/content.ts";
@@ -20,6 +22,9 @@ import {
 } from "./cost-form.ts";
 import { Help, type ItemRecord, SelectField } from "./fields.tsx";
 import { ResourcePreview } from "./resource-preview.tsx";
+import { costLineText } from "./resource-suggestion-form.ts";
+import { SuggestionLine } from "./SuggestionLines.tsx";
+import type { OptionSuggestion } from "./suggested-resources.ts";
 import { UsesPreview } from "./UsesControl.tsx";
 
 /** What the Cost control of a form needs: the Resource list, and the class of the features. */
@@ -34,18 +39,24 @@ const firstCost = (resource: string): FeatureCostValue => ({ kind: "resource", r
 /**
  * The Cost control of the feature `trait`. name names the feature, such as "Feature 2". onChange gets the new cost.
  * With no resource in the list, "A resource" says where to add one, and stores nothing. When a resource comes to the
- * list after that, the control stores the first resource, and the selects show.
+ * list after that, the control stores the first resource, and the selects show. suggestion is the cost that the text
+ * of the feature gives (costLines): while the feature has no cost, a line below the control shows it, and its "Use
+ * this" stores it. With disabled, the control takes no input and shows no suggestion.
  */
 export function CostControl({
   name,
   trait,
   resources,
   onChange,
+  suggestion,
+  disabled,
 }: {
   name: string;
   trait: ItemRecord;
   resources: readonly CostResource[];
   onChange: (cost: FeatureCostValue) => void;
+  suggestion?: OptionSuggestion;
+  disabled?: boolean;
 }) {
   const nameId = useId();
   const cost = featureCost(trait);
@@ -72,7 +83,7 @@ export function CostControl({
       </span>
       <div className="flex flex-wrap items-end gap-x-[14px] gap-y-[10px]">
         <LabelAbove label="Cost" nameId={nameId}>
-          {(labelledBy) => <SegmentedToggle aria-labelledby={labelledBy} options={COST_KINDS} value={kind} onValueChange={press} />}
+          {(labelledBy) => <SegmentedToggle aria-labelledby={labelledBy} options={COST_KINDS} value={kind} onValueChange={press} disabled={disabled} />}
         </LabelAbove>
         {cost.kind === "resource" && (
           <>
@@ -81,6 +92,7 @@ export function CostControl({
               name={`${name} cost resource`}
               value={cost.resource}
               options={resourceOptions(resources, cost.resource)}
+              disabled={disabled}
               onSelect={(resource) => onChange({ ...cost, resource: String(resource) })}
             />
             <SelectField
@@ -88,6 +100,7 @@ export function CostControl({
               name={`${name} cost amount`}
               value={cost.amount}
               options={COST_AMOUNTS}
+              disabled={disabled}
               onSelect={(amount) => onChange({ ...cost, amount: amount as CostAmount })}
             />
           </>
@@ -95,6 +108,16 @@ export function CostControl({
         {cost.kind === "slot" && <span className="pb-[6px] font-sans text-[13px] text-ink-muted">The player chooses the slot level on the sheet.</span>}
       </div>
       {kind === "resource" && cost.kind === "none" && <Help>This class has no resource yet. Add one in the Resources section, then choose it here.</Help>}
+      {suggestion && !disabled && cost.kind === "none" && (
+        <SuggestionLine
+          // A name prefix has no sentence: the name gives the cost.
+          lead={suggestion.match ? undefined : "The name is"}
+          quote={suggestion.match?.quote ?? suggestion.name}
+          text={costLineText(suggestion.cost, resources)}
+          onUse={() => onChange(suggestion.cost)}
+          buttonName={`${name} cost: Use this`}
+        />
+      )}
     </div>
   );
 }

@@ -11,6 +11,7 @@ export { Dialog, type DialogProps } from "./Dialog.tsx";
 export { Field, FieldErrors, FieldLabel, Fieldset } from "./Field.tsx";
 export { FileField, type FileFieldProps } from "./FileField.tsx";
 export { GroupPart, type GroupPartProps } from "./GroupPart.tsx";
+export { useHeightVar } from "./height-var.ts";
 export { LockIcon, PixelIcon, type PixelIconName } from "./Icon.tsx";
 export { LetterMark, type LetterMarkProps } from "./LetterMark.tsx";
 export { type ListItem, ListModal, type ListModalProps } from "./ListModal.tsx";

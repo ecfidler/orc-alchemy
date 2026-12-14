@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T00:31:00Z }
+generated: { by: claude-code/agent, at: 2026-12-14T04:21:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -1081,20 +1081,35 @@ changes.[^orc-461] [^orc-452]
 # On a phone
 
 Below 720px the sheet is in four flag tabs, and the box is the content
-of the Features tab ([Theme spec](theme.md#character-sheet)).
-No prototype shows this layout. The last build ticket builds it, with
-screenshots at 390px for the review of the owner.
+of the Features tab ([Theme spec](theme.md#phone-layout)).
+No prototype shows this layout. ORC-481 built it, with screenshots at
+390px for the review of the owner.[^orc-481]
 
 * The tab row of the box is a second row, below the flag tabs. It keeps
   its form: names on a rule, one line, and the More menu.
 * The box has no maximum height on a phone, and the list does not scroll
   by itself. The page scrolls.
-* The tab row of the box sticks below the flag tabs. A stuck heading
-  sticks below the two rows.
-* The footer controls are a row below the tab row of the box. They
-  scroll with the page.
-* When a bubble is 380px wide or less, a cost button goes on the line
-  below the text, at the right, as the rest tag of a use bubble does.
+* The tab row of the box sticks below the flag tabs. The flag `Tabs`
+  control holds the height of its row in the CSS variable
+  `--ui-tabs-height`, and the tab row of the box sticks at that `top`.
+* A stuck heading sticks below the two rows. Its `top` is
+  `--ui-sticky-top`, which the box sets to the height of the two rows.
+* A change of the tab scrolls the start of the box to below the flag
+  tabs, when the start is above them.
+* The footer controls are a row between the tab row of the box and the
+  list. They scroll with the page. The label of the box is alone at its
+  foot.
+* In the Organize mode, the status line is below the footer row. It
+  scrolls with the page.
+* Below 720px, the tabs of the box, the plus, the footer links, the cost
+  buttons, the arrows and the grip have a tap area 44px high. The tap
+  area is out of sight, and each control keeps its size.
+* When a resource group or a group part is 380px wide or less, the cost
+  button of an open option goes on the line below its text, at the
+  right. The group is a CSS container, so the rule also applies in a
+  narrow desktop column. A closed option stays one line.
+* When a use bubble is 380px wide or less, its cost button goes on the
+  line under the name, beside the rest tag, as the circles do.
 * The Organize mode keeps its rows. The arrows do each move, and the
   grip works with a finger.
 * The Edit tabs dialog, the Add entries dialog and the name dialog are
@@ -1107,8 +1122,9 @@ its tests check them. The rules of the
 [Sheet interactivity spec](sheet-interactivity.md#keyboard-and-screen-reader)
 for circles, pools and popups apply to a resource.
 
-* The tab row is a tab list. The Left and Right arrow keys, Home and End
-  move between the tabs. The More button is a tab (`role="tab"`) with
+* The tab row is a tab list with manual activation. The Left and Right
+  arrow keys, Home and End move the focus between the tabs. Enter or
+  Space opens the tab that has the focus.[^orc-481] The More button is a tab (`role="tab"`) with
   `aria-haspopup="menu"`, and it is the open tab when the open tab is in
   its menu. The items of its menu are radio menu items
   (`menuitemradio`), and the item of the open tab is checked. The items
@@ -1117,10 +1133,18 @@ for circles, pools and popups apply to a resource.
   Undead, open" or "closed". The name of the entry does the same on a
   click and is not a second Tab stop.
 * A cost button has a name that says the option, the cost and what is
-  left: "Flurry of Blows, spend 1 ki point, 5 left". A disabled cost
-  button has the reason as its description: "Not enough ki points".
+  left, with a colon after the name of the option: "Flurry of Blows:
+  spend 1 ki point, 5 left". A cost that the player chooses reads
+  "Flurry of Blows: spend ki points, 5 left". An Unlimited resource adds
+  no count.
+* A disabled cost button has the reason as its description. The reason
+  takes the unit: "Not enough ki points". With no unit, it is "Not
+  enough uses".
+* A cost menu, for example the slot cost button, keeps its name with no
+  count: "Divine Smite: spend a slot". Its menu items show the counts.
 * A screen reader reads a resource with its state: "Ki, 5 of 7 ki points
-  left".
+  left". The count button of a pool has this name. With no unit, it is
+  "Ki, 5 of 7 left".
 * The type mark has the name of the type: "Bonus action".
 * A group is a group with the name of its heading.
 * In the Organize mode, the arrow buttons are Tab stops. The grip is not
@@ -1192,8 +1216,9 @@ The build tickets make the changes below with the code.
 
 * The use bubble gets the new parts of the heading and a slot for its
   options.
-* A tab row on a rule with a More menu. The flag `Tabs` control does not
-  change.
+* A tab row on a rule with a More menu. The flag `Tabs` control keeps its
+  look. ORC-481 gave it the CSS variable `--ui-tabs-height`, for the
+  phone layout.
 * A group part: a heading with its children on a line at the left.
 * A row that closes and opens with a chevron.
 * A list of rows that the user moves, with the grip, the arrows, the
@@ -1298,4 +1323,5 @@ the rule "No layout shift".
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-463]: Prototype how the user organizes: the order, user tabs, hidden tabs and Reset, <https://linear.app/orc-alchemy/issue/ORC-463>
 [^orc-466]: Give each feature on the sheet a Feature source, an id, a level, a type and a pick group, <https://linear.app/orc-alchemy/issue/ORC-466>
+[^orc-481]: Features & traits: the phone layout, the end-to-end pass and the docs, <https://linear.app/orc-alchemy/issue/ORC-481>
 [^orc-476]: Pack resources: the stored keys, the reader, and the new amounts of a plain use, <https://linear.app/orc-alchemy/issue/ORC-476>

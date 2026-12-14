@@ -2,18 +2,36 @@
 // "Review uses page"): each feature of a pack that has no uses and whose
 // text gives suggested uses or a hint. The features are the :traits of a
 // race, subrace, background, class, subclass, feat and monster, as the forms
-// have them, and a feat's own entry, from its :description. This module only
-// reads a pack and makes the changed items; the page shows the rows, and the
-// store saves the items (useHomebrew saveItems).
+// have them, and a feat's own entry, from its :description. pageRows adds the
+// rows of a resource and its options (review-resource-rows.ts, ORC-480), and
+// suggestedOffer gives what the offer of the import log writes. This module
+// only reads a pack and makes the changed items; the page shows the rows, and
+// the store saves the items (useHomebrew saveItems).
 import type { Choice } from "../../engine/builder-choices.ts";
-import { CONTENT_TYPES, itemAt, tag, untag } from "../../engine/content.ts";
+import { CONTENT_TYPES, isMap, itemAt, tag, trimmedString, untag } from "../../engine/content.ts";
 import type { ContentType } from "../../engine/engine.ts";
+import { AMOUNT_FIELD } from "../../resources/pack-keys.ts";
 import type { ItemChange } from "../../state/homebrew.ts";
 import { FEATURE_LIST } from "./feature-fields.tsx";
 import { type Options, type Path, setIn } from "./fields.tsx";
 import { MONSTER_FEATURES } from "./MonsterForm.tsx";
+import { featureName } from "./resource-suggestion-form.ts";
+import {
+  draftStores,
+  parseRowId,
+  RESOURCE_HOLDERS,
+  type ResourceDraft,
+  type ResourcePageRow,
+  type RowIdParts,
+  resourceRows,
+  rowId,
+  rowlessSelections,
+  startResourceDraft,
+  withResourceDrafts,
+} from "./review-resource-rows.ts";
+import { suggestedUsesValue } from "./suggested-resources.ts";
 import { readFeatureText, suggestedTypeOption, type TypeSuggestion, type UsesHint, type UsesSuggestion } from "./suggested-uses.ts";
-import { suggestedFrequency, usesKind } from "./uses.ts";
+import { usesKind } from "./uses.ts";
 
 type TransitMap = Record<string, unknown>;
 
@@ -33,6 +51,7 @@ export const FEATURE_HOLDERS = CONTENT_TYPES.filter(({ type }) => WITH_FEATURES.
 
 /** One feature with no uses whose text gives suggested uses or a hint. */
 export interface UsesRow {
+  kind: "uses";
   /**
    * Names the row in its pack: its content type, its item key, the place
    * of the feature and its name. It stays the same after a reload, so the
@@ -68,9 +87,6 @@ export interface UsesRow {
   level: { className: string } | { parentClass: string } | null;
 }
 
-const isMap = (value: unknown): value is TransitMap => typeof value === "object" && value !== null && !Array.isArray(value);
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-
 /**
  * The class whose level a level amount of the row counts, as the uses
  * control takes it, and named as the class and subclass forms name it: a
@@ -87,7 +103,7 @@ export function levelName({ level }: UsesRow, classes: readonly Choice[]): strin
 /** Whose level a level amount of the item's features counts (UsesRow level). */
 function levelOf(type: ContentType, item: TransitMap): UsesRow["level"] {
   // As ClassForm.tsx and SubclassForm.tsx give it to their feature lists.
-  if (type === "orcpub.dnd.e5/classes") return { className: text(item[tag("name")]) || "Class" };
+  if (type === "orcpub.dnd.e5/classes") return { className: trimmedString(item[tag("name")]) || "Class" };
   if (type === "orcpub.dnd.e5/subclasses") return { parentClass: untag(item[tag("class")]) };
   return null;
 }
@@ -98,25 +114,34 @@ function rowOf(
   key: string,
   itemName: string,
   path: Path,
-  featureName: string,
+  rowName: string,
   feature: TransitMap,
   types: Options,
   level: UsesRow["level"],
 ): UsesRow | null {
   if (usesKind(feature[tag("frequency")]) !== "none") return null;
   const description = feature[tag("description")];
-  const reading = typeof description === "string" ? readFeatureText(description) : null;
+  const name = feature[tag("name")];
+  const reading =
+    typeof description === "string"
+      ? readFeatureText(description, {
+          name: typeof name === "string" ? name : undefined,
+          // A pool text in the features of an item that can store a resource gives no row here (suggested-resources.ts).
+          resources: RESOURCE_HOLDERS.some((h) => h.type === holder.type),
+        })
+      : null;
   if (reading?.uses == null) return null;
   const option = suggestedTypeOption(reading.type, feature[tag("type")], types);
   return {
-    id: JSON.stringify([holder.type, untag(key), path.join("/"), featureName]),
+    kind: "uses",
+    id: rowId({ type: holder.type, key: untag(key), at: path.join("/"), name: rowName }),
     contentType: tag(holder.type),
     key,
     one: holder.one,
     itemName,
     path,
-    featureName,
-    name: `${itemName} ${featureName}`,
+    featureName: rowName,
+    name: `${itemName} ${rowName}`,
     feature,
     uses: reading.uses,
     type: option && reading.type ? { suggestion: reading.type, value: option[0] } : null,
@@ -144,14 +169,14 @@ export function usesRows(plugin: object): UsesRow[] {
     for (const key of Object.keys(items).sort()) {
       const item = items[key];
       if (!isMap(item)) continue;
-      const itemName = text(item[tag("name")]) || untag(key);
+      const itemName = trimmedString(item[tag("name")]) || untag(key);
       const level = levelOf(holder.type, item);
       const add = (row: UsesRow | null) => row && rows.push(row);
       if (holder.type === "orcpub.dnd.e5/feats") add(rowOf(holder, key, itemName, [], "Feat", item, FEATURE_LIST.types, null));
       const traits = item[tag("traits")];
       if (!Array.isArray(traits)) continue;
       traits.forEach((trait, i) => {
-        if (isMap(trait)) add(rowOf(holder, key, itemName, ["traits", i], text(trait[tag("name")]) || `Feature ${i + 1}`, trait, types, level));
+        if (isMap(trait)) add(rowOf(holder, key, itemName, ["traits", i], featureName(trimmedString(trait[tag("name")]), i), trait, types, level));
       });
     }
   }
@@ -159,43 +184,159 @@ export function usesRows(plugin: object): UsesRow[] {
   return rows;
 }
 
+/** A row of the page: plain uses, or a resource, an option or a selection (review-resource-rows.ts). */
+export type PageRow = UsesRow | ResourcePageRow;
+
+const HOLDER_ORDER = FEATURE_HOLDERS.map(({ type }) => tag(type));
+/** The place of a row in its item: a feat's own entry first, then each feature by its index, then the selections. */
+const placeOf = (row: PageRow) => (row.kind === "uses" ? (row.path.length === 0 ? -1 : Number(row.path[1])) : row.place);
+const compare = (a: PageRow, b: PageRow) =>
+  HOLDER_ORDER.indexOf(a.contentType) - HOLDER_ORDER.indexOf(b.contentType) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0) || placeOf(a) - placeOf(b);
+
+const pageCache = new WeakMap<object, PageRow[]>();
+
+/**
+ * All the rows of the Review uses page of a stored pack: the rows of plain uses (usesRows) and the rows of a resource
+ * and its options (resourceRows), in the order of usesRows, each item in the order of its features. A row of plain
+ * uses comes before a row of a resource or an option of the same feature. The rows of a plugin object are worked out
+ * once.
+ */
+export function pageRows(plugin: object): PageRow[] {
+  const known = pageCache.get(plugin);
+  if (known) return known;
+  const rows = [...usesRows(plugin), ...resourceRows(plugin)].sort(compare);
+  pageCache.set(plugin, rows);
+  return rows;
+}
+
 /** The number of rows of the pack that are not skipped: the "N features may have uses" of the import log and My Content. */
-export const usesCount = (plugin: object, skipped: readonly string[]) => usesRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+export const usesCount = (plugin: object, skipped: readonly string[]) => pageRows(plugin).filter((row) => !skipped.includes(row.id)).length;
+
+/** What the user set in a row: checked or not, and the choice of uses and type, or the resource or the cost. */
+export type PageDraft = { checked: boolean; kind: "uses"; choice: RowChoice } | ResourceDraft;
+
+/** A row starts checked when it has a suggestion and is not skipped. A row of a resource or an option always has one. */
+export function startDraft(row: PageRow, skipped: boolean): PageDraft {
+  if (row.kind !== "uses") return startResourceDraft(row, skipped);
+  return { checked: row.uses.kind === "suggestion" && !skipped, kind: "uses", choice: startChoice(row) };
+}
+
+/** True when the row has a suggestion: after Save, an unchecked row with a suggestion is skipped. */
+export const hasSuggestion = (row: PageRow) => row.kind !== "uses" || row.uses.kind === "suggestion";
 
 /**
- * The rows of the pack that the offer of the import log adds (ORC-424): each row with a suggestion that is not
- * skipped. A row with only a hint is not one of them: it stays for the Review uses page.
+ * The rows that Save writes, with their drafts: the checked rows that store something (a uses row with uses, an option
+ * with a cost), without an option row whose resource row is not one of them. draftOf gives the draft of a row by id,
+ * or undefined for a row that the page does not show.
  */
-export const suggestedRows = (plugin: object, skipped: readonly string[]) =>
-  usesRows(plugin).filter((row) => row.uses.kind === "suggestion" && !skipped.includes(row.id));
+export function rowsToSave(rows: readonly PageRow[], draftOf: (id: string) => PageDraft | undefined): { row: PageRow; draft: PageDraft }[] {
+  const stores = (row: PageRow) => {
+    const draft = draftOf(row.id);
+    if (!draft?.checked) return false;
+    return draft.kind === "uses" ? draft.choice.frequency !== undefined : draftStores(draft);
+  };
+  return rows.flatMap((row) => {
+    if (!stores(row)) return [];
+    if (row.kind !== "uses" && row.kind !== "resource" && row.needs !== undefined) {
+      const resource = rows.find((r) => r.id === row.needs);
+      if (!resource || !stores(resource)) return [];
+    }
+    return [{ row, draft: draftOf(row.id)! }];
+  });
+}
 
 /**
- * The items of the pack with the choices of their rows, one change for each item, as the store saves them
- * (useHomebrew saveItems). Throws when an item of a row is no longer in the pack.
+ * The items of the pack with the drafts of their rows, one change for each item, as the store saves them (useHomebrew
+ * saveItems): the plain uses (withChoices), then the costs and the resources (withResourceDrafts). Throws when an item
+ * of a row is no longer in the pack.
  */
-export function itemChanges(plugin: object, choices: readonly { row: UsesRow; choice: RowChoice }[]): ItemChange[] {
-  const byItem = new Map<string, { row: UsesRow; choice: RowChoice }[]>();
-  for (const choice of choices) {
-    const id = JSON.stringify([choice.row.contentType, choice.row.key]);
-    byItem.set(id, [...(byItem.get(id) ?? []), choice]);
+export function pageChanges(plugin: object, entries: readonly { row: PageRow; draft: PageDraft }[]): ItemChange[] {
+  const byItem = new Map<string, { row: PageRow; draft: PageDraft }[]>();
+  for (const entry of entries) {
+    const id = JSON.stringify([entry.row.contentType, entry.row.key]);
+    byItem.set(id, [...(byItem.get(id) ?? []), entry]);
   }
   return [...byItem.values()].map((ofItem) => {
     const { contentType, key, itemName } = ofItem[0].row;
     const item = itemAt(plugin, contentType, key);
     if (item === undefined) throw new Error(`${itemName} is no longer in the pack`);
-    return { contentType, key, item: withChoices(item, ofItem) };
+    const uses = ofItem.flatMap(({ row, draft }) => (row.kind === "uses" && draft.kind === "uses" ? [{ row, choice: draft.choice }] : []));
+    const others = ofItem.flatMap(({ row, draft }) => (row.kind !== "uses" && draft.kind !== "uses" ? [{ row, draft }] : []));
+    return { contentType, key, item: withResourceDrafts(withChoices(item, uses), others) };
   });
 }
 
+/** What the offer of the import log adds to a pack (suggestedOffer). */
+export interface SuggestedOffer {
+  /** The rows that the offer writes. */
+  rows: PageRow[];
+  /** The changed items, as Save on the Review uses page writes the rows as they start. */
+  changes: ItemChange[];
+  /**
+   * The number of rows of each kind: plain uses, resources (also a resource in place of a plain use), and options (a
+   * feature or a selection, also a selection with no row whose costs a resource writes). features counts the rows of a
+   * feature: all but the selection rows.
+   */
+  counts: { uses: number; resources: number; options: number; features: number };
+}
+
 /**
- * The items of the pack with the suggested uses of the rows, as Save on the Review uses page stores the checked rows
- * that start with a suggestion.
+ * What the offer of the import log ("Add the N suggested uses") writes to a pack: each row of the page with a
+ * suggestion that is not skipped, as it starts, without an option whose resource row is skipped. These are the items
+ * that Save on the Review uses page writes when the user changes no row. A hint row is not one of them.
  */
-export const suggestedChanges = (plugin: object, rows: readonly UsesRow[]): ItemChange[] =>
-  itemChanges(
-    plugin,
-    rows.map((row) => ({ row, choice: startChoice(row) })),
-  );
+export function suggestedOffer(plugin: object, skipped: readonly string[]): SuggestedOffer {
+  const rows = pageRows(plugin).filter((row) => hasSuggestion(row) && !skipped.includes(row.id));
+  const saved = rowsToSave(rows, (id) => {
+    const row = rows.find((r) => r.id === id);
+    return row && startDraft(row, false);
+  });
+  const kinds = saved.map(({ row }) => row.kind);
+  const rowless = saved.reduce((n, { row }) => n + (row.kind === "resource" ? rowlessSelections(row).length : 0), 0);
+  return {
+    rows: saved.map(({ row }) => row),
+    changes: pageChanges(plugin, saved),
+    counts: {
+      uses: kinds.filter((k) => k === "uses").length,
+      resources: kinds.filter((k) => k === "resource").length,
+      options: kinds.filter((k) => k === "option" || k === "selection").length + rowless,
+      features: kinds.filter((k) => k !== "selection").length,
+    },
+  };
+}
+
+/** Where the feature of a row id is: its item (content type and key), the index in :traits, and the parts of the id. Undefined for a selection or a feat's own entry. */
+function featureOfId(id: string): { item: string; index: number; parts: RowIdParts } | undefined {
+  const parts = parseRowId(id);
+  const m = parts && /^traits\/(\d+)$/.exec(parts.at);
+  return parts && m ? { item: JSON.stringify([parts.type, parts.key]), index: Number(m[1]), parts } : undefined;
+}
+
+/**
+ * The skipped ids after a write of the saved rows. Each saved resource row takes its feature out of :traits, so the
+ * later features of its item move down. The id of a later feature (a row of plain uses or of a resource or an option)
+ * then gets the new index, and an id of a feature that went is left out. A feature with no name has the name "Feature
+ * N" from its place (featureName), so its id gets the new name too. Compute the ids to skip against the rows before
+ * the write, then give them to this function.
+ */
+export function shiftSkipped(skipped: readonly string[], saved: readonly PageRow[]): string[] {
+  const gone = new Map<string, number[]>();
+  for (const row of saved) {
+    const at = row.kind === "resource" ? featureOfId(row.id) : undefined;
+    if (at) gone.set(at.item, [...(gone.get(at.item) ?? []), at.index]);
+  }
+  return skipped.flatMap((id) => {
+    const at = featureOfId(id);
+    const removed = at && gone.get(at.item);
+    if (!at || !removed) return [id];
+    if (removed.includes(at.index)) return [];
+    const down = removed.filter((i) => i < at.index).length;
+    if (down === 0) return [id];
+    const index = at.index - down;
+    const name = at.parts.name === featureName("", at.index) ? featureName("", index) : at.parts.name;
+    return [rowId({ ...at.parts, at: `traits/${index}`, name })];
+  });
+}
 
 /** "1 feature may have uses", "3 features may have uses". */
 export const usesCountText = (n: number) => `${n} ${n === 1 ? "feature may" : "features may"} have uses`;
@@ -206,19 +347,21 @@ export const reviewUsesPath = (pack: string) => `/content/review-uses/${encodeUR
 /** What the user chose in a row: the frequency to store (undefined for none), and the type to store. */
 export interface RowChoice {
   frequency: TransitMap | undefined;
+  /** The app amount (:orc-alchemy.content/amount) of uses by level, or undefined for none. */
+  amount?: TransitMap;
   type: unknown;
 }
 
 /**
  * The choice that a row starts with: the suggested uses as the uses control
- * writes them (a hint has none), and the suggested type, or else the stored
- * type.
+ * writes them (a hint has none), with the table of uses by level
+ * (suggestedUsesValue), and the suggested type, or else the stored type.
  */
 export function startChoice(row: UsesRow): RowChoice {
-  return {
-    frequency: row.uses.kind === "suggestion" ? suggestedFrequency(row.uses.uses) : undefined,
-    type: row.type ? row.type.value : row.feature[tag("type")],
-  };
+  const type = row.type ? row.type.value : row.feature[tag("type")];
+  if (row.uses.kind !== "suggestion") return { frequency: undefined, type };
+  const { frequency, amount } = suggestedUsesValue(row.uses.uses);
+  return { frequency, ...(amount ? { amount } : {}), type };
 }
 
 /**
@@ -231,7 +374,9 @@ export function withChoices(item: object, choices: { row: UsesRow; choice: RowCh
   return choices.reduce<unknown>((result, { row, choice }) => {
     // A row with no uses writes nothing, not even its type. The page does not send such a row; this is a safety net.
     if (choice.frequency === undefined) return result;
-    const withFrequency = setIn(result, [...row.path, "frequency"], choice.frequency);
+    const withUses = setIn(result, [...row.path, "frequency"], choice.frequency);
+    // Uses by level have a table (ORC-477), as the form stores it.
+    const withFrequency = choice.amount === undefined ? withUses : setIn(withUses, [...row.path, AMOUNT_FIELD], choice.amount);
     if (choice.type === row.feature[tag("type")]) return withFrequency;
     return setIn(withFrequency, [...row.path, "type"], choice.type === "" ? undefined : choice.type);
   }, item) as object;

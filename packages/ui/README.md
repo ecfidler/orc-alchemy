@@ -62,6 +62,10 @@ bun run test       # vitest
     with an icon and no text needs an `aria-label`. With `disabled` and
     `focusableWhenDisabled`, a disabled button keeps the focus and its
     place in the Tab order.
+    Under 720px, a part with the class `ui-tap-links` makes its link
+    buttons 44px high for a finger; a negative margin keeps the layout.
+    The class `ui-tap-area`, with `--ui-tap-inset` (an `inset` value),
+    gives a control a tap area out of sight around it.
     Styles: `src/button.css`.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
@@ -443,8 +447,8 @@ bun run test       # vitest
     A `value` that is no option presses no segment. `size="small"` fits in
     a token. With `fill`, the segments are the equal cells of a grid, with
     1px ink lines between them; give the columns in `className`, for
-    example two on a narrow page and four on a wide one. Name it with
-    `aria-label` or `aria-labelledby`.
+    example two on a narrow page and four on a wide one. With `disabled`,
+    it takes no input. Name it with `aria-label` or `aria-labelledby`.
   - `NumberToggle`: a SegmentedToggle for one of `values` (numbers, and
     null for "None"). `size="small"` fits in a token. Name it with
     `aria-label` or `aria-labelledby`.
@@ -548,7 +552,9 @@ bun run test       # vitest
     `SlotCircles` with the slash mark and the rule "one more, one less",
     one Tab stop that a screen reader reads as "{title}, 2 of 3 spent"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button
-    ("Regain 1 {title}"), and a click on its number opens a `SmallPopup`
+    ("Regain 1 {title}"), and a click on its number, named "{title}, 5 of
+    7 left" or with a `unit` "{title}, 5 of 7 {unit} left" in lower case
+    (ORC-481), opens a `SmallPopup`
     with an `AmountField` and Spend, Regain and Set. Spend and Regain stop
     at 0 and at the maximum, and Set gives the uses left. The number is a
     `CurrentMax` that keeps the width of its largest value, so the pool
@@ -573,16 +579,22 @@ bun run test       # vitest
     at the left. With no use left, the bubble and the line are dashed.
     `ResourceOption` is an option as a normal entry: `name` in bold,
     `mark`, its text (`children`) and its `cost` at the right, so the cost
-    buttons of a group are in one column. An option with free uses is a
+    buttons of a group are in one column. When the group (a
+    `ResourceGroup` or a `GroupPart`) is 380px wide or less, the cost of
+    an open option goes on the line below its text, at the right (ORC-481).
+    An option with free uses is a
     `UseBubble` with its `CostButton` as `action`. `CostButton` takes the
     option `name`, a `cost` (a number, or `"choose"`), the count `left`
     (a number, or `"unlimited"`), a `unit` (`{ one, many }`, "use" and
     "uses" by default), an optional `label` in place of its text, and
     `onSpend(amount)`. Its text is "1 point" or "3 points", and its name
-    is "{name}: spend 3 points". When less than the cost is left, it is
-    disabled and keeps its place, the focus and its place in the Tab
-    order; for `"unlimited"` it is never disabled.
-    A chosen cost shows "Spend…" (name "{name}: spend {many}") and opens
+    is "{name}: spend 3 points, 5 left" (no count left for `"unlimited"`).
+    When less than the cost is left, it is disabled, has the description
+    "Not enough {many}" (ORC-481), and keeps its place, the focus and its
+    place in the Tab order; for `"unlimited"` it is never disabled.
+    A chosen cost shows "Spend…" (name "{name}: spend {many}, 5 left",
+    with no count left for `"unlimited"`). When nothing is left, it is
+    disabled and has the description "Not enough {many}". It opens
     a `SmallPopup` with a `NumberField` ("{Many} to spend", 1 at first,
     from 1 to the count left) and Spend. Enter spends too, a number above
     the count left spends the count left, and with no number a note says
@@ -613,8 +625,14 @@ bun run test       # vitest
     `{ value, label, color, content }`. The first tab is open at first. The
     tab row sticks to the top of the page, and after a switch with the row
     stuck, the page scrolls back so the new panel starts under the row.
-    Left and Right, Home and End move between the tabs. Styles:
-    `src/tabs.css`.
+    Left and Right, Home and End move between the tabs. The root holds the
+    height of the tab row as `--ui-tabs-height` (ORC-481), so a part of a
+    panel can stick below the row with `top: var(--ui-tabs-height, 0px)`.
+    Styles: `src/tabs.css`.
+  - `useHeightVar(measured, holder, name)`: sets the CSS variable `name` on
+    the `holder` element to the height of the `measured` element in px, and
+    keeps it current with a ResizeObserver (ORC-481). A part that sticks
+    below a stuck row reads it as its `top`.
   - `TabRow` and `tabRowOpenId`: tab names in small capitals on a rule
     (ORC-472). The open tab has an ink line below it. `TabRow` takes a
     `label` (the name of the tab list), `tabs` (`TabRowTab[]`, each
