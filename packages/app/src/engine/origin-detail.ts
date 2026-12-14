@@ -212,6 +212,16 @@ const givesResistance = (s: TemplateSelection) =>
   s.options.length > 0 && s.options.every((o) => (o.modifiers ?? []).some((m) => m.key === "damage-resistances" && typeof m.name === "string"));
 
 /**
+ * The trait of the hit points that the engine gives a race: the SRD trait of the Hill Dwarf, Dwarven Toughness, when
+ * the SRD text has it (ORC-503), or else a text from the engine's number.
+ */
+function hitPointsTrait(hitPoints: number, srdText: TraitTextOf): DetailTrait {
+  const toughness = srdText("Dwarven Toughness");
+  if (toughness !== undefined) return { name: "Dwarven Toughness", text: toughness };
+  return { name: "Hit Points", text: `Your hit point maximum increases by ${hitPoints} for each of your levels.` };
+}
+
+/**
  * The listed traits with those that the engine gives the race (raceDetailGives) and the list does not have, after
  * them:
  * - each trait of the built character whose name the list does not have, with its SRD text (srdText) or else the
@@ -229,7 +239,7 @@ function withEngineTraits(
   listed: DetailTrait[],
   option: TemplateOption | undefined,
   { gives, areaChoice }: RaceDetailGives,
-  srdText: TraitTextOf = () => undefined,
+  srdText: TraitTextOf,
 ): DetailTrait[] {
   const listedNames = new Set(listed.map((t) => t.name));
   const all: DetailTrait[] = [
@@ -260,11 +270,12 @@ function withEngineTraits(
       const mentioned = late.filter((s) => says(t.text, keyToName(s.value.key)));
       return mentioned.length > 0 ? { ...t, text: `${t.text} ${unlockText(mentioned)}` } : t;
     }),
-    ...resistanceChoices.map((s) => ({ name: "Damage Resistance", text: `You have resistance to the damage type of your ${s.name}.` })),
+    ...resistanceChoices.map((s) => ({
+      name: "Damage Resistance",
+      text: srdText("Damage Resistance") ?? `You have resistance to the damage type of your ${s.name}.`,
+    })),
     ...(resistances.length > 0 ? [{ name: "Damage Resistance", text: `You have resistance to ${listText(resistances)} damage.` }] : []),
-    ...(gives.hitPoints > 0 && !named("hit point maximum")
-      ? [{ name: "Hit Points", text: `Your hit point maximum increases by ${gives.hitPoints} for each of your levels.` }]
-      : []),
+    ...(gives.hitPoints > 0 && !named("hit point maximum") ? [hitPointsTrait(gives.hitPoints, srdText)] : []),
     ...(spells.length > 0
       ? [
           {

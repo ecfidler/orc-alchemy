@@ -851,7 +851,10 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   come from the same entry. A trait that only the engine gives, such as
   the Hellish Resistance of the Tiefling, also takes the SRD text when
   the entry has a trait with its name. Then the trait gets no line with
-  the levels of its spells, because the SRD text says them. A trait with
+  the levels of its spells, because the SRD text says them. The Damage
+  Resistance of the Dragonborn takes its SRD text too, and the hit points
+  of the Hill Dwarf are its SRD trait, Dwarven Toughness. A name matches
+  with no regard to case or to the form of the apostrophe. A trait with
   no SRD text keeps the text of the record or of the engine. The Breath
   Weapon keeps our own text, because its SRD text needs the table of the
   Draconic Ancestry. A pack race keeps the text of its record. The panel

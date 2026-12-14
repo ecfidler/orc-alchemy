@@ -4,7 +4,6 @@
 // engine/origin-detail.ts. The detail of a class and of a subclass, which has the same parts, is in ClassDetail.tsx.
 
 import type { ListPanelPlace } from "@orc-alchemy/ui";
-import type { TemplateOption } from "@pubdoor/dmv";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useLoaded } from "../compendium/entry-parts.tsx";
 import { blocksText, loadSrdText, srdTraitTexts } from "../compendium/srd-text.ts";
@@ -25,6 +24,7 @@ import {
   srdItemNames,
   srdRaces,
   subraceDetail,
+  type TraitTextOf,
 } from "../engine/origin-detail.ts";
 import { proficiencyNames } from "../engine/proficiencies.ts";
 import { raceDetailGives } from "../engine/race-gives.ts";
@@ -119,7 +119,7 @@ export function useRaceDetail(key: string): OptionDetail | null {
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
   const record = useRecord(RACE_TYPE, key, lists?.races);
   const subraceRecordOf = useSubraceRecordOf(key);
-  const srdText = useSrdTraitText(key, option);
+  const srdText = useSrdTraitText(key, soleSubrace(option)?.name);
   const hasRecord = record !== undefined;
   const gives = useMemo(() => (hasRecord ? raceDetailGives(key, content) : undefined), [hasRecord, key, content]);
   // The panel waits for the SRD text too, so that the text of a trait does not change under the player's eyes.
@@ -129,11 +129,11 @@ export function useRaceDetail(key: string): OptionDetail | null {
 
 /**
  * The SRD text of the Compendium for the traits of a built-in race and its one subrace (ORC-503), by the name of the
- * trait, with Darkvision from the darkvision fact. null while the text of a built-in race loads; undefined for a pack
+ * trait, with Darkvision from the darkvision fact. `subrace` is the name of the one subrace of the race. null while the text of a built-in race loads; undefined for a pack
  * race, for a race that the SRD text does not have, and when the text cannot load (offline): then the traits keep the
  * text of the record and of the engine.
  */
-function useSrdTraitText(key: string, option: TemplateOption | undefined): ((name: string) => string | undefined) | null | undefined {
+function useSrdTraitText(key: string, subrace: string | undefined): TraitTextOf | null | undefined {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useCharacter((state) => state.custom);
   const builtIn = optionOrigin(homebrew, custom, RACE_TYPE, key).from === "built-in";
@@ -143,8 +143,8 @@ function useSrdTraitText(key: string, option: TemplateOption | undefined): ((nam
     if (waiting) return null;
     const race = builtIn ? srdText?.find((r) => r.key === key) : undefined;
     if (race === undefined) return undefined;
-    return srdTraitTexts(race, soleSubrace(option)?.name);
-  }, [waiting, builtIn, srdText, key, option]);
+    return srdTraitTexts(race, subrace);
+  }, [waiting, builtIn, srdText, key, subrace]);
 }
 
 /**
