@@ -128,6 +128,18 @@
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
       min-height: 40px;
     }
+    /* A text field of a form has the height of a select, thus the labels of one row stay on one line. */
+    :root[data-forms] :is(.ui-input, .ui-number-input) {
+      min-height: 40px;
+    }
+    /* A wide button aligns its icon and its text by the baseline, thus the padding gives it the 40px and the text stays
+    in the middle. An add button with a detail wraps, thus its lines go to the middle. */
+    :root[data-forms] .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
+      padding-block: 9.4px;
+    }
+    :root[data-forms] .ui-add-button:where([data-detail]) {
+      align-content: center;
+    }
     /* A link with the look of a button is inline: a flex box gives it the height. */
     :root:is([data-builder], [data-forms]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
       display: inline-flex;

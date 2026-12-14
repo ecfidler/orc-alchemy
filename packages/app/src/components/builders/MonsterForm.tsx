@@ -261,7 +261,8 @@ function MonsterForm({ record, onChange, problems }: FormProps) {
         {select(
           "Alignment",
           record[tag("alignment")],
-          ALIGNMENTS.map((a) => [a, a]),
+          // The stored words are those of a stat block, in lower case. The select shows each with a capital.
+          ALIGNMENTS.map((a) => [a, a[0].toUpperCase() + a.slice(1)]),
           (v) => set("alignment", v),
         )}
       </FieldRow>

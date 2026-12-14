@@ -184,7 +184,8 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
       finalFocus={finalFocus}
       actions={
         <>
-          {gate.line}
+          {/* The line is at the left of the footer, and Cancel and Save keep their place at the right. */}
+          {gate.line && <div className="order-first mr-auto min-w-0">{gate.line}</div>}
           <Button variant="solid" icon="check" onClick={save}>
             Save
           </Button>

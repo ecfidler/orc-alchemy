@@ -115,7 +115,7 @@ interface ListProps {
 // The columns of a row list from 720px (ORC-489). Modifiers: Type, Level, then the Value over three columns or the
 // Spell level, the Ability and the Spell, then the X. Selections: Type, Level, Amount, then the X.
 const MODIFIER_COLUMNS = "min-[720px]:grid-cols-[max-content_max-content_max-content_max-content_minmax(0,1fr)_auto]";
-const SELECTION_COLUMNS = "min-[720px]:grid-cols-[minmax(0,1fr)_max-content_max-content_auto]";
+const SELECTION_COLUMNS = "min-[720px]:grid-cols-[minmax(0,max-content)_max-content_max-content_minmax(0,1fr)_auto]";
 const LAST_COLUMN = "ml-auto min-[720px]:-col-end-1";
 
 interface SectionProps extends ListProps {

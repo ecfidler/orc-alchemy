@@ -136,13 +136,14 @@ Save and Cancel. A change to the frame changes each form.
   feature that took its place, or of the last feature, or on the add
   button when no feature is left. After the X of a token in the Spells
   table, the focus is on the add button of that slot.
-* **A narrow page:** under 720px, each button, select, segment and add
-  button of a form is 40px tall. The X of a card and of a row is 40px
-  square. The X of a token, a link on a section rule and a link in a note
+* **A narrow page:** under 720px, each button, select, segment, add
+  button and text field of a form is 40px tall, thus the labels of one row
+  stay on one line. The X of a card and of a row is 40px square. The X of a token, a link on a section rule and a link in a note
   keep their size and get a tap area of 40px. The Customize dialog uses
   the forms, so it has the same sizes.
-* **A feature card on a narrow page:** under 520px, the X of the card is
-  in the top-right corner of the card, and the name has the full row.
+* **A card on a narrow page:** under 520px, the X of a card is in the
+  top-right corner of the card. The first field, the name, has the first
+  row to itself, and the other fields of the row start below it.
 
 ## Save and the problems
 
@@ -163,8 +164,8 @@ red.
   focus in its field.
 * After that Save, each problem shows and goes as the form changes, and
   the line follows.
-* The [Customize](#customize) dialog has the same rule. Its line is in the
-  footer, before Save.
+* The [Customize](#customize) dialog has the same rule. Its line is at the
+  left of the footer, and Cancel and Save stay at the right.
 
 # Leaving a changed form
 

@@ -71,7 +71,7 @@ test("Save stores the monster in the default pack as the old app stores it, and 
   type("Name", "Mud Imp");
   await choose("Size", "Small");
   await choose("Type", "Fiend");
-  await choose("Alignment", "chaotic evil");
+  await choose("Alignment", "Chaotic evil");
   await choose("Armor class", "13");
   for (const name of ADDED) await addModifier(name);
   type("Armor notes", "natural armor");
