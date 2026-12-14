@@ -81,6 +81,9 @@ export const OPTION_PACK = "~:option-pack";
 /** Whether the value is a map: an object that is not null and not an array. */
 export const isMap = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** A stored string without the space around it, or "" for a value that is not a string. */
+export const trimmedString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
 /** The maps of a vector, such as the traits of a stored item; [] for a value that is not a vector. */
 export const maps = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(isMap) : []);
 

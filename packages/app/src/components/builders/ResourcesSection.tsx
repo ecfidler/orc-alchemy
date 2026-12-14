@@ -6,8 +6,10 @@
 // change, with its preview: for a subclass of an SRD class the SRD resource, such as Ki of the monk, and for a pack
 // class the resources of its class item. Each card says how many options the resource has, and its preview shows
 // them (ORC-478). An SRD resource of the class has the text of the SRD feature that it replaces, from the SRD class
-// file of the Compendium, which loads as a chunk of its own.
-import { Fieldset, useConfirm } from "@orc-alchemy/ui";
+// file of the Compendium, which loads as a chunk of its own. Under the help text, a yellow line suggests a resource
+// for each feature whose text gives one; its "Use this" makes the resource and sets the cost of its options, and a
+// toast says what it did (ORC-480; homebrew-forms.md, "In the form").
+import { Fieldset, Toast, useConfirm } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { loadSrdClass, type SrdClass, srdFeatureText } from "../../compendium/srd-text.ts";
 import { useLoaded } from "../../compendium/use-loaded.ts";
@@ -16,11 +18,23 @@ import { RESOURCES_KEY } from "../../resources/pack-keys.ts";
 import { type PackResourceRecord, readPackResources } from "../../resources/pack-resources.ts";
 import { SRD_RESOURCES } from "../../resources/srd-resources.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
-import { optionCount, optionCountText, resourceExamples, type SelectionInfo, withResourceKey } from "./cost-form.ts";
+import { costResources, optionCount, optionCountText, resourceExamples, type SelectionInfo, withResourceKey } from "./cost-form.ts";
 import { AddButton, Card, Help, type ItemRecord } from "./fields.tsx";
 import { ResourceCard } from "./ResourceCard.tsx";
 import { newResource, packResourceKeys, resourceKey, resourceSummary, storedResources, withoutResource } from "./resource-form.ts";
 import { type ExamplesAt, ResourcePreview } from "./resource-preview.tsx";
+import {
+  featureLabel,
+  featureName,
+  formItemContext,
+  type ResourceLine,
+  resourceLines,
+  resourceLineText,
+  resourceToast,
+  withSuggestedResource,
+} from "./resource-suggestion-form.ts";
+import { SuggestionLine } from "./SuggestionLines.tsx";
+import { suggestItemResources } from "./suggested-resources.ts";
 
 /** The question of the confirm dialog that deletes a resource: "Delete “Focus”?". */
 export const deleteResourceQuestion = (resource: Record<string, unknown>) => {
@@ -130,6 +144,14 @@ export function ResourcesSection({
   const remove = async (i: number) => {
     if (await confirm(deleteResourceQuestion(resources[i]), "Delete resource")) onChange(withoutResource(record, i));
   };
+  // The suggested resources of the features (ORC-480). A new key does not take a key of the class.
+  const known = costResources(record, classKey, subclass, ofClass, levelName);
+  const lines = resourceLines(suggestItemResources(record, formItemContext(classKey, known, inPacks, selections)));
+  const [toast, setToast] = useState({ text: "", key: 0 });
+  const use = (line: ResourceLine) => {
+    onChange(withSuggestedResource(record, line));
+    setToast((last) => ({ text: resourceToast(line), key: last.key + 1 }));
+  };
   return (
     <Fieldset legend="Resources" look="section">
       {confirmDialog}
@@ -138,6 +160,17 @@ export function ResourcesSection({
           ? "A resource is a count that options spend from, such as the ki points of a monk."
           : "A feature of this subclass can spend a resource of its class. A resource that you add here is for this subclass only."}
       </Help>
+      {lines.map((line) => (
+        <SuggestionLine
+          key={line.resource.feature}
+          lead={`The text of ${featureLabel(line.resource.name, line.resource.feature)} says`}
+          quote={line.resource.match.quote}
+          text={resourceLineText(line, source, levelName)}
+          onUse={() => use(line)}
+          buttonName={`${featureName(line.resource.name, line.resource.feature)} resource: Use this`}
+        />
+      ))}
+      <Toast status={toast.text} statusKey={toast.key} />
       {ofClass.map((r) => (
         <ClassResourceCard key={r.key} record={r} className={levelName} options={optionCount(record, r.key, selections)} examples={examples(r.key)} />
       ))}

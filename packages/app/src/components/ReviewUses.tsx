@@ -11,13 +11,28 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 
 import { Link, useParams } from "react-router";
 import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
+import { AMOUNT_KEY } from "../resources/pack-keys.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
-import { setSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
+import { replaceSkipped, skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { Card, SelectField, WithChoices } from "./builders/fields.tsx";
-import { itemChanges, levelName, type RowChoice, reviewUsesPath, startChoice, type UsesRow, usesCountText, usesRows } from "./builders/review-uses.ts";
-import type { Span, TextMatch } from "./builders/suggested-uses.ts";
+import {
+  hasSuggestion,
+  levelName,
+  type PageDraft,
+  type PageRow,
+  pageChanges,
+  pageRows,
+  type RowChoice,
+  reviewUsesPath,
+  rowsToSave,
+  shiftSkipped,
+  startDraft,
+  type UsesRow,
+  usesCountText,
+} from "./builders/review-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
+import { Quotes, ReviewResourceRow } from "./ReviewResourceRow.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -75,17 +90,8 @@ function Message({ title, children }: { title: string; children?: ReactNode }) {
   );
 }
 
-/** What the user set in a row: checked or not, and the choice of uses and type. */
-interface Draft {
-  checked: boolean;
-  choice: RowChoice;
-}
-
-/** A row starts checked when it has a suggestion and is not skipped. */
-const startDraft = (row: UsesRow, skipped: boolean): Draft => ({ checked: row.uses.kind === "suggestion" && !skipped, choice: startChoice(row) });
-
 function Review({ pack, plugin }: { pack: string; plugin: object }) {
-  const rows = usesRows(plugin);
+  const rows = pageRows(plugin);
   const skipped = useSkippedUses((state) => skippedOf(state, pack));
   const [showSkipped, setShowSkipped] = useState(false);
   // A new round of rows after each Save, so the rows that stay start again from the stored pack.
@@ -98,8 +104,8 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
     <>
       <h1 className="text-xl">Review uses: {pack}</h1>
       <p className="mt-2 max-w-[720px]">
-        These features have no uses, and their text may name some. Check the rows to save, and change the uses where the suggestion is not right. Save writes
-        the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
+        These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not right.
+        Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
       </p>
       {status && (
         <p role="status" className="mt-2">
@@ -155,7 +161,7 @@ function Rows({
   classes: Choice[];
   pack: string;
   plugin: object;
-  rows: UsesRow[];
+  rows: PageRow[];
   skipped: string[];
   showSkipped: boolean;
   onShowSkipped: (show: boolean) => void;
@@ -163,19 +169,33 @@ function Rows({
   onSaved: (status: string) => void;
 }) {
   const starts = useMemo(() => new Map(rows.map((row) => [row.id, startDraft(row, skipped.includes(row.id))])), [rows, skipped]);
-  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [drafts, setDrafts] = useState<Record<string, PageDraft>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const draftOf = (row: UsesRow) => drafts[row.id] ?? starts.get(row.id)!;
-  const checkedRows = rows.filter((row) => draftOf(row).checked);
-  // A checked row with no uses stores nothing, as an unchecked row.
-  const savedRows = checkedRows.filter((row) => draftOf(row).choice.frequency !== undefined);
-  const allChecked = rows.length > 0 && checkedRows.length === rows.length;
+  const draftOf = (row: PageRow) => drafts[row.id] ?? starts.get(row.id)!;
+  const byId = (id: string) => (starts.has(id) ? (drafts[id] ?? starts.get(id)) : undefined);
+  // The rows that Save writes: checked, with something to store, and with the row of their new resource.
+  const savedRows = rowsToSave(rows, byId);
+  const saved = new Set(savedRows.map(({ row }) => row.id));
+  // An option row waits for the row of its new resource: why, while that row stores nothing.
+  const needsOf = (row: PageRow) => {
+    if (row.kind === "uses" || row.kind === "resource" || row.needs === undefined) return undefined;
+    const resource = rows.find((r) => r.id === row.needs);
+    if (resource && saved.has(resource.id)) return undefined;
+    return resource
+      ? `This row needs the resource of the row “${resource.featureName}”. Check that row first.`
+      : "This row needs the resource of a skipped row. Turn on Show skipped, and check that row first.";
+  };
+  const checkedRows = rows.filter((row) => draftOf(row).checked && needsOf(row) === undefined);
+  const allChecked = rows.length > 0 && rows.every((row) => draftOf(row).checked);
   // Changed when a shown row is not as it started. Show skipped is not a change, and a Save starts the rows again.
   const changed = rows.some((row) => drafts[row.id] !== undefined && !sameRecord(drafts[row.id], starts.get(row.id)));
   const guard = useLeaveGuard(changed, "The uses on this page have changes that are not saved. Leave anyway?");
 
-  const change = useCallback((id: string, next: (draft: Draft) => Draft) => setDrafts((all) => ({ ...all, [id]: next(all[id] ?? starts.get(id)!) })), [starts]);
+  const change = useCallback(
+    (id: string, next: (draft: PageDraft) => PageDraft) => setDrafts((all) => ({ ...all, [id]: next(all[id] ?? starts.get(id)!) })),
+    [starts],
+  );
   const checkAll = (checked: boolean) =>
     setDrafts((all) => Object.fromEntries(rows.map((row) => [row.id, { ...(all[row.id] ?? starts.get(row.id)!), checked }])));
 
@@ -183,20 +203,23 @@ function Rows({
     setError(null);
     setSaving(true);
     try {
-      // The items as stored now, each with the choices of its checked rows.
+      // The items as stored now, each with the drafts of its saved rows.
       const stored = useHomebrew.getState().packs.find((p) => p.id === pack)?.plugin ?? plugin;
-      const changes = itemChanges(
-        stored,
-        savedRows.map((row) => ({ row, choice: draftOf(row).choice })),
-      );
+      const changes = pageChanges(stored, savedRows);
       if (changes.length > 0) await useHomebrew.getState().saveItems(pack, changes);
-      const skip = rows.filter((row) => row.uses.kind === "suggestion" && !savedRows.includes(row)).map((row) => row.id);
-      setSkipped(
+      // The ids to skip are of the rows before the write: the skipped rows before, without the saved rows, and the
+      // unchecked rows with a suggestion. Then the ids of the features that moved down get their new index.
+      const skip = rows.filter((row) => hasSuggestion(row) && !saved.has(row.id)).map((row) => row.id);
+      const before = skippedOf(useSkippedUses.getState(), pack).filter((id) => !saved.has(id));
+      const merged = [...new Set([...before, ...skip])];
+      replaceSkipped(
         pack,
-        skip,
-        savedRows.map((row) => row.id),
+        shiftSkipped(
+          merged,
+          savedRows.map(({ row }) => row),
+        ),
       );
-      onSaved(`Saved ${savedRows.length} ${savedRows.length === 1 ? "feature" : "features"}. Skipped ${skip.length}.`);
+      onSaved(`Saved ${rowsText(saved.size)}. Skipped ${skip.length}.`);
     } catch (e) {
       setError(message(e));
       setSaving(false);
@@ -204,7 +227,7 @@ function Rows({
   }
 
   // The rows of one item go together, under its name.
-  const items: UsesRow[][] = [];
+  const items: PageRow[][] = [];
   for (const row of rows) {
     const last = items.at(-1);
     if (last && last[0].contentType === row.contentType && last[0].key === row.key) last.push(row);
@@ -221,7 +244,7 @@ function Rows({
           {checkedRows.length} of {rows.length} checked
         </span>
         <Button variant="solid" icon="check" className="ml-auto" onClick={() => void save()} disabled={saving}>
-          Save
+          Save {rowsText(saved.size)}
         </Button>
       </div>
       {error && <p role="alert">{error}</p>}
@@ -234,9 +257,13 @@ function Rows({
               <h2 className="text-lg font-bold">
                 {itemName} <span className="font-sans text-sm font-normal text-ink-muted">{one}</span>
               </h2>
-              {itemRows.map((row) => (
-                <Row key={row.id} row={row} levelName={levelName(row, classes)} draft={draftOf(row)} skipped={skipped.includes(row.id)} onChange={change} />
-              ))}
+              {itemRows.map((row) => {
+                const draft = draftOf(row);
+                if (row.kind === "uses" && draft.kind === "uses")
+                  return <Row key={row.id} row={row} levelName={levelName(row, classes)} draft={draft} skipped={skipped.includes(row.id)} onChange={change} />;
+                if (row.kind === "uses" || draft.kind === "uses") return null;
+                return <ReviewResourceRow key={row.id} row={row} draft={draft} skipped={skipped.includes(row.id)} needs={needsOf(row)} onChange={change} />;
+              })}
             </section>
           );
         })}
@@ -244,6 +271,12 @@ function Rows({
     </>
   );
 }
+
+/** The draft of a row of plain uses. */
+type UsesDraft = Extract<PageDraft, { kind: "uses" }>;
+
+/** "1 row", "6 rows". */
+const rowsText = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
 
 /**
  * One feature: its checkbox, the text that it matched with the phrases
@@ -259,14 +292,16 @@ const Row = memo(function Row({
 }: {
   row: UsesRow;
   levelName: string | null;
-  draft: Draft;
+  draft: UsesDraft;
   skipped: boolean;
-  onChange: (id: string, next: (draft: Draft) => Draft) => void;
+  onChange: (id: string, next: (draft: PageDraft) => PageDraft) => void;
 }) {
   const { id, name, uses, type } = row;
-  const feature = { ...row.feature, "~:frequency": draft.choice.frequency };
-  const setType = (value: unknown) => onChange(id, (d) => ({ ...d, choice: { ...d.choice, type: value } }));
-  const setFrequency = (frequency: RowChoice["frequency"]) => onChange(id, (d) => ({ checked: frequency !== undefined, choice: { ...d.choice, frequency } }));
+  const feature = { ...row.feature, "~:frequency": draft.choice.frequency, [AMOUNT_KEY]: draft.choice.amount };
+  const set = (next: (d: UsesDraft) => UsesDraft) => onChange(id, (d) => (d.kind === "uses" ? next(d) : d));
+  const setType = (value: unknown) => set((d) => ({ ...d, choice: { ...d.choice, type: value } }));
+  const setUses = (frequency: RowChoice["frequency"], amount: RowChoice["amount"]) =>
+    set((d) => ({ checked: frequency !== undefined, kind: "uses", choice: { ...d.choice, frequency, amount } }));
   return (
     <Card
       top={
@@ -275,7 +310,7 @@ const Row = memo(function Row({
             label={<span className="font-bold">{row.featureName}</span>}
             name={name}
             checked={draft.checked}
-            onCheckedChange={(checked) => onChange(id, (d) => ({ ...d, checked }))}
+            onCheckedChange={(checked) => set((d) => ({ ...d, checked }))}
           />
           {skipped && <span className="font-sans text-xs uppercase tracking-wide text-ink-muted">Skipped</span>}
           {uses.kind === "hint" && <span className="font-sans text-sm text-ink-muted">No suggestion</span>}
@@ -289,43 +324,7 @@ const Row = memo(function Row({
           <SelectField label="Type" name={`${name} type`} value={draft.choice.type ?? ""} options={row.types} onSelect={setType} />
         </div>
       )}
-      <UsesControl name={name} feature={feature} onChange={setFrequency} levelName={levelName} preview={false} appAmounts={false} />
+      <UsesControl name={name} feature={feature} onChange={setUses} levelName={levelName} preview={false} />
     </Card>
   );
 });
-
-/** The sentences of the matches, each once, with the phrases in it marked. */
-function Quotes({ text, matches }: { text: string; matches: TextMatch[] }) {
-  const sentences: { sentence: Span; phrases: Span[] }[] = [];
-  for (const { sentence, phrase } of [...matches].sort((a, b) => a.sentence.start - b.sentence.start)) {
-    const same = sentences.find((s) => s.sentence.start === sentence.start && s.sentence.end === sentence.end);
-    if (same) same.phrases.push(phrase);
-    else sentences.push({ sentence, phrases: [phrase] });
-  }
-  return (
-    <>
-      {sentences.map(({ sentence, phrases }) => {
-        const parts: ReactNode[] = [];
-        let at = sentence.start;
-        for (const phrase of [...phrases].sort((a, b) => a.start - b.start)) {
-          if (phrase.start < at) continue; // a phrase inside one already marked
-          parts.push(text.slice(at, phrase.start));
-          parts.push(
-            <mark key={phrase.start} className="bg-note px-[2px] text-note-ink">
-              {text.slice(phrase.start, phrase.end)}
-            </mark>,
-          );
-          at = phrase.end;
-        }
-        parts.push(text.slice(at, sentence.end));
-        return (
-          <blockquote key={sentence.start} className="border-l-4 border-rule-strong pl-2 text-[14.5px]">
-            {"“"}
-            {parts}
-            {"”"}
-          </blockquote>
-        );
-      })}
-    </>
-  );
-}

@@ -55,7 +55,8 @@ const stepsOf = (value: unknown): LevelStep<unknown>[] => maps(value).map((step)
  * One resource of the form. n is its number in the list, for the names of its controls ("Resource 2 name").
  * levelName is the name of the class, whose level a level amount counts. classKey and subclass give the class of the
  * preview. onName gets a new name, so the list can make the key of a new resource. options is the number of options of
- * the resource, and examples gives them to the preview (ORC-478).
+ * the resource, and examples gives them to the preview (ORC-478). The Review uses page (ORC-480) gives the card its own
+ * name for its controls, label, and no onDelete: the card then has no X.
  */
 export function ResourceCard({
   resource,
@@ -68,6 +69,7 @@ export function ResourceCard({
   onDelete,
   options,
   examples,
+  label,
 }: {
   resource: Rec;
   n: number;
@@ -76,11 +78,12 @@ export function ResourceCard({
   subclass?: string;
   onChange: (resource: Rec) => void;
   onName: (name: string) => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   options: number;
   examples?: ExamplesAt;
+  label?: string;
 }) {
-  const name = `Resource ${n}`;
+  const name = label ?? `Resource ${n}`;
   const nameId = useId();
   const [parts, setParts] = useState(false);
   const addPart = useRef<HTMLButtonElement>(null);
@@ -130,7 +133,7 @@ export function ResourceCard({
             options={numbers(LEVELS)}
             onSelect={(v) => onChange(withResourceLevel(resource, v as number))}
           />
-          <XButton aria-label={`Delete resource ${n}`} onClick={onDelete} />
+          {onDelete && <XButton aria-label={`Delete resource ${n}`} onClick={onDelete} />}
         </>
       }
     >

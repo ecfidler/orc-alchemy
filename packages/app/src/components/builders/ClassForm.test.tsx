@@ -14,6 +14,7 @@ import { classBuilder } from "./ClassForm.tsx";
 import { plural, resourceActions, resourceKey, withFirstRest, withResourceLevel, withUnitOne } from "./resource-form.ts";
 import { subclassBuilder } from "./SubclassForm.tsx";
 import { choose, pick, shown, tokens, unpick } from "./test-picks.ts";
+import { RESOURCE_PACK, resourcePackRecord } from "./test-suggestion-pack.ts";
 import { engineAmount } from "./uses-amount.ts";
 
 beforeAll(() => loadEngine());
@@ -551,4 +552,41 @@ test("the resource logic of the forms: the key, the unit names, the level of the
   // At Save, both forms drop the pick costs of a selection that no Selections row gives (ORC-478); the edit keeps them.
   const costs = { "~:level-selections": [], "~:orc-alchemy.content/pick-costs": [{ "~:selection": "~:runes", "~:resource": "~:focus" }] };
   for (const builder of [classBuilder, subclassBuilder]) expect(builder.toStore?.(costs)).toEqual({ "~:level-selections": [] });
+});
+
+test("a resource line: Use this makes the resource, removes the feature, sets the cost of its options, and a toast says so (ORC-480)", async () => {
+  const tinker = resourcePackRecord(RESOURCE_PACK[0]) as { "~:traits": Record<string, unknown>[] };
+  const named = (...names: string[]) => tinker["~:traits"].filter((t) => names.includes(t["~:name"] as string));
+  await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/classes", {
+    "~:name": "Tinker",
+    "~:key": "~:tinker",
+    "~:option-pack": DEFAULT,
+    "~:hit-die": 8,
+    "~:traits": named("Steam Engine", "Gear Strike", "Quick Fix"),
+  });
+  const router = renderAt(`/content/edit/class/${encodeURIComponent(DEFAULT)}/tinker`);
+  const button = await screen.findByRole("button", { name: "Steam Engine resource: Use this" });
+  expect(button.closest("p")?.textContent).toBe(
+    "The text of “Steam Engine” says “You have a pool of 2 steam points.” Suggested: a resource, 2 steam points (4 at level 5, 6 at level 11), short rest. It has 1 option. Use this",
+  );
+  // The cost of a new resource is on the resource line; a spell slot has its own line.
+  expect(screen.queryByRole("button", { name: "Feature 2 cost: Use this" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Feature 3 cost: Use this" }).closest("p")?.textContent).toContain("Suggested: a cost of a spell slot.");
+  fireEvent.click(button);
+  expect(document.querySelector("[data-toast-status]")?.textContent).toBe("Steam Engine is a resource now, with 1 option.");
+  expect(screen.queryByRole("button", { name: "Steam Engine resource: Use this" })).toBeNull();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Resource 1 name" }).value).toBe("Steam Engine");
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Feature 1 name" }).value).toBe("Gear Strike");
+  expect(screen.getByText(/^1 option/)).toBeTruthy();
+  await saved(router);
+  const [steamEngine, gearStrike, quickFix] = named("Steam Engine", "Gear Strike", "Quick Fix");
+  const steps = [2, 5, 11].map((from, i) => ({ "~:from": from, "~:value": 2 * (i + 1) }));
+  const resource = { "~:key": "~:steam-engine", "~:name": "Steam Engine", "~:description": steamEngine["~:description"], "~:level": 2 };
+  const more = { "~:rest": [{ "~:amount": "~:all", "~:rest": "~:short" }], "~:unit": { "~:one": "steam point", "~:many": "steam points" } };
+  const cost = { "~:orc-alchemy.content/cost": { "~:resource": "~:steam-engine", "~:amount": 2 } };
+  expect(stored("tinker")).toEqual({
+    ...{ "~:name": "Tinker", "~:key": "~:tinker", "~:option-pack": DEFAULT, "~:hit-die": 8 },
+    "~:traits": [{ ...gearStrike, ...cost }, quickFix],
+    [RESOURCES]: [{ ...resource, "~:amount": { "~:kind": "~:table", "~:steps": steps }, ...more }],
+  });
 });

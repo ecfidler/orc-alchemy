@@ -843,7 +843,11 @@ when the type is Other.
     use when the text gives a resource.
   * When the suggestions have a resource or an option, the offer counts
     the three kinds: "3 get a use bubble. 2 are a resource, and 4 are an
-    option of a resource."
+    option of a resource." A selection row counts as one option. A
+    selection with no row, whose costs the row of its resource writes,
+    also counts as one option. The
+    count N counts features, so it leaves out the selection rows. With
+    only selection rows, the log shows no offer.
   * **Review each one first** opens the Review uses page of the pack. It
     shows when the features are in one pack. With more packs, the lines
     below the offer have a link for each pack.
@@ -896,7 +900,12 @@ The page also has rows for a resource and its options.[^orc-460]
   plain use.
 * **A selection row.** A selection whose options all give the same cost
   is one row. The page thus reads the selections of a class or subclass,
-  and not only its `:traits`.
+  and not only its `:traits`. A selection whose options give different
+  costs gets no row: Save of the row of its resource writes the cost of
+  each option, as "Use this" in the form does.
+* The id of a skipped row holds the place of its feature. When a Save or
+  an add takes features out of `:traits`, the app moves the skipped ids
+  of the later features of that item to their new place.
 * The Save button counts the checked rows: "Save 6 rows".
 * The page computes the rows from the text each time. A pack from before
   this change thus gets the new rows with no new import. A skipped row

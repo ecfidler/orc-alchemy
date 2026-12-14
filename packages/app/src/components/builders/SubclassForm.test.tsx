@@ -512,3 +512,27 @@ test("the cost of the picks of a selection: one amount for all, an option with i
     { "~:selection": "~:gadgets", "~:resource": "~:vapor", "~:amount": 1, "~:picks": [{ "~:name": "Hook", "~:amount": 2 }] },
   ]);
 });
+
+test("a cost line: a feature whose text spends ki points gets a line below its Cost control, and Use this sets the cost (ORC-480)", async () => {
+  const router = renderAt("/content/new/subclass");
+  await screen.findByRole("textbox", { name: "Name" });
+  type("Name", "Way of the Tide");
+  fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
+  type("Feature 1 name", "Tide Step");
+  type("Feature 1 description", "You can spend 2 ki points to step through the waves.");
+  // Before the class, the form lists no Ki: no line.
+  expect(screen.queryByRole("button", { name: "Feature 1 cost: Use this" })).toBeNull();
+  await choose("Class", "Monk");
+  const button = screen.getByRole("button", { name: "Feature 1 cost: Use this" });
+  expect(button.closest("p")?.textContent).toBe(
+    "The text says “You can spend 2 ki points to step through the waves.” Suggested: a cost of 2 ki points. Use this",
+  );
+  // Ki is a resource of the class: the Resources section has no resource line.
+  expect(screen.queryByRole("button", { name: /resource: Use this$/ })).toBeNull();
+  fireEvent.click(button);
+  expect(screen.queryByRole("button", { name: "Feature 1 cost: Use this" })).toBeNull();
+  expect(screen.getByRole("combobox", { name: "Feature 1 cost resource" })).toBeTruthy();
+  await saved(router);
+  const traits = (stored("way-of-the-tide")?.["~:traits"] ?? []) as Record<string, unknown>[];
+  expect(traits[0]?.["~:orc-alchemy.content/cost"]).toEqual({ "~:resource": "~:ki", "~:amount": 2 });
+});
