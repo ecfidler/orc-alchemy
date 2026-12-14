@@ -24,7 +24,7 @@ import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
-import { applyCast, applyCastUndo, applySlotCost, type CastUndo } from "../engine/cast-apply.ts";
+import { applyCast, applyCastUndo, applySlotCost, type CastUndo, sheetSlotLayout } from "../engine/cast-apply.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
@@ -155,7 +155,7 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
 
 /** Sets the spent slots of a group (a level's other slots, or the pact slots), as a sheet change: it saves at once (ORC-282). */
 function spendSlots(sheet: Sheet, group: SlotGroup, spent: number) {
-  const layout = sheet.spellcasting ?? { slots: [], pact: null };
+  const layout = sheetSlotLayout(sheet);
   useCharacter.getState().sheetChange((entity) => setSpentSlots(engine(), entity, layout, group, spent));
 }
 
@@ -164,15 +164,16 @@ function prepareSpell(spell: SpellRef, prepared: boolean) {
   useCharacter.getState().sheetChange((entity) => setPrepared(engine(), entity, spell.source, spell.key, prepared));
 }
 
-/** What an action gives the status toast: its text, and the concentration note after Damage. */
+/** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast (ORC-502). */
 interface Said {
   status: string;
   note?: ConcentrationNote;
+  undo?: CastUndo;
 }
 
 /**
  * Applies `apply` as one sheet change: it saves at once. Returns the text of
- * the status toast that `apply` gives, and its concentration note.
+ * the status toast that `apply` gives, its concentration note, and its undo.
  */
 function changeWithStatus(apply: (entity: StrictEntity) => { entity: StrictEntity } & Said): Said {
   let said: Said = { status: "" };
@@ -227,14 +228,8 @@ function rest(sheet: Sheet, action: RestAction): string {
  * slot and sets the concentration mark together (ORC-320). Returns the text
  * of the status toast, and what the cast changed for its Undo button (ORC-502).
  */
-function castSpell(sheet: Sheet, action: CastAction): { status: string; undo?: CastUndo } {
-  let undo: CastUndo | undefined;
-  const { status } = changeWithStatus((entity) => {
-    const cast = applyCast(engine(), entity, sheet, action);
-    undo = cast.undo;
-    return cast;
-  });
-  return { status, undo };
+function castSpell(sheet: Sheet, action: CastAction): Said {
+  return changeWithStatus((entity) => applyCast(engine(), entity, sheet, action));
 }
 
 /** Undoes the last cast as one sheet change (ORC-502). Returns the text of the status toast. */

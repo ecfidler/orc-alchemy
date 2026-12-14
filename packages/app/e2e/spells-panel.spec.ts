@@ -224,8 +224,15 @@ test("at 320px the panel does not scroll sideways, in the list and in the spell 
   const noSideways = (locator: Locator) =>
     locator.evaluate((root) =>
       [root, ...root.querySelectorAll("*")]
-        // An sr-only element is 1px wide and clips its text on purpose.
-        .filter((element) => element.clientWidth > 1 && element.scrollWidth > element.clientWidth && getComputedStyle(element).overflowX !== "visible")
+        // An sr-only element is 1px wide and clips its text on purpose, and the summary of the folded slots block ends in
+        // three dots when it does not fit (ORC-501).
+        .filter(
+          (element) =>
+            element.clientWidth > 1 &&
+            !element.hasAttribute("data-slots-summary") &&
+            element.scrollWidth > element.clientWidth &&
+            getComputedStyle(element).overflowX !== "visible",
+        )
         .map((element) => element.outerHTML.slice(0, 120)),
     );
   const width = () => page.evaluate(() => document.documentElement.scrollWidth);

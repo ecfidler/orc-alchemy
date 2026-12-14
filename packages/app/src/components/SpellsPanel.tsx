@@ -5,7 +5,8 @@
 // above the list and does not scroll with it; the level headings of the list
 // have the slots of their level too. At 600px and less the panel fills the
 // screen, and the list and the spell view are two views, with the block at
-// the top of each.
+// the top of each. There the header and the bar are compact, and the block
+// starts folded to a line of the slots left (ORC-501, "On a phone").
 //
 // The prepare bar (ORC-287, "Preparing spells") has the prepare count of each
 // class that prepares and the "Prepare spells" button. In prepare mode the
@@ -38,6 +39,7 @@ import { bonusStr, keyToName } from "../engine/sheet-text.ts";
 import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, spellGroups, spellId, spellSources } from "../engine/spell-list.ts";
 import { hasPrepareBox, type PrepareCount, type PrepareKind, prepareCounts, prepareCountText, prepareKind } from "../engine/spell-prepare.ts";
 import { spellName } from "../engine/spell-records.ts";
+import { usePhone } from "../state/phone.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
 import { CastControl, ConcentratingLine } from "./CastControl.tsx";
@@ -137,31 +139,36 @@ export function SpellsPanel({
 
 /**
  * The header: "Spells", the class and level of each class that gives
- * spells, and with one source the Save DC, Attack and Ability boxes. With
+ * spells, and with one source the Save DC, Attack and Ability boxes (on a
+ * phone, the three numbers with no frames, ORC-501). With
  * two or more sources it has one line of numbers for each source in place of
  * the boxes (ORC-289), a cantrip-only race or feat included.
  */
 function PanelHeader({ spellcasting, classes, sources }: { spellcasting: Spellcasting; classes: Sheet["classes"]; sources: string[] }) {
   const classLine = spellClassLine(classes, spellcasting);
   const caster = sources.length === 1 ? spellcasting.casters.find((c) => c.name === sources[0]) : undefined;
+  const Cell = usePhone() ? HeaderNumber : HeaderBox;
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-[600px]:gap-x-2.5">
       {/* The title keeps its width: when the boxes do not fit beside it, they go on the next line. */}
       <div className="min-w-fit flex-1">
-        <h2 className="text-[26px] leading-[1.1] font-semibold">Spells</h2>
-        {classLine && <p className="font-sans text-[13px] text-ink-muted">{classLine}</p>}
+        <h2 className="text-[26px] leading-[1.1] font-semibold max-[600px]:text-[22px]">Spells</h2>
+        {classLine && <p className="font-sans text-[13px] text-ink-muted max-[600px]:leading-[1.3]">{classLine}</p>}
       </div>
       {caster && (
+        // On a phone the three numbers are on one line beside the title, with no frames (ORC-501).
         <div className="flex gap-2">
-          <HeaderBox label="Save DC" name="Spell save DC">
-            {caster.saveDc}
-          </HeaderBox>
-          <HeaderBox label="Attack" name="Spell attack">
-            {bonusStr(caster.attackBonus)}
-          </HeaderBox>
-          <HeaderBox label="Ability" name="Spellcasting ability">
-            {caster.ability.toUpperCase()}
-          </HeaderBox>
+          {(
+            [
+              ["Save DC", "Spell save DC", caster.saveDc],
+              ["Attack", "Spell attack", bonusStr(caster.attackBonus)],
+              ["Ability", "Spellcasting ability", caster.ability.toUpperCase()],
+            ] as const
+          ).map(([label, name, value]) => (
+            <Cell key={label} label={label} name={name}>
+              {value}
+            </Cell>
+          ))}
         </div>
       )}
       {sources.length > 1 && <SourceLines lines={sourceNumbers(classes, spellcasting)} />}
@@ -207,6 +214,24 @@ function LineNumber({ name, children }: { name: string; children: ReactNode }) {
     <span role="group" aria-label={name} className="text-right text-[15px] leading-[1.3] font-medium tabular-nums">
       {children}
     </span>
+  );
+}
+
+/**
+ * A number of the header on a phone: the short label above the value, with no
+ * frame. As in a box, the value is a group with the full name, and the short
+ * label is hidden from a screen reader.
+ */
+function HeaderNumber({ label, name, children }: { label: string; name: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center">
+      <span aria-hidden className="ui-label">
+        {label}
+      </span>
+      <span role="group" aria-label={name} className="text-[17px] leading-[1.2] font-medium tabular-nums">
+        {children}
+      </span>
+    </div>
   );
 }
 
@@ -383,7 +408,7 @@ function PanelBody({
       {/* The prepare bar: the count of each class that prepares and the button on the left, the builder link on the right. */}
       <div
         ref={bar}
-        className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4"
+        className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4 max-[600px]:py-1"
       >
         {counts.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -403,9 +428,15 @@ function PanelBody({
           </div>
         )}
         {builderHref && (
-          <Link to={builderHref} className="ml-auto underline underline-offset-2 max-[600px]:py-2.5">
+          // On a phone the link is the short "Builder", so the bar is one line (ORC-501). Its name stays the full text.
+          <Link
+            to={builderHref}
+            aria-label="Change spells in the builder"
+            className="ml-auto underline underline-offset-2 max-[600px]:py-2.5 max-[600px]:whitespace-nowrap"
+          >
             <PixelIcon name="pencil" />
-            Change spells in the builder
+            <span className="max-[600px]:hidden">Change spells in the builder</span>
+            <span className="hidden max-[600px]:inline">Builder</span>
           </Link>
         )}
       </div>
@@ -420,7 +451,8 @@ function PanelBody({
         // A change of a prepare count goes in the live region, with the class name: "Cleric: 9 of 8 prepared. Remove 1 spell."
         messages={counts.map((count) => prepareCountText(count, true))}
         scrollKey={prepareMode}
-        // The Spell slots block is above the list and does not scroll with it. On a phone it is at the top of the two views.
+        // The Spell slots block is above the list and does not scroll with it. On a phone it is at the top of the two
+        // views, and it starts folded until the user sets the fold (useSpellSlotsFolded).
         top={
           onSpendSlots &&
           (({ goTo, shownLevels }) => (

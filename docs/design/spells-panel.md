@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-07T03:55:00Z }
+generated: { by: claude-code/agent, at: 2026-12-14T12:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -184,8 +184,14 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * It is up to 1100px wide. The panel sets its height to the height of the
   window, less a margin of 16px at the top and at the bottom (the `fill`
   Dialog). At 600px and less it fills the screen.
-* The bar does not scroll. The list and the spell view are two panes that
-  scroll apart. The list pane is 240px to 340px wide.
+* The header, the bar and the Spell slots block do not scroll. The list
+  and the spell view are two panes that scroll apart. The list pane is
+  240px to 340px wide.
+* At 600px and less, the header and the bar are compact, and the Spell
+  slots block starts folded (ORC-501). At 390x844 the first spell row
+  then starts in the top third of the screen. At 320x640 the spell view
+  shows the first lines of the spell text before a scroll. See
+  [On a phone](#on-a-phone).
 * It has a header, a prepare bar, and the two panes. It has no footer.
 * The X, Esc and a click outside close it. The focus then goes back to
   the control that opened it.
@@ -208,6 +214,9 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * With one source, three framed boxes are on the right: Save DC, Attack
   and Ability. Each has more space above its value than the boxes of the
   sheet.
+* At 600px and less, the three numbers have no frames (ORC-501). They are
+  on one line beside the title, each with its short label above its value.
+  The title is 22px there. The class line stays under the title.
 * With two or more sources, the header has one line of numbers for each
   source, in place of the boxes. The line has the source name, the save
   DC, the attack bonus and the ability. A race or feat that gives only
@@ -237,6 +246,10 @@ The bar is under the header. It always shows.
   class that prepares has no known spells in the rules sense). It goes
   to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
+* At 600px and less, the link shows the pencil and the short text
+  "Builder" (ORC-501). Its accessible name stays "Change spells in the
+  builder". The link is then beside the prepare button, and the bar is one
+  line. A long prepare count, as over the limit, can still wrap.
 * A character with no class that prepares has no count and no button. The
   bar then has only the link.
 
@@ -397,7 +410,15 @@ At 600px and less:
 * In the list, the arrow keys move the focus and do not change the
   selected spell.
 * The Spell slots block is at the top of the two views, because a user
-  can cast a spell with a slot of a higher level.
+  can cast a spell with a slot of a higher level. It starts folded, and
+  its fold bar shows the slots left of each level on one line (ORC-501).
+  This changes the decision of ORC-262 that the open block is always
+  above the list: the block stays fixed, but folded it is only its fold
+  bar, 40px tall.
+  See [Where the circles are](#where-the-circles-are).
+* The header has the three numbers with no frames on one line beside the
+  title, and the bar is one line with the short builder link (ORC-501).
+  See [The header](#the-header) and [The prepare bar](#the-prepare-bar).
 * The panel does not scroll sideways at a width of 320px.
 
 # Preparing spells
@@ -567,12 +588,28 @@ same state.
     disabled. The entry and its circles stay in the block.
   * In the spell view of a phone, the list does not show. There the
     level names are plain text, and the circles still change.
-  * The block folds closed with a button in its top-left corner. It
-    starts open. If the user folds it, it stays folded on that device.
-    The fold is a value in the local storage of the browser
-    (`spell-slots-folded`). It is not a Preference and not a part of the
-    character. If the browser blocks the local storage, the fold stays
-    until the page reloads.
+  * The block folds closed with a button in its top-left corner. Until
+    the user sets the fold, the block starts open at more than 600px and
+    folded at 600px and less (ORC-501). When the user folds or opens it,
+    it stays so on that device, at each width. The fold is a value in the
+    local storage of the browser (`spell-slots-folded`): "1" is folded,
+    "0" is open, and no value is "not set", so the width sets it. It is
+    not a Preference and not a part of the character. If the browser
+    blocks the local storage, the fold stays until the page reloads.
+  * The folded block shows a summary on its fold bar: the slots left and
+    the total of each entry, on one line, in the order of the block, for
+    example "1st 4/4 · 2nd 3/3 · Pact 2/2" (ORC-501). The summary is on a
+    line under the "Spell slots" label, so it has the full width of the
+    bar, and the two lines are not taller than the open bar. Thus the
+    summary of a cleric 9 shows each level at 390px and in the list
+    column of a desktop. The label is always one line. The summary shows
+    the slots left, not the slots spent, because a player asks "what can
+    I still cast?", and the Cast control also counts slots left ("4
+    left"). When the line does not fit, as for a wizard 20 at 320px, it
+    ends in three dots, and its tooltip has the full line. The level
+    headings of the list still show each level.
+  * On a phone the fold bar is 40px tall, as the other buttons of the
+    panel there.
   * The block shows only for a character with slots.
 * **In the panel, the level headings:** each heading of the list has the
   circles of its level. While the block is open, the circles on the
@@ -772,6 +809,9 @@ not move the focus. Space on the row changes the box.
 * The arrow keys on a group of a heading change the group. They do not
   move the focus in the list.
 * The fold button says "Spell slots" with its open or closed state.
+  While the block is folded, the button has the summary in words as its
+  description, for example "1st level 4 of 4 left, Pact 2 of 2 left". The
+  short line of the summary is hidden from the screen reader (ORC-501).
 * The level links in the block have the names "Go to 1st level" and so
   on. They are buttons with a dotted underline, because they do not
   change the URL. They are not Tab stops: the slot group is the one Tab
