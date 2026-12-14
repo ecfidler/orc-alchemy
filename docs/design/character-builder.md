@@ -767,7 +767,8 @@ The main pick of each step is a list with a detail panel.[^orc-332]
 * The button "Choose {name}", with the check icon, makes the pick.
 * When it opens with no pick, the panel shows the first option of the
   list. The focus does not move to its row. "Choose {name}" is still a
-  click.[^orc-488]
+  click. The row that the panel shows has a tint and an ink bar, not the
+  ink fill, so it does not look picked.[^orc-488]
 * A race with one subrace has no Subrace choice. The panel shows the
   subrace as one of the facts. A race with more than one subrace gets a
   Subrace row in Choices.

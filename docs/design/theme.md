@@ -241,9 +241,9 @@ The homebrew forms (ORC-195) add these parts. The
   (`aria-current`) it has the ink fill and paper text, and its focus ring
   is paper, inside the row. The rows of the ListModal are ListRows. With
   `currentLook="tint"`, the current row has the panel fill and an ink bar
-  at its left, and its name is bold. Use it where the ink fill would read
-  as a pick, as in the spell lists of the Spells panel and of the builder
-  (ORC-488).
+  at its left. Use it where the ink fill would read as a pick, as in the
+  ListPanel and in the spell lists of the Spells panel and of the builder,
+  which also make the name bold (ORC-488).
 * **Fieldset `action`:** a small control at the end of the section rule,
   for example the "Remove" link of an added modifier (ORC-197). It is not a
   part of the section's name.
@@ -291,8 +291,9 @@ homebrew forms. They have no game words: the app gives the lists.
   A row has a 16px place for the check of the picked row or the lock,
   the name in 14px Inter, and a short aside in 11px muted Inter under
   the name, for example the pack. The name has the full width of the
-  row, and a long aside wraps (ORC-429). The current row has the ink fill of a
-  ListModal row. The panel content scrolls, and its action row stays at
+  row, and a long aside wraps (ORC-429). The current row has the tint look
+  of a ListRow: the panel fill and an ink bar. The ink fill would read as
+  a pick, which has the check and a bold name (ORC-488). The panel content scrolls, and its action row stays at
   the bottom on a `--rule-strong` line. Both parts are `--paper-raised`
   with a `--rule-strong` border. A part narrower than 560px has the list
   at the full width, 400px high, and the detail opens in a Dialog.

@@ -59,7 +59,7 @@ const ROW = ".ui-list-panel-row";
 /**
  * A list with a detail panel: the list at the left, 250px wide, and the panel at the right. The two have one fixed
  * height, 440px, so a change of the current row moves nothing. A click on a row shows it in the panel and gives the
- * row `aria-current`; it picks nothing. The owner's `action` row at the bottom of the panel makes the pick.
+ * row `aria-current` and the tint look of ListRow; it picks nothing. The owner's `action` row at the bottom of the panel makes the pick.
  *
  * When the part is narrower than 560px, the list has the full width and a height of 400px, the panel does not show,
  * and a click on a row opens the detail in a modal (`Dialog`), with the action in its footer.
@@ -123,6 +123,8 @@ export function ListPanel<T>({
     const described = [i.aside && asideId, locked && reasonId].filter(Boolean).join(" ");
     return (
       <ListRow
+        // The row that the panel shows has the tint: the ink fill would read as a pick (ORC-488).
+        currentLook="tint"
         className="ui-list-panel-row"
         data-unavailable={locked ? "" : undefined}
         data-picked={isPicked ? "" : undefined}

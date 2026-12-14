@@ -396,7 +396,8 @@ function PanelBody({
             <Button
               size="small"
               icon={onDone ? undefined : prepareMode ? "check" : "sparkles"}
-              className="max-[600px]:min-h-10"
+              // With no icon, the word gets more room at its sides.
+              className={`max-[600px]:min-h-10 ${onDone ? "px-2.5" : ""}`}
               onClick={onDone ?? (() => setPrepareMode((on) => !on))}
             >
               {onDone ? "Close" : prepareMode ? "Done" : "Prepare spells"}

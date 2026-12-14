@@ -6,7 +6,8 @@ export type ListRowProps = Omit<ComponentProps<typeof BaseButton>, "className" |
   className?: string;
   /**
    * The look of the row while it is current: "ink", the ink fill (the default), or "tint", the panel fill with an ink
-   * bar at the left, for a list where the ink fill would read as a pick (ORC-488). With "tint", make the name bold.
+   * bar at the left, for a list where the ink fill would read as a pick (ORC-488). A list can make the name of its
+   * current row bold too, as the spell lists do.
    */
   currentLook?: "ink" | "tint";
 };
