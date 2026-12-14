@@ -15,6 +15,7 @@ import {
   INCREASE_ROOM,
   type Increase,
   increaseSectionName,
+  keyAbility,
   type Method,
   nextPointCost,
   POINT_BUY_MAX,
@@ -29,9 +30,10 @@ import {
 } from "../engine/abilities.ts";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { unqualify } from "../engine/content.ts";
-import type { Ability, Sheet } from "../engine/sheet.ts";
+import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
+import { useSplitClassName } from "./ClassCards.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useChipDrag } from "./use-chip-drag.ts";
 import { useMutation } from "./use-mutation.ts";
@@ -49,38 +51,10 @@ const SWAP_HINT = "Drag a score, or pick two, to swap them.";
 const HINTS: Record<Method, string> = {
   "standard-scores": `Six set scores: 15, 14, 13, 12, 10 and 8. ${SWAP_HINT}`,
   "standard-roll": `Each score is 4d6 without the lowest die. ${SWAP_HINT}`,
-  "point-buy": "",
+  "point-buy": "Each score from 8 to 15 costs points.",
   "manual-entry": "Type each base score, from 1 to 30.",
 };
 const HELD_HINT = "Now pick the score to swap with. Escape puts it down.";
-
-/** The main ability of each SRD class, for a class that has no spellcasting ability yet, such as a Paladin 1 (ORC-488). */
-const MAIN_ABILITY: Record<string, Ability> = {
-  artificer: "int",
-  barbarian: "str",
-  bard: "cha",
-  cleric: "wis",
-  druid: "wis",
-  fighter: "str",
-  monk: "dex",
-  paladin: "str",
-  ranger: "dex",
-  rogue: "dex",
-  sorcerer: "cha",
-  warlock: "cha",
-  wizard: "int",
-};
-
-/**
- * The key ability of the first class of the character, with the class name: its spellcasting ability, or else its main
- * ability (MAIN_ABILITY). Null with no class, or for a pack class with neither.
- */
-function keyAbility(sheet: Sheet | null): { ability: Ability; className: string } | null {
-  const first = sheet?.classes[0];
-  if (!first) return null;
-  const ability = sheet.spellcasting?.casters.find((c) => c.name === first.name)?.ability ?? MAIN_ABILITY[first.key];
-  return ability ? { ability, className: first.name } : null;
-}
 
 /** The ability-scores selection: the methods, the strip, and the six boxes. */
 export function AbilityScores({ selection }: { selection: BuilderSelection }) {
@@ -88,6 +62,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const hintId = useId();
   const { entity, built, selections, sheet } = useOpenCharacter();
   const key = keyAbility(sheet);
+  const splitClass = useSplitClassName();
   const run = useMutation();
   const { method, scores } = useMemo(() => baseScores(entity!), [entity]);
   const rows = useMemo(() => abilityRows(built!, selections!), [built, selections]);
@@ -228,7 +203,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
               <span data-next-cost="" className="font-sans text-[11.5px] leading-4 text-ink-muted">
                 {method === "point-buy" && (cost === null ? (scores[ability] === POINT_BUY_MAX ? "max" : "") : `next: ${cost} pt`)}
               </span>
-              <IncreaseTokens increases={increases[ability]} keyOf={key?.ability === ability ? key.className : undefined} />
+              <IncreaseTokens increases={increases[ability]} keyOf={key?.ability === ability ? splitClass(key.name, key.key).name : undefined} />
               <div className="grid w-full justify-items-center gap-[3px] border-t border-rule-strong bg-panel px-1 pt-1.5 pb-[9px] in-data-[over]:bg-note/45">
                 <span data-total="" className="text-[34px] leading-[1.05] font-medium">
                   <span className="sr-only">Total </span>
@@ -271,7 +246,7 @@ function Strip({ method, scores, held, hintId, onReroll }: { method: Method | nu
       ) : (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>
-            <b className="font-semibold text-ink">{left}</b> of {POINT_BUY_POINTS} points left
+            {HINTS["point-buy"]} <b className="font-semibold text-ink">{left}</b> of {POINT_BUY_POINTS} points left
           </span>
           <Meter left={left} />
         </span>

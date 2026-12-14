@@ -21,7 +21,6 @@ import {
   raiseLevel,
   unavailableClasses,
 } from "../engine/class-block.ts";
-import { CLASS_TYPE } from "../engine/class-detail.ts";
 import {
   type ClassHitPoints,
   type ClassHitPointsMethod,
@@ -31,20 +30,18 @@ import {
   typeHitPoints,
   withAverageHitPoints,
 } from "../engine/classes.ts";
-import { splitPack } from "../engine/content.ts";
 import { engine } from "../engine/engine.ts";
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
-import { ClassCards, ClassModal, ClassName, useClassName } from "./ClassCards.tsx";
+import { ClassCards, ClassModal, ClassName, useClassName, useSplitClassName } from "./ClassCards.tsx";
 import { ClassChoices } from "./ClassChoices.tsx";
 import { ClassHitPointsSection } from "./ClassHitPoints.tsx";
 import { classIcon } from "./class-icons.ts";
 import { LevelControl } from "./LevelControl.tsx";
 import { BlockFrame, BlockSection, ChooseAction, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
-import { useOptionPack } from "./OptionDetail.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -241,7 +238,7 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
 function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (key: string) => void }) {
   const id = useId();
   const { entity, content } = useOpenCharacter();
-  const packOf = useOptionPack(CLASS_TYPE);
+  const splitClass = useSplitClassName();
   const needs = useMemo(
     () => (entity === null ? new Map<string, ClassNeeds>() : unavailableClasses(engine(), entity, content, options)),
     [entity, content, options],
@@ -253,7 +250,7 @@ function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (k
       action={(option, close) => {
         const need = needs.get(option.key);
         // The name without its pack: "Add Artificer (Alternate)" (ORC-488).
-        const { name } = splitPack(option.name, packOf(option.key));
+        const { name } = splitClass(option.name, option.key);
         const item: ListPanelItem<string> = { value: option.key, label: name, ...(need !== undefined && { unavailable: needsReason(need) }) };
         return (
           <ChooseAction
@@ -292,6 +289,9 @@ interface ClassBlockProps {
   hitPoints: ReactNode;
 }
 
+/** The height of the About, Change and Remove buttons of a class block: the height of the level buttons (ORC-488). */
+const HEAD_BUTTON = "h-[34px]";
+
 /**
  * A class block (spec, "The class block"): the header has the icon, the name (an h3), the level control, and the ghost
  * buttons About and Change; with two or more classes also Remove and a button that closes or opens the block. A closed
@@ -327,28 +327,28 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
               {closed && <LeftMark left={blockMark(option)} />}
             </div>
             <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-              <LevelControl name={option.name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
-              {/* The buttons have the height of the level buttons, 34px, and Remove is in a group of its own, apart
-              from Change (ORC-488). */}
-              <span className="inline-flex items-center gap-1.5">
-                <Button variant="ghost" aria-label={`About ${option.name}`} onClick={() => setAbout(true)} className="h-[34px]">
+              <LevelControl name={name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
+              {/* The buttons have the height of the level buttons, 34px (40px on a phone), and Remove is in a group of its
+              own, apart from Change (ORC-488). */}
+              <span className="inline-flex items-center gap-2">
+                <Button variant="ghost" aria-label={`About ${name}`} onClick={() => setAbout(true)} className={HEAD_BUTTON}>
                   About
                 </Button>
-                <Button ref={changeButton} variant="ghost" aria-label={`Change ${option.name}`} onClick={() => setChanging(true)} className="h-[34px]">
+                <Button ref={changeButton} variant="ghost" aria-label={`Change ${name}`} onClick={() => setChanging(true)} className={HEAD_BUTTON}>
                   Change
                 </Button>
               </span>
               {many && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Button variant="ghost" aria-label={`Remove ${option.name}`} onClick={onRemove} className="h-[34px]">
+                <span className="inline-flex items-center gap-2">
+                  <Button variant="ghost" aria-label={`Remove ${name}`} onClick={onRemove} className={HEAD_BUTTON}>
                     Remove
                   </Button>
                   <Button
-                    aria-label={`${closed ? "Open" : "Close"} ${option.name}`}
+                    aria-label={`${closed ? "Open" : "Close"} ${name}`}
                     aria-expanded={!closed}
                     aria-controls={bodyId}
                     onClick={() => setClosed(!closed)}
-                    className="grid size-[34px] place-items-center p-0 font-sans text-[12px]"
+                    className="grid size-[34px] place-items-center p-0 font-sans text-[12px] max-[719px]:size-10"
                   >
                     <span aria-hidden="true">{closed ? "▾" : "▴"}</span>
                   </Button>
@@ -367,7 +367,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
         </BlockSection>
       </BlockFrame>
       <ClassModal option={option} open={about} onOpenChange={setAbout} />
-      <Dialog open={changing} onOpenChange={setChanging} title={`Change ${option.name}`} footer={false}>
+      <Dialog open={changing} onOpenChange={setChanging} title={`Change ${name}`} footer={false}>
         <ClassCards
           options={others}
           action={(to, close) => (

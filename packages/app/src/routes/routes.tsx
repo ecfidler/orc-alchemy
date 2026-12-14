@@ -86,8 +86,8 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
     };
   }, [id]);
 
-  // Going to another page saves the pending changes at once; their draft keeps them until then,
-  // so nothing is lost. Done and "Go to the sheet" thus open a saved sheet (ORC-488). Leaving the
+  // Going to another page starts the save of the pending changes at once; their draft keeps them
+  // until then, so nothing is lost. Done and "Go to the sheet" thus do not wait for the timer (ORC-488). Leaving the
   // character's pages asks first only when a save has failed (beforeunload asks while one is pending too).
   const [confirm, confirmDialog] = useConfirm();
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {

@@ -4,22 +4,20 @@
 // and the class line have a fixed place of two lines (ORC-488).
 import { Button } from "@orc-alchemy/ui";
 import { useId } from "react";
-import { CLASS_TYPE } from "../engine/class-detail.ts";
-import { splitPack } from "../engine/content.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
-import { useOptionPack } from "./OptionDetail.tsx";
+import { useSplitClassName } from "./ClassCards.tsx";
 
 /**
- * The lines of the card, as label and value. "" is a line with no value: it keeps its place and shows nothing. With
- * `packOf`, the pack of a class by its key, a class name shows without its pack (ORC-488).
+ * The lines of the card, as label and value. "" is a line with no value: it keeps its place and shows nothing.
+ * `className` gives a class name without its pack (useSplitClassName), so the pack shows nowhere on the card (ORC-488).
  */
-export function summaryLines(sheet: Sheet, packOf: (key: string) => string | undefined = () => undefined): [string, string][] {
+export function summaryLines(sheet: Sheet, className: (name: string, key: string) => string): [string, string][] {
   // A character with no class has no level and no hit points (spec, "A character with no class").
   const classed = sheet.classes.length > 0;
   const race = sheet.race === null ? "" : sheet.subrace ? `${sheet.race} (${sheet.subrace})` : sheet.race;
   return [
-    ["Class", sheet.classes.map((c) => `${splitPack(c.name, packOf(c.key)).name} ${c.level}`).join(", ")],
+    ["Class", sheet.classes.map((c) => `${className(c.name, c.key)} ${c.level}`).join(", ")],
     ["Level", classed ? String(sheet.totalLevel) : ""],
     ["Background", sheet.background ?? ""],
     ["Race", race],
@@ -37,7 +35,7 @@ export function summaryLines(sheet: Sheet, packOf: (key: string) => string | und
  */
 export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet: () => void }) {
   const id = useId();
-  const packOf = useOptionPack(CLASS_TYPE);
+  const splitClass = useSplitClassName();
   // An empty name is no name.
   const name = sheet.name || null;
   return (
@@ -59,20 +57,24 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
               {name ?? "Unnamed character"}
             </dd>
           </div>
-          {summaryLines(sheet, packOf).map(([label, value], i) => (
-            <div key={label} className={`flex items-center justify-between gap-2.5 border-b border-rule ${label === "Class" ? "h-[46px]" : "h-7"}`}>
-              <dt id={`${id}-${i}`} className="flex-none font-sans text-[11px] tracking-[0.06em] text-ink-muted uppercase">
-                {label}
-              </dt>
-              <dd
-                aria-labelledby={`${id}-${i}`}
-                title={value || undefined}
-                className={`min-w-0 text-right ${label === "Class" ? "line-clamp-2 leading-[20px]" : "truncate"}`}
-              >
-                {value}
-              </dd>
-            </div>
-          ))}
+          {summaryLines(sheet, (name, key) => splitClass(name, key).name).map(([label, value], i) => {
+            // The class line has a place of two lines (ORC-488).
+            const twoLines = label === "Class";
+            return (
+              <div key={label} className={`flex items-center justify-between gap-2.5 border-b border-rule ${twoLines ? "h-[46px]" : "h-7"}`}>
+                <dt id={`${id}-${i}`} className="flex-none font-sans text-[11px] tracking-[0.06em] text-ink-muted uppercase">
+                  {label}
+                </dt>
+                <dd
+                  aria-labelledby={`${id}-${i}`}
+                  title={value || undefined}
+                  className={`min-w-0 text-right ${twoLines ? "line-clamp-2 leading-[20px]" : "truncate"}`}
+                >
+                  {value}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
         <dl aria-label="Abilities" className="mt-2.5 grid grid-cols-3 gap-1.5">
           {sheet.abilities.map((a) => {

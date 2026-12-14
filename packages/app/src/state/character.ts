@@ -265,8 +265,10 @@ useCharacter.subscribe((state, previous) => {
   const { id, entity, custom } = state;
   saveDraft({ id, entity, ...(custom === undefined ? {} : { custom }), updatedAt: now() }).catch((e) => {
     console.error(e);
-    // The status says "Saved" because of the draft, so a draft that is not kept is an unsaved change to show.
-    if (useCharacter.getState().id === id) useCharacter.setState({ unsaved: true });
+    // The status says "Saved" because of the draft, so a draft that is not kept is an unsaved change to show,
+    // unless the record has saved this entity, or a newer one, since.
+    const open = useCharacter.getState();
+    if (open.id === id && open.dirty && open.entity === entity) useCharacter.setState({ unsaved: true });
   });
   if (pending === null) window.addEventListener("beforeunload", warnBeforeUnload);
   else clearTimeout(pending.timer);

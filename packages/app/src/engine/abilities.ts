@@ -5,7 +5,7 @@ import type { AvailableSelection, Built2014 } from "@pubdoor/dmv";
 import { levelOfKey, sourcedHeading } from "./builder.ts";
 import { unqualify } from "./content.ts";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
-import type { Ability } from "./sheet.ts";
+import type { Ability, Sheet } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
 import { KEY, MAP_VALUE, OPTION, rootOf, type StrictNode, selectionsOf, unkeyword } from "./strict.ts";
 
@@ -215,4 +215,32 @@ export function increaseSectionName({ name, sources, actualPath }: { name: strin
   if (sources.length === 0) return name;
   if (asiSource(actualPath) === "Improvement") return sourcedHeading("Ability Score Improvement", sources, levelOfKey(actualPath[3]));
   return sourcedHeading("Ability Score Increase", sources);
+}
+
+/** The main ability of each SRD class, for a class that has no spellcasting ability yet, such as a Paladin 1 (ORC-488). */
+const MAIN_ABILITY: Record<string, Ability> = {
+  artificer: "int",
+  barbarian: "str",
+  bard: "cha",
+  cleric: "wis",
+  druid: "wis",
+  fighter: "str",
+  monk: "dex",
+  paladin: "str",
+  ranger: "dex",
+  rogue: "dex",
+  sorcerer: "cha",
+  warlock: "cha",
+  wizard: "int",
+};
+
+/**
+ * The key ability of the first class of the character, with the name and key of the class: its spellcasting ability, or
+ * else its main ability (MAIN_ABILITY). Null with no class, or for a pack class with neither (ORC-488).
+ */
+export function keyAbility(sheet: Sheet | null): { ability: Ability; name: string; key: string } | null {
+  const first = sheet?.classes[0];
+  if (!first) return null;
+  const ability = sheet.spellcasting?.casters.find((c) => c.name === first.name)?.ability ?? MAIN_ABILITY[first.key];
+  return ability ? { ability, name: first.name, key: first.key } : null;
 }

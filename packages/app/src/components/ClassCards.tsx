@@ -30,7 +30,7 @@ interface ClassCardsProps {
  */
 export function ClassCards({ options, action, needs }: ClassCardsProps) {
   const id = useId();
-  const packOf = useOptionPack(CLASS_TYPE);
+  const splitClass = useSplitClassName();
   const [shown, setShown] = useState<BuilderOption | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -40,7 +40,7 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
           const icon = classIcon(option.key);
           const need = needs?.get(option.key);
           const needId = `${id}-${option.key}`;
-          const { name, pack } = splitPack(option.name, packOf(option.key));
+          const { name, pack } = splitClass(option.name, option.key);
           return (
             <li key={option.key}>
               <Button
@@ -80,7 +80,13 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
  * its name (ORC-488). The name is the full name for an SRD class.
  */
 export function useClassName(option: BuilderOption): { name: string; pack?: string } {
-  return splitPack(option.name, useOptionPack(CLASS_TYPE)(option.key));
+  return useSplitClassName()(option.name, option.key);
+}
+
+/** Splits a class name, by the class key, into the name without its pack and the pack (useClassName). */
+export function useSplitClassName(): (name: string, key: string) => { name: string; pack?: string } {
+  const packOf = useOptionPack(CLASS_TYPE);
+  return (name, key) => splitPack(name, packOf(key));
 }
 
 /** The name of a class option without its pack (useClassName), as text, for a button such as "Choose Fighter". */

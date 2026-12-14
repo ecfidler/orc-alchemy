@@ -89,6 +89,9 @@ export function isSubraceFact(selection: BuilderSelection): boolean {
   return shown.length === 1 && shown[0].selected;
 }
 
+/** The name of the one subrace of a race option that the character has (isSubraceFact), or undefined (ORC-488). */
+export const soleSubraceName = (option: BuilderOption): string | undefined => option.selections.find(isSubraceFact)?.options.find((o) => o.selected)?.name;
+
 /**
  * The selections of the section Choices of the block of a picked option: the selections that the option opens on this
  * step. The Subrace selection of a race with one subrace (isSubraceFact) has no row: the selections that its subrace

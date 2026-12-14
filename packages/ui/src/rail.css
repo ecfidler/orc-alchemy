@@ -62,11 +62,14 @@
   }
   /*
    * A step with nothing to pick is dimmed, and it still opens. It is a control, so its text keeps
-   * 4.5 : 1: the muted color mixed toward the paper, not an opacity, and a regular weight (ORC-488).
+   * 4.5 : 1: the muted color mixed toward the paper, not an opacity (ORC-488). Only the color changes,
+   * so the row does not move. On the panel fill of a hover, it is the full muted color.
    */
   .ui-rail-step[data-dimmed] > :is(.ui-rail-number, .ui-rail-label) {
     color: color-mix(in srgb, var(--ink-muted) 86%, var(--paper));
-    font-weight: 400;
+  }
+  .ui-rail-step[data-dimmed]:hover > :is(.ui-rail-number, .ui-rail-label) {
+    color: var(--ink-muted);
   }
 
   /*

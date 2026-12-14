@@ -300,10 +300,11 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     if (template === undefined) continue;
     const tags = template.tags ?? [];
     const options = template.options.map((o) => {
-      // The engine names the empty option of a starting equipment selection "<none>": the builder shows "None" (ORC-488).
-      const name = o.name === "<none>" ? "None" : o.name;
-      const option: BuilderOption = { key: o.key, name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
-      orders.set(option, o.order);
+      // The engine names the empty option of a starting equipment selection "<none>": the builder shows "None", as the
+      // last option (ORC-488).
+      const none = o.name === "<none>";
+      const option: BuilderOption = { key: o.key, name: none ? "None" : o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
+      orders.set(option, none ? Number.POSITIVE_INFINITY : o.order);
       return option;
     });
     const shared = s.ref && byRef.get(JSON.stringify(s.actualPath));

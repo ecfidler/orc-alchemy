@@ -9,7 +9,7 @@ import { BACKGROUND_TYPE } from "../engine/content.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { type OtherStepLine, otherStepLines, stepMark } from "../engine/other-steps.ts";
-import { isSubraceFact } from "../engine/race-step.ts";
+import { soleSubraceName } from "../engine/race-step.ts";
 import { hasSearch, notAvailableText, shownOptions } from "../engine/selection-control.ts";
 import { useSectionName, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, CustomizeButton, type GuidedEdit, useCustomize } from "./CustomizeDialog.tsx";
@@ -323,7 +323,7 @@ function PickBlock({ selection, option, name, noun, pack, detail, customizable, 
   const [about, setAbout] = useState(false);
   const hasChoices = children !== undefined && children !== null && children !== false;
   // The one subrace of a race has no row in Choices, so the header names it under the race (ORC-488).
-  const subrace = option.selections.find(isSubraceFact)?.options.find((o) => o.selected)?.name;
+  const subrace = soleSubraceName(option);
   return (
     <BlockFrame
       frameRef={block}

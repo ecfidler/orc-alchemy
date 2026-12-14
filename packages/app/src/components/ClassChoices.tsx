@@ -1,8 +1,8 @@
 // The section Choices of a class block (ORC-350, docs/design/character-builder.md "Choices"): a choice row for each
 // choice of the class, in groups by level. A click on the head of a row opens or closes it; a row with picks left is
-// open when the step opens, and a row stays open after a pick, but the subclass row closes on its pick (ORC-488). An open row has the control of its selection, the
-// subclass row a Choose button that opens the subclass dialog, and the row "Ability Score Improvement or Feat" its two
-// cards and a line to the Ability scores step or the Feats step. The rules of the rows are in engine/class-choices.ts.
+// open when the step opens, and a row stays open after a pick, but the subclass row closes on its pick (ORC-488). An
+// open row has the control of its selection, the subclass row a Choose button that opens the subclass dialog, and the
+// row "Ability Score Improvement or Feat" its two cards and a line to the Ability scores step or the Feats step. The rules of the rows are in engine/class-choices.ts.
 import { Button, Dialog, LeftMark, ListPanel, type ListPanelItem, type ListPanelPlace, Token } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";

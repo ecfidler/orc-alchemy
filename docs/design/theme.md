@@ -956,8 +956,8 @@ same row.
   draft is written, on the sheet and in the builder (ORC-488). "Unsaved
   changes" and Save show only when a save, or the write of the draft,
   fails. See [How a sheet change saves](spells-panel.md#how-a-sheet-change-saves).
-* A move to another page saves the pending changes first, so Done and "Go
-  to the sheet" open a saved sheet (ORC-488).
+* A move to another page starts the save of the pending changes at once,
+  so Done and "Go to the sheet" do not wait 7.5 s for it (ORC-488).
 * The page actions come after Save. On the sheet, they are a Rest button
   with the moon icon, a ghost Edit (to the builder) and a ghost Export.
   The action row has no solid button (ORC-485). Rest opens a menu with Short

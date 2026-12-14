@@ -333,9 +333,10 @@ function SourceTag({ children }: { children: ReactNode }) {
 /**
  * A row: a button with the spell name, its cast note in muted text and, with
  * `withSource`, the source tag; then the Ritual tag and the boxed "C" of
- * concentration. The selected row has the tint and a bold name (ORC-488). A long name wraps inside the row. With a `mark` the row
- * leaves space for the box, has the label of the mark, for example "Known" or
- * "Always prepared", and its name ends with the state of the mark. Space on a
+ * concentration. The selected row has the tint and a bold name (ORC-488). A
+ * long name wraps inside the row. With a `mark` the row leaves space for the
+ * box, has the label of the mark, for example "Known" or "Always prepared",
+ * and its name ends with the state of the mark. Space on a
  * row whose box can change changes the box; Enter and a click still select
  * the spell. A locked row has a dimmed name and its reason as its description.
  */

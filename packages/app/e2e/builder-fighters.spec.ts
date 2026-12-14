@@ -36,10 +36,10 @@ test("fighter-1's scores by hand: a standard human with the standard scores, the
   // Point buy starts every score at 8, and an increase spends points.
   await builder.getByRole("button", { name: "Point Buy" }).click();
   await expect(total).toHaveText(Array(6).fill("Total 9"));
-  await expect(scores.locator("[data-strip]")).toHaveText("27 of 27 points left");
+  await expect(scores.locator("[data-strip]")).toHaveText("Each score from 8 to 15 costs points. 27 of 27 points left");
   await scores.getByRole("button", { name: "Increase Constitution" }).click();
   await expect(total).toHaveText(["Total 9", "Total 9", "Total 10", "Total 9", "Total 9", "Total 9"]);
-  await expect(scores.locator("[data-strip]")).toHaveText("26 of 27 points left");
+  await expect(scores.locator("[data-strip]")).toHaveText("Each score from 8 to 15 costs points. 26 of 27 points left");
 });
 
 test("fighter-20 without armor or magic items is equipped on the Equipment step", async ({ page }, testInfo) => {

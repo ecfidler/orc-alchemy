@@ -268,9 +268,9 @@ From the top, the builder page has the action row, the step rail, and
 two columns: the open step at the left and the summary card at the
 right.
 
-* **Phone taps.** When the page is narrower than 720px, each button of
-  the builder, of its dialogs and of the sheet panel is 40px tall or
-  more, as the buttons of the action row are. The X of a row is 40px
+* **Phone taps.** When the page is narrower than 720px, each button,
+  select and combobox of the builder, of its dialogs and of the sheet
+  panel is 40px tall or more, as the buttons of the action row are. The X of a row is 40px
   square. A checkbox keeps its 14px look and has a hit area 40px
   tall.[^orc-488]
 
@@ -307,8 +307,9 @@ step.[^orc-330]
   dimmed. It opens, and it shows one line: "This character has no feat
   to pick." or "This character has no spell to pick."
 * A dimmed step is a control, so its text keeps a contrast of 4.5 : 1:
-  the muted color mixed 86 percent with the paper, at a regular weight.
-  The step number is 11px in the muted color, with no
+  the muted color mixed 86 percent with the paper. Only the color
+  changes, so the row does not move. Under the pointer, the step has
+  the panel fill and the full muted color. The step number is 11px in the muted color, with no
   opacity.[^orc-488]
 * Each step has the place of its mark, the width of a one-digit count,
   also with no mark. So a new mark does not move the other
@@ -933,10 +934,10 @@ narrower one. The last bullet of the list below gives the widths.
   Scores, Standard Roll, Point Buy, Manual Entry.
 * Under the toggle, a strip of fixed height holds the points that are
   left with a meter (Point Buy), a hint and the Re-roll button (Standard
-  Roll), or a hint (the two others). The hint of Standard Scores and of
-  Standard Roll first says what the method is: "Six set scores: 15, 14,
-  13, 12, 10 and 8." and "Each score is 4d6 without the lowest
-  die."[^orc-488]
+  Roll), or a hint (the two others). The text of each method but Manual
+  Entry first says what the method is: "Six set scores: 15, 14, 13, 12,
+  10 and 8.", "Each score is 4d6 without the lowest die." and "Each
+  score from 8 to 15 costs points."[^orc-488]
 * Each box reads from the top:
   1. The ability name, 13.5px, weight 600, in the ink color.
   2. The base score.
@@ -1073,8 +1074,9 @@ hands and the prepared spells stay as today.
 * The steps get the step title, the marks and the rules of this
   document.
 * The empty option of a starting equipment selection shows "None", not
-  the "<none>" of the engine. The options are A to Z, so it is the last
-  card. The selects of the hands show "None" too.[^orc-488]
+  the "<none>" of the engine. It is the last card. The selects of the
+  hands show "None" too, first, as the empty value of a
+  select.[^orc-488]
 * The selects of the hands under "Equipped Items" are ui `Select`s with
   the label style of each other builder field: Inter caps above the
   select.[^orc-488]

@@ -71,7 +71,10 @@ bun run test       # vitest
     the content, then an optional part at the end, for example a mark or
     tags. Under a mouse or the focus it has the panel fill. With
     `aria-current` it has the ink fill, paper text and a paper focus ring,
-    as a current ghost button is solid. The rows of `ListModal` are
+    as a current ghost button is solid. With `currentLook="tint"`, the
+    current row has the panel fill, ink text and an ink bar at its left
+    instead: the look of a row that is being read, not picked (ORC-488).
+    The rows of `ListModal` are
     ListRows. It gives a ref. `className` is for layout and spacing, for
     example the padding. With `disabled` and `focusableWhenDisabled`, the
     row keeps the focus and a click does nothing. Styles: `src/picker.css`.
@@ -367,9 +370,11 @@ bun run test       # vitest
     A click on a row makes it current (`aria-current`) and shows it in the
     panel: `detail(item, place)` is the content, which scrolls, and
     `action(item, place)` is the row at the bottom, for example a reason
-    and a Choose button. The part picks nothing itself. Before a click,
-    the panel shows `emptyText`. `defaultCurrent` shows that row at the
-    mount and gives it the focus. `search` (`placeholder`) adds a search
+    and a Choose button. The part picks nothing itself. The current row
+    has the tint look of a ListRow. Before a click, the panel shows
+    `emptyText`. `defaultCurrent` shows that row at the mount and gives it
+    the focus. `showFirst` shows the first row at the mount, without the
+    focus. `search` (`placeholder`) adds a search
     field that filters by name, with one line for no result. `fixedRow`
     (with an optional `icon`) is a last row that does not scroll and that
     the search does not filter. Tab, Up and Down, Home and End work as in
@@ -711,8 +716,9 @@ bun run test       # vitest
     a small tilted yellow note, and `over` above 0 shows a red "Remove 1". The
     marks are hidden from a screen reader, and the name of the button has
     them in words: "Class, 2 picks left", "Class, remove 1 pick". A
-    `dimmed` step has nothing to pick: its number and label are faded, and
-    it still opens. The row does not wrap: when it is wider than its
+    `dimmed` step has nothing to pick: its number and label have a lighter
+    color that keeps 4.5 : 1, and it still opens. Each step keeps the place
+    of its mark, also with no mark. The row does not wrap: when it is wider than its
     column, it scrolls sideways, and the current step scrolls into view
     in the row (the page does not scroll). Styles: `src/rail.css`.
   - `LeftMark`: the mark of a selection at the right of its heading.
@@ -730,6 +736,10 @@ bun run test       # vitest
   - `leftMarkText`: the words of a `LeftMark` as a string: "2 left",
     "Remove 1" or "Done". Use it where the words show without the mark,
     for example in a live region.
+  - `NoteCount`: an inline count that is only a mark, as on a step
+    button: the small tilted yellow note, or with `tone="failed"` a red
+    one. It is hidden from a screen reader, so give the count in words
+    too, for example in the name of the button. Styles: `src/paper.css`.
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
   - `Toast`: a region fixed at the bottom centre of the screen, 16px
     above the bottom edge and the safe area, in a portal at the end of the

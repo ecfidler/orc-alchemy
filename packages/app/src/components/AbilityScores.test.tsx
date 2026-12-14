@@ -160,7 +160,7 @@ test("Point Buy starts at 8s, shows the cost of the next point, and counts point
   open(dwarf());
   fireEvent.click(method("Point Buy"));
   expect(built()).toEqual([8, 8, 10, 8, 8, 8]);
-  expect(strip()).toBe("27 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 27 of 27 points left");
   expect(read("data-next-cost")).toEqual(Array(6).fill("next: 1 pt"));
   const decrease = within(box("Strength")).getByRole("button", { name: "Decrease Strength" });
   const increase = within(box("Strength")).getByRole("button", { name: "Increase Strength" });
@@ -170,11 +170,11 @@ test("Point Buy starts at 8s, shows the cost of the next point, and counts point
   expect(read("data-next-cost")[0]).toBe("next: 2 pt");
   for (let i = 0; i < 2; i++) fireEvent.click(increase);
   expect(built()[0]).toBe(15);
-  expect(strip()).toBe("18 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 18 of 27 points left");
   expect(read("data-next-cost")[0]).toBe("max");
   expect(increase.hasAttribute("disabled")).toBe(true);
   fireEvent.click(decrease);
-  expect(strip()).toBe("20 of 27 points left");
+  expect(strip()).toBe("Each score from 8 to 15 costs points. 20 of 27 points left");
   expect(increase.hasAttribute("disabled")).toBe(false);
 
   // Clicking the selected method again changes nothing.

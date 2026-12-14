@@ -416,8 +416,6 @@ export function PreparedSpells() {
   const spellcasting = sheet?.spellcasting;
   if (!spellcasting) return null;
   const counts = prepareCounts(spellcasting, sheet.classes);
-  // The old known-mode-info paragraph ("Except for cantrips, Clerics do not need to select known spells...") went in
-  // ORC-488: the Prepared spells section shows the rule.
   return (
     <>
       {counts.map((count) => {
