@@ -81,7 +81,9 @@ rule.[^orc-265]
   same save. A builder change after a sheet change does not delay the
   save of the sheet change.
 * The save status in the action row stays "Saved" during a sheet change.
-  The Save button shows only after a failed save.
+  The Save button shows only after a failed save. Since ORC-488, a
+  builder change keeps the same status: its draft is written at once,
+  and the record saves after the delay.
 * The app has no undo for a sheet change, with one exception: a cast. A
   cast has an Undo button in its status toast while the toast shows. The
   undo is one sheet change and saves as one. See
@@ -201,7 +203,7 @@ The panel is a `Dialog` of `@orc-alchemy/ui` with the new wide size (see
 * While the spell chunk loads, the list shows "Loading spells…". The
   spell view shows no spell, and on a phone it also says "Loading
   spells…". The focus is on the first control of the body: the prepare button
-  ("Prepare spells", or "Done" in the builder) when the bar has it, else
+  ("Prepare spells", or "Close" in the builder) when the bar has it, else
   the builder link (on a touch
   screen, on the popup). When the spells show, the selected row gets the
   focus, if the focus is still on that control or the popup.
@@ -241,7 +243,9 @@ The bar is under the header. It always shows.
 
 * On the left is the prepare count of each class that prepares, then the
   button "Prepare spells". In prepare mode, the button is "Done". It is
-  one button that changes its label. It has no pressed state.
+  one button that changes its label. It has no pressed state. In the
+  builder, the button is "Close", with no icon, because it closes the
+  panel and is not a pick (ORC-488).
 * On the right is the link "Change spells in the builder" (ORC-487: a
   class that prepares has no known spells in the rules sense). It goes
   to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
@@ -274,7 +278,9 @@ group. A group has a heading and one row for each spell, A to Z by name.
 **A row**
 
 * A click on the row selects the spell and shows its text, in the two
-  modes. The selected row has the ink fill.
+  modes. The selected row has the tint: the panel fill, an ink bar at its
+  left and a bold name. In the builder, the ink fill means a pick, so the
+  row being read does not have it (ORC-488).
 * The spell name is first. A cast note follows it as muted text, in
   parentheses as on the sheet: "Detect Magic (at will)" (ORC-487).
 * When the character has two or more sources, each row has a small
@@ -497,8 +503,9 @@ prepares. Since ORC-288, it has the same rules, and it uses the same shared
 function and the same count as the panel. Since ORC-437, the section has no
 boxes.[^orc-437] It shows:
 
-* The prepare count of the class, with the same colors and the
-  "Remove n spells." text.
+* The prepare count of the class, as the left mark at the right of the
+  heading: "1 left", "Done" or "Remove 1" (ORC-488). A class with no
+  known limit shows its count as text: "8 prepared".
 * The line "Prepared:" with the names of the prepared spells that count, or
   "None".
 * The line "Always prepared:" with the names of the always-prepared spells,
@@ -509,7 +516,7 @@ mode. The user prepares spells with the rules of the panel. The boxes are
 not disabled at the limit. A class with no known limit prepares with no
 limit. In the builder, the panel has these differences:
 
-* It opens in prepare mode. "Done" closes it. It opens on the first spell
+* It opens in prepare mode. "Close" closes it (ORC-488). It opens on the first spell
   whose box can change, not on a cantrip (ORC-487).
 * It has no Spell slots block and no slots on the level headings. The
   builder changes nothing in the spent slots.
@@ -769,8 +776,8 @@ not move the focus. Space on the row changes the box.
 * At the close, the focus goes back to the control that opened the
   panel.
 * A click on a slot circle or diamond keeps the focus on its group.
-* The focus ring on the selected row is a paper outline, because the row
-  has the ink fill.
+* The focus ring on the selected row is an ink outline, on the tint of the
+  row (ORC-488).
 
 **The list**
 

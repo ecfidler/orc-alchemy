@@ -2,6 +2,7 @@
 // the items in the text files of srd/, and the loader of each file. A file loads only when an entry needs it.
 
 import type { LevelTable } from "../engine/class-detail.ts";
+import type { TraitTextOf } from "../engine/origin-detail.ts";
 
 /**
  * A marked link, `[[<type word>:<key>|<text>]]`, with the three as its groups. The entry text reader draws the marks;
@@ -83,6 +84,20 @@ export interface SrdRace {
   traits: SrdTrait[];
   subraces: SrdSubrace[];
 }
+
+/**
+ * The SRD text of each trait of the race and of its subrace with the name, as one plain text by the name of the trait,
+ * with Darkvision from the darkvision fact. The race panel of the builder shows it for an SRD race (ORC-503).
+ */
+export function srdTraitTexts(race: SrdRace, subrace?: string): TraitTextOf {
+  const traits = [...race.traits, ...(race.subraces.find((s) => s.name === subrace)?.traits ?? [])];
+  const texts = new Map(traits.map((t) => [traitKey(t.name), blocksText(t.text)]));
+  if (race.facts.darkvision) texts.set(traitKey("Darkvision"), race.facts.darkvision);
+  return (name) => texts.get(traitKey(name));
+}
+
+/** A trait name to look up: the SRD text has curly apostrophes, and a record can have straight ones ("Artificer's Lore"). */
+const traitKey = (name: string) => name.replaceAll("\u2019", "'").toLowerCase();
 
 /** A background. The SRD background has no tool proficiencies, so it has no `tools` fact. */
 export interface SrdBackground {

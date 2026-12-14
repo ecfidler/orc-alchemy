@@ -11,7 +11,7 @@ import { asksBeforeClassPick } from "../engine/class-choices.ts";
 import { engine } from "../engine/engine.ts";
 import { controlKind, hasSearch, picksMany, shownOptions, unavailableOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
-import { useSectionName, useStepFrame } from "./builder-context.tsx";
+import { useCompactCards, useSectionName, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { usePendingMutation } from "./use-mutation.ts";
 
@@ -144,6 +144,8 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
   const { select, deselect, replace, dialog, pending } = usePick(selection);
   const many = picksMany(selection);
   const full = many && isFull(selection, pending);
+  // Under a group heading, such as Starting equipment, the cards are as wide as their names (ORC-506).
+  const compact = useCompactCards();
   // A reason can come and go in this selection, so each card keeps its line: a prerequisite, or the maximum.
   const reasonLine = selection.options.some((option) => option.prereqs > 0) || (many && selection.max !== null);
 
@@ -161,7 +163,7 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
         aria-label={selection.name}
         value={options.filter((option) => option.selected).map((option) => option.key)}
         multiple={selection.multiselect}
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+        className={compact ? "flex flex-wrap gap-2" : "grid grid-cols-2 gap-2 sm:grid-cols-3"}
       >
         {options.map((option, i) => {
           const reason = unavailable.get(option.key) ?? (lockedByFull(full, option, pending) ? FULL_SELECTION : undefined);
@@ -175,7 +177,7 @@ function OptionCards({ selection, options, unavailable }: ControlProps) {
               aria-label={reasonLine ? option.name : undefined}
               aria-describedby={reason !== undefined ? reasonId : undefined}
               onPressedChange={() => pick(option)}
-              className="flex h-full w-full flex-col items-start justify-start p-2 text-left"
+              className={`flex flex-col items-start justify-start p-2 text-left ${compact ? "min-w-20 max-w-full" : "h-full w-full"}`}
             >
               <span>{option.name}</span>
               {reasonLine && (

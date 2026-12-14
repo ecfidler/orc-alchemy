@@ -5,7 +5,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { loadSpellContent, preparedSpells } from "../engine/spells.ts";
-import { box, caster, chosen, counts, entity, fixtureStrict, open, openPopup, openPreparer, region } from "./spells-step-testing.tsx";
+import { box, caster, chosen, entity, fixtureStrict, marks, open, openPopup, openPreparer, region } from "./spells-step-testing.tsx";
 
 // The prepare boxes wait for the spell records (ORC-288), so the records load first.
 beforeAll(async () => {
@@ -23,11 +23,10 @@ test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 in th
   await notBusy();
   fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   // Int 10: a wizard 1 prepares 1 spell.
-  const prepared = region("Prepared spells: Wizard");
-  expect(prepared.getByText("0 of 1 prepared")).toBeTruthy();
+  expect(marks()).toEqual([["left", "1 left"]]);
   const panel = within(await openPreparer());
   fireEvent.click(panel.getByRole("checkbox", { name: "Prepared: Alarm" }));
-  expect(region("Prepared spells: Wizard").getByText("1 of 1 prepared")).toBeTruthy();
+  expect(marks()).toEqual([["done", "Done"]]);
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set(["alarm"]) });
   expect(panel.getByRole("checkbox", { name: "Prepared: Alarm" })).toBeChecked();
   // At the limit the other boxes stay on (ORC-288).
@@ -36,20 +35,17 @@ test("a wizard 1 adds two spells in the popup, and prepares one spell of 1 in th
   expect(preparedSpells(entity())).toEqual({ Wizard: new Set() });
 });
 
-test("a cleric is told it does not select known spells", () => {
+test("a cleric gets its prepare count, and no paragraph on known spells (ORC-488)", () => {
   open("spells-cleric-1", caster("cleric"));
-  expect(
-    screen.getByText("Except for cantrips, Clerics do not need to select known spells since they can prepare any spell available in their class spell lists."),
-  ).toBeTruthy();
+  expect(screen.queryByText(/Except for cantrips/)).toBeNull();
   // Wis 13: a cleric 1 prepares 2 of the spells it knows.
-  expect(region("Prepared spells: Cleric").getByText("0 of 2 prepared")).toBeTruthy();
+  expect(marks()).toEqual([["left", "2 left"]]);
 });
 
 test("a Life cleric's domain spells are always prepared and take no place in its count", async () => {
   const e = engine();
   open("spells-life-cleric-1", e.select(caster("cleric"), ["class", "cleric", "levels", "level-1", "divine-domain"], "life-domain"));
-  const prepared = region("Prepared spells: Cleric");
-  expect(prepared.getByText("0 of 2 prepared")).toBeTruthy();
+  expect(marks()).toEqual([["left", "2 left"]]);
   // The step names the domain spells on a line of their own (ORC-437).
   expect(screen.getByRole("region", { name: "Prepared spells: Cleric" }).textContent).toMatch(/Always prepared: .*Bless/);
   const panel = within(await openPreparer());
@@ -57,32 +53,32 @@ test("a Life cleric's domain spells are always prepared and take no place in its
   expect(bless).toBeChecked();
   expect(bless).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(panel.getByRole("checkbox", { name: "Prepared: Bane" }));
-  expect(region("Prepared spells: Cleric").getByText("1 of 2 prepared")).toBeTruthy();
+  expect(marks()).toEqual([["left", "1 left"]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
   // A click on the always-prepared box changes nothing.
   fireEvent.click(panel.getByRole("checkbox", { name: "Prepared: Bless" }));
   expect(panel.getByRole("checkbox", { name: "Prepared: Bless" })).toBeChecked();
-  expect(counts()).toEqual([["under", "1 of 2 prepared"]]);
+  expect(marks()).toEqual([["left", "1 left"]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane"]) });
 });
 
-test("a cleric at the limit can prepare one more spell: the count is red and says to remove 1 spell (ORC-288)", async () => {
+test("a cleric at the limit can prepare one more spell: the mark is red and says to remove 1 (ORC-288, ORC-488)", async () => {
   open("spells-cleric-over", caster("cleric"));
   const panel = within(await openPreparer());
   const box = (name: string) => panel.getByRole("checkbox", { name: `Prepared: ${name}` });
   // Under the limit: yellow.
-  expect(counts()).toEqual([["under", "0 of 2 prepared"]]);
+  expect(marks()).toEqual([["left", "2 left"]]);
   fireEvent.click(box("Bane"));
   fireEvent.click(box("Bless"));
-  // At the limit: green, and the count shows in the builder.
-  expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
+  // At the limit: Done.
+  expect(marks()).toEqual([["done", "Done"]]);
   expect(box("Command")).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(box("Command"));
   // Over the limit: red, with the spells to remove. The app removes nothing.
-  expect(counts()).toEqual([["over", "3 of 2 prepared. Remove 1 spell."]]);
+  expect(marks()).toEqual([["over", "Remove 1"]]);
   expect(preparedSpells(entity())).toEqual({ Cleric: new Set(["bane", "bless", "command"]) });
   fireEvent.click(box("Bless"));
-  expect(counts()).toEqual([["at", "2 of 2 prepared"]]);
+  expect(marks()).toEqual([["done", "Done"]]);
 });
 
 test("the Spells step of a paladin 2 is not empty: it has no spell to pick, but it has spells to prepare", () => {

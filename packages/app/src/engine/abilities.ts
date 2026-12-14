@@ -2,10 +2,11 @@
 // from and written to the strict entity, with the old character_builder.cljs
 // rules for point buy, rolls and swaps, and the increases built adds to them.
 import type { AvailableSelection, Built2014 } from "@pubdoor/dmv";
+import { CLASS_ORDERS } from "./arrange.ts";
 import { levelOfKey, sourcedHeading } from "./builder.ts";
 import { unqualify } from "./content.ts";
 import { type Content, engine, type StrictEntity } from "./engine.ts";
-import type { Ability } from "./sheet.ts";
+import type { Ability, Sheet } from "./sheet.ts";
 import { ABILITIES } from "./sheet-text.ts";
 import { KEY, MAP_VALUE, OPTION, rootOf, type StrictNode, selectionsOf, unkeyword } from "./strict.ts";
 
@@ -215,4 +216,16 @@ export function increaseSectionName({ name, sources, actualPath }: { name: strin
   if (sources.length === 0) return name;
   if (asiSource(actualPath) === "Improvement") return sourcedHeading("Ability Score Improvement", sources, levelOfKey(actualPath[3]));
   return sourcedHeading("Ability Score Increase", sources);
+}
+
+/**
+ * The key ability of the first class of the character, with the name and key of the class (ORC-488): for an SRD class,
+ * the first of its order (CLASS_ORDERS), which the "Arrange for {class}" button gives the highest score (ORC-505); for
+ * a pack class, its spellcasting ability. Null with no class, or for a pack class with no spellcasting ability.
+ */
+export function keyAbility(sheet: Sheet | null): { ability: Ability; name: string; key: string } | null {
+  const first = sheet?.classes[0];
+  if (!first) return null;
+  const ability = CLASS_ORDERS[first.key]?.[0] ?? sheet.spellcasting?.casters.find((c) => c.name === first.name)?.ability;
+  return ability ? { ability, name: first.name, key: first.key } : null;
 }

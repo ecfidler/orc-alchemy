@@ -26,11 +26,12 @@ const picked = () =>
     .selections.find((s) => s.key === "background")!.selected;
 const rows = () => [...background().querySelectorAll(".ui-list-panel-name")].map((name) => name.textContent);
 
-test("before a click the panel asks for one; a click shows Acolyte with its facts and feature, and picks nothing", async () => {
+test("the panel opens on the first option, Acolyte, with its facts and feature, and picks nothing (ORC-488)", async () => {
   open();
   expect(within(background()).getByRole("heading", { level: 3 }).textContent).toBe("Background,1 left");
-  expect(within(background()).getByText("Select a background to read about it.")).toBeTruthy();
-  fireEvent.click(within(background()).getByRole("button", { name: "Acolyte" }));
+  expect(within(background()).queryByText("Select a background to read about it.")).toBeNull();
+  // The first row does not take the focus.
+  expect(document.activeElement).not.toBe(within(background()).getByRole("button", { name: "Acolyte" }));
   const panel = within(background()).getByRole("region", { name: "Acolyte" });
   await waitFor(() => expect(within(panel).getByText("Your life has been devoted to serving a god or gods.")).toBeTruthy());
   const facts = [...panel.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);

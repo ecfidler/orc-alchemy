@@ -1,11 +1,12 @@
 // The Race step (ORC-348, docs/design/character-builder.md "The Background and Race steps"): the subrace rule, the
 // section Choices of the block of a race, the facts of the detail panel, and the lines to other steps.
 import { beforeAll, expect, test } from "vitest";
+import { loadSrdText, srdTraitTexts } from "../compendium/srd-text.ts";
 import { type BuilderSelection, builderSteps, treeNodes } from "./builder.ts";
 import { SUBRACE_TYPE, untag } from "./content.ts";
 import { packItemByOptionKey } from "./custom.ts";
 import { buildTemplate, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { nameLookup, plainRecord, raceDetail, srdItemNames, srdRaces, subraceRows } from "./origin-detail.ts";
+import { nameLookup, plainRecord, raceDetail, srdItemNames, srdRaces, subraceRows, type TraitTextOf } from "./origin-detail.ts";
 import { lineKind, otherStepLines } from "./other-steps.ts";
 import { proficiencyNames } from "./proficiencies.ts";
 import { raceDetailGives } from "./race-gives.ts";
@@ -164,12 +165,48 @@ test("the panel of the SRD races: the facts, the one subrace as a fact, the choi
 });
 
 /** The detail of the race with the key with what the engine gives it (ORC-355), against the homebrew. */
-async function fullDetail(key: string, homebrew?: Homebrew, record?: Record<string, unknown>) {
+async function fullDetail(key: string, homebrew?: Homebrew, record?: Record<string, unknown>, srdText?: TraitTextOf) {
   const content = { homebrew };
   const nameOf = nameLookup(proficiencyNames(buildTemplate(homebrew).shape), await srdItemNames());
   const of = record ?? (await srdRaces()).find((r) => r.key === key)!;
-  return raceDetail(of, templateRace(key, content), { engine: raceDetailGives(key, content), nameOf });
+  return raceDetail(of, templateRace(key, content), { engine: raceDetailGives(key, content), nameOf, srdText });
 }
+
+/** The race panel of an SRD race as the builder shows it: with the SRD text of the Compendium for its traits (ORC-503). */
+async function srdDetail(key: string) {
+  const race = (await loadSrdText("races")).find((r) => r.key === key)!;
+  return fullDetail(key, undefined, undefined, srdTraitTexts(race, soleSubrace(templateRace(key, { homebrew: undefined }))?.name));
+}
+
+test("ORC-503: the traits of an SRD race show the SRD text of the Compendium, in full sentences", async () => {
+  const elf = await srdDetail("elf");
+  expect(elf.traits.map((t) => t.name)).toEqual(["Darkvision", "Fey Ancestry", "Trance"]);
+  expect(elf.traits[1].text).toBe("You have advantage on saving throws against being charmed, and magic can\u2019t put you to sleep.");
+  expect(elf.traits[2].text).toMatch(/^Elves don\u2019t need to sleep\. Instead, they meditate deeply/);
+  expect(elf.traits[0].text).toMatch(/^Accustomed to twilit forests and the night sky/);
+  const dwarf = await srdDetail("dwarf");
+  // The hit points of the Hill Dwarf are its SRD trait, Dwarven Toughness.
+  expect(dwarf.traits.map((t) => t.name)).toEqual(["Darkvision", "Dwarven Resilience", "Stonecunning", "Dwarven Toughness"]);
+  expect(dwarf.traits[1].text).toBe("You have advantage on saving throws against poison, and you have resistance against poison damage.");
+  expect(dwarf.traits[3].text).toMatch(/^Your hit point maximum increases by 1, and it increases by 1 every time you gain a level\.$/);
+  const gnome = (await srdDetail("gnome")).traits;
+  expect(gnome.find((t) => t.name === "Gnome Cunning")?.text).toBe("You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic.");
+  // The record has a straight apostrophe, and the SRD text a curly one.
+  expect(gnome.find((t) => t.name === "Artificer's Lore")?.text).toMatch(/^Whenever you make an Intelligence \(History\) check/);
+});
+
+test("ORC-503: a trait that only the engine gives takes the SRD text, and the SRD text of Infernal Legacy gets no second line of levels", async () => {
+  const tiefling = await srdDetail("tiefling");
+  expect(tiefling.traits.map((t) => t.name)).toEqual(["Darkvision", "Hellish Resistance", "Infernal Legacy"]);
+  expect(tiefling.traits[1].text).toBe("You have resistance to fire damage.");
+  expect(tiefling.traits[2].text).toMatch(/^You know the thaumaturgy cantrip\. When you reach 3rd level, you can cast the hellish rebuke spell/);
+  expect(tiefling.traits[2].text).not.toMatch(/You get Hellish Rebuke at level 3/);
+  // The Breath Weapon keeps the engine's text: the SRD text needs the table of the Draconic Ancestry. Damage Resistance
+  // takes the SRD text.
+  const dragonborn = (await srdDetail("dragonborn")).traits;
+  expect(dragonborn.find((t) => t.name === "Breath Weapon")).toEqual((await fullDetail("dragonborn")).traits.find((t) => t.name === "Breath Weapon"));
+  expect(dragonborn.find((t) => t.name === "Damage Resistance")?.text).toBe("You have resistance to the damage type associated with your draconic ancestry.");
+});
 
 test("Dragonborn: the panel has the Breath Weapon and the Damage Resistance, with a text that needs no ancestry", async () => {
   const detail = await fullDetail("dragonborn");

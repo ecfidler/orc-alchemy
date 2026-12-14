@@ -160,6 +160,10 @@ test("a drag of a chip with the mouse to a different box swaps the two scores; a
 test("a drag of a chip with a touch swaps the two scores", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await abilitiesStep(page);
+  // Both the chip and the box under the strip of two lines are in the window (ORC-505).
+  await control(page)
+    .locator("[data-ability-boxes]")
+    .evaluate((boxes) => boxes.scrollIntoView({ block: "start" }));
   const source = chip(page, "Constitution");
   const from = await center(source);
   const to = await center(box(page, "Intelligence").locator("[data-total]"));

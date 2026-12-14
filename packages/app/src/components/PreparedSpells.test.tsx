@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { leftMarkText } from "@orc-alchemy/ui";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
@@ -63,6 +64,11 @@ const counts = (root: ParentNode) =>
   [...root.querySelectorAll("[data-prepare-count]")]
     .filter((count) => !count.closest("[data-pane=spell]"))
     .map((count) => [count.getAttribute("data-prepare-count"), count.textContent]);
+/** The left mark of the prepare count at the right of the heading of a section (ORC-488): [data-left, text]. */
+const mark = (section: HTMLElement) => {
+  const left = section.querySelector("h3 .ui-left-mark")!;
+  return [left.getAttribute("data-left"), left.textContent];
+};
 /** The prepare boxes in `root`, A to Z: [name, checked, disabled]. */
 const boxes = (root: HTMLElement) =>
   within(root)
@@ -106,7 +112,8 @@ async function openPanel(entity: StrictEntity) {
 test("while the spell records load, the section shows its count and no names, so no name comes from a key", async () => {
   noLookup.on = true;
   const section = await openBuilder("prepared-no-lookup", e2eFile("life-cleric-9"));
-  expect(counts(section)).toEqual([["under", "8 of 12 prepared"]]);
+  expect(mark(section)).toEqual(["left", "4 left"]);
+  expect(counts(section)).toEqual([]);
   expect(nameLines(section)).toEqual([]);
   // With the records, the names show, with the names of the records.
   noLookup.on = false;
@@ -119,13 +126,13 @@ test("while the spell records load, the section shows its count and no names, so
 test("the section has no boxes: the count, the prepared names and the always-prepared names", async () => {
   const section = await openBuilder("prepared-names", prepareAll(e2eFile("life-cleric-9"), "Cleric", ["command"]));
   expect(within(section).queryAllByRole("checkbox")).toEqual([]);
-  expect(counts(section)).toEqual([["under", "9 of 12 prepared"]]);
+  expect(mark(section)).toEqual(["left", "3 left"]);
   const [prepared, always] = nameLines(section);
   expect(prepared).toMatch(/^Prepared: .*Command/);
   expect(always).not.toMatch(/Command/);
 });
 
-test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the section, and 'Done' closes it", async () => {
+test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the section, and 'Close' closes it", async () => {
   await openBuilder("prepared-panel", e2eFile("life-cleric-9"));
   const dialog = await openPreparer();
   // The builder's panel has no Spell slots block, no builder link and no Cast control.
@@ -134,8 +141,14 @@ test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the
   expect(within(dialog).queryByRole("link")).toBeNull();
   expect(within(dialog).queryByRole("button", { name: /^Cast/ })).toBeNull();
   fireEvent.click(within(dialog).getByRole("checkbox", { name: "Prepared: Command" }));
-  expect(counts(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual([["under", "9 of 12 prepared"]]);
-  fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+  expect(mark(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual(["left", "3 left"]);
+  // "Close", with no check: it closes the panel and is not a pick (ORC-488).
+  // The X of the panel has the name "Close" too; this is the button of the prepare bar, with the word.
+  const close = within(dialog)
+    .getAllByRole("button", { name: "Close" })
+    .find((button) => button.textContent === "Close")!;
+  expect(close.querySelector("svg")).toBeNull();
+  fireEvent.click(close);
   await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Spells" })).toBeNull());
   expect(nameLines(screen.getByRole("region", { name: "Prepared spells: Cleric" }))[0]).toMatch(/Command/);
 });
@@ -164,11 +177,14 @@ for (const [state, extra] of [
     // The boxes of the rows only: the builder's panel opens on the first spell with a box, so its spell view has the
     // prepare line too, and the sheet's opens on the first spell, a cantrip (ORC-487).
     const rowBoxes = (root: HTMLElement) => boxes(root).filter(([name]) => name !== "Prepared");
-    const builder = { counts: counts(section), boxes: rowBoxes(await openPreparer()) };
+    const builder = { mark: mark(section), boxes: rowBoxes(await openPreparer()) };
     cleanup();
     const dialog = await openPanel(entity);
-    expect(builder.counts[0]![0]).toBe(state);
-    expect(builder.counts).toEqual(counts(dialog));
+    // The builder's mark says what the sheet's count says: "4 left" for "8 of 12 prepared" (ORC-488).
+    const [[sheetState, text]] = counts(dialog) as [string, string][];
+    const [prepared, limit] = text.match(/\d+/g)!.map(Number);
+    expect(sheetState).toBe(state);
+    expect(builder.mark).toEqual([{ under: "left", at: "done", over: "over" }[state], leftMarkText(limit - prepared)]);
     expect(builder.boxes.length).toBeGreaterThan(0);
     expect(builder.boxes).toEqual(rowBoxes(dialog));
   });

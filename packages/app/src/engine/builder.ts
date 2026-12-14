@@ -93,6 +93,9 @@ export const PROFICIENCIES_STEP: StepName = "Proficiencies";
 /** The step of the feats (ORC-352). Each feat selection names its sources in its heading. */
 export const FEATS_STEP: StepName = "Feats";
 
+/** The step of the starting equipment and the inventory lists. */
+export const EQUIPMENT_STEP: StepName = "Equipment";
+
 /** The step of Alignment and the other description fields, the last step (ORC-352). */
 export const DESCRIPTION_STEP: StepName = "Description";
 
@@ -300,8 +303,11 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
     if (template === undefined) continue;
     const tags = template.tags ?? [];
     const options = template.options.map((o) => {
-      const option: BuilderOption = { key: o.key, name: o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
-      orders.set(option, o.order);
+      // The engine names the empty option of a starting equipment selection "<none>": the builder shows "None", as the
+      // last option (ORC-488).
+      const none = o.name === "<none>";
+      const option: BuilderOption = { key: o.key, name: none ? "None" : o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
+      orders.set(option, none ? Number.POSITIVE_INFINITY : o.order);
       return option;
     });
     const shared = s.ref && byRef.get(JSON.stringify(s.actualPath));
@@ -409,13 +415,19 @@ export function remainingByStep(steps: BuilderStep[]): { toDo: number; tooMany: 
   const seen = new Set<BuilderSelection>();
   return steps.map((step) => {
     const count = { toDo: 0, tooMany: 0 };
-    for (const { remaining } of nodes(step.selections, seen)) {
+    for (const node of nodes(step.selections, seen)) {
+      // Alignment is an optional field: it is not a pick left (ORC-488).
+      if (isAlignment(node)) continue;
+      const { remaining } = node;
       if (remaining > 0) count.toDo += remaining;
       else count.tooMany -= remaining;
     }
     return count;
   });
 }
+
+/** The alignment selection, which the Description step shows as a ui Select (ORC-352). It is optional (ORC-488). */
+export const isAlignment = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.key === "alignment";
 
 /**
  * The step that the Edit button of a sheet opens (spec, "The step that opens"): the first step with picks to make or

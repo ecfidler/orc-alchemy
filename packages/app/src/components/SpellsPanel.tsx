@@ -23,7 +23,7 @@
 // (ORC-326).
 //
 // In the builder (ORC-437, "The builder"), the Spells step opens the panel
-// in prepare mode only: "Done" closes it, and it has no Spell slots block, no
+// in prepare mode only: "Close" closes it, and it has no Spell slots block, no
 // Cast control and no builder link.
 //
 // A failed save (ORC-290, "A failed save") shows the alert note of the shell
@@ -65,7 +65,7 @@ export interface SpellsPanelProps {
    * (ORC-286). Without it, as in the builder, the panel has no Spell slots block and no slots on the level headings.
    */
   onSpendSlots?: SpendSlots;
-  /** The panel opens in prepare mode, and "Done" closes it: the builder's Spells step (ORC-437). */
+  /** The panel opens in prepare mode, and "Close" closes it: the builder's Spells step (ORC-437, ORC-488). */
   prepareOnly?: boolean;
   /**
    * The user prepares a spell, or stops preparing it. On the sheet the change saves as a sheet change, and the sheet
@@ -324,7 +324,7 @@ function prepareMark(spell: ListedSpell, kind: PrepareKind, withSource: boolean,
 
 /**
  * The bar and the two panes (SpellPanes). The state is new at each open, because the Dialog mounts its body at the
- * open: a close ends prepare mode. With `onDone`, the panel opens in prepare mode and "Done" calls it.
+ * open: a close ends prepare mode. With `onDone`, the panel opens in prepare mode and "Close" calls it.
  */
 function PanelBody({
   spellcasting,
@@ -417,13 +417,15 @@ function PanelBody({
             ))}
             {/* One button that changes its label. It has no pressed state. */}
             {/* On a phone the button and the link below are 40px tall, as the buttons of the sheet popups (ORC-486, ORC-487). */}
+            {/* From the builder, it closes the panel: "Close", with no check, which is not a pick (ORC-488). */}
             <Button
               size="small"
-              icon={prepareMode ? "check" : "sparkles"}
-              className="max-[600px]:min-h-10"
+              icon={onDone ? undefined : prepareMode ? "check" : "sparkles"}
+              // With no icon, the word gets more room at its sides.
+              className={`max-[600px]:min-h-10 ${onDone ? "px-2.5" : ""}`}
               onClick={onDone ?? (() => setPrepareMode((on) => !on))}
             >
-              {prepareMode ? "Done" : "Prepare spells"}
+              {onDone ? "Close" : prepareMode ? "Done" : "Prepare spells"}
             </Button>
           </div>
         )}
