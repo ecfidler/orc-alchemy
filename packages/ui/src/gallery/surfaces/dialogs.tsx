@@ -396,12 +396,13 @@ function SidePanelExample() {
   );
 }
 
-type ToastState = { status: string; statusKey: number; tone: ToastTone; duration?: number };
+type ToastState = { status: string; statusKey: number; tone: ToastTone; duration?: number; undo?: boolean };
 
 function ToastExamples() {
   const [state, setState] = useState<ToastState>({ status: "", statusKey: 0, tone: "status" });
   const [note, setNote] = useState<ToastNote | null>(null);
-  const show = (status: string, tone: ToastTone = "status", duration?: number) => setState((now) => ({ status, statusKey: now.statusKey + 1, tone, duration }));
+  const show = (status: string, tone: ToastTone = "status", duration?: number, undo = false) =>
+    setState((now) => ({ status, statusKey: now.statusKey + 1, tone, duration, undo }));
   return (
     <Examples>
       <Example label="A status">
@@ -413,6 +414,9 @@ function ToastExamples() {
       <Example label="A short status, 2 seconds">
         <Button onClick={() => show("The color is copied.", "status", 2000)}>Show a short status</Button>
       </Example>
+      <Example label="A status with an Undo button">
+        <Button onClick={() => show("The row is deleted.", "status", undefined, true)}>Show a status with Undo</Button>
+      </Example>
       <Example label="A note with a Dismiss button">
         <Button
           onClick={() => setNote({ text: "The oven is still on.", action: { label: "Dismiss", name: "Dismiss the oven note", onClick: () => setNote(null) } })}
@@ -420,7 +424,15 @@ function ToastExamples() {
           Show a note
         </Button>
       </Example>
-      <Toast status={state.status} statusKey={state.statusKey} tone={state.tone} duration={state.duration} note={note} noteName="Oven note" />
+      <Toast
+        status={state.status}
+        statusKey={state.statusKey}
+        tone={state.tone}
+        duration={state.duration}
+        action={state.undo ? { label: "Undo", name: "Undo the delete", onClick: () => show("The row is back.") } : null}
+        note={note}
+        noteName="Oven note"
+      />
     </Examples>
   );
 }

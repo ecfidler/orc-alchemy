@@ -6,13 +6,16 @@ import {
   conditionStatus,
   conditionsOf,
   DEAD_CAUSE,
+  DISADVANTAGE_TABLE,
   deadOfExhaustion,
+  disadvantageName,
   exhaustionEffects,
   exhaustionStatus,
   exhaustionValueText,
   INCAPACITATING,
   isDead,
   maxCaption,
+  rollDisadvantage,
   type StatusState,
   shownMaxHitPoints,
   shownSpeeds,
@@ -179,4 +182,36 @@ test("the status texts of exhaustion", () => {
   expect(exhaustionStatus(3, 0)).toBe("Exhaustion removed.");
   expect(exhaustionStatus(1, 2)).toBe("Exhaustion 1 → 2.");
   expect(exhaustionStatus(3, 4, { from: 30, to: 22 })).toBe("Exhaustion 3 → 4, hit points 30 → 22.");
+});
+
+test("the disadvantage table maps each condition and exhaustion level to the rolls of SRD 5.1", () => {
+  expect(DISADVANTAGE_TABLE).toEqual([
+    { cause: "blinded", rolls: { attacks: true } },
+    { cause: "frightened", rolls: { checks: true, attacks: true } },
+    { cause: "poisoned", rolls: { checks: true, attacks: true } },
+    { cause: "prone", rolls: { attacks: true } },
+    { cause: "restrained", rolls: { attacks: true, saves: ["dex"] } },
+    { cause: { exhaustion: 1 }, rolls: { checks: true } },
+    { cause: { exhaustion: 3 }, rolls: { attacks: true, saves: "all" } },
+  ]);
+});
+
+test("rollDisadvantage names the causes of each roll, one time each, in the order of the tokens", () => {
+  const none = { str: [], dex: [], con: [], int: [], wis: [], cha: [] };
+  expect(rollDisadvantage({ conditions: ["charmed", "paralyzed", "stunned"], exhaustion: 0 })).toEqual({ checks: [], attacks: [], saves: none });
+  expect(rollDisadvantage({ conditions: ["restrained"], exhaustion: 0 })).toEqual({
+    checks: [],
+    attacks: ["Restrained"],
+    saves: { ...none, dex: ["Restrained"] },
+  });
+  expect(rollDisadvantage({ conditions: [], exhaustion: 1 })).toEqual({ checks: ["Exhaustion"], attacks: [], saves: none });
+  expect(rollDisadvantage({ conditions: [], exhaustion: 2 }).attacks).toEqual([]);
+  const all = (names: string[]) => ({ str: names, dex: names, con: names, int: names, wis: names, cha: names });
+  expect(rollDisadvantage({ conditions: ["blinded", "poisoned", "restrained"], exhaustion: 3 })).toEqual({
+    checks: ["Poisoned", "Exhaustion"],
+    attacks: ["Blinded", "Poisoned", "Restrained", "Exhaustion"],
+    saves: { ...all(["Exhaustion"]), dex: ["Restrained", "Exhaustion"] },
+  });
+  expect(rollDisadvantage({ conditions: ["frightened"], exhaustion: 6 }).checks).toEqual(["Frightened", "Exhaustion"]);
+  expect(disadvantageName(["Poisoned", "Exhaustion"])).toBe("Disadvantage: Poisoned, Exhaustion");
 });

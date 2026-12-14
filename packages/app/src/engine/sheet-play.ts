@@ -21,6 +21,11 @@ export interface SheetPlay extends FeaturesRecord {
   /** True when the text is a refusal, which shows on the danger red (ORC-486). */
   statusRefused?: boolean;
   /**
+   * Undoes the last cast, as one sheet change, after a click on the Undo button of its toast (ORC-502). It is there only
+   * while the text is the text of a cast: the next action, or any other sheet change, takes it away.
+   */
+  onUndo?: () => void;
+  /**
    * Shows a refusal in the toast, for example "Type a number of 0 or more." after Damage with an empty Amount field
    * (ORC-486). A popup or dialog has no note space of its own: a text that comes and goes shows in the toast.
    */

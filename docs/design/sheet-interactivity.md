@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-13T23:55:00Z }
+generated: { by: claude-code/agent, at: 2026-12-14T07:08:50Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -96,6 +96,9 @@ change the size of a dialog.[^orc-309] [^orc-312]
 * A control that cannot be used stays in its place, disabled.
 * The Conditions and statuses box is the one exception. It can get one
   more line when its tokens do not fit on the lines that it has.
+* A play change does not move a part between the two columns of the
+  sheet. The sheet decides the place of a part only on a change of layout
+  ([Theme spec, "Column balance"](theme.md#column-balance), ORC-498).
 * A text that comes and goes, for example what the last action did,
   shows in [the status toast](#the-status-toast). The toast is over the
   page and takes no space in it.[^orc-326] Reserved space is only for a
@@ -147,17 +150,20 @@ of a resource option
   where it was before it went into the toast. The next action shows its text again. The X is
   out of the live region, so a screen reader does not read it with the
   text. The concentration note keeps its own Dismiss button.
+* The text of a cast also has an **Undo** button, before the X. It shows
+  and hides with the text. It is out of the live region too. See
+  [Undo a cast](#undo-a-cast).[^orc-502]
 * A refusal shows on the danger red, with the paper color for the text
   and the X. On the sheet, a refusal is the note of a field in a popup or
   a rest dialog: an Amount with no number, or a roll that is not valid.
   The popup or the dialog stays open, and it has no note line of its own
   (ORC-486). An action with nothing to do says nothing. The builder uses
   the same toast for its refusals.
-* Only the X and the Dismiss button take a tap. A tap or a click on the
+* Only the X, the Undo button and the Dismiss button take a tap. A tap or a click on the
   text or on the note goes through to the page under it, so the toast
   never blocks a control (ORC-486).
 * The text hides after 6 seconds. It does not hide while the focus is
-  on the toast, or the pointer is on its X. The time starts again when
+  on the toast, or the pointer is on its X or its Undo button. The time starts again when
   they leave.
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
@@ -703,8 +709,8 @@ has no ordinal there, the base level is the spell level.
 
 **The write.** A cast is one sheet change. It spends the slot by the
 rules of [The record](spells-panel.md#the-record) of the Spells panel
-spec. A click on the slot circle gives the slot back. There is no other
-undo.
+spec. A click on the slot circle gives the slot back. The Undo button of
+the toast gives back all of the cast: see [Undo a cast](#undo-a-cast).
 
 **The status toast** says what the cast did: "Cast Magic Missile at 2nd
 level. 2nd-level slots −1 (1 left)." A cast at the spell level names no
@@ -803,6 +809,32 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
 * The mark stays when the spell is no longer a known spell. The token
   then shows the name that the app makes from the key.
 
+## Undo a cast
+
+A cast is the one change of the Spells panel with more than one effect.
+It can spend a slot and a use, set the concentration mark, and end the
+mark of another spell. A slot spell has no Concentrate button, so the
+user cannot set the old mark again. The owner chose an Undo button in
+the toast of the cast (ORC-487).[^orc-502]
+
+* While the status toast shows the text of a cast, it has an **Undo**
+  button. This is also true after the Concentrate button.
+* Undo writes back what the cast changed, as it was before the cast:
+  the spent slots of its group, the spent uses of its feature, and the
+  concentration mark. The mark is the old spell, or no mark.
+* The undo is one sheet change, and it saves as one.
+* After the undo, the toast says what it did: "Cast of Bless undone."
+  After the Concentrate button: "Concentration on Guidance undone." That
+  text has no Undo button.
+* Only the last cast has an undo. The next action replaces the text, and
+  a second cast replaces the undo. A change of the slot circles is the
+  next action too: it keeps the text and removes the Undo button.
+* When the text hides, the undo goes with it.
+* After a click on Undo, the focus goes back to where it was before it
+  went into the toast, as after the X.
+* The app keeps the state before the cast with the toast. It has no
+  general undo stack.
+
 # Conditions and statuses
 
 The decisions are in ORC-303, and ORC-312 replaced the exhaustion
@@ -887,9 +919,9 @@ The app applies these effects. It rounds down to a whole number, with no
 
 | Level | Rule text | What the app does |
 |---|---|---|
-| 1 | Disadvantage on ability checks | Text only |
+| 1 | Disadvantage on ability checks | A disadvantage mark on each skill |
 | 2 | Speed halved | Each speed shows at half |
-| 3 | Disadvantage on attack rolls and saving throws | Text only |
+| 3 | Disadvantage on attack rolls and saving throws | A disadvantage mark on each save and each row of Attacks |
 | 4 | Hit point maximum halved | The maximum shows at half |
 | 5 | Speed reduced to 0 | Each speed shows 0 |
 | 6 | Death | The Death saves box shows "Dead" |
@@ -922,6 +954,39 @@ The app applies these effects. It rounds down to a whole number, with no
   on the hit points part, and it can run a few pixels past that part.
   The box keeps the space of one line for it. It is 10.5px, the size of
   the other captions and tags of the vitals panel (ORC-486).
+* **Disadvantage.** A condition or an exhaustion level can give
+  disadvantage on a roll of the character. Then each row of that roll
+  gets a disadvantage mark: a skill (an ability check), a saving throw,
+  or a row of Attacks (ORC-500). The table below gives the rolls of each
+  cause, from SRD 5.1. Exhaustion is cumulative: level 3 also has the
+  effect of level 1. The other conditions give no mark.
+
+  | Cause | Skills | Saving throws | Attacks |
+  |---|---|---|---|
+  | Blinded | | | Yes |
+  | Frightened | Yes | | Yes |
+  | Poisoned | Yes | | Yes |
+  | Prone | | | Yes |
+  | Restrained | | Dexterity only | Yes |
+  | Exhaustion, level 1 and higher | Yes | | |
+  | Exhaustion, level 3 and higher | | Each | Yes |
+
+  * Frightened gives disadvantage only while the source of the fear is
+    in sight. The app does not know the line of sight, so the mark shows
+    while the condition is set.
+  * The mark does not show advantage that a condition gives to other
+    creatures, for example on attacks against a Prone character. It does
+    not show a save that fails automatically (Paralyzed, Stunned).
+  * The mark does not change the numbers. The initiative and the passive
+    perception have no mark.
+  * A screen reader reads the mark as "Disadvantage:" and the causes, in
+    the order of the tokens: "Disadvantage: Poisoned, Exhaustion". A
+    mouse shows the same text as a title.
+  * The mark moves no other part of the sheet. On a save or a skill line,
+    the text gives the mark its space, and a long line truncates the end
+    of its text. The "To hit" cell of a row of Attacks always keeps the
+    space of the mark. The engine table is `DISADVANTAGE_TABLE` in
+    `packages/app/src/engine/conditions.ts`.
 
 # Inspiration
 
@@ -1138,3 +1203,4 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-326]: Status toast: move the status line and the concentration note out of the vitals panel, <https://linear.app/orc-alchemy/issue/ORC-326>
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
 [^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>
+[^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>

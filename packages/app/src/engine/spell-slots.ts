@@ -46,6 +46,21 @@ export function slotEntries(groups: SpentSlotGroups): ShownSlots[] {
 export const spentText = (spent: number, count: number) => `${spent} of ${count} spent`;
 
 /**
+ * The summary of the folded Spell slots block (ORC-501): the slots left of each
+ * entry, then the total, in the order of the block. `short` is the line that
+ * shows, "1st 4/4 · 2nd 3/3 · Pact 2/2"; `spoken` is the text for a screen
+ * reader, "1st level 4 of 4 left, 2nd level 3 of 3 left, Pact 2 of 2 left".
+ */
+export function slotSummary(groups: SpentSlotGroups): { short: string; spoken: string } {
+  const entries = slotEntries(groups);
+  const name = (entry: ShownSlots) => (entry.group === "pact" ? "Pact" : ordinal(entry.level));
+  return {
+    short: entries.map((entry) => `${name(entry)} ${entry.count - entry.spent}/${entry.count}`).join(" · "),
+    spoken: entries.map((entry) => `${name(entry)}${entry.group === "pact" ? "" : " level"} ${entry.count - entry.spent} of ${entry.count} left`).join(", "),
+  };
+}
+
+/**
  * True when the Spell slots block of the panel shows one column for each
  * entry: it has two or more entries, and slots of the 5th level or higher,
  * the pact slots included. Else it shows one row for each entry.
