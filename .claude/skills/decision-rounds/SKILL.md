@@ -11,11 +11,11 @@ A **round** is one batch of questions that I can answer now, each with your reco
 
 A critique, an audit or a review gives a list of findings. Most of them do not need my decision (ORC-513). Sort the findings before you write the round:
 
-- **A question** is a finding where the options give the user different results and I could select each of them: a preference, a change of scope, or a change that is hard to undo. A new text that the user reads is always a question.
+- **A question** is a finding where the options give the user different results and I could select each of them: a preference, a change of scope, or a change that is hard to undo. A new text that the user reads is also a question, because I approve each such text before its PR is ready.
 - **A planned fix** is a finding with one clear fix that is easy to undo. It is not a question. Put the planned fixes in `background`: first the sentence "I will make these changes unless you object in a note or in the thread:", then one paragraph for each fix. Build them while the round is open.
 - If you cannot tell which of the two a finding is, make it a question.
 
-A round from a critique usually has three or four questions. With three questions or fewer, the rule of step 1 still applies: use thread cards, and put the list of planned fixes in the message before the cards.
+A round from a critique usually has three or four questions. When the round meets the rule of step 1 for thread cards, put the list of planned fixes in the message before the cards.
 
 ## 1. Pick the form
 

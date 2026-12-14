@@ -17,7 +17,7 @@ Read the Linear project and every open issue in it with its comments and relatio
 
 PubDoor issues are worked in `ecfidler/orcpub`, and an engine build needs my machine. In a cloud session, ask at the start of the run for a separate Remote Control thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. Engine issues are outside the slices.
 
-All other work runs in a cloud session (ORC-513). Ask for a Remote Control thread only for a step that needs my machine: `lein`, an npm publish, the Linear archive script, or the live mode of Impeccable. Stop the Remote Control session when that step is done.
+All other work runs in a cloud thread, and a page design pass is such work (ORC-513). Ask for a Remote Control thread only for work that needs my machine: an engine issue, `lein`, an npm publish, the Linear archive script, or the live mode of Impeccable when I ask for it. When that work is done, stop Remote Control in that thread.
 
 Done when you can name every open issue, its blockers, and its repo.
 
@@ -36,9 +36,9 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
 
 1. **Branch.** The slice uses the branch the session assigns. For the first slice, cut it from the base branch. For a later slice, cut it from the branch of the slice before. When one thread runs more than one slice, each later slice gets `<session-branch>-<first issue id>` (ex. `claude/project-thread-k15ffd-orc-289`).
 2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. A `worker` writes each issue, not the thread of the slice (`linear-issue-workflow`, section "Keep the Orchestrator Small").
-3. **Check.** Run lint, typecheck, the test files that the slice changes, and the budget check (`CODING_STANDARDS.md`, section "Budgets"). CI runs the full suite on the PR of the slice.
+3. **Check.** Run lint, typecheck, the test files that the slice changes, and the budget check with its bundle part (`CODING_STANDARDS.md`, section "Budgets"). When a budget must go up, the thread of the slice changes `budgets.json`, not a worker. CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
-5. **Hand over.** Write the PR description. Wait for the CI run of the last push, and mark the PR ready only when its `ci-ok` check passes. A local run is not that proof (ORC-513). Then send me one message with:
+5. **Hand over.** Write the PR description, and mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
     - the PR;
     - what to know before merging: plan numbers that proved wrong, scope that moved, follow-ups filed, and each issue that waits on a question;
     - when the slice changes the UI, its screenshots (section "Screenshots") and a short list of things to try in the app.
