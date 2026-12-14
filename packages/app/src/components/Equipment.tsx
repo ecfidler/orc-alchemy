@@ -3,7 +3,7 @@
 // (ORC-373), and the worn armor, shield and weapons in hand, as the old
 // sheet's Equipped Items. Each list is a table (ORC-374). Each change is an
 // engine mutation.
-import { AddButton, Button, Checkbox, FieldLabel, type ListItem, ListModal, Select, TextInput, XButton } from "@orc-alchemy/ui";
+import { AddButton, Button, Checkbox, FieldLabel, type ListItem, ListModal, SectionRule, Select, TextInput, XButton } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import {
@@ -14,7 +14,9 @@ import {
   customItems,
   type Hand,
   hand,
+  type Item,
   itemWeights,
+  pickedItems,
   removeCustomItem,
   setAttuned,
   setCarried,
@@ -24,6 +26,7 @@ import {
 } from "../engine/equipment.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { BoundedNumberField } from "./AbilityScores.tsx";
+import { SectionGroupProvider } from "./builder-context.tsx";
 import { HEADING_CLASSES, Heading } from "./selection-heading.tsx";
 import { useMutation, usePendingMutation } from "./use-mutation.ts";
 
@@ -88,6 +91,33 @@ export function AddItems({ lists }: { lists: BuilderSelection[] }) {
         finalFocus={button}
       />
     </>
+  );
+}
+
+/**
+ * The starting equipment picks of the classes and the background, as one group under the heading "Starting equipment"
+ * (ORC-506), as the groups of the Proficiencies step. Each pick is a section with a short heading, "Armor" for
+ * "Starting Equipment: Armor", and option cards as wide as their names. A pick and the sections that it opens, such as
+ * the weapon of "Simple Weapon", are one cell, so a pick does not move the other picks. The cells are two in a row when
+ * the group is 640px wide or more.
+ */
+export function StartingEquipment({ picks, section }: { picks: BuilderSelection[]; section: (selection: BuilderSelection) => ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} data-starting-equipment="" className="@container/starting space-y-3 pt-2">
+      <div id={id}>
+        <SectionRule level={3}>Starting equipment</SectionRule>
+      </div>
+      <SectionGroupProvider prefix="Starting Equipment: ">
+        <div className="grid items-start gap-x-6 gap-y-4 @min-[640px]/starting:grid-cols-2">
+          {picks.map((pick) => (
+            <div key={JSON.stringify(pick.actualPath)} data-starting-pick="" className="min-w-0 space-y-4">
+              {section(pick)}
+            </div>
+          ))}
+        </div>
+      </SectionGroupProvider>
+    </div>
   );
 }
 
@@ -161,6 +191,41 @@ function ItemRow(props: {
   );
 }
 
+/** The muted tag after the name of an item of the starting equipment (ORC-506). */
+const StartingTag = () => (
+  <span data-starting="" className="ml-2 border border-rule px-[5px] align-[2px] font-sans text-[11.5px] leading-[18px] whitespace-nowrap text-ink-muted">
+    Starting
+  </span>
+);
+
+/**
+ * The row of an item that a starting equipment pick gives (pickedItems, ORC-506): the name with the Starting tag, its
+ * weight and its quantity, as text. The player changes it with its pick above the tables, so it has no box to change,
+ * no quantity field and no Remove button.
+ */
+function PickedRow({ name, item, weight, magic }: { name: string; item: Item; weight: number | null; magic: boolean }) {
+  return (
+    <tr data-picked="" className="border-t border-rule">
+      <td className="py-1 pr-2 text-center">
+        <Checkbox aria-label={`Carried: ${name}`} checked={item.equipped} disabled onCheckedChange={() => {}} />
+      </td>
+      <th scope="row" className="w-full py-1 pr-2 text-left font-normal">
+        {name}
+        <StartingTag />
+      </th>
+      {magic && <td className="py-1 pr-2" />}
+      <td className="py-1 pr-2 text-right whitespace-nowrap tabular-nums">{lb(weight)}</td>
+      {/* The quantity and an empty place of the X have the widths of the field and the X of the other rows. */}
+      <td className="py-1 pr-2">
+        <span className="inline-block w-14 text-center tabular-nums">{item.quantity}</span>
+      </td>
+      <td className="py-1">
+        <span className="block w-6" />
+      </td>
+    </tr>
+  );
+}
+
 /** The header row of an inventory table. */
 function HeaderRow({ magic }: { magic: boolean }) {
   const th = "pb-1 pr-2 font-bold";
@@ -196,93 +261,112 @@ function HeaderRow({ magic }: { magic: boolean }) {
  */
 export function Inventory({ selection }: { selection: BuilderSelection }) {
   const id = useId();
-  const { entity } = useOpenCharacter();
+  const { entity, built } = useOpenCharacter();
   const run = useMutation();
   const weights = useItemWeights();
   const list = selection.key;
   const customKey = CUSTOM_VALUES[list];
   const items = useMemo(() => storedItems(entity!, list), [entity, list]);
   const custom = useMemo(() => (customKey ? customItems(entity!, customKey) : []), [entity, customKey]);
+  const picked = useMemo(() => (built ? pickedItems(built, entity!, list) : []), [built, entity, list]);
   const attuned = useMemo(() => attunedItems(entity!), [entity]);
   const nameOf = (key: string) => selection.options.find((o) => o.key === key)?.name ?? key;
   const magic = MAGIC_LISTS.includes(list);
-  const known = items.filter((item) => weights.has(item.key));
+  const known = [...items, ...picked].filter((item) => weights.has(item.key));
   const total = known.length > 0 ? known.reduce((sum, item) => sum + weights.get(item.key)! * item.quantity, 0) : null;
   const attunedBox = (key: string): Attuned => {
     const on = attuned.includes(key);
     return { checked: on, disabled: !on && attuned.length >= MAX_ATTUNED, onChange: (next) => run((e, entity) => setAttuned(e, entity, key, next)) };
   };
 
+  const addCustom = customKey && (
+    <Button icon="plus" onClick={() => run((e, entity) => addCustomItem(e, entity, customKey))} size="small">
+      Add custom item
+    </Button>
+  );
+  // An empty list folds to one muted line: its name, "None yet." and the Add custom item button (ORC-506).
+  if (items.length + picked.length + custom.length === 0)
+    return (
+      <section aria-labelledby={id} data-empty-list="" className="flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13.5px] text-ink-muted">
+        <h3 id={id} className="font-semibold">
+          {selection.name}
+        </h3>
+        <span>None yet.</span>
+        {addCustom && <span className="ml-auto">{addCustom}</span>}
+      </section>
+    );
+
   return (
     <section aria-labelledby={id} className="space-y-2">
       {/* An inventory list has no picks to make, so it has no mark. */}
       <Heading id={id} selection={selection} mark={false} />
-      {items.length + custom.length === 0 ? (
-        <p className="font-sans text-[13.5px] text-ink-muted">No {selection.name.toLowerCase()} yet.</p>
-      ) : (
-        <>
-          {/* At a narrow width the table scrolls in its own box, not the page. */}
-          <div className="overflow-x-auto">
-            <table aria-labelledby={id} className="w-full border-collapse text-left text-[15px]">
-              <thead>
-                <HeaderRow magic={magic} />
-              </thead>
-              <tbody>
-                {items.map((item) => {
-                  const name = nameOf(item.key);
-                  return (
-                    <ItemRow
-                      key={item.key}
-                      name={name}
-                      nameCell={name}
-                      carried={item.equipped}
-                      onCarried={(carried) => run((e, entity, opts) => setCarried(e, entity, list, item.key, carried, opts))}
-                      attuned={magic ? attunedBox(item.key) : undefined}
-                      weight={weights.get(item.key) ?? null}
-                      quantity={item.quantity}
-                      onQuantity={(n) => run((e, entity, opts) => setQuantity(e, entity, list, item.key, n, opts))}
-                      // An item removed is no longer attuned.
-                      onRemove={() => run((e, entity) => setAttuned(e, e.removeInventoryItem(entity, list, item.key), item.key, false))}
+
+      {/* At a narrow width the table scrolls in its own box, not the page. The box is relative, so that the hidden
+      Remove header scrolls with the table and does not make the page wider. */}
+      <div className="relative overflow-x-auto">
+        <table aria-labelledby={id} className="w-full border-collapse text-left text-[15px]">
+          <thead>
+            <HeaderRow magic={magic} />
+          </thead>
+          <tbody>
+            {items.map((item) => {
+              const name = nameOf(item.key);
+              return (
+                <ItemRow
+                  key={item.key}
+                  name={name}
+                  nameCell={
+                    <>
+                      {name}
+                      {item.starting && <StartingTag />}
+                    </>
+                  }
+                  carried={item.equipped}
+                  onCarried={(carried) => run((e, entity, opts) => setCarried(e, entity, list, item.key, carried, opts))}
+                  attuned={magic ? attunedBox(item.key) : undefined}
+                  weight={weights.get(item.key) ?? null}
+                  quantity={item.quantity}
+                  onQuantity={(n) => run((e, entity, opts) => setQuantity(e, entity, list, item.key, n, opts))}
+                  // An item removed is no longer attuned.
+                  onRemove={() => run((e, entity) => setAttuned(e, e.removeInventoryItem(entity, list, item.key), item.key, false))}
+                />
+              );
+            })}
+            {picked.map((item) => (
+              <PickedRow key={`picked-${item.key}`} name={nameOf(item.key)} item={item} weight={weights.get(item.key) ?? null} magic={magic} />
+            ))}
+            {custom.map((item, i) => (
+              <ItemRow
+                key={`custom-${i}`}
+                name={item.name}
+                nameCell={
+                  item.starting ? (
+                    item.name
+                  ) : (
+                    <TextInput
+                      aria-label={`Custom item ${i + 1} name`}
+                      width="full"
+                      value={item.name}
+                      onValueChange={(name) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { name }))}
                     />
-                  );
-                })}
-                {custom.map((item, i) => (
-                  <ItemRow
-                    key={`custom-${i}`}
-                    name={item.name}
-                    nameCell={
-                      item.starting ? (
-                        item.name
-                      ) : (
-                        <TextInput
-                          aria-label={`Custom item ${i + 1} name`}
-                          width="full"
-                          value={item.name}
-                          onValueChange={(name) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { name }))}
-                        />
-                      )
-                    }
-                    carried={item.equipped}
-                    onCarried={(equipped) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { equipped }))}
-                    weight={null}
-                    quantity={item.quantity}
-                    onQuantity={(n) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { quantity: n }))}
-                    onRemove={() => run((e, entity) => removeCustomItem(e, entity, customKey, item.name))}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="font-sans text-[13.5px]">
-            Total weight: <span className="tabular-nums">{lb(total)}</span>
-          </p>
-        </>
-      )}
-      {customKey && (
-        <Button icon="plus" onClick={() => run((e, entity) => addCustomItem(e, entity, customKey))} size="small">
-          Add custom item
-        </Button>
-      )}
+                  )
+                }
+                carried={item.equipped}
+                onCarried={(equipped) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { equipped }))}
+                weight={null}
+                quantity={item.quantity}
+                onQuantity={(n) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { quantity: n }))}
+                onRemove={() => run((e, entity) => removeCustomItem(e, entity, customKey, item.name))}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="font-sans text-[13.5px]">
+        Total weight: <span className="tabular-nums">{lb(total)}</span>
+      </p>
+
+      {addCustom}
     </section>
   );
 }

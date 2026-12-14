@@ -1192,6 +1192,24 @@ hands and the prepared spells stay as today.
 * A starting equipment selection gets the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
 
+## The starting equipment
+
+The starting equipment selections of the classes and the background are
+one group above the inventory lists, as the groups of the Proficiencies
+step.[^orc-506]
+
+* The group has the heading "Starting equipment", an `<h3>` with the
+  rule of a group heading. Each selection is a section with an `<h4>`.
+* The heading of a section leaves out "Starting Equipment: ", which the
+  group heading says: "Armor", "Holy Symbol: Acolyte". It keeps the
+  source when two sections have the same name, and the left mark.
+* The option cards of a section are as wide as their names, in a line
+  that wraps, so most sections have one line of cards.
+* A selection and the sections that its pick opens, such as the weapon
+  of "Simple Weapon", are one cell. When the group is 640px wide or
+  more, the cells are two in a row. A pick does not move the other
+  cells, because the sections that it opens stay in its own cell.
+
 ## The inventory lists
 
 The inventory lists are the list selections of the Equipment step:
@@ -1236,14 +1254,26 @@ Treasure and Weapons, in the order of the step.
   the weight × the quantity of each item with a known weight. An item
   with a dash does not count. When no item has a known weight, the
   total is a dash. The total has two decimals or fewer.
+* An item of the fixed starting equipment of a class or a background,
+  such as the Shield of a Cleric, has a muted "Starting" tag after its
+  name. The tag goes when a change of the quantity drops the flags of
+  the starting equipment, as in the old builder.[^orc-506]
+* An item that a starting equipment pick gives, such as the Mace of
+  "Cleric Weapon", is a row of the table of its list, after the stored
+  items, with the "Starting" tag.[^orc-506] A pack gives a row for each
+  item in it, as the sheet lists them. So the tables list the same items
+  as the sheet. The engine adds the item from the pick, so the player
+  changes it with the pick: its Carried box is disabled, its quantity is
+  text, and it has no X. A change of the pick changes the row. The total
+  weight counts the row.
 * The custom items of Equipment and Treasure stay. Each custom item is a
   row of the same table, after the other items. Its Name cell has its
   name field, or its name when it comes from starting equipment. Its
   Weight cell is a dash. The "Add custom item" button is under the
   table.
-* An empty list shows one muted line in the place of the table, for
-  example "No magic armor yet.". Equipment and Treasure keep their "Add
-  custom item" button.
+* An empty list folds to one muted line: its name, which is its
+  `<h3>`, and "None yet.".[^orc-506] Equipment and Treasure keep their
+  "Add custom item" button at the right of the line.
 * At 390px the tables fit the page with no side scroll. When a table is
   wider than the step, it scrolls in its own box.
 
@@ -1407,3 +1437,4 @@ one depends only on parts of the frame.
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
 [^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>
+[^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>

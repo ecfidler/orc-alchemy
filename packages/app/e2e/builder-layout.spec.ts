@@ -105,14 +105,15 @@ test("a pick does not move the lines of the summary card, and a long name does n
 });
 
 test("the summary card stays in view when the step scrolls", async ({ page }) => {
+  // The Equipment step of a barbarian is longer than a window 600px tall.
+  await page.setViewportSize({ width: 1280, height: 600 });
   await newCharacter(page);
-  // The Equipment step of a barbarian is longer than the window.
   await addFirstClass(page, "Barbarian");
   await openStep(page, "Equipment");
   const card = summaryCard(page);
   await expect(card).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, 800));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
   await expect(card).toBeInViewport({ ratio: 1 });
 });
 

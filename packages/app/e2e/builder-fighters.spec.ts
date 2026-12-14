@@ -123,7 +123,7 @@ test("fighter-1 built from New character through the steps matches its expected 
   // The starting equipment of the class and the background is on this step.
   await pick("Amulet", "Prayer Book", "Chain Mail", "Martial Weapon and Shield");
   // The martial weapon is one pick of 27: a list behind a Choose button, with a search field.
-  await pickIn(section(page, "Starting Equipment: Martial Weapon"), "Longsword");
+  await pickIn(section(page, "Martial Weapon,"), "Longsword");
   await pick("Two Handaxes", "Dungeoneer's Pack");
   await pickOption(builder.getByLabel("Worn armor"), "Chain mail");
   await pickOption(builder.getByLabel("Wielded shield"), "Shield");

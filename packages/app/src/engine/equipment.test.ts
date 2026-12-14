@@ -64,7 +64,12 @@ test("a carried change keeps the starting-equipment flags; a quantity change dro
 
   const uncarried = setCarried(e, entity, "equipment", "clothes-common", false);
   expect(raw(uncarried)[flag]).toBe(true);
-  expect(storedItems(uncarried, "equipment").find((i) => i.key === "clothes-common")).toEqual({ key: "clothes-common", quantity: 1, equipped: false });
+  expect(storedItems(uncarried, "equipment").find((i) => i.key === "clothes-common")).toEqual({
+    key: "clothes-common",
+    quantity: 1,
+    equipped: false,
+    starting: true,
+  });
 
   const two = setQuantity(e, uncarried, "equipment", "clothes-common", 2);
   expect(raw(two)).toEqual({
