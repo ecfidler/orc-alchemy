@@ -150,3 +150,27 @@ test("with finalFocus, the focus goes there when the dialog closes", async () =>
   await answerConfirmDialog("Cancel");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Target" })));
 });
+
+test("the action has the check icon, or the icon that the question gives (ORC-489)", async () => {
+  function Ask() {
+    const [confirm, dialog] = useConfirm();
+    return (
+      <>
+        <button onClick={() => confirm("Keep the row?", "Keep")}>Keep</button>
+        <button onClick={() => confirm("Delete the row?", "Delete", undefined, { actionIcon: "trash" })}>Delete</button>
+        {dialog}
+      </>
+    );
+  }
+  render(<Ask />);
+  const icon = async (button: string) => {
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    const action = within(await screen.findByRole("alertdialog")).getByRole("button", { name: button });
+    const name = action.querySelector("[data-icon]")?.getAttribute("data-icon");
+    fireEvent.click(action);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    return name;
+  };
+  expect(await icon("Keep")).toBe("check");
+  expect(await icon("Delete")).toBe("trash");
+});

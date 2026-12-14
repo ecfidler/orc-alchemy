@@ -16,7 +16,8 @@ const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment", "evoc
 const CLASSES: PickItem[] = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"].map((key) => ({ key, name: title(key) }));
 const COMPONENTS = ["verbal", "somatic", "material"];
 
-const LEVELS = Array.from({ length: 10 }, (_, n): [number, string] => [n, n === 0 ? "Cantrip" : `${ordinal(n)}-level`]);
+// The levels read Cantrip, 1st, 2nd, as each other level select of the forms (ORC-489).
+const LEVELS = Array.from({ length: 10 }, (_, n): [number, string] => [n, n === 0 ? "Cantrip" : ordinal(n)]);
 const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, school]);
 
 function SpellForm({ record, onChange, problems }: FormProps) {
@@ -68,13 +69,16 @@ function SpellForm({ record, onChange, problems }: FormProps) {
             />
           ))}
         </FieldRow>
-        <FieldLabel label="Material component" className="mt-[10px]">
-          <TextArea
-            value={String(components[tag("material-component")] ?? "")}
-            onValueChange={(value) => set("components", { ...components, [tag("material-component")]: value })}
-            rows={2}
-          />
-        </FieldLabel>
+        {/* The text of the material shows with Material, or when the spell has a text (ORC-489). */}
+        {(components[tag("material")] === true || String(components[tag("material-component")] ?? "") !== "") && (
+          <FieldLabel label="Material component" className="mt-[10px]">
+            <TextArea
+              value={String(components[tag("material-component")] ?? "")}
+              onValueChange={(value) => set("components", { ...components, [tag("material-component")]: value })}
+              rows={2}
+            />
+          </FieldLabel>
+        )}
       </Fieldset>
       {text("duration", "Duration")}
       <Fieldset legend="Class spell lists" look="section" errors={fieldErrors(problems, "spell-lists", "Class spell lists")}>

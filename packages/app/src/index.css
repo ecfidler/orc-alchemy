@@ -92,34 +92,54 @@
 
 /*
  * The phone taps of the builder (ORC-488, docs/design/theme.md "Action row" and docs/design/character-builder.md "A
- * narrow page"): narrower than 720px, each button, select and combobox of the builder, of its dialogs and of the sheet
- * panel is 40px tall, as the buttons of the action row are. The X of a row is 40px square, and a box has a hit area
- * 40px tall that does not change its look. Builder.tsx puts data-builder on the root while the builder shows, because
- * its dialogs portal to the body. In the components layer, so a utility class of a part still wins.
+ * narrow page") and of the homebrew forms (ORC-489, docs/design/homebrew-forms.md "A narrow page"): narrower than
+ * 720px, each button, select and combobox of the page, of its dialogs and of the sheet panel is 40px tall, as the
+ * buttons of the action row are. The X of a row is 40px square, and a box has a hit area 40px tall that does not change
+ * its look. The X of a token, a link button of a section rule and the action of a note line keep their size and get a
+ * hit area out of sight. Builder.tsx puts data-builder on the root while the builder shows, and HomebrewBuilder.tsx
+ * puts data-forms there, because the dialogs portal to the body. In the components layer, so a utility class of a part
+ * still wins.
  */
 @layer components {
   @media (max-width: 719px) {
-    :root[data-builder]
+    :root:is([data-builder], [data-forms])
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
       min-height: 40px;
     }
     /* A link with the look of a button is inline: a flex box gives it the height. */
-    :root[data-builder] a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
+    :root:is([data-builder], [data-forms]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    :root[data-builder] .ui-x-button {
+    :root:is([data-builder], [data-forms]) .ui-x-button {
       min-width: 40px;
       min-height: 40px;
     }
-    :root[data-builder] .ui-check {
+    :root:is([data-builder], [data-forms]) .ui-check {
       position: relative;
     }
-    :root[data-builder] .ui-check::after {
+    :root:is([data-builder], [data-forms]) .ui-check::after {
       content: "";
       position: absolute;
       inset: -13px -8px;
+    }
+    /* The X of a token draws its cross with its pseudo-elements, so padding makes its hit area, and a negative margin
+    keeps the token its size. */
+    :root[data-forms] .ui-token .ui-x-button {
+      box-sizing: content-box;
+      min-width: 0;
+      min-height: 0;
+      margin: -8px;
+      padding: 8px;
+    }
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action) {
+      position: relative;
+    }
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action)::after {
+      content: "";
+      position: absolute;
+      inset: -11px -8px;
     }
     /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
     area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The

@@ -90,6 +90,52 @@ A test for each form opens an imported item, saves it, and compares.
 * Each form keeps the order of its groups of today. Features (monster:
   Actions / features) is always last. This order is the **form order**.
 
+# The frame of a form
+
+Added by the design pass of the forms (ORC-489). The frame is the part that
+the 13 forms share: the Back link, the title, the pack field, the problems,
+Save and Cancel. A change to the frame changes each form.
+
+* **Back link:** a ghost link button above the title. Its text names the
+  place that it goes to: "Back to My Content", "Back to the entry" for a
+  form that a Compendium entry opened, or "Back to" and the name of the
+  pack for a form that the page of a pack opened.
+* **Title:** the `h1` is "New spell" for a new item. For a stored item it
+  names the item: "Edit spell: Penumbral Ray". The name is the stored name,
+  so it does not change while the user types. The title has the page title
+  style of the [Theme spec](theme.md).
+* **Sections:** the title of each section is also a heading of level 2.
+  Thus a screen reader lists the sections of a long form. The titles in a
+  [preview](#preview) are not headings.
+* **Pack field:** "Option source (pack)" is at most 26rem wide. A click or
+  the focus opens the list of the stored packs. A line under the field
+  says: "The pack to save the spell in. A new name makes a new pack." When
+  the name is not a stored pack, the line says: "This is a new pack. The
+  save creates it."
+* **A name that is taken:** when the pack already has an item of the type
+  with the same key, and that item is not the one that the form opened, the
+  name has a problem: "This pack already has a spell with this name." Thus
+  a save cannot replace another item.
+* **A field with a problem** has a red border (`--danger`) and its problem
+  under it.
+* **Save** is a solid button. **Cancel** is a ghost link to the place of
+  the Back link.
+* **After a save**, the status toast of the app says what the save did:
+  "Saved Penumbral Ray in My Spells." A type that is not in a pack has no
+  pack name: "Saved Common.".
+* **Focus:** after "Add a feature", the focus is in the name of the new
+  feature. After a delete of a feature, the focus is on the X of the
+  feature that took its place, or of the last feature, or on the add
+  button when no feature is left. After the X of a token in the Spells
+  table, the focus is on the add button of that slot.
+* **A narrow page:** under 720px, each button, select, segment and add
+  button of a form is 40px tall. The X of a card and of a row is 40px
+  square. The X of a token, a link on a section rule and a link in a note
+  keep their size and get a tap area of 40px. The Customize dialog uses
+  the forms, so it has the same sizes.
+* **A feature card on a narrow page:** under 520px, the X of the card is
+  in the top-right corner of the card, and the name has the full row.
+
 # Leaving a changed form
 
 Added after M9 (ORC-211).
@@ -206,6 +252,9 @@ Use this table to choose the control for a group.
   spells, weapons, tools, languages and attunement limits. Shorter lists
   have none: skills, damage types and conditions.
 * A long list shows its groups as small headings.
+* When a pick removes the only row that the search text matches, the search
+  text clears and the focus goes back to the search field (ORC-489). Thus
+  the user can type the next name at once.
 
 The modifier modal is not a picker. It closes on a click and has no search.
 
@@ -382,6 +431,12 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
 * The stored shape does not change: `{spell-level {index spell}}` in
   `:paladin-spells`, `:cleric-spells` or `:warlock-spells`. A row can hold
   zero, one or two spells.
+* A spell that no loaded pack has shows its key as a name, "Tidal Wave" for
+  `:tidal-wave`, with the muted note "not in your content" (ORC-489). The
+  save keeps the key.
+* The item keeps the spells of a class that is not the class of the form.
+  A line under the Class field says so: "This subclass also holds 3 spells
+  for a Cleric. They show when the class is Cleric." (ORC-489).
 
 ## Magic item
 
@@ -425,6 +480,12 @@ Layout and styling only, with one change: the class spell lists are one
 picker, and a new spell starts with no class. Components, Ritual and
 "Requires an attack roll" stay checkboxes.
 
+* The Level select shows Cantrip, 1st, 2nd and so on, as the Spells table
+  of the subclass form does (ORC-489). The words "1st-level" are only for a
+  phrase, such as "Add a 1st-level spell".
+* The Material component field shows only when Material is checked, or
+  when the stored item has a text there (ORC-489).
+
 # Features
 
 The feature list is shared by the race, subrace, background, class,
@@ -438,6 +499,7 @@ subclass, feat and monster forms.
 * The X on a feature that has content opens a confirm dialog: "Delete
   "Hold Breath"?" with Cancel and Delete feature. Content is a name, text,
   uses, or a type other than Other. An empty feature is deleted at once.
+  The Delete feature button has the trash icon, not the check (ORC-489).
 
 # Uses
 
@@ -517,7 +579,9 @@ A segmented toggle None / Fixed / Scaled / By level, under the label
 * The preview is under the control, with the label "Preview".
 * It draws the feature as the sheet does: a use bubble with circles for 8
   uses or fewer, a pool above 8, or plain text for no uses.
-* It draws the feature in the sheet section that its type gives.
+* It draws the feature in the sheet section that its type gives. The title
+  of that section is not a heading in a preview, so the previews add
+  nothing to the list of headings of the form (ORC-489).
 * The user can click the circles and the pool. Nothing is saved.
 * The example character has level 5 and 16 in the ability. The user can
   change both from the preview.

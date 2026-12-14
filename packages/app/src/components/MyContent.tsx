@@ -10,7 +10,18 @@ import { packOn } from "../state/item-on.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { type MagicItemRecord, type PackRecord, packName } from "../storage/packs.ts";
 import { reviewUsesPath, usesCount } from "./builders/review-uses.ts";
-import { ASIDE, type AskDelete, EditLink, OrcbrewExport, PageStatus, PrettyBox, type Report, useActions, useRestoredPacks } from "./content-parts.tsx";
+import {
+  ASIDE,
+  type AskDelete,
+  EditLink,
+  OrcbrewExport,
+  PageStatus,
+  PrettyBox,
+  type Report,
+  SavedToast,
+  useActions,
+  useRestoredPacks,
+} from "./content-parts.tsx";
 import { BUILDERS, packPath } from "./HomebrewBuilder.tsx";
 
 /** The items of the New content menu: the name of each form, and the name of one item of its type. */
@@ -70,6 +81,7 @@ export function MyContent() {
       {packs.length > 0 && <Packs packs={packs} report={report} />}
       {magicItems.length > 0 && <MagicItems items={magicItems} report={report} askDelete={askDelete} />}
       {restored && empty && <p className="mt-6">There is no homebrew in this browser. Import an .orcbrew file, or make an item with New content.</p>}
+      <SavedToast />
     </>
   );
 }

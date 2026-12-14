@@ -1,6 +1,7 @@
 // The feature list of the homebrew forms, and the type and uses controls of one feature, with the Cost control in
 // the class form and the subclass form (ORC-478).
 import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm, XButton } from "@orc-alchemy/ui";
+import { useEffect, useRef } from "react";
 import { tag, untag } from "../../engine/content.ts";
 import { AMOUNT_FIELD, COST_KEY } from "../../resources/pack-keys.ts";
 import { type CostContext, CostControl, FeaturePreview } from "./CostControl.tsx";
@@ -163,68 +164,90 @@ export function Traits({
   const costSuggestions = cost
     ? costLines(suggestItemResources(edit.get() as ItemRecord, formItemContext(cost.source.classKey, cost.resources)), cost.resources)
     : undefined;
+  // Where the focus goes after the next render (ORC-489): to the name of a new feature, or, after a delete, to the X of
+  // the feature in its place, of the one before it, or to the add button. Without it, the focus stays on the add
+  // button under the new card, or falls to the body.
+  const cards = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<{ kind: "name" | "x"; at: number } | null>(null);
+  useEffect(() => {
+    const next = focusNext.current;
+    if (next === null) return;
+    focusNext.current = null;
+    const all = cards.current?.querySelectorAll<HTMLElement>(":scope > [data-feature]") ?? [];
+    const card = all[Math.min(next.at, all.length - 1)];
+    const to =
+      card?.querySelector<HTMLElement>(next.kind === "name" ? "input" : ".ui-x-button") ?? cards.current?.querySelector<HTMLElement>(":scope > .ui-button");
+    to?.focus();
+  });
   const remove = async (i: number) => {
     const trait = traits[i];
-    if (featureHasContent(trait) && !(await confirm(deleteFeatureQuestion(trait), "Delete feature"))) return;
+    if (featureHasContent(trait) && !(await confirm(deleteFeatureQuestion(trait), "Delete feature", undefined, { actionIcon: "trash" }))) return;
+    focusNext.current = { kind: "x", at: i };
     edit.set(
       ["traits"],
       traits.filter((_, j) => j !== i),
     );
   };
+  const add = () => {
+    focusNext.current = { kind: "name", at: traits.length };
+    edit.set(["traits"], [...traits, {}]);
+  };
   return (
     <Fieldset legend={list.legend} look="section" errors={fieldErrors(problems, "traits", list.legend)}>
       {confirmDialog}
-      {traits.map((trait, i) => {
-        const n = i + 1;
-        return (
-          <Card
-            key={i}
-            top={
-              <>
-                <FieldLabel label="Name" className="min-w-[12rem] flex-1">
-                  <TextInput
-                    aria-label={`Feature ${n} name`}
-                    value={String(trait[tag("name")] ?? "")}
-                    onValueChange={(text) => edit.set(["traits", i, "name"], text)}
-                    width="full"
-                  />
-                </FieldLabel>
-                <FeatureType edit={edit} path={["traits", i]} name={`Feature ${n}`} types={list.types} />
-                {levelName !== null && (
-                  <SelectField
-                    label="Level"
-                    name={`Feature ${n} level`}
-                    value={trait[tag("level")]}
-                    options={numbers(range(1, 21))}
-                    onSelect={(v) => edit.set(["traits", i, "level"], v)}
-                    placeholder="-"
-                  />
-                )}
-                <XButton aria-label={`Delete feature ${n}`} onClick={() => void remove(i)} />
-              </>
-            }
-          >
-            <FieldLabel label="Description">
-              <TextArea
-                aria-label={`Feature ${n} description`}
-                value={String(trait[tag("description")] ?? "")}
-                onValueChange={(text) => edit.set(["traits", i, "description"], text)}
-                rows={3}
+      <div ref={cards}>
+        {traits.map((trait, i) => {
+          const n = i + 1;
+          return (
+            <Card
+              key={i}
+              top={
+                <>
+                  <FieldLabel label="Name" className="min-w-[12rem] flex-1">
+                    <TextInput
+                      aria-label={`Feature ${n} name`}
+                      value={String(trait[tag("name")] ?? "")}
+                      onValueChange={(text) => edit.set(["traits", i, "name"], text)}
+                      width="full"
+                    />
+                  </FieldLabel>
+                  <FeatureType edit={edit} path={["traits", i]} name={`Feature ${n}`} types={list.types} />
+                  {levelName !== null && (
+                    <SelectField
+                      label="Level"
+                      name={`Feature ${n} level`}
+                      value={trait[tag("level")]}
+                      options={numbers(range(1, 21))}
+                      onSelect={(v) => edit.set(["traits", i, "level"], v)}
+                      placeholder="-"
+                    />
+                  )}
+                  <XButton aria-label={`Delete feature ${n}`} onClick={() => void remove(i)} />
+                </>
+              }
+            >
+              <FieldLabel label="Description">
+                <TextArea
+                  aria-label={`Feature ${n} description`}
+                  value={String(trait[tag("description")] ?? "")}
+                  onValueChange={(text) => edit.set(["traits", i, "description"], text)}
+                  rows={3}
+                />
+              </FieldLabel>
+              <FeatureUses
+                edit={edit}
+                path={["traits", i]}
+                name={`Feature ${n}`}
+                levelName={levelName}
+                types={list.types}
+                cost={cost}
+                costSuggestion={costSuggestions?.get(i)}
               />
-            </FieldLabel>
-            <FeatureUses
-              edit={edit}
-              path={["traits", i]}
-              name={`Feature ${n}`}
-              levelName={levelName}
-              types={list.types}
-              cost={cost}
-              costSuggestion={costSuggestions?.get(i)}
-            />
-          </Card>
-        );
-      })}
-      <AddButton onClick={() => edit.set(["traits"], [...traits, {}])}>{list.add}</AddButton>
+            </Card>
+          );
+        })}
+        <AddButton onClick={add}>{list.add}</AddButton>
+      </div>
     </Fieldset>
   );
 }

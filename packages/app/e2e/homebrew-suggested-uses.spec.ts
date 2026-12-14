@@ -36,8 +36,8 @@ test("the uses line and the type line fill the controls with one click each, and
   await typeButton.click();
   await expect(typeButton).toHaveCount(0);
   await expect(combobox(page, "Feature 1 type")).toHaveText("Bonus Action");
-  // The preview puts the feature in Bonus Actions, with a bubble.
-  await expect(group(page, "Feature 1 preview").getByRole("heading", { level: 3 })).toHaveText("Bonus Actions");
+  // The preview puts the feature in Bonus Actions, with a bubble. The title of the section is not a heading in a preview (ORC-489).
+  await expect(group(page, "Feature 1 preview").locator("[data-section-title]")).toHaveText("Bonus Actions");
 });
 
 test("the feat's own section shows the line of the feat's description", async ({ page }) => {

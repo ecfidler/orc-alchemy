@@ -156,8 +156,8 @@ test("the preview draws each feature as the sheet draws it, under the same headi
   const sheetFeatures = within(screen.getByRole("group", { name: "Features & traits" }));
   FEATURES.forEach((feature, i) => {
     const name = feature["~:name"] as string;
-    const box = within(screen.getByRole("group", { name: `Feature ${i + 1} preview` }));
-    const heading = box.getByRole("heading", { level: 3 });
+    // The title of the sheet section. In a preview it is not a heading of the page (ORC-489).
+    const heading = screen.getByRole("group", { name: `Feature ${i + 1} preview` }).querySelector<HTMLElement>("[data-section-title]")!;
     const drawn = heading.nextElementSibling!.firstElementChild!;
     expect(drawn.textContent, name).toMatch(new RegExp(`^${name}`));
     // The same element on the sheet: the bubble or the plain feature with this name, under its heading.

@@ -35,7 +35,8 @@ const segmentTexts = (group: string) => segments(group).map((b) => b.textContent
 const pressedSegment = (group: string) => segments(group).find((b) => b.getAttribute("aria-pressed") === "true")?.textContent ?? null;
 const preview = (n = 1) => screen.getByRole("group", { name: `Feature ${n} preview` });
 /** The section heading and the bubble or plain feature in the preview. */
-const previewSection = (n = 1) => within(preview(n)).getByRole("heading", { level: 3 }).textContent;
+// The title of the sheet section in the preview. It is not a heading of the page (ORC-489).
+const previewSection = (n = 1) => preview(n).querySelector("[data-section-title]")?.textContent;
 const sentence = () => screen.queryByText(/^Uses equal/)?.textContent ?? null;
 
 test("None: no fields and no rest; the preview shows a plain feature; nothing is written", () => {
@@ -246,6 +247,20 @@ test("delete: a feature with content asks first; Cancel keeps it; an empty featu
   ).toEqual(["Cancel", "Delete feature"]);
   await answerConfirmDialog("Delete feature");
   await waitFor(() => expect(current["~:traits"]).toEqual([]));
+});
+
+test("the focus after an add is the name of the new feature, and after a delete it is the next delete button, or the add button (ORC-489)", async () => {
+  renderTraits([{}, {}]);
+  const focused = () => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+  fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
+  await waitFor(() => expect(focused()).toBe("Feature 3 name"));
+  // The feature that takes the place of the deleted one, then the last one, then the add button.
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 2" }));
+  await waitFor(() => expect(focused()).toBe("Delete feature 2"));
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 2" }));
+  await waitFor(() => expect(focused()).toBe("Delete feature 1"));
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 1" }));
+  await waitFor(() => expect(focused()).toBe("Add a feature"));
 });
 
 test("the shared list's title and add button; the monster's types: Other stores no type, and the preview puts a legendary action with the features", async () => {

@@ -59,7 +59,7 @@ test("a list that closes on a click: rows with a name, an example and an Add mar
     null,
     null,
   ]);
-  expect(within(dialog).getByRole("button", { name: "Close" }).className).toBe("ui-x-button");
+  expect(within(dialog).getByRole("button", { name: "Close" }).className).toBe("ui-x-button ui-modal-x");
 });
 
 test("a click picks the row and closes the list, and the focus goes back to the button", async () => {
@@ -226,6 +226,21 @@ test("search filters as the user types, by name or group, and shows a line when 
   fireEvent.keyDown(search, { key: "ArrowDown" });
   await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Apple" })));
   fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+  await waitFor(() => expect(document.activeElement).toBe(search));
+});
+
+test("in a list that stays open, a pick of the only match clears the search text and gives the focus back to the field (ORC-489)", async () => {
+  render(<FruitBowl search />);
+  const { dialog } = await open("Add fruit");
+  const search = within(dialog).getByRole("searchbox", { name: "Search" }) as HTMLInputElement;
+  const rows = () => [...dialog.querySelectorAll(".ui-list-row")].map((row) => row.getAttribute("aria-label"));
+  // With two matches, the text stays, so that the user can pick the second one.
+  fireEvent.change(search, { target: { value: "le" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Apple" }));
+  expect([search.value, rows()]).toEqual(["le", ["Lemon"]]);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Lemon" }));
+  expect(search.value).toBe("");
+  expect(rows()).toEqual(["Pear", "Plum", "Lime"]);
   await waitFor(() => expect(document.activeElement).toBe(search));
 });
 

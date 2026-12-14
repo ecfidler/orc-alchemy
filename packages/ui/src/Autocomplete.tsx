@@ -7,6 +7,11 @@ export type AutocompleteProps = {
   /** The texts the list offers. The user can also type any other text. */
   suggestions: readonly string[];
   placeholder?: string;
+  /**
+   * With true, a click on the field opens the list, and the list shows each suggestion while the text is empty, is a
+   * suggestion, or is the placeholder. Thus the user sees what there is before a letter (ORC-489).
+   */
+  openOnClick?: boolean;
   "aria-label"?: string;
   /** Layout classes, for example width. */
   className?: string;
@@ -18,9 +23,13 @@ export type AutocompleteProps = {
  * puts the suggestion in the field. Put it in a label, or give it an
  * `aria-label`.
  */
-export function Autocomplete({ value, onValueChange, suggestions, placeholder, "aria-label": ariaLabel, className }: AutocompleteProps) {
+export function Autocomplete({ value, onValueChange, suggestions, placeholder, openOnClick = false, "aria-label": ariaLabel, className }: AutocompleteProps) {
+  // A text that is a full value is not a search: the list then shows each suggestion.
+  const text = value.trim().toLowerCase();
+  const whole = text === "" || value === placeholder || suggestions.includes(value);
+  const items = openOnClick && !whole ? suggestions.filter((suggestion) => suggestion.toLowerCase().includes(text)) : suggestions;
   return (
-    <BaseAutocomplete.Root items={suggestions} value={value} onValueChange={onValueChange}>
+    <BaseAutocomplete.Root items={items} mode={openOnClick ? "none" : "list"} value={value} onValueChange={onValueChange} openOnInputClick={openOnClick}>
       <BaseAutocomplete.Input placeholder={placeholder} aria-label={ariaLabel} className={className ? `ui-combobox ${className}` : "ui-combobox"} />
       <BaseAutocomplete.Portal>
         <BaseAutocomplete.Positioner sideOffset={2} className="ui-select-positioner">

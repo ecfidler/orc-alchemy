@@ -16,7 +16,18 @@ import { itemOn, packOn } from "../state/item-on.ts";
 import { skippedOf, useSkippedUses } from "../state/skipped-uses.ts";
 import { displayNameOf, type PackRecord, packName } from "../storage/packs.ts";
 import { usesCount } from "./builders/review-uses.ts";
-import { ASIDE, type AskDelete, EditLink, OrcbrewExport, PageStatus, PrettyBox, type Report, useActions, useRestoredPacks } from "./content-parts.tsx";
+import {
+  ASIDE,
+  type AskDelete,
+  EditLink,
+  OrcbrewExport,
+  PageStatus,
+  PrettyBox,
+  type Report,
+  SavedToast,
+  useActions,
+  useRestoredPacks,
+} from "./content-parts.tsx";
 import { editPath, type FromPack } from "./HomebrewBuilder.tsx";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
@@ -142,6 +153,7 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
         </p>
       )}
       <Items pack={pack} links={links} report={report} askDelete={askDelete} />
+      <SavedToast />
     </>
   );
 }

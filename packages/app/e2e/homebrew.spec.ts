@@ -163,7 +163,7 @@ test("a spell made on My Content is a choice in a new wizard's spells", async ({
   await page.getByRole("button", { name: "New content" }).click();
   await page.getByRole("menuitem", { name: "Spell", exact: true }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Fire Pop");
-  await pickOption(page.getByRole("combobox", { name: "Level" }), "1st-level");
+  await pickOption(page.getByRole("combobox", { name: "Level" }), "1st");
   // A new spell is on no class list until the user picks one.
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
   await pickFromPicker(page.getByRole("button", { name: "Add a class", exact: true }), "Wizard");

@@ -35,6 +35,18 @@ test("the shell puts the logo and the nav in the rail, and the children in main"
   expect(heading.parentElement?.dataset.width).toBe("standard");
 });
 
+test("the first control of the shell goes to the page, past the rail (ORC-489)", () => {
+  render(
+    <Shell width="standard" logo={<a href="/">Logo</a>} nav={null}>
+      <h1>Page</h1>
+    </Shell>,
+  );
+  const skip = screen.getByRole("button", { name: "Skip to the page" });
+  expect(document.querySelector("button, a")).toBe(skip);
+  fireEvent.click(skip);
+  expect(document.activeElement).toBe(screen.getByRole("main"));
+});
+
 test("a flag tab with a short label holds the two labels, for the wide and the narrow page (ORC-413)", () => {
   render(
     <FlagTab color="green" current={false} short="Content" render={<a href="/content" />}>

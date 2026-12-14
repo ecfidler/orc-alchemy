@@ -472,8 +472,11 @@ export function RecordTextArea({ edit, field, label }: { edit: Edit; field: stri
  */
 export function Card({ top, children }: { top: ReactNode; children?: ReactNode }) {
   return (
-    <div className="grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
-      <FieldRow look="tight">{top}</FieldRow>
+    <div data-feature="" className="relative grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
+      {/* Narrower than 520px the X is at the top right corner, and the first field leaves its place free (ORC-489). */}
+      <div className="max-[519px]:[&_.ui-x-button]:absolute max-[519px]:[&_.ui-x-button]:top-[2px] max-[519px]:[&_.ui-x-button]:right-[2px] max-[519px]:[&>div>:first-child]:mr-[34px]">
+        <FieldRow look="tight">{top}</FieldRow>
+      </div>
       {children}
     </div>
   );

@@ -182,7 +182,7 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
         )}
       </div>
       <div role="group" aria-label={`${name} preview`} className="grid border-[1.5px] border-ink bg-paper px-3 pt-2 pb-3">
-        <EntrySection section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} closer={closer} />
+        <EntrySection section={shown.section} items={[item]} onUses={(_, next) => setSpent(next)} closer={closer} plainHeading />
       </div>
       {scaled && (
         <p aria-live="polite" className="text-[14.5px] text-ink-muted">

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../engine/content.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { useCharacter } from "../state/character.ts";
+import { useFlash } from "../state/flash.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listPacks, type PackRecord } from "../storage/packs.ts";
 import { Builder } from "./Builder.tsx";
@@ -49,7 +50,7 @@ async function authorFirePop(optionSource?: string) {
   const router = renderAt("/content/new/spell");
   await screen.findByRole("form", { name: "New spell" });
   type("Name", "Fire Pop");
-  await pickOption(screen.getByRole("combobox", { name: "Level" }), "1st-level");
+  await pickOption(screen.getByRole("combobox", { name: "Level" }), "1st");
   await pickOption(screen.getByRole("combobox", { name: "School" }), "evocation");
   type("Casting time", "1 action");
   type("Range", "60 feet");
@@ -125,7 +126,7 @@ test("the option source names the pack; Edit loads the stored spell, and a renam
   await screen.findByRole("form", { name: "Edit spell" });
   expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Fire Pop");
   expect(screen.getByLabelText<HTMLInputElement>("Option source (pack)").value).toBe("My Spells");
-  expect(screen.getByRole("combobox", { name: "Level" }).textContent).toBe("1st-level");
+  expect(screen.getByRole("combobox", { name: "Level" }).textContent).toBe("1st");
   expect(screen.getByRole("checkbox", { name: "Verbal" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Somatic" })).not.toBeChecked();
 
@@ -136,6 +137,49 @@ test("the option source names the pack; Edit loads the stored spell, and a renam
   expect(Object.keys(pack.plugin)).toEqual([SPELLS]);
   expect(Object.keys((pack.plugin as Record<string, object>)[SPELLS])).toEqual(["~:fire-pop"]);
   expect(storedItem("My Spells", "fire-pop")!["~:name"]).toBe("Fire Burst");
+});
+
+test("the title names the stored spell, each section is a heading, and Save gives the next page the text of what it saved (ORC-489)", async () => {
+  await authorFirePop("My Spells");
+  expect(useFlash.getState().text).toBe("Saved Fire Pop in My Spells.");
+  cleanup();
+  renderAt("/content/edit/spell/My%20Spells/fire-pop");
+  await screen.findByRole("form", { name: "Edit spell" });
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Edit spell: Fire Pop");
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Components", "Class spell lists"]);
+  expect(screen.getByRole("link", { name: "Back to My Content" }).getAttribute("href")).toBe("/content");
+  // The line under the pack field says what a new name does.
+  expect(screen.getByText("The pack to save the spell in. A new name makes a new pack.")).toBeTruthy();
+  type("Option source (pack)", "Other Spells");
+  expect(screen.getByText("This is a new pack. The save creates it.")).toBeTruthy();
+});
+
+test("a name that another spell of the pack has is a problem, so that a save does not replace that spell (ORC-489)", async () => {
+  await authorFirePop("My Spells");
+  cleanup();
+  renderAt("/content/new/spell");
+  await screen.findByRole("form", { name: "New spell" });
+  type("Name", "Fire Pop");
+  // The default pack has no Fire Pop.
+  expect(problems("Name")).toBeNull();
+  type("Option source (pack)", "My Spells");
+  expect(problems("Name")).toBe("This pack already has a spell with this name.");
+  expect(save().disabled).toBe(true);
+  type("Name", "Fire Pop II");
+  expect(problems("Name")).toBeNull();
+  cleanup();
+  // The stored spell can keep its own name.
+  renderAt("/content/edit/spell/My%20Spells/fire-pop");
+  await screen.findByRole("form", { name: "Edit spell" });
+  expect(problems("Name")).toBeNull();
+});
+
+test("the Material component field shows only with Material (ORC-489)", async () => {
+  renderAt("/content/new/spell");
+  await screen.findByRole("form", { name: "New spell" });
+  expect(screen.queryByLabelText("Material component")).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Material" }));
+  expect(screen.getByLabelText("Material component")).toBeTruthy();
 });
 
 test("an edit of an item that is not stored says so", async () => {

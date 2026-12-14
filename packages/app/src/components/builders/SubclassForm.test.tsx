@@ -340,7 +340,8 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     "oath-of-tides": [
       ["3rd", "1st", "Sanctuary", "Bless"],
       ["5th", "2nd", "Zone of Truth", "+"],
-      ["9th", "3rd", "+", "tidal-wave"],
+      // A spell that no loaded list has shows its key as a name. The note is a different part of the token.
+      ["9th", "3rd", "+", "Tidal Wave"],
       ["13th", "4th", "+", "+"],
       ["17th", "5th", "+", "+"],
     ],
@@ -365,6 +366,9 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     const router = renderAt(`/content/edit/subclass/Reef/${key}`);
     await screen.findByRole("textbox", { name: "Name" });
     expect(table(titles[i]).slice(1)).toEqual(expected[key]);
+    // Only the spell that no loaded list has gets the note (ORC-489).
+    const notes = [...document.querySelectorAll(".ui-token-note")].map((n) => n.textContent);
+    expect(notes).toEqual(key === "oath-of-tides" ? ["not in your content"] : []);
     fireEvent.click(save());
     await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
     cleanup();

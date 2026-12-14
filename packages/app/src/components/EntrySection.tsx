@@ -22,11 +22,16 @@ export const FEATURE_SECTION_TITLES: Record<FeatureSection, string> = {
  * it stays at the top of the list that scrolls, on the fill of the box (`ui-sticky`), while its section moves below it
  * (ORC-473).
  */
-export function SectionHeading({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
+export function SectionHeading({ children, sticky = false, plain = false }: { children: ReactNode; sticky?: boolean; plain?: boolean }) {
+  // In a preview of a form, the title is not a heading of the page (ORC-489).
+  const Title = plain ? "div" : "h3";
   return (
-    <h3 className={`border-b border-rule font-sans text-[10.5px] font-medium tracking-[0.08em] text-ink-muted uppercase ${sticky ? "ui-sticky" : ""}`}>
+    <Title
+      data-section-title=""
+      className={`border-b border-rule font-sans text-[10.5px] font-medium tracking-[0.08em] text-ink-muted uppercase ${sticky ? "ui-sticky" : ""}`}
+    >
       {children}
-    </h3>
+    </Title>
   );
 }
 
@@ -47,11 +52,14 @@ export function EntrySection({
   onUses,
   closer,
   sticky,
+  plainHeading,
   ...costs
-}: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses; closer?: Closer; sticky?: boolean } & Costs) {
+}: { section: FeatureSection; items: SheetFeature[]; onUses?: OnUses; closer?: Closer; sticky?: boolean; plainHeading?: boolean } & Costs) {
   return (
     <div className="grid gap-2.5">
-      <SectionHeading sticky={sticky}>{FEATURE_SECTION_TITLES[section]}</SectionHeading>
+      <SectionHeading sticky={sticky} plain={plainHeading}>
+        {FEATURE_SECTION_TITLES[section]}
+      </SectionHeading>
       <Features items={items} onUses={onUses} closer={closer} {...costs} />
     </div>
   );

@@ -244,7 +244,9 @@ test("None removes :frequency; a feat with no type shows Other and stores no typ
   expect(shown("Feat amount")).toBe("2");
   // The preview draws the feat as a trait with its bubble.
   const preview = within(screen.getByRole("group", { name: "Feat preview" }));
-  expect(preview.getByRole("heading", { level: 3 }).textContent).toBe("Features, Traits, and Feats");
+  // The title of a preview is not a heading of the page (ORC-489).
+  expect(preview.queryByRole("heading")).toBeNull();
+  expect(preview.getByText("Features, Traits, and Feats")).toBeTruthy();
   expect(preview.getByRole("slider").querySelectorAll(".ui-slot-circle")).toHaveLength(2);
   press("Feat Uses", "None");
   await saveAndLeave(router);

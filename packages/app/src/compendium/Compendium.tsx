@@ -6,6 +6,7 @@ import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound } from "../components/NotFound.tsx";
+import { useFlashStatus } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { displayNames } from "../storage/packs.ts";
 import { ClassList } from "./ClassList.tsx";
@@ -45,9 +46,11 @@ function useCompendium() {
   return { index, problem, retry: () => setAttempt((n) => n + 1) };
 }
 
-/** The route of all Compendium pages: it gives them the index, and a load that fails shows in the toast. */
+/** The route of all Compendium pages: it gives them the index. A load that fails shows in the toast, and so does the save that opened the page. */
 export function CompendiumLayout() {
   const { index, problem, retry } = useCompendium();
+  // The status of the save of a homebrew form that opened an entry (ORC-489).
+  const saved = useFlashStatus();
   return (
     <>
       <Outlet context={index} />
@@ -55,8 +58,8 @@ export function CompendiumLayout() {
           early for a long table, which the router renders after the browser scrolls (ORC-399). */}
       <ScrollRestoration />
       <Toast
-        status=""
-        statusKey={0}
+        status={saved.text}
+        statusKey={saved.key}
         noteName="Compendium problem"
         note={problem === null ? null : { text: problem, action: { label: "Try again", onClick: retry } }}
       />
