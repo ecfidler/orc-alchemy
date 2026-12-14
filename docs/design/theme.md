@@ -918,13 +918,10 @@ page has the Standard width.
 ORC-149, ORC-490. Route `/preferences`, linked from the orange Preferences
 tab. The page has the Text width.
 
-* **The title:** "Preferences", a page title. Under it, one line in
-  `--ink-muted`: "Preferences stay in this browser. An export does not
-  include them."
+* **The title:** "Preferences", a page title.
 * **A section:** its title is a section title on a rule (`SectionRule`),
   and the title names the section. The first section is 24px under the
-  line of the title. A later section is 32px under the section before
-  it.
+  title. A later section is 32px under the section before it.
 * **A control with a label** has its label above it in Inter caps
   (`FieldLabel`), as in a form.
 * The section "Appearance" has one Select, with the label "Theme":

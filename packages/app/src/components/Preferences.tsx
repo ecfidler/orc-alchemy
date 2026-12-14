@@ -33,7 +33,6 @@ export function Preferences() {
   return (
     <>
       <h1 className={PAGE_TITLE}>Preferences</h1>
-      <p className="mt-1 text-ink-muted">Preferences stay in this browser. An export does not include them.</p>
       <Section title="Appearance" className="mt-6">
         <FieldLabel label="Theme" className="mt-3">
           <Select value={theme} options={THEMES} onValueChange={setTheme} />

@@ -27,7 +27,6 @@ test("the Appearance section holds the theme choice, Match System is the default
   expect(theme().textContent).toBe("Match System");
   expect(await optionNames(theme())).toEqual(["Light", "Dark", "Match System"]);
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-  expect(screen.getByText("Preferences stay in this browser. An export does not include them.")).toBeTruthy();
 });
 
 test("Dark applies at once and is stored; Match System removes the key", async () => {
