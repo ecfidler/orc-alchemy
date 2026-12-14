@@ -291,7 +291,12 @@ bun run test       # vitest
     text and the note in the name, for example "Chain Mail 16". `title`
     shows a bold title over the items and names the list. With `checked`
     (the value of one item), the items are radio items (`menuitemradio`):
-    the checked item is bold and has `aria-checked`. With `checkedValues`
+    the checked item is bold, has a check mark before it, and has
+    `aria-checked`. `disabledValues` keeps those items in the list,
+    muted, and they take no pick. `widthOf` (a ref) gives the list the
+    width and left edge of that element, for example the panel of a
+    narrow page, with no height limit of its own. On a phone (under
+    720px) each row is 40px tall (ORC-486). With `checkedValues`
     (the values of some items), the items are checkbox items
     (`menuitemcheckbox`) with a check box, and a pick does not close the
     menu. Do not give `checked` and `checkedValues` together. `variant="bare"`
@@ -709,10 +714,12 @@ bun run test       # vitest
     small ghost `Button` for the action. Give a new `statusKey` with each
     text, also the same text: the toast shows it again and starts the
     time again. The text hides after `duration` (`TOAST_DURATION`, 6000
-    ms), with a short fade; "" hides it at once. It does not hide while
-    the pointer or the focus is on the toast; the time starts again when
-    they leave. The note stays until the owner takes it away. After the
-    note's action, the focus goes back to where it was before it went
+    ms), with a short fade; "" hides it at once. Only its buttons take
+    taps: a tap on the text or the note goes to the page under it
+    (ORC-486). It does not hide while the pointer is on a button of the
+    toast or the focus is in it; the time starts again when they leave.
+    The note stays until the owner takes it away. After the note's
+    action, the focus goes back to where it was before it went
     into the toast. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
@@ -722,7 +729,9 @@ bun run test       # vitest
     (`ToastTone`) shows a refusal on the danger red. The status and the
     note are at least 320px wide (ORC-372). On a phone it keeps a 16px
     gutter and a long text wraps. It is above a modal dialog and under a
-    small popup or a menu. With `prefers-reduced-motion: reduce` it does
+    small popup or a menu, but a refusal (`tone="error"`) is above them,
+    because it comes from a popup that is still open. With
+    `prefers-reduced-motion: reduce` it does
     not fade or move. Tests find the status by `[data-toast-status]`, and
     its tone by `data-tone="error"` on that element. Styles:
     `src/toast.css`.

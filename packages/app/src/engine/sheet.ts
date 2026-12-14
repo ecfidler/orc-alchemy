@@ -4,13 +4,12 @@
 // second sheet. Numbers stay numbers and components format them; only the
 // ready-to-print feature and attack text is formatted here.
 import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
-import { type CostSpend, type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
+import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
 import { acShown } from "./ac-pick.ts";
-import { type ConcentrationNote, type ConditionAction, conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
+import { conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
 import { CUSTOM_VALUES, customItems } from "./equipment.ts";
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
-import { type HitDiceAction, type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
-import type { HitPointAction } from "./hit-points.ts";
+import { type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import {
   type AcPick,
   acPick,
@@ -184,47 +183,6 @@ export type PrepareSpell = (spell: SpellRef, prepared: boolean) => void;
 
 /** Opens the Spells panel at a spell, or at the top of its list without one (ORC-285). */
 export type OpenSpells = (spell?: SpellRef) => void;
-
-/**
- * The play controls of the sheet (docs/design/sheet-interactivity.md): the handlers that change the play state, and the
- * text of the status toast. The sheet page gives it; without it, as in the builder preview, the sheet shows the play
- * state and cannot change it. Later tickets add a handler for each new control.
- */
-export interface SheetPlay {
-  /** The text of the last action for the status toast of the sheet (ORC-326): "" when the sheet opens. */
-  status: string;
-  /** Changes with each action, so that the toast also shows and reads out a text that is the same as the last one. */
-  statusKey?: number;
-  /** Applies an action of the Hit points popup or the Temporary hit points popup, as one sheet change (ORC-314). */
-  onHitPoints: (action: HitPointAction) => void;
-  /** Applies an action of the Hit dice popup: Spend (also Roll for me) or Regain, as one sheet change (ORC-317). */
-  onHitDice: (action: HitDiceAction) => void;
-  /** Writes the death save counts after a click or an arrow key on the Death saves box, as one sheet change (ORC-315). */
-  onDeathSaves: (saves: DeathSaves) => void;
-  /**
-   * Writes the spent uses of a feature, by its id, after a change of its use bubble, as one sheet change (ORC-316,
-   * ORC-467). Each feature has its own count, also when another feature has the same name and unit.
-   */
-  onUses: (id: string, spent: number) => void;
-  /** Spends the cost of an option after a click on its cost button, as one sheet change, and shows its text (ORC-469). */
-  onCost: (spend: CostSpend) => void;
-  /** Applies an action of the Conditions and statuses box: add or remove a condition, or end the concentration mark (ORC-322). */
-  onConditions: (action: ConditionAction) => void;
-  /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */
-  onInspiration: (on: boolean) => void;
-  /** Writes the AC pick after a pick in the menu of the Armor Class box, as one sheet change; null is "Worn armor" (ORC-325). */
-  onAcPick: (pick: AcPick | null) => void;
-  /** The ids of the closed entries of "Features & traits" (engine/closed.ts, ORC-473), and their write as one sheet change. */
-  closed?: readonly string[];
-  onClosed?: (ids: readonly string[]) => void;
-  /**
-   * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
-   * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.
-   */
-  concentrationNote?: ConcentrationNote | null;
-  /** Takes the concentration note away after a click on its Dismiss button (ORC-326). */
-  onDismissNote: () => void;
-}
 
 export interface Spellcasting extends SpentSlotGroups {
   casters: Spellcaster[];

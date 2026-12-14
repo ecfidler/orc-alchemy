@@ -43,9 +43,10 @@ type Phase = "open" | "leaving" | "closed";
 /**
  * A toast at the bottom centre of the screen, above the safe area. It takes no space in the page, so a text that
  * comes and goes moves nothing. It shows one status text, which hides after `duration`, and one note above it,
- * which stays. The status does not hide while the pointer or the focus is on the toast; the time starts again when
- * they leave. A new `statusKey` replaces the text and starts the time again. The X of the status ("Dismiss the message") hides
- * it at once (ORC-372). The status and the note are polite live regions that are always in the page; the X is out of
+ * which stays. Only its buttons take taps: a tap on the text or the note goes to the page under it (ORC-486). The
+ * status does not hide while the pointer is on a button of the toast or the focus is in it; the time starts again
+ * when they leave. A refusal (tone "error") shows above the popups and menus. A new `statusKey` replaces the text and
+ * starts the time again. The X of the status ("Dismiss the message") hides it at once (ORC-372). The status and the note are polite live regions that are always in the page; the X is out of
  * the region, so a screen reader does not read it with the text. The toast is in a portal at the end of the body.
  */
 export function Toast({ status, statusKey, note = null, noteName = "Note", duration = TOAST_DURATION, tone = "status" }: ToastProps) {

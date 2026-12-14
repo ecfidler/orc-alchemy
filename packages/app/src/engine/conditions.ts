@@ -17,6 +17,12 @@ export const conditionName = (condition: Condition) => condition.charAt(0).toUpp
 /** The conditions that set each speed of the sheet to 0. */
 export const SPEED_ZERO: ReadonlySet<Condition> = new Set<Condition>(["grappled", "paralyzed", "petrified", "restrained", "stunned", "unconscious"]);
 
+/**
+ * The conditions that make a character incapacitated (SRD 5.1, Appendix A): the character can take no actions or
+ * reactions. Their tokens have a 2px border (ORC-486).
+ */
+export const INCAPACITATING: ReadonlySet<Condition> = new Set<Condition>(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"]);
+
 /** The conditions of a list of condition keys, as built gives them ("poisoned", "~:poisoned"), in the order of the menu. */
 export function conditionsOf(keys: readonly string[]): Condition[] {
   const names = new Set(keys.map((key) => unqualify(untag(key))));
@@ -100,6 +106,13 @@ export function conditionMenu(conditions: readonly Condition[], immune: readonly
   return exhaustion > 0 ? entries : [...entries, { condition: EXHAUSTION, name: EXHAUSTION_NAME, note: "" }];
 }
 
+/** The cause of the speed of a dead character, for the caption under the speed. The speed then shows "—". */
+export const DEAD_CAUSE = "Dead";
+
+/** True when the character is dead: three failed death saves, or exhaustion level 6. */
+export const isDead = (state: Pick<StatusState, "deathSaves" | "exhaustion">) =>
+  state.deathSaves.failures >= DEATH_SAVE_LIMIT || deadOfExhaustion(state.exhaustion);
+
 /** A speed of the sheet. */
 export interface SpeedLine {
   feet: number;
@@ -119,13 +132,15 @@ interface SpeedEffect {
  * the lowest result of the first speed shows with its cause; with the same
  * result, the first cause in the order of the menu, so exhaustion comes
  * last. Exhaustion level 2 halves each speed, rounded down, and level 5 sets
- * each to 0.
+ * each to 0. A dead character (three failures, or exhaustion level 6) has
+ * speed 0 with the cause "Dead", before all others (ORC-486).
  */
 export function shownSpeeds<S extends SpeedLine>(speeds: readonly S[], state: StatusState): { speeds: S[]; cause: string | null } {
+  const dead: SpeedEffect[] = isDead(state) ? [{ cause: DEAD_CAUSE, feet: () => 0 }] : [];
   const zero: SpeedEffect[] = CONDITION_KEYS.filter(
     (condition) => SPEED_ZERO.has(condition) && (state.conditions.includes(condition) || (condition === "unconscious" && unconsciousAtZero(state))),
   ).map((condition) => ({ cause: conditionName(condition), feet: () => 0 }));
-  const effects = [...zero, ...exhaustionSpeed(state.exhaustion)];
+  const effects = [...dead, ...zero, ...exhaustionSpeed(state.exhaustion)];
   const first = speeds[0]?.feet ?? 0;
   const lowest = effects.reduce<SpeedEffect | null>((low, effect) => (low === null || effect.feet(first) < low.feet(first) ? effect : low), null);
   if (lowest === null) return { speeds: [...speeds], cause: null };

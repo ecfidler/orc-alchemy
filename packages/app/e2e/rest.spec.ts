@@ -101,9 +101,10 @@ for (const [width, height] of [
     expect(await labels()).toEqual(rows);
     await dialog(page).getByRole("button", { name: "Take back the d10, +8" }).click();
     expect(await layout(page)).toEqual(before);
-    // The note of a roll that is not valid takes no space.
+    // The note of a roll that is not valid shows as a refusal in the toast, and takes no space in the dialog (ORC-486).
     await spend(page, "d8", "9");
-    await expect(dialog(page).getByText("Type a roll from 1 to 8 for the d8.")).toBeVisible();
+    await expect(statusLine(page)).toHaveText("Type a roll from 1 to 8 for the d8.");
+    await expect(statusLine(page)).toHaveAttribute("data-tone", "error");
     expect(await layout(page)).toEqual(before);
   });
 }
@@ -319,7 +320,7 @@ test("the builder has no Rest button", async ({ page }) => {
   await expect(restButton(page)).toHaveCount(0);
 });
 
-test("the menu has Dawn only when the character has a feature with Dawn uses", async ({ page }) => {
+test("the menu has Dawn only when the character has a feature with Dawn uses; with none spent, Dawn is disabled (ORC-486)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, FIGHTER);
   await restButton(page).click();
@@ -327,7 +328,13 @@ test("the menu has Dawn only when the character has a feature with Dawn uses", a
   await page.keyboard.press("Escape");
   await openWithValues(page, WIZARD);
   await restButton(page).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn nothing spent"]);
+  await expect(page.getByRole("menuitem", { name: /^Dawn/ })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
+  await openWithValues(page, WIZARD, { "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/day": { "Arcane Recovery": 1 } } });
+  await restButton(page).click();
   await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn"]);
+  await expect(page.getByRole("menuitem", { name: "Dawn" })).not.toHaveAttribute("aria-disabled", "true");
 });
 
 const longChanges = (page: Page) => dialog(page, "Long rest").getByRole("region", { name: "This rest will change" }).getByRole("listitem");

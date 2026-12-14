@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, expect, test, vi } from "vitest";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import type { DeathSaves } from "../engine/play.ts";
-import type { Sheet, SheetPlay } from "../engine/sheet.ts";
+import type { Sheet } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { HitPointsBox } from "./HitPointsBox.tsx";
 
@@ -92,6 +93,7 @@ const playOf = (
   onInspiration: vi.fn(),
   onAcPick: vi.fn(),
   onDismissNote: vi.fn(),
+  onRefusal: vi.fn(),
 });
 
 const hitPointsButton = () => screen.getByRole("button", { name: /^Hit points, / });
@@ -169,26 +171,37 @@ test("Heal and Set HP send their action", async () => {
   }
 });
 
-test("with no number, the popup stays open and a note says so, in space that the popup keeps; Enter in the Amount field does nothing", async () => {
+test("with no number, the popup stays open and the toast shows the refusal; the popup keeps no note line (ORC-486)", async () => {
   const play = playOf();
   render(<CharacterSheet sheet={sheet} play={play} />);
   const popup = await openPopup(hitPointsButton(), "Hit points");
   const field = within(popup).getByRole("textbox", { name: "Amount" });
-  const note = within(popup).getByRole("status");
-  // NoteSpace of the package keeps the height of one note line.
-  expect(note.className).toBe("ui-note-space");
-  expect(note.textContent).toBe("");
+  expect(within(popup).queryByRole("status")).toBeNull();
   fireEvent.click(within(popup).getByRole("button", { name: "Damage" }));
-  expect(note.textContent).toBe(AMOUNT_NOTE);
+  expect(play.onRefusal).toHaveBeenLastCalledWith(AMOUNT_NOTE);
+  // A number below 0 is not an amount.
   fireEvent.change(field, { target: { value: "-3" } });
-  // A new entry takes the note away; a number below 0 is not an amount.
-  expect(note.textContent).toBe("");
   fireEvent.click(within(popup).getByRole("button", { name: "Heal" }));
-  expect(note.textContent).toBe(AMOUNT_NOTE);
-  fireEvent.change(field, { target: { value: "7" } });
-  fireEvent.keyDown(field, { key: "Enter" });
+  expect(play.onRefusal).toHaveBeenCalledTimes(2);
   expect(play.onHitPoints).not.toHaveBeenCalled();
   expect(screen.getByRole("dialog", { name: "Hit points" })).toBe(popup);
+});
+
+test("Damage is the solid button; Enter in the Amount field does Damage, and Heal with a plus sign; a hint says so (ORC-486)", async () => {
+  const play = playOf();
+  render(<CharacterSheet sheet={sheet} play={play} />);
+  let popup = await openPopup(hitPointsButton(), "Hit points");
+  expect(within(popup).getByRole("button", { name: "Damage" }).dataset.variant).toBe("solid");
+  expect(within(popup).getByText("Enter: damage. +8: heal.")).toBeTruthy();
+  fireEvent.change(within(popup).getByRole("textbox", { name: "Amount" }), { target: { value: "7" } });
+  fireEvent.keyDown(within(popup).getByRole("textbox", { name: "Amount" }), { key: "Enter" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(play.onHitPoints).toHaveBeenLastCalledWith({ kind: "damage", amount: 7 });
+  popup = await openPopup(hitPointsButton(), "Hit points");
+  fireEvent.change(within(popup).getByRole("textbox", { name: "Amount" }), { target: { value: "+8" } });
+  fireEvent.keyDown(within(popup).getByRole("textbox", { name: "Amount" }), { key: "Enter" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(play.onHitPoints).toHaveBeenLastCalledWith({ kind: "heal", amount: 8 });
 });
 
 test("the Temporary hit points popup: the field starts with the amount of now, and Enter does Set temp HP", async () => {

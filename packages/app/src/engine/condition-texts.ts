@@ -59,3 +59,12 @@ export const EXHAUSTION_TEXTS: readonly string[] = [
   "Speed reduced to 0",
   "Death",
 ];
+
+/** The rules of death saves (SRD 5.1, "Death Saving Throws"), for the popup of the label "Death saves" (ORC-486). */
+export const DEATH_SAVE_RULES: readonly string[] = [
+  "At the start of each of your turns at 0 hit points, roll a d20.",
+  "10 or higher is a success. 9 or lower is a failure.",
+  "A 1 counts as two failures. A 20 gives you back 1 hit point.",
+  "Three successes: you are stable. Three failures: you die.",
+  "Damage at 0 hit points is one failure, or two from a critical hit.",
+];

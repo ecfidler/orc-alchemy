@@ -30,6 +30,15 @@ async function act(page: Page, amount: string, button: "Damage" | "Heal" | "Set 
   await page.mouse.move(0, 0);
 }
 
+/** Clicks Dead and then "Undo one failure" in its popup, which closes (ORC-486). */
+async function undo(page: Page) {
+  await dead(page).click();
+  const popup = page.getByRole("dialog", { name: "Dead" });
+  await expect(popup).toContainText("Three failed death saves.");
+  await popup.getByRole("button", { name: "Undo one failure" }).click();
+  await expect(popup).toHaveCount(0);
+}
+
 /** Sets a group with the keyboard, from the count it has now. */
 async function setGroup(page: Page, group: "successes" | "failures", to: number) {
   const slider = group === "successes" ? successes(page) : failures(page);
@@ -71,7 +80,7 @@ for (const [width, height] of [
     await check("Death saves Dead");
     await setGroup(page, "successes", 0);
     await check("Death saves Dead");
-    await dead(page).click();
+    await undo(page);
     await setGroup(page, "failures", 0);
     await expect(failures(page)).toHaveAttribute("aria-valuetext", "0 of 3");
     await check("Death saves");
@@ -124,7 +133,7 @@ test("a hover on a group gives a light fill to the circle that a click changes",
   expect(await fill(0)).not.toBe(full);
 });
 
-test("instant death shows Dead; each click on Dead clears one failure; Heal clears the two groups", async ({ page }) => {
+test("instant death shows Dead; Undo one failure in its popup clears one failure; Heal clears the two groups", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openFighter(page);
   await setGroup(page, "successes", 2);
@@ -137,7 +146,7 @@ test("instant death shows Dead; each click on Dead clears one failure; Heal clea
   // Only one Dead label: none beside the label "Death saves".
   await expect(box(page).getByText("Dead", { exact: true })).toHaveCount(1);
 
-  await dead(page).click();
+  await undo(page);
   await expect(dead(page)).toHaveCount(0);
   await expect(failures(page)).toHaveAttribute("aria-valuetext", "2 of 3");
   await expect(failures(page)).toBeFocused();
@@ -193,13 +202,16 @@ test("each group is one Tab stop; the arrow keys change it; the focus goes with 
   await expect(successes(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dead(page)).toBeFocused();
-  // Enter on Dead clears one failure; the focus goes back to the circles.
+  // Enter on Dead opens its popup with the focus on Undo one failure; Enter there clears one failure, and the focus goes
+  // back to the circles (ORC-486).
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Undo one failure" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(failures(page)).toBeFocused();
   await expect(failures(page)).toHaveAttribute("aria-valuetext", "2 of 3");
   await page.keyboard.press("ArrowRight");
   await expect(dead(page)).toBeFocused();
-  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowDown");
   await expect(failures(page)).toBeFocused();
   // A change that comes from the Hit points popup does not take the focus.
   await act(page, "200", "Damage");

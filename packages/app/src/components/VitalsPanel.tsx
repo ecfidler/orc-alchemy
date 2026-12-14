@@ -2,9 +2,11 @@
 import { ShadedPanel } from "@orc-alchemy/ui";
 import { useRef } from "react";
 import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
-import { deadOfExhaustion, maxCaption } from "../engine/conditions.ts";
-import type { Sheet, SheetPlay } from "../engine/sheet.ts";
+import { DEAD_CAUSE, deadOfExhaustion, maxCaption } from "../engine/conditions.ts";
+import type { Sheet } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { useMarkName } from "../state/spell-records.ts";
 import { ConditionsBox } from "./ConditionsBox.tsx";
 import { DeathSavesBox } from "./DeathSavesBox.tsx";
 import { HitDiceBox } from "./HitDiceBox.tsx";
@@ -14,12 +16,14 @@ import { RowBox, type RowBoxMenu } from "./sheet-parts.tsx";
 /** The vitals panel. `preview` and `play` are the props of CharacterSheet; `narrow` is a sheet under 720px. */
 export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; preview: boolean; narrow: boolean; play: SheetPlay | undefined }) {
   const vitals = useRef<HTMLDivElement>(null);
+  // The name of the spell of the concentration mark, for the status text when the hit points go to 0 and it ends (ORC-486).
+  const markName = useMarkName(sheet.concentration ?? "");
   return (
     // The wrapper gives the panel's width to a popup of the Hit points box on a narrow sheet.
     <div ref={vitals} className="grid">
       <ShadedPanel className="@container/vitals">
         <div className="flex justify-evenly gap-2">
-          {/* With play, the box is a button that opens the menu "Armor class shows" (ORC-325). A pick changes only the number. */}
+          {/* With play, the box is a button that opens the menu "Show AC for" (ORC-325, ORC-486). A pick changes only the number. */}
           <RowBox label="Armor Class" shield menu={play ? armorClassMenu(sheet, play) : undefined}>
             {sheet.armorClass}
           </RowBox>
@@ -30,13 +34,14 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             {/* Only the first speed's number is large. Its qualifier and the other speeds are small lines under it. When a
             condition changes the speed, a caption in red caps gives the cause in the place of the qualifier (ORC-322).
             On the sheet with play controls, the first speed keeps the line of the caption, so a cause moves nothing. A
-            character with no race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485). */}
+            character with no race has no speed: "—" with the muted caption "No race", or the cause of a condition (ORC-485).
+            A dead character has no speed: "—" with the caption "Dead" (ORC-486). */}
             {sheet.speeds.map((speed, i) => {
-              const noRace = i === 0 && sheet.race === null && speed.feet === 0;
-              const caption = i === 0 ? (sheet.speedCause ?? (noRace ? "No race" : speed.label)) : speed.label;
+              const noSpeed = i === 0 && ((sheet.race === null && speed.feet === 0) || sheet.speedCause === DEAD_CAUSE);
+              const caption = i === 0 ? (sheet.speedCause ?? (noSpeed ? "No race" : speed.label)) : speed.label;
               return (
                 <span key={i} className={i === 0 ? "block" : "block font-sans text-[11px] leading-snug text-ink-muted"}>
-                  {noRace ? "—" : `${speed.feet} ft.`}
+                  {noSpeed ? "—" : `${speed.feet} ft.`}
                   {(caption || (i === 0 && play)) && (
                     <>
                       {" "}
@@ -76,13 +81,25 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
             caption={maxCaption(sheet.exhaustion)}
             temp={sheet.tempHitPoints}
             temporary={!preview}
-            onAction={play?.onHitPoints}
+            onAction={play && ((action) => play.onHitPoints(action.kind === "remove-temp" || !sheet.concentration ? action : { ...action, markName }))}
+            onRefusal={play?.onRefusal}
             popupWidthOf={narrow ? vitals : null}
             className={preview ? undefined : "col-span-2 @min-[600px]/vitals:col-span-1"}
           />
-          <HitDiceBox dice={sheet.hitDice} onAction={sheet.hitDice.length > 0 ? play?.onHitDice : undefined} popupWidthOf={narrow ? vitals : null} />
+          <HitDiceBox
+            dice={sheet.hitDice}
+            onAction={sheet.hitDice.length > 0 ? play?.onHitDice : undefined}
+            onRefusal={play?.onRefusal}
+            popupWidthOf={narrow ? vitals : null}
+          />
           {!preview && (
-            <DeathSavesBox saves={sheet.deathSaves} deadOfExhaustion={deadOfExhaustion(sheet.exhaustion)} onChange={play?.onDeathSaves} narrow={narrow} />
+            <DeathSavesBox
+              saves={sheet.deathSaves}
+              deadOfExhaustion={deadOfExhaustion(sheet.exhaustion)}
+              onChange={play?.onDeathSaves}
+              narrow={narrow}
+              popupWidthOf={narrow ? vitals : null}
+            />
           )}
         </div>
         <ConditionsBox sheet={sheet} onAction={play?.onConditions} popupWidthOf={narrow ? vitals : null} />

@@ -1,7 +1,8 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { type ReactNode, type Ref, useId } from "react";
+import { type ReactNode, type Ref, type RefObject, useId, useRef } from "react";
 import { Button, type ButtonSize } from "./Button.tsx";
-import type { PixelIconName } from "./Icon.tsx";
+import { PixelIcon, type PixelIconName } from "./Icon.tsx";
+import { widthAnchor } from "./SmallPopup.tsx";
 
 /**
  * An item of a Menu: its value, its text, and an optional short note in
@@ -23,7 +24,8 @@ type MenuBase<T> = {
   title?: string;
   /**
    * The value of the item that is checked, for a menu that picks one of its items. With it, the items are radio
-   * items: the checked one is bold, and a screen reader reads its state. Compared with ===; undefined is no radio.
+   * items: the checked one is bold with a check mark before it, and a screen reader reads its state. Compared with
+   * ===; undefined is no radio.
    */
   checked?: T;
   /**
@@ -32,6 +34,13 @@ type MenuBase<T> = {
    * menu stays open. The owner adds or removes the value. Do not give it with `checked`.
    */
   checkedValues?: readonly T[];
+  /** The values of the items that stay in the list, disabled, for example an action with nothing to do now. */
+  disabledValues?: readonly T[];
+  /**
+   * When set, the list has the width and the left edge of this element, for example the panel that holds the button
+   * on a narrow page, and no height limit of its own. It still opens under the button.
+   */
+  widthOf?: RefObject<HTMLElement | null> | null;
   /** A ref to the button, for example to give the focus back to it after a dialog that an item opens. */
   buttonRef?: Ref<HTMLButtonElement>;
   /** Layout classes for the button, as on Button. A bare button takes all its look from them. */
@@ -73,8 +82,17 @@ export type MenuProps<T> = MenuBase<T> &
  * checkbox items, which keep the menu open.
  */
 export function Menu<T>(props: MenuProps<T>) {
-  const { label, items, onPick, title, checked, checkedValues, buttonRef, className } = props;
+  const { label, items, onPick, title, checked, checkedValues, disabledValues, widthOf, buttonRef, className } = props;
   const titleId = useId();
+  const off = (value: T) => disabledValues?.includes(value) ?? false;
+  // With widthOf, the list opens under the button with the width of widthOf.
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const anchor = widthOf ? widthAnchor(() => trigger.current, widthOf) : undefined;
+  const setButton = (element: HTMLButtonElement | null) => {
+    trigger.current = element;
+    if (typeof buttonRef === "function") buttonRef(element);
+    else if (buttonRef) (buttonRef as { current: HTMLButtonElement | null }).current = element;
+  };
   // The space makes the accessible name "Chain Mail 16", not "Chain Mail16". The item is a flex box, so the space does not show.
   const content = (text: string, note: string | undefined) => (
     <>
@@ -90,14 +108,14 @@ export function Menu<T>(props: MenuProps<T>) {
   return (
     <BaseMenu.Root>
       {props.variant === "bare" ? (
-        <BaseMenu.Trigger aria-label={label} render={<Button ref={buttonRef} variant="bare" className={className} />}>
+        <BaseMenu.Trigger aria-label={label} render={<Button ref={setButton} variant="bare" className={className} />}>
           {props.children}
         </BaseMenu.Trigger>
       ) : (
         <BaseMenu.Trigger
           render={
             <Button
-              ref={buttonRef}
+              ref={setButton}
               variant="ghost"
               size={props.size ?? "small"}
               icon={props.icon}
@@ -109,9 +127,9 @@ export function Menu<T>(props: MenuProps<T>) {
         </BaseMenu.Trigger>
       )}
       <BaseMenu.Portal>
-        <BaseMenu.Positioner sideOffset={2} align="start" className="ui-select-positioner">
+        <BaseMenu.Positioner sideOffset={2} align="start" anchor={anchor} collisionPadding={8} className="ui-select-positioner">
           {/* The title names the list in place of the button. It is hidden, so a screen reader does not read it twice. */}
-          <BaseMenu.Popup aria-labelledby={title ? titleId : undefined} className="ui-select-popup">
+          <BaseMenu.Popup aria-labelledby={title ? titleId : undefined} className="ui-select-popup" data-fill={widthOf ? "" : undefined}>
             {title && (
               <div id={titleId} aria-hidden className="ui-menu-title">
                 {title}
@@ -122,6 +140,7 @@ export function Menu<T>(props: MenuProps<T>) {
                 <BaseMenu.CheckboxItem
                   key={i}
                   checked={checkedValues.includes(value)}
+                  disabled={off(value)}
                   onCheckedChange={() => onPick(value)}
                   closeOnClick={false}
                   className="ui-select-item"
@@ -134,14 +153,19 @@ export function Menu<T>(props: MenuProps<T>) {
               ))
             ) : checked === undefined ? (
               items.map(([value, text, note], i) => (
-                <BaseMenu.Item key={i} onClick={() => onPick(value)} className="ui-select-item">
+                <BaseMenu.Item key={i} disabled={off(value)} onClick={() => onPick(value)} className="ui-select-item">
                   {content(text, note)}
                 </BaseMenu.Item>
               ))
             ) : (
               <BaseMenu.RadioGroup value={checked}>
                 {items.map(([value, text, note], i) => (
-                  <BaseMenu.RadioItem key={i} value={value} closeOnClick onClick={() => onPick(value)} className="ui-select-item">
+                  <BaseMenu.RadioItem key={i} value={value} disabled={off(value)} closeOnClick onClick={() => onPick(value)} className="ui-select-item">
+                    <span aria-hidden className="ui-menu-check">
+                      <BaseMenu.RadioItemIndicator>
+                        <PixelIcon name="check" />
+                      </BaseMenu.RadioItemIndicator>
+                    </span>
                     {content(text, note)}
                   </BaseMenu.RadioItem>
                 ))}

@@ -64,8 +64,23 @@ test("Damage with a concentration mark gives the note with the DC from the full 
   expect(applyHitPoints(e, marked, 44, { kind: "damage", amount: 0 }).note).toBeUndefined();
   expect(applyHitPoints(e, marked, 44, { kind: "heal", amount: 5 }).note).toBeUndefined();
   expect(applyHitPoints(e, warlock(), 44, { kind: "damage", amount: 30 }).note).toBeUndefined();
-  // Damage does not end the concentration.
+  // Damage above 0 hit points does not end the concentration.
   expect(applyHitPoints(e, marked, 44, { kind: "damage", amount: 30 }).entity).toEqual(setCurrentHitPoints(e, setConcentration(e, warlock(), "bless"), 24));
+});
+
+test("Damage or Set HP that takes the hit points to 0 ends the concentration, with no note (ORC-486)", () => {
+  const e = engine();
+  const marked = setConcentration(e, setCurrentHitPoints(e, warlock(), 20), "bless");
+  const down = applyHitPoints(e, marked, 44, { kind: "damage", amount: 25, markName: "Bless" });
+  expect(down.entity).toEqual(setCurrentHitPoints(e, warlock(), 0));
+  expect(down.note).toBeUndefined();
+  expect(down.status).toBe("25 damage. 0 hit points: unconscious, make a death save. Concentration on Bless ended.");
+  const set = applyHitPoints(e, marked, 44, { kind: "set", amount: 0 });
+  expect(set.entity).toEqual(setCurrentHitPoints(e, warlock(), 0));
+  expect(set.status).toBe("Hit points set to 0. Concentration on Bless ended.");
+  // Damage that the temporary hit points take all of keeps the mark.
+  const shielded = setTempHitPoints(e, marked, 30);
+  expect(applyHitPoints(e, shielded, 44, { kind: "damage", amount: 25 }).note).toEqual({ spell: "bless", dc: 12 });
 });
 
 // Exhaustion (ORC-323).
@@ -128,7 +143,7 @@ test("the sheet at each level from 0 to 6: the speed halves from 2 and is 0 from
     [h, "Exhaustion", full()],
     [h, "Exhaustion", half()],
     [0, "Exhaustion", half()],
-    [0, "Exhaustion", half()],
+    [0, "Dead", half()],
   ]);
 });
 

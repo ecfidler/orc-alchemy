@@ -216,10 +216,13 @@ for (const [width, height] of [
     await expect(speed(page)).toContainText(/^0 ft\./);
     expect(await layout(page), "level 5").toEqual(one);
     await oneMore(page, 6);
-    // Level 6: Dead in the place of the failure circles, not a button; the hit points and the death saves stay.
+    // Level 6: the button Dead in the place of the failure circles, and the speed "—" with the caption Dead; the hit
+    // points and the death saves stay (ORC-486).
     await expect(deathSaves(page)).toHaveAccessibleName("Death saves Dead");
     await expect(page.locator("[data-dead-text]")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Dead", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Dead", exact: true })).toBeVisible();
+    await expect(speed(page)).toContainText(/^—/);
+    await expect(caption).toHaveText("Dead");
     await expect(hitPoints(page)).toHaveAttribute("aria-label", "Hit points, 27 of 27. Maximum halved\u00a0· Exhaustion");
     expect(await layout(page), "level 6").toEqual(one);
     await expect
