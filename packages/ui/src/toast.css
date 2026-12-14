@@ -73,9 +73,25 @@
     pointer-events: auto;
     animation: ui-toast-in 0.16s ease-out;
   }
+  /*
+   * The action of the status, for example "Undo": a small button on the first line of the text, before the X. The
+   * status keeps the place of the two buttons on its right.
+   */
+  .ui-toast-action {
+    position: absolute;
+    top: 5px;
+    right: 36px;
+    min-height: 24px;
+    pointer-events: auto;
+    animation: ui-toast-in 0.16s ease-out;
+  }
+  .ui-toast-line:where(:has(> .ui-toast-action)) .ui-toast-status {
+    padding-right: 104px;
+  }
   /* The time of the fade must be the same as FADE_OUT_MS in Toast.tsx. */
   .ui-toast-status:where([data-leaving]),
-  .ui-toast-line:has([data-leaving]) > .ui-toast-x {
+  .ui-toast-line:has([data-leaving]) > .ui-toast-x,
+  .ui-toast-line:has([data-leaving]) > .ui-toast-action {
     animation: ui-toast-out 0.2s ease-in forwards;
   }
   /*
@@ -97,6 +113,9 @@
   }
   .ui-toast-line:where(:has(> [data-tone="error"])) > .ui-toast-x:where(:not(:hover)) {
     color: var(--paper);
+  }
+  .ui-toast-line:where(:has(> [data-tone="error"])) > .ui-toast-action {
+    --ink: var(--paper);
   }
 
   /*
@@ -156,6 +175,8 @@
     .ui-toast-status:where([data-leaving]),
     .ui-toast-x,
     .ui-toast-line:has([data-leaving]) > .ui-toast-x,
+    .ui-toast-action,
+    .ui-toast-line:has([data-leaving]) > .ui-toast-action,
     .ui-toast-note {
       animation: none;
     }

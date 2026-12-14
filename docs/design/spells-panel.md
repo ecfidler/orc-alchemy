@@ -82,7 +82,11 @@ rule.[^orc-265]
   save of the sheet change.
 * The save status in the action row stays "Saved" during a sheet change.
   The Save button shows only after a failed save.
-* The app has no undo for a sheet change. A second click reverses a
+* The app has no undo for a sheet change, with one exception: a cast. A
+  cast has an Undo button in its status toast while the toast shows. The
+  undo is one sheet change and saves as one. See
+  [Casting a spell](sheet-interactivity.md#casting-a-spell).[^orc-502]
+  A second click reverses a
   single change. A bulk action asks for confirmation before it runs. This
   project has no bulk action. A rest is a bulk action: see the
   [Sheet interactivity spec](sheet-interactivity.md#rests).
@@ -865,3 +869,4 @@ layout (ORC-359).
 [^orc-414]: Compendium: the small notes of the design critique, <https://linear.app/orc-alchemy/issue/ORC-414/compendium-the-small-notes-of-the-design-critique>
 [^orc-437]: Builder: open the spell preparer from the Spells step, not a grid of boxes, <https://linear.app/orc-alchemy/issue/ORC-437>
 [^orc-470]: The slot cost button of a feature, <https://linear.app/orc-alchemy/issue/ORC-470>
+[^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>

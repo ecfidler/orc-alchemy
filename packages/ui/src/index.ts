@@ -49,7 +49,7 @@ export { Table, type TableColumn, type TableProps, type TableSort } from "./Tabl
 export { TabRow, type TabRowProps, type TabRowTab, tabRowOpenId } from "./TabRow.tsx";
 export { type Tab, Tabs } from "./Tabs.tsx";
 export { TextArea, type TextAreaProps, TextInput, type TextInputProps } from "./TextInput.tsx";
-export { TOAST_DURATION, Toast, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";
+export { TOAST_DURATION, Toast, type ToastAction, type ToastNote, type ToastProps, type ToastTone } from "./Toast.tsx";
 export { Toggle, ToggleGroup, type ToggleGroupProps, type ToggleProps } from "./Toggle.tsx";
 export { Token, type TokenProps, Tokens } from "./Token.tsx";
 export { THEME_STORAGE_KEY, type ThemePreference, themeHeadScript, useThemePreference } from "./theme-preference.ts";

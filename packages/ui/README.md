@@ -769,7 +769,12 @@ bun run test       # vitest
     them from a screen reader) that are always in the page; `noteName`
     names the note region. The status has an X ("Dismiss the message")
     at its right end, out of the live region: it hides the text at once,
-    and the focus goes back as after the note's action. `tone="error"`
+    and the focus goes back as after the note's action. The status can
+    have one `action` (`ToastAction`, as the note's action), for example
+    "Undo": a small `Button` before the X, out of the live region, that
+    comes and goes with the text. After its click the focus goes back as
+    after the X. Give a new `statusKey` with the text that the action
+    gives. `tone="error"`
     (`ToastTone`) shows a refusal on the danger red. The status and the
     note are at least 320px wide (ORC-372). On a phone it keeps a 16px
     gutter and a long text wraps. It is above a modal dialog and under a

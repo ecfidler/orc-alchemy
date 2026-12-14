@@ -24,7 +24,7 @@ import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
-import { applyCast, applySlotCost } from "../engine/cast-apply.ts";
+import { applyCast, applyCastUndo, applySlotCost, type CastUndo } from "../engine/cast-apply.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
@@ -225,10 +225,21 @@ function rest(sheet: Sheet, action: RestAction): string {
 /**
  * Casts a spell from the Spells panel as one sheet change, which spends the
  * slot and sets the concentration mark together (ORC-320). Returns the text
- * of the status toast.
+ * of the status toast, and what the cast changed for its Undo button (ORC-502).
  */
-function castSpell(sheet: Sheet, action: CastAction): string {
-  return changeWithStatus((entity) => applyCast(engine(), entity, sheet, action)).status;
+function castSpell(sheet: Sheet, action: CastAction): { status: string; undo?: CastUndo } {
+  let undo: CastUndo | undefined;
+  const { status } = changeWithStatus((entity) => {
+    const cast = applyCast(engine(), entity, sheet, action);
+    undo = cast.undo;
+    return cast;
+  });
+  return { status, undo };
+}
+
+/** Undoes the last cast as one sheet change (ORC-502). Returns the text of the status toast. */
+function undoCast(sheet: Sheet, undo: CastUndo): string {
+  return changeWithStatus((entity) => applyCastUndo(engine(), entity, sheet, undo)).status;
 }
 
 /** Writes the death save counts as a sheet change: it saves at once (ORC-315). */
@@ -282,18 +293,24 @@ function SheetPage() {
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
   // the next action, or its Dismiss button, removes it (ORC-322).
   // A refusal (ORC-486), for example an empty Amount field, shows on the danger red and keeps the note of the last action.
-  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; note?: ConcentrationNote; refused?: boolean }>({
-    id: undefined,
-    text: "",
-    key: 0,
-  });
+  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502). Each other action takes it away.
+  const [status, setStatus] = useState<{
+    id: string | undefined;
+    text: string;
+    key: number;
+    note?: ConcentrationNote;
+    refused?: boolean;
+    undo?: CastUndo;
+  }>({ id: undefined, text: "", key: 0 });
   const statusText = status.id === openId ? status.text : "";
-  const say = (text: string, note?: ConcentrationNote) => setStatus((last) => ({ id: openId, text, key: last.key + 1, note }));
-  const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true }));
-  // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note away.
-  const dropNote = () => setStatus((last) => ({ ...last, note: undefined }));
+  const castUndo = status.id === openId && status.text !== "" ? status.undo : undefined;
+  const say = (text: string, note?: ConcentrationNote, undo?: CastUndo) => setStatus((last) => ({ id: openId, text, key: last.key + 1, note, undo }));
+  const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true, undo: undefined }));
+  // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note and the
+  // undo of a cast away.
+  const dropNote = () => setStatus((last) => ({ ...last, note: undefined, undo: undefined }));
   // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
-  const hideText = () => setStatus((last) => ({ ...last, id: openId, text: "", key: last.key + 1, refused: false }));
+  const hideText = () => setStatus((last) => ({ ...last, id: openId, text: "", key: last.key + 1, refused: false, undo: undefined }));
   const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
     spendSlots(sheet, group, spent);
     dropNote();
@@ -325,6 +342,7 @@ function SheetPage() {
               status: statusText,
               statusKey: status.key,
               statusRefused: status.refused,
+              onUndo: castUndo && (() => say(undoCast(sheet, castUndo))),
               concentrationNote: status.id === openId ? status.note : undefined,
               onDismissNote: dropNote,
               onRefusal: refuse,
@@ -377,7 +395,10 @@ function SheetPage() {
               onSpendSlots={(group, spent) => spend(sheet, group, spent)}
               onPrepare={prepareSpell}
               concentration={sheet.concentration}
-              onCast={(action) => say(castSpell(sheet, action))}
+              onCast={(action) => {
+                const { status: text, undo } = castSpell(sheet, action);
+                say(text, undefined, undo);
+              }}
               uses={featureUses(sheet)}
             />
           )}

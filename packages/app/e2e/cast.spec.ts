@@ -198,7 +198,7 @@ test("a spell with other words shows its text at the bottom of the menu, with no
   await expect(menu(page)).toBeHidden();
 });
 
-test("a cast that needs concentration sets the mark; a second one asks first, and Cancel casts nothing", async ({ page }) => {
+test("a cast that needs concentration sets the mark; a second one asks first, Cancel casts nothing, and Undo gives the old mark back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, CLERIC);
   await openSpell(page, "Bless");
@@ -229,6 +229,18 @@ test("a cast that needs concentration sets the mark; a second one asks first, an
   expect(await layout(page)).toEqual(before);
   await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:shield-of-faith");
   await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1, 2] } });
+  // The Undo button of the toast gives back the slot and the concentration on Bless, as one saved change (ORC-502).
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect(status(page)).toHaveText("Cast of Shield of Faith undone.");
+  await expect(undo).toBeHidden();
+  await expect(castButton(page, "Shield of Faith")).toBeFocused();
+  await expect(castButton(page, "Shield of Faith")).toHaveAccessibleDescription("1st-level slot · 2 left");
+  await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
+  await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toEqual({ "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0, 1] } });
+  // The spell view of Bless says the mark again.
+  await openSpell(page, "Bless");
+  await expect(control(page)).toContainText("You are concentrating on this spell.");
 });
 
 test("a cantrip that needs concentration has the Concentrate button; a cantrip without it has no control", async ({ page }) => {
