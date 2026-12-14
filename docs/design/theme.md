@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T04:21:38Z }
+generated: { by: claude-code/agent, at: 2026-12-14T06:49:36Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1028,6 +1028,16 @@ use the same rule: "1d4−1". The builder uses the same rule.
   size, 10.5px (ORC-485). The tags "worn" and "not proficient", and the
   qualifier under the speed, have the same size. There is no underline
   under a bonus.
+* **Disadvantage mark** (ORC-500): "DIS" in Inter caps, 10.5px, weight
+  600, in `--danger`, after the text of a save or a skill line, and after
+  the "To hit" number of a row of Attacks. In the ability highlight it
+  takes the ink of the note, because `--danger` of dark mode on the
+  yellow note is under 3 : 1. Its name for a screen reader is
+  "Disadvantage:" and the causes. It is one app part,
+  `DisadvantageMark`, which each row of a roll uses, for example the
+  attack cantrips in Attacks. The
+  [Sheet interactivity spec](sheet-interactivity.md#marks-on-the-sheet)
+  gives when it shows.
 * Passive perception.
 * **Equipment**, with one **Gold** box floated in its top-right corner. The
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
@@ -1104,22 +1114,41 @@ the ability highlight, inspiration and the AC pick.
   concentration note (ORC-326). It takes no space in the sheet. The
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for
   each control of this panel and for the toast.
-* **Attacks**, as a table. Attack cantrips such as Sacred Flame stay in it.
-  The numbers do not wrap. The columns are Name, "To hit" ("+11") and
-  Damage, at all widths. There is no "Proficient?" column: a weapon that
-  is not proficient has the tag "not proficient" after its name
-  (ORC-485). An attack shows its damage dice and damage
-  type ("2d6+5 Slashing") in a "Damage" column. A 2024 attack also shows
-  its mastery property as a tag after the weapon name (ORC-238). A 2014
-  attack takes its dice from the content lists (ORC-105). A versatile
-  weapon shows its damage in two hands after that: "(1d10+5 two-handed)".
-  A weapon that the character can use in the off hand shows its off-hand
-  damage: "(off-hand 1d6)" (ORC-485). A weapon with no dice shows the
-  off-hand modifier: "(off-hand +0)".
-  A magic weapon with a magical damage type, such as the radiant of the
-  Sun Blade, shows that type in the place of the type of the weapon.
-  A weapon with no dice, such as the Net, shows its damage modifier in
-  the column. When no attack has dice, the column is "Damage modifier".
+* **Attacks**, as a table. The numbers do not wrap. The columns are
+  Name, "To hit" ("+11") and Damage, at all widths. There is no
+  "Proficient?" column: a weapon that is not proficient has the tag "not
+  proficient" after its name (ORC-485). The "To hit" cell keeps the space
+  of the disadvantage mark (ORC-500).
+  * **Damage.** An attack shows its damage dice and damage type ("2d6+5
+    Slashing") in a "Damage" column. A 2024 attack also shows its mastery
+    property as a tag after the weapon name (ORC-238). A 2014 attack
+    takes its dice from the content lists (ORC-105). A versatile weapon
+    shows its damage in two hands after that: "(1d10+5 two-handed)". A
+    weapon that the character can use in the off hand shows its off-hand
+    damage: "(off-hand 1d6)" (ORC-485). A weapon with no dice shows the
+    off-hand modifier: "(off-hand +0)".
+
+    A magic weapon with a magical damage type, such as the radiant of the
+    Sun Blade, shows that type in the place of the type of the weapon. A
+    weapon with no dice, such as the Net, shows its damage modifier in
+    the column. When no attack has dice, the column is "Damage modifier".
+  * **Attack cantrips**, such as Sacred Flame, have rows in the table
+    (ORC-497). A cantrip is an attack when the engine data of the spell
+    has a spell attack roll (`attack-roll?`), or when its text names a
+    save and gives damage. Leveled attack spells, such as Spiritual
+    Weapon, have no row. The cantrip rows come after the weapon rows. The
+    Attacks box shows when the character has only attack cantrips. The
+    2024 sheet has no cantrip rows yet.
+
+    A cantrip row shows the spell attack bonus ("+7") in "To hit", with
+    the disadvantage mark as a weapon row. A save cantrip shows the save
+    and the spell save DC in "To hit", "DEX DC 15", with no mark, because
+    the save is the roll of the target. The damage is the dice for the
+    character level, with more dice at levels 5, 11 and 17: "2d8 Radiant".
+    Eldritch Blast shows the dice of one beam and the number of beams:
+    "1d10 Force (2 beams)". A cantrip takes the numbers of the class that
+    knows it. A cantrip of a source with no caster numbers, such as a race
+    cantrip, has no row.
 * **Names.** The 2014 sheet takes the name of an item and of a language
   from the content lists of the engine, from the custom magic items and
   from the languages of the loaded packs (ORC-105): "Crossbow, light",

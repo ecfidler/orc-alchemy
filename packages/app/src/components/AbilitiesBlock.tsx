@@ -1,16 +1,19 @@
 // The ability column of the character sheet: the ability boxes, inspiration, saves, skills and passive perception.
 import { type BoxToggleProps, FramedBox, PixelIcon, ShadedPanel, SmallBox, StatBox } from "@orc-alchemy/ui";
 import { type ReactNode, useState } from "react";
+import { rollDisadvantage } from "../engine/conditions.ts";
 import type { Ability, Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
-import { abbr, Tag } from "./sheet-parts.tsx";
+import { abbr, DisadvantageMark, Tag } from "./sheet-parts.tsx";
 
 /** The ability highlight of the sheet: the ability whose skills show, and the toggle props of each ability box. */
 export type AbilityHighlight = ReturnType<typeof useAbilityHighlight>;
 
 /** The ability column. `play` and `highlight` make the ability boxes and the Inspiration box buttons. */
 export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play: SheetPlay | undefined; highlight: AbilityHighlight }) {
+  // A condition or exhaustion gives a mark on each save and skill it gives disadvantage on (ORC-500).
+  const disadvantage = rollDisadvantage(sheet);
   return (
     <>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2.5 @max-[719px]:grid-cols-1">
@@ -48,7 +51,12 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
             {/* In two columns, the saves go down each column: STR, DEX, CON, then INT, WIS, CHA. */}
             <ul className="grid gap-0.5 @max-[719px]:grid-flow-col @max-[719px]:grid-cols-2 @max-[719px]:grid-rows-3 @max-[719px]:gap-x-3">
               {sheet.abilities.map((a) => (
-                <Line key={a.ability} proficient={a.saveProficient} highlight={highlight.shown === a.ability}>
+                <Line
+                  key={a.ability}
+                  proficient={a.saveProficient}
+                  highlight={highlight.shown === a.ability}
+                  mark={<DisadvantageMark causes={disadvantage.saves[a.ability]} />}
+                >
                   {bonusStr(a.save)} {ABILITY_NAMES[a.ability]}
                 </Line>
               ))}
@@ -57,7 +65,13 @@ export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play:
           <FramedBox label="Skills">
             <ul className="grid gap-0.5">
               {sheet.skills.map((skill) => (
-                <Line key={skill.key} proficient={skill.proficient} expertise={skill.expertise} highlight={highlight.shown === skill.ability}>
+                <Line
+                  key={skill.key}
+                  proficient={skill.proficient}
+                  expertise={skill.expertise}
+                  highlight={highlight.shown === skill.ability}
+                  mark={<DisadvantageMark causes={disadvantage.checks} />}
+                >
                   {bonusStr(skill.bonus)} {skill.name} <Tag>{abbr(skill.ability)}</Tag>
                 </Line>
               ))}
@@ -75,25 +89,29 @@ const MARK = "ml-[3px] size-2.5 border-[1.5px]";
 
 /**
  * A save or skill line: a square proficiency mark, then the text, muted when
- * not proficient. Expertise is a ring around the filled square, as on the
- * paper sheet.
+ * not proficient, then the disadvantage mark. Expertise is a ring around the
+ * filled square, as on the paper sheet. The text column shrinks for the
+ * mark, so the mark moves no other line.
  */
 function Line({
   proficient,
   expertise = false,
   highlight = false,
+  mark,
   children,
 }: {
   proficient: boolean;
   expertise?: boolean;
   /** The ability highlight: the note color behind the line (ORC-324). It changes only colors, so no text moves. */
   highlight?: boolean;
+  /** The disadvantage mark after the text, which is not muted (ORC-500). */
+  mark?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <li
       data-highlight={highlight ? "" : undefined}
-      className={`grid grid-cols-[16px_minmax(0,1fr)] items-baseline gap-1 text-[14.5px] ${highlight ? "skill-highlight" : ""}`}
+      className={`grid grid-cols-[16px_minmax(0,max-content)_auto] items-baseline gap-1 text-[14.5px] ${highlight ? "skill-highlight" : ""}`}
     >
       {expertise ? (
         <span role="img" aria-label="Expertise" className={`${MARK} border-ink bg-ink outline-[1.5px] outline-offset-[1.5px] outline-ink outline-solid`} />
@@ -103,6 +121,7 @@ function Line({
         <span aria-hidden className={`${MARK} border-ink-muted`} />
       )}
       <span className={`truncate tabular-nums ${proficient ? "" : "text-ink-muted"}`}>{children}</span>
+      {mark}
     </li>
   );
 }
