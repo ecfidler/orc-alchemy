@@ -98,11 +98,12 @@ export function FieldLabel({ label, children, className }: { label: ReactNode; c
  * errors are a list named "Problems: {label}", and the field is invalid
  * while it has some. A Base UI control in the field gets the list as its
  * description. Put one control in a field; a group's errors go on its
- * Fieldset.
+ * Fieldset. With `reserveError`, the field keeps a line of space below the
+ * control for the errors, so that the layout does not move when they show.
  */
-export function Field({ label, errors, children }: { label: string; errors: string[]; children: ReactNode }) {
+export function Field({ label, errors, reserveError = false, children }: { label: string; errors: string[]; reserveError?: boolean; children: ReactNode }) {
   return (
-    <BaseField.Root invalid={errors.length > 0}>
+    <BaseField.Root invalid={errors.length > 0} className="ui-field" data-reserve-error={reserveError ? "" : undefined}>
       {children}
       {errors.length > 0 && (
         <BaseField.Error match render={<ul aria-label={`Problems: ${label}`} className="ui-field-errors" />}>

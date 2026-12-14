@@ -72,6 +72,24 @@ test("a Base UI control in a field is described by the field's errors", () => {
   expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe(list.id);
 });
 
+test("reserveError keeps a row of space below the control for the errors", () => {
+  const { container } = render(
+    <Field label="Name" errors={[]} reserveError>
+      <input aria-label="Name" />
+    </Field>,
+  );
+  expect(container.firstElementChild?.hasAttribute("data-reserve-error")).toBe(true);
+  const css = readFileSync(join(import.meta.dirname, "field.css"), "utf8");
+  expect(css).toMatch(/\.ui-field:where\(\[data-reserve-error\]\) \{[^}]*grid-template-rows: auto minmax\(1\.5rem, auto\);/);
+  cleanup();
+  const plain = render(
+    <Field label="Name" errors={[]}>
+      <input aria-label="Name" />
+    </Field>,
+  );
+  expect(plain.container.firstElementChild?.hasAttribute("data-reserve-error")).toBe(false);
+});
+
 test("errors alone are a list, or nothing when there are none", () => {
   render(<FieldErrors label="Modifiers" errors={[]} />);
   expect(screen.queryByRole("list")).toBeNull();

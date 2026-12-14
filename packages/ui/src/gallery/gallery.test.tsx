@@ -35,9 +35,12 @@ test("each section has its own link target", () => {
 
 test("the page shows a heading and a link for each section", () => {
   render(<Gallery />);
+  // One query for each role: a getByRole for each section takes more than the test timeout on the full page in CI.
+  const headings = new Map(screen.getAllByRole("heading", { level: 2 }).map((h) => [h.textContent, h.id]));
+  const links = new Map(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]));
   for (const { id, title } of GALLERY_SECTIONS) {
-    expect(screen.getByRole("heading", { level: 2, name: title }).id).toBe(id);
-    expect(screen.getByRole("link", { name: title }).getAttribute("href")).toBe(`#${id}`);
+    expect(headings.get(title)).toBe(id);
+    expect(links.get(title)).toBe(`#${id}`);
   }
 });
 

@@ -105,3 +105,8 @@ test("a text input gives its blur and its key down, and with autoFocus it gets t
   );
   expect(document.activeElement).toBe(elsewhere);
 });
+
+test("maxLength is the most characters that a text input takes", () => {
+  render(<TextInput aria-label="Name" value="" onValueChange={() => {}} maxLength={30} />);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveProperty("maxLength", 30);
+});
