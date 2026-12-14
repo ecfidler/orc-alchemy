@@ -9,6 +9,7 @@ import {
   type BuilderSelection,
   CLASS_STEP,
   DESCRIPTION_STEP,
+  EQUIPMENT_STEP,
   isAlignment,
   NAME_STEP,
   openingStep,
@@ -27,7 +28,7 @@ import { ClassStep } from "./ClassStep.tsx";
 import { customizableFor } from "./CustomizeDialog.tsx";
 import { useCustomOrigin } from "./CustomOriginDialog.tsx";
 import { Description } from "./Description.tsx";
-import { AddItems, Hands, Inventory } from "./Equipment.tsx";
+import { AddItems, Hands, Inventory, StartingEquipment } from "./Equipment.tsx";
 import { FeatPick, isFeatSelection } from "./FeatPick.tsx";
 import { MainPick, mainPickParts } from "./MainPick.tsx";
 import { NameStep } from "./NameStep.tsx";
@@ -177,6 +178,12 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                         // A class and a background can have starting equipment with the same key.
                         const key = JSON.stringify(selection.actualPath);
                         if (selection.key === "ability-scores") return <AbilityScores key={key} selection={selection} />;
+                        // The starting equipment picks are one group under one heading, above the tables (ORC-506).
+                        if (step.name === EQUIPMENT_STEP && !isList(selection)) {
+                          const starting = step.selections.filter((s) => !isList(s));
+                          if (selection !== starting[0]) return null;
+                          return <StartingEquipment key="starting-equipment" picks={starting} section={(pick) => <Selection selection={pick} />} />;
+                        }
                         if (isList(selection))
                           return (
                             <Fragment key={key}>
@@ -192,7 +199,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                     {step.name === NAME_STEP && <NameStep autoFocus={focusName.current} onEnter={() => go(CLASS_STEP)} />}
                     {/* A class that prepares from its whole list can have no spell to pick, and still spells to prepare. */}
                     {step.name === SPELLS_STEP && <PreparedSpells />}
-                    {step.name === "Equipment" && <Hands lists={step.selections.filter(isList)} />}
+                    {step.name === EQUIPMENT_STEP && <Hands lists={step.selections.filter(isList)} />}
                     {/* The last step: a button for each step with picks left, with its mark, above Back and "Go to the sheet".
                     Nothing shows when no pick is left (ORC-488). */}
                     <div className="space-y-3 border-t border-rule pt-3">

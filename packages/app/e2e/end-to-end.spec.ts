@@ -77,7 +77,7 @@ test("a new character goes through the ten steps in order with Next, makes each 
   await next(page, "Equipment");
   for (const name of ["Chain Mail", "Martial Weapon and Shield", "Two Handaxes", "Dungeoneer's Pack", "Amulet", "Prayer Book"])
     await builder(page).getByRole("button", { name, exact: true }).click();
-  await pickIn(section(page, "Starting Equipment: Martial Weapon"), "Longsword");
+  await pickIn(section(page, "Martial Weapon,"), "Longsword");
   await expect(stepButton(page, "Equipment")).toHaveAccessibleName("Equipment");
 
   await next(page, "Description");

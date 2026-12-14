@@ -2,7 +2,7 @@
 // attunement, read from the strict entity, and the writes the old builder
 // and sheet make. Only this file knows the Transit keys of the items; the
 // keys of the strict entity are in strict.ts.
-import type { Content, Engine, StrictEntity } from "./engine.ts";
+import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { srdList } from "./srd-lists.ts";
 import { KEY, MAP_VALUE, OPTIONS, rootOf, SELECTIONS, unkeyword, VALUES } from "./strict.ts";
 
@@ -29,6 +29,8 @@ export interface Item {
   key: string;
   quantity: number;
   equipped: boolean;
+  /** From the fixed starting equipment of a class or a background, such as the Shield of a Cleric (ORC-506). */
+  starting?: true;
 }
 
 export interface CustomItem {
@@ -48,7 +50,50 @@ function storedValues(entity: StrictEntity, list: string): [key: string, value: 
 
 /** The items stored in an inventory list, such as "armor", in the entity's order. */
 export const storedItems = (entity: StrictEntity, list: string): Item[] =>
-  storedValues(entity, list).map(([key, value]) => ({ key, quantity: Number(value[QUANTITY] ?? 1), equipped: value[EQUIPPED] === true }));
+  storedValues(entity, list).map(([key, value]) => ({
+    key,
+    quantity: Number(value[QUANTITY] ?? 1),
+    equipped: value[EQUIPPED] === true,
+    ...((value[BACKGROUND_STARTING] === true || value[CLASS_STARTING] === true) && { starting: true as const }),
+  }));
+
+/** The inventory of the built character for each inventory list. "other-magic-items" is the built "magic-items". */
+const BUILT_LISTS: Record<string, "weapons" | "armor" | "equipment" | "treasure" | "magic-weapons" | "magic-armor" | "magic-items"> = {
+  weapons: "weapons",
+  armor: "armor",
+  equipment: "equipment",
+  treasure: "treasure",
+  "magic-weapons": "magic-weapons",
+  "magic-armor": "magic-armor",
+  "other-magic-items": "magic-items",
+};
+
+const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
+
+/**
+ * The items of an inventory list that the starting equipment picks give, such as the Mace of the "Cleric Weapon" pick
+ * (ORC-506): the items of the built character's list that no inventory list of the entity stores, and for an item that
+ * the list stores, the rest of the built quantity. The engine adds them from the pick, so the player changes them with
+ * the pick, not in the table. A magic weapon or a magic armor is not an
+ * other magic item.
+ */
+export function pickedItems(built: Built2014, entity: StrictEntity, list: string): Item[] {
+  const accessor = BUILT_LISTS[list];
+  if (accessor === undefined) return [];
+  const own = new Map(storedItems(entity, list).map((i) => [i.key, i.quantity]));
+  const elsewhere = new Set(
+    Object.keys(BUILT_LISTS)
+      .filter((l) => l !== list)
+      .flatMap((l) => storedValues(entity, l).map(([key]) => key)),
+  );
+  if (list === "other-magic-items") for (const key of Object.keys({ ...built["magic-weapons"], ...built["magic-armor"] })) elsewhere.add(key);
+  return Object.entries(built[accessor] ?? {}).flatMap(([key, item]) => {
+    // An item that the list also stores gets a row for the rest of the built quantity, so the table counts as the sheet.
+    const quantity = Number(item[`${EQUIPMENT_NS}quantity`] ?? 1) - (own.get(key) ?? 0);
+    if (elsewhere.has(key) || quantity <= 0) return [];
+    return [{ key, quantity, equipped: !own.has(key) && item[`${EQUIPMENT_NS}equipped?`] === true }];
+  });
+}
 
 /** A character value, such as "worn-armor", as stored. */
 const value = (entity: StrictEntity, key: string) => strict(entity)[VALUES]?.[`~:orcpub.dnd.e5.character/${key}`];
