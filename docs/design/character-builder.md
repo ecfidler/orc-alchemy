@@ -938,6 +938,19 @@ The page of the builder is narrow below 860px.[^orc-353]
   rail scrolls sideways, the ability score boxes and the class cards are
   three in a row, and each modal and dialog fits in the window.
 
+The page is a phone page below 720px.[^orc-508]
+
+* Back, Sheet and Next are a bar fixed at the foot of the window, on the
+  paper color with a rule above it. The bar is above the safe area of the
+  phone. Its buttons are taps of 40px or more, in one row.
+* After the step, a place of the bar's height keeps the last part of the
+  step above the bar. The status toast shows above the bar.
+* A summary line of 36px stays at the top of the window, under the rail:
+  the class line, "HP", "AC" and the speed, with "·" between them. It
+  replaces the summary card, which shows from 860px. From 720px to 859px
+  the line also shows, and Back and Next are at the end of the step, as
+  on a wide page.
+
 # The Ability scores step
 
 The ability score control is six boxes, one for each ability.[^orc-331]
@@ -1438,3 +1451,4 @@ one depends only on parts of the frame.
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
 [^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
+[^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>

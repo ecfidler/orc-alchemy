@@ -118,3 +118,19 @@
     }
   }
 }
+
+/*
+ * The phone bar of the builder (ORC-508, docs/design/character-builder.md "A narrow page"): narrower than 720px, Back,
+ * Sheet and Next are a bar fixed at the foot of the window. Its height is a 40px button with 8px above and below and the
+ * 1px rule. The toast of the builder shows above the bar, not under it.
+ */
+:root {
+  --builder-bar-height: 57px;
+}
+@layer components {
+  @media (max-width: 719px) {
+    :root[data-builder] .ui-toast {
+      bottom: calc(var(--builder-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+}

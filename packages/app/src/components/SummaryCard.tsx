@@ -99,3 +99,44 @@ export function SummaryCard({ sheet, onOpenSheet }: { sheet: Sheet; onOpenSheet:
     </section>
   );
 }
+
+/**
+ * The one-line summary strip of a page narrower than 860px, where the summary card does not show (ORC-508): the class
+ * line and the main numbers, "Cleric 1 · HP 11 · AC 18 · 25 ft.". It has a fixed height, and a long line is cut with
+ * "…", so a change does not move the page. It sticks at the top of the window while the step scrolls, so the player sees
+ * a pick change the numbers. A character with no class has "No class".
+ */
+export function SummaryStrip({ sheet }: { sheet: Sheet }) {
+  const splitClass = useSplitClassName();
+  const lines = new Map(summaryLines(sheet, (name, key) => splitClass(name, key).name));
+  const parts: [label: string, shown: string][] = [
+    ["Class", lines.get("Class") || "No class"],
+    ["Hit points", lines.get("Hit points") ? `HP ${lines.get("Hit points")}` : ""],
+    ["Armor Class", `AC ${lines.get("Armor Class")}`],
+    ["Speed", lines.get("Speed") ?? ""],
+  ];
+  const text = parts.flatMap(([, shown]) => (shown ? [shown] : [])).join(" · ");
+  return (
+    <section
+      aria-label="Summary line"
+      data-summary-strip=""
+      className="sticky top-0 z-10 -mx-4 flex h-9 items-center border-b border-rule bg-paper px-4 font-sans text-[13.5px] min-[860px]:hidden"
+    >
+      <dl title={text} className="flex min-w-0 items-center truncate">
+        {parts.map(([label, shown], i) =>
+          shown ? (
+            <div key={label} className="contents">
+              {i > 0 && (
+                <span aria-hidden="true" className="px-1.5 text-ink-muted">
+                  ·
+                </span>
+              )}
+              <dt className="sr-only">{label}</dt>
+              <dd className={`whitespace-nowrap ${i === 0 ? "truncate font-semibold" : ""}`}>{shown}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </section>
+  );
+}
