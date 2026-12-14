@@ -101,7 +101,9 @@ SHA-256 digest.
 
 `DESIGN.md` and `.impeccable/design.json` are derived files. The authority
 for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
-them. Do not edit `DESIGN.md` by hand. After a change to `theme.md` or
+them. `docs/design/page-rules.md` holds the design rules that each page
+shares (ORC-515). Read the two before design work on a page, and before a
+design question to the owner: a rule there is not a question. Do not edit `DESIGN.md` by hand. After a change to `theme.md` or
 to the tokens in `packages/ui`, run `/impeccable document` to write the two
 files again. `/impeccable doctor` compares `DESIGN.md` with the code in two
 ways only. It reports a path in `DESIGN.md` that does not exist. It reports a
