@@ -124,8 +124,14 @@
     border: 1.5px solid var(--ink);
     border-radius: 6px;
   }
-  .ui-list-row:where(:hover, :focus-visible) {
+  /* The fill under a mouse only: a touch leaves no hover fill on the row it tapped (ORC-487). */
+  .ui-list-row:where(:focus-visible) {
     background: var(--panel);
+  }
+  @media (hover: hover) {
+    .ui-list-row:where(:hover) {
+      background: var(--panel);
+    }
   }
   /* A row that cannot be picked: the lock icon and a dimmed name, and the reason small at the right in the place of the mark. */
   .ui-list-row:where([data-unavailable]) {

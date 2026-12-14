@@ -92,7 +92,7 @@ export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedCh
   if (entries.length === 0) return null;
   const columns = slotColumns(spellcasting);
   return (
-    <div role="group" aria-labelledby={buttonId} {...{ [SLOTS_BLOCK]: "" }} className="bg-panel">
+    <div role="group" aria-labelledby={buttonId} {...{ [SLOTS_BLOCK]: "" }} className="border border-rule bg-panel">
       <Button
         variant="plain"
         id={buttonId}
@@ -109,10 +109,13 @@ export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedCh
           id={gridId}
           data-layout={columns ? "columns" : "rows"}
           className={
+            // On a phone the circles are 40px apart, as on a narrow sheet (ORC-485, ORC-487). In columns, nine columns of
+            // 28px tap areas fit at 320px with no gap across, so the 12px gap is down the column only; a narrower pane
+            // scrolls the columns here, not the page. In rows, the tap areas are 40px, and the row gap makes the levels 40px
+            // apart, so the tap areas of two levels do not overlap.
             columns
-              ? // Nine columns of 28px tap areas fit at 320px, with no gap; a narrower pane scrolls them here, not the page.
-                "flex overflow-x-auto px-3 pt-0.5 pb-3"
-              : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1.5 pt-0.5 pr-3 pb-3 pl-8"
+              ? "flex overflow-x-auto px-3 pt-0.5 pb-3 max-[600px]:[&_.ui-slot-circles]:gap-y-3"
+              : "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-1.5 pt-0.5 pr-3 pb-3 pl-8 max-[600px]:gap-y-[15px] max-[600px]:[&_.ui-slot-circles]:[--circle-tap:40px]"
           }
         >
           {entries.map((slots) => (
@@ -144,12 +147,17 @@ function Entry({
   const goTo = isPact ? `Pact ${ordinal(slots.level)}, go to ${levelHeading(slots.level)}` : `Go to ${levelHeading(slots.level)}`;
   const size = column ? "text-[15px] leading-[1.15]" : "text-base";
   const link: ReactNode = onGoTo ? (
+    // A dotted underline shows that the name goes somewhere, and the tooltip says where (ORC-487). The padding makes
+    // the tap area 32px tall.
     <Button
       variant="plain"
       aria-label={goTo}
+      title={goTo}
+      // Out of the Tab order: the slot group is the one Tab stop of a level, and the arrow keys move in the list (ORC-487).
+      tabIndex={-1}
       disabled={!shown}
       onClick={() => onGoTo(slots.level)}
-      className={`${size} whitespace-nowrap disabled:text-ink-muted ${column ? "text-center" : ""}`}
+      className={`${size} py-[7px] whitespace-nowrap underline decoration-dotted decoration-1 underline-offset-[3px] disabled:text-ink-muted disabled:no-underline ${column ? "-my-[7px] text-center" : "-my-[7px]"}`}
     >
       {name}
     </Button>

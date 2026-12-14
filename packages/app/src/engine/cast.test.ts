@@ -207,7 +207,7 @@ test("a cantrip or an at-will spell that needs concentration has the Concentrate
   expect(castChoices(known("guidance", 0), record("guidance"), state(sorcerer(), "guidance"))).toEqual({
     kind: "concentrate",
     active: true,
-    hint: "You concentrate on this spell.",
+    hint: "You are concentrating on this spell.",
   });
   expect(castChoices(known("levitate", 2, { castNote: "at will" }), record("levitate"), state(sorcerer())).kind).toBe("concentrate");
 });

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import type { CastAction } from "../engine/cast.ts";
+import { type CastAction, CONCENTRATING } from "../engine/cast.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { type Sheet, type SpellRef, toSheet } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
@@ -75,9 +75,11 @@ test("Cast is beside the name with the sparkles icon and its hint; it casts at t
   expect(hint?.textContent).toBe("1st-level slot · 4 left");
   fireEvent.click(cast);
   expect(onCast).toHaveBeenCalledWith({ kind: "slot", key: "bless", name: "Bless", level: 1, group: 1, concentration: true });
-  // The sheet page says what the cast did in its status toast (ORC-326); the name block keeps only the hint line.
+  // The sheet page says what the cast did in its status toast (ORC-326); the name block keeps the hint line, and for a
+  // concentration spell the empty line of the mark under it (ORC-487).
   expect(view.queryByRole("status")).toBeNull();
-  expect(hint?.closest("[data-cast-control]")?.querySelectorAll("p").length).toBe(1);
+  const lines = [...(hint?.closest("[data-cast-control]")?.querySelectorAll("p") ?? [])];
+  expect(lines.map((line) => line.textContent)).toEqual(["1st-level slot · 4 left", ""]);
 });
 
 test("the arrow part opens the menu 'Cast at a higher level' with the levels, the amounts and the slots left", async () => {
@@ -102,6 +104,8 @@ test("a second concentration spell asks first; Cancel casts nothing, and the act
   fireEvent.click(view.getByRole("button", { name: "Cast" }));
   let ask = await screen.findByRole("dialog", { name: "Cast Bless?" });
   expect(ask.textContent).toContain("You concentrate on Shield of Faith. Bless also needs concentration, so Shield of Faith ends.");
+  // Cancel has the focus at the open, so an Enter by habit does not end the concentration (ORC-487).
+  await waitFor(() => expect(document.activeElement).toBe(within(ask).getByRole("button", { name: "Cancel" })));
   fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Cast Bless?" })).toBeNull());
   expect(onCast).not.toHaveBeenCalled();
@@ -149,7 +153,7 @@ test("a cast that disables each button of the control gives the focus to the hin
   fireEvent.click(concentrate);
   await waitFor(() => expect((concentrate as HTMLButtonElement).disabled).toBe(true));
   const hint = document.getElementById(concentrate.getAttribute("aria-describedby")!)!;
-  expect(hint.textContent).toBe("You concentrate on this spell.");
+  expect(hint.textContent).toBe("You are concentrating on this spell.");
   expect(document.activeElement).toBe(hint);
 });
 
@@ -188,4 +192,17 @@ test("a cast note with uses that the app cannot link has no Cast button, only th
   const view = await renderPanel({ key: "bane", source: "Warlock" }, () => "", null, { ...sheet, spellcasting: { ...spellcasting, byLevel } });
   expect(view.queryByRole("button", { name: /Cast/ })).toBeNull();
   expect(view.getByText("This spell has its own uses (Fey Step). Spend the use on the sheet.")).toBeTruthy();
+});
+
+test("a spell with no Cast control shows the concentrating line while the mark is on it (ORC-487)", async () => {
+  // A panel with no cast handler: no control, but the mark set on the sheet.
+  const view = await renderPanel(BLESS, undefined, "bless");
+  expect(view.getByText(CONCENTRATING)).toBeTruthy();
+  cleanup();
+  // Light has no control (no concentration, a cantrip); a mark on it, as the sheet can set, still shows.
+  const light = await renderPanel({ key: "light", source: "Cleric" }, () => {}, "light");
+  expect(light.getByText(CONCENTRATING)).toBeTruthy();
+  cleanup();
+  const other = await renderPanel({ key: "light", source: "Cleric" }, () => {}, "bless");
+  expect(other.queryByText(CONCENTRATING)).toBeNull();
 });

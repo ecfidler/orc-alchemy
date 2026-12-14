@@ -18,11 +18,11 @@
 // focus stays where it is. A locked row (a spell that the character cannot
 // take) has the lock in the place of the box, a dimmed name, and its reason
 // as its description.
-import { Checkbox, Label, ListRow, LockIcon, TextInput } from "@orc-alchemy/ui";
-import { type KeyboardEvent, type ReactNode, useId } from "react";
+import { Button, Checkbox, Label, ListRow, LockIcon, TextInput } from "@orc-alchemy/ui";
+import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
+import { needsConcentration } from "../engine/cast.ts";
 import { type ListSpell, levelHeading, type SpellGroup, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
-import { durationParts } from "../engine/spell-text.ts";
 import { BoxTag } from "./BoxTag.tsx";
 
 /** The attribute that marks a row button, with the row's id (see `spellId`). */
@@ -33,6 +33,8 @@ export const HEADING = "data-level-heading";
 export const LEVEL = "data-spell-level";
 /** The attribute that marks the element that gets the focus when the panel opens. */
 export const INITIAL_FOCUS = "data-spells-focus";
+/** The text of a search with no result, in the list and in the live region (ORC-487). */
+export const NO_MATCH = "No spells match.";
 
 /** The box at the left of a row. */
 export interface RowBox {
@@ -92,6 +94,8 @@ export interface SpellListProps<S extends ListSpell> {
   marks?: (spell: S) => RowMark;
   /** True when the character has two or more sources (ORC-289): each row has a source tag, and its name has the source. */
   withSource?: boolean;
+  /** The key of the spell with the concentration mark, or null: its "C" is filled and named "Concentrating" (ORC-487). */
+  concentration?: string | null;
 }
 
 /** The keys that move the focus in the list, and where each goes from row `at` of `count` rows. */
@@ -120,25 +124,69 @@ export function SpellList<S extends ListSpell>({
   headingSlots,
   marks,
   withSource = false,
+  concentration = null,
 }: SpellListProps<S>) {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const move = MOVES[event.key];
-    const row = (event.target as HTMLElement).closest(`[${ROW}]`);
-    if (!move || row === null) return;
-    event.preventDefault();
+    const row = (event.target as HTMLElement).closest<HTMLElement>(`[${ROW}]`);
+    if (row === null) return;
     const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(`[${ROW}]`)];
-    rows[move(rows.indexOf(row as HTMLElement), rows.length)]?.focus();
+    const at = rows.indexOf(row);
+    const move = MOVES[event.key];
+    if (move) {
+      event.preventDefault();
+      rows[move(at, rows.length)]?.focus();
+      return;
+    }
+    // Type-ahead: a letter or a digit goes to the next row whose spell name starts with it, from the row after this one.
+    if (event.key.length !== 1 || !/\p{L}|\p{N}/u.test(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLocaleLowerCase();
+    const next = [...rows.slice(at + 1), ...rows.slice(0, at)].find((r) => r.dataset.spellName?.toLocaleLowerCase().startsWith(key));
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
   };
+  // In the search field: Down and Enter go to the first row that shows, so the user can type and go on with the keys.
+  // Escape clears a field with text, and does not close the panel; a second Escape closes it.
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape" && query !== "") {
+      event.preventDefault();
+      event.stopPropagation();
+      onQueryChange("");
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "Enter") return;
+    const first = rowsBox.current?.querySelector<HTMLElement>(`[${ROW}]`);
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+  };
+  const rowsBox = useRef<HTMLDivElement>(null);
   if (lookup === null) return <p role="status">Loading spells…</p>;
   return (
     <>
-      {/* The search field scrolls with the list. */}
-      <label className="grid gap-1 pt-3 pb-1">
-        <Label>Search spells</Label>
-        <TextInput width="full" value={query} onValueChange={onQueryChange} />
-      </label>
-      {groups.length === 0 && query.trim() !== "" && <p className="py-3">No spells match.</p>}
-      <div onKeyDown={onKeyDown}>
+      {/* The search field scrolls with the list. With text, a clear button is over its right end, outside the label. */}
+      <div className="relative pt-3 pb-1">
+        <label className="grid gap-1">
+          <Label>Search spells</Label>
+          <TextInput width="full" value={query} onValueChange={onQueryChange} onKeyDown={onSearchKeyDown} className={query ? "pr-10" : undefined} />
+        </label>
+        {query && (
+          <Button
+            variant="plain"
+            icon="x"
+            aria-label="Clear the search"
+            className="absolute right-px bottom-[5px] h-8 w-9 justify-center"
+            onClick={(event) => {
+              onQueryChange("");
+              // The focus goes back to the field, as the button goes.
+              event.currentTarget.parentElement?.querySelector("input")?.focus();
+            }}
+          />
+        )}
+      </div>
+      {groups.length === 0 && query.trim() !== "" && <p className="py-3">{NO_MATCH}</p>}
+      <div ref={rowsBox} onKeyDown={onKeyDown}>
         {groups.map((group) => (
           <LevelGroup
             key={group.level}
@@ -152,6 +200,7 @@ export function SpellList<S extends ListSpell>({
             headingSlots={headingSlots}
             marks={marks}
             withSource={withSource}
+            concentration={concentration}
           />
         ))}
       </div>
@@ -171,6 +220,7 @@ function LevelGroup<S extends ListSpell>({
   headingSlots,
   marks,
   withSource = false,
+  concentration = null,
 }: Omit<SpellListProps<S>, "groups" | "query" | "onQueryChange" | "lookup"> & { group: SpellGroup<S>; lookup: SpellLookup }) {
   const headingId = useId();
   return (
@@ -209,6 +259,7 @@ function LevelGroup<S extends ListSpell>({
                   initial={markTabStop && id === tabStop}
                   mark={mark}
                   withSource={withSource}
+                  concentrating={concentration === spell.key}
                 />
               </li>
             );
@@ -254,7 +305,7 @@ function RowCheckbox({ box, onInk }: { box: RowBox; onInk: boolean }) {
  * weight: a prepare label is semibold, as the box tags are, and the source tag is medium, so it reads as part of
  * the name and not as a state.
  */
-const ROW_CAPS = "font-sans text-[10px] leading-[1.6] tracking-[0.06em] whitespace-nowrap uppercase";
+const ROW_CAPS = "font-sans text-[10.5px] leading-[1.6] tracking-[0.06em] whitespace-nowrap uppercase";
 
 /** A label of a row with a mark, in Inter caps with no box: "Known", or the lock and "Always prepared". */
 function RowLabel({ onInk, children }: { onInk: boolean; children: ReactNode }) {
@@ -299,6 +350,7 @@ function Row<S extends ListSpell>({
   initial,
   mark,
   withSource,
+  concentrating,
 }: {
   spell: S;
   lookup: SpellLookup;
@@ -309,16 +361,21 @@ function Row<S extends ListSpell>({
   initial: boolean;
   mark: RowMark | null;
   withSource: boolean;
+  /** True: the spell has the concentration mark. */
+  concentrating: boolean;
 }) {
   const reasonId = useId();
   const record = lookup(spell.key)?.record;
-  const concentration = record?.duration ? durationParts(record.duration).concentration : false;
+  // The "C" of the spell with the mark is filled, and says "Concentrating" in place of "Concentration".
+  const concentration = needsConcentration(record) ? (concentrating ? "Concentrating" : "Concentration") : null;
   const locked = mark?.kind === "locked" ? mark.reason : undefined;
   const box = mark?.kind === "box" ? mark.box : undefined;
   const label = mark?.kind === "locked" ? undefined : mark?.label;
   // A locked row is described by its reason, and a row whose box is disabled by the reason of the box.
   const description = locked ?? box?.description;
   const name = [spell.name, spell.castNote, withSource && spell.source, mark?.state].filter(Boolean).join(", ");
+  // A cast note such as "Book of Ancient Secrets Ritual" already says the word, so the name does not say it two times.
+  const ritualWord = record?.ritual && !/\britual$/i.test(spell.castNote ?? "");
   // Space changes the box, and does not click the row: the key down and the key up are both stopped.
   const onSpace = (event: KeyboardEvent<HTMLButtonElement>, down: boolean) => {
     if (!box || box.disabled || event.key !== " ") return;
@@ -328,7 +385,7 @@ function Row<S extends ListSpell>({
   return (
     // The package row: the panel fill under a mouse, and the ink fill and a paper focus ring while it is current.
     <ListRow
-      {...{ [ROW]: spellId(spell), [INITIAL_FOCUS]: initial ? "" : undefined }}
+      {...{ [ROW]: spellId(spell), [INITIAL_FOCUS]: initial ? "" : undefined, "data-spell-name": spell.name }}
       tabIndex={tabStop ? 0 : -1}
       aria-current={selected ? "true" : undefined}
       aria-describedby={description ? reasonId : undefined}
@@ -339,12 +396,12 @@ function Row<S extends ListSpell>({
       // The name has the cast note, the source when the tag shows, and with a mark its state, after the spell name.
       // A hidden text in the row would get a space before its comma in some browsers, so the name is given whole:
       // "Bless, Cleric, always prepared Concentration".
-      aria-label={name === spell.name ? undefined : [name, record?.ritual && "Ritual", concentration && "Concentration"].filter(Boolean).join(" ")}
+      aria-label={name === spell.name ? undefined : [name, ritualWord && "Ritual", concentration].filter(Boolean).join(" ")}
       className={`gap-x-2 py-[5px] pr-1.5 ${mark ? "pl-[30px]" : "pl-1.5"}`}
     >
       <span className={`min-w-0 [overflow-wrap:anywhere] ${locked !== undefined && !selected ? "text-ink-muted" : ""}`}>
         {spell.name}
-        {spell.castNote && <span className={selected ? "text-paper" : "text-ink-muted"}> {spell.castNote}</span>}
+        {spell.castNote && <span className={selected ? "text-paper" : "text-ink-muted"}> ({spell.castNote})</span>}
         {withSource && <SourceTag onInk={selected}>{spell.source}</SourceTag>}
         {description && (
           <span id={reasonId} hidden>
@@ -358,7 +415,18 @@ function Row<S extends ListSpell>({
 }
 
 /** The end of a row: the label of its mark, the Ritual tag and the boxed "C" of concentration. Nothing when it has none. */
-function RowTags({ label, ritual, concentration, onInk }: { label: MarkWords["label"]; ritual: boolean; concentration: boolean; onInk: boolean }) {
+function RowTags({
+  label,
+  ritual,
+  concentration,
+  onInk,
+}: {
+  label: MarkWords["label"];
+  ritual: boolean;
+  /** The name of the "C", "Concentration" or "Concentrating", or null for a spell with no concentration. */
+  concentration: "Concentration" | "Concentrating" | null;
+  onInk: boolean;
+}) {
   if (!ritual && !concentration && !label) return null;
   return (
     <span className="flex items-center gap-1">
@@ -370,7 +438,7 @@ function RowTags({ label, ritual, concentration, onInk }: { label: MarkWords["la
       )}
       {ritual && <BoxTag onInk={onInk}>Ritual</BoxTag>}
       {concentration && (
-        <BoxTag onInk={onInk} label="Concentration">
+        <BoxTag onInk={onInk} label={concentration} filled={concentration === "Concentrating"}>
           C
         </BoxTag>
       )}

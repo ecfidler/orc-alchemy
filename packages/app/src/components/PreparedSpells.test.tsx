@@ -161,12 +161,15 @@ for (const [state, extra] of [
   test(`the builder and the sheet give the same count and the same boxes for the same character (${state} the limit)`, async () => {
     const entity = prepareAll(e2eFile("life-cleric-9"), "Cleric", [...extra]);
     const section = await openBuilder(`prepared-same-${state}`, entity);
-    const builder = { counts: counts(section), boxes: boxes(await openPreparer()) };
+    // The boxes of the rows only: the builder's panel opens on the first spell with a box, so its spell view has the
+    // prepare line too, and the sheet's opens on the first spell, a cantrip (ORC-487).
+    const rowBoxes = (root: HTMLElement) => boxes(root).filter(([name]) => name !== "Prepared");
+    const builder = { counts: counts(section), boxes: rowBoxes(await openPreparer()) };
     cleanup();
     const dialog = await openPanel(entity);
     expect(builder.counts[0]![0]).toBe(state);
     expect(builder.counts).toEqual(counts(dialog));
     expect(builder.boxes.length).toBeGreaterThan(0);
-    expect(builder.boxes).toEqual(boxes(dialog));
+    expect(builder.boxes).toEqual(rowBoxes(dialog));
   });
 }

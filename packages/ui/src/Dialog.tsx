@@ -25,9 +25,10 @@ type DialogBase = {
    * The element that gets the focus when the dialog opens, in place of the
    * first control of the body. A function runs at the open. Return null, or
    * leave the ref empty, for the default, which includes the focus on a
-   * control that the body shows later.
+   * control that the body shows later. "cancel" gives it to the Cancel of the
+   * footer, as in an AlertDialog, when an action would end or delete something.
    */
-  initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null);
+  initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null) | "cancel";
 };
 
 /** The props of a wide dialog only. */
@@ -146,6 +147,7 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
   // A state, not a ref: the portal mounts the body after this component, and the effect must run again then.
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const popup = useRef<HTMLDivElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   // True when the owner's initial focus gave an element at the open. That element wins over the late focus of the body;
   // with no element (null, or an empty ref), the late focus works as by default.
   const ownFocused = useRef(false);
@@ -165,7 +167,7 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
     initialFocus === undefined && !withX
       ? undefined
       : (type: string) => {
-          const own = (typeof initialFocus === "function" ? initialFocus() : initialFocus?.current) ?? null;
+          const own = (initialFocus === "cancel" ? cancel.current : typeof initialFocus === "function" ? initialFocus() : initialFocus?.current) ?? null;
           ownFocused.current = own !== null;
           const first = (part: string) => popup.current?.querySelector(part)?.querySelector<HTMLElement>(FOCUSABLE);
           return own ?? first(".ui-modal-body") ?? first(".ui-modal-foot") ?? (type === "touch" ? popup.current : true);
@@ -192,7 +194,9 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
           </div>
           {footer ? (
             <div className="ui-modal-foot">
-              <BaseDialog.Close render={<Button icon="x" />}>Cancel</BaseDialog.Close>
+              <BaseDialog.Close ref={cancel} render={<Button icon="x" />}>
+                Cancel
+              </BaseDialog.Close>
               {actions}
             </div>
           ) : (

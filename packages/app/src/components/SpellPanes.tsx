@@ -13,7 +13,7 @@ import { type ReactNode, type Ref, type RefObject, useEffect, useImperativeHandl
 import type { SpellRef } from "../engine/sheet.ts";
 import { type ListSpell, type SpellGroup, searchSpellGroups, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup, SpellRecordResult } from "../engine/spell-records.ts";
-import { HEADING, INITIAL_FOCUS, LEVEL, ROW, type RowMark, SpellList } from "./SpellList.tsx";
+import { HEADING, INITIAL_FOCUS, LEVEL, NO_MATCH, ROW, type RowMark, SpellList } from "./SpellList.tsx";
 
 /** The attribute that marks the "Back to the list" button of the spell view on a phone. */
 const BACK = "data-spells-back";
@@ -22,6 +22,9 @@ const MIN_SCROLL_PADDING_PX = 48;
 
 /** How long the message of the live region waits at an open in the spell view. */
 const OPEN_MESSAGE_DELAY_MS = 150;
+
+/** How long the count of a search waits for the user to stop typing. */
+const SEARCH_MESSAGE_DELAY_MS = 500;
 
 /** A jump to a level does not scroll smoothly under this query. */
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
@@ -100,6 +103,8 @@ export interface SpellPanesProps<S extends ListSpell> {
   messages?: string[];
   /** A value whose change scrolls the selected row into view, as a search does, for example prepare mode. */
   scrollKey?: unknown;
+  /** The key of the spell with the concentration mark, or null (see SpellList). */
+  concentration?: string | null;
 }
 
 /** Whether `list` has the spell of `id`. */
@@ -107,12 +112,12 @@ const hasId = (list: ListSpell[], id: string | null) => id !== null && list.some
 
 /**
  * The id of `at` when the list has it; the selected id: the picked spell while it can be selected, else `at`, else
- * the first spell; and the selected spell, null when that id cannot be selected.
+ * `first`; and the selected spell, null when that id cannot be selected.
  */
-function selection<S extends ListSpell>(spells: S[], selectable: S[], at: SpellRef | undefined, picked: string | null) {
+function selection<S extends ListSpell>(spells: S[], selectable: S[], at: SpellRef | undefined, picked: string | null, first: S | undefined) {
   const atId = at && hasId(spells, spellId(at)) ? spellId(at) : null;
   const pickedId = hasId(selectable, picked) ? picked : null;
-  const selectedId = pickedId ?? atId ?? (spells[0] ? spellId(spells[0]) : null);
+  const selectedId = pickedId ?? atId ?? (first ? spellId(first) : null);
   const selected = selectable.find((spell) => spellId(spell) === selectedId) ?? null;
   return { atId, selectedId, selected };
 }
@@ -144,6 +149,7 @@ export function SpellPanes<S extends ListSpell>({
   view: renderView,
   messages = [],
   scrollKey,
+  concentration = null,
 }: SpellPanesProps<S>) {
   const loaded = lookup !== null;
   const phone = usePhone();
@@ -156,7 +162,16 @@ export function SpellPanes<S extends ListSpell>({
   // outside prepare mode, or after "Done".
   const selectable = selectableProp ?? spells;
   const [picked, setPicked] = useState<string | null>(null);
-  const { atId, selectedId, selected } = selection(spells, selectable, at, picked);
+  // The first spell to select: with row marks at the open, as in the prepare-only panel of the builder, the first row
+  // whose box can change, because a cantrip has nothing to do there; else the first spell.
+  const [marksAtOpen] = useState(marks !== undefined);
+  const firstWithBox = marksAtOpen
+    ? spells.find((spell) => {
+        const mark = marks?.(spell);
+        return mark?.kind === "box" && !mark.box.disabled;
+      })
+    : undefined;
+  const { atId, selectedId, selected } = selection(spells, selectable, at, picked, firstWithBox ?? spells[0]);
   const selectedRecord = selected && lookup ? lookup(selected.key) : undefined;
   const [focused, setFocused] = useState<string | null>(null);
   const tabStop = tabStopOf(shown, focused, selectedId);
@@ -174,7 +189,18 @@ export function SpellPanes<S extends ListSpell>({
     lastMessages.current = messages;
     if (changed) say(changed);
   }, [messages.join("\n")]);
+  // The number of rows that match a search goes in the live region when the user stops typing, as the list does not
+  // say that it changed.
+  const matches = query.trim() === "" ? null : shown.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the count is said when the query changes, not when a row changes.
+  useEffect(() => {
+    if (matches === null) return;
+    const timer = setTimeout(() => say(matches === 0 ? NO_MATCH : matches === 1 ? "1 spell matches." : `${matches} spells match.`), SEARCH_MESSAGE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
   const list = useRef<HTMLDivElement>(null);
+  // The space under the last group that a jump to a level adds, so that the heading of a last level can reach the top.
+  const spacer = useRef<HTMLDivElement>(null);
   // The scroll position of the list when a tap opened the spell view; null when the panes opened in the spell view.
   const listTop = useRef<number | null>(null);
   const back = () => panes.current?.querySelector<HTMLElement>(`[${BACK}]`) ?? null;
@@ -204,6 +230,11 @@ export function SpellPanes<S extends ListSpell>({
     const group = pane?.querySelector<HTMLElement>(`[${LEVEL}="${level}"]`);
     if (!pane || !group) return;
     const top = pane.scrollTop + group.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    // Near the end of the list there is not enough below the heading to scroll it to the top: the spacer adds it.
+    if (spacer.current) {
+      const now = spacer.current.offsetHeight;
+      spacer.current.style.height = `${Math.max(0, top + pane.clientHeight - (pane.scrollHeight - now))}px`;
+    }
     const reduce = window.matchMedia?.(REDUCED_MOTION).matches ?? false;
     // jsdom has no scrollTo on an element.
     pane.scrollTo?.({ top, behavior: reduce ? "instant" : "smooth" });
@@ -268,11 +299,22 @@ export function SpellPanes<S extends ListSpell>({
   // the focus. After an open in the spell view there is no position, so the row scrolls into view. This runs before
   // the paint, so the focus does not go to the dialog when the focused button goes.
   const wasSpellView = useRef<boolean | null>(null);
+  // For the message at the open: a count of the changes of the view, and whether the panes still show.
+  const viewChanges = useRef(0);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs when the view changes between the list and the spell view.
   useLayoutEffect(() => {
     const opened = wasSpellView.current === null;
     if (spellView === wasSpellView.current) return;
     wasSpellView.current = spellView;
+    viewChanges.current += 1;
+    const change = viewChanges.current;
     if (spellView) {
       // A live region that has just shown can miss a message, so at the open the message waits a moment. While the
       // spells load the name is not known yet; the effect above says it when they show.
@@ -283,9 +325,13 @@ export function SpellPanes<S extends ListSpell>({
         return;
       }
       if (!loaded || !name) return;
-      // A close or a Back in the delay cancels the message.
-      const timer = setTimeout(() => say(name), OPEN_MESSAGE_DELAY_MS);
-      return () => clearTimeout(timer);
+      // A close, or a Back and an open again, in the delay cancels the message: the timer checks that the view did not
+      // change. The cleanup does not clear the timer, because StrictMode runs the cleanup at the mount and the second run stops
+      // at the check of wasSpellView, so the name would never be said (ORC-487).
+      setTimeout(() => {
+        if (alive.current && viewChanges.current === change) say(name);
+      }, OPEN_MESSAGE_DELAY_MS);
+      return;
     }
     if (opened) return;
     const row = rowOf(selectedId);
@@ -323,7 +369,9 @@ export function SpellPanes<S extends ListSpell>({
             headingSlots={headingSlots}
             marks={keptMarks}
             withSource={withSource}
+            concentration={concentration}
           />
+          <div ref={spacer} aria-hidden="true" />
         </div>
         <div
           data-pane="spell"
@@ -332,7 +380,13 @@ export function SpellPanes<S extends ListSpell>({
         >
           {spellView && (
             // The initial focus at an open in the spell view.
-            <Button variant="link" icon="left" {...{ [BACK]: "", [INITIAL_FOCUS]: "" }} className="mb-3 font-sans text-[13px]" onClick={() => setView("list")}>
+            <Button
+              variant="link"
+              icon="left"
+              {...{ [BACK]: "", [INITIAL_FOCUS]: "" }}
+              className="mb-3 font-sans text-[13px] max-[600px]:min-h-10"
+              onClick={() => setView("list")}
+            >
               Back to the list
             </Button>
           )}

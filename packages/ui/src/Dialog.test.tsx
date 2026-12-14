@@ -401,3 +401,17 @@ test("a normal dialog with no footer and actions has the X and a footer row with
   // The body has no control, so the focus goes to the action, not to the X.
   await waitFor(() => expect(document.activeElement).toBe(within(foot).getByRole("button", { name: "Choose" })));
 });
+
+test('initialFocus "cancel" gives the focus to the Cancel of the footer at the open (ORC-487)', async () => {
+  function Ask() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Dialog open={open} onOpenChange={setOpen} title="End it?" initialFocus="cancel" actions={<Button variant="solid">End it</Button>}>
+        <input aria-label="Note" />
+      </Dialog>
+    );
+  }
+  render(<Ask />);
+  const dialog = await screen.findByRole("dialog", { name: "End it?" });
+  await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
+});

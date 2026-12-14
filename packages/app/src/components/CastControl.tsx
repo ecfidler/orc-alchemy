@@ -9,7 +9,7 @@
 // renders them.
 import { Button, Dialog, SplitButton } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { asksFirst, type CastAction, type CastChoices, type CastSpell, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
+import { asksFirst, type CastAction, type CastChoices, type CastSpell, CONCENTRATING, concentrationQuestion, needsConcentration } from "../engine/cast.ts";
 import type { SpellRecord } from "../engine/spell-records.ts";
 import type { SlotGroup } from "../engine/spells.ts";
 
@@ -46,7 +46,6 @@ export function CastControl({ spell, name, record, choices, concentration, conce
   // The question stays while the dialog closes, so its text does not go blank.
   const [question, setQuestion] = useState({ title: "", text: "", action: "" });
   const casting = useRef(false);
-  const confirm = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLParagraphElement>(null);
   // A cast can disable the button that has the focus, for example Cast after the last slot of its level. The focus
   // then goes to the first control of the column that is not disabled, or else to the hint line, which says why the
@@ -76,6 +75,7 @@ export function CastControl({ spell, name, record, choices, concentration, conce
     return (
       <div data-cast-control className={COLUMN}>
         <p className="self-stretch font-sans text-[12.5px] leading-[19px] text-ink-muted">{choices.text}</p>
+        {concentration === spell.key && <ConcentratingLine />}
       </div>
     );
   }
@@ -83,11 +83,16 @@ export function CastControl({ spell, name, record, choices, concentration, conce
   return (
     <div ref={column} data-cast-control className={`${COLUMN} gap-1`}>
       {choices.kind === "concentrate" ? (
-        <Button aria-describedby={hintId} disabled={choices.active} onClick={() => cast({ kind: "concentrate", key: spell.key, name })}>
+        <Button
+          aria-describedby={hintId}
+          disabled={choices.active}
+          className="max-[600px]:min-h-10"
+          onClick={() => cast({ kind: "concentrate", key: spell.key, name })}
+        >
           Concentrate
         </Button>
       ) : choices.kind === "uses" ? (
-        <div className="flex self-stretch justify-end max-[600px]:justify-start">
+        <div className="flex self-stretch justify-end max-[600px]:justify-start max-[600px]:[&_.ui-button]:min-h-10">
           <SplitButton
             aria-label={`Cast ${name}`}
             icon="sparkles"
@@ -102,7 +107,7 @@ export function CastControl({ spell, name, record, choices, concentration, conce
           </SplitButton>
         </div>
       ) : (
-        <div ref={buttonRow} className="flex self-stretch justify-end max-[600px]:justify-start">
+        <div ref={buttonRow} className="flex self-stretch justify-end max-[600px]:justify-start max-[600px]:[&_.ui-button]:min-h-10">
           <SplitButton
             aria-label={`Cast ${name}`}
             icon="sparkles"
@@ -141,17 +146,22 @@ export function CastControl({ spell, name, record, choices, concentration, conce
       >
         {choices.hint}
       </p>
+      {/* A spell that needs concentration keeps a line for the mark under the hint, so a cast does not move the text
+          below (No layout shift). The line shows while the mark is on this spell (ORC-487). The Concentrate button
+          of a cantrip says it in its hint. */}
+      {choices.kind !== "concentrate" && needsConcentration(record) && <ConcentratingLine shown={concentration === spell.key} />}
       <Dialog
         open={ask !== null}
         onOpenChange={(open) => open || setAsk(null)}
         size="narrow"
         title={question.title}
-        initialFocus={confirm}
+        // Cancel has the focus at the open, as in an AlertDialog, so an Enter by habit does not end the concentration
+        // (ORC-487).
+        initialFocus="cancel"
         actions={
           <Button
             variant="solid"
             icon="check"
-            ref={confirm}
             onClick={() => {
               if (ask) {
                 casting.current = true;
@@ -168,4 +178,12 @@ export function CastControl({ spell, name, record, choices, concentration, conce
       </Dialog>
     </div>
   );
+}
+
+/**
+ * The line of the spell with the concentration mark (ORC-487). `shown={false}` keeps its height with no text, so a cast
+ * does not move the text below. The spell view of a spell with no Cast control shows it alone.
+ */
+export function ConcentratingLine({ shown = true }: { shown?: boolean }) {
+  return <p className="min-h-[19px] self-stretch font-sans text-[12.5px] leading-[19px] font-semibold">{shown ? CONCENTRATING : null}</p>;
 }
