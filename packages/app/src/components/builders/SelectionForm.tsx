@@ -9,6 +9,7 @@
 import { Field, FieldLabel, Fieldset, TextArea, TextInput, XButton } from "@orc-alchemy/ui";
 import { packType, tag } from "../../engine/content.ts";
 import { AddButton, type BuilderType, Card, editor, FormColumn, type FormProps, fieldErrors, type ItemRecord, problemText, TextField } from "./fields.tsx";
+import { useRowUndo } from "./row-undo.tsx";
 
 const OPTIONS = tag("options");
 
@@ -23,6 +24,7 @@ function newOptionName(options: ItemRecord[]) {
 function SelectionForm({ record, onChange, problems }: FormProps) {
   const edit = editor(record, onChange);
   const options = (record[OPTIONS] ?? []) as ItemRecord[];
+  const undo = useRowUndo(options, (next) => edit.set(["options"], next));
   return (
     <FormColumn>
       <TextField edit={edit} problems={problems} field="name" label="Name" />
@@ -62,15 +64,7 @@ function SelectionForm({ record, onChange, problems }: FormProps) {
                       </FieldLabel>
                     </Field>
                   </div>
-                  <XButton
-                    aria-label={`Delete option ${n}`}
-                    onClick={() =>
-                      edit.set(
-                        ["options"],
-                        options.filter((_, j) => j !== i),
-                      )
-                    }
-                  />
+                  <XButton aria-label={`Delete option ${n}`} onClick={() => undo.remove(i, `Removed option ${n}.`)} />
                 </>
               }
             >
@@ -85,6 +79,7 @@ function SelectionForm({ record, onChange, problems }: FormProps) {
             </Card>
           );
         })}
+        {undo.note}
         <AddButton onClick={() => edit.set(["options"], [...options, { [tag("name")]: newOptionName(options) }])}>Add option</AddButton>
       </Fieldset>
     </FormColumn>

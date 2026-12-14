@@ -211,14 +211,16 @@ test("Customize on a pack background whose stored key is not the key of its name
   expect(evaluate().built["skill-profs"]?.arcana).toEqual({ "Sage (Custom)": true });
 });
 
-test("a rename back to the original's name, or to another background's, is a problem on Name, and Save is disabled", async () => {
+test("a rename back to the original's name, or to another background's, is a problem on Name, and a Save with it saves nothing (ORC-489)", async () => {
   const lines = await openBackground(true);
   fireEvent.click(within(lines).getByRole("button", { name: "Customize Sage" }));
   let dialog = await dialogNamed("Customize Sage");
   for (const name of ["Sage", "acolyte"]) {
     fireEvent.change(field(dialog, "Name"), { target: { value: name } });
+    fireEvent.blur(field(dialog, "Name"));
     expect(within(dialog).getByRole("list", { name: "Problems: Name" })).toHaveTextContent("Another background in the list has this name");
-    expect(save(dialog).disabled).toBe(true);
+    fireEvent.click(save(dialog));
+    expect(within(dialog).getByRole("group", { name: "Problems of the form" })).toBeTruthy();
   }
   fireEvent.change(field(dialog, "Name"), { target: { value: "Sage (Custom)" } });
   expect(within(dialog).queryByRole("list", { name: "Problems: Name" })).toBeNull();
@@ -230,10 +232,10 @@ test("a rename back to the original's name, or to another background's, is a pro
   dialog = await dialogNamed("Edit custom background");
   expect(within(dialog).queryByRole("list", { name: "Problems: Name" })).toBeNull();
   fireEvent.change(field(dialog, "Name"), { target: { value: "Sage" } });
+  fireEvent.blur(field(dialog, "Name"));
   expect(within(dialog).getByRole("list", { name: "Problems: Name" })).toHaveTextContent(
     "Another background in the list has this name, or one with the same key (sage). Choose another name.",
   );
-  expect(save(dialog).disabled).toBe(true);
   // The close question names the background.
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(await answerConfirmDialog("Close")).toBe("This background has changes that are not saved. Close anyway?");
@@ -285,7 +287,8 @@ test("a form edit that removes a choice with a pick under it names the pick befo
   await waitFor(() => expect(within(dialog).getByRole("note")).toHaveTextContent(REMOVES_SMITHS));
   // A name with a problem keeps the line as it is.
   fireEvent.change(field(dialog, "Name"), { target: { value: "Sage" } });
-  expect(save(dialog).disabled).toBe(true);
+  fireEvent.blur(field(dialog, "Name"));
+  expect(within(dialog).getByRole("list", { name: "Problems: Name" })).toBeTruthy();
   expect(within(dialog).getByRole("note")).toHaveTextContent(REMOVES_SMITHS);
   fireEvent.change(field(dialog, "Name"), { target: { value: "Sage (Custom)" } });
   fireEvent.click(save(dialog));

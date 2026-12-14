@@ -5,8 +5,8 @@
 // show below it, drawn by the GroupOption of the sheet: the features with a cost that names the resource, and three
 // picks of each selection whose picks spend it (cost-form.ts resourceExamples). The preview of a feature card with a
 // cost is the group with that feature only. The buttons spend from a local count, and nothing is saved.
-import { Label, ResourceGroup, Select } from "@orc-alchemy/ui";
-import { useState } from "react";
+import { Button, Label, ResourceGroup, Select } from "@orc-alchemy/ui";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Sheet } from "../../engine/sheet.ts";
 import { allFeatures } from "../../engine/sheet-features.ts";
 import { ABILITIES } from "../../engine/sheet-text.ts";
@@ -86,12 +86,34 @@ function picksNote(options: ExampleResource["options"]): string {
 
 /**
  * The preview of the resource of the record, with its example level. name names the preview, such as "Resource 1".
- * examples gives the options below the resource; with none the group has its control and nothing below it.
+ * examples gives the options below the resource; with none the group has its control and nothing below it. With
+ * shortText, the text of the resource shows three lines and a "Show all" button: the text of a resource that the form
+ * cannot change, such as the SRD text of a class resource in a subclass form (ORC-489).
  */
-export function ResourcePreview({ name, record, examples }: { name: string; record: PackResourceRecord; examples?: ExamplesAt }) {
+export function ResourcePreview({
+  name,
+  record,
+  examples,
+  shortText = false,
+}: {
+  name: string;
+  record: PackResourceRecord;
+  examples?: ExamplesAt;
+  shortText?: boolean;
+}) {
   const [level, setLevel] = useState(() => Math.max(EXAMPLE_LEVEL, record.level));
   const [spent, setSpent] = useState(0);
   const { closer } = useClosed();
+  const box = useRef<HTMLDivElement>(null);
+  const [all, setAll] = useState(false);
+  // The button shows only when the text is longer than its three lines. Each render measures, because the example level
+  // and the width of the page change the text.
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    if (!shortText || all) return;
+    const body = box.current?.querySelector(".ui-use-bubble-body");
+    setLong(body ? body.scrollHeight > body.clientHeight + 1 : false);
+  });
   const shown = exampleResource(record, level, spent, examples);
   // A cost button spends from the local count; an Unlimited resource has no count to change.
   const onCost = (spend: CostSpend) => {
@@ -106,7 +128,13 @@ export function ResourcePreview({ name, record, examples }: { name: string; reco
           <Select aria-label={`${name} example level`} value={level} options={LEVELS.map((n) => [n, String(n)])} onValueChange={setLevel} className="text-xs" />
         </span>
       </div>
-      <div role="group" aria-label={`${name} preview`} className="grid border-[1.5px] border-ink bg-paper px-3 pt-2 pb-3 text-[14.5px]">
+      <div
+        ref={box}
+        role="group"
+        aria-label={`${name} preview`}
+        data-short={shortText && !all ? "" : undefined}
+        className="grid border-[1.5px] border-ink bg-paper px-3 pt-2 pb-3 text-[14.5px] data-[short]:[&_.ui-resource-group-head_.ui-use-bubble-body]:line-clamp-3"
+      >
         {shown ? (
           <ResourceGroup
             {...resourceBubbleProps(shown.entry, (_, next) => setSpent(next))}
@@ -130,6 +158,19 @@ export function ResourcePreview({ name, record, examples }: { name: string; reco
           </span>
         )}
       </div>
+      {shortText && long && (
+        <div>
+          <Button
+            variant="link"
+            className="text-[14.5px]"
+            aria-expanded={all}
+            aria-label={`${all ? "Show less" : "Show all"} of ${record.name}`}
+            onClick={() => setAll(!all)}
+          >
+            {all ? "Show less" : "Show all"}
+          </Button>
+        </div>
+      )}
       {shown?.note && <p className="font-sans text-[13px] text-ink-muted">{shown.note}</p>}
     </div>
   );

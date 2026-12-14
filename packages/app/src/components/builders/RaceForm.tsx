@@ -43,7 +43,9 @@ import {
   SKILLS,
   SPELL_LEVELS,
   TextField,
+  title,
   WithChoices,
+  withStored,
 } from "./fields.tsx";
 import {
   armorModifier,
@@ -58,6 +60,7 @@ import {
 } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers } from "./modifiers.tsx";
 import { ChoicePicker, SetPicker } from "./picker-fields.tsx";
+import { NotComplete, rowLabels, useRowUndo } from "./row-undo.tsx";
 
 export const SIZES = ["small", "medium", "large"];
 const bonus = (n: number) => `${n > 0 ? "+" : ""}${n}`;
@@ -75,9 +78,12 @@ const UNLOCK_LEVELS = range(1, 21).map((n): [number, string] => [n, `Level ${n}`
 export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: BuilderChoices; legend?: string }) {
   const spells = (edit.get("spells") ?? []) as ItemRecord[];
   const [blank, setBlank] = useState(false);
+  const undo = useRowUndo(spells, (next) => edit.set(["spells"], next));
   return (
     <Section legend={legend}>
-      <div className="grid gap-2">
+      {/* From 720px the list is one grid and each row takes its columns, so the rows line up, and the labels show above
+          the first row only (ORC-489). */}
+      <div className="grid gap-2 min-[720px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] min-[720px]:gap-x-[10px] min-[720px]:[&_.ui-select]:w-full">
         {(blank ? [...spells, {}] : spells).map((spell, i) => {
           const n = i + 1;
           const stored = i < spells.length;
@@ -92,7 +98,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
           return (
             <div
               key={i}
-              className="grid grid-cols-[max-content_max-content_minmax(0,1fr)_auto] items-end gap-x-[10px] gap-y-2 border-b border-rule pb-2 sm:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0"
+              className={`grid grid-cols-[max-content_max-content_minmax(0,1fr)_auto] items-end gap-x-[10px] gap-y-2 border-b border-rule pb-2 sm:max-[719px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0 min-[720px]:col-span-full min-[720px]:grid-cols-subgrid ${rowLabels(i > 0)}`}
             >
               <SelectField
                 label="Unlocks at"
@@ -115,34 +121,29 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
                 value={value[tag("ability")]}
                 options={ABILITY_OPTIONS}
                 onSelect={(v) => set(["value", "ability"], v)}
-                placeholder="<select ability>"
+                placeholder="Choose an ability"
                 className="[&>.ui-select]:max-w-full"
               />
               <SelectField
                 label="Spell"
                 name={`Spell ${n}`}
                 value={value[tag("key")]}
-                options={options}
+                options={withStored(options, value[tag("key")])}
                 onSelect={(v) => set(["value", "key"], v)}
-                placeholder="<select spell>"
+                placeholder="Choose a spell"
                 className="col-span-full row-start-2 sm:col-span-1 sm:row-start-auto [&>.ui-select]:w-full"
               />
               <XButton
                 aria-label={`Delete spell ${n}`}
-                onClick={() =>
-                  stored
-                    ? edit.set(
-                        ["spells"],
-                        spells.filter((_, j) => j !== i),
-                      )
-                    : setBlank(false)
-                }
+                onClick={() => (stored ? undo.remove(i, `Removed spell ${n}.`) : setBlank(false))}
                 className="col-start-4 row-start-1 sm:col-start-auto sm:row-start-auto"
               />
+              {stored && (value[tag("ability")] === undefined || value[tag("key")] === undefined) && <NotComplete className="col-span-full" />}
             </div>
           );
         })}
       </div>
+      {undo.note}
       <AddButton onClick={() => setBlank(true)}>Add a spell</AddButton>
     </Section>
   );
@@ -299,7 +300,7 @@ function RaceForm({ record, onChange, problems }: FormProps) {
             <SelectField
               label="Size"
               value={edit.get("size") ?? tag("medium")}
-              options={SIZES.map((s) => [tag(s), s])}
+              options={SIZES.map((s) => [tag(s), title(s)])}
               onSelect={(v) => edit.set(["size"], v)}
             />
             <SelectField label="Speed" value={edit.get("speed")} options={SPEEDS} onSelect={(v) => edit.set(["speed"], v)} />

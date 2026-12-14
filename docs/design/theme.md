@@ -346,7 +346,10 @@ homebrew forms. They have no game words: the app gives the lists.
   `finalFocus`, the control that gets the focus at the close, when that
   place is gone, for example a list that closed when its pick opened the
   question. The action button has the check icon. The owner can give
-  `actionIcon`, for example the trash icon for a delete (ORC-489).
+  `actionIcon`, for example the trash icon for a delete (ORC-489). The
+  action is the solid button. With `strong: "cancel"`, the cancel button
+  is the solid one: use it when the action drops work, as Leave does on a
+  page with changes (ORC-489).
 * **SidePanel** (ORC-341): a modal panel at the right side of the
   window, over the page. It is the full height of the window and up to
   440px wide. Under 720px it is the full width. It has a title row with a

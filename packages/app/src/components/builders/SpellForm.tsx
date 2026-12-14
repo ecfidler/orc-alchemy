@@ -18,7 +18,8 @@ const COMPONENTS = ["verbal", "somatic", "material"];
 
 // The levels read Cantrip, 1st, 2nd, as each other level select of the forms (ORC-489).
 const LEVELS = Array.from({ length: 10 }, (_, n): [number, string] => [n, n === 0 ? "Cantrip" : ordinal(n)]);
-const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, school]);
+// The stored value is the lower-case word. The select shows it with a capital (ORC-489).
+const SCHOOL_OPTIONS = SCHOOLS.map((school): [string, string] => [school, title(school)]);
 
 function SpellForm({ record, onChange, problems }: FormProps) {
   const set = (field: string, value: unknown) => onChange({ ...record, [tag(field)]: value });
@@ -81,7 +82,7 @@ function SpellForm({ record, onChange, problems }: FormProps) {
         )}
       </Fieldset>
       {text("duration", "Duration")}
-      <Fieldset legend="Class spell lists" look="section" errors={fieldErrors(problems, "spell-lists", "Class spell lists")}>
+      <Fieldset legend="Class spell lists" look="section" errors={problems.some((p) => p.path[0] === "spell-lists") ? ["Add at least one class."] : []}>
         <MapPicker edit={editor(record, onChange)} path={["spell-lists"]} items={CLASSES} picker={{ add: "Add a class", others: true }} />
       </Fieldset>
     </FormColumn>

@@ -47,6 +47,7 @@ import {
   type Options,
   type Problem,
   RecordTextArea,
+  RowList,
   range,
   SelectField,
   SKILLS,
@@ -56,10 +57,12 @@ import {
   TOOLS,
   title,
   WithChoices,
+  withStored,
   YES_NO,
 } from "./fields.tsx";
 import { ChoicePicker, type PickItem, SetPicker, withOthers } from "./picker-fields.tsx";
 import { ResourcesSection } from "./ResourcesSection.tsx";
+import { NotComplete, rowLabels, useRowUndo } from "./row-undo.tsx";
 import { SelectionCosts } from "./SelectionCosts.tsx";
 
 /** The old app's spells-known schedules (classes.cljc), by the level at which slots start. */
@@ -109,91 +112,105 @@ interface ListProps {
 }
 
 /** A row list as a section: its title, and the control on its rule, such as the Remove link of a modifier (modifiers.tsx). */
+// The columns of a row list from 720px (ORC-489). Modifiers: Type, Level, then the Value over three columns or the
+// Spell level, the Ability and the Spell, then the X. Selections: Type, Level, Amount, then the X.
+const MODIFIER_COLUMNS = "min-[720px]:grid-cols-[max-content_max-content_max-content_max-content_minmax(0,1fr)_auto]";
+const SELECTION_COLUMNS = "min-[720px]:grid-cols-[minmax(0,1fr)_max-content_max-content_auto]";
+const LAST_COLUMN = "ml-auto min-[720px]:-col-end-1";
+
 interface SectionProps extends ListProps {
   legend?: string;
   action?: ReactNode;
 }
 
 /** :level-modifiers, each a :type, the :level it unlocks at and a :value. */
-export function LevelModifiers({ edit, problems, choices, legend = "Modifiers", action }: SectionProps) {
+export function LevelModifiers({ edit, problems, choices, legend = "Level modifiers", action }: SectionProps) {
   const rows = (edit.get("level-modifiers") ?? []) as ItemRecord[];
   const types = modifierTypes(choices);
   const spells: Options = choices.spells.map(({ key, name }) => [tag(key), name]);
+  const undo = useRowUndo(rows, (next) => edit.set(["level-modifiers"], next));
+  const typeOf = (row: ItemRecord | undefined) => row && types.find(([key]) => tag(key) === row[tag("type")]);
+  // The fields of a row after Type and Level: a value, the three fields of a spell, or none.
+  const shape = (row: ItemRecord | undefined) => {
+    const type = typeOf(row);
+    return type?.[0] === "spell" ? "spell" : type?.[2] ? "value" : "none";
+  };
   return (
     <Fieldset legend={legend} look="section" action={action} errors={fieldErrors(problems, "level-modifiers", legend)}>
-      {rows.map((row, i) => {
-        const n = i + 1;
-        const at = (...path: (string | number)[]) => ["level-modifiers", i, ...path];
-        const type = types.find(([key]) => tag(key) === row[tag("type")]);
-        return (
-          <FieldRow key={i} look="list">
-            {/* A new type keeps the value, as the old event does. */}
-            <SelectField
-              label="Type"
-              name={`Modifier ${n} type`}
-              value={row[tag("type")]}
-              options={types.map(([key, name]) => [tag(key), name])}
-              onSelect={(t) => edit.set(at("type"), t)}
-              placeholder="<select type>"
-            />
-            <SelectField
-              label="Level"
-              name={`Modifier ${n} level`}
-              value={row[tag("level")]}
-              options={LEVELS}
-              onSelect={(v) => edit.set(at("level"), v)}
-              placeholder="-"
-            />
-            {type?.[2] && (
+      <RowList columns={MODIFIER_COLUMNS}>
+        {rows.map((row, i) => {
+          const n = i + 1;
+          const at = (...path: (string | number)[]) => ["level-modifiers", i, ...path];
+          const type = typeOf(row);
+          const value = row[tag("value")];
+          const spell = (type?.[0] === "spell" && value && typeof value === "object" ? value : {}) as ItemRecord;
+          const complete =
+            type !== undefined &&
+            (type[0] === "spell" ? spell[tag("ability")] !== undefined && spell[tag("key")] !== undefined : !type[2] || value !== undefined);
+          return (
+            <FieldRow key={i} look="list" inList className={rowLabels(i > 0 && shape(rows[i - 1]) === shape(row))}>
+              {/* A new type keeps the value, as the old event does. */}
               <SelectField
-                label="Value"
-                name={`Modifier ${n} value`}
-                value={row[tag("value")]}
-                options={type[2]}
-                onSelect={(v) => edit.set(at("value"), v)}
-                placeholder="<select value>"
+                label="Type"
+                name={`Modifier ${n} type`}
+                value={row[tag("type")]}
+                options={types.map(([key, name]) => [tag(key), name])}
+                onSelect={(t) => edit.set(at("type"), t)}
+                placeholder="Choose a type"
               />
-            )}
-            {type?.[0] === "spell" && (
-              <>
+              <SelectField
+                label="Level"
+                name={`Modifier ${n} level`}
+                value={row[tag("level")]}
+                options={LEVELS}
+                onSelect={(v) => edit.set(at("level"), v)}
+                placeholder="-"
+              />
+              {type?.[2] && (
                 <SelectField
-                  label="Spell level"
-                  name={`Modifier ${n} spell level`}
-                  value={edit.get(...at("value", "level"))}
-                  options={SPELL_LEVELS}
-                  onSelect={(v) => edit.set(at("value", "level"), v)}
+                  label="Value"
+                  name={`Modifier ${n} value`}
+                  value={row[tag("value")]}
+                  options={type[2]}
+                  onSelect={(v) => edit.set(at("value"), v)}
+                  placeholder="Choose a value"
+                  className="min-[720px]:col-span-3"
                 />
-                <SelectField
-                  label="Ability"
-                  name={`Modifier ${n} spellcasting ability`}
-                  value={edit.get(...at("value", "ability"))}
-                  options={ABILITY_OPTIONS}
-                  onSelect={(v) => edit.set(at("value", "ability"), v)}
-                  placeholder="<select ability>"
-                />
-                <SelectField
-                  label="Spell"
-                  name={`Modifier ${n} spell`}
-                  value={edit.get(...at("value", "key"))}
-                  options={spells}
-                  onSelect={(v) => edit.set(at("value", "key"), v)}
-                  placeholder="<select spell>"
-                />
-              </>
-            )}
-            <XButton
-              aria-label={`Delete modifier ${n}`}
-              onClick={() =>
-                edit.set(
-                  ["level-modifiers"],
-                  rows.filter((_, j) => j !== i),
-                )
-              }
-              className="ml-auto"
-            />
-          </FieldRow>
-        );
-      })}
+              )}
+              {type?.[0] === "spell" && (
+                <>
+                  <SelectField
+                    label="Spell level"
+                    name={`Modifier ${n} spell level`}
+                    value={edit.get(...at("value", "level"))}
+                    options={SPELL_LEVELS}
+                    onSelect={(v) => edit.set(at("value", "level"), v)}
+                  />
+                  <SelectField
+                    label="Ability"
+                    name={`Modifier ${n} spellcasting ability`}
+                    value={edit.get(...at("value", "ability"))}
+                    options={ABILITY_OPTIONS}
+                    onSelect={(v) => edit.set(at("value", "ability"), v)}
+                    placeholder="Choose an ability"
+                  />
+                  <SelectField
+                    label="Spell"
+                    name={`Modifier ${n} spell`}
+                    value={edit.get(...at("value", "key"))}
+                    options={withStored(spells, edit.get(...at("value", "key")))}
+                    onSelect={(v) => edit.set(at("value", "key"), v)}
+                    placeholder="Choose a spell"
+                  />
+                </>
+              )}
+              <XButton aria-label={`Delete modifier ${n}`} onClick={() => undo.remove(i, `Removed modifier ${n}.`)} className={LAST_COLUMN} />
+              {!complete && <NotComplete className="col-span-full basis-full" />}
+            </FieldRow>
+          );
+        })}
+      </RowList>
+      {undo.note}
       <AddButton onClick={() => edit.set(["level-modifiers"], [...rows, {}])}>Add a level modifier</AddButton>
     </Fieldset>
   );
@@ -204,45 +221,50 @@ export function LevelSelections({ edit, problems, choices, legend = "Selections"
   const rows = (edit.get("level-selections") ?? []) as ItemRecord[];
   // The pick costs of a selection that no row gives stay until Save (toStore), so a change and a change back keeps them (ORC-478).
   const setRows = (next: ItemRecord[]) => edit.set(["level-selections"], next);
+  const undo = useRowUndo(rows, setRows);
   return (
     <Fieldset legend={legend} look="section" action={action} errors={fieldErrors(problems, "level-selections", legend)}>
       <Help>
         A selection gives options to pick at a level, such as Martial Maneuvers, Fighting Style or Eldritch Invocations. Make the selection first; it is then a
         type here.
       </Help>
-      {rows.map((row, i) => {
-        const n = i + 1;
-        return (
-          <FieldRow key={i} look="list">
-            <SelectField
-              label="Type"
-              name={`Selection ${n} type`}
-              value={row[tag("type")]}
-              options={choices.selections.map(({ key, name }) => [tag(key), name])}
-              onSelect={(v) => setRows(rows.map((r, j) => (j === i ? (setIn(r, ["type"], v) as ItemRecord) : r)))}
-              placeholder="<select type>"
-            />
-            <SelectField
-              label="Level"
-              name={`Selection ${n} level`}
-              value={row[tag("level")]}
-              options={LEVELS}
-              onSelect={(v) => edit.set(["level-selections", i, "level"], v)}
-              placeholder="-"
-            />
-            <SelectField
-              label="Amount"
-              name={`Selection ${n} amount`}
-              value={row[tag("num")]}
-              options={numbers(range(1, 11))}
-              onSelect={(v) => edit.set(["level-selections", i, "num"], v)}
-              placeholder="-"
-            />
-            <XButton aria-label={`Delete selection ${n}`} onClick={() => setRows(rows.filter((_, j) => j !== i))} className="ml-auto" />
-          </FieldRow>
-        );
-      })}
+      <RowList columns={SELECTION_COLUMNS}>
+        {rows.map((row, i) => {
+          const n = i + 1;
+          return (
+            <FieldRow key={i} look="list" inList className={rowLabels(i > 0)}>
+              <SelectField
+                label="Type"
+                name={`Selection ${n} type`}
+                value={row[tag("type")]}
+                options={choices.selections.map(({ key, name }) => [tag(key), name])}
+                onSelect={(v) => setRows(rows.map((r, j) => (j === i ? (setIn(r, ["type"], v) as ItemRecord) : r)))}
+                placeholder="Choose a type"
+              />
+              <SelectField
+                label="Level"
+                name={`Selection ${n} level`}
+                value={row[tag("level")]}
+                options={LEVELS}
+                onSelect={(v) => edit.set(["level-selections", i, "level"], v)}
+                placeholder="-"
+              />
+              <SelectField
+                label="Amount"
+                name={`Selection ${n} amount`}
+                value={row[tag("num")]}
+                options={numbers(range(1, 11))}
+                onSelect={(v) => edit.set(["level-selections", i, "num"], v)}
+                placeholder="-"
+              />
+              <XButton aria-label={`Delete selection ${n}`} onClick={() => undo.remove(i, `Removed selection ${n}.`)} className={LAST_COLUMN} />
+              {row[tag("type")] === undefined && <NotComplete className="col-span-full basis-full" />}
+            </FieldRow>
+          );
+        })}
+      </RowList>
       {children}
+      {undo.note}
       <AddButton onClick={() => edit.set(["level-selections"], [...rows, {}])}>Add selection</AddButton>
     </Fieldset>
   );
@@ -310,7 +332,7 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
               value={spellcasting[tag("ability")]}
               options={ABILITY_OPTIONS}
               onSelect={(v) => edit.set(["spellcasting", "ability"], v)}
-              placeholder="<select ability>"
+              placeholder="Choose an ability"
             />
             <SelectField
               label="First spell slots at level"

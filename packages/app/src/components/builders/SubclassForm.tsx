@@ -218,7 +218,7 @@ function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoi
     choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", SKILLS, { add: "Add a skill option" }),
     {
       id: "level-modifiers",
-      name: "Modifiers",
+      name: "Level modifiers",
       common: true,
       render: ({ name }) => <LevelModifiers edit={edit} problems={problems} choices={choices} legend={name} />,
     },
@@ -275,7 +275,7 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
                 value={edit.get("class")}
                 options={choices.classes.map(({ key, name }) => [tag(key), name])}
                 onSelect={(v) => edit.set(["class"], v)}
-                placeholder="<select class>"
+                placeholder="Choose a class"
               />
             </Field>
             <KeptSpells record={record} parent={parent} choices={choices} />

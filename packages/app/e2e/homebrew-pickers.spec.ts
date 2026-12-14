@@ -256,7 +256,8 @@ test("the spell form: a new spell is on no class list, and a class picker", asyn
   await page.goto("/content/new/spell");
   await page.getByRole("textbox", { name: "Name" }).fill("Brine Bolt");
   await expect(tokens(page, "Class spell lists")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Problems of the form" })).toHaveText("1 problem: Add at least one class. ");
   const add = section(page, "Class spell lists").getByRole("button", { name: "Add a class", exact: true });
   await expect(add).toHaveAccessibleDescription("8 more");
   await pick(page, "Class spell lists", "Add a class", ["Wizard", "Druid", "Sorcerer"]);

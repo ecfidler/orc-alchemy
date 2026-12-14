@@ -41,7 +41,7 @@ import { useHomebrew } from "../state/homebrew.ts";
 import { Help, type ItemRecord, Section, WithChoices } from "./builders/fields.tsx";
 import { originLists } from "./builders/modifier-kinds.tsx";
 import { type GuidedEdit, removedPickNames, useRemovedPicks } from "./CustomizeDialog.tsx";
-import { useUnloadWarning } from "./leave-guard.tsx";
+import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 import type { MainPickRow } from "./MainPick.tsx";
 import { OptionDetailView } from "./OptionDetail.tsx";
 
@@ -140,7 +140,7 @@ export function CustomOriginDialog({ open, initial, bases, loadBase, problem, el
   useUnloadWarning(open && changed);
 
   async function close() {
-    if (changed && !(await confirm("This custom origin has changes that are not saved. Close anyway?", "Close", "Stay"))) return;
+    if (changed && !(await confirm("This custom origin has changes that are not saved. Close anyway?", "Close", "Stay", STAY_IS_STRONG))) return;
     onClose();
   }
 

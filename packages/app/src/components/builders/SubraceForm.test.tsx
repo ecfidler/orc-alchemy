@@ -67,11 +67,11 @@ test("the race list has the SRD races and the enabled packs' races, and the race
 
   // The new subrace is a dwarf's: speed 25, darkvision 60, Con +2.
   expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
-  expect(screen.queryByRole("list", { name: "Problems: Name" })?.textContent).toBe("Name is required.");
-  expect([shown("Race"), shown("Size"), shown("Speed"), shown("Darkvision")]).toEqual(["Dwarf", "medium", "25", "60"]);
+  expect(screen.queryByRole("list", { name: "Problems: Name" })).toBeNull();
+  expect([shown("Race"), shown("Size"), shown("Speed"), shown("Darkvision")]).toEqual(["Dwarf", "Medium", "25", "60"]);
   expect(screen.getByText("Race bonus 2, total 2")).toBeTruthy();
   await choose("Race", "Lizard");
-  expect([shown("Size"), shown("Speed")]).toEqual(["small", "40"]);
+  expect([shown("Size"), shown("Speed")]).toEqual(["Small", "40"]);
   await choose("Speed", "35");
   await choose("Race", "Elf");
   expect(shown("Speed")).toBe("35");

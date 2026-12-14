@@ -7,7 +7,7 @@
 // AmountFields (amount-fields.tsx), which the resource card shares. The
 // preview gets the feature as the sheet shows it from previewFeature
 // (engine/uses-preview.ts), and draws it with the sheet's EntrySection.
-import { Label, SegmentedToggle, Select } from "@orc-alchemy/ui";
+import { ChevronButton, Label, SegmentedToggle, Select } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
 import { ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
@@ -135,9 +135,22 @@ export function UsesControl({
  * an example character. Its use bubble takes clicks, and nothing is saved.
  * For scaled uses and uses by level the user can change the example's level
  * and, for an ability, its score; for scaled uses one sentence under the
- * preview says how the amount is worked out.
+ * preview says how the amount is worked out. A feature with no uses and no
+ * cost shows nothing that its fields do not show: its preview is one closed
+ * line, "Preview", that the user can open (ORC-489). Give `cost` for a
+ * feature that has a cost, so its preview stays open.
  */
-export function UsesPreview({ name, feature, levelName }: { name: string; feature: Record<string, unknown>; levelName: string | null }) {
+export function UsesPreview({
+  name,
+  feature,
+  levelName,
+  cost = false,
+}: {
+  name: string;
+  feature: Record<string, unknown>;
+  levelName: string | null;
+  cost?: boolean;
+}) {
   const [level, setLevel] = useState(EXAMPLE_LEVEL);
   const [score, setScore] = useState(EXAMPLE_SCORE);
   const frequency = feature["~:frequency"];
@@ -152,10 +165,26 @@ export function UsesPreview({ name, feature, levelName }: { name: string; featur
   const item = uses && uses.amount !== UNLIMITED ? { ...shown.feature, uses: { ...uses, spent: Math.min(spent, uses.amount) } } : shown.feature;
   // The chevron of the sheet (ORC-473) closes the preview for the view only, as in the builder preview of the sheet.
   const { closer } = useClosed();
+  const plain = !cost && featureUsesKind(feature) === "none";
+  const [opened, setOpened] = useState(false);
+  if (plain && !opened)
+    return (
+      <div>
+        <ChevronButton name={`${name} preview`} open={false} onOpenChange={setOpened}>
+          <Label>Preview</Label>
+        </ChevronButton>
+      </div>
+    );
   return (
     <div className="grid gap-[6px]">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <Label>Preview</Label>
+        {plain ? (
+          <ChevronButton name={`${name} preview`} open onOpenChange={setOpened}>
+            <Label>Preview</Label>
+          </ChevronButton>
+        ) : (
+          <Label>Preview</Label>
+        )}
         {(scaled || byLevel) && (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-xs text-ink-muted">
             Example: level

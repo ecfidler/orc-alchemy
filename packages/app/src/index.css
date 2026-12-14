@@ -101,7 +101,29 @@
  * still wins.
  */
 @layer components {
+  /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
+  the window at each width. The bar is in the flow at the end of the form, so it hides nothing there. A control that
+  gets the focus scrolls clear of the bar, and the toast shows above it. */
+  :root[data-forms] {
+    --form-bar-height: 61px;
+    scroll-padding-bottom: calc(var(--form-bar-height) + 24px);
+  }
+  :root[data-forms] [data-form-bar] {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 24px;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 1px solid var(--rule-strong);
+  }
+  :root[data-forms] .ui-toast {
+    bottom: calc(var(--form-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+  }
   @media (max-width: 719px) {
+    :root[data-forms] {
+      --form-bar-height: 65px;
+    }
     :root:is([data-builder], [data-forms])
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
       min-height: 40px;

@@ -150,8 +150,11 @@ test("Customize the SRD background, then add equipment and a tool with the picke
 
   // A rename back to the original's name is refused.
   await name.fill("Acolyte");
+  // The problem shows when the focus leaves the field, and a Save with it saves nothing (ORC-489).
+  await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog.getByRole("list", { name: "Problems: Name" })).toContainText("Another background in the list has this name");
-  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+  await expect(dialog.getByRole("group", { name: "Problems of the form" })).toContainText("1 problem:");
+  await expect(name).toBeFocused();
   await name.fill("Acolyte (Custom)");
 
   // Save selects the copy, and the focus goes to the line's new button.

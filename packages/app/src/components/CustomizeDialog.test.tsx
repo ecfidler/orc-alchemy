@@ -155,18 +155,22 @@ test("Edit custom changes the copy, and the sheet shows the change; a new name r
   expect(featNames()).not.toContain("Skill Expert (Custom)");
 });
 
-test("a name whose key another feat of the list has is a problem on Name, and Save is disabled", async () => {
+test("a name whose key another feat of the list has is a problem on Name, and a Save with it saves nothing (ORC-489)", async () => {
   const lines = await open(true);
   fireEvent.click(within(lines).getByRole("button", { name: "Customize Skill Expert" }));
   const dialog = await dialogNamed("Customize Skill Expert");
   for (const name of ["Skill Expert", "grappler!"]) {
     fireEvent.change(field(dialog, "Name"), { target: { value: name } });
+    // The problem shows when the focus leaves the field.
+    fireEvent.blur(field(dialog, "Name"));
     expect(within(dialog).getByRole("list", { name: "Problems: Name" })).toHaveTextContent("Another feat in the list has this name");
-    expect(save(dialog).disabled).toBe(true);
+    fireEvent.click(save(dialog));
+    expect(within(dialog).getByRole("group", { name: "Problems of the form" })).toHaveTextContent("1 problem: Another feat in the list has this name");
   }
+  expect(featNames()).not.toContain("Skill Expert (Custom)");
   fireEvent.change(field(dialog, "Name"), { target: { value: "Skill Expert (Custom)" } });
   expect(within(dialog).queryByRole("list", { name: "Problems: Name" })).toBeNull();
-  expect(save(dialog).disabled).toBe(false);
+  expect(within(dialog).queryByRole("group", { name: "Problems of the form" })).toBeNull();
 });
 
 test("closing with changes asks first; Stay keeps the dialog, and Close drops the changes", async () => {

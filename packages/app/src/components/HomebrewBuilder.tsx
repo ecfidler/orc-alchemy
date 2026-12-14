@@ -4,7 +4,7 @@
 // or, for a type stored outside packs, by the type's own save. Each type
 // with a form plugs in a BuilderType (builders/fields.tsx).
 import { Autocomplete, Button, ButtonLink, FieldLabel, PixelIcon, SectionHeadings } from "@orc-alchemy/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { TYPES } from "../compendium/index.ts";
@@ -16,7 +16,7 @@ import { type PackRecord, packName } from "../storage/packs.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { boonBuilder } from "./builders/BoonForm.tsx";
 import { classBuilder } from "./builders/ClassForm.tsx";
-import { FormProblems, useCheckedRecord } from "./builders/checked-form.tsx";
+import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
 import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
 import { invocationBuilder } from "./builders/InvocationForm.tsx";
@@ -171,6 +171,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
   const check = useCallback((item: ItemRecord) => [...(builder.check?.(item, editing) ?? []), ...taken(item)], [builder, editing, taken]);
   // Leaving a changed form asks first (ORC-211). The form has no draft, so the changes would be lost.
   const { problems, item, ok, changed } = useCheckedRecord(builder, record, initial, { optionPack: outside ? undefined : optionPack, check });
+  const form = useRef<HTMLFormElement>(null);
+  const gate = useShownProblems(problems, record, initial, form);
   const guard = useLeaveGuard(changed, `This ${one} has changes that are not saved. Leave anyway?`);
   const back = backOf(
     from,
@@ -210,10 +212,19 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
 
   return (
     <form
+      ref={form}
       aria-label={`${editing ? "Edit" : "New"} ${one}`}
+      // Save is always on. A save with problems shows them and saves nothing (ORC-489).
       onSubmit={(e) => {
         e.preventDefault();
         if (ok) save();
+        else gate.tryNow();
+      }}
+      onBlur={gate.onBlur}
+      // Enter in a one-line field does not save and leave the page (ORC-489). A text area keeps its new line, and a
+      // button keeps its click.
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
       }}
       className="space-y-3"
     >
@@ -225,7 +236,7 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
         {editing ? "Edit" : "New"} {one}
         {editing && storedName !== "" && `: ${storedName}`}
       </h1>
-      <FormProblems problems={problems} fields={fields} />
+      <FormProblems problems={gate.shown} fields={fields} />
       {!outside && (
         <div>
           <FieldLabel label="Option source (pack)">
@@ -246,16 +257,23 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
         </div>
       )}
       <SectionHeadings level={2}>
-        <Form record={record} onChange={setRecord} problems={problems} />
+        <Form record={record} onChange={setRecord} problems={gate.shown} />
       </SectionHeadings>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex items-center gap-4">
-        <Button type="submit" variant="solid" icon="check" disabled={!ok || saving}>
+      {/* The bar stays at the foot of the window at each width, so Save is in reach from each place of a long form
+          (ORC-489, index.css). A save that fails says why in the bar. */}
+      <div data-form-bar="" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" variant="solid" icon="check" disabled={saving}>
           Save
         </Button>
         <ButtonLink icon="x" render={<Link to={back.to} />}>
           Cancel
         </ButtonLink>
+        {gate.line}
+        {error && (
+          <p role="alert" className="min-w-0 basis-full text-danger sm:basis-auto">
+            {error}
+          </p>
+        )}
       </div>
     </form>
   );

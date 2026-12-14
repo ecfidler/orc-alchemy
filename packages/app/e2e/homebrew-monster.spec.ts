@@ -5,7 +5,9 @@ import { expect, test } from "@playwright/test";
 test("a monster made in the monster form is listed on My Content", async ({ page }) => {
   await page.goto("/content/new/monster");
   await page.getByRole("textbox", { name: "Name" }).fill("Mud Imp");
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  // A Save with a problem saves nothing and names it in the line at Save (ORC-489).
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Problems of the form" })).toHaveText("1 problem: Hit points is required. ");
   await pickOption(page.getByRole("combobox", { name: "Hit die count", exact: true }), "3");
   await pickOption(page.getByRole("combobox", { name: "Hit die", exact: true }), "6");
   await page.getByRole("button", { name: "Add action / feature" }).click();

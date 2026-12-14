@@ -90,7 +90,7 @@ function ClassResourceCard({ record, className, options, examples }: { record: P
       <p className="text-[14.5px] text-ink-muted">
         {optionCountText(options)} in this subclass. To add an option, set a cost on a feature or on the picks of a selection.
       </p>
-      <ResourcePreview name={`${record.name} (${className})`} record={record} examples={examples} />
+      <ResourcePreview name={`${record.name} (${className})`} record={record} examples={examples} shortText />
     </Card>
   );
 }

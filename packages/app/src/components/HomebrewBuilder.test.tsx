@@ -38,6 +38,8 @@ function renderAt(path: string) {
 }
 
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const storedItem = (pack: string, key: string) => {
@@ -51,7 +53,7 @@ async function authorFirePop(optionSource?: string) {
   await screen.findByRole("form", { name: "New spell" });
   type("Name", "Fire Pop");
   await pickOption(screen.getByRole("combobox", { name: "Level" }), "1st");
-  await pickOption(screen.getByRole("combobox", { name: "School" }), "evocation");
+  await pickOption(screen.getByRole("combobox", { name: "School" }), "Evocation");
   type("Casting time", "1 action");
   type("Range", "60 feet");
   type("Duration", "Instantaneous");
@@ -66,27 +68,47 @@ async function authorFirePop(optionSource?: string) {
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
 }
 
-test("each problem shows under its field, and Save is off until the spell is valid", async () => {
+test("a new form opens with no problem; a field shows its problem after a change when the focus leaves it (ORC-489)", async () => {
   renderAt("/content/new/spell");
   await screen.findByRole("form", { name: "New spell" });
-  expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
+  expect([problems("Name"), problems("Class spell lists"), save().disabled]).toEqual([null, null, false]);
+  type("Name", "1 Fire");
+  expect(problems("Name")).toBeNull();
+  fireEvent.blur(screen.getByLabelText("Name"));
+  expect(problems("Name")).toBe("Name must start with a letter.");
+  // The class lists did not change, so they show no problem before a Save.
+  expect(problems("Class spell lists")).toBeNull();
+  type("Name", "Fire Pop");
+  expect(problems("Name")).toBeNull();
+});
 
+test("a Save with problems saves nothing: each problem shows, the focus goes to the first field, and a line at Save links to each (ORC-489)", async () => {
+  const router = renderAt("/content/new/spell");
+  await screen.findByRole("form", { name: "New spell" });
+  fireEvent.click(save());
+  expect(router.state.location.pathname).toBe("/content/new/spell");
+  expect(problems("Name")).toBe("Name is required.");
+  // A spell must be on at least one class list, and a new spell is on none.
+  expect(problems("Class spell lists")).toBe("Add at least one class.");
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Name")));
+  const line = screen.getByRole("group", { name: "Problems of the form" });
+  expect(line.textContent).toBe("2 problems: Name is required. Add at least one class. ");
+  fireEvent.click(within(line).getByRole("button", { name: "Add at least one class." }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a class" }));
+
+  // After the Save, each problem shows as the form changes.
   type("Name", "1 Fire");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Fire Pop");
   expect(problems("Name")).toBeNull();
-
-  // A spell must be on at least one class list, and a new spell is on none.
-  expect(problems("Class spell lists")).toBe("Class spell lists is required.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   await pickFromPicker(screen.getByRole("button", { name: "Add a class" }), "Wizard");
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   await removeToken(screen.getByRole("group", { name: "Class spell lists" }), "Wizard");
-  expect(problems("Class spell lists")).toBe("Class spell lists is not valid.");
-  expect(save().disabled).toBe(true);
+  expect(problems("Class spell lists")).toBe("Add at least one class.");
+  expect(invalid()).toBe(true);
   await pickFromPicker(screen.getByRole("button", { name: "Add a class" }), "Wizard");
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   expect(screen.queryByRole("list", { name: "Problems" })).toBeNull();
 });
 
@@ -94,6 +116,7 @@ test("a problem of a field the form does not show is listed at the top", async (
   BUILDERS.test = { ...spellBuilder, fields: ["school"] };
   renderAt("/content/new/test");
   await screen.findByRole("form", { name: "New spell" });
+  fireEvent.click(save());
   expect([...screen.getByRole("list", { name: "Problems" }).children].map((li) => li.textContent)).toEqual(["name is required.", "spell-lists is required."]);
 });
 
@@ -160,11 +183,15 @@ test("a name that another spell of the pack has is a problem, so that a save doe
   renderAt("/content/new/spell");
   await screen.findByRole("form", { name: "New spell" });
   type("Name", "Fire Pop");
+  fireEvent.blur(screen.getByLabelText("Name"));
   // The default pack has no Fire Pop.
   expect(problems("Name")).toBeNull();
   type("Option source (pack)", "My Spells");
   expect(problems("Name")).toBe("This pack already has a spell with this name.");
-  expect(save().disabled).toBe(true);
+  // The Save saves nothing: the stored spell keeps its text.
+  fireEvent.click(save());
+  expect(invalid()).toBe(true);
+  expect(storedItem("My Spells", "fire-pop")!["~:description"]).toBe("A small burst of fire.");
   type("Name", "Fire Pop II");
   expect(problems("Name")).toBeNull();
   cleanup();

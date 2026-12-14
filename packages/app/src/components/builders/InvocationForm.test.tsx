@@ -50,16 +50,17 @@ function find(selections: BuilderSelection[], key: string): BuilderSelection | u
   }
 }
 
-test("the name problem shows under its field, and Save is off until the eldritch invocation has a name", async () => {
+test("a new eldritch invocation form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/invocation");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "2 Bad");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Eyes of the Abyss");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("the eldritch invocation is stored as the old save stores it, Edit loads it back, and it is one of a warlock 2's invocation choices", async () => {

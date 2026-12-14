@@ -41,6 +41,8 @@ function renderAt(path: string) {
 }
 
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 const add = () => fireEvent.click(screen.getByRole("button", { name: "Add option" }));
@@ -54,14 +56,16 @@ async function saved(router: ReturnType<typeof renderAt>) {
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
 }
 
-test("each problem shows under its field or option, and Save is off until the selection is valid", async () => {
+test("a new selection form opens with no problem; after a Save with a problem, each problem shows under its field or option (ORC-489)", async () => {
   renderAt("/content/new/selection");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   type("Name", "Quirks");
   // A selection with no options is valid, as the old spec has it.
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   add();
   add();
   // As the old add-option event: "Option N", with the first N not in use.
@@ -73,13 +77,13 @@ test("each problem shows under its field or option, and Save is off until the se
   type("Option 2 name", "fey step");
   expect(problems("Option 1")).toBe("Option 1 has the same name as another option.");
   expect(problems("Option 2")).toBe("Option 2 has the same name as another option.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   type("Option 2 name", "");
   expect(problems("Option 1")).toBeNull();
   expect(problems("Option 2")).toBe("Option 2 name is required.");
   type("Option 2 name", "Iron Skin");
   expect(problems("Option 2")).toBeNull();
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
 });
 
 test("the form recreates Divergent Soul Quirks of the GM Binder fixture, Edit loads it back, and the class form offers it", async () => {

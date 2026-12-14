@@ -114,6 +114,15 @@ export const title = (key: string) =>
     .map((word) => word[0].toUpperCase() + word.slice(1))
     .join(" ");
 export { nameToKw };
+
+/**
+ * The options, with one more for a stored key that is not an option, such as a spell of a pack that is not loaded: its
+ * key as a name, with a note (ORC-489). Without it the select shows its placeholder, and the row looks empty.
+ */
+export const withStored = (options: Options, value: unknown): Options =>
+  typeof value !== "string" || options.some(([key]) => key === value)
+    ? options
+    : [...options, [value, `${title(value.replace(/^~:/, ""))} (not in your content)`]];
 /** The names as choices, each keyed by nameToKw. */
 export const named = (names: string[]): Choice[] => names.map((name) => ({ key: nameToKw(name), name }));
 
@@ -330,10 +339,33 @@ const ROW_LOOKS = {
  * A row of fields that wrap, aligned at their bottom edge. The row owns the
  * gaps, so a field has no margin. "fields" is a row of a form or a section,
  * "tight" a row of fields that belong together, such as the top row of a
- * Card, and "list" one row of a list, tight with a rule under it.
+ * Card, and "list" one row of a list, tight with a rule under it. With
+ * `inList`, the row is in a RowList.
  */
-export function FieldRow({ look = "fields", children }: { look?: keyof typeof ROW_LOOKS; children: ReactNode }) {
-  return <div className={`flex flex-wrap items-end ${ROW_LOOKS[look]}`}>{children}</div>;
+export function FieldRow({
+  look = "fields",
+  inList = false,
+  className = "",
+  children,
+}: {
+  look?: keyof typeof ROW_LOOKS;
+  inList?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return <div className={`flex flex-wrap items-end ${ROW_LOOKS[look]} ${inList ? ROW_IN_LIST : ""} ${className}`}>{children}</div>;
+}
+
+/** A row of a RowList: from 720px it takes the columns of the list. */
+export const ROW_IN_LIST = "min-[720px]:col-span-full min-[720px]:grid min-[720px]:grid-cols-subgrid";
+
+/**
+ * The rows of a row list (ORC-489). From 720px the list is one grid with `columns` (a grid-cols class with the
+ * min-[720px] variant), and each row takes its columns from the list, so the fields of the rows line up and a select
+ * fills its column. Narrower, each row wraps as before.
+ */
+export function RowList({ columns, children }: { columns: string; children: ReactNode }) {
+  return <div className={`min-[720px]:grid min-[720px]:gap-x-[10px] ${columns} min-[720px]:[&_.ui-select]:w-full`}>{children}</div>;
 }
 
 /** The one column of a form: about 720px wide, with space between its fields and sections. */
