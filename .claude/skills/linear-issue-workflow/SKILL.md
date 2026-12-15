@@ -2,7 +2,7 @@
 name: "linear-issue-workflow"
 description: "Take a Linear issue from Todo to a reviewed, PR-ready branch. Use when asked to work on, implement, or complete a Linear issue (e.g. ORC-44)."
 disable-model-invocation: false
-version: "1.5.1"
+version: "1.5.2"
 ---
 
 ## Orchestrator Introduction
@@ -59,7 +59,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
 - **Commit.** Work on the slice branch. The issue is one commit, and its message starts with the issue ID. Fold each review fix into the commit of its issue (`git commit --fixup`, then a rebase with `--autosquash`).
 - **Workers.** A worker builds each issue, and workers run one at a time. Say in each brief that CI runs the full checks.
 - **Stop.** When the issue must stop, comment on it and return to the slice. `project-workflow`, section "A question in the build", says what follows.
-- **Checks** (step 4 of Plan and Initial Development). Run lint, typecheck, and the test files that the issue changes. The slice runs the budget check.
+- **Checks** (step 4 of Plan and Initial Development). Run lint, typecheck, and the test files that the issue changes.
 - **Review.** Spawn only the `spec-reviewer`, on the commit of the issue. The rounds are the same, and round 2 gets the commit again after the fixes are folded in.
 - **Completion.** Move the issue to In Review when the PR of its slice opens. File the follow-ups, and report them to the slice.
 
@@ -74,7 +74,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
     - Multiple worker subagents can be used when they can finish their tasks in parallel and not know what the others are doing.
     - Parallel workers must touch disjoint files; if that isn't possible, run them sequentially or give each its own git worktree.
     - Parallel workers in the main checkout leave changes uncommitted and the parent commits.
-4. Run the full test, lint, and typecheck suite on the combined branch, and the budget check (`CODING_STANDARDS.md`, section "Budgets"). The step is done when testing is green and no tasks are open.
+4. Run the full test, lint, and typecheck suite on the combined branch. The step is done when testing is green and no tasks are open.
 
 ### Review
 

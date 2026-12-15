@@ -1,6 +1,6 @@
 // The play controls of the sheet: the handlers that change the play state, and
-// the text of the status toast. Out of sheet.ts so that the sheet file keeps to
-// its line budget (ORC-486).
+// the text of the status toast. Out of sheet.ts so that the sheet file stays
+// short (ORC-486).
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";

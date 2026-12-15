@@ -1,4 +1,4 @@
-// The slot and Spells panel tests of the routes, split from routes.test.tsx for the size budget (ORC-488).
+// The slot and Spells panel tests of the routes, split from routes.test.tsx to keep that file short (ORC-488).
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

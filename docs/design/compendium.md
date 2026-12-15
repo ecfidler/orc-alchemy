@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T15:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-15T20:20:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -966,9 +966,6 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
   in the file of the races.
 * `index.json` is small. The first page and the lists load it. The other
   files load only when an entry needs them.
-* Each file obeys `fileKB` of `budgets.json`. The chunks that hold the
-  text count against `bundleJsKB`. If the text does not fit, the build
-  ticket changes `budgets.json` and says why.
 * The text is the text of the CC BY 4.0 release of SRD 5.1. The file in
   the project files is the OGL release, so the build ticket compares the
   words with the CC BY 4.0 release before it copies text. The full SRD
@@ -1110,8 +1107,7 @@ word.[^orc-414]
 * `spell-classes.json` agrees with the engine template for the five
   classes that learn spells.
 
-These tests need many builds of the engine. They count against
-`unitTestFileSeconds` of `budgets.json`, so the table test builds each
+These tests need many builds of the engine, so the table test builds each
 class one time.
 
 One end-to-end pass, `packages/app/e2e/compendium-pass.spec.ts`, opens

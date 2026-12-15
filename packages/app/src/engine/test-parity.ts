@@ -1,9 +1,8 @@
 // The parity test (ORC-65): rebuild each golden character from emptyCharacter
 // with the builder's mutations. The rebuilt entity must equal the golden
 // strict entity, and its built must equal expected.json. Two test files run
-// it, each for a part of the goldens, so that each file stays below the time
-// budget of one unit test file in CI (ORC-378): parity.test.ts and
-// parity-wizards.test.ts.
+// it, each for a part of the goldens, so that neither file is slow in CI
+// (ORC-378): parity.test.ts and parity-wizards.test.ts.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
