@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T20:20:00Z }
+generated: { by: claude-code/agent, at: 2026-12-15T21:07:43Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -1162,6 +1162,10 @@ A relation and a marked link hold a type and a key, and no source.
     uses. Without such features, the cell is empty.
   * Above the table are the "New content" menu, which opens the form of a
     type, the "Import a file" link, "Export all", and the pretty-print box.
+  * "Packs", "Magic items" and "Packs that could not be read" are
+    section titles on a rule, as the sections of Preferences.[^orc-491]
+  * The Items, Uses and On columns have the width of their content, so
+    the name and the content of a pack get the rest of the row.
 * The page of a pack has the Back button, the name of the pack as the
   heading, what the pack holds, its On box, Export, the pretty-print box,
   "Delete the pack", the "Display name" field, the Review uses line, and the items of the
@@ -1176,12 +1180,27 @@ A relation and a marked link hold a type and a key, and no source.
     checked when all of them are on, and mixed when some are on. A click
     turns all of them on, or off when all are on, in one write. Items
     that the filter hides do not change.
+  * The Type column has one width for each type name, and the On, Edit
+    and Delete columns have the width of their content, at the end of the
+    row. Thus no control of a row moves when the filter changes the
+    rows.[^orc-491]
+  * The title is 20px under the Back button, as in an entry of the
+    Compendium. The labels "Display name" and "Type" are above their
+    controls at each width, as the labels of a form and of the filters
+    of a list.
+  * When the old app would refuse an export, the problems and "Export
+    anyway" are on lines of their own under the row of the controls. The
+    controls keep their places. The note beside "Export anyway" is 15px
+    in `--ink-muted`, as the other notes of the two pages. On My Content,
+    "Export all" does the same.[^orc-491]
   * "Delete the pack" asks first, and then opens My Content.
   * A form that opens from the Edit link returns to the page of the pack
     that holds the item after the save. Cancel returns to the page that
     the form opened from.
   * An address with a pack that is not stored shows "There is no pack
-    {name}", with the Back button.
+    {name}" in the frame of the
+    [Not found page](theme.md#not-found-page), with the button "Back to
+    My Content".
 * The name of an item on the page of a pack is a link to its entry. The
   Edit and Delete controls of the row stay.[^orc-385]
 * The name of a pact boon is a link to the entry of the Warlock that a
@@ -1202,6 +1221,17 @@ A relation and a marked link hold a type and a key, and no source.
 * The magic items are in a table below the packs: the name, the On box,
   Edit and Delete. The magic items and the other types that are not in
   the Compendium have no link.
+* An error of an action, for example a write that failed, is a line in
+  `--danger` under the row of the controls.[^orc-491] It is not in the
+  status toast: the error stays until the next action, so the user can
+  read it and try again, as
+  [a message of a row](theme.md#characters-page) of the Characters page.
+* **A narrow page:** under 720px, each button, select, text field, box
+  and link of My Content and of the page of a pack has a tap area at
+  least 40px high ([Small screens and motion](theme.md#small-screens-and-motion)).
+  A row of a table is 40px tall, and a link of the row has the height of
+  the row as its tap area. A long name wraps, and no page scrolls
+  sideways.[^orc-491]
 
 # Keyboard and screen reader
 
@@ -1357,3 +1387,4 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-422]: Compendium: a better not-found page for a link to a pack that is not there, <https://linear.app/orc-alchemy/issue/ORC-422>
 [^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>
 [^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>
+[^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>

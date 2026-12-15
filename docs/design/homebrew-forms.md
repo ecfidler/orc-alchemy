@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-12T04:00:39Z }
+generated: { by: claude-code/agent, at: 2026-12-15T20:52:07Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -1021,7 +1021,9 @@ when the type is Other.
 * Each row has a checkbox. A row with a suggestion starts checked. A row
   with only a hint shows "No suggestion" and starts unchecked. It becomes
   checked when the user fills its control.
-* One toggle checks all rows or unchecks all rows.
+* One toggle checks all rows or unchecks all rows. Its box is mixed
+  when some rows are checked, as the box in the On heading of the page
+  of a pack.[^orc-491]
 * **Save** writes `:frequency` (and `:type`) for the checked rows to the
   stored pack. This is the same save as the form, so the sheet shows the
   bubble and an export has the uses.
@@ -1051,6 +1053,22 @@ The page also has rows for a resource and its options.[^orc-460]
   an add takes features out of `:traits`, the app moves the skipped ids
   of the later features of that item to their new place.
 * The Save button counts the checked rows: "Save 6 rows".
+* The page has the frame of a form.[^orc-491]
+  * The "Back to My Content" button is above the title, and the title is
+    a page title.
+  * "All rows" and "Show skipped" are in a row under the text of the
+    page, on a rule.
+  * Save is in a bar that stays at the foot of the window, as
+    [the bar of a form](#the-frame-of-a-form). The count of the checked
+    rows, "3 of 4 checked", is beside Save. A save that fails says why in
+    the bar.
+  * What a Save did, for example "Saved 13 rows. Skipped 1.", shows in
+    [the status toast](sheet-interactivity.md#the-status-toast), so no
+    row moves.
+  * The tags of a row ("Option", "Skipped", "No suggestion") have one
+    form, Inter caps.
+  * Under 720px the page has the tap areas of a form
+    ([The frame of a form](#the-frame-of-a-form), "A narrow page").
 * The page computes the rows from the text each time. A pack from before
   this change thus gets the new rows with no new import. A skipped row
   stays skipped.
@@ -1059,8 +1077,9 @@ The build (ORC-207) settled these points, which the list above does not
 state:
 
 * The route is `/content/review-uses/<pack>`. A pack with no rows shows a
-  short message, and a pack that is not stored says so. Both link back to
-  My Content.
+  short message, and a pack that is not stored says so. Both have the
+  frame of the [Not found page](theme.md#not-found-page), with the button
+  "Back to My Content". A pack with no rows has no Save.
 * The features are the `:traits` of a race, subrace, background, class,
   subclass, feat and monster, and the feat's own entry. A class or subclass
   feature is in `:traits`, with its level. A feature with only a type
@@ -1651,3 +1670,4 @@ layout (ORC-359).
 [^orc-453]: How a pack feature gets uses or a resource from its text, <https://linear.app/orc-alchemy/issue/ORC-453>
 [^orc-460]: Prototype the Resource section of the class and subclass forms, <https://linear.app/orc-alchemy/issue/ORC-460>
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
+[^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>

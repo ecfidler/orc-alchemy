@@ -1,6 +1,6 @@
 // My Content (ORC-72, ORC-73, ORC-423): the stored packs in a table, each with what it holds and a link to its page
 // (PackPage.tsx); the .orcbrew export of all of them; and the stored custom magic items (ORC-77).
-import { Button, ButtonLink, Checkbox, Menu, Table } from "@orc-alchemy/ui";
+import { Button, ButtonLink, Checkbox, Menu, SectionRule, Table } from "@orc-alchemy/ui";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { allPackItems, magicItemName, packContents } from "../engine/content.ts";
@@ -23,6 +23,7 @@ import {
   useRestoredPacks,
 } from "./content-parts.tsx";
 import { BUILDERS, packPath } from "./HomebrewBuilder.tsx";
+import { usePhoneTaps } from "./phone-taps.ts";
 
 /** The items of the New content menu: the name of each form, and the name of one item of its type. */
 const NEW_ITEMS = Object.entries(BUILDERS).map(([name, { one }]) => [name, capitalized(one)] as const);
@@ -40,6 +41,7 @@ export function MyContent() {
   const { error, setError, report, askDelete, confirmDialog } = useActions();
   const restored = useRestoredPacks(setError);
   const empty = packs.length === 0 && quarantined.length === 0 && magicItems.length === 0;
+  usePhoneTaps("my-content");
 
   return (
     <>
@@ -60,9 +62,10 @@ export function MyContent() {
       </div>
       <PageStatus error={error} restored={restored} />
       {quarantined.length > 0 && (
-        <section aria-label="Unreadable homebrew packs" className="mt-6 space-y-1">
-          <h2 className="text-lg font-bold">Packs that could not be read</h2>
-          <ul>
+        <section aria-label="Unreadable homebrew packs" className="mt-6">
+          <SectionRule>Packs that could not be read</SectionRule>
+          {/* A long stored name with no space wraps, so the page does not scroll sideways. */}
+          <ul className="ui-tap-links mt-2 max-w-[720px] space-y-2 [overflow-wrap:anywhere]">
             {quarantined.map(({ id, reason }) => (
               <li key={id}>
                 The stored pack {id} could not be read, so it is not used. It is kept in this browser as it is. {reason}{" "}
@@ -80,7 +83,9 @@ export function MyContent() {
       )}
       {packs.length > 0 && <Packs packs={packs} report={report} />}
       {magicItems.length > 0 && <MagicItems items={magicItems} report={report} askDelete={askDelete} />}
-      {restored && empty && <p className="mt-6">There is no homebrew in this browser. Import an .orcbrew file, or make an item with New content.</p>}
+      {restored && empty && (
+        <p className="mt-6 max-w-[720px]">There is no homebrew in this browser. Import an .orcbrew file, or make an item with New content.</p>
+      )}
       <SavedToast />
     </>
   );
@@ -94,12 +99,10 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
   return (
     <section aria-labelledby="my-content-packs" className="mt-6">
-      <h2 id="my-content-packs" className="text-lg font-bold">
-        Packs
-      </h2>
+      <SectionRule id="my-content-packs">Packs</SectionRule>
       <Table
         aria-labelledby="my-content-packs"
-        className="mt-2"
+        className="mt-3"
         rows={packs}
         rowKey={(pack) => pack.id}
         columns={[
@@ -116,11 +119,11 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
             ),
           },
           { key: "content", heading: "Content", cell: (pack) => packContents(pack.id, pack.plugin), hideNarrow: true },
-          { key: "items", heading: "Items", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end" },
+          { key: "items", heading: "Items", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end", fit: true },
           {
             key: "uses",
             heading: "Uses",
-            nowrap: true,
+            fit: true,
             cell: (pack) => {
               const count = usesCount(pack.plugin, skippedOf(skipped, pack.id));
               return (
@@ -135,6 +138,7 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
           {
             key: "on",
             heading: "On",
+            fit: true,
             cell: (pack) => (
               <Checkbox
                 aria-label={`${packName(pack)} on`}
@@ -154,15 +158,13 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
   const named = items.map((record) => ({ ...record, name: magicItemName(record.item) || record.id }));
   return (
     <section aria-labelledby="my-content-magic-items" className="mt-8">
-      <h2 id="my-content-magic-items" className="text-lg font-bold">
-        Magic items
-      </h2>
-      <p className="max-w-[720px] text-[15px] text-ink-muted">
+      <SectionRule id="my-content-magic-items">Magic items</SectionRule>
+      <p className="mt-2 max-w-[720px] text-[15px] text-ink-muted">
         Magic items come from a dmv-export bundle or the magic item form. They are not in .orcbrew files, because the old app has no magic-item homebrew.
       </p>
       <Table
         aria-labelledby="my-content-magic-items"
-        className="mt-2"
+        className="mt-3"
         rows={named}
         rowKey={({ id }) => id}
         columns={[
@@ -170,6 +172,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
           {
             key: "on",
             heading: "On",
+            fit: true,
             cell: ({ id, name, enabled }) => (
               <Checkbox aria-label={name} checked={enabled} onCheckedChange={(on) => report(useHomebrew.getState().setMagicItemEnabled(id, on))} />
             ),
@@ -177,13 +180,13 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
           {
             key: "edit",
             heading: <span className="sr-only">Edit</span>,
-            nowrap: true,
+            fit: true,
             cell: ({ id, name }) => <EditLink to={`/content/edit/magicItem/${encodeURIComponent(id)}`} name={name} />,
           },
           {
             key: "delete",
             heading: <span className="sr-only">Delete</span>,
-            nowrap: true,
+            fit: true,
             cell: ({ id, name }) => (
               <Button
                 aria-label={`Delete ${name}`}

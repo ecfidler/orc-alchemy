@@ -2,7 +2,7 @@
 // name field (ORC-412), Delete, the link to its Review uses page, and its items in one table. A content type that the
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
 // The Type filter shows the items of one type, and the box in the On heading turns the shown items on or off (ORC-427).
-import { Button, ButtonLink, Checkbox, Label, Select, Table, TextInput } from "@orc-alchemy/ui";
+import { Button, Checkbox, FieldLabel, Select, Table, TextInput } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
@@ -19,8 +19,10 @@ import { usesCount } from "./builders/review-uses.ts";
 import {
   ASIDE,
   type AskDelete,
+  BackToMyContent,
   EditLink,
   OrcbrewExport,
+  PackNotFound,
   PageStatus,
   PrettyBox,
   type Report,
@@ -29,6 +31,7 @@ import {
   useRestoredPacks,
 } from "./content-parts.tsx";
 import { editPath, type FromPack } from "./HomebrewBuilder.tsx";
+import { usePhoneTaps } from "./phone-taps.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
 
@@ -53,36 +56,24 @@ function entryLinks(homebrew: Record<string, object> | undefined, pack: string):
   return links;
 }
 
-function BackButton() {
-  return (
-    <ButtonLink icon="left" render={<Link to="/content" />}>
-      Back to My Content
-    </ButtonLink>
-  );
-}
-
 /** The route's page: the pack :pack, once the stored packs are read. */
 export function PackPage() {
   const { pack = "" } = useParams();
   const record = useHomebrew((state) => state.packs.find((p) => p.id === pack));
   const actions = useActions();
   const restored = useRestoredPacks(actions.setError);
+  usePhoneTaps("my-content");
 
   // While Delete the pack runs, the pack leaves the store before My Content opens. The page shows nothing then.
   const [deleting, setDeleting] = useState(false);
 
   if (record !== undefined) return <Pack key={record.id} pack={record} actions={actions} onDeleting={setDeleting} />;
   if (deleting) return null;
+  if (restored && actions.error === null) return <PackNotFound pack={pack} />;
   return (
     <>
-      <BackButton />
+      <BackToMyContent />
       <PageStatus error={actions.error} restored={restored} />
-      {restored && actions.error === null && (
-        <>
-          <h1 className={`mt-4 ${PAGE_TITLE}`}>There is no pack {pack}</h1>
-          <p className="mt-1">The pack was possibly deleted from this browser.</p>
-        </>
-      )}
     </>
   );
 }
@@ -120,10 +111,12 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
   return (
     <>
       {confirmDialog}
-      <BackButton />
-      <h1 className={`mt-4 ${PAGE_TITLE}`}>{name}</h1>
+      <BackToMyContent />
+      {/* The title is 20px under the button, as in a Compendium entry and on the Not found page. A long name with no
+          space wraps. */}
+      <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{name}</h1>
       <p className="mt-1 text-[15px] text-ink-muted">{packContents(id, plugin)}</p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="ui-tap-links mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Checkbox label="On" name={`${name} on`} checked={packOn(pack)} onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(id, on))} />
         <OrcbrewExport label="Export" pack={id} />
         <PrettyBox />
@@ -131,24 +124,27 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
           Delete the pack
         </Button>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Label>Display name</Label>
-        <TextInput
-          aria-label={`Display name of ${id}`}
-          value={draft.text}
-          onValueChange={draft.setText}
-          onBlur={draft.commit}
-          onKeyDown={(event) => event.key === "Enter" && draft.commit()}
-        />
-        {pack.displayName !== undefined && <span className={ASIDE}>Stored name: {id}</span>}
+      {/* The label is above the field at each width, as in a form. The stored name is next to the field, at its foot. */}
+      <div className="mt-4 flex flex-wrap items-end gap-x-3 gap-y-1">
+        <FieldLabel label="Display name" className="w-full min-w-0 sm:w-[26rem] sm:max-w-full">
+          <TextInput
+            aria-label={`Display name of ${id}`}
+            value={draft.text}
+            onValueChange={draft.setText}
+            onBlur={draft.commit}
+            onKeyDown={(event) => event.key === "Enter" && draft.commit()}
+            className="w-full"
+          />
+        </FieldLabel>
+        {pack.displayName !== undefined && <span className={`pb-[7px] [overflow-wrap:anywhere] ${ASIDE}`}>Stored name: {id}</span>}
       </div>
       {error && (
-        <p role="alert" className="mt-4">
+        <p role="alert" className="mt-4 max-w-[720px] text-danger">
           {error}
         </p>
       )}
       {uses > 0 && (
-        <p className="mt-4">
+        <p className="ui-tap-links mt-4">
           <ReviewUsesLink pack={id} count={uses} />
         </p>
       )}
@@ -200,15 +196,17 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
   const from: FromPack = { pack: id };
   return (
     <>
+      {/* The label is above the filter, as above the filters of a Compendium list. */}
       {hasFilter && (
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <Label>Type</Label>
-          <Select aria-label="Type" value={type} options={options} onValueChange={setPicked} />
+        <div className="mt-6 flex">
+          <FieldLabel label="Type">
+            <Select aria-label="Type" value={type} options={options} onValueChange={setPicked} />
+          </FieldLabel>
         </div>
       )}
       <Table
         aria-label={`Items of ${id}`}
-        className={hasFilter ? "mt-3" : "mt-6"}
+        className={hasFilter ? "mt-4" : "mt-6"}
         rows={shown}
         rowKey={({ type, key }) => `${type}/${key}`}
         columns={[
@@ -226,9 +224,12 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
               );
             },
           },
-          { key: "type", heading: "Type", nowrap: true, hideNarrow: true, cell: ({ one }) => capitalized(one) },
+          // The column has the width of the longest type name, "Eldritch invocation", so it keeps its place when the
+          // filter changes the rows.
+          { key: "type", heading: "Type", nowrap: true, hideNarrow: true, width: "9.5rem", cell: ({ one }) => capitalized(one) },
           {
             key: "on",
+            fit: true,
             heading: (
               <Checkbox
                 label="On"
@@ -249,7 +250,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
           {
             key: "edit",
             heading: <span className="sr-only">Edit</span>,
-            nowrap: true,
+            fit: true,
             cell: ({ type, key, name }) => {
               const edit = editPath(type, id, key);
               return edit && <EditLink to={edit} name={name} state={from} />;
@@ -258,7 +259,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
           {
             key: "delete",
             heading: <span className="sr-only">Delete</span>,
-            nowrap: true,
+            fit: true,
             cell: ({ type, tagged, name }) => (
               <Button
                 aria-label={`Delete ${name}`}

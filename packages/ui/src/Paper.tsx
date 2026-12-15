@@ -137,10 +137,14 @@ export function ShadedPanel({ children, className }: { children: ReactNode; clas
   return <div className={className ? `ui-panel ${className}` : "ui-panel"}>{children}</div>;
 }
 
-/** A section title on a rule. It is a heading, level 2 by default. */
-export function SectionRule({ children, level = 2 }: { children: ReactNode; level?: 2 | 3 | 4 }) {
+/** A section title on a rule. It is a heading, level 2 by default. `id` lets a section or a table take its name from the title. */
+export function SectionRule({ children, level = 2, id }: { children: ReactNode; level?: 2 | 3 | 4; id?: string }) {
   const Heading = `h${level}` as const;
-  return <Heading className="ui-section-rule">{children}</Heading>;
+  return (
+    <Heading id={id} className="ui-section-rule">
+      {children}
+    </Heading>
+  );
 }
 
 export type CircleColor = "ink" | "success" | "caution" | "info";

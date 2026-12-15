@@ -16,6 +16,9 @@ import type { PageDraft } from "./builders/review-uses.ts";
 import { SelectionCost } from "./builders/SelectionCosts.tsx";
 import type { Span, TextMatch } from "./builders/suggestion-text.ts";
 
+/** The tag of a row, in Inter caps: "Option", "Skipped", "No suggestion". Each row of the Review uses page has this one form. */
+export const ROW_TAG = "font-sans text-xs uppercase tracking-wide text-ink-muted";
+
 const TAGS: Record<ResourcePageRow["kind"], string> = { resource: "Resource", option: "Option", selection: "Options" };
 
 /**
@@ -53,8 +56,8 @@ export const ReviewResourceRow = memo(function ReviewResourceRow({
             disabled={blocked}
             onCheckedChange={(checked) => set((d) => ({ ...d, checked }))}
           />
-          <span className="font-sans text-xs uppercase tracking-wide text-ink-muted">{tag}</span>
-          {skipped && <span className="font-sans text-xs uppercase tracking-wide text-ink-muted">Skipped</span>}
+          <span className={ROW_TAG}>{tag}</span>
+          {skipped && <span className={ROW_TAG}>Skipped</span>}
         </>
       }
     >

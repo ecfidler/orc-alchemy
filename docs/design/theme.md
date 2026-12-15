@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T01:12:32Z }
+generated: { by: claude-code/agent, at: 2026-12-15T20:51:57Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -126,8 +126,9 @@ row to the test.
   name of the page is clear after each jump (ORC-407). My Content,
   Import (ORC-430), the guide to moving from Dungeon Master's Vault
   (ORC-432), Characters (ORC-484), the homebrew forms (ORC-489),
-  Preferences and the Not found page (ORC-490) have it too. The other
-  pages keep their titles for now.
+  Preferences and the Not found page (ORC-490), the page of a pack and
+  the Review uses page (ORC-491) have it too. The other pages keep their
+  titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
   the 17px body text, so each feature is easy to find in a long entry,
@@ -514,6 +515,15 @@ game words. The lists, the spells table and the level table use it.
     (ORC-407).
   * **A column on one line** (`nowrap`), for a short value such as
     "1 bonus action": its heading and its cells do not wrap (ORC-407).
+  * **A column that fits its content** (`fit`), for a short value or a
+    control at the end of a row: a number, a box, Edit, Delete. The
+    column has the least width, on one line, and the other columns share
+    the rest of the table. Two such columns are 24px apart, and 12px
+    apart while the box of the table is narrower than 560px. Thus the
+    controls of a row end where the table ends, and they keep their
+    places when the rows change (ORC-491).
+  * **A column with a width** (`width`), for a column whose longest text
+    is known: the column keeps its width when the rows change (ORC-491).
 
 **Test helpers** at `@orc-alchemy/ui/testing`: "pick an option" for Vitest,
 "pick an option" for Playwright, and "answer the confirm dialog". The
@@ -1052,8 +1062,13 @@ the width of the page that the address asked for.
 * **An entry that is not in the Compendium** has its own headings and
   texts. `docs/design/compendium.md`, "An entry that is not there", gives
   them.
-* The form of a homebrew item that is not there, and the page of a pack
-  that is not there, have their own frames for now.
+* **A pack that is not stored** (`/content/pack/<pack>` and
+  `/content/review-uses/<pack>`, ORC-491): the heading is "There is no
+  pack {name}", the text is "The pack was possibly deleted from this
+  browser.", and the button is "Back to My Content". The Review uses page
+  of a pack with no rows has the same frame.
+* The form of a homebrew item that is not there has its own frame for
+  now.
 
 # Character sheet
 
@@ -1556,6 +1571,11 @@ the `ui-tap-area` and `ui-tap-links` classes of `@orc-alchemy/ui` give
 the area. A part that has a larger area, for example 44px, keeps it.
 A smaller tap area that a different section gives, for example 24px or
 28px, is for 720px and wider.
+
+The builder, the homebrew forms, My Content, the page of a pack and the
+Review uses page have these tap areas (ORC-488, ORC-489, ORC-491). On My
+Content and the page of a pack, a row of a table is 40px tall, and a link
+of the row has the height of the row as its tap area.
 
 The phone layout of the character sheet is ORC-173. These rules apply:
 

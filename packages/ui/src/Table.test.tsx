@@ -116,6 +116,29 @@ test("the scroll box is a region named as the table and takes the focus; without
   expect(screen.getByRole("table").parentElement!.hasAttribute("tabindex")).toBe(false);
 });
 
+test("a column that fits its content is marked for the styles, and a column can have a width (ORC-491)", () => {
+  render(
+    <Table
+      aria-label="Fruits"
+      columns={[
+        { key: "name", heading: "Name", cell: (fruit: (typeof fruits)[number]) => fruit.name },
+        { key: "color", heading: "Color", cell: (fruit) => fruit.color, width: "9rem" },
+        { key: "price", heading: "Price", cell: (fruit) => fruit.price, fit: true },
+      ]}
+      rows={fruits}
+      rowKey={(fruit) => fruit.name}
+    />,
+  );
+  const table = screen.getByRole("table", { name: "Fruits" });
+  expect(within(table).getByRole("columnheader", { name: "Price" }).dataset.fit).toBe("true");
+  expect(within(table).getByRole("columnheader", { name: "Color" }).style.width).toBe("9rem");
+  const [, apple] = within(table).getAllByRole("row");
+  expect(within(apple).getByText("2").dataset.fit).toBe("true");
+  expect(within(apple).getByText("Red").dataset.fit).toBeUndefined();
+  const css = readFileSync(join(import.meta.dirname, "table.css"), "utf8");
+  expect(css).toMatch(/\.ui-table :is\(th, td\):where\(\[data-fit\]\) \{\s*width: 1%;\s*padding-left: 16px;\s*white-space: nowrap;/);
+});
+
 // jsdom does not lay out, so these read the rules of the styles.
 test("in a scroll box the first column stays in place on an opaque fill, and a narrow box hides its columns", () => {
   const css = readFileSync(join(import.meta.dirname, "table.css"), "utf8");

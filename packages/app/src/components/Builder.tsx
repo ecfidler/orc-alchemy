@@ -35,6 +35,7 @@ import { MainPick, mainPickParts } from "./MainPick.tsx";
 import { NameStep } from "./NameStep.tsx";
 import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
+import { usePhoneTaps } from "./phone-taps.ts";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
 import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
@@ -100,14 +101,8 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   const counts = remainingByStep(steps);
   const rail = steps.map((s, i) => ({ value: s.name, label: s.name, left: counts[i].toDo, over: counts[i].tooMany, dimmed: s.empty }));
 
-  // The phone taps of the builder (ORC-488, index.css): the mark is on the root, because the dialogs of the builder
-  // portal to the body.
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-builder", true);
-    return () => {
-      document.documentElement.toggleAttribute("data-builder", false);
-    };
-  }, []);
+  // The phone taps of the builder (ORC-488, index.css).
+  usePhoneTaps("builder");
 
   // After Next, Back, or the browser's Back and Forward, the focus goes to the step title (spec, "Keyboard and screen
   // reader"). After a click on the rail, the focus stays on the rail. The step that opens does not take the focus.

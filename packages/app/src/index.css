@@ -97,8 +97,12 @@
  * buttons of the action row are. The X of a row is 40px square, and a box has a hit area 40px tall that does not change
  * its look. The X of a token, a link button of a section rule and the action of a note line keep their size and get a
  * hit area out of sight. Builder.tsx puts data-builder on the root while the builder shows, and HomebrewBuilder.tsx
- * puts data-forms there, because the dialogs portal to the body. In the components layer, so a utility class of a part
- * still wins.
+ * puts data-forms there (usePhoneTaps), because the dialogs portal to the body. In the components layer, so a utility
+ * class of a part still wins.
+ *
+ * My Content and the page of a pack have the same taps (ORC-491, docs/design/compendium.md "My Content"): they put
+ * data-my-content on the root. A row of their tables is 40px tall there, and a link of a row has a tap area of the
+ * height of the row. The Review uses page has the mark of the forms, thus their taps and their bar.
  */
 @layer components {
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
@@ -119,19 +123,20 @@
     background: var(--paper);
     border-top: 1px solid var(--rule-strong);
   }
-  :root[data-forms] .ui-toast {
+  /* Only while a bar shows: the Review uses page of a pack with no rows has the mark and no bar. */
+  :root[data-forms]:has([data-form-bar]) .ui-toast {
     bottom: calc(var(--form-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
   }
   @media (max-width: 719px) {
     :root[data-forms] {
       --form-bar-height: 65px;
     }
-    :root:is([data-builder], [data-forms])
+    :root:is([data-builder], [data-forms], [data-my-content])
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
       min-height: 40px;
     }
     /* A text field of a form has the height of a select, thus the labels of one row stay on one line. */
-    :root[data-forms] :is(.ui-input, .ui-number-input) {
+    :root:is([data-forms], [data-my-content]) :is(.ui-input, .ui-number-input) {
       min-height: 40px;
     }
     /* A wide button aligns its icon and its text by the baseline, thus the padding gives it the 40px and the text stays
@@ -143,22 +148,39 @@
       align-content: center;
     }
     /* A link with the look of a button is inline: a flex box gives it the height. */
-    :root:is([data-builder], [data-forms]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
+    :root:is([data-builder], [data-forms], [data-my-content]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    :root:is([data-builder], [data-forms]) .ui-x-button {
+    :root:is([data-builder], [data-forms], [data-my-content]) .ui-x-button {
       min-width: 40px;
       min-height: 40px;
     }
-    :root:is([data-builder], [data-forms]) .ui-check {
+    :root:is([data-builder], [data-forms], [data-my-content]) .ui-check {
       position: relative;
     }
-    :root:is([data-builder], [data-forms]) .ui-check::after {
+    /* The area is around the 12px inside of the 14px box: 12px and 14px above and below it are 40px. */
+    :root:is([data-builder], [data-forms], [data-my-content]) .ui-check::after {
       content: "";
       position: absolute;
-      inset: -13px -8px;
+      inset: -14px -8px;
+    }
+    /* A row of a table of My Content and of the page of a pack is 40px tall: 22.5px of text, and 8.75px above and below
+    it. A link or a link button of a row has the height of the row as its tap area. The negative margin keeps the row
+    its height. A text link in a part with `ui-tap-links` has a tap area 40px high. */
+    :root[data-my-content] .ui-table tbody :where(th, td) {
+      padding-block: 8.75px;
+    }
+    :root[data-my-content] .ui-table tbody :is(a, .ui-button[data-variant="link"]) {
+      display: inline-block;
+      margin-block: -8.75px;
+      padding-block: 8.75px;
+    }
+    :root[data-my-content] .ui-tap-links a:not(.ui-button) {
+      display: inline-block;
+      margin-block: -9px;
+      padding-block: 9px;
     }
     /* The X of a token draws its cross with its pseudo-elements, so padding makes its hit area, and a negative margin
     keeps the token its size. */
