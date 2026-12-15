@@ -26,6 +26,8 @@ This document gives the rules that a builder needs.
 The forms are the 13 files in `packages/app/src/components/builders/`. The
 look comes from the [Theme spec](theme.md): theme tokens, fonts, controls
 and notes. This document adds the layout of a form and the new controls.
+The [Page rules](page-rules.md) give the rules that each page shares
+(ORC-515).
 
 When this document and a prototype disagree, this document wins. When this
 document says nothing, use the prototype.

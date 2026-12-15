@@ -594,14 +594,18 @@ round applies them and does not ask the question again.
   Organize mode of a box.
 * A view has one solid button at most.
 * The solid button is the action that completes what the view is for:
-  Next in a step of the builder, Save in a form, "Choose {name}" in a
-  detail panel, Cast in the spell view, Finish in a rest dialog, Damage
-  in the Hit points popup.
+  New character on Home, Next in a step of the builder, Save in a form,
+  "Choose {name}" in a detail panel, Cast in the spell view, Finish in a
+  rest dialog, Damage in the Hit points popup.
+* A mode or a dialog that saves each change at once has Done as its
+  solid button, because Done completes it: the Organize mode and the
+  Edit tabs dialog of Features & traits.
 * A page that the user reads or plays from has no solid button: the
   character sheet, a list, an entry of the Compendium. A part of such a
   page can be a view with a solid button of its own.
-* A button that only goes to a different page, or only closes the view,
-  is a ghost button: Back, Cancel, Close, Edit, and Done of the builder.
+* A button that only goes to a different page is a ghost button: Back,
+  Edit, and Done of the builder. Cancel is a ghost button. Close, or
+  the X, of a view that the user only reads is a ghost button.
 * When two or more actions of a view are equal, each of them is a ghost
   button. The action row of the sheet is the example: Rest, Edit and
   Export.
@@ -609,9 +613,9 @@ round applies them and does not ask the question again.
   never solid. In a question that deletes or drops something, the safe
   button is the solid one and has the focus: Cancel, or Stay in the
   leave question of a form. The action is a ghost button: Delete, Reset,
-  Replace, Remove, Leave. The owner decided this on 2026-12-15. The
-  leave question has it from ORC-489, and ORC-516 gives it to the other
-  questions of the app.
+  Replace, Remove, Leave. The owner decided this on 2026-12-15.
+  ORC-489 builds it for the leave question of a form, and ORC-516
+  builds it for the other questions of the app.
 * The `link`, `plain` and `bare` variants are for a control in a line
   of text or in a row of a table. These rules do not apply to them.
 
@@ -1477,8 +1481,8 @@ Narrower than 720px, each control that takes a tap has a tap area at
 least 40px high (ORC-515). The drawing of the control can stay smaller:
 the `ui-tap-area` and `ui-tap-links` classes of `@orc-alchemy/ui` give
 the area. A part that has a larger area, for example 44px, keeps it.
-This is one rule for each page, so a critique fixes a smaller area and
-does not ask.
+A smaller tap area that a different section gives, for example 24px or
+28px, is for 720px and wider.
 
 The phone layout of the character sheet is ORC-173. These rules apply:
 

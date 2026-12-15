@@ -19,7 +19,7 @@ These are settled for the work itself:
 
 - **"As drawn" and "make all the small fixes".** The parts of a prototype that I did not question, and the small fixes of a critique, are planned changes.
 - **A large finding** gets its own ticket in the project. The design of its fix can be a question.
-- **The spec changes with the code.** The PR that changes a look or a behaviour changes its spec and `theme.md`.
+- **The spec changes with the code.** The PR that changes a behaviour changes its spec. The PR that changes a look changes `theme.md`.
 - **A map** ends with a spec and build tickets, and it makes only prototypes.
 - **Editions.** A spec follows the 2014 rules. The shape of its data fits 2024, and the spec lists what 2024 needs.
 - **Engine data.** An error in the engine data gets one PubDoor ticket in the fork, and the app keeps no table of corrections. Display text, and data whose shape will change, live in the app.
@@ -32,9 +32,8 @@ These stay questions, and I answer them my way about half of the time. Use the n
 - **A name, a label, or the order of steps or tabs.** My taste decides.
 - **A caption, a note or a mark that explains a state.** I often choose less text. Recommend one only when the `why` says what the user cannot see without it.
 - **A feature now or later.** I often take more than the small option, when the small option leaves a gap in play.
-- **A change that loses picks.** I choose a dialog that asks first.
 
-**A new rule.** When you write a question, look in the `outcome` texts of the earlier rounds on the page for questions of the same kind. If three of them have the same answer, ask me one time, on a thread card, if that answer is a rule. The options are "Make it a rule" and "Keep asking". After "Make it a rule", add the rule to `page-rules.md` or to `theme.md` in the PR of your ticket, with the issues of the three answers, and treat the question as settled.
+**A new rule.** When you write a question, look for earlier questions of the same kind: in the `outcome` texts of the rounds on the page, and in the card answers that project memory and the Linear issues record. If three of them have the same answer, ask me one time, on a thread card, if that answer is a rule. The options are "Make it a rule" and "Keep asking". After "Make it a rule", add the rule to `page-rules.md` or to `theme.md` in the PR of your ticket, with the issues of the three answers. The question is then settled.
 
 Done when each question of the round is not settled, and each planned change that comes from a rule names its rule.
 

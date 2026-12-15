@@ -57,8 +57,7 @@ option below the heading of its group does not say the name of the group
 again (ORC-388, ORC-451, ORC-486, ORC-489).
 
 A caption, a note or a mark that explains a state is a different case.
-It is a question for the owner, and the recommendation says what the
-user cannot see without it.
+It is a question for the owner.
 
 ## A control that cannot act
 
@@ -88,9 +87,9 @@ user cannot see without it.
 
 * One row or one small value goes at once. A note with Undo shows
   (ORC-489).
-* A removal that takes picks or text of the user with it asks first, in
-  a dialog that lists what goes: a class with picks, a level with picks,
-  a tab with entries, a feature with text, the layout of the user
+* A removal that takes picks or text of the user with it asks first.
+  The dialog lists what goes. Examples: a class with picks, a level with
+  picks, a tab with entries, a feature with text, the layout of the user
   (ORC-333, ORC-335, ORC-455).
 * An empty thing goes with no question (ORC-455).
 * A change to the play state has no undo. A second click reverses it
@@ -129,8 +128,7 @@ A rule gets into this document, or into the Theme spec, in two ways:
 
 * A round of the owner decides a general rule, and the PR of that round
   adds it here.
-* The owner gave the same answer to three questions of one kind. The
-  thread that would ask the fourth question asks, on one card, if the
-  answer is a rule (`decision-rounds` skill, "Rules before questions").
+* The step "A new rule" of the `decision-rounds` skill makes a rule
+  from answers that repeat.
 
 Each rule names the issues of the answers that it comes from.
