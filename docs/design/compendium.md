@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-06T04:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-14T15:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -114,6 +114,9 @@ The [Out of scope](#out-of-scope) section lists what the first version
 does not do.
 
 # General rules
+
+The [Page rules](page-rules.md) give the rules that each page shares
+(ORC-515). This section gives the detail for this page.
 
 ## No layout shift
 
@@ -330,10 +333,12 @@ reload opens the same list.
 
 An address can name an item that is not in the Compendium: a key that
 does not exist, a pack that is off, or an item that the user deleted. The
-page then shows a heading and a link to the list of the type. For a
-subclass, which has no list, the link opens the first page. For a
-subrace, the link opens the races list. The page uses the frame of the
-`NotFound` page. There are three cases.[^orc-422] In the texts below,
+page then shows the Back button, which opens the list of the type, and a
+heading. For a subclass, which has no list, the button opens the first
+page. For a subrace, the button opens the races list. The page uses the
+frame of the `NotFound` page (`docs/design/theme.md`, "Not found page"),
+so the Back button and the heading are where an entry has them. There
+are three cases.[^orc-422] In the texts below,
 "feat" is the word of the type, and "Tome of Tricks" is the pack name of
 the address, or the display name of a pack that has one.
 
@@ -365,8 +370,9 @@ the address, or the display name of a pack that has one.
 The owner approved the texts on 2026-12-04.
 
 An address with a type word that the Compendium does not have, for
-example `/compendium/nope`, shows "Page not found" with the link "Back to
-Compendium", to the first page.[^orc-407]
+example `/compendium/nope`, shows "Page not found" with the button "Back
+to Compendium", to the first page, and the text "Alchemy 5e has no page
+at this address."[^orc-407]
 
 # The menu item
 

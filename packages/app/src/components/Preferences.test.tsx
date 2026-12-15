@@ -22,6 +22,7 @@ test("the Appearance section holds the theme choice, Match System is the default
   render(<Preferences />);
   expect(screen.getByRole("heading", { level: 1, name: "Preferences" })).toBeTruthy();
   const appearance = screen.getByRole("region", { name: "Appearance" });
+  expect(within(appearance).getByRole("heading", { level: 2, name: "Appearance" })).toBeTruthy();
   expect(within(appearance).getByRole("combobox", { name: "Theme" })).toBe(theme());
   expect(theme().textContent).toBe("Match System");
   expect(await optionNames(theme())).toEqual(["Light", "Dark", "Match System"]);

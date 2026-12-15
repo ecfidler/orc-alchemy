@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Theme spec
-description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, and the character sheet (layout F).
+description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T14:27:35Z }
+generated: { by: claude-code/agent, at: 2026-12-15T01:12:32Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -125,15 +125,18 @@ row to the test.
   weight 560, line height 1.2. It is the largest text of the page, so the
   name of the page is clear after each jump (ORC-407). My Content,
   Import (ORC-430), the guide to moving from Dungeon Master's Vault
-  (ORC-432), Characters (ORC-484) and the homebrew forms (ORC-489) have
-  it too. The other pages keep their titles for now.
+  (ORC-432), Characters (ORC-484), the homebrew forms (ORC-489),
+  Preferences and the Not found page (ORC-490) have it too. The other
+  pages keep their titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
   the 17px body text, so each feature is easy to find in a long entry,
   and smaller than the 20px section title of its part (ORC-439). A
   heading inside an SRD text stays at the body size, semibold.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
-  `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
+  `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px. 10.5px is
+  the one small size: a label, a tag or a caption is never smaller
+  (ORC-515).
 * Self-host both fonts with `@fontsource-variable/newsreader` and
   `@fontsource-variable/inter`. `theme.css` loads them. Use Newsreader's
   files with the optical-size axis and set `font-optical-sizing: auto`, as
@@ -595,6 +598,48 @@ controls (hit points, hit dice, a pool).
 key on another control changes it, for example Space on a row of a list
 that is one Tab stop. A mouse and a screen reader still reach it.
 
+## Button weight
+
+A button is a ghost button unless a rule of this section makes it solid
+(ORC-515). The rules come from four answers of the owner to the same
+question, on the sheet (ORC-485), the play controls (ORC-486), the
+builder (ORC-488) and the homebrew forms (ORC-489). A critique or a
+round applies them and does not ask the question again.
+
+* A **view** is a page, a dialog or a popup. A part with its own action
+  row is also a view, for example the detail panel of a list or the
+  Organize mode of a box.
+* A view has one solid button at most.
+* The solid button is the action that completes what the view is for:
+  New character on Home, Next in a step of the builder, Save in a form,
+  "Choose {name}" in a detail panel, Cast in the spell view, Finish in a
+  rest dialog, Damage in the Hit points popup.
+* A mode or a dialog that saves each change at once has Done as its
+  solid button, because Done completes it: the Organize mode and the
+  Edit tabs dialog of Features & traits.
+* A page that the user reads or plays from has no solid button: the
+  character sheet, a list, an entry of the Compendium. A part of such a
+  page can be a view with a solid button of its own.
+* A button that only goes to a different page is a ghost button: Back,
+  Edit, and Done of the builder. Cancel is a ghost button. Close, or
+  the X, of a view that the user only reads is a ghost button.
+* When two or more actions of a view are equal, each of them is a ghost
+  button. The action row of the sheet is the example: Rest, Edit and
+  Export.
+* A button that deletes something or drops the work of the user is
+  never solid. In a question that deletes or drops something, the safe
+  button is the solid one and has the focus: Cancel, or Stay in the
+  leave question of a form. The action is a ghost button: Delete, Reset,
+  Replace, Remove, Leave. The owner decided this on 2026-12-15.
+  ORC-489 builds it for the leave question of a form, and ORC-516
+  builds it for the other questions of the app.
+* The `link`, `plain` and `bare` variants are for a control in a line
+  of text or in a row of a table. These rules do not apply to them.
+
+A section of this document that names a solid button follows these
+rules. A solid button that does not follow them needs a decision of the
+owner.
+
 # Paper patterns
 
 These patterns are in the package. They have no game meaning.
@@ -936,20 +981,27 @@ page has the Standard width.
 
 # Preferences page
 
-ORC-149.
+ORC-149, ORC-490. Route `/preferences`, linked from the orange Preferences
+tab. The page has the Text width.
 
-* Route `/preferences`, linked from the orange Preferences tab.
-* The heading "Appearance" has one Select: Light, Dark, Match System.
-  Match System is the default. A change applies at once. There is no Save
-  button.
-* Later options get their own headings below "Appearance".
-* "Experimental" is the last heading (ORC-308). It holds features that
+* **The title:** "Preferences", a page title.
+* **A section:** its title is a section title on a rule (`SectionRule`),
+  and the title names the section. The first section is 24px under the
+  title. A later section is 32px under the section before it.
+* **A control with a label** has its label above it in Inter caps
+  (`FieldLabel`), as in a form.
+* The section "Appearance" has one Select, with the label "Theme":
+  Light, Dark, Match System. Match System is the default. A change
+  applies at once. There is no Save button.
+* Later options get their own sections below "Appearance".
+* "Experimental" is the last section (ORC-308). It holds features that
   are not finished, under the note "Features that are not finished. They
-  can change or break." Its one option is the checkbox "2024 rules
-  preview". While it is checked, the link "Open the 2024 rules preview"
-  goes to `/dev/2024`. The section stays until the 2024 rules are a
-  normal part of the app. The link "UI gallery" goes to `/dev/ui`
-  (ORC-417) and always shows.
+  can change or break." The note is 15px in `--ink-muted`. Its one
+  option is the checkbox "2024 rules preview". While it is checked, the
+  link "Open the 2024 rules preview" goes to `/dev/2024`. The section
+  stays until the 2024 rules are a normal part of the app. The link "UI
+  gallery" goes to `/dev/ui` (ORC-417) and always shows. The checkbox and
+  the links are one column, 12px apart.
 * The page uses `useThemePreference()` and `usePreview2024()`. It does
   not touch `localStorage` itself. Another open tab changes at once, with
   no alert note.
@@ -958,6 +1010,50 @@ ORC-149.
   also syncs with the user's account. The `localStorage` copy stays,
   because the head script must read it before first paint.
 * Preferences are never exported, in an `.orcbrew` file or a DMV export.
+
+# Not found page
+
+ORC-490. The page for a thing that is not there: an address that the app
+does not have, a character that the browser does not have, and an entry
+that is not in the Compendium. The component is `NotFound`. The page has
+the width of the page that the address asked for.
+
+* **The frame:** the Back button, then the heading as a page title, 20px
+  under the button, then the text, 12px under the title. The button and
+  the title are where a Compendium entry and a Compendium list have
+  them. Thus they do not move when the user comes from such a page.
+* **The Back button** is a button link with the left arrow. It opens the
+  list that the thing is in: "Back to characters" by default, or the
+  list of the type in the Compendium.
+* **The text** is 36rem wide at most, with 12px between its paragraphs. A
+  long name with no space, for example the name of a pack, wraps in the
+  title and in the text. The page does not scroll sideways.
+* **An address that the app does not have:** the heading is "Page not
+  found", and the text is "Alchemy 5e has no page at this address." The
+  2024 rules preview shows this page while the preview is off. The
+  Compendium shows it for a type word that it does not have, with the
+  button "Back to Compendium".
+* **A character that the browser does not have** (`/sheet/<id>` and
+  `/build/<id>`): the heading is "Character not found". A link to a sheet
+  from another person gives this page, so the text says why and what to
+  do:
+
+  > This browser does not have a character with this address. Each
+  > person keeps their characters in their own browser, so a link to a
+  > character opens only in the browser that has it. The character was
+  > possibly deleted.
+  >
+  > To open a character here, export it in the browser that has it, then
+  > import the file on the Import page.
+
+  "Import page" is a link to `/import`.
+* **A character that the browser cannot read:** the heading is "The
+  character could not be read from this browser", with no text.
+* **An entry that is not in the Compendium** has its own headings and
+  texts. `docs/design/compendium.md`, "An entry that is not there", gives
+  them.
+* The form of a homebrew item that is not there, and the page of a pack
+  that is not there, have their own frames for now.
 
 # Character sheet
 
@@ -1453,6 +1549,13 @@ personality traits, ideals, bonds and flaws. The data stays in the record
 and in exports. Only the sheet stops showing it.
 
 # Small screens and motion
+
+Narrower than 720px, each control that takes a tap has a tap area at
+least 40px high (ORC-515). The drawing of the control can stay smaller:
+the `ui-tap-area` and `ui-tap-links` classes of `@orc-alchemy/ui` give
+the area. A part that has a larger area, for example 44px, keeps it.
+A smaller tap area that a different section gives, for example 24px or
+28px, is for 720px and wider.
 
 The phone layout of the character sheet is ORC-173. These rules apply:
 

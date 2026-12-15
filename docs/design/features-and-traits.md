@@ -100,7 +100,9 @@ choice of a selection.
 
 # General rules
 
-These rules of the owner apply to each part of this document.
+These rules of the owner apply to each part of this document. The
+[Page rules](page-rules.md) give the rules that each page shares
+(ORC-515).
 
 * **No layout shift.** A change to the play state moves nothing. The rule
   is in the

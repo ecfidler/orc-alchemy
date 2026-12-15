@@ -5,7 +5,7 @@
 import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
-import { NotFound } from "../components/NotFound.tsx";
+import { NotFound, PageNotFound } from "../components/NotFound.tsx";
 import { useFlashStatus } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { displayNames } from "../storage/packs.ts";
@@ -83,7 +83,7 @@ const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word
 export function TypeList() {
   const type = listTypeOf(useParams().type);
   const index = useIndex();
-  if (type === undefined) return <NotFound to="/compendium" back="Back to Compendium" />;
+  if (type === undefined) return <PageNotFound to="/compendium" back="Back to Compendium" />;
   if (type.word === "classes") return <ClassList type={type} index={index} />;
   if (type.word === "spells") return <SpellTable type={type} index={index} />;
   // A new type is a new list, with its own name box.
@@ -99,7 +99,7 @@ export function Entry() {
   const { type: word, pack, key = "" } = useParams();
   const index = useIndex();
   const type = entryTypeOf(word);
-  if (type === undefined) return <NotFound to="/compendium" back="Back to Compendium" />;
+  if (type === undefined) return <PageNotFound to="/compendium" back="Back to Compendium" />;
   if (index === undefined) return null;
   const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
@@ -121,18 +121,18 @@ function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: st
   if (pack.on)
     return (
       <NotFound heading={`This ${one} is not in the pack "${pack.name}"`} to={to} back={back}>
-        <p className="max-w-prose">
+        <p>
           The pack is in your Compendium, but it has no {one} with this address. The {one} was possibly deleted, renamed, or turned off in My Content.
         </p>
       </NotFound>
     );
   return (
     <NotFound heading={`The pack "${pack.name}" is not in your Compendium`} to={to} back={back}>
-      <p className="max-w-prose">
+      <p>
         This link opens {/^[aeiou]/.test(one) ? "an" : "a"} {one} from a pack named "{pack.name}". A pack is homebrew content, and each person keeps their own
         packs in their own browser. The person who made the link has this pack, but this browser does not have it, or the pack is off.
       </p>
-      <p className="max-w-prose">
+      <p>
         To read the {one}, import the pack on the{" "}
         <Link to="/import" className="underline">
           Import page

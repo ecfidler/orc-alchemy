@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
-import { type Budgets, lineProblems, overBudget, sizeProblems, slowTestFiles } from "./budgets";
+import { type Budgets, lineProblems, overBudget, sizeProblems, slowTestFiles, stepProblems } from "./budgets";
 
 const budgets: Budgets = {
   e2eTests: 400,
   unitTestFiles: 125,
   unitTestFileSeconds: 60,
   bundleJsKB: 4600,
+  steps: { e2eTests: 25, unitTestFiles: 25, bundleJsKB: 100 },
   sourceLines: { max: 600, exceptions: { "packages/app/src/Big.tsx": 900 } },
   fileKB: { max: 500, exceptions: ["packages/engine/content/srd52.json"] },
   imageFolders: ["packages/app/public"],
@@ -71,4 +72,20 @@ test("a test file that takes longer than the budget is a problem", () => {
   expect(slowTestFiles(report, budgets)).toEqual([
     "/repo/packages/app/src/slow.test.ts: 61 s, and the budget for one test file is 60 s (unitTestFileSeconds).",
   ]);
+});
+
+test("a budget on its step is not a problem", () => {
+  expect(stepProblems(budgets)).toEqual([]);
+});
+
+test("a budget that is not on its step is a problem, and the message gives the next step", () => {
+  const problems = stepProblems({ ...budgets, e2eTests: 439, bundleJsKB: 5455 });
+  expect(problems).toEqual([
+    "e2eTests: the budget is 439, and it goes up in steps of 25 (steps). Use 450.",
+    "bundleJsKB: the budget is 5455, and it goes up in steps of 100 (steps). Use 5500.",
+  ]);
+});
+
+test("a budget with no step can have each value", () => {
+  expect(stepProblems({ ...budgets, unitTestFileSeconds: 41 })).toEqual([]);
 });

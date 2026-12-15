@@ -13,6 +13,11 @@
 #
 # To change the number of shards of a job, change its matrix.
 #
+# One more job, ci-ok, runs after the others and is the one check that the
+# ruleset of main requires (ORC-513). The names of the shard jobs change with
+# the matrix, and a docs-only pull request skips them, so the ruleset cannot
+# require them by name.
+#
 # The budget steps (ORC-362) fail a pull request that goes over a limit of
 # budgets.json. CODING_STANDARDS.md, section "Budgets", gives the rules.
 # The timeout of each job is about two times its usual time, so a job that
@@ -199,3 +204,18 @@ jobs:
             - name: Playwright
               working-directory: packages/app
               run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+    # The one required check (ORC-513). It passes when each job above passed
+    # or was skipped. A job that failed, was cancelled or timed out fails it.
+    ci-ok:
+        if: always()
+        needs: [scope, static, unit, e2e]
+        runs-on: ubuntu-latest
+        timeout-minutes: 2
+        steps:
+            - name: Each job passed or was skipped
+              env:
+                  RESULTS: ${{ toJSON(needs) }}
+              run: |
+                  echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+                  echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

@@ -2,10 +2,50 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.4.0"
+version: "0.6.0"
 ---
 
-A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask.
+A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
+
+## Rules before questions
+
+A **settled** question is one that a written rule answers. I gave the same answer to it many times, and I do not want it again (ORC-515). Sort each question before it goes in a round:
+
+1. Read the rules: `docs/design/page-rules.md`, and in `docs/design/theme.md` the sections "Button weight", "Small screens and motion" and "Type and texture". The list below has the rules for the work itself.
+2. A settled question becomes a planned change. Apply the rule, and name the rule beside the change in the list of planned changes ("A round from a critique" gives the form of that list).
+3. A question stays a question when no rule answers it, or when the rule does not fit the case. For the second, the `body` names the rule and says why it does not fit.
+
+These are settled for the work itself:
+
+- **"As drawn" and "make all the small fixes".** The parts of a prototype that I did not question, and the small fixes of a critique, are planned changes.
+- **A large finding** gets its own ticket in the project. The design of its fix can be a question.
+- **The spec changes with the code.** The PR that changes a behaviour changes its spec. The PR that changes a look changes `theme.md`.
+- **A map** ends with a spec and build tickets, and it makes only prototypes.
+- **Editions.** A spec follows the 2014 rules. The shape of its data fits 2024, and the spec lists what 2024 needs.
+- **Engine data.** An error in the engine data gets one PubDoor ticket in the fork, and the app keeps no table of corrections. Display text, and data whose shape will change, live in the app.
+- **A rare case** stays text, and the spec lists it as later work.
+- **The old Dungeon Master's Vault** is not a reason for an option.
+
+These stay questions, and I answer them my way about half of the time. Use the note to set the recommendation:
+
+- **A new text that the user reads.** I often change the words. Give the exact text.
+- **A name, a label, or the order of steps or tabs.** My taste decides.
+- **A caption, a note or a mark that explains a state.** I often choose less text. Recommend one only when the `why` says what the user cannot see without it.
+- **A feature now or later.** I often take more than the small option, when the small option leaves a gap in play.
+
+**A new rule.** When you write a question, look for earlier questions of the same kind: in the `outcome` texts of the rounds on the page, and in the card answers that project memory and the Linear issues record. If three of them have the same answer, ask me one time, on a thread card, if that answer is a rule. The options are "Make it a rule" and "Keep asking". After "Make it a rule", add the rule to `page-rules.md` or to `theme.md` in the PR of your ticket, with the issues of the three answers. The question is then settled.
+
+Done when each question of the round is not settled, and each planned change that comes from a rule names its rule.
+
+## A round from a critique
+
+A critique, an audit or a review gives a list of findings. Most of them do not need my decision (ORC-513). Sort the findings before you write the round:
+
+- **A question** is a finding where the options give the user different results and I could select each of them: a preference, a change of scope, or a change that is hard to undo. A new text that the user reads is also a question, because I approve each such text before its PR is ready.
+- **A planned fix** is a finding with one clear fix that is easy to undo. It is not a question. Put the planned fixes in `background`: first the sentence "I will make these changes unless you object in a note or in the thread:", then one paragraph for each fix. Build them while the round is open.
+- If you cannot tell which of the two a finding is, make it a question.
+
+A round from a critique usually has three or four questions. When the round meets the rule of step 1 for thread cards, put the list of planned fixes in the message before the cards.
 
 ## 1. Pick the form
 
