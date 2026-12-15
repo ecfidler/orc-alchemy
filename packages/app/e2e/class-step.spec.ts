@@ -57,6 +57,9 @@ async function fighter3(page: Page) {
   await builder(page).getByRole("button", { name: "Add a Fighter level" }).click();
   await pickIn(section(page, "Martial Archetype"), "Champion");
   await expect(classLine(page)).toHaveText("Fighter 3");
+  // The summary shows "Fighter 3" before the pick. The pick is in the character when its row closes and the head of
+  // the row gets the focus. A test that types in a field before that loses the focus of the field to the head.
+  await expect(rowHead(section(page, "Martial Archetype"))).toBeFocused();
 }
 
 test("a new character picks its first class from the cards and the modal", async ({ page }) => {
