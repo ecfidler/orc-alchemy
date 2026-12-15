@@ -130,13 +130,15 @@ export function CostControl({
 export function FeaturePreview({ name, trait, levelName, cost }: { name: string; trait: ItemRecord; levelName: string | null; cost: CostContext }) {
   const value = featureCost(trait);
   const record = value.kind === "resource" ? cost.resources.find((r) => r.key === value.resource)?.record : undefined;
-  if (value.kind !== "resource" || !record) return <UsesPreview name={name} feature={trait} levelName={levelName} />;
+  if (value.kind !== "resource" || !record) return <UsesPreview name={name} feature={trait} levelName={levelName} cost={value.kind !== "none"} />;
   return (
     <ResourcePreview
       // A new resource starts a new preview, with the example level of that resource.
       key={record.key}
       name={name}
       record={record}
+      // In a subclass form, a resource of the class is not of this form, so its text is short (ORC-489).
+      shortText={cost.source.subclass !== undefined && record.subclass === undefined}
       examples={(numbers) => resourceExamples({ [tag("traits")]: [trait] }, record.key, cost.source, {}, numbers)}
     />
   );

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Input } from "@base-ui/react/input";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { Field, FieldErrors, FieldLabel, Fieldset } from "./Field.tsx";
+import { Field, FieldErrors, FieldLabel, Fieldset, SectionHeadings } from "./Field.tsx";
 
 afterEach(cleanup);
 
@@ -167,4 +167,24 @@ test("a field label is a label above its control, in the label style, and names 
   expect([label.tagName, label.className]).toEqual(["LABEL", "ui-field-label mr-4"]);
   expect(label.firstElementChild!.className).toBe("ui-label");
   expect(label.firstElementChild!.nextElementSibling).toBe(input);
+});
+
+test("in SectionHeadings, the title of a section is a heading of the level, and the legend of a part of the section is not (ORC-489)", () => {
+  render(
+    <SectionHeadings level={2}>
+      <Fieldset legend="Basics" look="section">
+        <Fieldset legend="Speed" />
+      </Fieldset>
+      <Fieldset legend="Notes" />
+    </SectionHeadings>,
+  );
+  const headings = screen.getAllByRole("heading");
+  expect(headings.map((h) => [h.tagName, h.textContent, h.className])).toEqual([["H2", "Basics", "ui-fieldset-heading"]]);
+  // The heading is in the legend, so the group keeps its name.
+  expect(screen.getByRole("group", { name: "Basics" }).querySelector(".ui-fieldset-legend h2")).toBe(headings[0]);
+});
+
+test("without SectionHeadings, the title of a section is not a heading", () => {
+  render(<Fieldset legend="Basics" look="section" />);
+  expect(screen.queryByRole("heading")).toBeNull();
 });

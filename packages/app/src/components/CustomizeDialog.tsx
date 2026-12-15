@@ -19,12 +19,12 @@ import type { Built2014, Content, ContentType, StrictEntity } from "../engine/en
 import { useCharacter, useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
-import { FormProblems, useCheckedRecord } from "./builders/checked-form.tsx";
+import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
 import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
 import { originLists, weaponChoices } from "./builders/modifier-kinds.tsx";
 import { raceBuilder } from "./builders/RaceForm.tsx";
-import { useUnloadWarning } from "./leave-guard.tsx";
+import { STAY_IS_STRONG, useUnloadWarning } from "./leave-guard.tsx";
 
 /** What the copy of a built-in option opens with. */
 export interface BuiltInCopy {
@@ -137,8 +137,8 @@ export interface CustomizeDialogProps {
 
 /**
  * The type's form in a dialog, with Save and Cancel. The form is checked by
- * the type's validator at each change, as on the My Content pages, and Save
- * is disabled while there are problems. Cancel, Escape and a click outside
+ * the type's validator at each change, as on the My Content pages. A Save
+ * with problems shows them and saves nothing (useShownProblems). Cancel, Escape and a click outside
  * ask first when the form has changes (sameRecord), as the leave guard of
  * the My Content forms (ORC-211) does. The form has no option source: the
  * item goes in the character's custom content. Mount it again (a new key)
@@ -151,15 +151,19 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
   const [confirm, confirmDialog] = useConfirm();
   const { problems, item, ok, changed } = useCheckedRecord(builder, record, initial, { optionPack: CUSTOM_PACK, check });
   const [removes, removesNow] = useRemovedPicks(ok ? item : null, removedPicks);
+  const frame = useRef<HTMLDivElement>(null);
+  const gate = useShownProblems(problems, record, initial, frame);
   // The form has no draft, so a reload or a close of the tab warns first, as on the My Content forms.
   useUnloadWarning(open && changed);
 
   async function close() {
-    if (changed && !(await confirm(`This ${one} has changes that are not saved. Close anyway?`, "Close", "Stay"))) return;
+    if (changed && !(await confirm(`This ${one} has changes that are not saved. Close anyway?`, "Close", "Stay", STAY_IS_STRONG))) return;
     onClose();
   }
 
   function save() {
+    // Save is always on. A save with problems shows them and saves nothing (ORC-489).
+    if (!ok) return gate.tryNow();
     setError(null);
     // The line can be behind the form by its delay. A save must not remove a pick that the line did not name.
     if (removesNow(item)) return;
@@ -179,12 +183,16 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
       title={title}
       finalFocus={finalFocus}
       actions={
-        <Button variant="solid" icon="check" disabled={!ok} onClick={save}>
-          Save
-        </Button>
+        <>
+          {/* The line is at the left of the footer, and Cancel and Save keep their place at the right. */}
+          {gate.line && <div className="order-first mr-auto min-w-0">{gate.line}</div>}
+          <Button variant="solid" icon="check" onClick={save}>
+            Save
+          </Button>
+        </>
       }
     >
-      <div className="space-y-3">
+      <div ref={frame} onBlur={gate.onBlur} className="space-y-3">
         {note && (
           <p role="note" className="text-ink-muted">
             {note}
@@ -196,8 +204,8 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
           </p>
         )}
         {elsewhere && <HeldTwice record={record} initial={initial} elsewhere={elsewhere} />}
-        <FormProblems problems={problems} fields={fields} />
-        <Form record={record} onChange={setRecord} problems={problems} />
+        <FormProblems problems={gate.shown} fields={fields} />
+        <Form record={record} onChange={setRecord} problems={gate.shown} />
         {error && <p role="alert">{error}</p>}
       </div>
       {confirmDialog}

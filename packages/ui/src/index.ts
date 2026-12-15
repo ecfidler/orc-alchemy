@@ -8,7 +8,7 @@ export { ChevronButton, type ChevronButtonProps, type ClosesProps, ClosingName, 
 export { AddChip, type AddChipProps, Chips, type ChipsProps } from "./Chips.tsx";
 export { Combobox, type ComboboxProps } from "./Combobox.tsx";
 export { Dialog, type DialogProps } from "./Dialog.tsx";
-export { Field, FieldErrors, FieldLabel, Fieldset } from "./Field.tsx";
+export { Field, FieldErrors, FieldLabel, Fieldset, SectionHeadings } from "./Field.tsx";
 export { FileField, type FileFieldProps } from "./FileField.tsx";
 export { GroupPart, type GroupPartProps } from "./GroupPart.tsx";
 export { useHeightVar } from "./height-var.ts";
@@ -36,6 +36,7 @@ export {
   ResourceOption,
   type ResourceOptionProps,
 } from "./Resource.tsx";
+export { useRefocus } from "./refocus.ts";
 export { SegmentedToggle, type SegmentedToggleProps } from "./SegmentedToggle.tsx";
 export { Select, SelectBox, type SelectBoxProps, type SelectOption, type SelectProps } from "./Select.tsx";
 export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell } from "./Shell.tsx";

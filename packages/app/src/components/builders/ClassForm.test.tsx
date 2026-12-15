@@ -39,6 +39,8 @@ function renderAt(path: string) {
 }
 
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 const clickIn = (group: string, label: string) => fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("checkbox", { name: label }));
@@ -64,16 +66,19 @@ const addRuneCarvings = () =>
     "~:options": [{ "~:name": "Fire Rune" }, { "~:name": "Stone Rune" }, { "~:name": "Hill Rune" }],
   });
 
-test("each problem shows under its field, and Save is off until the class is valid", async () => {
+test("a new class form opens with no problem; a Save with a problem shows it under its field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/class");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   type("Name", "1 Rune");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Rune Knight");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   expect(screen.queryByRole("list", { name: "Problems" })).toBeNull();
 });
 
@@ -251,7 +256,7 @@ test("the level modifier types are in order of use, and the class form has no mo
   expect(screen.queryByRole("button", { name: "Add a modifier" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add a level modifier" }));
   expect(await optionNames(screen.getByRole("combobox", { name: "Modifier 1 type" }))).toEqual([
-    "<select type>",
+    "Choose a type",
     "Spell",
     "Armor Proficiency",
     "Weapon Proficiency",

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { AmountField, NoteSpace, useAmount } from "../../AmountField.tsx";
 import { Button } from "../../Button.tsx";
-import { Field, FieldErrors, FieldLabel, Fieldset } from "../../Field.tsx";
+import { Field, FieldErrors, FieldLabel, Fieldset, SectionHeadings } from "../../Field.tsx";
 import { FileField } from "../../FileField.tsx";
 import { NumberField } from "../../NumberField.tsx";
 import { TextArea, TextInput } from "../../TextInput.tsx";
@@ -20,7 +20,7 @@ function Fields() {
   const hourErrors = opens >= closes ? ["The shop closes before it opens."] : [];
   return (
     <Examples stack>
-      <Example label="Field with a label: clear the text for an error, type to remove it">
+      <Example label="Field with a label: clear the text for an error and the danger border, type to remove them">
         <Field label="City" errors={cityErrors}>
           <FieldLabel label="City">
             <TextInput value={city} onValueChange={setCity} />
@@ -78,6 +78,13 @@ function Fields() {
             Add a part
           </Button>
         </Fieldset>
+      </Example>
+      <Example label="Section fieldsets in SectionHeadings: each title is also a heading of level 2">
+        <SectionHeadings level={2}>
+          <Fieldset legend="Basics" look="section">
+            <p className="text-sm text-ink-muted">The look is the same. A screen reader finds the section in its list of headings.</p>
+          </Fieldset>
+        </SectionHeadings>
       </Example>
     </Examples>
   );
@@ -210,7 +217,7 @@ function FileFields() {
 }
 
 export const FIELD_SECTIONS: readonly GallerySection[] = [
-  { id: "field", title: "Field and fieldset", shows: ["Field", "FieldErrors", "FieldLabel", "Fieldset"], Body: Fields },
+  { id: "field", title: "Field and fieldset", shows: ["Field", "FieldErrors", "FieldLabel", "Fieldset", "SectionHeadings"], Body: Fields },
   { id: "text-input", title: "Text input and text area", shows: ["TextInput", "TextArea"], Body: TextInputs },
   { id: "number-field", title: "Number field", shows: ["NumberField"], Body: NumberFields },
   { id: "amount-field", title: "Amount field and note space", shows: ["AmountField", "NoteSpace"], Body: AmountFields },

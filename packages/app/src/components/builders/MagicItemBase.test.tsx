@@ -99,7 +99,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
     "d4",
     "Simple",
     "Melee",
-    "bludgeoning",
+    "Bludgeoning",
   ]);
   expect(details.queryByLabelText("Range min")).toBeNull();
   fireEvent.click(save());
@@ -131,7 +131,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
   await pickOption(edit.getByRole("combobox", { name: "Damage die number" }), "2");
   await pickOption(edit.getByRole("combobox", { name: "Damage die" }), "d6");
   await pickOption(edit.getByRole("combobox", { name: "Simple / martial" }), "Martial");
-  await pickOption(edit.getByRole("combobox", { name: "Damage type" }), "piercing");
+  await pickOption(edit.getByRole("combobox", { name: "Damage type" }), "Piercing");
   await pickOption(edit.getByRole("combobox", { name: "Melee / ranged" }), "Ranged");
   fireEvent.change(edit.getByLabelText("Range min"), { target: { value: "20" } });
   fireEvent.change(edit.getByLabelText("Range max"), { target: { value: "60" } });

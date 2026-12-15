@@ -10,6 +10,13 @@
   .ui-fieldset-legend {
     font-weight: 600;
   }
+  /* The title of a section as a heading (SectionHeadings): the look of the legend, with no look of its own. */
+  .ui-fieldset-heading {
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+  }
   /* A section: its title in Inter caps, then a rule to the end of the line. With an action, the title and the action are in one head row, and the rule ends at the action. */
   .ui-fieldset:where([data-look="section"]) > .ui-fieldset-legend,
   .ui-fieldset:where([data-look="section"]) > :where(.ui-fieldset-head) > .ui-fieldset-legend {
@@ -118,6 +125,18 @@
     border: 1px solid var(--ink);
     border-radius: 0;
     padding: 3px 8px;
+  }
+  /* The placeholder keeps 4.5 : 1 on the raised paper (ORC-489). */
+  .ui-input::placeholder,
+  .ui-textarea::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+  /* A field with a problem: a danger border of 2px, so the box shows the problem and not only the text under it (ORC-489). */
+  .ui-input:where([aria-invalid="true"], [data-invalid]),
+  .ui-textarea:where([aria-invalid="true"], [data-invalid]) {
+    border-color: var(--danger);
+    box-shadow: inset 0 0 0 1px var(--danger);
   }
   .ui-input {
     width: 100%;

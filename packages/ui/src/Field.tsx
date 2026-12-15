@@ -1,6 +1,6 @@
 import { Field as BaseField } from "@base-ui/react/field";
 import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
-import { type ReactNode, useId } from "react";
+import { createContext, createElement, type ReactNode, useContext, useId } from "react";
 
 const errorItems = (errors: string[]) => errors.map((error, i) => <li key={i}>{error}</li>);
 
@@ -16,6 +16,16 @@ export function FieldErrors({ label, errors, id }: { label: string; errors: stri
       {errorItems(errors)}
     </ul>
   );
+}
+
+const HeadingLevel = createContext<2 | 3 | undefined>(undefined);
+
+/**
+ * Makes the title of each section Fieldset inside it a heading of the level, so that a long form has an outline for
+ * a screen reader (ORC-489). A fieldset in a section is a part of it, and its legend is not a heading.
+ */
+export function SectionHeadings({ level, children }: { level: 2 | 3; children: ReactNode }) {
+  return <HeadingLevel.Provider value={level}>{children}</HeadingLevel.Provider>;
 }
 
 /**
@@ -50,13 +60,12 @@ export function Fieldset({
   children?: ReactNode;
 }) {
   const errorsId = useId();
+  // In SectionHeadings, the title of a section is a heading.
+  const level = useContext(HeadingLevel);
+  const title = look === "section" && level !== undefined ? createElement(`h${level}`, { className: "ui-fieldset-heading" }, legend) : legend;
   // With a name, the legend is only shown, so it does not name the group.
   const legendNode =
-    name === undefined ? (
-      <BaseFieldset.Legend className="ui-fieldset-legend">{legend}</BaseFieldset.Legend>
-    ) : (
-      <div className="ui-fieldset-legend">{legend}</div>
-    );
+    name === undefined ? <BaseFieldset.Legend className="ui-fieldset-legend">{title}</BaseFieldset.Legend> : <div className="ui-fieldset-legend">{title}</div>;
   return (
     <BaseFieldset.Root
       data-look={look}
@@ -72,7 +81,8 @@ export function Fieldset({
           <span className="ui-fieldset-action">{action}</span>
         </div>
       )}
-      {children}
+      {/* The parts of a section are not headings. */}
+      <HeadingLevel.Provider value={look === "section" ? undefined : level}>{children}</HeadingLevel.Provider>
       <FieldErrors id={errorsId} label={name ?? legend} errors={errors} />
     </BaseFieldset.Root>
   );

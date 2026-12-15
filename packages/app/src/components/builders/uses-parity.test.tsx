@@ -3,7 +3,7 @@
 // The engine evaluates the example character with it: level 5, and 16 in
 // each ability. The sheet's section and bubble of each feature must be the
 // preview's, as functions and as drawn.
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../../engine/engine.ts";
@@ -156,8 +156,11 @@ test("the preview draws each feature as the sheet draws it, under the same headi
   const sheetFeatures = within(screen.getByRole("group", { name: "Features & traits" }));
   FEATURES.forEach((feature, i) => {
     const name = feature["~:name"] as string;
-    const box = within(screen.getByRole("group", { name: `Feature ${i + 1} preview` }));
-    const heading = box.getByRole("heading", { level: 3 });
+    // The title of the sheet section. In a preview it is not a heading of the page (ORC-489).
+    // The preview of a feature with no uses is one closed line (ORC-489).
+    const closed = screen.queryByRole("button", { name: `Feature ${i + 1} preview, closed` });
+    if (closed) fireEvent.click(closed);
+    const heading = screen.getByRole("group", { name: `Feature ${i + 1} preview` }).querySelector<HTMLElement>("[data-section-title]")!;
     const drawn = heading.nextElementSibling!.firstElementChild!;
     expect(drawn.textContent, name).toMatch(new RegExp(`^${name}`));
     // The same element on the sheet: the bubble or the plain feature with this name, under its heading.

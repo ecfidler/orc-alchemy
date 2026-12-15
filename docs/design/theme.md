@@ -125,8 +125,9 @@ row to the test.
   weight 560, line height 1.2. It is the largest text of the page, so the
   name of the page is clear after each jump (ORC-407). My Content,
   Import (ORC-430), the guide to moving from Dungeon Master's Vault
-  (ORC-432), Characters (ORC-484), Preferences and the Not found page
-  (ORC-490) have it too. The other pages keep their titles for now.
+  (ORC-432), Characters (ORC-484), the homebrew forms (ORC-489),
+  Preferences and the Not found page (ORC-490) have it too. The other
+  pages keep their titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
   the 17px body text, so each feature is easy to find in a long entry,
@@ -228,7 +229,10 @@ The homebrew forms (ORC-195) add these parts. The
 
 * **FieldLabel:** a label above its control, in Inter caps.
 * **TextInput** and **TextArea:** boxed text fields. TextArea stays a native
-  textarea.
+  textarea. The placeholder text is `--ink-muted`, 6.84 : 1 light and
+  9.36 : 1 dark (ORC-489). A text field with a problem (`aria-invalid` or
+  `data-invalid`) has a 2px `--danger` border, 5.69 : 1 light and 6.90 : 1
+  dark.
 * **SelectBox:** a select that fills a box, with its label at the top.
 * **XButton:** a square X button with no text. Its `aria-label` names it.
 * **Button `wide`** and **Fieldset `look="section"`:** a full-width button
@@ -249,6 +253,13 @@ The homebrew forms (ORC-195) add these parts. The
 * **Fieldset `action`:** a small control at the end of the section rule,
   for example the "Remove" link of an added modifier (ORC-197). It is not a
   part of the section's name.
+* **SectionHeadings** (ORC-489): a wrapper that makes the title of each
+  section Fieldset in it a heading of the level that it gives. The look
+  does not change. A fieldset in a section is a part of it, and its legend
+  is not a heading.
+* **Autocomplete `openOnClick`** (ORC-489): a click on the field opens the
+  list. The list shows each suggestion while the text is empty or is one
+  of the suggestions. Typed text filters the list.
 * **Fieldset `look="block"`:** a group inside a section, with a rule on
   its left side and a bold title in the body font (ORC-200). An `action`
   stays on the title row.
@@ -279,7 +290,9 @@ homebrew forms. They have no game words: the app gives the lists.
   outside closes it. At 600px and less it fills the screen. By default a
   pick closes it. With `stayOpen`, it stays open, and its footer shows the
   number of picks and Done. The app can set the footer text, for example
-  "3 on the form". Either mode can have a search field (ORC-138). Rows
+  "3 on the form". Either mode can have a search field (ORC-138). With
+  `stayOpen`, a pick of the only row that matches the search text clears
+  the text and puts the focus in the search field (ORC-489). Rows
   with a group show under a small heading; the modifier list gives no
   groups. The owner sets `open`, so a caller can open and close it itself,
   for example for one slot of a table. Its backdrop is a 40% ink wash, as
@@ -335,7 +348,11 @@ homebrew forms. They have no game words: the app gives the lists.
   the focus goes back to where it was when it opened. The owner can give
   `finalFocus`, the control that gets the focus at the close, when that
   place is gone, for example a list that closed when its pick opened the
-  question.
+  question. The action button has the check icon. The owner can give
+  `actionIcon`, for example the trash icon for a delete (ORC-489). The
+  action is the solid button. With `strong: "cancel"`, the cancel button
+  is the solid one: use it when the action drops work, as Leave does on a
+  page with changes (ORC-489).
 * **SidePanel** (ORC-341): a modal panel at the right side of the
   window, over the page. It is the full height of the window and up to
   440px wide. Under 720px it is the full width. It has a title row with a
@@ -809,6 +826,11 @@ for the logo, the navigation and the content. The app fills the slots.
   * "Updated in another tab" has "Reload this page".
   * "Save failed" has "Try again", which saves the pending changes of the
     open character again. A save that works removes the note.
+* **Skip button** (ORC-489): the first Tab stop of each page is the button
+  "Skip to the page". It shows only while it has the focus, at the top-left
+  corner of the window. It puts the focus on the page block, past the logo
+  and the tabs. It is a button and not a link, so the address does not
+  change.
 * **Feedback link (beta only):** a build with a feedback form shows "Send
   feedback" after the logo (ORC-293). It is an Inter link, 12px, weight 600,
   in `--ink-muted` with an underline. It opens the form in a new tab. In the

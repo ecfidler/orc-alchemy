@@ -92,6 +92,83 @@ A test for each form opens an imported item, saves it, and compares.
 * Each form keeps the order of its groups of today. Features (monster:
   Actions / features) is always last. This order is the **form order**.
 
+# The frame of a form
+
+Added by the design pass of the forms (ORC-489). The frame is the part that
+the 13 forms share: the Back link, the title, the pack field, the problems,
+Save and Cancel. A change to the frame changes each form.
+
+* **Back link:** a ghost link button above the title. Its text names the
+  place that it goes to: "Back to My Content", "Back to the entry" for a
+  form that a Compendium entry opened, or "Back to" and the name of the
+  pack for a form that the page of a pack opened.
+* **Title:** the `h1` is "New spell" for a new item. For a stored item it
+  names the item: "Edit spell: Penumbral Ray". The name is the stored name,
+  so it does not change while the user types. The title has the page title
+  style of the [Theme spec](theme.md).
+* **Sections:** the title of each section is also a heading of level 2.
+  Thus a screen reader lists the sections of a long form. The titles in a
+  [preview](#preview) are not headings.
+* **Pack field:** "Option source (pack)" is at most 26rem wide. A click
+  opens the list of the stored packs, and so does a letter. A line under the field
+  says: "The pack to save the spell in or the name of a new pack." When
+  the name is not a stored pack, the line says: "This is a new pack that
+  will be created on save."
+* **A name that is taken:** when the pack already has an item of the type
+  with the same key, and that item is not the one that the form opened, the
+  name has a problem: "This pack already has a spell with this name." Thus
+  a save cannot replace another item.
+* **A field with a problem** has a red border (`--danger`) and its problem
+  under it.
+* **Save** is a solid button. **Cancel** is a ghost link to the place of
+  the Back link. See [Save and the problems](#save-and-the-problems).
+* **The bar:** Save, Cancel and the problem line are in a bar that stays at
+  the foot of the window, at each width. The bar has the `--paper` fill
+  and a `--rule-strong` line above it. At the end of the form it is in the
+  flow, so it hides nothing. A control that gets the focus scrolls clear
+  of the bar. A toast shows above the bar. A save that fails says why in
+  the bar.
+* **Enter** in a one-line field does not save. Save is the button. Enter
+  in a text area starts a new line, and Enter on a button clicks it.
+* **After a save**, the status toast of the app says what the save did:
+  "Saved Penumbral Ray in My Spells." A type that is not in a pack has no
+  pack name: "Saved Common.".
+* **Focus:** after "Add a feature", the focus is in the name of the new
+  feature. After a delete of a feature, the focus is on the X of the
+  feature that took its place, or of the last feature, or on the add
+  button when no feature is left. After the X of a token in the Spells
+  table, the focus is on the add button of that slot.
+* **A narrow page:** under 720px, each button, select, segment, add
+  button and text field of a form is 40px tall, thus the labels of one row
+  stay on one line. The X of a card and of a row is 40px square. The X of a token, a link on a section rule and a link in a note
+  keep their size and get a tap area of 40px. The Customize dialog uses
+  the forms, so it has the same sizes.
+* **A card on a narrow page:** under 520px, the X of a card is in the
+  top-right corner of the card. The first field, the name, has the first
+  row to itself, and the other fields of the row start below it.
+
+## Save and the problems
+
+Changed by the design pass (ORC-489). Before it, Save was disabled while
+the form had a problem, and a new form opened with "Name is required." in
+red.
+
+* The validator checks the form at each change. A new form opens with no
+  problem on show.
+* The problem of a field shows after the user changed the field and the
+  focus left it. A field that the user did not change shows no problem
+  before a Save.
+* Save is always on, but while a save runs.
+* A Save with problems saves nothing. It shows each problem under its
+  field. It puts the focus in the first field that has a problem. A line
+  beside Save lists the problems: "2 problems: Name is required. Add at
+  least one class." Each problem in the line is a link that puts the
+  focus in its field.
+* After that Save, each problem shows and goes as the form changes, and
+  the line follows.
+* The [Customize](#customize) dialog has the same rule. Its line is at the
+  left of the footer, and Cancel and Save stay at the right.
+
 # Leaving a changed form
 
 Added after M9 (ORC-211).
@@ -103,7 +180,8 @@ Added after M9 (ORC-211).
   user reverses is not a change.
 * Navigation in the app from a changed form opens a dialog: "This feat has
   changes that are not saved. Leave anyway?" with **Stay** and **Leave**.
-  The text names the type of the form. A link in the navigation, the
+  Stay is the solid button and has the focus, because it keeps the work.
+  Leave is a ghost button (ORC-489). The text names the type of the form. A link in the navigation, the
   browser Back button and the **Cancel** link all open it.
 * A reload or a close of the tab from a changed form shows the warning of
   the browser.
@@ -114,12 +192,48 @@ Added after M9 (ORC-211).
 
 * **Boxed fields:** an input or a select has a 1px ink border on
   `--paper-raised`. A text area is full width.
-* **Selects:** a select is as wide as its text.
+* **Selects:** a select is as wide as its text. In a row list it fills its
+  column. See [Row lists](#row-lists).
+* **Words of a select** (ORC-489): an empty select reads "Choose a class",
+  "Choose a spell", and not "<select class>". Each value starts with a
+  capital, "Abjuration" and "Medium". The stored value does not change.
+  A stored value that is not an option, such as a spell of a pack that is
+  not loaded, shows as its key with a note: "Shape Water (not in your
+  content)".
 * **Add buttons:** an "Add x" button (add a spell, add a feature, add a
   modifier) is full width, with the normal button height and the text on the
   left.
 * **Delete:** delete on a row or a feature card is an X button, not a text
   link.
+
+## Row lists
+
+A row list is a list of rows with the same kind of fields: the spells of a
+race or a subrace, the level modifiers and the selections of a class or a
+subclass, and the options of a selection. The rules are from the design
+pass (ORC-489).
+
+* **Columns:** from 720px, the rows of a list have the same columns, so
+  the fields line up down the list. A column is as wide as its widest
+  select. The labels show above the first row only. In the level
+  modifiers, a row shows its labels again when its fields are not the
+  fields of the row above. Each select keeps its accessible name. Under
+  720px a row wraps and keeps each label.
+* **Delete of a row:** the X removes the row at once. A blue info note
+  above the add button says "Removed spell 2." with **Undo**, as the
+  Remove of a modifier does. The focus goes to Undo. Undo puts the row
+  back at its place. After Undo or Dismiss the focus is on the add
+  button. The note is for the last removed row only.
+* A feature keeps its question, because it holds the most text. A token
+  goes at once. The level rows of an amount and the parts of a resource
+  card also go at once.
+* **A row that is not complete** has a muted line under it: "Not complete.
+  This row gives nothing." It is a spell row with no ability or no spell,
+  a level modifier with no type or no value, or a selection row with no
+  type. The line does not stop Save, so an imported pack with such a row
+  still saves. A row with no level applies from level 1, and a selection
+  with no amount gives one pick, so an empty Level or Amount is not a
+  reason for the line.
 * **Spell rows:** "Unlocks at" shows "Level 3". The spell level shows
   Cantrip, 1st, 2nd, 3rd. On a phone the spell select goes on its own line.
 * **Ability score increases (race, subrace):** six boxes. A click anywhere
@@ -173,9 +287,11 @@ empty. A map of only `false` values is not a value. The old app stores
 
 ## Level modifiers
 
-The Modifiers group of the class and subclass forms is a list of rows. Each
-row has a type, a level and a value. It stays a row list, and its types are
-not in the modal.
+The Level modifiers group of the class and subclass forms is a list of
+rows. Each row has a type, a level and a value. It stays a row list, and
+its types are not in the modal. Its title was "Modifiers" before the design
+pass (ORC-489). The new title says what its button says, and "Other
+modifiers" then has something to be other than.
 
 * Its full-width button reads "+ Add a level modifier".
 * The type select is in order of use: Spell, Armor Proficiency, Weapon
@@ -208,6 +324,9 @@ Use this table to choose the control for a group.
   spells, weapons, tools, languages and attunement limits. Shorter lists
   have none: skills, damage types and conditions.
 * A long list shows its groups as small headings.
+* When a pick removes the only row that the search text matches, the search
+  text clears and the focus goes back to the search field (ORC-489). Thus
+  the user can type the next name at once.
 
 The modifier modal is not a picker. It closes on a click and has no search.
 
@@ -346,7 +465,7 @@ The form has no "+ Add a modifier" button. All groups show.
 | Ability increase levels | Chips with "+ Add a level". A new class starts with 4, 8, 12, 16 and 19. |
 | Spell list | One picker for cantrips and one for each spell level, each with search |
 | Skill Proficiency Choice, Skill Expertise Choice | "Choose n" select, then a picker |
-| Modifiers | The level modifier row list |
+| Level modifiers | The level modifier row list |
 
 * The "Subclass title" and "Subclass description" fields have the label on
   its own line above the field.
@@ -358,8 +477,8 @@ The form has no "+ Add a modifier" button. All groups show.
 ## Subclass
 
 Always shown: name, class, the Spells table (paladin, cleric and warlock
-only), Casts wizard spells (fighter and rogue only), Modifiers, Resources,
-Features. The Resources section is before Selections and Features. See
+only), Casts wizard spells (fighter and rogue only), Level modifiers,
+Resources, Features. The Resources section is before Selections and Features. See
 [Resources](#resources).
 
 Add list (3): Selections, Skill Proficiency Choice, Skill Expertise Choice.
@@ -384,6 +503,12 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
 * The stored shape does not change: `{spell-level {index spell}}` in
   `:paladin-spells`, `:cleric-spells` or `:warlock-spells`. A row can hold
   zero, one or two spells.
+* A spell that no loaded pack has shows its key as a name, "Tidal Wave" for
+  `:tidal-wave`, with the muted note "not in your content" (ORC-489). The
+  save keeps the key.
+* The item keeps the spells of a class that is not the class of the form.
+  A line under the Class field says so: "This subclass also holds 3 spells
+  for a Cleric. They show when the class is Cleric." (ORC-489).
 
 ## Magic item
 
@@ -425,7 +550,14 @@ scaled amount only for the features of a character.
 
 Layout and styling only, with one change: the class spell lists are one
 picker, and a new spell starts with no class. Components, Ritual and
-"Requires an attack roll" stay checkboxes.
+"Requires an attack roll" stay checkboxes. A spell with no class has the
+problem "Add at least one class." (ORC-489).
+
+* The Level select shows Cantrip, 1st, 2nd and so on, as the Spells table
+  of the subclass form does (ORC-489). The words "1st-level" are only for a
+  phrase, such as "Add a 1st-level spell".
+* The Material component field shows only when Material is checked, or
+  when the stored item has a text there (ORC-489).
 
 # Features
 
@@ -440,6 +572,7 @@ subclass, feat and monster forms.
 * The X on a feature that has content opens a confirm dialog: "Delete
   "Hold Breath"?" with Cancel and Delete feature. Content is a name, text,
   uses, or a type other than Other. An empty feature is deleted at once.
+  The Delete feature button has the trash icon, not the check (ORC-489).
 
 # Uses
 
@@ -517,9 +650,15 @@ A segmented toggle None / Fixed / Scaled / By level, under the label
 ## Preview
 
 * The preview is under the control, with the label "Preview".
+* A feature with Uses None and Cost None shows nothing in its preview that
+  its fields do not show. Its preview is one closed line, a chevron and
+  "Preview", which the user can open (ORC-489). With uses or a cost, the
+  preview is open and has no chevron.
 * It draws the feature as the sheet does: a use bubble with circles for 8
   uses or fewer, a pool above 8, or plain text for no uses.
-* It draws the feature in the sheet section that its type gives.
+* It draws the feature in the sheet section that its type gives. The title
+  of that section is not a heading in a preview, so the previews add
+  nothing to the list of headings of the form (ORC-489).
 * The user can click the circles and the pool. Nothing is saved.
 * The example character has level 5 and 16 in the ability. The user can
   change both from the preview.
@@ -604,7 +743,10 @@ look is in the prototype
   of the subclass, as a card that the user cannot change, with its
   preview. For a subclass of an SRD class, this is the SRD resource, for
   example Ki in a monk subclass, with the text of the SRD feature that
-  it replaces.
+  it replaces. That text shows three lines and a "Show all" link, which
+  becomes "Show less" (ORC-489). The preview of a feature that has this
+  resource as its cost shows the text in the same way. The user cannot
+  change the text, and the Compendium has it in full.
 
 ## The preview of a resource
 
@@ -1034,11 +1176,12 @@ section says so.
   has no "Option source (pack)" field.
 * The footer has **Cancel** and **Save** only. There is no delete button.
 * The validator checks the form at each change, as on My Content. The
-  problems show in the same way, and Save is disabled while there are
-  problems.
+  problems show in the same way, and a Save with problems saves nothing.
+  See [Save and the problems](#save-and-the-problems).
 * Cancel, Esc and a click outside close the dialog. If the form has
   changes, a dialog asks first: "This {type} has changes that are not
-  saved. Close anyway?" with **Stay** and **Close**. The rule for a change
+  saved. Close anyway?" with **Stay** and **Close**. Stay is the solid
+  button (ORC-489). The rule for a change
   is the rule of [Leaving a changed form](#leaving-a-changed-form). A
   reload or a close of the tab shows the warning of the browser.
 * For a race, a short note shows above the form. It names the optional
@@ -1208,7 +1351,7 @@ section says so.
   type.
 * The key must not be the key of another option in the character's list:
   the original, a pack item or another copy. If it is, the Name field
-  shows a problem and Save is disabled. Thus a save never replaces or
+  shows a problem and Save saves nothing. Thus a save never replaces or
   collides with another option.
 * A copy that the character no longer selects does not count. Autosave
   removes it. A save before then replaces it.

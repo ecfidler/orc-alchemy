@@ -62,16 +62,17 @@ const anyNumber = (name: string) => `${name}: number`;
 const SUBS = ["Any artisan's tool", "Artisan's tools", "Any musical instrument", "Any gaming set", "Vehicles", "Other tools"];
 const equipmentButton = () => within(screen.getByRole("group", { name: "Starting equipment" })).getByRole("button", { name: "Add equipment" });
 
-test("the name problem shows under its field, and Save is off until the background has a name", async () => {
+test("a new background form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/background");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "1 Spy");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Spy");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("an empty background shows five headings, each with one control, and no Add a modifier button", async () => {

@@ -13,7 +13,7 @@
 // change (ResourcesSection.tsx), each with the text of the SRD feature. The Cost
 // control of a feature lists the resources of the subclass and of its class,
 // with the SRD resource of an SRD class, such as Ki of the monk (ORC-478).
-import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token } from "@orc-alchemy/ui";
+import { AddChip, Field, Fieldset, Label, type ListItem, ListModal, Token, useRefocus } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import type { BuilderChoices } from "../../engine/builder-choices.ts";
 import { intKey, packType, SUBCLASS_SPELL_LEVELS, tag, untag } from "../../engine/content.ts";
@@ -30,12 +30,15 @@ import {
   type FormProps,
   fieldErrors,
   Help,
+  type ItemRecord,
+  NOT_IN_CONTENT,
   nameToKw,
   type Problem,
   range,
   SelectField,
   SKILLS,
   TextField,
+  title,
   WithChoices,
   YES_NO,
 } from "./fields.tsx";
@@ -73,14 +76,16 @@ type Slot = { level: number; slot: number };
  * stack.
  */
 function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; choices: BuilderChoices }) {
-  const { field, title, at } = CLASS_SPELLS[parent];
+  const { field, title: tableTitle, at } = CLASS_SPELLS[parent];
   const parentName = choices.classes.find((c) => c.key === parent)?.name ?? parent;
   // The slot that opened the picker. A pick goes to it, then to the other slot of the row while that is empty.
   const [open, setOpen] = useState<Slot | null>(null);
   const last = useRef<Slot | null>(null);
   const table = useRef<HTMLTableElement>(null);
   const value = (level: number, slot: number) => edit.get(field, intKey(level), intKey(slot));
-  const name = (spell: unknown) => choices.spells.find((s) => tag(s.key) === spell)?.name ?? untag(spell);
+  const known = (spell: unknown) => choices.spells.find((s) => tag(s.key) === spell);
+  // After the X of a token, the focus goes to the add button that takes its place (ORC-489).
+  const refocus = useRefocus(table, "[data-slot] button", () => null);
   const inRow = (level: number) => SLOTS.map(({ index }) => value(level, index)).filter((v) => v !== undefined);
   const items = (level: number): ListItem<string>[] =>
     choices.spells.filter((s) => s.level === level && !inRow(level).includes(tag(s.key))).map((s) => ({ value: tag(s.key), label: s.name }));
@@ -101,14 +106,14 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
   // The two slot columns share the width, so the spells line up. On a narrow screen the slots stack: block cells go into one anonymous table cell.
   const narrowTop = "max-[519px]:align-top max-[519px]:pt-[10px]";
   return (
-    <Fieldset legend={title} look="section">
+    <Fieldset legend={tableTitle} look="section">
       <Help>
         {at
           ? `A ${parent} of this subclass always has these spells prepared, from the ${parent} level in the first column.`
           : `A ${parent} of this subclass can choose these spells as ${parent} spells.`}
       </Help>
-      <table ref={table} className="w-full border-collapse">
-        <caption className="sr-only">{title}</caption>
+      <table ref={table} className="w-full border-collapse" onClickCapture={(e) => refocus(e.target)}>
+        <caption className="sr-only">{tableTitle}</caption>
         <thead>
           <tr className="border-b border-ink">
             {at && (
@@ -148,7 +153,13 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
                         }}
                       />
                     ) : (
-                      <Token label={name(spell)} onRemove={() => edit.set([field, intKey(level), intKey(slot)], undefined)} />
+                      // A spell that no loaded list has shows its key as a name, with a note (ORC-489).
+                      <Token
+                        label={known(spell)?.name ?? title(untag(spell))}
+                        note={known(spell) ? undefined : NOT_IN_CONTENT}
+                        className="[&>.ui-token-note]:pl-[6px]"
+                        onRemove={() => edit.set([field, intKey(level), intKey(slot)], undefined)}
+                      />
                     )}
                   </td>
                 );
@@ -175,6 +186,29 @@ function SpellsTable({ edit, parent, choices }: { edit: Edit; parent: string; ch
   );
 }
 
+/** The number of spells in the stored table of a class: a map of spell levels, each a map of slots. */
+const spellCount = (table: unknown) =>
+  Object.values((table ?? {}) as ItemRecord).reduce<number>(
+    (n, row) => n + Object.values((row ?? {}) as ItemRecord).filter((spell) => spell !== undefined).length,
+    0,
+  );
+
+/**
+ * A line for each spells table that the subclass holds for a class other than its class (ORC-489): a change of the
+ * class hides the table, and its spells stay in the subclass.
+ */
+function KeptSpells({ record, parent, choices }: { record: ItemRecord; parent: string; choices: BuilderChoices }) {
+  const kept = Object.entries(CLASS_SPELLS)
+    .filter(([key]) => key !== parent)
+    .map(([key, { field }]) => ({ key, name: choices.classes.find((c) => c.key === key)?.name ?? title(key), count: spellCount(record[tag(field)]) }))
+    .filter(({ count }) => count > 0);
+  return kept.map(({ key, name, count }) => (
+    <Help key={key}>
+      This subclass also holds {count} {count === 1 ? "spell" : "spells"} for a {name}. They show when the class is {name}.
+    </Help>
+  ));
+}
+
 /**
  * The subclass's modifiers in form order (docs/design/homebrew-forms.md, "Subclass"). The Resources section is a common
  * entry between the level modifiers and the selections, so that it keeps its place in the form order.
@@ -185,7 +219,7 @@ function subclassModifiers(edit: Edit, problems: Problem[], choices: BuilderChoi
     choiceModifier(edit, "skill-expertise-options", "Skill Expertise Choice", "Choose n skills for expertise", SKILLS, { add: "Add a skill option" }),
     {
       id: "level-modifiers",
-      name: "Modifiers",
+      name: "Level modifiers",
       common: true,
       render: ({ name }) => <LevelModifiers edit={edit} problems={problems} choices={choices} legend={name} />,
     },
@@ -242,9 +276,10 @@ function SubclassForm({ record, onChange, problems }: FormProps) {
                 value={edit.get("class")}
                 options={choices.classes.map(({ key, name }) => [tag(key), name])}
                 onSelect={(v) => edit.set(["class"], v)}
-                placeholder="<select class>"
+                placeholder="Choose a class"
               />
             </Field>
+            <KeptSpells record={record} parent={parent} choices={choices} />
             {(parent === "fighter" || parent === "rogue") && (
               <SelectField
                 label="Casts wizard spells"

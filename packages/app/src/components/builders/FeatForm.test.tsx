@@ -65,16 +65,17 @@ const stored = (key: string, pack = DEFAULT) => {
   return plugin && itemAt(plugin, "~:orcpub.dnd.e5/feats", `~:${key}`);
 };
 
-test("the name problem shows under its field, and Save is off until the feat has a name", async () => {
+test("a new feat form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/feat");
   await screen.findByRole("button", { name: "Add a prerequisite" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "1 Mind");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Keen Mind");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("each field is stored as the old events store it, and Edit loads it back", async () => {

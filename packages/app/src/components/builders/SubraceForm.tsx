@@ -25,6 +25,7 @@ import {
   SelectField,
   SKILLS,
   TextField,
+  title,
   WithChoices,
 } from "./fields.tsx";
 import {
@@ -101,7 +102,7 @@ function SubraceForm({ record, onChange, problems }: FormProps) {
               <SelectField
                 label="Size"
                 value={edit.get("size") ?? (race?.size && tag(race.size))}
-                options={SIZES.map((s) => [tag(s), s])}
+                options={SIZES.map((s) => [tag(s), title(s)])}
                 onSelect={(v) => edit.set(["size"], v)}
               />
               <SelectField label="Speed" value={edit.get("speed") ?? race?.speed} options={numbers(range(5, 55, 5))} onSelect={(v) => edit.set(["speed"], v)} />

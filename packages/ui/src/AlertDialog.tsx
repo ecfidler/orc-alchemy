@@ -1,6 +1,10 @@
 import { AlertDialog as BaseAlertDialog } from "@base-ui/react/alert-dialog";
 import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "./Button.tsx";
+import type { PixelIconName } from "./Icon.tsx";
+
+/** Which button of the dialog is the solid one. */
+type StrongButton = "action" | "cancel";
 
 export type AlertDialogProps = {
   open: boolean;
@@ -19,6 +23,13 @@ export type AlertDialogProps = {
    * opened. Give it when that place can be gone, for example a list that closed when its pick opened the dialog.
    */
   finalFocus?: RefObject<HTMLElement | null>;
+  /** The icon of the action in the place of the check, for example "trash" for an action that deletes (ORC-489). */
+  actionIcon?: PixelIconName;
+  /**
+   * The solid button. It is the action by default. Give "cancel" when the action drops work, for example Leave on a
+   * page with changes: then the button that keeps the work is the solid one (ORC-489).
+   */
+  strong?: StrongButton;
 };
 
 /**
@@ -28,7 +39,17 @@ export type AlertDialogProps = {
  * cancel button shows the x icon and the action shows the check icon. Most apps use `useConfirm()` and not
  * this.
  */
-export function AlertDialog({ open, message, action, cancel = "Cancel", onAnswer, children, finalFocus }: AlertDialogProps) {
+export function AlertDialog({
+  open,
+  message,
+  action,
+  cancel = "Cancel",
+  onAnswer,
+  children,
+  finalFocus,
+  actionIcon = "check",
+  strong = "action",
+}: AlertDialogProps) {
   // With another cancel text, for example "Stay", the action can be the one that drops the changes. Then a check on it is wrong, so there are no icons.
   const icons = cancel === "Cancel";
   return (
@@ -43,8 +64,10 @@ export function AlertDialog({ open, message, action, cancel = "Cancel", onAnswer
             </BaseAlertDialog.Description>
           )}
           <div className="ui-dialog-actions">
-            <BaseAlertDialog.Close render={<Button icon={icons ? "x" : undefined} />}>{cancel}</BaseAlertDialog.Close>
-            <Button variant="solid" icon={icons ? "check" : undefined} onClick={() => onAnswer(true)}>
+            <BaseAlertDialog.Close render={<Button variant={strong === "cancel" ? "solid" : undefined} icon={icons ? "x" : undefined} />}>
+              {cancel}
+            </BaseAlertDialog.Close>
+            <Button variant={strong === "action" ? "solid" : undefined} icon={icons ? actionIcon : undefined} onClick={() => onAnswer(true)}>
               {action}
             </Button>
           </div>
@@ -55,7 +78,7 @@ export function AlertDialog({ open, message, action, cancel = "Cancel", onAnswer
 }
 
 /** What a question can have more than its text and buttons: the AlertDialog `children` and `finalFocus`. */
-export type ConfirmOptions = { body?: ReactNode; finalFocus?: RefObject<HTMLElement | null> };
+export type ConfirmOptions = { body?: ReactNode; finalFocus?: RefObject<HTMLElement | null>; actionIcon?: PixelIconName; strong?: StrongButton };
 
 /**
  * Asks the question, and resolves to true when the user picks the action.
@@ -99,6 +122,8 @@ export function useConfirm(): [Confirm, ReactNode] {
       action={question.action}
       cancel={question.cancel}
       finalFocus={question.finalFocus}
+      actionIcon={question.actionIcon}
+      strong={question.strong}
       onAnswer={(yes) => {
         settle(yes);
         setOpen(false);

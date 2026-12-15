@@ -3,19 +3,22 @@
 // validator at each change, saved into the pack its option source names,
 // or, for a type stored outside packs, by the type's own save. Each type
 // with a form plugs in a BuilderType (builders/fields.tsx).
-import { Autocomplete, Button, FieldLabel, PixelIcon } from "@orc-alchemy/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Autocomplete, Button, ButtonLink, FieldLabel, PixelIcon, SectionHeadings } from "@orc-alchemy/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { TYPES } from "../compendium/index.ts";
 import { entryPath } from "../compendium/list.ts";
-import { DEFAULT_PACK, itemAt, OPTION_PACK, optionKeyOf, tag } from "../engine/content.ts";
+import { DEFAULT_PACK, itemAt, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
+import { flash } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { type PackRecord, packName } from "../storage/packs.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { boonBuilder } from "./builders/BoonForm.tsx";
 import { classBuilder } from "./builders/ClassForm.tsx";
-import { FormProblems, useCheckedRecord } from "./builders/checked-form.tsx";
+import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
-import type { BuilderType, ItemRecord } from "./builders/fields.tsx";
+import type { BuilderType, ItemRecord, Problem } from "./builders/fields.tsx";
 import { invocationBuilder } from "./builders/InvocationForm.tsx";
 import { languageBuilder } from "./builders/LanguageForm.tsx";
 import { magicItemBuilder } from "./builders/MagicItemForm.tsx";
@@ -114,11 +117,39 @@ function NotFound({ text }: { text: string }) {
   );
 }
 
+/** Where a form goes back to: the entry or the pack that it opened from, or My Content. */
+function backOf(from: string | undefined, fromPack: PackRecord | undefined, fromPackId: string | undefined): { to: string; label: string } {
+  if (from !== undefined) return { to: from, label: "Back to the entry" };
+  if (fromPackId === undefined) return { to: "/content", label: "Back to My Content" };
+  return { to: packPath(fromPackId), label: `Back to ${fromPack ? packName(fromPack) : fromPackId}` };
+}
+
+/**
+ * The problem of a save that would replace another item (ORC-489): the pack has an item with the key of this one, and
+ * it is not the item that the form opened. Without it, the save of a new "Fire Pop" replaces a stored Fire Pop.
+ */
+function useTakenName(builder: BuilderType, optionPack: string, opened: { pack: unknown; key?: string }): (item: ItemRecord) => Problem[] {
+  const plugin = useHomebrew((state) => state.packs.find((p) => p.id === optionPack)?.plugin);
+  const { contentType, one } = builder;
+  const { pack, key } = opened;
+  return useCallback(
+    (item: ItemRecord) => {
+      const itemKey = item[tag("key")];
+      if (contentType === undefined || plugin === undefined || typeof itemKey !== "string") return [];
+      if (pack === optionPack && untag(itemKey) === key) return [];
+      if (itemAt(plugin, tag(contentType), itemKey) === undefined) return [];
+      return [{ path: ["name"], text: `This pack already has a ${one} with this name.` }];
+    },
+    [contentType, one, plugin, optionPack, pack, key],
+  );
+}
+
 /**
  * The form of a new item, or, with editing, of the stored item with that key. Save and Cancel return to My Content, to
  * the page of the pack that the form opened from (ORC-423), or to the Compendium entry that the form opened from
  * (ORC-400). Save then opens the entry of the saved item, at a new
- * address when the save changes its key or its pack.
+ * address when the save changes its key or its pack. After a save, the status toast of the page that opens says so
+ * (ORC-489).
  */
 function BuilderForm({ builder, initial, editing }: { builder: BuilderType; initial: ItemRecord; editing?: string }) {
   const { one, fields, Form } = builder;
@@ -126,19 +157,36 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
   const state = useLocation().state as Partial<FromEntry & FromPack> | null;
   const from = state?.entry;
   const fromPack = state?.pack;
-  const packIds = useHomebrew((state) => state.packs.map((p) => p.id).join("\n"));
-  const packNames = useMemo(() => packIds.split("\n").filter(Boolean), [packIds]);
+  const packs = useHomebrew((state) => state.packs);
+  const packNames = useMemo(() => packs.map((p) => p.id), [packs]);
   const [record, setRecord] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A blank option source is the default pack, as the old field's placeholder shows.
-  const optionPack = String(record[OPTION_PACK] ?? "").trim() || DEFAULT_PACK;
+  const typedPack = String(record[OPTION_PACK] ?? "").trim();
+  const optionPack = typedPack || DEFAULT_PACK;
   // A type stored outside packs has no option source.
   const outside = builder.save !== undefined;
-  const check = useCallback((item: ItemRecord) => builder.check?.(item, editing) ?? [], [builder, editing]);
+  const taken = useTakenName(builder, optionPack, { pack: initial[OPTION_PACK], key: editing });
+  const check = useCallback((item: ItemRecord) => [...(builder.check?.(item, editing) ?? []), ...taken(item)], [builder, editing, taken]);
   // Leaving a changed form asks first (ORC-211). The form has no draft, so the changes would be lost.
   const { problems, item, ok, changed } = useCheckedRecord(builder, record, initial, { optionPack: outside ? undefined : optionPack, check });
+  const form = useRef<HTMLFormElement>(null);
+  const gate = useShownProblems(problems, record, initial, form);
   const guard = useLeaveGuard(changed, `This ${one} has changes that are not saved. Leave anyway?`);
+  const back = backOf(
+    from,
+    packs.find((p) => p.id === fromPack),
+    fromPack,
+  );
+  const storedName = String(initial[tag("name")] ?? "").trim();
+  // The phone taps of the forms (ORC-489, index.css): the mark is on the root, because the dialogs portal to the body.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-forms", true);
+    return () => {
+      document.documentElement.toggleAttribute("data-forms", false);
+    };
+  }, []);
 
   async function save() {
     setError(null);
@@ -147,6 +195,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       if (builder.save) await builder.save(item, editing);
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
+      const name = String(item[tag("name")] ?? "").trim() || `the ${one}`;
+      flash(outside ? `Saved ${name}.` : `Saved ${name} in ${optionPack}.`);
       // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
       // an entry, open the entry of the saved item. A pact boon has no entry, so
       // its form returns to the place that it opened from.
@@ -162,39 +212,68 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
 
   return (
     <form
+      ref={form}
       aria-label={`${editing ? "Edit" : "New"} ${one}`}
+      // Save is always on. A save with problems shows them and saves nothing (ORC-489).
       onSubmit={(e) => {
         e.preventDefault();
         if (ok) save();
+        else gate.tryNow();
+      }}
+      onBlur={gate.onBlur}
+      // Enter in a one-line field does not save and leave the page (ORC-489). A text area keeps its new line, and a
+      // button keeps its click.
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
       }}
       className="space-y-3"
     >
       {guard.dialog}
-      <h1 className="text-xl">{`${editing ? "Edit" : "New"} ${one}`}</h1>
-      <FormProblems problems={problems} fields={fields} />
+      <ButtonLink icon="left" render={<Link to={back.to} />}>
+        {back.label}
+      </ButtonLink>
+      <h1 className={`mt-4 ${PAGE_TITLE}`}>
+        {editing ? "Edit" : "New"} {one}
+        {editing && storedName !== "" && `: ${storedName}`}
+      </h1>
+      <FormProblems problems={gate.shown} fields={fields} />
       {!outside && (
-        <>
+        <div>
           <FieldLabel label="Option source (pack)">
             <Autocomplete
               value={String(record[OPTION_PACK] ?? "")}
               onValueChange={(pack) => setRecord({ ...record, [OPTION_PACK]: pack })}
               suggestions={packNames}
               placeholder={DEFAULT_PACK}
+              openOnClick
+              className="w-full max-w-[26rem]"
             />
           </FieldLabel>
-          <p>The pack to save the {one} in. A new pack is created if necessary.</p>
-        </>
+          <p className="mt-1 text-[14.5px] text-ink-muted">
+            {typedPack !== "" && typedPack !== DEFAULT_PACK && !packNames.includes(typedPack)
+              ? "This is a new pack that will be created on save."
+              : `The pack to save the ${one} in or the name of a new pack.`}
+          </p>
+        </div>
       )}
-      <Form record={record} onChange={setRecord} problems={problems} />
-      {error && <p role="alert">{error}</p>}
-      <div className="flex gap-4">
-        <Button type="submit" icon="check" disabled={!ok || saving}>
+      <SectionHeadings level={2}>
+        <Form record={record} onChange={setRecord} problems={gate.shown} />
+      </SectionHeadings>
+      {/* The bar stays at the foot of the window at each width, so Save is in reach from each place of a long form
+          (ORC-489, index.css). A save that fails says why in the bar. */}
+      <div data-form-bar="" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button type="submit" variant="solid" icon="check" disabled={saving}>
           Save
         </Button>
-        <Link to={from ?? (fromPack === undefined ? "/content" : packPath(fromPack))} className="underline">
-          <PixelIcon name="x" />
+        <ButtonLink icon="x" render={<Link to={back.to} />}>
           Cancel
-        </Link>
+        </ButtonLink>
+        {gate.line}
+        {error && (
+          <p role="alert" className="min-w-0 basis-full text-danger sm:basis-auto">
+            {error}
+          </p>
+        )}
       </div>
     </form>
   );

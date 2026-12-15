@@ -29,3 +29,24 @@ test("an autocomplete takes any text, and suggests the matching texts", async ()
   await pickOption(field, "Notes");
   expect(field.value).toBe("Notes");
 });
+
+test("with openOnClick, a click shows each suggestion when the text is one of them, and typed text filters (ORC-489)", async () => {
+  function Pack() {
+    const [value, setValue] = useState("Notes");
+    return (
+      <label>
+        Pack <Autocomplete value={value} onValueChange={setValue} suggestions={["Archive", "Arcade", "Notes"]} openOnClick />
+      </label>
+    );
+  }
+  render(<Pack />);
+  const field = screen.getByRole("combobox", { name: "Pack" }) as HTMLInputElement;
+  const options = () => screen.getAllByRole("option").map((o) => o.textContent);
+  field.focus();
+  fireEvent.pointerDown(field);
+  fireEvent.mouseDown(field);
+  fireEvent.click(field);
+  await waitFor(() => expect(options()).toEqual(["Archive", "Arcade", "Notes"]));
+  fireEvent.change(field, { target: { value: "arc" } });
+  await waitFor(() => expect(options()).toEqual(["Archive", "Arcade"]));
+});

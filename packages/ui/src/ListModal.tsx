@@ -124,7 +124,7 @@ export function ListModal<T>(props: ListModalProps<T>) {
         >
           <div className="ui-list-head">
             <Dialog.Title className="ui-list-title">{title}</Dialog.Title>
-            <Dialog.Close aria-label="Close" title="Close" className="ui-x-button" />
+            <Dialog.Close aria-label="Close" title="Close" className="ui-x-button ui-modal-x" />
           </div>
           <ListBody {...props} popup={popup} />
         </Dialog.Popup>
@@ -150,7 +150,13 @@ function ListBody<T>({
   const runs = sections(items, search ? query : "");
   const pick = (value: T) => {
     onPick(value);
-    if (!props.stayOpen) onOpenChange(false);
+    if (!props.stayOpen) return onOpenChange(false);
+    // The pick was the last row that the search text shows (ORC-489): the text goes, so the list does not say "Nothing
+    // matches" while it has rows, and the focus goes to the search field for the next word.
+    if (search && query.trim() !== "" && runs.length === 1 && runs[0].rows.length === 1) {
+      setQuery("");
+      popup.current?.querySelector<HTMLElement>(".ui-list-search")?.focus();
+    }
   };
   const onKeyDown = (event: KeyboardEvent) => moveInList(event, popup.current, ROW, "ui-list-search");
   let row = 0;

@@ -31,6 +31,8 @@ function renderAt(path: string) {
 }
 
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
@@ -42,12 +44,14 @@ const stored = (key = "mud-imp") => {
   return pack && (itemAt(pack.plugin, "~:orcpub.dnd.e5/monsters", `~:${key}`) as Record<string, unknown> | undefined);
 };
 
-test("each problem shows under its field, and Save is off until the monster is valid", async () => {
+test("a new monster form opens with no problem; a Save with problems shows each under its field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/monster");
   await screen.findByRole("form", { name: "New monster" });
+  expect([problems("Name"), problems("Hit points"), save().disabled]).toEqual([null, null, false]);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
   expect(problems("Hit points")).toBe("Hit points is required.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
 
   type("Name", "Mud Imp");
   expect(problems("Name")).toBeNull();
@@ -55,10 +59,10 @@ test("each problem shows under its field, and Save is off until the monster is v
   expect(problems("Hit points")).toBe("Hit points is required.");
   await choose("Hit die count", "3");
   expect(problems("Hit points")).toBeNull();
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   // "-" removes the die count again.
   await choose("Hit die count", "-");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
 });
 
 test("Save stores the monster in the default pack as the old app stores it, and Edit loads it back", async () => {
@@ -67,7 +71,7 @@ test("Save stores the monster in the default pack as the old app stores it, and 
   type("Name", "Mud Imp");
   await choose("Size", "Small");
   await choose("Type", "Fiend");
-  await choose("Alignment", "chaotic evil");
+  await choose("Alignment", "Chaotic evil");
   await choose("Armor class", "13");
   for (const name of ADDED) await addModifier(name);
   type("Armor notes", "natural armor");

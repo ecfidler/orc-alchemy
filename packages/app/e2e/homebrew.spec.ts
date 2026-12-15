@@ -163,12 +163,20 @@ test("a spell made on My Content is a choice in a new wizard's spells", async ({
   await page.getByRole("button", { name: "New content" }).click();
   await page.getByRole("menuitem", { name: "Spell", exact: true }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Fire Pop");
-  await pickOption(page.getByRole("combobox", { name: "Level" }), "1st-level");
-  // A new spell is on no class list until the user picks one.
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  await pickOption(page.getByRole("combobox", { name: "Level" }), "1st");
+  // A new spell is on no class list until the user picks one. A Save without one saves nothing (ORC-489).
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Problems of the form" })).toHaveText("1 problem: Add at least one class. ");
   await pickFromPicker(page.getByRole("button", { name: "Add a class", exact: true }), "Wizard");
+  // The bar with Save stays at the foot of the window while the form is longer than the window (ORC-489).
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const bar = await page.locator("[data-form-bar]").boundingBox();
+  expect(Math.round(bar!.y + bar!.height)).toBe(500);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/content$/);
+  // My Content says what the save did.
+  await expect(page.locator("[data-toast-status]")).toHaveText("Saved Fire Pop in Default Option Source.");
   await expect(page.getByRole("row", { name: /^Default Option Source/ })).toContainText("1 spell");
 
   await newCharacter(page);

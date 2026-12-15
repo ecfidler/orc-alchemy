@@ -35,6 +35,8 @@ function renderAt(path: string) {
 }
 
 const save = () => screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
 const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
@@ -60,18 +62,20 @@ const table = (title: string) =>
 /** The names in the open spell picker. */
 const listed = (dialog: HTMLElement) => [...dialog.querySelectorAll(".ui-list-row")].map((row) => row.getAttribute("aria-label"));
 
-test("each problem shows under its field, and Save is off until the subclass is valid", async () => {
+test("a new subclass form opens with no problem; a Save with problems shows each under its field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/subclass");
   await screen.findByRole("textbox", { name: "Name" });
-  expect(problems("Name")).toBe("Name is required.");
+  expect(problems("Name")).toBeNull();
   expect(shown("Class")).toBe("Barbarian");
+  fireEvent.click(save());
+  expect(problems("Name")).toBe("Name is required.");
   type("Name", "Path of Frost");
-  expect(save().disabled).toBe(false);
-  await choose("Class", "<select class>");
+  expect(invalid()).toBe(false);
+  await choose("Class", "Choose a class");
   expect(problems("Class")).toBe("Class is required.");
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   await choose("Class", "Fighter");
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
 });
 
 test("a cleric subclass stores its domain spells as the old app stores them, and Edit loads them back", async () => {
@@ -112,17 +116,17 @@ test("a cleric subclass stores its domain spells as the old app stores them, and
   expect(table("Domain Spells")[5]).toEqual(["9th", "5th", "Cone of Cold", "+"]);
   expect(tokens("Skill Proficiency Choice")).toEqual(["Religion"]);
   expect(shown("Modifier 1 value")).toBe("30 ft.");
-  expect(groups()).toEqual(["Domain Spells", "Skill Proficiency Choice", "Modifiers", "Resources", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Domain Spells", "Skill Proficiency Choice", "Level modifiers", "Resources", "Other modifiers", "Features"]);
 });
 
 test("a new subclass shows only the common groups, and the add list has the others in form order", async () => {
   renderAt("/content/new/subclass");
   await screen.findByRole("textbox", { name: "Name" });
-  expect(groups()).toEqual(["Modifiers", "Resources", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Level modifiers", "Resources", "Other modifiers", "Features"]);
   expect(await addList()).toEqual(["Skill Proficiency Choice", "Skill Expertise Choice", "Selections"]);
   await addModifier("Selections");
   await addModifier("Skill Expertise Choice");
-  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Skill Expertise Choice", "Level modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
   expect(await addList()).toEqual(["Skill Proficiency Choice"]);
 });
 
@@ -143,7 +147,7 @@ test("an imported subclass opens with each group that holds a value, and a save 
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/subclasses", item);
   const router = renderAt("/content/edit/subclass/Reef/path-of-tides");
   await screen.findByRole("textbox", { name: "Name" });
-  expect(groups()).toEqual(["Skill Expertise Choice", "Modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
+  expect(groups()).toEqual(["Skill Expertise Choice", "Level modifiers", "Resources", "Selections", "Other modifiers", "Features"]);
   expect(shown("Selection 1 level")).toBe("3");
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
@@ -340,7 +344,8 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     "oath-of-tides": [
       ["3rd", "1st", "Sanctuary", "Bless"],
       ["5th", "2nd", "Zone of Truth", "+"],
-      ["9th", "3rd", "+", "tidal-wave"],
+      // A spell that no loaded list has shows its key as a name. The note is a different part of the token.
+      ["9th", "3rd", "+", "Tidal Wave"],
       ["13th", "4th", "+", "+"],
       ["17th", "5th", "+", "+"],
     ],
@@ -365,6 +370,9 @@ test("an imported paladin, cleric and warlock subclass each open with their spel
     const router = renderAt(`/content/edit/subclass/Reef/${key}`);
     await screen.findByRole("textbox", { name: "Name" });
     expect(table(titles[i]).slice(1)).toEqual(expected[key]);
+    // Only the spell that no loaded list has gets the note (ORC-489).
+    const notes = [...document.querySelectorAll(".ui-token-note")].map((n) => n.textContent);
+    expect(notes).toEqual(key === "oath-of-tides" ? ["not in your content"] : []);
     fireEvent.click(save());
     await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
     cleanup();

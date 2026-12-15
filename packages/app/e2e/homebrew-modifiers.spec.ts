@@ -98,7 +98,7 @@ test("the subrace form adds Hit Points from the list, and Remove and Undo keep i
 
 test("the subclass form shows the level modifiers always, and adds Selections from the list", async ({ page }) => {
   await page.goto("/content/new/subclass");
-  const modifiers = page.getByRole("group", { name: "Modifiers" });
+  const modifiers = page.getByRole("group", { name: "Level modifiers" });
   await expect(modifiers.getByRole("button", { name: "Add a level modifier" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription(
     "Skill Proficiency Choice, Skill Expertise Choice, Selections",

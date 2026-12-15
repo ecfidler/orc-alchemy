@@ -61,16 +61,17 @@ const stored = (pack: string, key: string) => {
   return plugin && itemAt(plugin, "~:orcpub.dnd.e5/races", `~:${key}`);
 };
 
-test("the name problem shows under its field, and Save is off until the race has a name", async () => {
+test("a new race form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/race");
   await screen.findByRole("button", { name: "Add a spell" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "1 Bad");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Mezzoloth");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("the form recreates the Mezzoloth race of the community fixture, and Edit loads it back", async () => {
@@ -136,7 +137,7 @@ test("the modifiers are stored as the old events store them", async () => {
   await screen.findByRole("button", { name: "Add a spell" });
   type("Name", "Lizard");
   type("Description", "Scaly.");
-  await choose("Size", "small");
+  await choose("Size", "Small");
   await choose("Speed", "25");
   for (const name of [
     "Swimming speed",
@@ -225,6 +226,41 @@ test("Add a spell alone shows a blank row and stores nothing; its X takes the ro
     "~:languages": { "~#set": [] },
     "~:traits": [],
   });
+});
+
+test("a spell row: a note while it is not complete, a spell that no loaded pack has, an X with Undo, and Enter does not save (ORC-489)", async () => {
+  const item = {
+    "~:key": "~:tidekin",
+    "~:name": "Tidekin",
+    "~:option-pack": "Reef",
+    "~:size": "~:medium",
+    "~:speed": 30,
+    "~:spells": [
+      { "~:level": 1, "~:value": { "~:level": 0, "~:ability": "~:orcpub.dnd.e5.character/wis", "~:key": "~:shape-water" } },
+      { "~:level": 3, "~:value": { "~:level": 1, "~:ability": "~:orcpub.dnd.e5.character/wis" } },
+    ],
+  };
+  await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/races", item);
+  const router = renderAt("/content/edit/race/Reef/tidekin");
+  await screen.findByRole("button", { name: "Add a spell" });
+  // The select shows the stored spell, and not its placeholder. The row with no spell has the note.
+  expect([shown("Spell 1"), shown("Spell 2")]).toEqual(["Shape Water (not in your content)", "Choose a spell"]);
+  expect(screen.getAllByText("Not complete. This row gives nothing.")).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "Delete spell 1" }));
+  expect(screen.queryByRole("combobox", { name: "Spell 2" })).toBeNull();
+  const note = screen.getByRole("status");
+  expect(note.textContent).toContain("Removed spell 1.");
+  await waitFor(() => expect(document.activeElement).toBe(within(note).getByRole("button", { name: "Undo" })));
+  fireEvent.click(within(note).getByRole("button", { name: "Undo" }));
+  // The row is back at its place, and the focus is on the add button.
+  expect([shown("Spell 1"), shown("Spell 2")]).toEqual(["Shape Water (not in your content)", "Choose a spell"]);
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a spell" }));
+
+  // Enter in a one-line field does not save: the keydown is prevented, and the page stays.
+  expect(fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), { key: "Enter" })).toBe(false);
+  expect(router.state.location.pathname).toBe("/content/edit/race/Reef/tidekin");
 });
 
 test("a new race shows only the common modifiers, with the add button after Spells and before Features", async () => {

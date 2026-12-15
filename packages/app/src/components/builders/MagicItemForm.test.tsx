@@ -10,6 +10,9 @@ import { Builder } from "../Builder.tsx";
 import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
+/** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
+const invalid = () => screen.queryByRole("group", { name: "Problems of the form" }) !== null;
+
 beforeAll(() => loadEngine());
 
 afterEach(resetHomebrew);
@@ -55,15 +58,17 @@ async function authorCirclet() {
   return router;
 }
 
-test("the form has no option source, and Save is off until the item has a name", async () => {
+test("the form has no option source, and a Save with no name shows the problem and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/magicItem");
   await form("New magic item");
   expect(screen.queryByLabelText("Option source (pack)")).toBeNull();
-  expect(save().disabled).toBe(true);
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
+  expect(invalid()).toBe(true);
   type("Name", "1 Ring");
   expect(screen.getByRole("list", { name: "Problems: Name" }).textContent).toBe("Name must start with a letter.");
   type("Name", "Ring of Warmth");
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
 });
 
 test("Save stores the item, enabled, in the magic items store as the old server stores it", async () => {
@@ -124,10 +129,11 @@ test("a new or renamed item may not take the key of another stored item; an edit
   fireEvent.click(await screen.findByRole("menuitem", { name: "Magic item" }));
   await form("New magic item");
   type("Name", "Hawk Eye Circlet");
+  fireEvent.click(save());
   expect(screen.getByRole("list", { name: "Problems: Name" }).textContent).toBe(taken("Hawk Eye Circlet"));
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   type("Name", "Owl Circlet");
-  expect(save().disabled).toBe(false);
+  expect(invalid()).toBe(false);
   cleanup();
 
   renderAt("/content/edit/magicItem/hawk-eye-circlet");
@@ -135,8 +141,10 @@ test("a new or renamed item may not take the key of another stored item; an edit
   expect(screen.queryByRole("list", { name: "Problems: Name" })).toBeNull();
   expect(save().disabled).toBe(false);
   type("Name", "Ring of Warmth");
+  // A Save with the problem saves nothing: the stored ring stays.
+  fireEvent.click(save());
   expect(screen.getByRole("list", { name: "Problems: Name" }).textContent).toBe(taken("Ring of Warmth"));
-  expect(save().disabled).toBe(true);
+  expect(invalid()).toBe(true);
   expect(stored("ring-of-warmth")!.item).toMatchObject({ [`${MI}type`]: "~:ring" });
 });
 

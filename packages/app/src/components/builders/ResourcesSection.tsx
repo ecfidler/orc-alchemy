@@ -90,7 +90,7 @@ function ClassResourceCard({ record, className, options, examples }: { record: P
       <p className="text-[14.5px] text-ink-muted">
         {optionCountText(options)} in this subclass. To add an option, set a cost on a feature or on the picks of a selection.
       </p>
-      <ResourcePreview name={`${record.name} (${className})`} record={record} examples={examples} />
+      <ResourcePreview name={`${record.name} (${className})`} record={record} examples={examples} shortText />
     </Card>
   );
 }
@@ -142,7 +142,7 @@ export function ResourcesSection({
     (numbers) =>
       resourceExamples(record, key, source, selections, numbers);
   const remove = async (i: number) => {
-    if (await confirm(deleteResourceQuestion(resources[i]), "Delete resource")) onChange(withoutResource(record, i));
+    if (await confirm(deleteResourceQuestion(resources[i]), "Delete resource", undefined, { actionIcon: "trash" })) onChange(withoutResource(record, i));
   };
   // The suggested resources of the features (ORC-480). A new key does not take a key of the class.
   const known = costResources(record, classKey, subclass, ofClass, levelName);

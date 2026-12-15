@@ -1,11 +1,12 @@
 // The parts that My Content and the page of a pack share (ORC-423): the actions of a page with their error, the read
 // of the stored homebrew, the pretty-print choice, the Edit link of a table row, and the .orcbrew export.
-import { Button, Checkbox, PixelIcon, useConfirm } from "@orc-alchemy/ui";
+import { Button, Checkbox, PixelIcon, Toast, useConfirm } from "@orc-alchemy/ui";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { create } from "zustand";
 import { loadEngine } from "../engine/engine.ts";
 import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
+import { useFlashStatus } from "../state/flash.ts";
 import { orcbrewHomebrew, restorePacks } from "../state/homebrew.ts";
 import { downloadText } from "./Export.tsx";
 
@@ -67,6 +68,12 @@ export function PageStatus({ error, restored }: { error: string | null; restored
       )}
     </>
   );
+}
+
+/** The status toast of a page that a homebrew form goes back to: it says what the save did (ORC-489). */
+export function SavedToast() {
+  const status = useFlashStatus();
+  return <Toast status={status.text} statusKey={status.key} />;
 }
 
 /** The muted small text under a name or next to a field, for example the stored name of a pack. */

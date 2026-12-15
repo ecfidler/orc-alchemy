@@ -177,7 +177,8 @@ export function AmountFields({
   const showTimes = base === "level" || (profTimes && base === "prof");
   return (
     <>
-      <div className="flex flex-wrap items-end gap-x-[14px] gap-y-[10px]">
+      {/* The fields align at the top, so the toggle keeps its place when a taller select comes beside it (ORC-489). */}
+      <div className="flex flex-wrap items-start gap-x-[14px] gap-y-[10px]">
         <LabelAbove label={label} nameId={nameId}>
           {(labelledBy) => <SegmentedToggle aria-labelledby={labelledBy} options={kinds} value={kind} onValueChange={on.kind} />}
         </LabelAbove>

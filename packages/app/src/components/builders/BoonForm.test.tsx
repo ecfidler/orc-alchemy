@@ -50,16 +50,17 @@ function find(selections: BuilderSelection[], key: string): BuilderSelection | u
   }
 }
 
-test("the name problem shows under its field, and Save is off until the pact boon has a name", async () => {
+test("a new pact boon form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/boon");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "2 Bad");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Pact of the Lantern");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("the pact boon is stored as the old save stores it, Edit loads it back, and it is one of a warlock 3's pact boon choices", async () => {

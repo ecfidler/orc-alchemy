@@ -150,3 +150,57 @@ test("with finalFocus, the focus goes there when the dialog closes", async () =>
   await answerConfirmDialog("Cancel");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Target" })));
 });
+
+test("the action is the solid button, or the cancel button when the question says so (ORC-489)", async () => {
+  function Ask() {
+    const [confirm, dialog] = useConfirm();
+    return (
+      <>
+        <button onClick={() => confirm("Delete the row?", "Delete")}>Delete</button>
+        <button onClick={() => confirm("Leave the page?", "Leave", "Stay", { strong: "cancel" })}>Leave</button>
+        {dialog}
+      </>
+    );
+  }
+  render(<Ask />);
+  const variants = async (button: string) => {
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    const buttons = within(await screen.findByRole("alertdialog")).getAllByRole("button");
+    const found = buttons.map((b) => [b.textContent, b.dataset.variant]);
+    fireEvent.click(buttons[0]!);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    return found;
+  };
+  expect(await variants("Delete")).toEqual([
+    ["Cancel", "ghost"],
+    ["Delete", "solid"],
+  ]);
+  expect(await variants("Leave")).toEqual([
+    ["Stay", "solid"],
+    ["Leave", "ghost"],
+  ]);
+});
+
+test("the action has the check icon, or the icon that the question gives (ORC-489)", async () => {
+  function Ask() {
+    const [confirm, dialog] = useConfirm();
+    return (
+      <>
+        <button onClick={() => confirm("Keep the row?", "Keep")}>Keep</button>
+        <button onClick={() => confirm("Delete the row?", "Delete", undefined, { actionIcon: "trash" })}>Delete</button>
+        {dialog}
+      </>
+    );
+  }
+  render(<Ask />);
+  const icon = async (button: string) => {
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    const action = within(await screen.findByRole("alertdialog")).getByRole("button", { name: button });
+    const name = action.querySelector("[data-icon]")?.getAttribute("data-icon");
+    fireEvent.click(action);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    return name;
+  };
+  expect(await icon("Keep")).toBe("check");
+  expect(await icon("Delete")).toBe("trash");
+});

@@ -188,11 +188,17 @@ bun run test       # vitest
     name. `look="section"` shows the legend as a section title on a rule;
     `look="block"` is a part of a section, for example a part the user
     added, with a rule on its left, a plain bold legend and an X `action`.
+  - `SectionHeadings`: with it around a form, the legend of each
+    `look="section"` Fieldset inside is a heading of its `level` (2 or 3),
+    so a long form has an outline for a screen reader (ORC-489). A
+    fieldset in a section is a part of it, and its legend is not a
+    heading.
   - `Field`: Base UI Field, for one control. It shows its `errors` after
     the control, as a list named "Problems: {label}", and is invalid while
     it has some. A Base UI control in it gets the list as its description.
     With `reserveError`, it keeps a line of space below the control for
-    the errors, so the layout does not move when they show.
+    the errors, so the layout does not move when they show. A TextInput or
+    a TextArea that is invalid has a danger border (ORC-489).
   - `FieldErrors`: the error list alone, for errors that belong to no
     field or group.
   - Styles for the three: `src/field.css`. A legend is semibold.
@@ -208,14 +214,18 @@ bun run test       # vitest
     Escape. `action` is the button text, "OK" by default. `cancel` is the
     text of the button that says no, "Cancel" by default. `options` can
     give `body`, an element below the question such as a list, and
-    `finalFocus`, as on `AlertDialog`. The cancel button has the focus
-    when the dialog opens.
+    `finalFocus`, `actionIcon` and `strong`, as on `AlertDialog`. The
+    cancel button has the focus when the dialog opens.
   - `AlertDialog`: the dialog that `useConfirm()` shows. The owner sets
     `open`, and closes it from `onAnswer`. Its `children` are the body
     below the question: the body describes the dialog, and it scrolls
     when it is long. When it closes, the focus goes back to where it was
     when it opened, or to `finalFocus` (a ref) when that is given, for
     example when the place of the focus closed with the dialog's open.
+    `actionIcon` is the icon of the action in the place of the check, for
+    example `"trash"` for an action that deletes. `strong` is the solid
+    button: `"action"` by default, or `"cancel"` when the action drops
+    work, for example Leave on a page with changes (ORC-489).
     Styles: `src/dialog.css`.
   - `Dialog`: Base UI Dialog, a modal with a `title`, a body (`children`)
     that scrolls, and a footer: Cancel, then the owner's `actions`. It is
@@ -289,7 +299,9 @@ bun run test       # vitest
   - `Autocomplete`: Base UI Autocomplete, a text field with
     `suggestions` that it filters as the user types. The user can also
     type any other text. It is controlled by `value` and
-    `onValueChange`.
+    `onValueChange`. With `openOnClick`, a click on the field opens the
+    list, and the list shows each suggestion while the text is empty, is
+    a suggestion, or is the placeholder (ORC-489).
   - `Menu`: Base UI Menu, a ghost button named `label` that opens a list
     of actions. A pick of one of its `items` calls `onPick`. `icon` shows
     a pixel icon before the label, as on `Button`. `downMark` puts the
@@ -353,7 +365,9 @@ bun run test       # vitest
     the footer shows `picked` as a polite status and Done. The text is
     "3 picked", or what `pickedText(n)` gives, for example "3 on the
     form". In either mode, `search` adds a search field that filters by
-    name, example or group.
+    name, example or group. With `stayOpen`, a pick of the only row that
+    the search text shows clears the text and puts the focus in the
+    search field (ORC-489).
     Rows of one `group` show under a small heading. The focus goes to the
     search field, or else to the first row, when it opens. Up and Down,
     Home and End move between the rows. When it closes, the focus goes to
@@ -620,7 +634,9 @@ bun run test       # vitest
     page, and the children are then the full label as a string. `Shell`
     takes the `width` of the page (`PageWidth`): `"text"` (720px),
     `"standard"` (960px) or `"full"` (the page column, 1200px at most).
-    The page sits at the left of the column (ORC-428).
+    The page sits at the left of the column (ORC-428). The first Tab stop
+    of the shell is the button "Skip to the page". It shows only with the
+    focus, and it puts the focus on the page (ORC-489).
   - `Tabs`: flag tabs that switch panels. It takes a `label` and `tabs`, each
     `{ value, label, color, content }`. The first tab is open at first. The
     tab row sticks to the top of the page, and after a switch with the row
@@ -808,6 +824,11 @@ bun run test       # vitest
     A change of the key in another tab tells the listeners.
   - `useStoredValue(store, serverValue)`: `[value, setValue]` of a stored
     value for a component.
+  - `useRefocus(container, selector, fallback)`: for a list whose item
+    goes away on a click, such as a picked row. Call its result with the
+    clicked element before the change. After the render, the element of
+    `selector` at the same place gets the focus, or the last one, or
+    `fallback()` when none is left.
 - `./gallery`: `Gallery`, a page that shows each component in its states,
   with sample data that has no 5e words (ORC-417). The app shows it at
   `/dev/ui`. The sections are in `src/gallery/`: `theme.tsx`, `controls/`

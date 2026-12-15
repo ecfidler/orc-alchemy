@@ -9,6 +9,7 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { allPackItems, packContents } from "../engine/content.ts";
 import { buildTemplate, engine, loadEngine } from "../engine/engine.ts";
 import { missingContent } from "../engine/reconcile.ts";
+import { flash, useFlash } from "../state/flash.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listPacks, type PackRecord } from "../storage/packs.ts";
 import { MyContent } from "./MyContent.tsx";
@@ -78,6 +79,25 @@ test.each(orcbrewFiles)("%s: the packs table shows each pack with only the types
     else expect((await itemsTable(id)).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(items.map((item) => item.name));
     cleanup();
   }
+});
+
+test("My Content and the page of a pack show the text of the save that opened them, one time (ORC-489)", async () => {
+  const toast = () => document.querySelector("[data-toast-status]")?.textContent;
+  flash("Saved Fire Pop in My Spells.");
+  renderPage();
+  await waitFor(() => expect(toast()).toContain("Saved Fire Pop in My Spells."));
+  // The page took the text, so the next page does not show it again.
+  expect(useFlash.getState().text).toBe("");
+  cleanup();
+  renderPage();
+  await screen.findByRole("heading", { name: "My Content" });
+  expect(toast()).toBe("");
+  cleanup();
+  await load(orcbrewFiles[0]);
+  const { id } = useHomebrew.getState().packs[0];
+  flash(`Saved Fire Pop in ${id}.`);
+  renderPage(packPage(id));
+  await waitFor(() => expect(toast()).toContain(`Saved Fire Pop in ${id}.`));
 });
 
 test("the content of a pack names each type that it holds once, in the order of the types, and a pack with no item reads No items", () => {

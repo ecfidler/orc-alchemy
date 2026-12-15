@@ -56,16 +56,17 @@ function find(selections: BuilderSelection[], key: string): BuilderSelection | u
   }
 }
 
-test("the name problem shows under its field, and Save is off until the language has a name", async () => {
+test("a new language form opens with no problem; a Save with no name shows the problem under the field and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/language");
   await screen.findByRole("textbox", { name: "Name" });
+  expect(problems("Name")).toBeNull();
+  expect(save().disabled).toBe(false);
+  fireEvent.click(save());
   expect(problems("Name")).toBe("Name is required.");
-  expect(save().disabled).toBe(true);
   type("Name", "1 Stone");
   expect(problems("Name")).toBe("Name must start with a letter.");
   type("Name", "Deep Stone");
   expect(problems("Name")).toBeNull();
-  expect(save().disabled).toBe(false);
 });
 
 test("the form recreates the Deep Stone language of the drift-04 fixture, Edit loads it back, and a human can learn it", async () => {

@@ -4,9 +4,9 @@
 // the forms share: the old app's lists, a record editor, and the controls.
 // The pickers are in picker-fields.tsx, and the feature list in feature-fields.tsx.
 import { Button, Checkbox, Field, FieldLabel, Fieldset, NumberToggle, PixelIcon, Select, type SelectOption, TextArea, TextInput } from "@orc-alchemy/ui";
-import { type ComponentType, type ReactNode, useId } from "react";
+import { type ComponentType, type ReactNode, useEffect, useId, useRef } from "react";
 import { type BuilderChoices, type Choice, useBuilderChoices } from "../../engine/builder-choices.ts";
-import { nameToKw, tag } from "../../engine/content.ts";
+import { nameToKw, tag, untag } from "../../engine/content.ts";
 import type { ContentType, Engine, ValidationProblem } from "../../engine/engine.ts";
 import { ABILITY_NAMES, ordinal, ABILITIES as SHEET_ABILITIES } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
@@ -113,7 +113,18 @@ export const title = (key: string) =>
     .split("-")
     .map((word) => word[0].toUpperCase() + word.slice(1))
     .join(" ");
+/** A stored word with a capital at its start, such as "lawful evil" to "Lawful evil". The other words keep their case. */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export { nameToKw };
+
+/**
+ * The options, with one more for a stored key that is not an option, such as a spell of a pack that is not loaded: its
+ * key as a name, with a note (ORC-489). Without it the select shows its placeholder, and the row looks empty.
+ */
+export const withStored = (options: Options, value: unknown): Options =>
+  typeof value !== "string" || options.some(([key]) => key === value) ? options : [...options, [value, `${title(untag(value))} (${NOT_IN_CONTENT})`]];
+/** The note of a stored key that the loaded content does not have (ORC-489). */
+export const NOT_IN_CONTENT = "not in your content";
 /** The names as choices, each keyed by nameToKw. */
 export const named = (names: string[]): Choice[] => names.map((name) => ({ key: nameToKw(name), name }));
 
@@ -330,10 +341,61 @@ const ROW_LOOKS = {
  * A row of fields that wrap, aligned at their bottom edge. The row owns the
  * gaps, so a field has no margin. "fields" is a row of a form or a section,
  * "tight" a row of fields that belong together, such as the top row of a
- * Card, and "list" one row of a list, tight with a rule under it.
+ * Card, and "list" one row of a list, tight with a rule under it. With
+ * `inList`, the row is in a RowList.
  */
-export function FieldRow({ look = "fields", children }: { look?: keyof typeof ROW_LOOKS; children: ReactNode }) {
-  return <div className={`flex flex-wrap items-end ${ROW_LOOKS[look]}`}>{children}</div>;
+export function FieldRow({
+  look = "fields",
+  inList = false,
+  className = "",
+  children,
+}: {
+  look?: keyof typeof ROW_LOOKS;
+  inList?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return <div className={`flex flex-wrap items-end ${ROW_LOOKS[look]} ${inList ? ROW_IN_LIST : ""} ${className}`}>{children}</div>;
+}
+
+/** A row of a RowList: from 720px it takes the columns of the list. */
+export const ROW_IN_LIST = "min-[720px]:col-span-full min-[720px]:grid min-[720px]:grid-cols-subgrid";
+
+/**
+ * The rows of a row list (ORC-489). From 720px the list is one grid with `columns` (a grid-cols class with the
+ * min-[720px] variant), and each row takes its columns from the list, so the fields of the rows line up and a select
+ * fills its column. Narrower, each row wraps as before.
+ */
+export function RowList({ columns, className = "", children }: { columns: string; className?: string; children: ReactNode }) {
+  return <div className={`min-[720px]:grid min-[720px]:gap-x-[10px] ${columns} min-[720px]:[&_.ui-select]:w-full ${className}`}>{children}</div>;
+}
+
+/** The muted line under a row that holds an empty select: the row saves, and it gives the character nothing (ORC-489). */
+export function NotComplete({ className }: { className?: string }) {
+  return <p className={`text-[14.5px] text-ink-muted ${className ?? ""}`}>Not complete. This row gives nothing.</p>;
+}
+
+/**
+ * The classes of row n of a list whose rows have the same fields as the row above when `same` is true: at 720px and
+ * wider, the labels of such a row do not show, because the labels of the first row of the run are above them
+ * (ORC-489). Each select keeps its accessible name. A narrow page keeps each label, because a row wraps there.
+ */
+export const rowLabels = (same: boolean) => (same ? "min-[720px]:[&_.ui-label]:hidden" : "");
+
+/**
+ * Runs a function one time after the next render, such as to put the focus in a part that the render adds
+ * (ORC-489). The result takes the function.
+ */
+export function useAfterRender(): (run: () => void) => void {
+  const next = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const run = next.current;
+    next.current = null;
+    run?.();
+  });
+  return (run) => {
+    next.current = run;
+  };
 }
 
 /** The one column of a form: about 720px wide, with space between its fields and sections. */
@@ -472,8 +534,11 @@ export function RecordTextArea({ edit, field, label }: { edit: Edit; field: stri
  */
 export function Card({ top, children }: { top: ReactNode; children?: ReactNode }) {
   return (
-    <div className="grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
-      <FieldRow look="tight">{top}</FieldRow>
+    <div data-feature="" className="relative grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
+      {/* Narrower than 520px the X is at the top right corner. The first field has the first row to itself and leaves the place of the X free (ORC-489). */}
+      <div className="max-[519px]:[&_.ui-x-button]:absolute max-[519px]:[&_.ui-x-button]:top-[2px] max-[519px]:[&_.ui-x-button]:right-[2px] max-[519px]:[&>div>:first-child]:mr-[34px] max-[519px]:[&>div>:first-child]:basis-full">
+        <FieldRow look="tight">{top}</FieldRow>
+      </div>
       {children}
     </div>
   );

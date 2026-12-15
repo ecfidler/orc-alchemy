@@ -97,6 +97,7 @@ function Comboboxes() {
 function Autocompletes() {
   const [city, setCity] = useState("");
   const [town, setTown] = useState("Porto");
+  const [port, setPort] = useState("Porto");
   return (
     <Examples>
       <Example label="Empty, with a placeholder">
@@ -104,6 +105,9 @@ function Autocompletes() {
       </Example>
       <Example label="With a text">
         <Autocomplete aria-label="Town" value={town} onValueChange={setTown} suggestions={CITIES} className="w-56 max-w-full" />
+      </Example>
+      <Example label="openOnClick: a click opens the list, and a text that is a suggestion shows each suggestion">
+        <Autocomplete aria-label="Port" value={port} onValueChange={setPort} suggestions={CITIES} openOnClick className="w-56 max-w-full" />
       </Example>
     </Examples>
   );

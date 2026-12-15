@@ -6,7 +6,11 @@ import { openSheetPanel, summaryCard } from "./sheet-panel.ts";
 // ORC-76: a background made in the background form is one of a new character's background choices.
 test("a background made in the background form is a background choice of a new character", async ({ page }) => {
   await page.goto("/content/new/background");
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  // A new form opens with no problem. A Save with one saves nothing and names it in the line at Save (ORC-489).
+  await expect(page.getByRole("list", { name: "Problems: Name" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("group", { name: "Problems of the form" })).toHaveText("1 problem: Name is required. ");
+  await expect(page.getByRole("textbox", { name: "Name" })).toBeFocused();
   await page.getByRole("textbox", { name: "Name" }).fill("Spy");
   await pickFromPicker(page.getByRole("group", { name: "Skill proficiencies" }).getByRole("button", { name: "Add a skill" }), "Deception");
   await page.getByRole("button", { name: "Add a feature" }).click();

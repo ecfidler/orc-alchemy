@@ -1,4 +1,4 @@
-import { cloneElement, type ReactElement, type ReactNode } from "react";
+import { cloneElement, type ReactElement, type ReactNode, useRef } from "react";
 
 /** The width of a page in the page column (ORC-428): text 720px, standard 960px, or the full column. */
 export type PageWidth = "text" | "standard" | "full";
@@ -9,13 +9,19 @@ export type PageWidth = "text" | "standard" | "full";
  * is the width of the page, which sits at the left of the column.
  */
 export function Shell({ logo, nav, width, children }: { logo: ReactNode; nav: ReactNode; width: PageWidth; children: ReactNode }) {
+  const main = useRef<HTMLElement>(null);
   return (
     <div className="ui-shell">
+      {/* The first Tab stop of each page: it shows on focus and puts the focus on the page (ORC-489). A button, so the
+      address does not change. */}
+      <button type="button" className="ui-skip-link" onClick={() => main.current?.focus()}>
+        Skip to the page
+      </button>
       <aside className="ui-shell-rail">
         {logo}
         {nav}
       </aside>
-      <main className="ui-shell-main">
+      <main ref={main} tabIndex={-1} className="ui-shell-main">
         <div className="ui-shell-page" data-width={width}>
           {children}
         </div>

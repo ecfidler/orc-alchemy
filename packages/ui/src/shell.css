@@ -43,6 +43,32 @@
     min-width: 0;
     padding: 20px max(var(--ui-shell-margin-right), env(safe-area-inset-right, 0px)) 48px var(--ui-shell-margin-left);
   }
+  /* The page takes the focus from the skip link, and shows no ring: the focus is then at the start of the page. */
+  .ui-shell-main:focus {
+    outline: none;
+  }
+  /* The skip link (ORC-489): out of sight until it has the focus, then at the top left above the rail. */
+  .ui-skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 30;
+    padding: 6px 12px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--paper);
+    background: var(--ink);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transform: translateY(-200%);
+  }
+  .ui-skip-link:focus-visible {
+    transform: none;
+    outline: 2px solid var(--info);
+    outline-offset: 2px;
+  }
 
   /* The page block: the alert notes and the page. Each page names one of three widths (docs/design/theme.md, "Page
      widths"). A page narrower than the column sits at its left, by the rule. */

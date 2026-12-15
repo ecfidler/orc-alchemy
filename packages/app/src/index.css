@@ -92,34 +92,90 @@
 
 /*
  * The phone taps of the builder (ORC-488, docs/design/theme.md "Action row" and docs/design/character-builder.md "A
- * narrow page"): narrower than 720px, each button, select and combobox of the builder, of its dialogs and of the sheet
- * panel is 40px tall, as the buttons of the action row are. The X of a row is 40px square, and a box has a hit area
- * 40px tall that does not change its look. Builder.tsx puts data-builder on the root while the builder shows, because
- * its dialogs portal to the body. In the components layer, so a utility class of a part still wins.
+ * narrow page") and of the homebrew forms (ORC-489, docs/design/homebrew-forms.md "A narrow page"): narrower than
+ * 720px, each button, select and combobox of the page, of its dialogs and of the sheet panel is 40px tall, as the
+ * buttons of the action row are. The X of a row is 40px square, and a box has a hit area 40px tall that does not change
+ * its look. The X of a token, a link button of a section rule and the action of a note line keep their size and get a
+ * hit area out of sight. Builder.tsx puts data-builder on the root while the builder shows, and HomebrewBuilder.tsx
+ * puts data-forms there, because the dialogs portal to the body. In the components layer, so a utility class of a part
+ * still wins.
  */
 @layer components {
+  /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
+  the window at each width. The bar is in the flow at the end of the form, so it hides nothing there. A control that
+  gets the focus scrolls clear of the bar, and the toast shows above it. */
+  /* The height of the bar with one row: a 30px button (40px under 720px), 12px above and below it, and the 1px rule.
+  A change to the padding of the bar or to the height of a button changes these numbers. */
+  :root[data-forms] {
+    --form-bar-height: 56px;
+    scroll-padding-bottom: calc(var(--form-bar-height) + 24px);
+  }
+  :root[data-forms] [data-form-bar] {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 24px;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 1px solid var(--rule-strong);
+  }
+  :root[data-forms] .ui-toast {
+    bottom: calc(var(--form-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
+  }
   @media (max-width: 719px) {
-    :root[data-builder]
+    :root[data-forms] {
+      --form-bar-height: 65px;
+    }
+    :root:is([data-builder], [data-forms])
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
       min-height: 40px;
     }
+    /* A text field of a form has the height of a select, thus the labels of one row stay on one line. */
+    :root[data-forms] :is(.ui-input, .ui-number-input) {
+      min-height: 40px;
+    }
+    /* A wide button aligns its icon and its text by the baseline, thus the padding gives it the 40px and the text stays
+    in the middle. An add button with a detail wraps, thus its lines go to the middle. */
+    :root[data-forms] .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
+      padding-block: 9.4px;
+    }
+    :root[data-forms] .ui-add-button:where([data-detail]) {
+      align-content: center;
+    }
     /* A link with the look of a button is inline: a flex box gives it the height. */
-    :root[data-builder] a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
+    :root:is([data-builder], [data-forms]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    :root[data-builder] .ui-x-button {
+    :root:is([data-builder], [data-forms]) .ui-x-button {
       min-width: 40px;
       min-height: 40px;
     }
-    :root[data-builder] .ui-check {
+    :root:is([data-builder], [data-forms]) .ui-check {
       position: relative;
     }
-    :root[data-builder] .ui-check::after {
+    :root:is([data-builder], [data-forms]) .ui-check::after {
       content: "";
       position: absolute;
       inset: -13px -8px;
+    }
+    /* The X of a token draws its cross with its pseudo-elements, so padding makes its hit area, and a negative margin
+    keeps the token its size. */
+    :root[data-forms] .ui-token .ui-x-button {
+      box-sizing: content-box;
+      min-width: 0;
+      min-height: 0;
+      margin: -8px;
+      padding: 8px;
+    }
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action) {
+      position: relative;
+    }
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action)::after {
+      content: "";
+      position: absolute;
+      inset: -11px -8px;
     }
     /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
     area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The

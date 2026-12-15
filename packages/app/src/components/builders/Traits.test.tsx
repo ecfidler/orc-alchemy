@@ -33,9 +33,15 @@ const choose = (name: string, option: string | RegExp) => pickOption(combobox(na
 const segments = (group: string) => within(screen.getByRole("group", { name: group })).getAllByRole("button");
 const segmentTexts = (group: string) => segments(group).map((b) => b.textContent);
 const pressedSegment = (group: string) => segments(group).find((b) => b.getAttribute("aria-pressed") === "true")?.textContent ?? null;
-const preview = (n = 1) => screen.getByRole("group", { name: `Feature ${n} preview` });
+/** The preview of feature n. The preview of a feature with no uses is one closed line (ORC-489): this opens it first. */
+const preview = (n = 1) => {
+  const closed = screen.queryByRole("button", { name: `Feature ${n} preview, closed` });
+  if (closed) fireEvent.click(closed);
+  return screen.getByRole("group", { name: `Feature ${n} preview` });
+};
 /** The section heading and the bubble or plain feature in the preview. */
-const previewSection = (n = 1) => within(preview(n)).getByRole("heading", { level: 3 }).textContent;
+// The title of the sheet section in the preview. It is not a heading of the page (ORC-489).
+const previewSection = (n = 1) => preview(n).querySelector("[data-section-title]")?.textContent;
 const sentence = () => screen.queryByText(/^Uses equal/)?.textContent ?? null;
 
 test("None: no fields and no rest; the preview shows a plain feature; nothing is written", () => {
@@ -45,6 +51,9 @@ test("None: no fields and no rest; the preview shows a plain feature; nothing is
   expect(screen.queryByRole("combobox", { name: "Feature 1 amount" })).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Feature 1 level" })).toBeNull();
   expect(screen.queryByRole("group", { name: "Feature 1 Recharges" })).toBeNull();
+  // A feature with no uses shows nothing that its fields do not show: its preview is one closed line (ORC-489).
+  expect(screen.queryByRole("group", { name: "Feature 1 preview" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Feature 1 preview, closed" }).textContent).toBe("Preview");
   expect(previewSection()).toBe("Features, Traits, and Feats");
   expect(within(preview()).queryByRole("group", { name: "Hold Breath" })).toBeNull();
   // A plain feature: its name in bold, in the chevron button of the preview (ORC-473), and no use bubble.
@@ -246,6 +255,20 @@ test("delete: a feature with content asks first; Cancel keeps it; an empty featu
   ).toEqual(["Cancel", "Delete feature"]);
   await answerConfirmDialog("Delete feature");
   await waitFor(() => expect(current["~:traits"]).toEqual([]));
+});
+
+test("the focus after an add is the name of the new feature, and after a delete it is the next delete button, or the add button (ORC-489)", async () => {
+  renderTraits([{}, {}]);
+  const focused = () => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+  fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
+  await waitFor(() => expect(focused()).toBe("Feature 3 name"));
+  // The feature that takes the place of the deleted one, then the last one, then the add button.
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 2" }));
+  await waitFor(() => expect(focused()).toBe("Delete feature 2"));
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 2" }));
+  await waitFor(() => expect(focused()).toBe("Delete feature 1"));
+  fireEvent.click(screen.getByRole("button", { name: "Delete feature 1" }));
+  await waitFor(() => expect(focused()).toBe("Add a feature"));
 });
 
 test("the shared list's title and add button; the monster's types: Other stores no type, and the preview puts a legendary action with the features", async () => {
