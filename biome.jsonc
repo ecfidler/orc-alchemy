@@ -54,14 +54,7 @@
         "noNonNullAssertion": "off",
         // Off: the rule compares a selector with the other selectors of a list, which match other elements. The
         // five hits in packages/ui were checked: none of them changes what applies.
-        "noDescendingSpecificity": "off",
-        // ORC-517: a file has 600 lines at most. This limit was in budgets.json before. Split a longer file.
-        "noExcessiveLinesPerFile": {
-          "level": "error",
-          "options": {
-            "maxLines": 600
-          }
-        }
+        "noDescendingSpecificity": "off"
       },
       "a11y": {
         // Off: a div with role="group" and aria-labelledby is valid ARIA. A fieldset brings browser styles, and its
@@ -92,6 +85,24 @@
     }
   },
   "overrides": [
+    {
+      // ORC-517: a TypeScript file has 600 lines at most, so that a person or an agent can read one file in full
+      // and a review sees the whole of it. Split a longer file. The rule is here, not in the rules above, because
+      // it does not apply to the CSS files.
+      "includes": ["**/*.ts", "**/*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noExcessiveLinesPerFile": {
+              "level": "error",
+              "options": {
+                "maxLines": 600
+              }
+            }
+          }
+        }
+      }
+    },
     {
       // The tests and the e2e demo pages are fixtures, not shipped UI: they define components inside a test,
       // render bare buttons and pass children as a prop to check the types.

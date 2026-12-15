@@ -44,7 +44,7 @@ them off, and each of those rules has a comment that gives the reason.
 - **To turn a rule off, change `biome.jsonc` in the PR.** Write the reason
   in a comment above the rule, and say why in the PR body.
 
-## Complexity and unused code
+## Complexity, file length and unused code
 
 Biome and Knip check these in CI (ORC-364). The limits are loose. New code
 must stay below them.
@@ -54,9 +54,10 @@ must stay below them.
   the limit when the rule came have a `biome-ignore` comment that names
   ORC-364. When you change such a function, split it and remove the
   comment.
-- **File length.** A file has 600 lines at most (ORC-517). The Biome rule
-  `noExcessiveLinesPerFile` refuses a longer file. Split the file. Do not
-  raise the limit, and do not add a `biome-ignore-all` for this rule.
+- **File length.** A TypeScript file has 600 lines at most (ORC-517). The
+  Biome rule `noExcessiveLinesPerFile` refuses a longer file. Split the
+  file. Do not raise the limit, and do not add a `biome-ignore-all` for
+  this rule.
 - **Unused code.** `bun run knip` refuses an unused file, an unused export
   and an unused dependency. An export that only its own file uses is
   permitted. Delete the unused code, or remove the `export`. A file that a
