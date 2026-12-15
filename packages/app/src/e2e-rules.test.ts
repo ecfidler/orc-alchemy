@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 
-// The rules for the Playwright tests (ORC-360, ORC-362). CODING_STANDARDS.md says when a test is an e2e test.
+// The rules for the Playwright tests (ORC-360). CODING_STANDARDS.md says when a test is an e2e test.
 const e2e = join(import.meta.dirname, "../e2e");
 const specs = readdirSync(e2e, { recursive: true, encoding: "utf8" })
   .filter((file) => /\.tsx?$/.test(file))

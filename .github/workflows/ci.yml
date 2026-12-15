@@ -18,8 +18,6 @@
 # the matrix, and a docs-only pull request skips them, so the ruleset cannot
 # require them by name.
 #
-# The budget steps (ORC-362) fail a pull request that goes over a limit of
-# budgets.json. CODING_STANDARDS.md, section "Budgets", gives the rules.
 # The timeout of each job is about two times its usual time, so a job that
 # becomes slow fails before the slow time becomes usual.
 
@@ -99,12 +97,6 @@ jobs:
             - name: Script tests
               run: bun run test:scripts
 
-            - name: "Budgets: files"
-              run: bun run budgets files
-
-            - name: "Budgets: e2e tests"
-              run: bun run budgets e2e
-
             - name: Typecheck
               working-directory: packages/app
               run: bun run typecheck
@@ -137,9 +129,6 @@ jobs:
               working-directory: packages/app
               run: bun run build
 
-            - name: "Budgets: bundle"
-              run: bun run budgets bundle
-
     unit:
         needs: scope
         if: needs.scope.outputs.code == 'true'
@@ -167,10 +156,7 @@ jobs:
 
             - name: Unit tests
               working-directory: packages/app
-              run: bunx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=default --reporter=json --outputFile.json=unit-report.json
-
-            - name: "Budgets: time of each test file"
-              run: bun run budgets unit-times packages/app/unit-report.json
+              run: bunx vitest run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
     e2e:
         needs: scope

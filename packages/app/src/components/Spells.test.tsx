@@ -1,5 +1,5 @@
 // The Spells step, part 1: the picks on the step and the boxes of the "Add spells" popup (ORC-352, ORC-357). Part 2
-// is SpellsPicks.test.tsx; the two files keep each one in the time budget (ORC-375).
+// is SpellsPicks.test.tsx; as two files, no one of them is slow in CI (ORC-375).
 
 import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen } from "@testing-library/react";

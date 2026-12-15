@@ -54,7 +54,14 @@
         "noNonNullAssertion": "off",
         // Off: the rule compares a selector with the other selectors of a list, which match other elements. The
         // five hits in packages/ui were checked: none of them changes what applies.
-        "noDescendingSpecificity": "off"
+        "noDescendingSpecificity": "off",
+        // ORC-517: a file has 600 lines at most. This limit was in budgets.json before. Split a longer file.
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": {
+            "maxLines": 600
+          }
+        }
       },
       "a11y": {
         // Off: a div with role="group" and aria-labelledby is valid ARIA. A fieldset brings browser styles, and its

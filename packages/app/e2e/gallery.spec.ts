@@ -2,8 +2,7 @@ import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, test } from "@playwright/test";
 
 // The gallery of the UI package at /dev/ui (ORC-417). The unit test of the package checks that each control has a
-// section. This test checks that the page works in the app build: in each mode, and on a narrow page. It is one
-// test, because the e2e tests have a budget (budgets.json).
+// section. This test checks that the page works in the app build: in each mode, and on a narrow page.
 test("the gallery opens with no error in light and in dark, stays in 320px, and shows the section of its address", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));

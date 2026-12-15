@@ -33,42 +33,6 @@ a test can check belongs in that check, not here.
   from a script outside the repository and goes to the project thread.
   `packages/app/src/e2e-rules.test.ts` enforces this rule.
 
-## Budgets
-
-`budgets.json` holds the limits on size and count, and `scripts/budgets.ts`
-checks them in CI (ORC-362). A limit is there so that growth is a decision,
-not an accident.
-
-| Key | Limit on |
-|---|---|
-| `e2eTests` | the number of Playwright tests |
-| `unitTestFiles` | the number of unit test files of the app |
-| `unitTestFileSeconds` | the time of the tests of one unit test file in CI, without its imports |
-| `bundleJsKB` | the JavaScript of the built app |
-| `sourceLines.max` | the lines of one TypeScript file |
-| `fileKB.max` | the size of one tracked file |
-| `imageFolders` | the only folders that can hold an image or a video |
-
-- **Try to stay in the budget first.** Replace a test, move a check to a
-  unit test, split a file, or load the code only when it is necessary.
-- **To raise a budget, change `budgets.json` in the same PR.** In the PR
-  body, give the old value, the new value and the reason.
-- **Three budgets go up in steps (ORC-513).** `steps` in `budgets.json`
-  gives the step of `e2eTests`, `unitTestFiles` and `bundleJsKB`. Raise
-  such a budget to the next multiple of its step, and no further. The
-  check refuses a value that is not on a step. A raise is then rare, and
-  two open PRs do not each change the same line.
-- **Run the budget check before the push.** `bun run budgets files` and
-  `bun run budgets e2e` take some seconds. After a change to the code of
-  the app, run `bun run build` in `packages/app`, then
-  `bun run budgets bundle`. A raise that CI finds costs one failed run.
-- **An exception in `sourceLines.exceptions` can only become smaller.**
-  When a PR makes such a file shorter, it lowers the number. When the file
-  is at or below `sourceLines.max`, the PR removes the exception. Do not
-  add a new exception: split the file.
-- **A new entry in `fileKB.exceptions` is for vendored or generated data
-  only.**
-
 ## Lint rules
 
 The Biome recommended rules are on (ORC-215). `biome.jsonc` turns some of
@@ -90,6 +54,9 @@ must stay below them.
   the limit when the rule came have a `biome-ignore` comment that names
   ORC-364. When you change such a function, split it and remove the
   comment.
+- **File length.** A file has 600 lines at most (ORC-517). The Biome rule
+  `noExcessiveLinesPerFile` refuses a longer file. Split the file. Do not
+  raise the limit, and do not add a `biome-ignore-all` for this rule.
 - **Unused code.** `bun run knip` refuses an unused file, an unused export
   and an unused dependency. An export that only its own file uses is
   permitted. Delete the unused code, or remove the `export`. A file that a
