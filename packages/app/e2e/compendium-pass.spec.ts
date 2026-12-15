@@ -262,6 +262,11 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await noSideScroll(page);
   }
+  // The page of a pack that is not there: a long pack name with no space wraps in the title and in the text (ORC-490).
+  const long = "Averyveryverylongpacknamewithnospaceinitatallthatgoesonandon";
+  await page.goto(`/compendium/spells/pack/${long}/razor-wind`);
+  await expect(page.getByRole("heading", { level: 1, name: `The pack "${long}" is not in your Compendium` })).toBeVisible();
+  await noSideScroll(page);
   // The box of the level table can take focus, and the arrow keys scroll it.
   await page.goto("/compendium/classes/srd/wizard");
   const box = page.getByRole("region", { name: "Wizard by level" });
