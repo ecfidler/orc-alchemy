@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T20:51:57Z }
+generated: { by: claude-code/agent, at: 2026-12-15T21:07:43Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -1190,8 +1190,9 @@ A relation and a marked link hold a type and a key, and no source.
     of a list.
   * When the old app would refuse an export, the problems and "Export
     anyway" are on lines of their own under the row of the controls. The
-    controls keep their places. On My Content, "Export all" does the
-    same.
+    controls keep their places. The note beside "Export anyway" is 15px
+    in `--ink-muted`, as the other notes of the two pages. On My Content,
+    "Export all" does the same.[^orc-491]
   * "Delete the pack" asks first, and then opens My Content.
   * A form that opens from the Edit link returns to the page of the pack
     that holds the item after the save. Cancel returns to the page that
@@ -1221,7 +1222,10 @@ A relation and a marked link hold a type and a key, and no source.
   Edit and Delete. The magic items and the other types that are not in
   the Compendium have no link.
 * An error of an action, for example a write that failed, is a line in
-  `--danger` under the row of the controls.[^orc-491]
+  `--danger` under the row of the controls.[^orc-491] It is not in the
+  status toast: the error stays until the next action, so the user can
+  read it and try again, as
+  [a message of a row](theme.md#characters-page) of the Characters page.
 * **A narrow page:** under 720px, each button, select, text field, box
   and link of My Content and of the page of a pack has a tap area at
   least 40px high ([Small screens and motion](theme.md#small-screens-and-motion)).

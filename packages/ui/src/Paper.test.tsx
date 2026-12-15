@@ -131,6 +131,15 @@ test("a section rule is a heading, level 2 unless given", () => {
   expect(screen.getByRole("heading", { level: 3, name: "Spares" })).toBeTruthy();
 });
 
+test("a section rule with an id gives its name to a section (ORC-491)", () => {
+  render(
+    <section aria-labelledby="parts">
+      <SectionRule id="parts">Parts</SectionRule>
+    </section>,
+  );
+  expect(screen.getByRole("region", { name: "Parts" })).toBeTruthy();
+});
+
 test("slot circles show the count and the marked circles, in the given color", () => {
   render(
     <>

@@ -8,7 +8,7 @@
 // hundreds of rows stays quick. The page has the frame of a homebrew form
 // (ORC-491): the Back button, the page title, and the bar with Save at the
 // foot of the window. What a Save did shows in the status toast.
-import { Button, ButtonLink, Checkbox, Toast } from "@orc-alchemy/ui";
+import { Button, Checkbox, Toast } from "@orc-alchemy/ui";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
@@ -34,9 +34,8 @@ import {
   usesCountText,
 } from "./builders/review-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
+import { BackToMyContent, MyContentNotFound, PackNotFound } from "./content-parts.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
-import { NotFound } from "./NotFound.tsx";
-import { PackNotFound } from "./PackPage.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
 
@@ -85,8 +84,6 @@ export function ReviewUses() {
   return <Review pack={pack} plugin={record.plugin} />;
 }
 
-const BACK = "Back to My Content";
-
 function Review({ pack, plugin }: { pack: string; plugin: object }) {
   const rows = pageRows(plugin);
   const skipped = useSkippedUses((state) => skippedOf(state, pack));
@@ -97,46 +94,46 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
   const skippedCount = rows.filter((row) => skipped.includes(row.id)).length;
   const shown = showSkipped ? rows : rows.filter((row) => !skipped.includes(row.id));
 
-  // A pack with no rows has the frame of the Not found page: there is nothing to save.
-  if (shown.length === 0 && skippedCount === 0)
-    return (
-      <>
-        <NotFound heading={`Review uses: ${pack}`} to="/content" back={BACK}>
-          <p>No features in this pack may have uses.</p>
-        </NotFound>
-        <Toast status={status} statusKey={round} />
-      </>
-    );
+  const noRows = shown.length === 0 && skippedCount === 0;
+
   return (
     <>
-      <ButtonLink icon="left" render={<Link to="/content" />}>
-        {BACK}
-      </ButtonLink>
-      <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>Review uses: {pack}</h1>
-      <p className="mt-3">
-        These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not right.
-        Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
-      </p>
-      <WithChoices>
-        {({ classes }) => (
-          <Rows
-            key={round}
-            classes={classes}
-            pack={pack}
-            plugin={plugin}
-            rows={shown}
-            skipped={skipped}
-            showSkipped={showSkipped}
-            onShowSkipped={setShowSkipped}
-            skippedCount={skippedCount}
-            onSaved={(text) => {
-              setStatus(text);
-              setRound((n) => n + 1);
-            }}
-          />
-        )}
-      </WithChoices>
-      {/* What the last Save did comes and goes, so it is in the toast and moves no row (page-rules.md). */}
+      {noRows ? (
+        // A pack with no rows has the frame of the Not found page: there is nothing to save.
+        <MyContentNotFound heading={`Review uses: ${pack}`}>
+          <p>No features in this pack may have uses.</p>
+        </MyContentNotFound>
+      ) : (
+        <>
+          <BackToMyContent />
+          <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>Review uses: {pack}</h1>
+          <p className="mt-3">
+            These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not
+            right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
+          </p>
+          <WithChoices>
+            {({ classes }) => (
+              <Rows
+                key={round}
+                classes={classes}
+                pack={pack}
+                plugin={plugin}
+                rows={shown}
+                skipped={skipped}
+                showSkipped={showSkipped}
+                onShowSkipped={setShowSkipped}
+                skippedCount={skippedCount}
+                onSaved={(text) => {
+                  setStatus(text);
+                  setRound((n) => n + 1);
+                }}
+              />
+            )}
+          </WithChoices>
+        </>
+      )}
+      {/* What the last Save did comes and goes, so it is in the toast and moves no row (page-rules.md). The toast is
+          outside the two frames: it stays mounted when the last Save leaves no row, so a screen reader hears it. */}
       <Toast status={status} statusKey={round} />
     </>
   );

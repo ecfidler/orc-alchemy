@@ -505,7 +505,8 @@ bun run test       # vitest
       an ink label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
-      (or 3 or 4).
+      (or 3 or 4). With `id`, a section or a table can take its name from
+      the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above
       `count` marks them all. `mark="slash"` keeps a marked circle empty,
@@ -736,7 +737,11 @@ bun run test       # vitest
     keys scroll it. With `stickyHead`, the heading row stays at the top of
     the page while the page scrolls, for a long table; not with `scroll`
     (its box is the scroll container) and not with group headings. A column
-    with `nowrap` keeps its heading and its cells on one line. The box takes
+    with `nowrap` keeps its heading and its cells on one line. A column with
+    `fit` is as wide as its content and does not wrap: for a box or an
+    action at the end of a row, so a column of text gets the free width.
+    `width` is the width of a column as a CSS length, for a column whose
+    content changes while the other columns must stay in place. The box takes
     the width of its column, not of the table. `className` is for layout.
     The box has the class `ui-table-box`, so an owner can give each table
     in a part of its page one layout, for example a maximum width. Styles:

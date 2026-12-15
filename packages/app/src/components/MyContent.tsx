@@ -41,7 +41,7 @@ export function MyContent() {
   const { error, setError, report, askDelete, confirmDialog } = useActions();
   const restored = useRestoredPacks(setError);
   const empty = packs.length === 0 && quarantined.length === 0 && magicItems.length === 0;
-  usePhoneTaps("content");
+  usePhoneTaps("my-content");
 
   return (
     <>
@@ -99,9 +99,7 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
   return (
     <section aria-labelledby="my-content-packs" className="mt-6">
-      <div id="my-content-packs">
-        <SectionRule>Packs</SectionRule>
-      </div>
+      <SectionRule id="my-content-packs">Packs</SectionRule>
       <Table
         aria-labelledby="my-content-packs"
         className="mt-3"
@@ -160,9 +158,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
   const named = items.map((record) => ({ ...record, name: magicItemName(record.item) || record.id }));
   return (
     <section aria-labelledby="my-content-magic-items" className="mt-8">
-      <div id="my-content-magic-items">
-        <SectionRule>Magic items</SectionRule>
-      </div>
+      <SectionRule id="my-content-magic-items">Magic items</SectionRule>
       <p className="mt-2 max-w-[720px] text-[15px] text-ink-muted">
         Magic items come from a dmv-export bundle or the magic item form. They are not in .orcbrew files, because the old app has no magic-item homebrew.
       </p>

@@ -1,7 +1,8 @@
-// The parts that My Content and the page of a pack share (ORC-423): the actions of a page with their error, the read
-// of the stored homebrew, the pretty-print choice, the Edit link of a table row, and the .orcbrew export.
-import { Button, Checkbox, PixelIcon, Toast, useConfirm } from "@orc-alchemy/ui";
-import { useEffect, useState } from "react";
+// The parts that My Content, the page of a pack and the Review uses page share (ORC-423, ORC-491): the actions of a
+// page with their error, the read of the stored homebrew, the Back button, the page for a thing that is not there, the
+// pretty-print choice, the Edit link of a table row, and the .orcbrew export.
+import { Button, ButtonLink, Checkbox, PixelIcon, Toast, useConfirm } from "@orc-alchemy/ui";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { create } from "zustand";
 import { loadEngine } from "../engine/engine.ts";
@@ -9,6 +10,7 @@ import { exportOrcbrew, type PackProblems } from "../engine/orcbrew-export.ts";
 import { useFlashStatus } from "../state/flash.ts";
 import { orcbrewHomebrew, restorePacks } from "../state/homebrew.ts";
 import { downloadText } from "./Export.tsx";
+import { NotFound } from "./NotFound.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export type Report = (action: Promise<void>) => void;
@@ -29,6 +31,35 @@ export function useActions() {
     if (await confirm(question, "Delete")) report(action());
   };
   return { error, setError, report, askDelete, confirmDialog };
+}
+
+const BACK = "Back to My Content";
+
+/** The Back button above the title of a page under My Content. */
+export function BackToMyContent() {
+  return (
+    <ButtonLink icon="left" render={<Link to="/content" />}>
+      {BACK}
+    </ButtonLink>
+  );
+}
+
+/** The frame of the Not found page (theme.md "Not found page") with the Back button to My Content. */
+export function MyContentNotFound({ heading, children }: { heading: string; children: ReactNode }) {
+  return (
+    <NotFound heading={heading} to="/content" back={BACK}>
+      {children}
+    </NotFound>
+  );
+}
+
+/** The page for a pack that is not stored (ORC-491). The page of a pack and the Review uses page show it. */
+export function PackNotFound({ pack }: { pack: string }) {
+  return (
+    <MyContentNotFound heading={`There is no pack ${pack}`}>
+      <p>The pack was possibly deleted from this browser.</p>
+    </MyContentNotFound>
+  );
 }
 
 /** Reads the stored homebrew once. `restored` is true when the read ends, also when it fails; onError gets the message then. */

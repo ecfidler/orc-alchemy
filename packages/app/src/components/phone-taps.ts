@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * The pages with the phone taps: the builder, the homebrew forms with the Review uses page, and My Content with the
  * page of a pack.
  */
-type TapsMark = "builder" | "forms" | "content";
+type TapsMark = "builder" | "forms" | "my-content";
 
 /**
  * Puts the mark `data-<mark>` on the root while the page shows. The mark is on the root, and not on the page, because

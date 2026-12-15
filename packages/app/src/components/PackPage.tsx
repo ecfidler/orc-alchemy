@@ -2,7 +2,7 @@
 // name field (ORC-412), Delete, the link to its Review uses page, and its items in one table. A content type that the
 // pack does not hold is not on the page. The name of an item that the Compendium shows is a link to its entry (ORC-400).
 // The Type filter shows the items of one type, and the box in the On heading turns the shown items on or off (ORC-427).
-import { Button, ButtonLink, Checkbox, FieldLabel, Select, Table, TextInput } from "@orc-alchemy/ui";
+import { Button, Checkbox, FieldLabel, Select, Table, TextInput } from "@orc-alchemy/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
@@ -19,8 +19,10 @@ import { usesCount } from "./builders/review-uses.ts";
 import {
   ASIDE,
   type AskDelete,
+  BackToMyContent,
   EditLink,
   OrcbrewExport,
+  PackNotFound,
   PageStatus,
   PrettyBox,
   type Report,
@@ -29,7 +31,6 @@ import {
   useRestoredPacks,
 } from "./content-parts.tsx";
 import { editPath, type FromPack } from "./HomebrewBuilder.tsx";
-import { NotFound } from "./NotFound.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
@@ -55,24 +56,13 @@ function entryLinks(homebrew: Record<string, object> | undefined, pack: string):
   return links;
 }
 
-const BACK = "Back to My Content";
-
-/** The page for a pack that is not stored, in the frame of the Not found page (ORC-491). The Review uses page shows it too. */
-export function PackNotFound({ pack }: { pack: string }) {
-  return (
-    <NotFound heading={`There is no pack ${pack}`} to="/content" back={BACK}>
-      <p>The pack was possibly deleted from this browser.</p>
-    </NotFound>
-  );
-}
-
 /** The route's page: the pack :pack, once the stored packs are read. */
 export function PackPage() {
   const { pack = "" } = useParams();
   const record = useHomebrew((state) => state.packs.find((p) => p.id === pack));
   const actions = useActions();
   const restored = useRestoredPacks(actions.setError);
-  usePhoneTaps("content");
+  usePhoneTaps("my-content");
 
   // While Delete the pack runs, the pack leaves the store before My Content opens. The page shows nothing then.
   const [deleting, setDeleting] = useState(false);
@@ -82,9 +72,7 @@ export function PackPage() {
   if (restored && actions.error === null) return <PackNotFound pack={pack} />;
   return (
     <>
-      <ButtonLink icon="left" render={<Link to="/content" />}>
-        {BACK}
-      </ButtonLink>
+      <BackToMyContent />
       <PageStatus error={actions.error} restored={restored} />
     </>
   );
@@ -123,9 +111,7 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
   return (
     <>
       {confirmDialog}
-      <ButtonLink icon="left" render={<Link to="/content" />}>
-        {BACK}
-      </ButtonLink>
+      <BackToMyContent />
       {/* The title is 20px under the button, as in a Compendium entry and on the Not found page. A long name with no
           space wraps. */}
       <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{name}</h1>
