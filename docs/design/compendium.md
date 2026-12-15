@@ -115,6 +115,9 @@ does not do.
 
 # General rules
 
+The [Page rules](page-rules.md) give the rules that each page shares
+(ORC-515). This section gives the detail for this page.
+
 ## No layout shift
 
 A text that comes and goes has a fixed place, or it goes in the status

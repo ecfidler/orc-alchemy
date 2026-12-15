@@ -93,6 +93,9 @@ In this document:
 
 # General rules
 
+The [Page rules](page-rules.md) give the rules that each page shares
+(ORC-515). This section gives the detail for this page.
+
 ## No layout shift
 
 A pick must not move the other parts of the page.[^orc-328]

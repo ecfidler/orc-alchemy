@@ -83,6 +83,9 @@ at the top of the right column of the sheet.
 
 # General rules
 
+The [Page rules](page-rules.md) give the rules that each page shares
+(ORC-515). This section gives the detail for this page.
+
 ## No layout shift
 
 A change to the play state must not move the other parts of the sheet or

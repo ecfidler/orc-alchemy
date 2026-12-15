@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T15:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-15T01:12:32Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -133,7 +133,9 @@ row to the test.
   and smaller than the 20px section title of its part (ORC-439). A
   heading inside an SRD text stays at the body size, semibold.
 * **Inter** for labels: 10.5px, uppercase, 0.08em letter spacing,
-  `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px.
+  `--ink-muted`. Sheet ability labels (STR, DEX...) are 13px. 10.5px is
+  the one small size: a label, a tag or a caption is never smaller
+  (ORC-515).
 * Self-host both fonts with `@fontsource-variable/newsreader` and
   `@fontsource-variable/inter`. `theme.css` loads them. Use Newsreader's
   files with the optical-size axis and set `font-optical-sizing: auto`, as
@@ -578,6 +580,48 @@ controls (hit points, hit dice, a pool).
 **A box out of the Tab order.** A Checkbox can take `tabIndex={-1}` when a
 key on another control changes it, for example Space on a row of a list
 that is one Tab stop. A mouse and a screen reader still reach it.
+
+## Button weight
+
+A button is a ghost button unless a rule of this section makes it solid
+(ORC-515). The rules come from four answers of the owner to the same
+question, on the sheet (ORC-485), the play controls (ORC-486), the
+builder (ORC-488) and the homebrew forms (ORC-489). A critique or a
+round applies them and does not ask the question again.
+
+* A **view** is a page, a dialog or a popup. A part with its own action
+  row is also a view, for example the detail panel of a list or the
+  Organize mode of a box.
+* A view has one solid button at most.
+* The solid button is the action that completes what the view is for:
+  New character on Home, Next in a step of the builder, Save in a form,
+  "Choose {name}" in a detail panel, Cast in the spell view, Finish in a
+  rest dialog, Damage in the Hit points popup.
+* A mode or a dialog that saves each change at once has Done as its
+  solid button, because Done completes it: the Organize mode and the
+  Edit tabs dialog of Features & traits.
+* A page that the user reads or plays from has no solid button: the
+  character sheet, a list, an entry of the Compendium. A part of such a
+  page can be a view with a solid button of its own.
+* A button that only goes to a different page is a ghost button: Back,
+  Edit, and Done of the builder. Cancel is a ghost button. Close, or
+  the X, of a view that the user only reads is a ghost button.
+* When two or more actions of a view are equal, each of them is a ghost
+  button. The action row of the sheet is the example: Rest, Edit and
+  Export.
+* A button that deletes something or drops the work of the user is
+  never solid. In a question that deletes or drops something, the safe
+  button is the solid one and has the focus: Cancel, or Stay in the
+  leave question of a form. The action is a ghost button: Delete, Reset,
+  Replace, Remove, Leave. The owner decided this on 2026-12-15.
+  ORC-489 builds it for the leave question of a form, and ORC-516
+  builds it for the other questions of the app.
+* The `link`, `plain` and `bare` variants are for a control in a line
+  of text or in a row of a table. These rules do not apply to them.
+
+A section of this document that names a solid button follows these
+rules. A solid button that does not follow them needs a decision of the
+owner.
 
 # Paper patterns
 
@@ -1483,6 +1527,13 @@ personality traits, ideals, bonds and flaws. The data stays in the record
 and in exports. Only the sheet stops showing it.
 
 # Small screens and motion
+
+Narrower than 720px, each control that takes a tap has a tap area at
+least 40px high (ORC-515). The drawing of the control can stay smaller:
+the `ui-tap-area` and `ui-tap-links` classes of `@orc-alchemy/ui` give
+the area. A part that has a larger area, for example 44px, keeps it.
+A smaller tap area that a different section gives, for example 24px or
+28px, is for 720px and wider.
 
 The phone layout of the character sheet is ORC-173. These rules apply:
 
