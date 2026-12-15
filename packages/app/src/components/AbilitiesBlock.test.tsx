@@ -84,3 +84,23 @@ test("an expertise skill has a ringed mark named Expertise, and no text tag", ()
   expect(within(line).getByRole("img", { name: "Expertise" })).toBeTruthy();
   expect(line.textContent).toBe("+5 Athletics STR");
 });
+
+/** The names of the disadvantage marks in a part of the sheet. */
+const marks = (part: HTMLElement) =>
+  within(part)
+    .queryAllByRole("img", { name: /^Disadvantage/ })
+    .map((mark) => mark.getAttribute("aria-label"));
+
+test("a condition or exhaustion marks each save and skill that it gives disadvantage on, with its causes as the name (ORC-500)", () => {
+  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, conditions: ["restrained"] }} />);
+  const saves = screen.getByRole("group", { name: "Saving Throws" });
+  const skills = screen.getByRole("group", { name: "Skills" });
+  expect(marks(saves)).toEqual(["Disadvantage: Restrained"]);
+  expect(within(saves).getByRole("img", { name: "Disadvantage: Restrained" }).closest("li")?.textContent).toMatch(/Dexterity/);
+  expect(marks(skills)).toEqual([]);
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], exhaustion: 3 }} />);
+  expect(marks(saves)).toEqual(Array(6).fill("Disadvantage: Exhaustion"));
+  expect(marks(skills)).toEqual(sheet.skills.map(() => "Disadvantage: Poisoned, Exhaustion"));
+  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["charmed"], exhaustion: 0 }} />);
+  expect(document.querySelectorAll("[data-disadvantage]")).toHaveLength(0);
+});

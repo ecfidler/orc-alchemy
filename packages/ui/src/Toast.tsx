@@ -10,11 +10,17 @@ export const TOAST_DURATION = 6000;
  */
 const FADE_OUT_MS = 200;
 
+/** A button of the toast. `label` is its text; `name` is its accessible name when the label alone does not say what it acts on. */
+export interface ToastAction {
+  label: string;
+  name?: string;
+  onClick: () => void;
+}
+
 /** A note of the toast: its text and its one action, for example "Dismiss". */
 export interface ToastNote {
   text: ReactNode;
-  /** `label` is the text of the button; `name` is its accessible name when the label alone does not say what it acts on. */
-  action: { label: string; name?: string; onClick: () => void };
+  action: ToastAction;
 }
 
 /** The look of a status text: "status" for what an action did, "error" for a refusal (ORC-372). */
@@ -23,6 +29,11 @@ export type ToastTone = "status" | "error";
 export interface ToastProps {
   /** The status text: what the last action did. "" shows no status. */
   status: string;
+  /**
+   * The one action of the status, for example "Undo", or null. Its button shows with the status, before the X, and
+   * goes with it. After a click, the focus goes back as after the X. Give a new `statusKey` with a new action.
+   */
+  action?: ToastAction | null;
   /** Changes with each new status text, also for the same text, so that it shows again and a screen reader says it again. */
   statusKey: number;
   /** The note above the status, or null. It stays until the owner takes it away, for example after its action. */
@@ -46,10 +57,11 @@ type Phase = "open" | "leaving" | "closed";
  * which stays. Only its buttons take taps: a tap on the text or the note goes to the page under it (ORC-486). The
  * status does not hide while the pointer is on a button of the toast or the focus is in it; the time starts again
  * when they leave. A refusal (tone "error") shows above the popups and menus. A new `statusKey` replaces the text and
- * starts the time again. The X of the status ("Dismiss the message") hides it at once (ORC-372). The status and the note are polite live regions that are always in the page; the X is out of
- * the region, so a screen reader does not read it with the text. The toast is in a portal at the end of the body.
+ * starts the time again. The X of the status ("Dismiss the message") hides it at once (ORC-372). The status can have one `action`
+ * button before the X, for example "Undo". The status and the note are polite live regions that are always in the
+ * page; the X and the action are out of the region, so a screen reader does not read them with the text. The toast is in a portal at the end of the body.
  */
-export function Toast({ status, statusKey, note = null, noteName = "Note", duration = TOAST_DURATION, tone = "status" }: ToastProps) {
+export function Toast({ status, statusKey, action = null, note = null, noteName = "Note", duration = TOAST_DURATION, tone = "status" }: ToastProps) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -70,28 +82,33 @@ export function Toast({ status, statusKey, note = null, noteName = "Note", durat
   }, [phase, statusKey]);
 
   // The element that had the focus before it came into the toast. After the note's action takes the note away, or the
-  // X of the status hides it, the focus goes back to it, so it does not fall to the body.
+  // X or the action of the status hides it, the focus goes back to it, so it does not fall to the body. `restore` is the
+  // part whose button took the click; for the status, with the key of that status, because its action replaces it.
   const cameFrom = useRef<HTMLElement | null>(null);
-  const restore = useRef(false);
+  const restore = useRef<{ from: "note" } | { from: "status"; key: number } | null>(null);
   useLayoutEffect(() => {
-    if ((note !== null && phase !== "closed") || !restore.current) return;
-    restore.current = false;
+    const clicked = restore.current;
+    if (clicked === null) return;
+    // Wait until the button that took the click is gone.
+    if (clicked.from === "note" ? note !== null && phase !== "closed" : phase !== "closed" && statusKey === clicked.key) return;
+    restore.current = null;
     const active = document.activeElement;
     if ((active === null || active === document.body) && cameFrom.current?.isConnected) cameFrom.current.focus();
     if (!root.current?.contains(document.activeElement)) setFocus(false);
-  }, [note, phase]);
-  // A click on the note's action or on the X of the status takes away the element under the pointer, and the browser
-  // can then send no pointerleave. When the note or the status goes away, the toast is held only if the pointer is
-  // still on it. The test is a hit test at the last point of the pointer, because `:hover` can stay on the parent of
-  // the removed element.
+  }, [note, phase, statusKey]);
+  // A click on the note's action, or on the X or the action of the status, takes away the element under the pointer,
+  // and the browser can then send no pointerleave. When the note or the status goes away, or the action replaces the
+  // status, the toast is held only if the pointer is still on it. The test is a hit test at the last point of the
+  // pointer, because `:hover` can stay on the parent of the removed element.
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  const statusShown = phase === "closed" ? null : statusKey;
   useLayoutEffect(() => {
-    if (note !== null && phase !== "closed") return;
+    if (note !== null && statusShown !== null) return;
     const at = pointer.current;
     // jsdom has no elementFromPoint.
     const under = at && document.elementFromPoint?.(at.x, at.y);
     if (!(under && root.current?.contains(under))) setHover(false);
-  }, [note, phase]);
+  }, [note, statusShown]);
 
   const track = (event: PointerEvent) => {
     pointer.current = { x: event.clientX, y: event.clientY };
@@ -131,7 +148,7 @@ export function Toast({ status, statusKey, note = null, noteName = "Note", durat
                 size="small"
                 aria-label={note.action.name}
                 onClick={() => {
-                  restore.current = true;
+                  restore.current = { from: "note" };
                   note.action.onClick();
                 }}
               >
@@ -150,6 +167,20 @@ export function Toast({ status, statusKey, note = null, noteName = "Note", durat
             </p>
           )}
         </div>
+        {phase !== "closed" && action && (
+          <Button
+            key={`action-${statusKey}`}
+            size="small"
+            aria-label={action.name}
+            className="ui-toast-action"
+            onClick={() => {
+              restore.current = { from: "status", key: statusKey };
+              action.onClick();
+            }}
+          >
+            {action.label}
+          </Button>
+        )}
         {phase !== "closed" && (
           <XButton
             key={statusKey}
@@ -157,7 +188,7 @@ export function Toast({ status, statusKey, note = null, noteName = "Note", durat
             aria-label="Dismiss the message"
             className="ui-toast-x"
             onClick={() => {
-              restore.current = true;
+              restore.current = { from: "status", key: statusKey };
               setHidden({ key: statusKey, phase: "closed" });
             }}
           />

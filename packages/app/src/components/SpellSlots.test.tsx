@@ -10,6 +10,7 @@ import { loadSpellContent, setPrepared, setSpentSlots } from "../engine/spells.t
 import { SPELL_SLOTS_FOLDED_KEY } from "../state/spell-slots-fold.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
+import { asPhone } from "./test-phone.ts";
 
 // The spell slots of the Spells panel (ORC-286, docs/design/spells-panel.md "Spent spell slots").
 
@@ -263,11 +264,39 @@ test("the block starts open; the fold button folds it, and a folded block is fol
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
   expect(grid(dialog)).toBeNull();
   expect(localStorage.getItem(SPELL_SLOTS_FOLDED_KEY)).toBe("1");
+  // The fold bar shows the slots left of each entry; the name of the button stays "Spell slots".
+  expect(block(dialog).querySelector("[data-slots-summary]")!.textContent).toBe("1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
+  expect(fold(dialog).getAttribute("aria-describedby")).not.toBeNull();
+  expect(document.getElementById(fold(dialog).getAttribute("aria-describedby")!)!.textContent).toBe(
+    "1st level 4 of 4 left, 2nd level 3 of 3 left, 3rd level 3 of 3 left, 4th level 3 of 3 left, 5th level 1 of 1 left",
+  );
   cleanup();
   dialog = await renderLive(e2eFile("life-cleric-9"));
   expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(fold(dialog));
+  // An open that the user sets is stored too, so a phone does not fold the block again.
+  expect(localStorage.getItem(SPELL_SLOTS_FOLDED_KEY)).toBe("0");
+  expect(block(dialog).querySelector("[data-slots-summary]")).toBeNull();
+  expect(fold(dialog).hasAttribute("aria-describedby")).toBe(false);
+}, 20_000);
+
+test("on a phone the block starts folded until the user sets the fold; a fold that the user set wins at each width", async () => {
+  asPhone();
+  let dialog = await renderLive(e2eFile("life-cleric-9"));
+  expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
   expect(localStorage.getItem(SPELL_SLOTS_FOLDED_KEY)).toBeNull();
+  fireEvent.click(fold(dialog));
+  expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
+  expect({ ...localStorage }).toEqual({ [SPELL_SLOTS_FOLDED_KEY]: "0" });
+  cleanup();
+  dialog = await renderLive(e2eFile("life-cleric-9"));
+  expect(fold(dialog).getAttribute("aria-expanded")).toBe("true");
+  cleanup();
+  // On a wide window a stored fold wins too.
+  vi.unstubAllGlobals();
+  localStorage.setItem(SPELL_SLOTS_FOLDED_KEY, "1");
+  dialog = await renderLive(e2eFile("life-cleric-9"));
+  expect(fold(dialog).getAttribute("aria-expanded")).toBe("false");
 }, 20_000);
 
 test("storage that throws does not break the panel: the fold stays in memory", async () => {
@@ -351,10 +380,12 @@ test("a search that hides a level disables its link; the block keeps the entry a
 }, 20_000);
 
 test("on a phone the block is at the top of the list view and of the spell view; in the spell view the level names are plain text", async () => {
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 600px)", addEventListener() {}, removeEventListener() {} }));
+  asPhone();
   const dialog = await renderLive(e2eFile("life-cleric-9"));
   const panes = dialog.querySelector("[data-pane=list]")!.parentElement!;
   expect(panes.firstElementChild!.contains(block(dialog))).toBe(true);
+  // The block starts folded on a phone.
+  fireEvent.click(fold(dialog));
   expect(within(block(dialog)).getByRole("button", { name: "Go to 1st level" })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: /^Aid/ }));
   await waitFor(() => expect(dialog.querySelector("[data-pane=list]")!.hasAttribute("hidden")).toBe(true));

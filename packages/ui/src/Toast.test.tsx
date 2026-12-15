@@ -201,3 +201,41 @@ test("a click on the X that sends no pointerleave does not hold the next status 
   wait(200);
   expect(status().textContent).toBe("");
 });
+
+/** A page whose status has an Undo action, which replaces the status with a text that has no action. */
+function UndoPage() {
+  const [said, setSaid] = useState<{ text: string; key: number; undo: boolean }>({ text: "", key: 0, undo: false });
+  return (
+    <>
+      <button type="button" onClick={() => setSaid((last) => ({ text: "The row is deleted.", key: last.key + 1, undo: true }))}>
+        Act
+      </button>
+      <Toast
+        status={said.text}
+        statusKey={said.key}
+        action={
+          said.undo ? { label: "Undo", name: "Undo the delete", onClick: () => setSaid((last) => ({ text: "Undone.", key: last.key + 1, undo: false })) } : null
+        }
+      />
+    </>
+  );
+}
+
+test("the action of the status shows with it, out of the live region; a click acts, and the focus goes back (ORC-502)", () => {
+  render(<UndoPage />);
+  const act1 = screen.getByRole("button", { name: "Act" });
+  act(() => act1.focus());
+  fireEvent.click(act1);
+  const undo = screen.getByRole("button", { name: "Undo the delete" });
+  expect([undo.textContent, status().contains(undo)]).toEqual(["Undo", false]);
+  act(() => undo.focus());
+  fireEvent.click(undo);
+  expect(status().textContent).toBe("Undone.");
+  expect(screen.queryByRole("button", { name: "Undo the delete" })).toBeNull();
+  expect(document.activeElement).toBe(act1);
+  // The focus left the toast, so the new text hides with the time, and the action goes with the text.
+  fireEvent.click(act1);
+  wait(TOAST_DURATION);
+  wait(200);
+  expect([status().textContent, screen.queryByRole("button", { name: "Undo the delete" })]).toEqual(["", null]);
+});

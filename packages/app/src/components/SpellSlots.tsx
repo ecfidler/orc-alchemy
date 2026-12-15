@@ -13,7 +13,7 @@ import { type ReactNode, useId } from "react";
 import type { SpendSlots } from "../engine/sheet.ts";
 import { ordinal } from "../engine/sheet-text.ts";
 import { levelHeading } from "../engine/spell-list.ts";
-import { levelSlots, pactSlotGroup, type ShownSlots, slotColumns, slotEntries, spentText } from "../engine/spell-slots.ts";
+import { levelSlots, pactSlotGroup, type ShownSlots, slotColumns, slotEntries, slotSummary, spentText } from "../engine/spell-slots.ts";
 import type { SpentSlotGroups } from "../engine/spells.ts";
 
 /** The attribute that marks the Spell slots block. */
@@ -84,13 +84,17 @@ export interface SpellSlotsBlockProps {
  * are rows. Each group
  * is one Tab stop. A level name is a link that scrolls the list to that
  * level. The block has no total. Nothing shows for a character with no slots.
+ * While it is folded, the fold bar shows the slots left of each entry on one
+ * line (ORC-501).
  */
 export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedChange, onGoTo, shownLevels }: SpellSlotsBlockProps) {
   const buttonId = useId();
   const gridId = useId();
+  const summaryId = useId();
   const entries = slotEntries(spellcasting);
   if (entries.length === 0) return null;
   const columns = slotColumns(spellcasting);
+  const summary = folded ? slotSummary(spellcasting) : null;
   return (
     <div role="group" aria-labelledby={buttonId} {...{ [SLOTS_BLOCK]: "" }} className="border border-rule bg-panel">
       <Button
@@ -98,11 +102,37 @@ export function SpellSlotsBlock({ spellcasting, onSpendSlots, folded, onFoldedCh
         id={buttonId}
         aria-expanded={!folded}
         aria-controls={folded ? undefined : gridId}
+        aria-describedby={summary ? summaryId : undefined}
         onClick={() => onFoldedChange(!folded)}
-        className="flex w-full items-center gap-2 px-3 py-[7px]"
+        // On a phone the fold bar is 40px tall, as the other buttons of the panel there (ORC-487, ORC-501). Folded, the
+        // two lines of the label and the summary fit in the same height: they are not taller than the open bar.
+        className={`flex w-full items-center gap-2 px-3 max-[600px]:min-h-10 ${summary ? "py-1.5" : "py-[7px]"}`}
       >
         <Chevron open={!folded} />
-        <Label>Spell slots</Label>
+        {/* Folded, the summary is on a line under the label, so it has the full width of the bar: the label is one line,
+            and the summary of a cleric 9 fits at 390px and in the list column of a desktop (ORC-501). */}
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="flex whitespace-nowrap">
+            <Label>Spell slots</Label>
+          </span>
+          {summary && (
+            // The slots left, on one line: a line that does not fit ends in three dots, and its title has all of it. The
+            // name of the button stays "Spell slots"; a screen reader gets the summary in words as its description.
+            <>
+              <span
+                aria-hidden
+                data-slots-summary
+                title={summary.short}
+                className="w-full truncate text-left font-sans text-[12px] text-ink-muted leading-[14px] tabular-nums"
+              >
+                {summary.short}
+              </span>
+              <span id={summaryId} hidden>
+                {summary.spoken}
+              </span>
+            </>
+          )}
+        </span>
       </Button>
       {!folded && (
         <div
