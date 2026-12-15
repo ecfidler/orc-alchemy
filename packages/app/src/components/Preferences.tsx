@@ -1,6 +1,7 @@
-import { Checkbox, Select, type SelectOption, type ThemePreference, useThemePreference } from "@orc-alchemy/ui";
-import { useId } from "react";
+import { Checkbox, FieldLabel, SectionRule, Select, type SelectOption, type ThemePreference, useThemePreference } from "@orc-alchemy/ui";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { usePreview2024 } from "../state/preview-2024.ts";
 
 const THEMES: SelectOption<ThemePreference>[] = [
@@ -9,49 +10,48 @@ const THEMES: SelectOption<ThemePreference>[] = [
   ["system", "Match System"],
 ];
 
+/** A section of the page: its title on a rule, which also names the section, then its options. */
+function Section({ title, className, children }: { title: string; className: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className={className}>
+      <SectionRule>{title}</SectionRule>
+      {children}
+    </section>
+  );
+}
+
 /**
- * The Preferences page at `/preferences` (ORC-149). Each change applies at
- * once; there is no Save button. Later options get their own headings below
+ * The Preferences page at `/preferences` (ORC-149, theme.md "Preferences page"). Each change applies at
+ * once; there is no Save button. Later options get their own sections below
  * "Appearance". Preferences stay in this browser and are never exported.
  * "Experimental" holds features that are not finished (ORC-308), and the
  * link to the gallery of the UI package (ORC-417).
  */
 export function Preferences() {
-  const appearance = useId();
-  const experimental = useId();
   const [theme, setTheme] = useThemePreference();
   const [preview, setPreview] = usePreview2024();
   return (
     <>
-      <h1 className="text-xl">Preferences</h1>
-      <section aria-labelledby={appearance} className="mt-4 space-y-2">
-        <h2 id={appearance} className="font-bold">
-          Appearance
-        </h2>
-        <label className="inline-flex items-center gap-2">
-          Theme
+      <h1 className={PAGE_TITLE}>Preferences</h1>
+      <Section title="Appearance" className="mt-6">
+        <FieldLabel label="Theme" className="mt-3">
           <Select value={theme} options={THEMES} onValueChange={setTheme} />
-        </label>
-      </section>
-      <section aria-labelledby={experimental} className="mt-6 space-y-2">
-        <h2 id={experimental} className="font-bold">
-          Experimental
-        </h2>
-        <p className="text-sm text-ink-muted">Features that are not finished. They can change or break.</p>
-        <Checkbox checked={preview} onCheckedChange={setPreview} label="2024 rules preview" />
-        {preview && (
-          <p>
+        </FieldLabel>
+      </Section>
+      <Section title="Experimental" className="mt-8">
+        <p className="mt-2 text-[15px] text-ink-muted">Features that are not finished. They can change or break.</p>
+        <div className="mt-3 flex flex-col items-start gap-3">
+          <Checkbox checked={preview} onCheckedChange={setPreview} label="2024 rules preview" />
+          {preview && (
             <Link to="/dev/2024" className="underline">
               Open the 2024 rules preview
             </Link>
-          </p>
-        )}
-        <p>
+          )}
           <Link to="/dev/ui" className="underline">
             UI gallery
           </Link>
-        </p>
-      </section>
+        </div>
+      </Section>
     </>
   );
 }
