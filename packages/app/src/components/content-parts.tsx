@@ -57,7 +57,7 @@ export function PageStatus({ error, restored }: { error: string | null; restored
   return (
     <>
       {error && (
-        <p role="alert" className="mt-4">
+        <p role="alert" className="mt-4 max-w-[720px] text-danger">
           {error}
         </p>
       )}
@@ -93,6 +93,9 @@ export function EditLink({ to, name, state }: { to: string; name: string; state?
  * Exports one pack as <pack>.orcbrew, or all packs as all-content.orcbrew,
  * with each disabled pack or item marked as the old app marks it. When
  * the old app would refuse the file, lists why and offers Export anyway.
+ * The button is a part of the action row of its page. The problems and an
+ * error are on a line of their own after the row, so the controls of the
+ * row keep their places (ORC-491).
  */
 export function OrcbrewExport({ label, pack }: { label: string; pack?: string }) {
   const pretty = usePretty((state) => state.pretty);
@@ -113,23 +116,29 @@ export function OrcbrewExport({ label, pack }: { label: string; pack?: string })
   }
 
   return (
-    <div>
+    <>
       <Button icon="download" onClick={() => run(false)}>
         {label}
       </Button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="order-last max-w-[720px] basis-full text-danger">
+          {error}
+        </p>
+      )}
       {invalid && (
-        <div role="alert" aria-label={`Export problems${pack ? ` in ${pack}` : ""}`} className="mt-1">
+        <div role="alert" aria-label={`Export problems${pack ? ` in ${pack}` : ""}`} className="order-last max-w-[720px] basis-full [overflow-wrap:anywhere]">
           <p>The old app would refuse this file:</p>
-          <ul className="ml-4 list-disc">
+          <ul className="ml-5 list-disc">
             {invalid.flatMap(({ pack: name, problems }) => problems.map((problem, i) => <li key={`${name}-${i}`}>{`${name}: ${problem}`}</li>))}
           </ul>
-          <Button icon="download" onClick={() => run(true)}>
-            Export anyway
-          </Button>{" "}
-          <span>It fills placeholders for the missing fields and repairs the items, as the old app did.</span>
+          <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <Button icon="download" onClick={() => run(true)}>
+              Export anyway
+            </Button>
+            <span className="text-[15px] text-ink-muted">It fills placeholders for the missing fields and repairs the items, as the old app did.</span>
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

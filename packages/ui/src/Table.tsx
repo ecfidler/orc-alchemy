@@ -22,6 +22,17 @@ export type TableColumn<Row> = {
   hideNarrow?: boolean;
   /** The heading and the cells stay on one line, for a short value such as a date or "12 kg". */
   nowrap?: boolean;
+  /**
+   * The column is as narrow as its content, on one line, and the other columns share the rest of the width. For a short
+   * value or a control at the end of a row, for example a box or a Delete button. Thus the control keeps its place when
+   * the rows change.
+   */
+  fit?: boolean;
+  /**
+   * The width of the column, a CSS length, for a column whose longest text is known. Thus the column keeps its width
+   * when the rows change. A table that is too narrow can make the column narrower.
+   */
+  width?: string;
 };
 
 export type TableSort = { column: string; direction: "ascending" | "descending" };
@@ -81,6 +92,8 @@ export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false
         data-align={column.align}
         data-hide-narrow={column.hideNarrow || undefined}
         data-nowrap={column.nowrap || undefined}
+        data-fit={column.fit || undefined}
+        style={column.width === undefined ? undefined : { width: column.width }}
       >
         {column.sortable ? (
           <Button
@@ -119,7 +132,12 @@ export function Table<Row>({ columns, rows, rowKey, sort, onSort, scroll = false
         {rows.map((row) => (
           <tr key={rowKey(row)}>
             {columns.map((column, i) => {
-              const props = { "data-align": column.align, "data-hide-narrow": column.hideNarrow || undefined, "data-nowrap": column.nowrap || undefined };
+              const props = {
+                "data-align": column.align,
+                "data-hide-narrow": column.hideNarrow || undefined,
+                "data-nowrap": column.nowrap || undefined,
+                "data-fit": column.fit || undefined,
+              };
               return i === 0 ? (
                 <th key={column.key} scope="row" {...props}>
                   {column.cell(row)}

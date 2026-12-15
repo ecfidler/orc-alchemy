@@ -237,7 +237,10 @@ test("the page lists the rows by item; a suggestion row starts checked, a hint r
   expect(within(charm).getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
   // No preview, and nothing stored.
   expect(screen.queryByRole("group", { name: /preview$/ })).toBeNull();
-  expect(screen.getByText(`${SUGGESTIONS.length} of ${REVIEW_ROWS.length} checked`)).toBeTruthy();
+  // ORC-491: the count is beside Save in the bar at the foot of the window, and the box of all the rows is mixed.
+  const bar = within(document.querySelector<HTMLElement>("[data-form-bar]")!);
+  expect(bar.getByText(`${SUGGESTIONS.length} of ${REVIEW_ROWS.length} checked`)).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: "All rows" })).toHaveAttribute("aria-checked", "mixed");
   expect(await listPacks()).toEqual(before);
 });
 
@@ -309,7 +312,7 @@ test("a checked row with no uses stores nothing and counts as unchecked; None un
   fireEvent.click(box("Tidecaller Tidal Surge"));
   expect(box("Tidecaller Tidal Surge")).toBeChecked();
   await save();
-  expect(screen.getByRole("status").textContent).toBe(`Saved ${SUGGESTIONS.length - 1} rows. Skipped 1.`);
+  expect(document.querySelector("[data-toast-status]")?.textContent).toBe(`Saved ${SUGGESTIONS.length - 1} rows. Skipped 1.`);
 
   const traits = (itemAt(stored().plugin, RACES, "~:tidecaller") as Record<string, Traits>)["~:traits"];
   const original = (reviewPlugin() as Plugin)[RACES]["~:tidecaller"]["~:traits"] as Traits;
@@ -496,9 +499,11 @@ test("a pack with no rows says so with a link back; a pack that is not stored sa
   renderAt("/content/review-uses/Plain");
   expect(await screen.findByText("No features in this pack may have uses.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   cleanup();
   renderAt("/content/review-uses/Nope");
   expect(await screen.findByRole("heading", { name: "There is no pack Nope" })).toBeTruthy();
+  expect(screen.getByText("The pack was possibly deleted from this browser.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
 });
 

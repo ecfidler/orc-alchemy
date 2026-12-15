@@ -28,7 +28,7 @@ test("the import log links to the page; Save writes the checked rows; a skipped 
   await box(page, "Sea Hag Song of Courage").click();
   const saved = REVIEW_ROWS.length - HINTS.length;
   await page.getByRole("button", { name: `Save ${saved} rows`, exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText(`Saved ${saved} rows. Skipped 1.`);
+  await expect(page.locator("[data-toast-status]")).toHaveText(`Saved ${saved} rows. Skipped 1.`);
   await expect(box(page, "Sea Hag Song of Courage")).toHaveCount(0);
 
   await page.reload();

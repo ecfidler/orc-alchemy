@@ -29,6 +29,7 @@ import { spellBuilder } from "./builders/SpellForm.tsx";
 import { subclassBuilder } from "./builders/SubclassForm.tsx";
 import { subraceBuilder } from "./builders/SubraceForm.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
+import { usePhoneTaps } from "./phone-taps.ts";
 
 /**
  * The types that have a form, by the name in the routes /content/new/:type
@@ -180,13 +181,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
     fromPack,
   );
   const storedName = String(initial[tag("name")] ?? "").trim();
-  // The phone taps of the forms (ORC-489, index.css): the mark is on the root, because the dialogs portal to the body.
-  useEffect(() => {
-    document.documentElement.toggleAttribute("data-forms", true);
-    return () => {
-      document.documentElement.toggleAttribute("data-forms", false);
-    };
-  }, []);
+  // The phone taps and the bar of the forms (ORC-489, index.css).
+  usePhoneTaps("forms");
 
   async function save() {
     setError(null);

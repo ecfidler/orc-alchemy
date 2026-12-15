@@ -154,6 +154,23 @@ const GROUP_COLUMNS: TableColumn<Fruit>[] = [
   { key: "origin", heading: "Origin", cell: (row) => row.origin, nowrap: true },
 ];
 
+// Columns that fit their content keep the controls of a row at its end, and a column with a width keeps its place (ORC-491).
+const ACTION_COLUMNS: TableColumn<Fruit>[] = [
+  { key: "name", heading: "Fruit", cell: (row) => row.name },
+  { key: "color", heading: "Color", cell: (row) => row.color, width: "6rem", hideNarrow: true },
+  { key: "weight", heading: "Weight", cell: (row) => `${row.weight} g`, align: "end", fit: true },
+  {
+    key: "remove",
+    heading: <span className="sr-only">Remove</span>,
+    fit: true,
+    cell: (row) => (
+      <Button variant="link" icon="trash" aria-label={`Remove ${row.name}`}>
+        Remove
+      </Button>
+    ),
+  },
+];
+
 function sorted(rows: Fruit[], sort: TableSort) {
   const by = sort.column === "weight" ? (a: Fruit, b: Fruit) => a.weight - b.weight : (a: Fruit, b: Fruit) => a.name.localeCompare(b.name);
   const out = [...rows].sort(by);
@@ -177,6 +194,9 @@ function TableExamples() {
       </Example>
       <Example label="A group heading, and a scroll with the first column in place">
         <Table aria-label="Fruit prices" columns={GROUP_COLUMNS} rows={FRUIT_ROWS} rowKey={(row) => row.name} scroll />
+      </Example>
+      <Example label="Columns that fit their content at the end of the row, and a column with a width">
+        <Table aria-label="Fruit to remove" columns={ACTION_COLUMNS} rows={FRUIT_ROWS} rowKey={(row) => row.name} />
       </Example>
       <Example label="No rows">
         <Table aria-label="Fruit in the basket" columns={PLAIN_COLUMNS} rows={[]} rowKey={(row) => row.name} />

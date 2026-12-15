@@ -5,10 +5,13 @@
 // pack, as the forms write them, and skips the unchecked rows that have a
 // suggestion. Nothing is stored before Save, so a changed page asks before
 // the user leaves it (ORC-214). The rows have no preview, so a pack with
-// hundreds of rows stays quick.
-import { Button, Checkbox, PixelIcon } from "@orc-alchemy/ui";
-import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+// hundreds of rows stays quick. The page has the frame of a homebrew form
+// (ORC-491): the Back button, the page title, and the bar with Save at the
+// foot of the window. What a Save did shows in the status toast.
+import { Button, ButtonLink, Checkbox, Toast } from "@orc-alchemy/ui";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
+import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
 import { AMOUNT_KEY } from "../resources/pack-keys.ts";
@@ -32,7 +35,10 @@ import {
 } from "./builders/review-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
-import { Quotes, ReviewResourceRow } from "./ReviewResourceRow.tsx";
+import { NotFound } from "./NotFound.tsx";
+import { PackNotFound } from "./PackPage.tsx";
+import { usePhoneTaps } from "./phone-taps.ts";
+import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -65,30 +71,21 @@ export function ReviewUses() {
     );
   }, []);
 
-  if (restore.error !== null) return <p role="alert">{restore.error}</p>;
+  // The page has the phone taps and the bar of the forms (index.css).
+  usePhoneTaps("forms");
+
+  if (restore.error !== null)
+    return (
+      <p role="alert" className="text-danger">
+        {restore.error}
+      </p>
+    );
   if (!restore.done) return <p role="status">Reading the stored homebrew…</p>;
-  if (record === undefined) return <Message title={`There is no pack ${pack}`} />;
+  if (record === undefined) return <PackNotFound pack={pack} />;
   return <Review pack={pack} plugin={record.plugin} />;
 }
 
-function BackLink() {
-  return (
-    <Link to="/content" className="underline">
-      <PixelIcon name="left" />
-      Back to My Content
-    </Link>
-  );
-}
-
-function Message({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <>
-      <h1 className="text-xl">{title}</h1>
-      {children}
-      <BackLink />
-    </>
-  );
-}
+const BACK = "Back to My Content";
 
 function Review({ pack, plugin }: { pack: string; plugin: object }) {
   const rows = pageRows(plugin);
@@ -96,48 +93,51 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
   const [showSkipped, setShowSkipped] = useState(false);
   // A new round of rows after each Save, so the rows that stay start again from the stored pack.
   const [round, setRound] = useState(0);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
   const skippedCount = rows.filter((row) => skipped.includes(row.id)).length;
   const shown = showSkipped ? rows : rows.filter((row) => !skipped.includes(row.id));
 
+  // A pack with no rows has the frame of the Not found page: there is nothing to save.
+  if (shown.length === 0 && skippedCount === 0)
+    return (
+      <>
+        <NotFound heading={`Review uses: ${pack}`} to="/content" back={BACK}>
+          <p>No features in this pack may have uses.</p>
+        </NotFound>
+        <Toast status={status} statusKey={round} />
+      </>
+    );
   return (
     <>
-      <h1 className="text-xl">Review uses: {pack}</h1>
-      <p className="mt-2 max-w-[720px]">
+      <ButtonLink icon="left" render={<Link to="/content" />}>
+        {BACK}
+      </ButtonLink>
+      <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>Review uses: {pack}</h1>
+      <p className="mt-3">
         These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not right.
         Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
       </p>
-      {status && (
-        <p role="status" className="mt-2">
-          {status}
-        </p>
-      )}
-      {shown.length === 0 && skippedCount === 0 ? (
-        <p className="mt-4">No features in this pack may have uses.</p>
-      ) : (
-        <WithChoices>
-          {({ classes }) => (
-            <Rows
-              key={round}
-              classes={classes}
-              pack={pack}
-              plugin={plugin}
-              rows={shown}
-              skipped={skipped}
-              showSkipped={showSkipped}
-              onShowSkipped={setShowSkipped}
-              skippedCount={skippedCount}
-              onSaved={(text) => {
-                setStatus(text);
-                setRound((n) => n + 1);
-              }}
-            />
-          )}
-        </WithChoices>
-      )}
-      <p className="mt-4">
-        <BackLink />
-      </p>
+      <WithChoices>
+        {({ classes }) => (
+          <Rows
+            key={round}
+            classes={classes}
+            pack={pack}
+            plugin={plugin}
+            rows={shown}
+            skipped={skipped}
+            showSkipped={showSkipped}
+            onShowSkipped={setShowSkipped}
+            skippedCount={skippedCount}
+            onSaved={(text) => {
+              setStatus(text);
+              setRound((n) => n + 1);
+            }}
+          />
+        )}
+      </WithChoices>
+      {/* What the last Save did comes and goes, so it is in the toast and moves no row (page-rules.md). */}
+      <Toast status={status} statusKey={round} />
     </>
   );
 }
@@ -188,6 +188,8 @@ function Rows({
   };
   const checkedRows = rows.filter((row) => draftOf(row).checked && needsOf(row) === undefined);
   const allChecked = rows.length > 0 && rows.every((row) => draftOf(row).checked);
+  // The box of all the rows is mixed when some rows are checked, as the box in the On heading of the page of a pack.
+  const someChecked = !allChecked && rows.some((row) => draftOf(row).checked);
   // Changed when a shown row is not as it started. Show skipped is not a change, and a Save starts the rows again.
   const changed = rows.some((row) => drafts[row.id] !== undefined && !sameRecord(drafts[row.id], starts.get(row.id)));
   const guard = useLeaveGuard(changed, "The uses on this page have changes that are not saved. Leave anyway?");
@@ -237,17 +239,10 @@ function Rows({
   return (
     <>
       {guard.dialog}
-      <div className="sticky top-0 z-10 mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-rule-strong bg-paper py-2">
-        <Checkbox label="All rows" checked={allChecked} onCheckedChange={checkAll} disabled={rows.length === 0} />
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b-[1.5px] border-rule-strong pb-2">
+        <Checkbox label="All rows" checked={allChecked} mixed={someChecked} onCheckedChange={checkAll} disabled={rows.length === 0} />
         <Checkbox label={`Show skipped (${skippedCount})`} name="Show skipped" checked={showSkipped} onCheckedChange={onShowSkipped} />
-        <span className="text-sm text-ink-muted" aria-live="polite">
-          {checkedRows.length} of {rows.length} checked
-        </span>
-        <Button variant="solid" icon="check" className="ml-auto" onClick={() => void save()} disabled={saving}>
-          Save {rowsText(saved.size)}
-        </Button>
       </div>
-      {error && <p role="alert">{error}</p>}
       {rows.length === 0 && <p className="mt-4">Every row is skipped. Turn on Show skipped to see them.</p>}
       <div className="mt-4 space-y-6">
         {items.map((itemRows) => {
@@ -267,6 +262,21 @@ function Rows({
             </section>
           );
         })}
+      </div>
+      {/* The bar stays at the foot of the window, as the bar of a homebrew form, so Save is in reach from each row of a
+          long page (index.css). The count of the checked rows is beside Save. A save that fails says why in the bar. */}
+      <div data-form-bar="" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Button variant="solid" icon="check" onClick={() => void save()} disabled={saving}>
+          Save {rowsText(saved.size)}
+        </Button>
+        <span className="font-sans text-[13.5px] text-ink-muted" aria-live="polite">
+          {checkedRows.length} of {rows.length} checked
+        </span>
+        {error && (
+          <p role="alert" className="min-w-0 basis-full text-danger sm:basis-auto">
+            {error}
+          </p>
+        )}
       </div>
     </>
   );
@@ -312,8 +322,8 @@ const Row = memo(function Row({
             checked={draft.checked}
             onCheckedChange={(checked) => set((d) => ({ ...d, checked }))}
           />
-          {skipped && <span className="font-sans text-xs uppercase tracking-wide text-ink-muted">Skipped</span>}
-          {uses.kind === "hint" && <span className="font-sans text-sm text-ink-muted">No suggestion</span>}
+          {skipped && <span className={ROW_TAG}>Skipped</span>}
+          {uses.kind === "hint" && <span className={ROW_TAG}>No suggestion</span>}
         </>
       }
     >
