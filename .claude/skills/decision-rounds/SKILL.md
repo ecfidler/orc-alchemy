@@ -177,4 +177,4 @@ Done when the tracker and the thread show the same decisions, and the page does 
 
 Without a round id in the link, the page opens the newest round that I have not sent. Rounds that I sent are in a closed "Earlier rounds" list.
 
-The page has a list of the questions of the round (ORC-518). Each row has a mark that shows if the question has an answer, and a click on a row goes to the question. A question with no options has a different mark and the text "Needs your note" until I write its note. In a window of 1080 pixels or more, the list stays beside the questions. In a narrower window, the "Questions" button in the bottom bar opens the list.
+The page has a list of the questions of the round (ORC-518). Each row has a mark that shows if the question has an answer, and a click on a row goes to the question. A question with no options has a different mark until I write its note. In a window of 1080 pixels or more, the list stays beside the questions. In a narrower window, the "Questions" button in the bottom bar opens the list.
