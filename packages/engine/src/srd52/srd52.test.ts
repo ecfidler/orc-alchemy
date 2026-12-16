@@ -34,10 +34,9 @@ const nameOf = (records: { key: string; name: string }[]) => {
 describe("the srd52 pack", () => {
   it("has the record counts of SRD 5.2.1", () => {
     const counts = Object.fromEntries(
-      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "metamagic", "invocations", "weaponMasteries"] as const).map((type) => [
-        type,
-        content[type].length,
-      ]),
+      (["classes", "subclasses", "species", "backgrounds", "feats", "spells", "magicItems", "metamagic", "invocations", "weaponMasteries"] as const).map(
+        (type) => [type, content[type].length],
+      ),
     );
     expect(counts).toEqual({
       classes: 12,
@@ -46,12 +45,50 @@ describe("the srd52 pack", () => {
       backgrounds: 4,
       feats: 17,
       spells: 339,
+      magicItems: 277,
       metamagic: 10,
       invocations: 28,
       weaponMasteries: 8,
     });
     expect(content.metamagic.every((option) => option.key === keyFromName(option.name))).toBe(true);
     expect(content.invocations.every((invocation) => invocation.key === keyFromName(invocation.name))).toBe(true);
+  });
+
+  it("applies SRD 5.2.1 category, subtype, and description corrections to magic items", () => {
+    const byKey = new Map(content.magicItems.map((item) => [item.key, item]));
+    for (const rod of [
+      "immovable-rod",
+      "rod-of-absorption",
+      "rod-of-alertness",
+      "rod-of-lordly-might",
+      "rod-of-resurrection",
+      "rod-of-rulership",
+      "rod-of-security",
+    ]) {
+      expect(byKey.get(rod)?.category, rod).toBe("rod");
+    }
+    expect(byKey.get("spell-scroll")?.category).toBe("scroll");
+    expect(byKey.get("ammunition-1")).toMatchObject({ subtype: "Any Ammunition", rarity: "uncommon" });
+    expect(byKey.get("ammunition-1")?.description).toContain("You have a +1 bonus to attack rolls and damage rolls");
+    expect(byKey.get("ammunition-2")).toMatchObject({ subtype: "Any Ammunition", rarity: "rare" });
+    expect(byKey.get("ammunition-3")).toMatchObject({ subtype: "Any Ammunition", rarity: "very-rare" });
+    for (const variant of [
+      "weapon-1",
+      "weapon-2",
+      "weapon-3",
+      "wand-of-the-war-mage-1",
+      "wand-of-the-war-mage-2",
+      "wand-of-the-war-mage-3",
+      "horn-of-valhalla-1",
+      "horn-of-valhalla-2",
+      "horn-of-valhalla-3",
+      "horn-of-valhalla-4",
+    ]) {
+      expect(byKey.get(variant)?.description, variant).not.toMatch(/^(Common|Uncommon|Rare|Very Rare|Legendary|Artifact) \([^)]+\)/);
+    }
+    expect(byKey.get("ring-of-spell-storing")?.description).toContain("1d6 - 1 levels");
+    expect(byKey.get("rod-of-lordly-might")?.description).not.toContain("grants a+3 bonus");
+    expect(byKey.get("rod-of-lordly-might")?.description).toContain("grants a +3 bonus");
   });
 
   it("loads with no issue, in the schema and in the engine", () => {
@@ -251,6 +288,7 @@ describe("the corrections of the upstream data", () => {
     condition: content.conditions,
     species: content.species,
     equipment: content.equipment,
+    magicItem: content.magicItems,
     language: content.languages,
     feature: content.classes.flatMap((c) => c.features ?? []),
     monster: monstersContent.monsters,

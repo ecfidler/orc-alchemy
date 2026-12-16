@@ -5,7 +5,7 @@
 // record, and an `add` effect needs a number, so the rule is a hook.
 
 import { z } from "zod";
-import { Value } from "../../format/schema.ts";
+import { SKILL_KEYS, Value } from "../../format/schema.ts";
 import { defineHook, recordBonusParts, SkillKey } from "./hook.ts";
 
 export const skillBonusHook = defineHook({
@@ -13,9 +13,10 @@ export const skillBonusHook = defineHook({
   args: z.strictObject({
     /** The label of the bonus in the contributions. */
     name: z.string().min(1),
-    skills: z.array(SkillKey).min(1),
+    /** The skills whose checks get the bonus. Without it, all 18 skills. */
+    skills: z.array(SkillKey).min(1).optional(),
     /** A number, or a value form, for example `{ "sum": [{ "read": "abilityModifiers", "entry": "wis" }], "min": 1 }`. */
     bonus: Value,
   }),
-  apply: ({ name, skills, bonus }, call) => recordBonusParts("skillBonuses", skills, bonus, name, call),
+  apply: ({ name, skills, bonus }, call) => recordBonusParts("skillBonuses", skills ?? SKILL_KEYS, bonus, name, call),
 });

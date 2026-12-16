@@ -203,7 +203,7 @@ interface ReferenceCheck {
   rawItem?: string;
 }
 
-const FEATURE_RECORD_TYPES: readonly RecordType[] = ["classes", "subclasses", "species", "backgrounds", "feats", "invocations"];
+const FEATURE_RECORD_TYPES: readonly RecordType[] = ["classes", "subclasses", "species", "backgrounds", "feats", "invocations", "magicItems"];
 
 const READ_ENTRY_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
   classLevels: ["classes"],
@@ -224,12 +224,14 @@ const HAS_ITEM_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
   conditionImmunities: ["conditions"],
   toolProficiencies: ["equipment"],
   weaponMasteries: ["equipment"],
-  weapons: ["equipment"],
+  weapons: ["equipment", "magicItems"],
   wornArmor: ["equipment"],
   inventory: ["equipment"],
   weaponProficiencies: ["equipment"],
   metamagic: ["metamagic"],
   invocations: ["invocations"],
+  magicItems: ["magicItems"],
+  attunedItems: ["magicItems"],
 };
 
 function hasConditionReference(has: string, item: string, path: IssuePath): ReferenceCheck[] {
@@ -328,7 +330,7 @@ function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): bool
   if (type === "classes" || type === "subclasses") {
     return (record as { features?: readonly { key: string }[] }).features?.some((f) => f.key === trait) ?? false;
   }
-  if (type === "species" || type === "backgrounds") {
+  if (type === "species" || type === "backgrounds" || type === "magicItems") {
     return (record as { traits?: readonly { key: string }[] }).traits?.some((t) => t.key === trait) ?? false;
   }
   if (type === "feats") {

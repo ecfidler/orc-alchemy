@@ -23,6 +23,7 @@ export const RECORD_TYPES = [
   "feats",
   "spells",
   "equipment",
+  "magicItems",
   "monsters",
   "metamagic",
   "invocations",
@@ -382,6 +383,19 @@ export const EquipmentRecord = z.strictObject({
   contents: z.array(EquipmentItem).optional(),
 });
 
+export const MAGIC_ITEM_CATEGORIES = ["armor", "potion", "ring", "rod", "scroll", "staff", "wand", "weapon", "wondrous-item"] as const;
+export const MAGIC_ITEM_RARITIES = ["common", "uncommon", "rare", "very-rare", "legendary", "artifact", "varies"] as const;
+
+export const MagicItemRecord = z.strictObject({
+  ...recordFields,
+  category: z.enum(MAGIC_ITEM_CATEGORIES),
+  subtype: z.string().min(1).optional(),
+  rarity: z.enum(MAGIC_ITEM_RARITIES),
+  attunement: z.boolean(),
+  attunementRequirement: z.string().min(1).optional(),
+  prerequisites: z.array(Prerequisite).optional(),
+});
+
 const MonsterSenses = z.strictObject({
   blindsight: z.int().min(0).optional(),
   darkvision: z.int().min(0).optional(),
@@ -458,6 +472,7 @@ export const RECORD_SCHEMAS = {
   feats: FeatRecord,
   spells: SpellRecord,
   equipment: EquipmentRecord,
+  magicItems: MagicItemRecord,
   monsters: MonsterRecord,
   metamagic: MetamagicRecord,
   invocations: InvocationRecord,
@@ -477,6 +492,7 @@ export type BackgroundRecord = z.infer<typeof BackgroundRecord>;
 export type FeatRecord = z.infer<typeof FeatRecord>;
 export type SpellRecord = z.infer<typeof SpellRecord>;
 export type EquipmentRecord = z.infer<typeof EquipmentRecord>;
+export type MagicItemRecord = z.infer<typeof MagicItemRecord>;
 export type MonsterRecord = z.infer<typeof MonsterRecord>;
 export type MetamagicRecord = z.infer<typeof MetamagicRecord>;
 export type InvocationRecord = z.infer<typeof InvocationRecord>;
@@ -495,6 +511,7 @@ export interface Records {
   feats: FeatRecord;
   spells: SpellRecord;
   equipment: EquipmentRecord;
+  magicItems: MagicItemRecord;
   monsters: MonsterRecord;
   metamagic: MetamagicRecord;
   invocations: InvocationRecord;

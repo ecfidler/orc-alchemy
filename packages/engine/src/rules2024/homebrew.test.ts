@@ -289,6 +289,32 @@ describe("example homebrew pack", () => {
     const lock = evaluate(warlock, WITH_EXAMPLE).built;
     expect(lock.invocations).toEqual([{ key: "hb-example:star-sight", name: "Star Sight" }]);
     expect(lock.darkvision).toBe(120);
+
+    // Magic item: hb-example:starlight-signet adds +1 AC and +5 ft speed when attuned, and nothing when unattuned.
+    const unattuned = evaluate(
+      { ...homebrewFighter(4), selections: [...homebrewFighter(4).selections, { key: "magic-items", options: [{ key: "hb-example:starlight-signet" }] }] },
+      WITH_EXAMPLE,
+    );
+    expect(unattuned.problems).toEqual([]);
+    expect(unattuned.built.magicItems).toEqual(["hb-example:starlight-signet"]);
+    expect(unattuned.built.attunedItems).toEqual([]);
+    expect(unattuned.built.armorClass).toBe(17);
+    expect(unattuned.built.speed).toBe(40);
+
+    const attuned = evaluate(
+      {
+        ...homebrewFighter(4),
+        selections: [
+          ...homebrewFighter(4).selections,
+          { key: "magic-items", options: [{ key: "hb-example:starlight-signet", selections: [{ key: "attuned", option: { key: "yes" } }] }] },
+        ],
+      },
+      WITH_EXAMPLE,
+    );
+    expect(attuned.problems).toEqual([]);
+    expect(attuned.built.attunedItems).toEqual(["hb-example:starlight-signet"]);
+    expect(attuned.built.armorClass).toBe(18);
+    expect(attuned.built.speed).toBe(45);
   });
 });
 
@@ -411,6 +437,8 @@ describe("facade functions with homebrew packs", () => {
     expect(listRecords("classes", WITH_EXAMPLE).map((c) => c.reference)).toContain("hb-example:warden");
     expect(getRecord("classes", "hb-example:warden", WITH_EXAMPLE)?.name).toBe("Warden");
     expect(getRecord("classes", "hb-example:warden")?.name).toBeUndefined();
+    expect(listRecords("magicItems", WITH_EXAMPLE).map((m) => m.reference)).toContain("hb-example:starlight-signet");
+    expect(getRecord("magicItems", "hb-example:starlight-signet", WITH_EXAMPLE)?.name).toBe("Starlight Signet");
 
     // buildCharacter, select, deselect, addLevel, removeLevel with packs.
     let entity: Entity2024 = { selections: [] };

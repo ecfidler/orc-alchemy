@@ -10,7 +10,7 @@ export * from "./core/template.ts";
 export * from "./format/keys.ts";
 export { checkReferences, type IssuePath, type LoadIssue, type LoadOptions, type LoadResult, loadPack, type Upgrade } from "./format/load.ts";
 export * from "./format/schema.ts";
-export { type ArmorClassFormula, type Built2024, isProficient, UNARMED_STRIKE } from "./rules2024/built.ts";
+export { type ArmorClassFormula, type Built2024, isProficient, SPEED_KINDS, UNARMED_STRIKE } from "./rules2024/built.ts";
 export { BUILT_IN, SRD52 } from "./rules2024/built-in.ts";
 export { type Content, findRecord, recordsOf } from "./rules2024/content.ts";
 export {
@@ -36,6 +36,7 @@ export {
   setValue,
 } from "./rules2024/evaluate.ts";
 export { defineHook, HOOKS, type Hook, type HookRegistry } from "./rules2024/hooks/index.ts";
+export { MAX_ATTUNED_ITEMS, magicItemOption } from "./rules2024/magic-items.ts";
 export { isMonstersLoaded, loadMonsters } from "./rules2024/monsters.ts";
 export { type ContentPackOptions, loadContentPack } from "./rules2024/packs.ts";
 export { RecordError } from "./rules2024/record-values.ts";

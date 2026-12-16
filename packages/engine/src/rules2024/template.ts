@@ -12,6 +12,7 @@ import { BUILT_IN } from "./built-in.ts";
 import { languageOption } from "./choices.ts";
 import { type Content, recordsOf } from "./content.ts";
 import { armorOptions, carriedItemOptions, shieldOptions, weaponOptions } from "./equipment.ts";
+import { magicItemOptions } from "./magic-items.ts";
 import { backgroundOption, classOption, speciesOption } from "./records.ts";
 
 /** The Standard Array (SRD 5.2.1 p21). */
@@ -108,6 +109,7 @@ export function createTemplate(content: Content): Template<Built2024> {
       selection({ name: "Shield", min: 0, options: shieldOptions(content) }),
       selection({ name: "Weapons", min: 0, max: null, multiselect: true, options: weaponOptions(content) }),
       selection({ name: "Equipment", min: 0, max: null, multiselect: true, options: carriedItemOptions(content) }),
+      selection({ name: "Magic Items", min: 0, max: null, multiselect: true, options: magicItemOptions(content) }),
     ],
   };
 }

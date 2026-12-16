@@ -348,6 +348,17 @@
       }
     }
   ],
+  "magicItems": [
+    {
+      "key": "starlight-signet",
+      "name": "Starlight Signet",
+      "category": "ring",
+      "rarity": "uncommon",
+      "attunement": true,
+      "description": "While wearing this silver signet ring, you gain a +1 bonus to Armor Class and your Speed increases by 5 feet.",
+      "effects": [{ "add": "armorClass", "value": 1, "name": "Starlight Signet" }, { "add": "speed", "value": 5, "name": "Starlight Signet" }]
+    }
+  ],
   "metamagic": [
     {
       "key": "prismatic-spell",

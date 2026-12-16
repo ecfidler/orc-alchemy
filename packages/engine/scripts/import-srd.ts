@@ -6,7 +6,8 @@
 //
 //   bun scripts/import-srd.ts <checkout of 5e-srd-api>                    write all files
 //   bun scripts/import-srd.ts <checkout of 5e-srd-api> --monsters         write monsters pack, provenance, and notice only
-//   bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] --check  compare with the committed files
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> --magic-items      update only magicItems in srd52.json
+//   bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters|--magic-items] --check  compare with committed files
 //
 // The script fills the display layer and the typed fields of each record.
 // The effects come from the rules tickets. The output has no date of the
@@ -20,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { keyFromName, parseReference, referenceTo, SRD_PACK } from "../src/format/keys.ts";
 import { loadPack } from "../src/format/load.ts";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
+import { magicItemRecords, mergeSrdMagicItems } from "./import-magic-items.ts";
 import { buildMonstersPack } from "./import-monsters.ts";
 import { CORRECTIONS, type Corrections } from "./srd-corrections.ts";
 import { compact, head, text, Upstream, type UpstreamRecord } from "./srd-import-helpers.ts";
@@ -524,6 +526,7 @@ export function buildPack(dataDir: string, corrections: Corrections = CORRECTION
     feats: featRecords(up, classes),
     spells: spellRecords(up, corrections),
     equipment,
+    magicItems: magicItemRecords(up, corrections),
     ...referenceRecords(up, corrections),
   };
 }
@@ -552,8 +555,9 @@ function main(argv: string[]) {
   const flags = new Set(argv.filter((arg) => arg.startsWith("--")));
   const [checkout] = argv.filter((arg) => !arg.startsWith("--"));
   const monstersOnly = flags.has("--monsters");
+  const magicItemsOnly = flags.has("--magic-items");
   const check = flags.has("--check");
-  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters] [--check]");
+  if (!checkout) throw new Error("Usage: bun scripts/import-srd.ts <checkout of 5e-srd-api> [--monsters|--magic-items] [--check]");
   const git = (...args: string[]) => execFileSync("git", ["-C", checkout, ...args], { encoding: "utf8" }).trim();
   const commit = git("rev-parse", "HEAD");
   if (commit !== UPSTREAM.commit) throw new Error(`The checkout is at ${commit}. Check out ${UPSTREAM.commit}, or change the pin in this script.`);
@@ -562,18 +566,23 @@ function main(argv: string[]) {
   const provenance = json({ repository: UPSTREAM.repository, commit, date: git("log", "-1", "--format=%cI"), path: UPSTREAM.data });
   const files: Record<string, string> = {};
 
-  if (!monstersOnly) {
-    const pack = buildPack(dataDir);
-    validateGeneratedPack("srd52", pack);
-    files["srd52.json"] = json(pack);
-    files["srd52.provenance.json"] = provenance;
+  if (magicItemsOnly) {
+    const merged = mergeSrdMagicItems(join(CONTENT, "srd52.json"), magicItemRecords(new Upstream(dataDir)));
+    validateGeneratedPack("srd52", merged);
+    files["srd52.json"] = json(merged);
+  } else {
+    if (!monstersOnly) {
+      const pack = buildPack(dataDir);
+      validateGeneratedPack("srd52", pack);
+      files["srd52.json"] = json(pack);
+      files["srd52.provenance.json"] = provenance;
+    }
+    const monstersPack = buildMonstersPack(dataDir, ATTRIBUTION);
+    validateGeneratedPack("srd52-monsters", monstersPack);
+    files["srd52-monsters.json"] = json(monstersPack);
+    files["srd52-monsters.provenance.json"] = provenance;
+    files["NOTICE-5e-bits.md"] = notice(checkout);
   }
-
-  const monstersPack = buildMonstersPack(dataDir, ATTRIBUTION);
-  validateGeneratedPack("srd52-monsters", monstersPack);
-  files["srd52-monsters.json"] = json(monstersPack);
-  files["srd52-monsters.provenance.json"] = provenance;
-  files["NOTICE-5e-bits.md"] = notice(checkout);
 
   if (check) {
     const stale = Object.entries(files).filter(([name, content]) => readFileSync(join(CONTENT, name), "utf8") !== content);

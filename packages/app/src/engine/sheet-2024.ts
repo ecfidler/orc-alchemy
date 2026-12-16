@@ -5,7 +5,7 @@
 // content. The spells, the slots and the casters come from the spell values
 // of Built2024 (ORC-229).
 
-import { BUILT_IN, type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SRD_PACK } from "@orc-alchemy/engine";
+import { BUILT_IN, type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
 import type { FeatureSource } from "./feature-identity.ts";
 import { featureId } from "./feature-path.ts";
 import { hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
@@ -41,6 +41,9 @@ function nameOf(content: Content, types: RecordType | readonly RecordType[], ref
 
 /** The Shield record: Built2024 says only whether the character uses a shield. */
 const SHIELD = referenceTo(SRD_PACK, "shield");
+
+/** Special movement speed kinds in canonical display order. */
+const SPECIAL_SPEED_KINDS = SPEED_KINDS.filter((kind) => kind !== "walk");
 
 const REST_NAMES: Record<string, string> = { "short-rest": "Short rest", "long-rest": "Long rest" };
 
@@ -115,7 +118,7 @@ const item = (content: Content, reference: string, quantity: number, equipped: b
 });
 
 /** The record types that can give a spell that is always prepared, in the order to look for the name of the source. */
-const SPELL_SOURCES: RecordType[] = ["species", "feats", "subclasses", "classes", "backgrounds"];
+const SPELL_SOURCES: RecordType[] = ["species", "feats", "subclasses", "classes", "backgrounds", "magicItems"];
 
 /** "1/Long rest" for one cast without a slot each Long Rest. */
 const castNoteOf = (uses: Built2024["spells"][number]["uses"]) =>
@@ -211,6 +214,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     return feature.name === feat.name ? category : `${feat.name}, ${category}`;
   };
   const weaponOf = (reference: string) => built.weapons.find((weapon) => weapon.key === reference);
+  const magicItemSet = new Set(built.magicItems);
   const classes = built.classes.map((key) => {
     const subclass = built.subclasses[key];
     return {
@@ -280,7 +284,13 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     conditions: [],
     conditionImmune: [],
     hitDice: hitDiceLeft(hitDiceTotals(classes), new Map()),
-    speeds: [{ feet: built.speed, label: null }],
+    speeds: [
+      { feet: built.speed, label: null },
+      ...SPECIAL_SPEED_KINDS.flatMap((kind) => {
+        const feet = built.speeds[kind];
+        return feet === undefined ? [] : [{ feet, label: keyToName(kind) }];
+      }),
+    ],
     speedCause: null,
     darkvision: built.darkvision,
 
@@ -332,12 +342,21 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     },
 
     equipment: {
-      weapons: byName(built.weapons.map((weapon) => item(content, weapon.key, 1, true))),
+      weapons: byName(
+        built.weapons.filter((weapon) => !magicItemSet.has(weapon.key)).map((weapon) => ({ key: weapon.key, name: weapon.name, quantity: 1, equipped: true })),
+      ),
       armor: byName([
         ...(built.wornArmor === null ? [] : [item(content, built.wornArmor, 1, true)]),
         ...(built.shield ? [item(content, SHIELD, 1, true)] : []),
       ]),
-      magicItems: [],
+      magicItems: byName(
+        built.magicItems.map((reference) => ({
+          key: reference,
+          name: weaponOf(reference)?.name ?? nameOf(content, "magicItems", reference),
+          quantity: 1,
+          equipped: built.attunedItems.includes(reference),
+        })),
+      ),
       other: byName(built.inventory.map((carried) => item(content, carried.item, carried.quantity, false))),
       treasure: built.gold > 0 ? [{ key: "gp", name: "Gp", quantity: built.gold, equipped: false }] : [],
     },

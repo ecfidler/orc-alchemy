@@ -152,6 +152,7 @@ describe("level 1", () => {
       "shield",
       "weapons",
       "equipment",
+      "magic-items",
     ]);
   });
 

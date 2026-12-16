@@ -49,18 +49,32 @@ export const base: Base<Built2024> = {
   creatureType: "humanoid",
   size: "medium",
   speed: 30,
+  speeds: {},
   darkvision: 0,
   background: null,
 
   baseAbilities: forEachAbility(() => 10),
   abilityIncreases: [],
+  abilityMinimums: [],
+  abilityMinimumBoosts: [],
   // Each increase stops at its own maximum (SRD 5.2.1 p21, p87). The increases with the lower maximum apply first,
   // so an Epic Boon (maximum 30) counts after the increases of character creation and of the other feats, whatever the
-  // order of the choices.
-  abilities: m.derived(["baseAbilities", "abilityIncreases"], (q) => {
+  // order of the choices. Ability minimums (for example Gauntlets of Ogre Power) apply after increases, boosted by
+  // any matching abilityMinimumBoosts (for example Hammer of Thunderbolts).
+  abilities: m.derived(["baseAbilities", "abilityIncreases", "abilityMinimums", "abilityMinimumBoosts"], (q) => {
     const scores = { ...q("baseAbilities") };
     for (const { ability, amount, max } of q("abilityIncreases").toSorted((a, b) => a.max - b.max)) {
       scores[ability] = Math.max(scores[ability], Math.min(max, scores[ability] + amount));
+    }
+    const boosts = q("abilityMinimumBoosts");
+    for (const { ability, minimum, source } of q("abilityMinimums")) {
+      let effective = minimum;
+      for (const boost of boosts) {
+        if (boost.ability === ability && boost.sources.includes(source)) {
+          effective = Math.max(effective, Math.min(boost.max, effective + boost.amount));
+        }
+      }
+      scores[ability] = Math.max(scores[ability], effective);
     }
     return scores;
   }),
@@ -119,6 +133,8 @@ export const base: Base<Built2024> = {
   spellcasting: [],
   spellSlots: m.derived(["spellcasting"], (q) => spellSlots(q("spellcasting"))),
   pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
+  spellAttackBonus: 0,
+  spellSaveDcBonus: 0,
   spellcastingBlocked: false,
   wildShape: null,
   metamagic: [],
@@ -128,6 +144,7 @@ export const base: Base<Built2024> = {
   wornArmorStats: null,
   wornArmorCategory: m.derived(["wornArmorStats"], (q) => q("wornArmorStats")?.category ?? null),
   stealthDisadvantage: m.derived(["wornArmorStats"], (q) => q("wornArmorStats")?.stealthDisadvantage === true),
+  ignoreArmorStrengthPenalty: false,
   shield: false,
   armorWithoutTraining: m.derived(["wornArmorStats", "armorTraining"], (q) => {
     const armor = q("wornArmorStats");
@@ -149,28 +166,59 @@ export const base: Base<Built2024> = {
 
   weaponMasteries: [],
   weapons: [],
+  weaponDamageBonuses: {},
   rangedAttackBonus: 0,
   attacksPerAction: 1,
   martialArtsDie: 0,
+  unarmedStrikes: [],
   criticalHitMinimum: 20,
-  // Martial Arts applies without armor and a Shield (p50). It also gives the line of the Unarmed Strike.
+  // Martial Arts applies without armor and a Shield (p50). It and item modifiers (such as Demon Armor) also give the Unarmed Strike line.
   weaponAttacks: m.derived(
-    ["weapons", "abilities", "proficiencyBonus", "weaponProficiencies", "weaponMasteries", "rangedAttackBonus", "martialArtsDie", "wornArmor", "shield"],
+    [
+      "weapons",
+      "weaponDamageBonuses",
+      "abilities",
+      "proficiencyBonus",
+      "weaponProficiencies",
+      "weaponMasteries",
+      "rangedAttackBonus",
+      "martialArtsDie",
+      "unarmedStrikes",
+      "wornArmor",
+      "shield",
+    ],
     (q) => {
       const martialArtsDie = q("wornArmor") === null && !q("shield") ? q("martialArtsDie") : 0;
-      const attacks = q("weapons").map((weapon) =>
-        weaponAttack(weapon, q("abilities"), isProficient(weapon, q("weaponProficiencies")) ? q("proficiencyBonus") : 0, {
+      const damageBonuses = q("weaponDamageBonuses");
+      const attacks = q("weapons").map((weapon) => {
+        const extraDamage =
+          (damageBonuses[weapon.key] ?? 0) + (weapon.baseWeapon && weapon.baseWeapon !== weapon.key ? (damageBonuses[weapon.baseWeapon] ?? 0) : 0);
+        const withBonuses = extraDamage ? { ...weapon, damageBonus: (weapon.damageBonus ?? 0) + extraDamage } : weapon;
+        return weaponAttack(withBonuses, q("abilities"), isProficient(weapon, q("weaponProficiencies")) ? q("proficiencyBonus") : 0, {
           rangedBonus: q("rangedAttackBonus"),
-          mastery: q("weaponMasteries").includes(weapon.key),
+          mastery: q("weaponMasteries").includes(weapon.key) || (weapon.baseWeapon !== undefined && q("weaponMasteries").includes(weapon.baseWeapon)),
           martialArtsDie,
-        }),
-      );
-      return martialArtsDie > 0 ? [...attacks, unarmedStrike(q("abilities"), q("proficiencyBonus"), martialArtsDie)] : attacks;
+        });
+      });
+      const unarmedMods = q("unarmedStrikes");
+      if (martialArtsDie === 0 && unarmedMods.length === 0) return attacks;
+      const die = Math.max(martialArtsDie, ...unarmedMods.map((mod) => mod.die ?? 0)) || 1;
+      let damageType = "srd52:bludgeoning";
+      let attackBonus = 0;
+      let damageBonus = 0;
+      for (const mod of unarmedMods) {
+        if (mod.damageType !== undefined) damageType = mod.damageType;
+        attackBonus += mod.attackBonus ?? 0;
+        damageBonus += mod.damageBonus ?? 0;
+      }
+      return [...attacks, unarmedStrike(q("abilities"), q("proficiencyBonus"), die, { damageType, attackBonus, damageBonus, useDex: martialArtsDie > 0 })];
     },
   ),
   savingThrowAttacks: [],
 
   inventory: [],
+  magicItems: [],
+  attunedItems: [],
   gold: 0,
   chosenTools: {},
 };
