@@ -56,13 +56,13 @@ export interface SpellNumbers {
 }
 
 /** The values that `spellNumbers` reads: put them in the `deps` of a modifier that calls it. */
-export const SPELL_NUMBER_DEPS = ["abilityModifiers", "proficiencyBonus"] as const;
+export const SPELL_NUMBER_DEPS = ["abilityModifiers", "proficiencyBonus", "spellAttackBonus", "spellSaveDcBonus"] as const;
 
 /** The spell save DC and the spell attack bonus of `ability`, for a class or a trait. */
 export function spellNumbers(q: Reader<Built2024>, ability: Ability): SpellNumbers {
   const modifier = q("abilityModifiers")[ability];
   const proficiency = q("proficiencyBonus");
-  return { saveDc: 8 + modifier + proficiency, attackBonus: modifier + proficiency };
+  return { saveDc: 8 + modifier + proficiency + q("spellSaveDcBonus"), attackBonus: modifier + proficiency + q("spellAttackBonus") };
 }
 
 /** A spell in a class spellbook. `from` names an extra spellbook pool, or is omitted for base spellbook spells. */

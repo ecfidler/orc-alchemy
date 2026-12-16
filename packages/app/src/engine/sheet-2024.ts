@@ -115,7 +115,7 @@ const item = (content: Content, reference: string, quantity: number, equipped: b
 });
 
 /** The record types that can give a spell that is always prepared, in the order to look for the name of the source. */
-const SPELL_SOURCES: RecordType[] = ["species", "feats", "subclasses", "classes", "backgrounds"];
+const SPELL_SOURCES: RecordType[] = ["species", "feats", "subclasses", "classes", "backgrounds", "magicItems"];
 
 /** "1/Long rest" for one cast without a slot each Long Rest. */
 const castNoteOf = (uses: Built2024["spells"][number]["uses"]) =>
@@ -280,7 +280,12 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     conditions: [],
     conditionImmune: [],
     hitDice: hitDiceLeft(hitDiceTotals(classes), new Map()),
-    speeds: [{ feet: built.speed, label: null }],
+    speeds: [
+      { feet: built.speed, label: null },
+      ...Object.entries(built.speeds)
+        .filter((entry): entry is [string, number] => entry[1] !== undefined)
+        .map(([kind, feet]) => ({ feet, label: keyToName(kind) })),
+    ],
     speedCause: null,
     darkvision: built.darkvision,
 
@@ -332,12 +337,19 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     },
 
     equipment: {
-      weapons: byName(built.weapons.map((weapon) => item(content, weapon.key, 1, true))),
+      weapons: byName(built.weapons.map((weapon) => ({ key: weapon.key, name: weapon.name, quantity: 1, equipped: true }))),
       armor: byName([
         ...(built.wornArmor === null ? [] : [item(content, built.wornArmor, 1, true)]),
         ...(built.shield ? [item(content, SHIELD, 1, true)] : []),
       ]),
-      magicItems: [],
+      magicItems: byName(
+        built.magicItems.map((reference) => ({
+          key: reference,
+          name: nameOf(content, "magicItems", reference),
+          quantity: 1,
+          equipped: built.attunedItems.includes(reference),
+        })),
+      ),
       other: byName(built.inventory.map((carried) => item(content, carried.item, carried.quantity, false))),
       treasure: built.gold > 0 ? [{ key: "gp", name: "Gp", quantity: built.gold, equipped: false }] : [],
     },

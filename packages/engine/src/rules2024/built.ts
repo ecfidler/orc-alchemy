@@ -61,6 +61,18 @@ export interface AbilityIncrease {
   source: string;
 }
 
+/** A floor on one ability score from an item or feature such as Gauntlets of Ogre Power. */
+export interface AbilityMinimum {
+  ability: Ability;
+  minimum: number;
+  source: string;
+}
+
+/** The movement speeds of a character. */
+export const SPEED_KINDS = ["walk", "climb", "swim", "fly", "burrow"] as const;
+export type SpeedKind = (typeof SPEED_KINDS)[number];
+export type SpecialSpeedKind = Exclude<SpeedKind, "walk">;
+
 export type FeatCategory = (typeof FEAT_CATEGORIES)[number];
 
 export interface FeatTaken {
@@ -190,7 +202,15 @@ export type ArmorStats = z.infer<typeof Armor> & { key: string; name: string };
  * 5.2.1 p90 to p91). `key` is the reference of the record, and `damageType`
  * is the reference of the damage type record.
  */
-export type WeaponStats = z.infer<typeof Weapon> & { key: string; name: string; damageType: string };
+export type WeaponStats = z.infer<typeof Weapon> & {
+  key: string;
+  name: string;
+  damageType: string;
+  /** The reference of the base weapon record, for a magic weapon built on an SRD or homebrew weapon. */
+  baseWeapon?: string;
+  attackBonus?: number;
+  damageBonus?: number;
+};
 
 export type WeaponMastery = (typeof WEAPON_MASTERIES)[number];
 
@@ -234,12 +254,15 @@ export interface Built2024 {
   size: Size;
   /** Feet. */
   speed: number;
+  /** Special movement speeds in feet, for example `{ swim: 40, climb: 30 }`. */
+  speeds: Readonly<Partial<Record<SpecialSpeedKind, number>>>;
   /** Feet, 0 without Darkvision. */
   darkvision: number;
   background: string | null;
 
   baseAbilities: AbilityScores;
   abilityIncreases: readonly AbilityIncrease[];
+  abilityMinimums: readonly AbilityMinimum[];
   abilities: AbilityScores;
   abilityModifiers: AbilityScores;
 
@@ -304,6 +327,10 @@ export interface Built2024 {
   spellSlots: readonly number[];
   /** The Pact Magic slots, or null without Pact Magic. */
   pactSlots: PactSlots | null;
+  /** Flat bonus added to spell attack rolls across all casters and granted spells. */
+  spellAttackBonus: number;
+  /** Flat bonus added to spell save DCs across all casters and granted spells. */
+  spellSaveDcBonus: number;
   /**
    * True when a rule blocks spellcasting, such as wearing armor without
    * training (SRD 5.2.1 p92, p104). The character keeps the spells, save DC,
@@ -369,6 +396,10 @@ export interface Built2024 {
 
   /** The items that the character carries. */
   inventory: readonly InventoryItem[];
+  /** References of the magic items that the character possesses. */
+  magicItems: readonly string[];
+  /** References of the magic items to which the character is attuned. */
+  attunedItems: readonly string[];
   /** Gold pieces. */
   gold: number;
   /** The tools that the player chose in the typed tool field of a record, by the reference of the record. Starting equipment reads them. */
@@ -404,8 +435,13 @@ function signed(bonus: number): string {
 }
 
 /** Whether the character has proficiency with a weapon: by its category, or by the weapon itself, as the Rogue has with the Rapier. */
-export function isProficient(weapon: Pick<WeaponStats, "key" | "category">, proficiencies: readonly string[]): boolean {
-  return proficiencies.includes(weapon.category) || proficiencies.includes(weapon.key) || proficiencies.includes(parseReference(weapon.key).key);
+export function isProficient(weapon: Pick<WeaponStats, "key" | "category" | "baseWeapon">, proficiencies: readonly string[]): boolean {
+  return (
+    proficiencies.includes(weapon.category) ||
+    proficiencies.includes(weapon.key) ||
+    proficiencies.includes(parseReference(weapon.key).key) ||
+    (weapon.baseWeapon !== undefined && (proficiencies.includes(weapon.baseWeapon) || proficiencies.includes(parseReference(weapon.baseWeapon).key)))
+  );
 }
 
 function dice({ count, die }: { count: number; die: number }): string {
@@ -444,12 +480,13 @@ export function weaponAttack(
   const damageDie = (roll: { count: number; die: number }) =>
     martialArts && roll.count === 1 && martialArtsDie > roll.die ? { count: 1, die: martialArtsDie } : roll;
   const heavyScore = weapon.ranged ? scores.dex : scores.str;
+  const damageModifier = ability + (weapon.damageBonus ?? 0);
   return {
     weapon: weapon.key,
     name: weapon.name,
-    attackBonus: ability + proficiency + (weapon.ranged ? rangedBonus : 0),
-    damage: `${dice(damageDie(weapon.damage))}${signed(ability)}`,
-    ...(weapon.versatile ? { versatileDamage: `${dice(damageDie(weapon.versatile))}${signed(ability)}` } : {}),
+    attackBonus: ability + proficiency + (weapon.ranged ? rangedBonus : 0) + (weapon.attackBonus ?? 0),
+    damage: `${dice(damageDie(weapon.damage))}${signed(damageModifier)}`,
+    ...(weapon.versatile ? { versatileDamage: `${dice(damageDie(weapon.versatile))}${signed(damageModifier)}` } : {}),
     damageType: weapon.damageType,
     properties: weapon.properties,
     ...(weapon.range ? { range: weapon.range } : {}),

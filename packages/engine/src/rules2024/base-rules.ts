@@ -49,18 +49,23 @@ export const base: Base<Built2024> = {
   creatureType: "humanoid",
   size: "medium",
   speed: 30,
+  speeds: {},
   darkvision: 0,
   background: null,
 
   baseAbilities: forEachAbility(() => 10),
   abilityIncreases: [],
+  abilityMinimums: [],
   // Each increase stops at its own maximum (SRD 5.2.1 p21, p87). The increases with the lower maximum apply first,
   // so an Epic Boon (maximum 30) counts after the increases of character creation and of the other feats, whatever the
-  // order of the choices.
-  abilities: m.derived(["baseAbilities", "abilityIncreases"], (q) => {
+  // order of the choices. Ability minimums (for example Gauntlets of Ogre Power) apply after increases.
+  abilities: m.derived(["baseAbilities", "abilityIncreases", "abilityMinimums"], (q) => {
     const scores = { ...q("baseAbilities") };
     for (const { ability, amount, max } of q("abilityIncreases").toSorted((a, b) => a.max - b.max)) {
       scores[ability] = Math.max(scores[ability], Math.min(max, scores[ability] + amount));
+    }
+    for (const { ability, minimum } of q("abilityMinimums")) {
+      scores[ability] = Math.max(scores[ability], minimum);
     }
     return scores;
   }),
@@ -119,6 +124,8 @@ export const base: Base<Built2024> = {
   spellcasting: [],
   spellSlots: m.derived(["spellcasting"], (q) => spellSlots(q("spellcasting"))),
   pactSlots: m.derived(["spellcasting"], (q) => pactSlots(q("spellcasting"))),
+  spellAttackBonus: 0,
+  spellSaveDcBonus: 0,
   spellcastingBlocked: false,
   wildShape: null,
   metamagic: [],
@@ -161,7 +168,7 @@ export const base: Base<Built2024> = {
       const attacks = q("weapons").map((weapon) =>
         weaponAttack(weapon, q("abilities"), isProficient(weapon, q("weaponProficiencies")) ? q("proficiencyBonus") : 0, {
           rangedBonus: q("rangedAttackBonus"),
-          mastery: q("weaponMasteries").includes(weapon.key),
+          mastery: q("weaponMasteries").includes(weapon.key) || (weapon.baseWeapon !== undefined && q("weaponMasteries").includes(weapon.baseWeapon)),
           martialArtsDie,
         }),
       );
@@ -171,6 +178,8 @@ export const base: Base<Built2024> = {
   savingThrowAttacks: [],
 
   inventory: [],
+  magicItems: [],
+  attunedItems: [],
   gold: 0,
   chosenTools: {},
 };

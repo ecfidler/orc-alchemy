@@ -16,6 +16,7 @@
 import { createHash } from "node:crypto";
 import { referenceTo, SRD_PACK } from "../src/format/keys.ts";
 import type { MonsterRecord } from "../src/format/schema.ts";
+import { correctMagicItems, MAGIC_ITEM_CORRECTION_LIST } from "./magic-item-corrections.ts";
 
 /** One correction, for the list in the PR and the test. */
 export interface Correction {
@@ -534,6 +535,7 @@ export const CORRECTIONS = {
     }
     return [...records, ...MISSING_MONSTERS.map((entry) => entry.record)];
   },
+  magicItems: correctMagicItems,
 };
 
 export type Corrections = typeof CORRECTIONS;
@@ -571,4 +573,5 @@ export const CORRECTION_LIST: Correction[] = [
   })),
   ...Object.entries(EQUIPMENT).map(([record, e]) => ({ record: `equipment ${record}`, page: e.page, what: e.what })),
   ...MISSING_MONSTERS.map((entry) => ({ record: `monster ${entry.record.key}`, page: entry.page, what: entry.what })),
+  ...MAGIC_ITEM_CORRECTION_LIST,
 ];

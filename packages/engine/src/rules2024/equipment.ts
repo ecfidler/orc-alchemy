@@ -68,7 +68,8 @@ export function shieldOptions(content: Content): Option<Built2024>[] {
   );
 }
 
-const weaponRecords = (content: Content) => equipmentOf(content, (record) => record.weapon !== undefined);
+/** All equipment records that have a `weapon` table row. */
+export const weaponRecords = (content: Content) => equipmentOf(content, (record) => record.weapon !== undefined);
 
 /**
  * The damage type reference of a weapon. The weapon record names the type by
@@ -82,11 +83,16 @@ function damageTypeOf(content: Content, weapon: string, key: string): string {
   return recordsOf(content, "damageTypes").find(({ record }) => record.key === key)?.reference ?? referenceTo(SRD_PACK, key);
 }
 
+/** Builds WeaponStats from an equipment record that has a `weapon` table row. */
+export function weaponStatsOf(content: Content, reference: string, record: EquipmentRecord): WeaponStats {
+  const weapon = record.weapon as NonNullable<EquipmentRecord["weapon"]>;
+  return { key: reference, name: record.name, ...weapon, damageType: damageTypeOf(content, reference, weapon.damage.type) };
+}
+
 /** The weapon options: each one puts the weapon among the weapons that the character uses. */
 export function weaponOptions(content: Content): Option<Built2024>[] {
   return weaponRecords(content).map(({ reference, record }) => {
-    const weapon = record.weapon as NonNullable<EquipmentRecord["weapon"]>;
-    const stats: WeaponStats = { key: reference, name: record.name, ...weapon, damageType: damageTypeOf(content, reference, weapon.damage.type) };
+    const stats = weaponStatsOf(content, reference, record);
     return option<Built2024>({ key: reference, name: record.name, modifiers: [m.push("weapons", stats)] });
   });
 }

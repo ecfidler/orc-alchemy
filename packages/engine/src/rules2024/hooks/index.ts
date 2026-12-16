@@ -6,6 +6,7 @@
 // ticket that adds a hook puts it in the list of the format doc.
 
 import { abilityScoreIncreaseHook } from "./ability-score-increase.ts";
+import { abilityScoreMinimumHook } from "./ability-score-minimum.ts";
 import { alwaysPreparedChoiceHook } from "./always-prepared-choice.ts";
 import { alwaysPreparedSpellsHook } from "./always-prepared-spells.ts";
 import { armorClassHook } from "./armor-class.ts";
@@ -18,11 +19,13 @@ import { type HookRegistry, registry } from "./hook.ts";
 import { jackOfAllTradesHook } from "./jack-of-all-trades.ts";
 import { languageChoiceHook } from "./language-choice.ts";
 import { magicInitiateHook } from "./magic-initiate.ts";
+import { magicWeaponHook } from "./magic-weapon.ts";
 import { memorizeSpellHook } from "./memorize-spell.ts";
 import { metamagicHook } from "./metamagic.ts";
 import { saveBonusHook } from "./save-bonus.ts";
 import { savingThrowAttackHook } from "./saving-throw-attack.ts";
 import { skillBonusHook } from "./skill-bonus.ts";
+import { speedHook } from "./speed.ts";
 import { spellbookAlwaysPreparedHook } from "./spellbook-always-prepared.ts";
 import { spellbookSpellsHook } from "./spellbook-spells.ts";
 import { spellcastingHook } from "./spellcasting.ts";
@@ -39,8 +42,10 @@ export const HOOKS: HookRegistry = registry([
   alwaysPreparedChoiceHook,
   savingThrowAttackHook,
   abilityScoreIncreaseHook,
+  abilityScoreMinimumHook,
   featChoiceHook,
   magicInitiateHook,
+  magicWeaponHook,
   weaponMasteryHook,
   expertiseHook,
   jackOfAllTradesHook,
@@ -50,6 +55,7 @@ export const HOOKS: HookRegistry = registry([
   extraSpellListsHook,
   skillBonusHook,
   saveBonusHook,
+  speedHook,
   wildShapeHook,
   wildShapeFormsHook,
   spellbookSpellsHook,

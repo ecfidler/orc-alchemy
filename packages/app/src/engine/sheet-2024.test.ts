@@ -337,3 +337,41 @@ describe("toSheet2024, the id, the source and the level of each feature (ORC-466
     expect(feat?.id).toMatch(/^feat\/[a-z-]+\//);
   });
 });
+
+describe("toSheet2024, magic items and special speeds (ORC-258)", () => {
+  const baseCheck = fighter.checks.find((c) => c.level === 5)!;
+  const entity = {
+    ...baseCheck.entity,
+    selections: [
+      ...baseCheck.entity.selections,
+      {
+        key: "magic-items",
+        options: [
+          { key: "srd52:cloak-of-protection", selections: [{ key: "attuned", option: { key: "yes" } }] },
+          { key: "srd52:ring-of-protection" },
+          { key: "srd52:ring-of-swimming" },
+          { key: "srd52:weapon-1", selections: [{ key: "weapon", option: { key: "srd52:greatsword" } }] },
+        ],
+      },
+    ],
+  };
+  const sheet = toSheet2024(evaluate(entity, { rules: "2024" }).built);
+
+  test("lists magic items with attunement state, special speeds, and magic weapon attacks", () => {
+    expect(sheet.equipment.magicItems).toEqual([
+      { key: "srd52:cloak-of-protection", name: "Cloak of Protection", quantity: 1, equipped: true },
+      { key: "srd52:ring-of-protection", name: "Ring of Protection", quantity: 1, equipped: false },
+      { key: "srd52:ring-of-swimming", name: "Ring of Swimming", quantity: 1, equipped: false },
+      { key: "srd52:weapon-1", name: "Weapon +1", quantity: 1, equipped: false },
+    ]);
+    expect(sheet.speeds).toEqual([
+      { feet: 30, label: null },
+      { feet: 40, label: "Swim" },
+    ]);
+    expect(sheet.weaponAttacks.find((a) => a.key === "srd52:weapon-1")).toMatchObject({
+      name: "Weapon +1 (Greatsword)",
+      proficient: true,
+      mastery: "Graze",
+    });
+  });
+});

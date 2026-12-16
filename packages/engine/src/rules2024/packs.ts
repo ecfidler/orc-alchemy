@@ -13,6 +13,7 @@ import type { AnyRecord, Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
 import type { Content } from "./content.ts";
 import { HOOKS } from "./hooks/index.ts";
+import { magicItemOption } from "./magic-items.ts";
 import { RecordError } from "./record-values.ts";
 import { backgroundOption, classOption, featOption, invocationOption, speciesOption, subclassOption } from "./records.ts";
 
@@ -31,6 +32,7 @@ const CONVERTERS: { [T in RecordType]?: Converter<T> } = {
   feats: featOption,
   subclasses: subclassOption,
   invocations: invocationOption,
+  magicItems: magicItemOption,
 };
 
 /** Reads a pack file that `JSON.parse` gave, for the 2024 engine. */

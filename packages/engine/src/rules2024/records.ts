@@ -89,6 +89,10 @@ function changeModifier(context: Context, effect: Extract<Effect, { set: string 
     if (target === "attacksPerAction") {
       return m.update("attacksPerAction", (current, q) => Math.max(current, value.get(fromReader(q)) as number), options);
     }
+    // Setting Darkvision never lowers an existing longer Darkvision range.
+    if (target === "darkvision") {
+      return m.update("darkvision", (current, q) => Math.max(current, value.get(fromReader(q)) as number), options);
+    }
     return m.set(key, get as never, options);
   }
   // An `add` applies after the other changes of its value, so a later `set`, such as the Speed of a species, does not hide it.
@@ -200,7 +204,7 @@ export function effectParts(context: Context, effects: readonly Effect[], path: 
  * A feature on the sheet for each trait of the record. A trait with uses
  * reads the sheet values of its amount. `level` gates a class feature.
  */
-function traitFeatures(context: Context, traits: readonly (Trait & { level?: number })[]): OptionModifier<Built2024>[] {
+export function traitFeatures(context: Context, traits: readonly (Trait & { level?: number })[]): OptionModifier<Built2024>[] {
   return traits.map((trait) => {
     const feature: Feature = {
       key: `${context.record}/${trait.key}`,

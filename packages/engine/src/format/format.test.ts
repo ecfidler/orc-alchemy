@@ -7,7 +7,17 @@ import { describe, expect, it } from "vitest";
 import examplePack from "./fixtures/example-pack.json" with { type: "json" };
 import { isKey, isReference, keyFromName, parseReference } from "./keys.ts";
 import { checkReferences, loadPack, type Upgrade } from "./load.ts";
-import { BackgroundRecord, FeatRecord, InvocationRecord, MetamagicRecord, MonsterRecord, RECORD_TYPES, SpeciesRecord, SpellRecord } from "./schema.ts";
+import {
+  BackgroundRecord,
+  FeatRecord,
+  InvocationRecord,
+  MagicItemRecord,
+  MetamagicRecord,
+  MonsterRecord,
+  RECORD_TYPES,
+  SpeciesRecord,
+  SpellRecord,
+} from "./schema.ts";
 
 const clone = <T>(value: T): T => structuredClone(value);
 const noHooks = new Set<string>();
@@ -204,6 +214,49 @@ describe("validation", () => {
     expect(MonsterRecord.safeParse({ ...minimal, skills: { flying: 2 } }).success).toBe(false);
     expect(MonsterRecord.safeParse({ ...minimal, senses: { darkvision: 60 } }).success).toBe(false);
     expect(MonsterRecord.safeParse({ ...minimal, extra: true }).success).toBe(false);
+  });
+
+  it("validates magic item records and rejects invalid category, rarity, or unknown fields", () => {
+    const attuned = {
+      key: "cloak-of-protection",
+      name: "Cloak of Protection",
+      category: "wondrous-item",
+      rarity: "uncommon",
+      attunement: true,
+      attunementRequirement: "by a spellcaster",
+      prerequisites: [{ label: "Wizard level 1", test: { atLeast: [{ read: "classLevels", entry: "srd52:wizard" }, 1] } }],
+      description: "You gain a +1 bonus to AC and saving throws.",
+    };
+    const unattuned = {
+      key: "goggles-of-night",
+      name: "Goggles of Night",
+      category: "wondrous-item",
+      subtype: "eyewear",
+      rarity: "uncommon",
+      attunement: false,
+    };
+    expect(MagicItemRecord.safeParse(attuned).success).toBe(true);
+    expect(MagicItemRecord.safeParse(unattuned).success).toBe(true);
+    const pack = {
+      format: "alchemy-content",
+      version: 1,
+      rules: "2024",
+      pack: { id: "hb-mi", name: "Magic Items" },
+      magicItems: [
+        attuned,
+        unattuned,
+        { ...unattuned, key: "bad-cat", category: "trinket" },
+        { ...unattuned, key: "bad-rarity", rarity: "mythic" },
+        { ...unattuned, key: "extra-field", bonus: 1 },
+      ],
+    };
+    const { pack: loaded, issues } = loadPack(pack, { hooks: noHooks });
+    expect(loaded?.magicItems.map((item) => item.key)).toEqual(["cloak-of-protection", "goggles-of-night"]);
+    expect(issues.map((issue) => [issue.path.join("."), issue.dropped])).toEqual([
+      ["magicItems.2.category", "record"],
+      ["magicItems.3.rarity", "record"],
+      ["magicItems.4", "record"],
+    ]);
   });
 
   it("checks skill keys against the 18 SRD skills on classes, backgrounds, and skills", () => {
@@ -502,7 +555,7 @@ describe("keys and references", () => {
       {
         path: ["hb-bad", "feats", 0, "prerequisites", 2, "test", "item"],
         message:
-          '"srd52:fireball" is a record of spells, and this field needs a record of classes or subclasses or species or backgrounds or feats or invocations',
+          '"srd52:fireball" is a record of spells, and this field needs a record of classes or subclasses or species or backgrounds or feats or invocations or magicItems',
         dropped: "none",
       },
       {

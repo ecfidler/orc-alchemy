@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-13T16:00:00Z }
+generated: { by: antigravity/agent, at: 2026-12-13T20:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -218,6 +218,20 @@ The 2024 engine has no `.orcbrew` function.
   properties, range and Versatile damage (`weaponAttacks`), the carried
   items (`inventory`), the gold (`gold`), and the tools that the player
   chose in a record (`chosenTools`).
+- Magic items and attunement (ORC-258):
+  - `magicItems` lists the references of the magic items that the character
+    possesses, and `attunedItems` lists the attuned ones.
+  - A character can attune to at most 3 magic items (SRD 5.2.1 p102). A
+    fourth attuned item fails its prerequisite and reports a problem.
+  - An item with `attunement: true` gates its effects, traits, and
+    prerequisites on attunement. While unattuned, the item stays in
+    `magicItems` and applies no effect.
+  - `abilityMinimums` holds ability score floors (for example Strength 19
+    from Gauntlets of Ogre Power) that apply after `abilityIncreases`.
+  - `speeds` holds special movement speeds (`climb`, `swim`, `fly`,
+    `burrow`) in feet alongside the walking speed (`speed`).
+  - `spellAttackBonus` and `spellSaveDcBonus` add flat bonuses to spell
+    attack rolls and spell save DCs across all casters and granted spells.
 
 # The seam to the app
 
@@ -346,8 +360,8 @@ Its scope:
 
 The milestone gets its tickets when E1 is under way.
 
-Magic items and attunement in the engine (ORC-258) are also after E1.
-That work goes with this milestone, and E1 ends without it.
+Magic items and attunement in the engine (ORC-258) were originally planned
+for after E1. The owner moved ORC-258 into E1 on 2026-12-13.
 
 [^orc-218]: ORC-218: Map: plan the 2024 engine (the decisions index)
 [^spike]: The 2024 engine spike
