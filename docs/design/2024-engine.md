@@ -4,7 +4,7 @@ title: 2024 engine spec
 description: The spec of the 2024 rules engine in packages/engine - the engine model, the facade, the seam to the app, the content format and pipeline, the test strategy with golden characters, and the run order of the E1 build tickets.
 tags: [rules-2024, engine, design]
 status: stable
-generated: { by: antigravity/agent, at: 2026-12-13T20:00:00Z }
+generated: { by: antigravity/agent, at: 2026-12-16T15:15:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-218/map-plan-the-2024-engine
 sources:
   - id: orc-218
@@ -227,9 +227,17 @@ The 2024 engine has no `.orcbrew` function.
     prerequisites on attunement. While unattuned, the item stays in
     `magicItems` and applies no effect.
   - `abilityMinimums` holds ability score floors (for example Strength 19
-    from Gauntlets of Ogre Power) that apply after `abilityIncreases`.
+    from Gauntlets of Ogre Power) that apply after `abilityIncreases`, and
+    `abilityMinimumBoosts` raises matching floors up to a cap (for example
+    Hammer of Thunderbolts).
   - `speeds` holds special movement speeds (`climb`, `swim`, `fly`,
-    `burrow`) in feet alongside the walking speed (`speed`).
+    `burrow`) in feet alongside the walking speed (`speed`), and
+    `ignoreArmorStrengthPenalty` disables the Heavy Armor Strength speed
+    penalty (for example Mithral Armor or Boots of Striding and Springing).
+  - `weaponDamageBonuses` adds flat damage bonuses to specific weapons and
+    their magic variants (for example Bracers of Archery), and
+    `unarmedStrikes` modifies the Unarmed Strike attack line (for example
+    Demon Armor).
   - `spellAttackBonus` and `spellSaveDcBonus` add flat bonuses to spell
     attack rolls and spell save DCs across all casters and granted spells.
 

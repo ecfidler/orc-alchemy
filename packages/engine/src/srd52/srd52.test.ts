@@ -72,9 +72,23 @@ describe("the srd52 pack", () => {
     expect(byKey.get("ammunition-1")?.description).toContain("You have a +1 bonus to attack rolls and damage rolls");
     expect(byKey.get("ammunition-2")).toMatchObject({ subtype: "Any Ammunition", rarity: "rare" });
     expect(byKey.get("ammunition-3")).toMatchObject({ subtype: "Any Ammunition", rarity: "very-rare" });
-    for (const variant of ["weapon-1", "weapon-2", "weapon-3", "wand-of-the-war-mage-1", "wand-of-the-war-mage-2", "wand-of-the-war-mage-3"]) {
-      expect(byKey.get(variant)?.description).not.toMatch(/^(Uncommon|Rare|Very Rare) \(\+[123]\)/);
+    for (const variant of [
+      "weapon-1",
+      "weapon-2",
+      "weapon-3",
+      "wand-of-the-war-mage-1",
+      "wand-of-the-war-mage-2",
+      "wand-of-the-war-mage-3",
+      "horn-of-valhalla-1",
+      "horn-of-valhalla-2",
+      "horn-of-valhalla-3",
+      "horn-of-valhalla-4",
+    ]) {
+      expect(byKey.get(variant)?.description, variant).not.toMatch(/^(Common|Uncommon|Rare|Very Rare|Legendary|Artifact) \([^)]+\)/);
     }
+    expect(byKey.get("ring-of-spell-storing")?.description).toContain("1d6 - 1 levels");
+    expect(byKey.get("rod-of-lordly-might")?.description).not.toContain("grants a+3 bonus");
+    expect(byKey.get("rod-of-lordly-might")?.description).toContain("grants a +3 bonus");
   });
 
   it("loads with no issue, in the schema and in the engine", () => {

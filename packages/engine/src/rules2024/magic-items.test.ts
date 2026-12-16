@@ -86,6 +86,7 @@ describe("acceptance check 1: hand-checked Fighter 5 with +1 Longsword, +1 Plate
     expect(problems).toEqual([]);
     expect(built.magicItems).toEqual(["srd52:weapon-1", "srd52:armor-1", "srd52:cloak-of-protection"]);
     expect(built.attunedItems).toEqual(["srd52:cloak-of-protection"]);
+    expect(contributions.attunedItems?.map((c) => c.name)).toEqual(["Cloak of Protection"]);
 
     // AC: Plate Armor 18 (p92) + Defense 1 (p88) + Armor +1 (p210) + Cloak of Protection 1 (p216) = 21.
     expect(built.baseArmorClass).toBe(18);
@@ -239,11 +240,53 @@ describe("Armor Class and armor-property magic items", () => {
     expect(elvenChain.spellcastingBlocked).toBe(false);
     expect(elvenChain.armorClass).toBe(16);
 
-    // Mithral Armor removes stealthDisadvantage on Plate Armor (SRD p231).
-    const plainPlate = evaluate(fighter5({ armor: "srd52:plate-armor" }), { rules: "2024" }).built;
+    // Mithral Armor removes stealthDisadvantage and Heavy Armor Str penalty on Plate, but NOT on Hide Armor (SRD p231).
+    const lowStrPlate = fighter5({
+      scores: { str: 8, dex: 15, con: 14, int: 10, wis: 12, cha: 13 },
+      backgroundAbilities: twoAndOne("dex", "con"),
+      armor: "srd52:plate-armor",
+    });
+    const plainPlate = evaluate(lowStrPlate, { rules: "2024" }).built;
     expect(plainPlate.stealthDisadvantage).toBe(true);
-    const mithralPlate = evaluate(fighter5({ armor: "srd52:plate-armor" }, [{ key: "srd52:mithral-armor" }]), { rules: "2024" }).built;
+    expect(plainPlate.speed).toBe(20);
+    const mithralPlate = evaluate(withMagicItems(lowStrPlate, [{ key: "srd52:mithral-armor" }]), { rules: "2024" }).built;
     expect(mithralPlate.stealthDisadvantage).toBe(false);
+    expect(mithralPlate.speed).toBe(30);
+    const mithralHide = evaluate(fighter5({ armor: "srd52:hide-armor" }, [{ key: "srd52:mithral-armor" }]), { rules: "2024" }).built;
+    expect(mithralHide.ignoreArmorStrengthPenalty).toBe(false);
+  });
+
+  it("gates Elven Chain, Glamoured Studded Leather, Armor of Invulnerability, Dragon Scale Mail, and Demon Armor on armor", () => {
+    // Elven Chain +1 AC applies on Chain Shirt / Chain Mail, not Plate Armor (Plate 18 + Defense 1 = 19).
+    expect(evaluate(fighter5({ armor: "srd52:plate-armor" }, [{ key: "srd52:elven-chain" }]), { rules: "2024" }).built.armorClass).toBe(19);
+    // Glamoured Studded Leather +1 AC applies on Studded Leather (12 + Dex 1 + Defense 1 + 1 = 15), not Plate (19).
+    expect(evaluate(fighter5({ armor: "srd52:studded-leather-armor" }, [{ key: "srd52:glamoured-studded-leather" }]), { rules: "2024" }).built.armorClass).toBe(
+      15,
+    );
+    expect(evaluate(fighter5({ armor: "srd52:plate-armor" }, [{ key: "srd52:glamoured-studded-leather" }]), { rules: "2024" }).built.armorClass).toBe(19);
+    // Armor of Invulnerability resistances apply on Plate Armor, not Chain Mail.
+    const invulnChain = evaluate(fighter5({ armor: "srd52:chain-mail" }, [attuned("srd52:armor-of-invulnerability")]), { rules: "2024" }).built;
+    expect(invulnChain.resistances).not.toContain("srd52:bludgeoning");
+
+    // Dragon Scale Mail (Red -> Fire): +1 AC (Scale 14 + Dex 1 + Defense 1 + 1 = 17) and Fire resistance only on Scale Mail.
+    const dragonScale = evaluate(
+      fighter5({ armor: "srd52:scale-mail" }, [attuned("srd52:dragon-scale-mail", [{ key: "dragon-kind", option: { key: "red" } }])]),
+      { rules: "2024" },
+    ).built;
+    expect(dragonScale.armorClass).toBe(17);
+    expect(dragonScale.resistances).toContain("srd52:fire");
+    const dragonPlate = evaluate(
+      fighter5({ armor: "srd52:plate-armor" }, [attuned("srd52:dragon-scale-mail", [{ key: "dragon-kind", option: { key: "red" } }])]),
+      { rules: "2024" },
+    ).built;
+    expect(dragonPlate.armorClass).toBe(19);
+    expect(dragonPlate.resistances).not.toContain("srd52:fire");
+
+    // Demon Armor: 1d8 Slashing +1/+1 Unarmed Strike when wearing armor (Str +4, PB +3 -> +8, 1d8+5), none when unarmored.
+    const demonArmored = evaluate(fighter5({ armor: "srd52:plate-armor" }, [attuned("srd52:demon-armor")]), { rules: "2024" }).built;
+    expect(weaponAttackOf(demonArmored, "unarmed-strike")).toMatchObject({ attackBonus: 8, damage: "1d8+5", damageType: "srd52:slashing" });
+    const demonUnarmored = evaluate(fighter5({ armor: null }, [attuned("srd52:demon-armor")]), { rules: "2024" }).built;
+    expect(weaponAttackOf(demonUnarmored, "unarmed-strike")).toBeUndefined();
   });
 });
 
@@ -293,6 +336,45 @@ describe("attack and damage magic items", () => {
     // Wand of the War Mage +1 on Wizard L5 (Int +3, PB +3): spell attack 3+3+1 = 7, DC stays 14.
     const wandWiz = evaluate(wizardEntity(5, [attuned("srd52:wand-of-the-war-mage-1")]), { rules: "2024" }).built;
     expect(wandWiz.spellcasting[0]).toMatchObject({ saveDc: 14, attackBonus: 7 });
+  });
+
+  it("applies Bracers of Archery, Quarterstaff of the Acrobat Thrown 30/120, and Sun Blade Shortsword proficiency", () => {
+    // Bracers of Archery (+2 damage on mundane Longbow and +1 Shortbow; Fighter Dex +1, PB +3).
+    const archer = evaluate(
+      fighter5({ weapons: ["srd52:longbow", "srd52:dagger"] }, [
+        attuned("srd52:bracers-of-archery"),
+        { key: "srd52:weapon-1", selections: [{ key: "weapon", option: { key: "srd52:shortbow" } }] },
+        attuned("srd52:quarterstaff-of-the-acrobat"),
+      ]),
+      { rules: "2024" },
+    ).built;
+    expect(weaponAttackOf(archer, "srd52:longbow")?.damage).toBe("1d8+3");
+    expect(weaponAttackOf(archer, "srd52:weapon-1")?.damage).toBe("1d6+4");
+    expect(weaponAttackOf(archer, "srd52:quarterstaff-of-the-acrobat")).toMatchObject({ range: [30, 120] });
+    expect(weaponAttackOf(archer, "srd52:quarterstaff-of-the-acrobat")?.properties).toContain("thrown");
+
+    // Rogue L1 (proficient in Shortswords, NOT Longswords; Dex 16 -> +3, PB +2): gets PB on Sun Blade -> 3 + 2 + 2 = +7.
+    const rogue: Entity2024 = {
+      values: { name: "Vex" },
+      selections: [
+        { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 16, con: 12, int: 10, wis: 10, cha: 10 } } },
+        {
+          key: "class",
+          options: [
+            {
+              key: "srd52:rogue",
+              selections: [
+                { key: "skill-proficiencies", options: [{ key: "stealth" }, { key: "acrobatics" }, { key: "perception" }, { key: "sleight-of-hand" }] },
+                { key: "starting-equipment", option: { key: "b" } },
+                { key: "levels", options: [{ key: "level-1" }] },
+              ],
+            },
+          ],
+        },
+        { key: "magic-items", options: [attuned("srd52:sun-blade")] },
+      ],
+    };
+    expect(weaponAttackOf(evaluate(rogue, { rules: "2024" }).built, "srd52:sun-blade")).toMatchObject({ attackBonus: 7, damage: "1d8+5" });
   });
 });
 
@@ -362,9 +444,19 @@ describe("ability score magic items", () => {
     expect(humanBelt.resistances).toContain("srd52:poison");
     expect(humanBelt.languages).toContain("srd52:dwarvish");
 
-    // Dwarf Fighter (Darkvision 120) keeps 120 with Belt of Dwarvenkind.
+    // Dwarf Fighter (Darkvision 120, Poison resistance) keeps 120 and gets no duplicate Poison resistance.
     const dwarfBelt = evaluate(fighter5({}, [attuned("srd52:belt-of-dwarvenkind")]), { rules: "2024" }).built;
     expect(dwarfBelt.darkvision).toBe(120);
+    expect(dwarfBelt.resistances.filter((r) => r === "srd52:poison")).toHaveLength(1);
+
+    // Hammer of Thunderbolts: +4 Str with Gauntlets (19 -> 23), capped at 30 with Storm Belt (29 -> 30), none alone.
+    const hammer = (extra: StrictOption[]) =>
+      evaluate(wizardEntity(1, [...extra, attuned("srd52:hammer-of-thunderbolts", [{ key: "weapon", option: { key: "srd52:maul" } }])]), {
+        rules: "2024",
+      }).built.abilities.str;
+    expect(hammer([attuned("srd52:gauntlets-of-ogre-power")])).toBe(23);
+    expect(hammer([attuned("srd52:belt-of-giant-strength", [{ key: "giant-type", option: { key: "storm" } }])])).toBe(30);
+    expect(hammer([])).toBe(8);
 
     // Ioun Stone (Mastery): +1 Proficiency Bonus (L5 PB 3 -> 4).
     const mastery = evaluate(wizardEntity(5, [attuned("srd52:ioun-stone", [{ key: "stone-type", option: { key: "mastery" } }])]), {
@@ -384,8 +476,16 @@ describe("movement speed, sense, resistance, and immunity magic items", () => {
       armor: "srd52:plate-armor",
     });
     expect(evaluate(slowFighter, { rules: "2024" }).built.speed).toBe(20);
-    // Boots of Striding and Springing restores speed to at least 30 ft.
+    // Boots of Striding and Springing restores speed to at least 30 ft, and a Str 8 Wood Elf (35 ft) in Plate keeps 35 ft.
     expect(evaluate(withMagicItems(slowFighter, [attuned("srd52:boots-of-striding-and-springing")]), { rules: "2024" }).built.speed).toBe(30);
+    const woodElfPlate: Entity2024 = {
+      ...slowFighter,
+      selections: slowFighter.selections.map((s) =>
+        s.key === "species" ? { key: "species", option: { key: "srd52:elf", selections: [{ key: "elven-lineage", option: { key: "wood-elf" } }] } } : s,
+      ),
+    };
+    expect(evaluate(woodElfPlate, { rules: "2024" }).built.speed).toBe(25);
+    expect(evaluate(withMagicItems(woodElfPlate, [attuned("srd52:boots-of-striding-and-springing")]), { rules: "2024" }).built.speed).toBe(35);
 
     // Ring of Swimming (40), Cloak of the Manta Ray (60 -> keeps higher 60), Slippers of Spider Climbing (climb = walk 30).
     const swimmers = evaluate(

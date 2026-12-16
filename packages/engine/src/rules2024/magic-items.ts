@@ -60,7 +60,7 @@ export function magicItemOption(content: Content, reference: string, record: Mag
           option({
             key: "yes",
             name: "Attuned",
-            modifiers: [m.push("attunedItems", reference), ...namedModifiers],
+            modifiers: [m.push("attunedItems", reference, { name: record.name }), ...namedModifiers],
             selections: effects.selections,
             prereqs: [attunementLimitPrereq(reference), ...prereqs],
           }),

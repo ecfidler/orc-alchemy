@@ -47,7 +47,7 @@ export function compileSpellUses(
   };
 }
 
-type BonusRecordField = "saveBonuses" | "skillBonuses";
+type BonusRecordField = "saveBonuses" | "skillBonuses" | "weaponDamageBonuses";
 
 /** Compiles a hook `bonus` value into a modifier that adds it to `keys` of a bonus record field. */
 export function recordBonusParts<F extends BonusRecordField>(
@@ -66,7 +66,7 @@ export function recordBonusParts<F extends BonusRecordField>(
           const amount = value.get(fromReader(q));
           return {
             ...bonuses,
-            ...Object.fromEntries(keys.map((key) => [key, (bonuses as Record<string, number>)[key] + amount])),
+            ...Object.fromEntries(keys.map((key) => [key, ((bonuses as Record<string, number>)[key] ?? 0) + amount])),
           };
         },
         // After the Proficiency Bonus (and Expertise for skills), as an `add`.

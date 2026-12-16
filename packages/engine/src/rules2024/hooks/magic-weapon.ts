@@ -38,12 +38,15 @@ export const magicWeaponHook = defineHook({
       addProperties: z.array(ContentKey).min(1).optional(),
       /** Optional `[normal, long]` range override in feet. */
       range: z.tuple([z.int().min(0), z.int().min(0)]).optional(),
+      /** Optional additional weapon references whose proficiency also counts for this weapon. */
+      proficientWith: z.array(ContentReference).min(1).optional(),
     })
     .refine((args) => !(args.weapon && args.weapons), "weapon and weapons cannot both be set"),
-  apply: ({ weapon, weapons, melee, attackBonus, damageBonus, damageType, addProperties, range }, call) => {
+  apply: ({ weapon, weapons, melee, attackBonus, damageBonus, damageType, addProperties, range, proficientWith }, call) => {
     if (damageType !== undefined && !findRecord(call.content, "damageTypes", damageType)) {
       throw new RecordError(call.record, ["effects"], `no damage type "${damageType}" is loaded`);
     }
+    const extraProficiencies = proficientWith ? [...new Set(proficientWith)].map((ref) => requireWeapon(call.content, call.record, ref).reference) : undefined;
     const itemName = findRecord(call.content, "magicItems", call.record)?.name ?? parseReference(call.record).key;
 
     const buildStats = (baseRef: string, baseRecord: EquipmentRecord, fixed: boolean): WeaponStats => {
@@ -55,6 +58,7 @@ export const magicWeaponHook = defineHook({
         baseWeapon: baseRef,
         name: fixed ? itemName : `${itemName} (${baseRecord.name})`,
         properties,
+        ...(extraProficiencies !== undefined ? { proficientWith: extraProficiencies } : {}),
         ...(damageType !== undefined ? { damageType } : {}),
         ...(range !== undefined ? { range } : {}),
         ...(attackBonus !== 0 ? { attackBonus } : {}),

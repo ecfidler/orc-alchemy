@@ -443,6 +443,16 @@ describe("keys and references", () => {
           },
         ],
         equipment: [{ key: "kit", name: "Kit", category: "adventuring-gear", contents: [{ item: "srd52:spear", quantity: 1 }] }],
+        magicItems: [
+          {
+            key: "star-blade",
+            name: "Star Blade",
+            category: "weapon",
+            rarity: "rare",
+            attunement: false,
+            traits: [{ key: "starlight", name: "Starlight", text: "Glows with starlight." }],
+          },
+        ],
         damageTypes: [{ key: "acid", name: "Acid" }],
         feats: [
           {
@@ -457,6 +467,8 @@ describe("keys and references", () => {
               { label: "Stonecunning", test: { has: "features", item: "srd52:dwarf/stonecunning" } },
               { label: "Savage Attacker", test: { has: "features", item: "srd52:savage-attacker/savage-attacker" } },
               { label: "Alert", test: { has: "features", item: "srd52:alert/initiative-proficiency" } },
+              { label: "Starlight", test: { has: "features", item: "hb-refs:star-blade/starlight" } },
+              { label: "Star Blade", test: { has: "weapons", item: "hb-refs:star-blade" } },
               { label: "Acid Resist", test: { has: "resistances", item: "hb-refs:acid" } },
             ],
           },
@@ -510,6 +522,7 @@ describe("keys and references", () => {
           },
         ],
         equipment: [{ key: "bad-pack", name: "Bad Pack", category: "adventuring-gear", contents: [{ item: "missing:item", quantity: 1 }] }],
+        magicItems: [{ key: "plain-ring", name: "Plain Ring", category: "ring", rarity: "common", attunement: false }],
         feats: [
           {
             key: "bad-prereqs",
@@ -520,6 +533,7 @@ describe("keys and references", () => {
               { label: "Missing trait", test: { has: "features", item: "srd52:dwarf/no-such-trait" } },
               { label: "Bare ref", test: { has: "features", item: "srd52:dwarf" } },
               { label: "Wrong type", test: { has: "features", item: "srd52:fireball/boom" } },
+              { label: "Traitless item", test: { has: "features", item: "hb-bad:plain-ring/plain-ring" } },
             ],
           },
         ],
@@ -556,6 +570,11 @@ describe("keys and references", () => {
         path: ["hb-bad", "feats", 0, "prerequisites", 2, "test", "item"],
         message:
           '"srd52:fireball" is a record of spells, and this field needs a record of classes or subclasses or species or backgrounds or feats or invocations or magicItems',
+        dropped: "none",
+      },
+      {
+        path: ["hb-bad", "feats", 0, "prerequisites", 3, "test", "item"],
+        message: '"hb-bad:plain-ring/plain-ring" names no feature or trait "plain-ring" on "hb-bad:plain-ring"',
         dropped: "none",
       },
       {

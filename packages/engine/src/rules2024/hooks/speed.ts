@@ -13,15 +13,12 @@ export const speedHook = defineHook({
       kind: z.enum(SPEED_KINDS),
       feet: z.int().min(1).optional(),
       equalToWalk: z.boolean().optional(),
-      minimum: z.boolean().optional(),
     })
     .refine((args) => (args.feet !== undefined) !== (args.equalToWalk === true), "set exactly one of feet or equalToWalk")
-    .refine((args) => args.equalToWalk !== true || args.kind !== "walk", "equalToWalk is for special speeds, not walk")
-    .refine((args) => args.minimum === undefined || args.kind === "walk", "minimum is for walk speed only"),
-  apply: ({ kind, feet, equalToWalk, minimum }) => {
+    .refine((args) => args.equalToWalk !== true || args.kind !== "walk", "equalToWalk is for special speeds, not walk"),
+  apply: ({ kind, feet, equalToWalk }) => {
     if (kind === "walk") {
       const value = feet as number;
-      if (minimum === false) return { modifiers: [m.set("speed", value)], selections: [] };
       // Runs after ADD_ORDER so the floor overrides armor Strength penalties and never lowers a faster speed.
       return { modifiers: [m.update("speed", (current) => Math.max(current, value), { order: ADD_ORDER + 1 })], selections: [] };
     }

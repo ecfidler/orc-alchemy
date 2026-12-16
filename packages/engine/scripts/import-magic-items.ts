@@ -32,7 +32,7 @@ const RARITY_MAP: Readonly<Record<string, MagicItemRecord["rarity"]>> = {
   Artifact: "artifact",
 };
 
-const REDUNDANT_VARIANT_LINE = /^(Uncommon|Rare|Very Rare)\s*\(\+[123]\)$/;
+const REDUNDANT_VARIANT_LINE = /^(Common|Uncommon|Rare|Very Rare|Legendary|Artifact)\s*\([^)]+\)$/;
 
 function parseCategory(item: UpstreamRecord): MagicItemRecord["category"] {
   const index = String(item.equipment_category?.index ?? "");

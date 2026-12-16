@@ -23,12 +23,34 @@ function rodCorrection(page: number): MagicItemCorrection {
 
 const AMMUNITION_1_FROM = "You have a bonus to attack rolls and damage rolls made with this piece of magic ammunition.";
 const AMMUNITION_1_TO = "You have a +1 bonus to attack rolls and damage rolls made with this piece of magic ammunition.";
+const RING_OF_SPELL_STORING_FROM = "1d6 1 levels";
+const RING_OF_SPELL_STORING_TO = "1d6 - 1 levels";
+const ROD_OF_LORDLY_MIGHT_FROM = "grants a+3 bonus";
+const ROD_OF_LORDLY_MIGHT_TO = "grants a +3 bonus";
 
 const MAGIC_ITEMS: Record<string, MagicItemCorrection> = {
   "immovable-rod": rodCorrection(227),
+  "ring-of-spell-storing": {
+    page: 239,
+    what: 'Text has "1d6 - 1 levels" (not "1d6 1 levels").',
+    known: (item) => item.description?.includes(RING_OF_SPELL_STORING_FROM) ?? false,
+    fix: (item) => ({
+      ...item,
+      description: item.description?.replace(RING_OF_SPELL_STORING_FROM, RING_OF_SPELL_STORING_TO),
+    }),
+  },
   "rod-of-absorption": rodCorrection(241),
   "rod-of-alertness": rodCorrection(241),
-  "rod-of-lordly-might": rodCorrection(241),
+  "rod-of-lordly-might": {
+    page: 241,
+    what: 'Category is "rod", not "wondrous-item", and text has "grants a +3 bonus" (not "grants a+3 bonus").',
+    known: (item) => item.category === "wondrous-item" && (item.description?.includes(ROD_OF_LORDLY_MIGHT_FROM) ?? false),
+    fix: (item) => ({
+      ...item,
+      category: "rod",
+      description: item.description?.replace(ROD_OF_LORDLY_MIGHT_FROM, ROD_OF_LORDLY_MIGHT_TO),
+    }),
+  },
   "rod-of-resurrection": rodCorrection(242),
   "rod-of-rulership": rodCorrection(242),
   "rod-of-security": rodCorrection(242),

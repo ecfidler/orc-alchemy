@@ -224,7 +224,7 @@ const HAS_ITEM_TYPES: Readonly<Record<string, readonly RecordType[]>> = {
   conditionImmunities: ["conditions"],
   toolProficiencies: ["equipment"],
   weaponMasteries: ["equipment"],
-  weapons: ["equipment"],
+  weapons: ["equipment", "magicItems"],
   wornArmor: ["equipment"],
   inventory: ["equipment"],
   weaponProficiencies: ["equipment"],
@@ -330,7 +330,7 @@ function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): bool
   if (type === "classes" || type === "subclasses") {
     return (record as { features?: readonly { key: string }[] }).features?.some((f) => f.key === trait) ?? false;
   }
-  if (type === "species" || type === "backgrounds") {
+  if (type === "species" || type === "backgrounds" || type === "magicItems") {
     return (record as { traits?: readonly { key: string }[] }).traits?.some((t) => t.key === trait) ?? false;
   }
   if (type === "feats") {
@@ -339,10 +339,6 @@ function hasFeatureKey(type: RecordType, record: AnyRecord, trait: string): bool
     return traits.length > 0 ? traits.some((t) => t.key === trait) : featDescriptionKey(feat) === trait;
   }
   if (type === "invocations") return record.key === trait;
-  if (type === "magicItems") {
-    const traits = (record as { traits?: readonly { key: string }[] }).traits;
-    return traits?.length ? traits.some((t) => t.key === trait) : keyFromName(record.name) === trait;
-  }
   return false;
 }
 

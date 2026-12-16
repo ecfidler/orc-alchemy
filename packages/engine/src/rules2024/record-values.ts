@@ -109,6 +109,11 @@ export function compileHookNumber(call: Pick<Context, "record" | "content">, val
   return compileNumber({ record: call.record, content: call.content, traits: [], uses: new Map(), via: [] }, value, path);
 }
 
+/** `compileCondition` for a condition in the arguments of a hook. */
+export function compileHookCondition(call: Pick<Context, "record" | "content">, condition: Condition, path: IssuePath): Compiled<boolean> {
+  return compileCondition({ record: call.record, content: call.content, traits: [], uses: new Map(), via: [] }, condition, path);
+}
+
 function isEmpty(value: unknown): boolean {
   if (value === null || value === undefined || value === false || value === "" || value === 0) return true;
   if (Array.isArray(value)) return value.length === 0;

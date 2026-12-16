@@ -1,5 +1,6 @@
 // Direct unit tests for the magic-item hooks (ORC-258): `ability-score-minimum`,
-// `magic-weapon`, `speed`, and optional-skills `skill-bonus`.
+// `ability-minimum-boost`, `magic-weapon`, `weapon-damage-bonus`,
+// `unarmed-strike`, `speed`, and optional-skills `skill-bonus`.
 
 import { describe, expect, it } from "vitest";
 import { buildWithContributions } from "../../core/build.ts";
@@ -160,16 +161,197 @@ describe("magic-weapon hook", () => {
       damage: "1d8+4",
     });
   });
+
+  it("supports proficientWith on magic-weapon and rejects unknown proficientWith weapons", () => {
+    const missingProf = loadItemPack([
+      {
+        key: "bad-prof",
+        name: "Bad Prof",
+        category: "weapon",
+        rarity: "rare",
+        attunement: false,
+        effects: [{ hook: "magic-weapon", args: { weapon: "srd52:longsword", proficientWith: ["srd52:not-a-weapon"] } }],
+      },
+    ]);
+    expect(missingProf.issues).toEqual([expect.objectContaining({ dropped: "effects", message: expect.stringContaining("no weapon") })]);
+
+    const items = [
+      {
+        key: "moon-blade",
+        name: "Moon Blade",
+        category: "weapon",
+        rarity: "rare",
+        attunement: false,
+        effects: [{ hook: "magic-weapon", args: { weapon: "srd52:longsword", proficientWith: ["srd52:shortsword"], addProperties: ["finesse"] } }],
+      },
+      {
+        key: "shortsword-badge",
+        name: "Shortsword Badge",
+        category: "wondrous-item",
+        rarity: "common",
+        attunement: false,
+        effects: [{ push: "weaponProficiencies", value: "shortsword" }],
+      },
+    ];
+    const { built } = buildWithItem(items, {
+      selections: [
+        { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } } },
+        { key: "magic-items", options: [{ key: "hb-hooks:moon-blade" }, { key: "hb-hooks:shortsword-badge" }] },
+      ],
+    });
+    // Dex +2 + PB +2 (from shortsword proficiency via proficientWith) = +4.
+    expect(built.weaponAttacks.find((a) => a.weapon === "hb-hooks:moon-blade")?.attackBonus).toBe(4);
+  });
+});
+
+describe("weapon-damage-bonus hook", () => {
+  it("is registered, rejects missing weapons, and adds bonus to mundane and magic base weapons", () => {
+    expect(HOOKS.has("weapon-damage-bonus")).toBe(true);
+    const missing = loadItemPack([
+      {
+        key: "bad-bonus",
+        name: "Bad Bonus",
+        category: "wondrous-item",
+        rarity: "uncommon",
+        attunement: false,
+        effects: [{ hook: "weapon-damage-bonus", args: { name: "Bad Bonus", weapons: ["srd52:not-a-weapon"], bonus: 2 } }],
+      },
+    ]);
+    expect(missing.issues).toEqual([expect.objectContaining({ dropped: "effects", message: expect.stringContaining("no weapon") })]);
+
+    const item = {
+      key: "bow-gloves",
+      name: "Bow Gloves",
+      category: "wondrous-item",
+      rarity: "uncommon",
+      attunement: false,
+      effects: [{ hook: "weapon-damage-bonus", args: { name: "Bow Gloves", weapons: ["srd52:longbow", "srd52:shortbow"], bonus: 2 } }],
+    };
+    const { built } = buildWithItem([item], {
+      selections: [
+        { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10 } } },
+        { key: "weapons", options: [{ key: "srd52:longbow" }, { key: "srd52:dagger" }] },
+        {
+          key: "magic-items",
+          options: [{ key: "hb-hooks:bow-gloves" }, { key: "srd52:weapon-1", selections: [{ key: "weapon", option: { key: "srd52:shortbow" } }] }],
+        },
+      ],
+    });
+    // Dex +2 + 2 (Bow Gloves) = +4 on Longbow; Dex +2 + 1 (+1) + 2 (Bow Gloves) = +5 on +1 Shortbow; Dagger stays +2.
+    expect(built.weaponAttacks.find((a) => a.weapon === "srd52:longbow")?.damage).toBe("1d8+4");
+    expect(built.weaponAttacks.find((a) => a.weapon === "srd52:weapon-1")?.damage).toBe("1d6+5");
+    expect(built.weaponAttacks.find((a) => a.weapon === "srd52:dagger")?.damage).toBe("1d4+2");
+  });
+});
+
+describe("ability-minimum-boost hook", () => {
+  it("is registered, boosts matching ability minimums up to max, and ignores unmatched sources", () => {
+    expect(HOOKS.has("ability-minimum-boost")).toBe(true);
+    const items = [
+      {
+        key: "floor-19",
+        name: "Floor 19",
+        category: "wondrous-item",
+        rarity: "uncommon",
+        attunement: false,
+        effects: [{ hook: "ability-score-minimum", args: { ability: "str", minimum: 19 } }],
+      },
+      {
+        key: "floor-29",
+        name: "Floor 29",
+        category: "wondrous-item",
+        rarity: "legendary",
+        attunement: false,
+        effects: [{ hook: "ability-score-minimum", args: { ability: "str", minimum: 29 } }],
+      },
+      {
+        key: "other-floor",
+        name: "Other Floor",
+        category: "wondrous-item",
+        rarity: "uncommon",
+        attunement: false,
+        effects: [{ hook: "ability-score-minimum", args: { ability: "str", minimum: 19 } }],
+      },
+      {
+        key: "boost-4",
+        name: "Boost 4",
+        category: "weapon",
+        rarity: "legendary",
+        attunement: false,
+        effects: [{ hook: "ability-minimum-boost", args: { ability: "str", amount: 4, max: 30, sources: ["hb-hooks:floor-19", "hb-hooks:floor-29"] } }],
+      },
+    ];
+    const scoreSel = { key: "ability-scores", option: { key: "manual", value: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } } };
+
+    // 19 + 4 = 23.
+    expect(
+      buildWithItem(items, { selections: [scoreSel, { key: "magic-items", options: [{ key: "hb-hooks:floor-19" }, { key: "hb-hooks:boost-4" }] }] }).built
+        .abilities.str,
+    ).toBe(23);
+    // 29 + 4 capped at 30.
+    expect(
+      buildWithItem(items, { selections: [scoreSel, { key: "magic-items", options: [{ key: "hb-hooks:floor-29" }, { key: "hb-hooks:boost-4" }] }] }).built
+        .abilities.str,
+    ).toBe(30);
+    // Unmatched source stays 19.
+    expect(
+      buildWithItem(items, { selections: [scoreSel, { key: "magic-items", options: [{ key: "hb-hooks:other-floor" }, { key: "hb-hooks:boost-4" }] }] }).built
+        .abilities.str,
+    ).toBe(19);
+    // Boost alone without any minimum does not change Str 10.
+    expect(buildWithItem(items, { selections: [scoreSel, { key: "magic-items", options: [{ key: "hb-hooks:boost-4" }] }] }).built.abilities.str).toBe(10);
+  });
+});
+
+describe("unarmed-strike hook", () => {
+  it("is registered, rejects missing damageType, and modifies Unarmed Strike with optional condition", () => {
+    expect(HOOKS.has("unarmed-strike")).toBe(true);
+    const badDamage = loadItemPack([
+      {
+        key: "bad-claws",
+        name: "Bad Claws",
+        category: "armor",
+        rarity: "rare",
+        attunement: false,
+        effects: [{ hook: "unarmed-strike", args: { die: 8, damageType: "srd52:cosmic" } }],
+      },
+    ]);
+    expect(badDamage.issues).toEqual([expect.objectContaining({ dropped: "effects", message: expect.stringContaining("no damage type") })]);
+
+    const item = {
+      key: "claw-mail",
+      name: "Claw Mail",
+      category: "armor",
+      rarity: "rare",
+      attunement: false,
+      effects: [{ hook: "unarmed-strike", args: { die: 8, damageType: "srd52:slashing", attackBonus: 1, damageBonus: 1, when: { has: "wornArmor" } } }],
+    };
+    const scores = { key: "ability-scores", option: { key: "manual", value: { str: 12, dex: 16, con: 10, int: 10, wis: 10, cha: 10 } } };
+
+    // Without worn armor, gated modifier does not emit Unarmed Strike.
+    const unarmored = buildWithItem([item], { selections: [scores, { key: "magic-items", options: [{ key: "hb-hooks:claw-mail" }] }] }).built;
+    expect(unarmored.weaponAttacks.find((a) => a.weapon === "unarmed-strike")).toBeUndefined();
+
+    // With worn armor, uses Strength (+1, NOT Dex +3) + PB (+2) + 1 = +4; 1d8+2 Slashing.
+    const armored = buildWithItem([item], {
+      selections: [scores, { key: "armor", option: { key: "srd52:plate-armor" } }, { key: "magic-items", options: [{ key: "hb-hooks:claw-mail" }] }],
+    }).built;
+    expect(armored.weaponAttacks.find((a) => a.weapon === "unarmed-strike")).toMatchObject({
+      attackBonus: 4,
+      damage: "1d8+2",
+      damageType: "srd52:slashing",
+    });
+  });
 });
 
 describe("speed hook", () => {
-  it("is registered and rejects invalid combinations of kind, feet, equalToWalk, and minimum", () => {
+  it("is registered and rejects invalid combinations of kind, feet, and equalToWalk", () => {
     expect(HOOKS.has("speed")).toBe(true);
     for (const args of [
       { kind: "swim" }, // neither feet nor equalToWalk
       { kind: "swim", feet: 30, equalToWalk: true }, // both set
       { kind: "walk", equalToWalk: true }, // equalToWalk on walk
-      { kind: "swim", feet: 30, minimum: true }, // minimum on non-walk
+      { kind: "walk", feet: 30, minimum: true }, // unknown key rejected by strictObject
     ]) {
       const res = loadItemPack([
         { key: "bad-speed", name: "Bad Speed", category: "wondrous-item", rarity: "common", attunement: false, effects: [{ hook: "speed", args }] },
@@ -178,7 +360,7 @@ describe("speed hook", () => {
     }
   });
 
-  it("keeps the highest special speed and respects walk minimum vs explicit set", () => {
+  it("keeps the highest special speed and sets a walk speed floor", () => {
     const items = [
       {
         key: "swim-30",
@@ -210,7 +392,7 @@ describe("speed hook", () => {
         category: "wondrous-item",
         rarity: "uncommon",
         attunement: false,
-        effects: [{ hook: "speed", args: { kind: "walk", feet: 35, minimum: true } }],
+        effects: [{ hook: "speed", args: { kind: "walk", feet: 35 } }],
       },
     ];
 

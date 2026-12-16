@@ -6,6 +6,36 @@ import type { Condition, Effect, Prerequisite } from "../src/format/schema.ts";
 const WORN_ARMOR: Condition = { has: "wornArmor" };
 const TRAINED_SHIELD: Condition = { all: [{ has: "shield" }, { has: "armorTraining", item: "shield" }] };
 const UNARMORED_NO_SHIELD: Condition = { all: [{ not: { has: "wornArmor" } }, { not: { has: "shield" } }] };
+const ELVEN_CHAIN_ARMOR: Condition = {
+  any: [
+    { has: "wornArmor", item: "srd52:chain-shirt" },
+    { has: "wornArmor", item: "srd52:chain-mail" },
+  ],
+};
+const MITHRAL_ARMOR: Condition = {
+  all: [
+    {
+      any: [{ equals: [{ read: "wornArmorCategory" }, "medium"] }, { equals: [{ read: "wornArmorCategory" }, "heavy"] }],
+    },
+    { not: { has: "wornArmor", item: "srd52:hide-armor" } },
+  ],
+};
+const SCALE_MAIL: Condition = { has: "wornArmor", item: "srd52:scale-mail" };
+const PLATE_ARMOR: Condition = { has: "wornArmor", item: "srd52:plate-armor" };
+const NOT_DWARF: Condition = { not: { equals: [{ read: "species" }, "srd52:dwarf"] } };
+
+const DRAGON_KINDS = [
+  ["black", "Black", "acid"],
+  ["blue", "Blue", "lightning"],
+  ["brass", "Brass", "fire"],
+  ["bronze", "Bronze", "lightning"],
+  ["copper", "Copper", "acid"],
+  ["gold", "Gold", "fire"],
+  ["green", "Green", "poison"],
+  ["red", "Red", "fire"],
+  ["silver", "Silver", "cold"],
+  ["white", "White", "cold"],
+] as const;
 
 const hasClass = (key: string): Condition => ({ has: "classes", item: `srd52:${key}` });
 const anyClass = (label: string, keys: readonly string[]): Prerequisite[] => [
@@ -106,17 +136,37 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
     },
   ],
   "elven-chain": [
-    { add: "armorClass", value: 1, when: WORN_ARMOR, name: "Elven Chain" },
+    { add: "armorClass", value: 1, when: ELVEN_CHAIN_ARMOR, name: "Elven Chain" },
     { push: "armorTraining", value: "medium", when: { has: "wornArmor", item: "srd52:chain-shirt" }, name: "Elven Chain" },
     { push: "armorTraining", value: "heavy", when: { has: "wornArmor", item: "srd52:chain-mail" }, name: "Elven Chain" },
   ],
-  "glamoured-studded-leather": [{ add: "armorClass", value: 1, when: WORN_ARMOR, name: "Glamoured Studded Leather" }],
+  "glamoured-studded-leather": [
+    { add: "armorClass", value: 1, when: { has: "wornArmor", item: "srd52:studded-leather-armor" }, name: "Glamoured Studded Leather" },
+  ],
   "demon-armor": [
     { add: "armorClass", value: 1, when: WORN_ARMOR, name: "Demon Armor" },
     { push: "languages", value: "srd52:abyssal", name: "Demon Armor" },
+    { hook: "unarmed-strike", args: { die: 8, damageType: "srd52:slashing", attackBonus: 1, damageBonus: 1, when: WORN_ARMOR } },
   ],
-  "dragon-scale-mail": [{ add: "armorClass", value: 1, when: WORN_ARMOR, name: "Dragon Scale Mail" }],
-  "mithral-armor": [{ set: "stealthDisadvantage", value: false, when: WORN_ARMOR, name: "Mithral Armor" }],
+  "dragon-scale-mail": [
+    { add: "armorClass", value: 1, when: SCALE_MAIL, name: "Dragon Scale Mail" },
+    {
+      selection: {
+        key: "dragon-kind",
+        name: "Dragon Kind",
+        choose: 1,
+        from: DRAGON_KINDS.map(([key, name, damage]) => ({
+          key,
+          name,
+          effects: [{ push: "resistances", value: `srd52:${damage}`, when: SCALE_MAIL, name: `Dragon Scale Mail (${name})` }],
+        })),
+      },
+    },
+  ],
+  "mithral-armor": [
+    { set: "stealthDisadvantage", value: false, when: MITHRAL_ARMOR, name: "Mithral Armor" },
+    { set: "ignoreArmorStrengthPenalty", value: true, when: MITHRAL_ARMOR, name: "Mithral Armor" },
+  ],
   "robe-of-the-archmagi": [
     { hook: "armor-class", args: { name: "Robe of the Archmagi", base: 15, abilities: ["dex"], shield: true } },
     { add: "spellSaveDcBonus", value: 2, name: "Robe of the Archmagi" },
@@ -148,7 +198,13 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   ],
   "energy-bow": [{ hook: "magic-weapon", args: { weapons: ["srd52:longbow", "srd52:shortbow"], attackBonus: 1, damageBonus: 1, damageType: "srd52:force" } }],
   "giant-slayer": [{ hook: "magic-weapon", args: { attackBonus: 1, damageBonus: 1 } }],
-  "hammer-of-thunderbolts": [{ hook: "magic-weapon", args: { weapons: ["srd52:maul", "srd52:warhammer"], attackBonus: 1, damageBonus: 1 } }],
+  "hammer-of-thunderbolts": [
+    { hook: "magic-weapon", args: { weapons: ["srd52:maul", "srd52:warhammer"], attackBonus: 1, damageBonus: 1 } },
+    {
+      hook: "ability-minimum-boost",
+      args: { ability: "str", amount: 4, max: 30, sources: ["srd52:belt-of-giant-strength", "srd52:gauntlets-of-ogre-power"] },
+    },
+  ],
   "holy-avenger": [{ hook: "magic-weapon", args: { attackBonus: 3, damageBonus: 3 } }],
   "luck-blade": [
     {
@@ -163,7 +219,9 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   ],
   "mace-of-smiting": [{ hook: "magic-weapon", args: { weapon: "srd52:mace", attackBonus: 1, damageBonus: 1 } }],
   "nine-lives-stealer": [{ hook: "magic-weapon", args: { attackBonus: 2, damageBonus: 2 } }],
-  "quarterstaff-of-the-acrobat": [{ hook: "magic-weapon", args: { weapon: "srd52:quarterstaff", attackBonus: 2, damageBonus: 2 } }],
+  "quarterstaff-of-the-acrobat": [
+    { hook: "magic-weapon", args: { weapon: "srd52:quarterstaff", attackBonus: 2, damageBonus: 2, addProperties: ["thrown"], range: [30, 120] } },
+  ],
   "rod-of-lordly-might": [{ hook: "magic-weapon", args: { weapon: "srd52:mace", attackBonus: 3, damageBonus: 3 } }],
   "scimitar-of-speed": [{ hook: "magic-weapon", args: { weapon: "srd52:scimitar", attackBonus: 2, damageBonus: 2 } }],
   "staff-of-striking": [{ hook: "magic-weapon", args: { weapon: "srd52:quarterstaff", attackBonus: 3, damageBonus: 3 } }],
@@ -179,7 +237,14 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   "sun-blade": [
     {
       hook: "magic-weapon",
-      args: { weapon: "srd52:longsword", attackBonus: 2, damageBonus: 2, damageType: "srd52:radiant", addProperties: ["finesse"] },
+      args: {
+        weapon: "srd52:longsword",
+        attackBonus: 2,
+        damageBonus: 2,
+        damageType: "srd52:radiant",
+        addProperties: ["finesse"],
+        proficientWith: ["srd52:shortsword"],
+      },
     },
   ],
   "thunderous-greatclub": [
@@ -230,8 +295,8 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   ],
   "belt-of-dwarvenkind": [
     { hook: "ability-score-increase", args: { abilities: ["con"], amount: 2, choose: 1, max: 20 } },
-    { set: "darkvision", value: 60, name: "Belt of Dwarvenkind" },
-    { push: "resistances", value: "srd52:poison", name: "Belt of Dwarvenkind" },
+    { set: "darkvision", value: 60, when: NOT_DWARF, name: "Belt of Dwarvenkind" },
+    { push: "resistances", value: "srd52:poison", when: NOT_DWARF, name: "Belt of Dwarvenkind" },
     { push: "languages", value: "srd52:dwarvish", name: "Belt of Dwarvenkind" },
   ],
   "manual-of-bodily-health": [{ hook: "ability-score-increase", args: { abilities: ["con"], amount: 2, choose: 1, max: 30 } }],
@@ -267,7 +332,10 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   ],
 
   // Movement speeds.
-  "boots-of-striding-and-springing": [{ hook: "speed", args: { kind: "walk", feet: 30, minimum: true } }],
+  "boots-of-striding-and-springing": [
+    { hook: "speed", args: { kind: "walk", feet: 30 } },
+    { set: "ignoreArmorStrengthPenalty", value: true, name: "Boots of Striding and Springing" },
+  ],
   "ring-of-swimming": [{ hook: "speed", args: { kind: "swim", feet: 40 } }],
   "cloak-of-the-manta-ray": [{ hook: "speed", args: { kind: "swim", feet: 60 } }],
   "slippers-of-spider-climbing": [{ hook: "speed", args: { kind: "climb", equalToWalk: true } }],
@@ -284,9 +352,9 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   "goggles-of-night": [{ add: "darkvision", value: 60, name: "Goggles of Night" }],
   "robe-of-eyes": [{ set: "darkvision", value: 120, name: "Robe of Eyes" }],
   "armor-of-invulnerability": [
-    { push: "resistances", value: "srd52:bludgeoning", when: WORN_ARMOR, name: "Armor of Invulnerability" },
-    { push: "resistances", value: "srd52:piercing", when: WORN_ARMOR, name: "Armor of Invulnerability" },
-    { push: "resistances", value: "srd52:slashing", when: WORN_ARMOR, name: "Armor of Invulnerability" },
+    { push: "resistances", value: "srd52:bludgeoning", when: PLATE_ARMOR, name: "Armor of Invulnerability" },
+    { push: "resistances", value: "srd52:piercing", when: PLATE_ARMOR, name: "Armor of Invulnerability" },
+    { push: "resistances", value: "srd52:slashing", when: PLATE_ARMOR, name: "Armor of Invulnerability" },
   ],
   "armor-of-resistance": [resistanceSelection("Armor of Resistance", WORN_ARMOR)],
   "ring-of-resistance": [resistanceSelection("Ring of Resistance")],
@@ -299,5 +367,6 @@ export const MAGIC_ITEM_EFFECTS: Readonly<Record<string, Effect[]>> = {
   "bracers-of-archery": [
     { push: "weaponProficiencies", value: "longbow", name: "Bracers of Archery" },
     { push: "weaponProficiencies", value: "shortbow", name: "Bracers of Archery" },
+    { hook: "weapon-damage-bonus", args: { name: "Bracers of Archery", weapons: ["srd52:longbow", "srd52:shortbow"], bonus: 2 } },
   ],
 };

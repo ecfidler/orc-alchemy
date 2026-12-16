@@ -42,8 +42,8 @@ export function armorOptions(content: Content): Option<Built2024>[] {
         ...(strength
           ? [
               m.add("speed", -10, {
-                deps: ["abilities"],
-                when: (q) => q("abilities").str < strength,
+                deps: ["abilities", "ignoreArmorStrengthPenalty"],
+                when: (q) => !q("ignoreArmorStrengthPenalty") && q("abilities").str < strength,
                 name: `${record.name}: Strength ${strength}`,
                 order: ADD_ORDER,
               }),

@@ -26032,7 +26032,8 @@
           "push": "resistances",
           "value": "srd52:bludgeoning",
           "when": {
-            "has": "wornArmor"
+            "has": "wornArmor",
+            "item": "srd52:plate-armor"
           },
           "name": "Armor of Invulnerability"
         },
@@ -26040,7 +26041,8 @@
           "push": "resistances",
           "value": "srd52:piercing",
           "when": {
-            "has": "wornArmor"
+            "has": "wornArmor",
+            "item": "srd52:plate-armor"
           },
           "name": "Armor of Invulnerability"
         },
@@ -26048,7 +26050,8 @@
           "push": "resistances",
           "value": "srd52:slashing",
           "when": {
-            "has": "wornArmor"
+            "has": "wornArmor",
+            "item": "srd52:plate-armor"
           },
           "name": "Armor of Invulnerability"
         }
@@ -26332,11 +26335,31 @@
         {
           "set": "darkvision",
           "value": 60,
+          "when": {
+            "not": {
+              "equals": [
+                {
+                  "read": "species"
+                },
+                "srd52:dwarf"
+              ]
+            }
+          },
           "name": "Belt of Dwarvenkind"
         },
         {
           "push": "resistances",
           "value": "srd52:poison",
+          "when": {
+            "not": {
+              "equals": [
+                {
+                  "read": "species"
+                },
+                "srd52:dwarf"
+              ]
+            }
+          },
           "name": "Belt of Dwarvenkind"
         },
         {
@@ -26514,9 +26537,13 @@
           "hook": "speed",
           "args": {
             "kind": "walk",
-            "feet": 30,
-            "minimum": true
+            "feet": 30
           }
+        },
+        {
+          "set": "ignoreArmorStrengthPenalty",
+          "value": true,
+          "name": "Boots of Striding and Springing"
         }
       ]
     },
@@ -26569,6 +26596,17 @@
           "push": "weaponProficiencies",
           "value": "shortbow",
           "name": "Bracers of Archery"
+        },
+        {
+          "hook": "weapon-damage-bonus",
+          "args": {
+            "name": "Bracers of Archery",
+            "weapons": [
+              "srd52:longbow",
+              "srd52:shortbow"
+            ],
+            "bonus": 2
+          }
         }
       ]
     },
@@ -26992,6 +27030,18 @@
           "push": "languages",
           "value": "srd52:abyssal",
           "name": "Demon Armor"
+        },
+        {
+          "hook": "unarmed-strike",
+          "args": {
+            "die": 8,
+            "damageType": "srd52:slashing",
+            "attackBonus": 1,
+            "damageBonus": 1,
+            "when": {
+              "has": "wornArmor"
+            }
+          }
         }
       ]
     },
@@ -27033,9 +27083,169 @@
           "add": "armorClass",
           "value": 1,
           "when": {
-            "has": "wornArmor"
+            "has": "wornArmor",
+            "item": "srd52:scale-mail"
           },
           "name": "Dragon Scale Mail"
+        },
+        {
+          "selection": {
+            "key": "dragon-kind",
+            "name": "Dragon Kind",
+            "choose": 1,
+            "from": [
+              {
+                "key": "black",
+                "name": "Black",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:acid",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Black)"
+                  }
+                ]
+              },
+              {
+                "key": "blue",
+                "name": "Blue",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:lightning",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Blue)"
+                  }
+                ]
+              },
+              {
+                "key": "brass",
+                "name": "Brass",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:fire",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Brass)"
+                  }
+                ]
+              },
+              {
+                "key": "bronze",
+                "name": "Bronze",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:lightning",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Bronze)"
+                  }
+                ]
+              },
+              {
+                "key": "copper",
+                "name": "Copper",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:acid",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Copper)"
+                  }
+                ]
+              },
+              {
+                "key": "gold",
+                "name": "Gold",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:fire",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Gold)"
+                  }
+                ]
+              },
+              {
+                "key": "green",
+                "name": "Green",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:poison",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Green)"
+                  }
+                ]
+              },
+              {
+                "key": "red",
+                "name": "Red",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:fire",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Red)"
+                  }
+                ]
+              },
+              {
+                "key": "silver",
+                "name": "Silver",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:cold",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (Silver)"
+                  }
+                ]
+              },
+              {
+                "key": "white",
+                "name": "White",
+                "effects": [
+                  {
+                    "push": "resistances",
+                    "value": "srd52:cold",
+                    "when": {
+                      "has": "wornArmor",
+                      "item": "srd52:scale-mail"
+                    },
+                    "name": "Dragon Scale Mail (White)"
+                  }
+                ]
+              }
+            ]
+          }
         }
       ]
     },
@@ -27231,7 +27441,16 @@
           "add": "armorClass",
           "value": 1,
           "when": {
-            "has": "wornArmor"
+            "any": [
+              {
+                "has": "wornArmor",
+                "item": "srd52:chain-shirt"
+              },
+              {
+                "has": "wornArmor",
+                "item": "srd52:chain-mail"
+              }
+            ]
           },
           "name": "Elven Chain"
         },
@@ -27468,7 +27687,8 @@
           "add": "armorClass",
           "value": 1,
           "when": {
-            "has": "wornArmor"
+            "has": "wornArmor",
+            "item": "srd52:studded-leather-armor"
           },
           "name": "Glamoured Studded Leather"
         }
@@ -27574,6 +27794,18 @@
             ],
             "attackBonus": 1,
             "damageBonus": 1
+          }
+        },
+        {
+          "hook": "ability-minimum-boost",
+          "args": {
+            "ability": "str",
+            "amount": 4,
+            "max": 30,
+            "sources": [
+              "srd52:belt-of-giant-strength",
+              "srd52:gauntlets-of-ogre-power"
+            ]
           }
         }
       ]
@@ -27747,7 +27979,7 @@
       "category": "wondrous-item",
       "rarity": "rare",
       "attunement": false,
-      "description": "Rare (Silver)\n\nYou can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
+      "description": "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
     },
     {
       "key": "horn-of-valhalla-2",
@@ -27758,7 +27990,7 @@
       "category": "wondrous-item",
       "rarity": "rare",
       "attunement": false,
-      "description": "Rare (Brass)\n\nYou can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
+      "description": "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
     },
     {
       "key": "horn-of-valhalla-3",
@@ -27769,7 +28001,7 @@
       "category": "wondrous-item",
       "rarity": "very-rare",
       "attunement": false,
-      "description": "Very Rare (Bronze)\n\nYou can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
+      "description": "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
     },
     {
       "key": "horn-of-valhalla-4",
@@ -27780,7 +28012,7 @@
       "category": "wondrous-item",
       "rarity": "legendary",
       "attunement": false,
-      "description": "Legendary (Iron)\n\nYou can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
+      "description": "You can take a Magic action to blow this horn. In response, warrior spirits from the plane of Ysgard appear in unoccupied spaces within 60 feet of you. Each spirit uses the Berserker stat block and returns to Ysgard after 1 hour or when it drops to 0 Hit Points. The spirits look like living, breathing warriors, and they have Immunity to the Charmed and Frightened conditions. Once you use the horn, it can't be used again until 7 days have passed.\n\nFour types of Horn of Valhalla are known to exist, each made of a different metal. The horn's type determines how many spirits it summons, as well as the requirement for its use. The GM chooses the horn's type or determines it randomly by rolling on the following table.\n\nIf you blow the horn without meeting its requirement, the summoned spirits attack you. If you meet the requirement, they are Friendly to you and your allies and follow your commands.\n\n| 1d100 | Horn Type | Spirits | Requirement |\n\n|---|---|---|---|\n\n| 01-40 | Silver | 2 | None |\n\n| 41-75 | Brass | 3 | Proficiency with all Simple weapons |\n\n| 76-90 | Bronze | 4 | Training with all Medium armor |\n\n| 91-00 | Iron | 5 | Proficiency with all Martial weapons |"
     },
     {
       "key": "horseshoes-of-a-zephyr",
@@ -28267,7 +28499,69 @@
           "set": "stealthDisadvantage",
           "value": false,
           "when": {
-            "has": "wornArmor"
+            "all": [
+              {
+                "any": [
+                  {
+                    "equals": [
+                      {
+                        "read": "wornArmorCategory"
+                      },
+                      "medium"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      {
+                        "read": "wornArmorCategory"
+                      },
+                      "heavy"
+                    ]
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "has": "wornArmor",
+                  "item": "srd52:hide-armor"
+                }
+              }
+            ]
+          },
+          "name": "Mithral Armor"
+        },
+        {
+          "set": "ignoreArmorStrengthPenalty",
+          "value": true,
+          "when": {
+            "all": [
+              {
+                "any": [
+                  {
+                    "equals": [
+                      {
+                        "read": "wornArmorCategory"
+                      },
+                      "medium"
+                    ]
+                  },
+                  {
+                    "equals": [
+                      {
+                        "read": "wornArmorCategory"
+                      },
+                      "heavy"
+                    ]
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "has": "wornArmor",
+                  "item": "srd52:hide-armor"
+                }
+              }
+            ]
           },
           "name": "Mithral Armor"
         }
@@ -28754,7 +29048,14 @@
           "args": {
             "weapon": "srd52:quarterstaff",
             "attackBonus": 2,
-            "damageBonus": 2
+            "damageBonus": 2,
+            "addProperties": [
+              "thrown"
+            ],
+            "range": [
+              30,
+              120
+            ]
           }
         }
       ]
@@ -29046,7 +29347,7 @@
       "category": "ring",
       "rarity": "rare",
       "attunement": true,
-      "description": "This ring stores spells cast into it, holding them until the attuned wearer uses them. The ring can store up to 5 levels worth of spells at a time. When found, it contains 1d6 1 levels of stored spells chosen by the GM.\n\nAny creature can cast a spell of level 1 through 5 into the ring by touching the ring as the spell is cast. The spell has no effect other than to be stored in the ring. If the ring can't hold the spell, the spell is expended without effect. The level of the slot used to cast the spell determines how much space it uses.\n\nWhile wearing this ring, you can cast any spell stored in it. The spell uses the slot level, spell save DC, spell attack bonus, and spellcasting ability of the original caster but is otherwise treated as if you cast the spell. The spell cast from the ring is no longer stored in it, freeing up space."
+      "description": "This ring stores spells cast into it, holding them until the attuned wearer uses them. The ring can store up to 5 levels worth of spells at a time. When found, it contains 1d6 - 1 levels of stored spells chosen by the GM.\n\nAny creature can cast a spell of level 1 through 5 into the ring by touching the ring as the spell is cast. The spell has no effect other than to be stored in the ring. If the ring can't hold the spell, the spell is expended without effect. The level of the slot used to cast the spell determines how much space it uses.\n\nWhile wearing this ring, you can cast any spell stored in it. The spell uses the slot level, spell save DC, spell attack bonus, and spellcasting ability of the original caster but is otherwise treated as if you cast the spell. The spell cast from the ring is no longer stored in it, freeing up space."
     },
     {
       "key": "ring-of-spell-turning",
@@ -29292,7 +29593,7 @@
       "category": "rod",
       "rarity": "legendary",
       "attunement": true,
-      "description": "This rod has a flanged head, and it functions as a magic Mace that grants a +3 bonus to attack rolls and damage rolls made with it. The rod has properties associated with six different buttons that are set in a row along the haft. It has three other properties as well, detailed below.\n\nButtons. You can press one of the following buttons as a Bonus Action; a button's effect lasts until you push a different button or until you push the same button again, which causes the rod to revert to its normal form: Button 1. A fiery blade sprouts from the end opposite the rod's flanged head. The flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet, and the blade functions as a magic Longsword or Shortsword (your choice) that deals an extra 2d6 Fire damage on a hit. Button 2. The rod's flanged head folds down and two crescent-shaped blades spring out, transforming the rod into a magic Battleaxe that grants a +3 bonus to attack rolls and damage rolls made with it. Button 3. The rod's flanged head folds down, a spear point springs from the rod's tip, and the rod's handle lengthens into a 6-foot haft, transforming the rod into a magic Spear that grants a+3 bonus to attack rolls and damage rolls made with it. Button 4. The rod transforms into a climbing pole up to 50 feet long (you specify the length), though the rod's buttons remain within your reach. In surfaces as hard as granite, a spike at the bottom and three hooks at the top anchor the pole. Horizontal bars 3 inches long fold out from the sides, 1 foot apart, forming a ladder. The pole can bear up to 4,000 pounds. More weight or lack of solid anchoring causes the rod to revert to its normal form. Button 5. The rod transforms into a handheld battering ram and grants its user a +10 bonus to Strength (Athletics) checks made to break through doors, barricades, and other barriers. Button 6. The rod assumes or remains in its normal form and indicates magnetic north. (Nothing happens if this function of the rod is used in a location that has no magnetic north.) The rod also gives you knowledge of your approximate depth beneath the ground or your height above it.\n\nDrain Life. When you hit a creature with a melee attack using the rod, you can force the target to make a DC 17 Constitution saving throw. On a failed save, the target takes an extra 4d6 Necrotic damage, and you regain a number of Hit Points equal to half that Necrotic damage. Once used, this property can't be used again until the next dawn.\n\nParalyze. When you hit a creature with a melee attack using the rod, you can force the target to make a DC 17 Constitution saving throw. On a failed save, the target has the Paralyzed condition for 1 minute. The target repeats the save at the end of each of its turns, ending the effect on a success. Once used, this property can't be used again until the next dawn.\n\nTerrify. While holding the rod, you can take a Magic action to force each creature you can see within 30 feet of yourself to make a DC 17 Wisdom saving throw. On a failed save, a target has the Frightened condition for 1 minute. A Frightened target repeats the save at the end of each of its turns, ending the effect on itself on a success. Once used, this property can't be used again until the next dawn.",
+      "description": "This rod has a flanged head, and it functions as a magic Mace that grants a +3 bonus to attack rolls and damage rolls made with it. The rod has properties associated with six different buttons that are set in a row along the haft. It has three other properties as well, detailed below.\n\nButtons. You can press one of the following buttons as a Bonus Action; a button's effect lasts until you push a different button or until you push the same button again, which causes the rod to revert to its normal form: Button 1. A fiery blade sprouts from the end opposite the rod's flanged head. The flames shed Bright Light in a 40-foot radius and Dim Light for an additional 40 feet, and the blade functions as a magic Longsword or Shortsword (your choice) that deals an extra 2d6 Fire damage on a hit. Button 2. The rod's flanged head folds down and two crescent-shaped blades spring out, transforming the rod into a magic Battleaxe that grants a +3 bonus to attack rolls and damage rolls made with it. Button 3. The rod's flanged head folds down, a spear point springs from the rod's tip, and the rod's handle lengthens into a 6-foot haft, transforming the rod into a magic Spear that grants a +3 bonus to attack rolls and damage rolls made with it. Button 4. The rod transforms into a climbing pole up to 50 feet long (you specify the length), though the rod's buttons remain within your reach. In surfaces as hard as granite, a spike at the bottom and three hooks at the top anchor the pole. Horizontal bars 3 inches long fold out from the sides, 1 foot apart, forming a ladder. The pole can bear up to 4,000 pounds. More weight or lack of solid anchoring causes the rod to revert to its normal form. Button 5. The rod transforms into a handheld battering ram and grants its user a +10 bonus to Strength (Athletics) checks made to break through doors, barricades, and other barriers. Button 6. The rod assumes or remains in its normal form and indicates magnetic north. (Nothing happens if this function of the rod is used in a location that has no magnetic north.) The rod also gives you knowledge of your approximate depth beneath the ground or your height above it.\n\nDrain Life. When you hit a creature with a melee attack using the rod, you can force the target to make a DC 17 Constitution saving throw. On a failed save, the target takes an extra 4d6 Necrotic damage, and you regain a number of Hit Points equal to half that Necrotic damage. Once used, this property can't be used again until the next dawn.\n\nParalyze. When you hit a creature with a melee attack using the rod, you can force the target to make a DC 17 Constitution saving throw. On a failed save, the target has the Paralyzed condition for 1 minute. The target repeats the save at the end of each of its turns, ending the effect on a success. Once used, this property can't be used again until the next dawn.\n\nTerrify. While holding the rod, you can take a Magic action to force each creature you can see within 30 feet of yourself to make a DC 17 Wisdom saving throw. On a failed save, a target has the Frightened condition for 1 minute. A Frightened target repeats the save at the end of each of its turns, ending the effect on itself on a success. Once used, this property can't be used again until the next dawn.",
       "effects": [
         {
           "hook": "magic-weapon",
@@ -30114,6 +30415,9 @@
             "damageType": "srd52:radiant",
             "addProperties": [
               "finesse"
+            ],
+            "proficientWith": [
+              "srd52:shortsword"
             ]
           }
         }

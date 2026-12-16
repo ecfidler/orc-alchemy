@@ -68,6 +68,24 @@ export interface AbilityMinimum {
   source: string;
 }
 
+/** A boost added to matching ability minimums, such as Hammer of Thunderbolts with a Belt of Giant Strength. */
+export interface AbilityMinimumBoost {
+  ability: Ability;
+  amount: number;
+  max: number;
+  sources: readonly string[];
+  source: string;
+}
+
+/** A modification to Unarmed Strike from an item or feature such as Demon Armor. */
+export interface UnarmedStrikeModifier {
+  die?: number;
+  damageType?: string;
+  attackBonus?: number;
+  damageBonus?: number;
+  source: string;
+}
+
 /** The movement speeds of a character. */
 export const SPEED_KINDS = ["walk", "climb", "swim", "fly", "burrow"] as const;
 export type SpeedKind = (typeof SPEED_KINDS)[number];
@@ -208,6 +226,8 @@ export type WeaponStats = z.infer<typeof Weapon> & {
   damageType: string;
   /** The reference of the base weapon record, for a magic weapon built on an SRD or homebrew weapon. */
   baseWeapon?: string;
+  /** Additional weapon references whose proficiency counts for this weapon, for example Shortsword for Sun Blade. */
+  proficientWith?: readonly string[];
   attackBonus?: number;
   damageBonus?: number;
 };
@@ -263,6 +283,7 @@ export interface Built2024 {
   baseAbilities: AbilityScores;
   abilityIncreases: readonly AbilityIncrease[];
   abilityMinimums: readonly AbilityMinimum[];
+  abilityMinimumBoosts: readonly AbilityMinimumBoost[];
   abilities: AbilityScores;
   abilityModifiers: AbilityScores;
 
@@ -352,6 +373,8 @@ export interface Built2024 {
   wornArmorCategory: ArmorStats["category"] | null;
   /** True when the worn armor gives Disadvantage on Dexterity (Stealth) checks (SRD 5.2.1 p92). */
   stealthDisadvantage: boolean;
+  /** True when Heavy Armor Strength requirements do not reduce walking speed, for example Mithral Armor or Boots of Striding and Springing. */
+  ignoreArmorStrengthPenalty: boolean;
   shield: boolean;
   /**
    * True when the character wears Light, Medium or Heavy armor without
@@ -380,6 +403,8 @@ export interface Built2024 {
   weaponMasteries: readonly string[];
   /** The weapons that the character uses. */
   weapons: readonly WeaponStats[];
+  /** Flat damage bonuses keyed by weapon reference, for example Bracers of Archery for Longbow and Shortbow. */
+  weaponDamageBonuses: Readonly<Record<string, number>>;
   /** Added to attack rolls with Ranged weapons. */
   rangedAttackBonus: number;
   attacksPerAction: number;
@@ -389,6 +414,8 @@ export interface Built2024 {
    * the Unarmed Strike use it: see `weaponAttacks`.
    */
   martialArtsDie: number;
+  /** Modifications to Unarmed Strike from items or features such as Demon Armor. */
+  unarmedStrikes: readonly UnarmedStrikeModifier[];
   /** The lowest d20 roll that is a Critical Hit. */
   criticalHitMinimum: number;
   weaponAttacks: readonly WeaponAttack[];
@@ -435,12 +462,13 @@ function signed(bonus: number): string {
 }
 
 /** Whether the character has proficiency with a weapon: by its category, or by the weapon itself, as the Rogue has with the Rapier. */
-export function isProficient(weapon: Pick<WeaponStats, "key" | "category" | "baseWeapon">, proficiencies: readonly string[]): boolean {
+export function isProficient(weapon: Pick<WeaponStats, "key" | "category" | "baseWeapon" | "proficientWith">, proficiencies: readonly string[]): boolean {
   return (
     proficiencies.includes(weapon.category) ||
     proficiencies.includes(weapon.key) ||
     proficiencies.includes(parseReference(weapon.key).key) ||
-    (weapon.baseWeapon !== undefined && (proficiencies.includes(weapon.baseWeapon) || proficiencies.includes(parseReference(weapon.baseWeapon).key)))
+    (weapon.baseWeapon !== undefined && (proficiencies.includes(weapon.baseWeapon) || proficiencies.includes(parseReference(weapon.baseWeapon).key))) ||
+    (weapon.proficientWith?.some((ref) => proficiencies.includes(ref) || proficiencies.includes(parseReference(ref).key)) ?? false)
   );
 }
 
@@ -496,18 +524,29 @@ export function weaponAttack(
 }
 
 /**
- * The Unarmed Strike with Martial Arts (SRD 5.2.1 p50): the better of
- * Strength and Dexterity, the Proficiency Bonus (p190), and the Martial
- * Arts die in place of the 1 of an Unarmed Strike. Bludgeoning damage.
+ * The Unarmed Strike attack line (SRD 5.2.1 p50, p190): uses Strength, or the
+ * better of Strength and Dexterity when `useDex` is true (Martial Arts), plus
+ * the Proficiency Bonus and any item bonuses.
  */
-export function unarmedStrike(scores: AbilityScores, proficiency: number, martialArtsDie: number): WeaponAttack {
-  const ability = Math.max(abilityModifier(scores.str), abilityModifier(scores.dex));
+export function unarmedStrike(
+  scores: AbilityScores,
+  proficiency: number,
+  die: number,
+  {
+    damageType = "srd52:bludgeoning",
+    attackBonus = 0,
+    damageBonus = 0,
+    useDex = true,
+  }: { damageType?: string; attackBonus?: number; damageBonus?: number; useDex?: boolean } = {},
+): WeaponAttack {
+  const str = abilityModifier(scores.str);
+  const ability = useDex ? Math.max(str, abilityModifier(scores.dex)) : str;
   return {
     weapon: UNARMED_STRIKE,
     name: "Unarmed Strike",
-    attackBonus: ability + proficiency,
-    damage: `${dice({ count: 1, die: martialArtsDie })}${signed(ability)}`,
-    damageType: "srd52:bludgeoning",
+    attackBonus: ability + proficiency + attackBonus,
+    damage: `${dice({ count: 1, die })}${signed(ability + damageBonus)}`,
+    damageType,
     properties: [],
     mastery: null,
     disadvantage: false,
