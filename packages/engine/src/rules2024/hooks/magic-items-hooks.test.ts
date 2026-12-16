@@ -441,4 +441,36 @@ describe("skill-bonus hook with optional skills", () => {
     expect(built.skillBonuses.perception).toBe(2);
     expect(built.skillBonuses.stealth).toBe(5);
   });
+
+  it("drops only effects and preserves display layer on invalid hook when/bonus sheet values", () => {
+    const res = loadItemPack([
+      {
+        key: "bad-unarmed-when",
+        name: "Bad Unarmed When",
+        category: "armor",
+        rarity: "rare",
+        attunement: false,
+        description: "Display prose stays.",
+        effects: [{ hook: "unarmed-strike", args: { die: 8, when: { has: "notASheetValue" } } }],
+      },
+      {
+        key: "bad-weapon-bonus",
+        name: "Bad Weapon Bonus",
+        category: "wondrous-item",
+        rarity: "uncommon",
+        attunement: false,
+        description: "Display prose stays too.",
+        effects: [{ hook: "weapon-damage-bonus", args: { name: "Bad", weapons: ["srd52:longbow"], bonus: { read: "notASheetValue" } } }],
+      },
+    ]);
+    expect(res.issues).toEqual([
+      expect.objectContaining({ path: ["magicItems", 0, "effects", "args", "when", "has"], dropped: "effects" }),
+      expect.objectContaining({ path: ["magicItems", 1, "effects", "args", "bonus", "read"], dropped: "effects" }),
+    ]);
+    expect(res.pack?.magicItems).toHaveLength(2);
+    expect(res.pack?.magicItems[0]).toMatchObject({ key: "bad-unarmed-when", description: "Display prose stays." });
+    expect(res.pack?.magicItems[0].effects).toBeUndefined();
+    expect(res.pack?.magicItems[1]).toMatchObject({ key: "bad-weapon-bonus", description: "Display prose stays too." });
+    expect(res.pack?.magicItems[1].effects).toBeUndefined();
+  });
 });

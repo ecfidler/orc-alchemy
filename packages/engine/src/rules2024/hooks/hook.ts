@@ -57,7 +57,7 @@ export function recordBonusParts<F extends BonusRecordField>(
   name: string,
   call: HookCall,
 ): OptionParts<Built2024> {
-  const value = compileHookNumber(call, bonus, ["args", "bonus"]);
+  const value = compileHookNumber(call, bonus, ["effects", "args", "bonus"]);
   return {
     modifiers: [
       m.update(

@@ -30,7 +30,7 @@ export const unarmedStrikeHook = defineHook({
       ...(damageBonus !== 0 ? { damageBonus } : {}),
       source: call.record,
     };
-    const gate = when ? compileHookCondition(call, when, ["args", "when"]) : undefined;
+    const gate = when ? compileHookCondition(call, when, ["effects", "args", "when"]) : undefined;
     return {
       modifiers: [m.push("unarmedStrikes", entry, gate ? { deps: gate.deps as Key<Built2024>[], when: (q) => gate.get(fromReader(q)) } : {})],
       selections: [],
