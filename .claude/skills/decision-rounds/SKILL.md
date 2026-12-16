@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.6.0"
+version: "0.6.1"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -176,3 +176,5 @@ Done when the tracker and the thread show the same decisions, and the page does 
 `round-page.html` in this folder is the source of the page. To change the page, edit the file and publish it to the URL above with the capabilities `db` and `comments`. The rounds and answers are in the database and stay through a publish. The page opens in light mode and changes to dark only with its own toggle.
 
 Without a round id in the link, the page opens the newest round that I have not sent. Rounds that I sent are in a closed "Earlier rounds" list.
+
+The page has a list of the questions of the round (ORC-518). Each row has a mark that shows if the question has an answer, and a click on a row goes to the question. A question with no options has a different mark until I write its note. In a window of 1080 pixels or more, the list stays beside the questions. In a narrower window, the "Questions" button in the bottom bar opens the list.

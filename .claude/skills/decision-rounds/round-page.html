@@ -1,8 +1,10 @@
 <title>Decision Rounds</title>
+<meta name="claude:search" content="Decision Rounds is a page of question rounds that Claude prepares. Each round is a column of question cards with options, a recommended answer and a note field. A floating list shows each question and if it has an answer. The viewer answers by click and sends the round. It is a questionnaire, or a decision form.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400..600&display=swap">
 <style>
-/* Layout: one reading column of question cards on paper, a sticky answer bar at the bottom.
+/* Layout: one reading column of question cards on paper, a sticky answer bar at the bottom, and a list of the
+   questions that floats beside the column. A narrow window has no room beside the column: the bar opens the list.
    Tokens are those of Alchemy 5e (docs/design/theme.md). Light is the default; dark only by the page's own toggle. */
 :root {
   --paper: #fffcf5; --paper-raised: #ffffff; --ink: #222222; --ink-muted: #595959;
@@ -23,7 +25,8 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); font: 450 17px/1.5 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
-.wrap { max-width: 760px; margin: 0 auto; padding-block: 24px 0;
+.page { display: grid; grid-template-columns: minmax(0, 760px); justify-content: center; }
+.wrap { min-width: 0; padding-block: 24px 0;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 20px; }
 header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -51,7 +54,7 @@ details.earlier summary { cursor: pointer; font: 600 13px/1.4 var(--sans); color
 details.bg p { margin: 0 0 12px; color: var(--ink-muted); max-width: 65ch; }
 .bulk { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bulk span { font: 400 13px/1.4 var(--sans); color: var(--ink-muted); }
-.q { background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.q { background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; scroll-margin-top: 16px; }
 .q-head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
 .q-state { color: var(--success); white-space: nowrap; }
 .q h2 { font: 560 22px/1.2 var(--serif); margin: 0; text-wrap: balance; min-width: 0; }
@@ -78,14 +81,45 @@ textarea::placeholder { color: var(--ink-muted); opacity: 1; }
 .outcome { border-top: 1px solid var(--rule); padding-top: 10px; font-size: 16px; }
 .bar { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule-strong); margin-top: 4px;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.bar .status { font: 400 13.5px/1.4 var(--sans); color: var(--ink-muted); min-width: 0; }
+.bar .status { font: 400 13.5px/1.4 var(--sans); color: var(--ink-muted); min-width: 0; flex: 1 1 200px; }
 .bar .status strong { color: var(--ink); font-weight: 600; }
 .bar .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.toc { font: 400 13px/1.35 var(--sans); }
+.toc[hidden] { display: none; }
+.toc .label { display: block; padding: 0 8px 8px; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.toc button { display: grid; grid-template-columns: 14px 1fr; gap: 8px; align-items: start; width: 100%; min-height: 32px; padding: 7px 8px;
+  border-color: transparent; text-align: left; font: 500 13px/1.35 var(--sans); overflow-wrap: anywhere; }
+.toc button[aria-current="true"] { background: var(--hover); font-weight: 600; }
+.toc button:focus-visible { outline-offset: -2px; }  /* the list scrolls, and an outline outside the row is cut */
+.toc-mark { width: 14px; height: 14px; margin-top: 2px; border: 1.5px solid var(--rule-strong); border-radius: 50%; position: relative; }
+.toc [data-state="answered"] .toc-mark { background: var(--success); border-color: var(--success); }
+.toc [data-state="answered"] .toc-mark::after { content: ""; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px;
+  border: solid var(--paper-raised); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.toc [data-state="note"] .toc-mark { background: var(--note); border-color: var(--note-ink); }
+.toc [data-state="note"] .toc-mark::after { content: "!"; position: absolute; inset: 0; font: 700 10px/11px var(--sans); text-align: center; color: var(--note-ink); }
+/* The mark shows the state, so that a row keeps its height when the state changes. The text is for a screen reader. */
+.toc-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 1080px) {
+  .page { grid-template-columns: minmax(0, 760px) 248px; column-gap: 32px; }
+  .toc { position: sticky; top: 24px; align-self: start; max-height: calc(100dvh - 48px); overflow-y: auto;
+    border-left: 1px solid var(--rule); padding: 4px 0 4px 8px; }
+  #toc-toggle { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .toc { position: fixed; z-index: 2; right: var(--toc-right, 16px); bottom: var(--toc-bottom, 80px); width: min(360px, calc(100vw - 32px));
+    max-height: min(60dvh, 480px); overflow-y: auto; background: var(--paper-raised); border: 1px solid var(--rule-strong);
+    border-radius: var(--r-lg); padding: 12px 8px 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .18); }
+  .toc:not(.open) { display: none; }
+  #toc-toggle[aria-expanded="true"] { border-color: var(--info); background: var(--bubble); }
+  .toc button { min-height: 40px; padding-block: 10px; }
+}
 .empty { border: 1px dashed var(--rule-strong); border-radius: var(--r-lg); padding: 28px 18px; color: var(--ink-muted); }
 .err { color: var(--danger); }
 pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px solid var(--rule-strong); padding: 10px; font: 13px/1.5 var(--sans); margin: 0; }
 </style>
 
+<div class="page">
 <div class="wrap">
   <header class="top">
     <span class="label">Decision rounds</span>
@@ -95,6 +129,8 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   <main id="main">
     <div class="empty" id="loading">Loading the rounds. Each round that Claude prepares shows here as a set of questions with a recommended answer.</div>
   </main>
+</div>
+<nav class="toc" id="toc" aria-label="Questions" hidden></nav>
 </div>
 
 <script>
@@ -124,6 +160,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   var picked = false;  // the viewer chose a round or started to answer, so a later snapshot must not change the round
   var state = {};      // roundId -> { answers: {qid: {choice, note, byDefault}}, submitted, submittedAt, notifiedAt, loaded, notice }
   var saveNote = "", earlierOpen = false, snapshots = 0;
+  var tocOpen = false;  // a narrow window shows the list of questions only while this is true
 
   function roundState(id) { return state[id] || (state[id] = { answers: {}, submitted: false, loaded: false }); }
   function isAnswered(a) { return !!(a && (a.choice || (a.note || "").trim())); }
@@ -193,8 +230,88 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     }
   }
 
+  // The state of a question in the list: it has an answer, it has none, or it has none and no recommendation to take.
+  var STATE_TEXT = { answered: "Answered", none: "Not answered", note: "Needs your note" };
+  function questionState(q, a) { return isAnswered(a) ? "answered" : hasRec(q) ? "none" : "note"; }
+  function questionLabel(q, i) { return (i + 1) + ". " + q.title; }
+  function eachTocRow(r, fn) {
+    r.questions.forEach(function (q) { var row = $("toc-row-" + q.id); if (row) fn(row, q); });
+  }
+
+  // Builds the list of questions for the round on the screen. markToc sets the state of each row.
+  function paintToc() {
+    var toc = $("toc"), r = round();
+    if (!r || !roundState(r.id).loaded) { hideToc(); return; }
+    var list = h("ol");
+    r.questions.forEach(function (q, i) {
+      list.append(h("li", null, h("button", { type: "button", id: "toc-row-" + q.id, onclick: function () { goTo(q); } },
+        h("span", { class: "toc-mark", "aria-hidden": "true" }),
+        h("span", null, h("span", { text: questionLabel(q, i) }), h("span", { class: "toc-state" })))));
+    });
+    toc.replaceChildren(h("span", { class: "label", text: "Questions" }), list);
+    toc.hidden = false;
+  }
+  function hideToc() { var toc = $("toc"); toc.hidden = true; toc.replaceChildren(); setTocOpen(false); }
+  function markToc() {
+    var r = round(); if (!r) return;
+    var s = roundState(r.id);
+    eachTocRow(r, function (row, q) {
+      var st = questionState(q, s.answers[q.id]);
+      row.setAttribute("data-state", st);
+      row.title = STATE_TEXT[st];
+      row.querySelector(".toc-state").textContent = STATE_TEXT[st];
+    });
+  }
+  function goTo(q) {
+    var el = $("card-" + q.id); if (!el) return;
+    setTocOpen(false);
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.focus({ preventScroll: true });
+  }
+  function setTocOpen(on) {
+    var toggle = $("toc-toggle");
+    tocOpen = !!on;
+    $("toc").classList.toggle("open", tocOpen);
+    if (toggle) toggle.setAttribute("aria-expanded", String(tocOpen));
+    if (tocOpen) placeToc();
+  }
+  // The list is not next to its button in the document, so the focus goes to the list when the list opens.
+  function toggleToc() {
+    setTocOpen(!tocOpen);
+    if (!tocOpen) return;
+    var row = $("toc").querySelector('button[aria-current="true"]') || $("toc").querySelector("button");
+    if (row) row.focus();
+  }
+  // In a narrow window the list opens above the bar, at the right edge of the column.
+  function placeToc() {
+    var bar = $("bar"); if (!bar) return;
+    var b = bar.getBoundingClientRect(), toc = $("toc");
+    toc.style.setProperty("--toc-bottom", Math.max(8, window.innerHeight - b.top + 8) + "px");
+    toc.style.setProperty("--toc-right", Math.max(8, document.documentElement.clientWidth - b.right) + "px");
+  }
+  // Marks the row of the question in view: the last card that starts in the top part of the window,
+  // else the first card that shows, and the last card at the end of the page.
+  var currentQueued = false;
+  function markCurrentRow() {
+    currentQueued = false;
+    var r = round(); if (!r) return;
+    var current = null, first = null, page = document.scrollingElement;
+    r.questions.forEach(function (q) {
+      var el = $("card-" + q.id); if (!el) return;
+      var box = el.getBoundingClientRect();
+      if (box.top < window.innerHeight * 0.4) current = q.id;
+      if (!first && box.top < window.innerHeight && box.bottom > 0) first = q.id;
+    });
+    if (r.questions.length && page.scrollTop > 0 && page.scrollTop + window.innerHeight >= page.scrollHeight - 2) current = r.questions[r.questions.length - 1].id;
+    current = current || first;
+    eachTocRow(r, function (row, q) {
+      if (q.id === current) row.setAttribute("aria-current", "true"); else row.removeAttribute("aria-current");
+    });
+  }
+
   function paintBar() {
     var r = round(), bar = $("bar"); if (!r || !bar) return;
+    markToc();
     var s = roundState(r.id), c = counts(r, s), left = c.total - c.done;
     var status = bar.querySelector(".status"), actions = bar.querySelector(".actions");
     status.replaceChildren();
@@ -260,13 +377,13 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     save(r.id); markCard(q, a); paintBar();
   }
   function markCard(q, a) {
-    var el = $("state-" + q.id); if (el) el.textContent = isAnswered(a) ? "Answered" : "";
+    var el = $("state-" + q.id); if (el) el.textContent = isAnswered(a) ? STATE_TEXT.answered : "";
   }
 
   function card(r, q, i) {
     var s = roundState(r.id), a = s.answers[q.id] || {}, locked = s.submitted;
-    var el = h("section", { class: "q", id: "card-" + q.id, "aria-labelledby": "title-" + q.id });
-    el.append(h("div", { class: "q-head" }, h("h2", { id: "title-" + q.id, text: (i + 1) + ". " + q.title }), h("span", { class: "label q-state", id: "state-" + q.id, text: isAnswered(a) ? "Answered" : "" })));
+    var el = h("section", { class: "q", id: "card-" + q.id, tabindex: "-1", "aria-labelledby": "title-" + q.id });
+    el.append(h("div", { class: "q-head" }, h("h2", { id: "title-" + q.id, text: questionLabel(q, i) }), h("span", { class: "label q-state", id: "state-" + q.id, text: isAnswered(a) ? STATE_TEXT.answered : "" })));
     if (q.body) el.append(h("p", { text: q.body }));
     var opts = h("div", { class: "opts", role: "radiogroup", "aria-label": q.title });
     (q.options || []).concat([{ key: "other", label: "Something else", detail: "Say what you want in the note." }]).forEach(function (o) {
@@ -288,7 +405,10 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   }
 
   function paint() {
+    // A paint builds the rows of the list and the Questions button again. The focus stays on the one that had it.
+    var active = document.activeElement, focusId = active && /^toc-(row-|toggle$)/.test(active.id) ? active.id : null;
     paintRounds();
+    paintToc();
     var main = $("main"), r = round();
     if (!r) { main.replaceChildren(h("div", { class: "empty", text: "No round is open. When Claude has questions for you, the round shows here." })); return; }
     var s = roundState(r.id), kids = [];
@@ -307,11 +427,15 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
       h("span", { text: "Fills each question you have not answered. You can still change one." })));
     r.questions.forEach(function (q, i) { kids.push(card(r, q, i)); });
     kids.push(h("pre", { class: "copy", id: "copybox", hidden: true }));
-    kids.push(h("div", { class: "bar", id: "bar" }, h("div", { class: "status", id: "bar-status", role: "status" }), h("div", { class: "actions" })));
+    kids.push(h("div", { class: "bar", id: "bar" }, h("div", { class: "status", id: "bar-status", role: "status" }),
+      h("button", { type: "button", id: "toc-toggle", text: "Questions", "aria-expanded": String(tocOpen), "aria-controls": "toc", onclick: toggleToc }),
+      h("div", { class: "actions" })));
     var wrap = h("div", { style: "display:flex;flex-direction:column;gap:16px" });
     kids.forEach(function (k) { wrap.append(k); });
     main.replaceChildren(wrap);
     paintBar();
+    markCurrentRow();
+    if (focusId && $(focusId)) $(focusId).focus({ preventScroll: true });
   }
 
   // Loads the stored answers of a round one time. Resolves when the state of the round is known.
@@ -333,10 +457,21 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     if (db && !roundState(id).loaded) loadAnswers(id).then(function () { if (currentId === id) paint(); });
   }
 
-  function fail(text) { $("main").replaceChildren(h("div", { class: "empty err", text: text })); }
+  function fail(text) { hideToc(); $("main").replaceChildren(h("div", { class: "empty err", text: text })); }
 
   var timer = setTimeout(function () { if (!rounds.length) fail("The rounds cannot be reached yet. Leave the page open; it fills in when the connection answers."); }, 10000);
   window.addEventListener("hashchange", function () { var id = hashId(); if (id && byId(id) && id !== currentId) open(id); });
+  document.addEventListener("scroll", function () { if (!currentQueued) { currentQueued = true; requestAnimationFrame(markCurrentRow); } }, { passive: true, capture: true });
+  var wide = matchMedia("(min-width: 1080px)");  // the width from which the list is beside the column
+  window.addEventListener("resize", function () { if (tocOpen) { if (wide.matches) setTocOpen(false); else placeToc(); } markCurrentRow(); });
+  // The open list closes when the focus goes from it to a different part of the page.
+  $("toc").addEventListener("focusout", function (e) { if (tocOpen && e.relatedTarget && !e.relatedTarget.closest("#toc, #toc-toggle")) setTocOpen(false); });
+  document.addEventListener("click", function (e) { if (tocOpen && !e.target.closest("#toc, #toc-toggle")) setTocOpen(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !tocOpen) return;
+    setTocOpen(false);
+    var toggle = $("toc-toggle"); if (toggle) toggle.focus();
+  });
   window.claude.use("comments").then(function (ns) { comments = ns; }, function () {});
   window.claude.use("db").then(function (ns) {
     db = ns;
