@@ -38,6 +38,9 @@ You are the owner and long-term maintainer of this codebase, and its design is u
 - **Write to the project writing standard**, `docs/conventions/writing-standard.md`:
   ASD-STE100 Simplified Technical English at about 80 percent. Apply it to
   docs, PR bodies, commit messages, and Linear issues.
+- **Specs follow `docs/conventions/spec-format.md`** (ORC-535). Read it
+  before you write or change a spec in `docs/design/`, and before you
+  write the spec changes or the proposal of an issue.
 
 ## Layout
 
