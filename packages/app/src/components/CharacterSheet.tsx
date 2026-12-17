@@ -139,7 +139,7 @@ export function CharacterSheet({
                 <span
                   role="img"
                   aria-label="Shows in the Armor Class box"
-                  className="inline-flex size-[15px] items-center justify-center border-[1.5px] border-ink font-sans text-[10px] leading-none font-bold"
+                  className="inline-flex size-[15px] items-center justify-center border-[1.5px] border-ink font-sans text-[10.5px] leading-none font-bold"
                 >
                   E
                 </span>
