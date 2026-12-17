@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.6.1"
+version: "0.6.2"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -19,8 +19,8 @@ These are settled for the work itself:
 
 - **"As drawn" and "make all the small fixes".** The parts of a prototype that I did not question, and the small fixes of a critique, are planned changes.
 - **A large finding** gets its own ticket in the project. The design of its fix can be a question.
-- **The spec changes with the code.** The PR that changes a behaviour changes its spec. The PR that changes a look changes `theme.md`.
-- **A map** ends with a spec and build tickets, and it makes only prototypes.
+- **The spec changes with the code.** The PR that changes a behaviour changes its spec. The PR that changes a look changes `theme.md`. The issue names each change in its spec changes (`docs/conventions/spec-format.md`).
+- **A map** ends with a spec and build tickets, and it makes only prototypes. The spec follows `docs/conventions/spec-format.md`.
 - **Editions.** A spec follows the 2014 rules. The shape of its data fits 2024, and the spec lists what 2024 needs.
 - **Engine data.** An error in the engine data gets one PubDoor ticket in the fork, and the app keeps no table of corrections. Display text, and data whose shape will change, live in the app.
 - **A rare case** stays text, and the spec lists it as later work.

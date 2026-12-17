@@ -2,7 +2,7 @@
 name: "project-workflow"
 description: "Run a Linear project to done: order its issues, build them in slices of stacked PRs, take my feedback on the finished feature, then close the project. Use when asked to work on, finish, or pick up a project or one of its milestones (e.g. Spells panel, or an older name such as M9 or E1)."
 disable-model-invocation: false
-version: "0.8.4"
+version: "0.9.0"
 ---
 
 Each issue goes through `linear-issue-workflow`. This skill owns what sits around it: the **run plan**, the **slices**, the **feedback stage**, and closing the project.
@@ -38,9 +38,9 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
 2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. A `worker` writes each issue, not the thread of the slice (`linear-issue-workflow`, section "Keep the Orchestrator Small").
 3. **Check.** Run lint, typecheck, and the test files that the slice changes. CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
-5. **Hand over.** Write the PR description, and mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
+5. **Hand over.** Write the PR description, with the spec changes of each issue near the top (`docs/conventions/spec-format.md`). Then mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
     - the PR;
-    - what to know before merging: plan numbers that proved wrong, scope that moved, follow-ups filed, and each issue that waits on a question;
+    - what to know before merging: plan numbers that proved wrong, scope that moved, each spec change that is not "None", follow-ups filed, and each issue that waits on a question;
     - when the slice changes the UI, its screenshots (section "Screenshots") and a short list of things to try in the app.
 6. Start the next slice at once, in a new thread (section "A new thread for each slice"). Under a merge gate, wait for the merge first. Between PRs, progress goes only on the progress checklist of the thread, or on the to-do list of a session that has no thread.
 
@@ -99,7 +99,7 @@ Done when every issue of the run plan is Done in Linear.
 ## 4. Check the Build
 
 1. If the base is a project branch, open the PR of the project branch into `main` and drive its CI green. Ask me to merge it.
-2. Check the proof claim by claim, naming the test that covers each. Report any claim with no test.
+2. Check the proof claim by claim, naming the test that covers each. When the proof is a spec, match each scenario of the spec (`docs/conventions/spec-format.md`, section "Scenarios") to a test. Report any claim or scenario with no test.
 3. If the finish-line issue asks for an exit report, post it there.
 
 Done when the build is on `main` and the proof check is posted in the thread.
@@ -113,13 +113,13 @@ I use the finished feature for some days, with my own data and with test data. T
     - the things to try, from the hand-over of each slice;
     - how to send the notes: in the thread, or as comments on the issue.
 2. **Wait.** Send me one message with the feedback issue and the things to try. Write the stage into the run state, or into the handoff in a session that is not a project thread. Then stop. Do not ask for the notes again, and do not close the project. I can bring the notes to a new thread.
-3. **Record the notes.** When I send the notes, write them into the description of the feedback issue as a numbered list, in my words. The list is the spec of the stage. Move the issue to In Progress.
+3. **Record the notes.** When I send the notes, write them into the description of the feedback issue as a numbered list, in my words. Under each note that changes what a spec says, add its spec changes (`docs/conventions/spec-format.md`, section "Spec changes"). The list is the spec of the stage. Move the issue to In Progress.
 4. **Sort the notes.** A note is a small change when it changes how a part of the app looks or behaves and needs no new decision.
     - Build each small change in the PR of the stage (step 5).
     - A larger note, ex. a new feature or a change to a decision in the spec, gets its own issue in the upkeep project. Propose the move, and make it on my word.
     - For a note that is not clear, ask with `decision-rounds`. Continue with the other notes. If the note has no answer at the hand-over, say so there, and build it on the same PR when I answer.
-5. **Build.** Work on the branch the session assigns, cut from `main`. A `worker` builds the notes, one worker for each group of notes that change the same files, one at a time (`linear-issue-workflow`, section "Keep the Orchestrator Small"). Each note is one commit. Its message starts with the ID of the feedback issue and says what the note changes. When a note changes what the spec in `docs/design/` says, change the spec in the same commit. Then run the checks of a slice (section 3, step 3).
-6. **Review and hand over.** Open one draft PR against `main`, with the ID of the feedback issue in the title. Run a `spec-reviewer` with the numbered notes as the spec, and a `standards-reviewer`, with the rounds of `linear-issue-workflow`, section "Review". Fold each review fix into the commit of its note. Then hand over as for a slice (section 3, step 5). Add a list of each note with its commit, and each note that moved out. Take one screenshot for each note that changes the look.
+5. **Build.** Work on the branch the session assigns, cut from `main`. A `worker` builds the notes, one worker for each group of notes that change the same files, one at a time (`linear-issue-workflow`, section "Keep the Orchestrator Small"). Each note is one commit. Its message starts with the ID of the feedback issue and says what the note changes. When a note changes what the spec in `docs/design/` says, change the spec in the same commit, as the spec changes of the note say. Then run the checks of a slice (section 3, step 3).
+6. **Review and hand over.** Open one draft PR against `main`, with the ID of the feedback issue in the title. Run a `spec-reviewer` with the numbered notes and their spec changes as the spec, and a `standards-reviewer`, with the rounds of `linear-issue-workflow`, section "Review". Fold each review fix into the commit of its note. Then hand over as for a slice (section 3, step 5). Add a list of each note with its commit, and each note that moved out. Take one screenshot for each note that changes the look.
 7. **More notes.** While the PR is open, a new note is a new line in the issue and a new commit on the PR. After the merge, a new note goes in the upkeep project.
 
 Done when the feedback PR is merged and the feedback issue is Done. If I say that I have no notes, close the feedback issue with a comment that says so.

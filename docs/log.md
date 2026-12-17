@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-17
+
+* **Creation**: Added the [Spec format](conventions/spec-format.md) convention: rule names, scenarios, one home for a shared rule, the spec changes of an issue, and the short proposal for mid-size work. The [Page rules](design/page-rules.md) list the move of a shared rule as a third way to add a rule (ORC-535).
+
 ## 2026-12-12
 
 * **Creation**: Added the [Features and traits spec](design/features-and-traits.md), the settled design of resources, groups, tabs, closed entries and the organization in the Features & traits box of the sheet (ORC-458).

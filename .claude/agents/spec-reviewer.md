@@ -12,6 +12,11 @@ The brief gives the diff refs (`<base>...<branch>`), the commit list, the check 
 
 Check every requirement and every done-when line against the diff.
 
+The brief also gives the **spec changes** of the issue (`docs/conventions/spec-format.md`). Check them two ways:
+
+- The diff edits each spec section that the list names, as the list says, and changes no other rule of a spec. A listed edit that is not in the diff is (a); a spec edit that the list does not name is (b).
+- Each scenario of a section that the issue builds or changes has a test that checks it, in the diff or already in the tree. A scenario with no test is (a), minor.
+
 ## Report
 
 Group the findings:
