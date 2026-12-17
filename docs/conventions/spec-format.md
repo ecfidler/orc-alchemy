@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: Spec format
-description: How a spec in docs/design/ names its rules, gives a scenario to a rule that a test can check, and keeps one home for a shared rule, and how an issue states its spec changes and writes a short proposal for mid-size work.
+description: The format of a spec in docs/design/ - rule names, scenarios, one home for a shared rule - and the spec changes and the short proposal of an issue.
 tags: [conventions, design, specs, workflow]
 status: stable
 generated: { by: claude-code/agent, at: 2026-12-17T21:50:00Z }
@@ -27,8 +27,9 @@ issues change it:
 3. An issue states its **spec changes** before the code.
 4. A mid-size issue that no spec covers gets a **short proposal** first.
 
-The rules come from OpenSpec (ORC-535). We use the ideas, not the tool:
-the specs stay in `docs/design/`, and Linear stays the tracker.
+The rules come from OpenSpec (ORC-535).[^openspec] We use the ideas, not
+the tool. The specs stay in `docs/design/`, and Linear stays the
+tracker.[^openspec-report]
 
 The rules apply to a new spec, and to each rule that a change touches in
 a spec that exists. Do not rewrite a spec only to apply them.
@@ -41,8 +42,8 @@ rule by its file and heading, as a link:
 
 * Give one rule one section. When a section holds two rules that change
   apart, split it.
-* Keep a heading when you change the rule under it. An issue, a test name
-  and a PR link to the heading.
+* When you change a rule, keep its heading. An issue, a test name and a
+  PR link to the heading.
 
 # Scenarios
 
@@ -62,8 +63,8 @@ Scenarios:
   reason "No uses left."
 ```
 
-* One scenario is one **When** and one **Then**. Add **Given** at the
-  start when the case needs a start state.
+* One scenario is one **When** and one **Then**. When the case needs a
+  start state, add **Given** at the start.
 * Give the exact text that the user reads, in quotes.
 * Write a scenario for each branch that changes what the user sees: the
   common case, the empty case, the limit, the error.
@@ -75,11 +76,13 @@ each scenario to a test. A scenario with no test is a gap in the report.
 
 A rule that applies on more than one page has one home:
 `docs/design/page-rules.md`, or `theme.md` for a rule of look. A spec
-links to that rule and does not copy it. A spec that differs from the
-rule names the exception in its own section.
+links to that rule and does not copy it. For an exception, see
+[Page rules § Purpose](../design/page-rules.md#purpose).
 
-When a change finds the same rule in two specs, move it to
-`page-rules.md` in that change, and link to it from each spec.
+When a change finds the same rule in two specs, file a follow-up issue
+in the upkeep project. That issue moves the rule to `page-rules.md`, and
+its spec changes list the move: Added for `page-rules.md`, Removed for
+each spec.
 
 # Spec changes
 
@@ -102,6 +105,8 @@ in a section **Spec changes**. Each line names one rule:
 * **Removed**: the rule that goes, and why.
 * **None**: the issue builds or restores what the spec already says. Name
   the section, for example "None: builds § The tab row as written".
+  When the issue changes no behaviour (a refactor, CI, docs), write
+  "None: no behaviour changes".
 
 Where the section goes:
 
@@ -119,13 +124,15 @@ hand-over.
 
 # Short proposal
 
-An issue gets a short proposal when it changes what the user sees or
-does, and no section of a spec or decision of a map covers the change.
-Examples: an upkeep issue that adds a control, a large feedback note that
-moves to upkeep, a follow-up of a page pass.
+An issue gets a short proposal when two things are true:
 
-An issue does not need one when it fixes code to match a spec, changes
-no behaviour (a refactor, CI, docs), or is one small change in one file.
+* It changes what the user sees or does.
+* No section of a spec and no decision of a map covers the change.
+
+Examples: an upkeep issue that adds a control, a large feedback note that
+moves to upkeep, a follow-up of a page pass. An issue that fixes code to
+match a spec needs no proposal. An issue that changes no behaviour needs
+none.
 
 The proposal is part of the plan comment of `linear-issue-workflow`. It
 is about half a page:
@@ -140,6 +147,7 @@ is about half a page:
 **Questions:** each choice that no rule answers, or "None".
 ```
 
-A question goes to the owner with the `decision-rounds` skill. Apply
-`page-rules.md` first: a question that a rule answers is a planned
-change. The work that waits on a question stops. The other work goes on.
+Each question goes to the owner with the `decision-rounds` skill.
+
+[^openspec]: OpenSpec 2.4.1, https://github.com/Fission-AI/OpenSpec
+[^openspec-report]: OpenSpec and the Orc Alchemy workflow, a report of 2026-12-17, https://claude.ai/artifact/WduoaFc4txrG1PjNVLChYg

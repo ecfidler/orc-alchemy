@@ -38,7 +38,7 @@ The base branch is the project branch (`<kebab-name>`) when one exists, else the
 2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. A `worker` writes each issue, not the thread of the slice (`linear-issue-workflow`, section "Keep the Orchestrator Small").
 3. **Check.** Run lint, typecheck, and the test files that the slice changes. CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
-5. **Hand over.** Write the PR description, and mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
+5. **Hand over.** Write the PR description, with the spec changes of each issue near the top (`docs/conventions/spec-format.md`). Then mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
     - the PR;
     - what to know before merging: plan numbers that proved wrong, scope that moved, each spec change that is not "None", follow-ups filed, and each issue that waits on a question;
     - when the slice changes the UI, its screenshots (section "Screenshots") and a short list of things to try in the app.

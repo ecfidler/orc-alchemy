@@ -4,7 +4,7 @@ title: Page rules
 description: The design rules that apply to each page of Alchemy 5e - no layout shift, text that comes and goes, repeated text, a control that cannot act, one form for one job, a removal, where a value is kept, hover, and the rules that the sheet applies - each with the decisions of the owner that it comes from.
 tags: [design, rules]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T21:44:47Z }
+generated: { by: claude-code/agent, at: 2026-12-17T22:10:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-515/write-the-rules-that-the-repeated-decisions-give
 ---
 
@@ -124,11 +124,14 @@ decides, stays text.
 
 # A new rule
 
-A rule gets into this document, or into the Theme spec, in two ways:
+A rule gets into this document, or into the Theme spec, in three ways:
 
 * A round of the owner decides a general rule, and the PR of that round
   adds it here.
 * The step "A new rule" of the `decision-rounds` skill makes a rule
   from answers that repeat.
+* A follow-up issue moves a rule that two specs already hold
+  (`docs/conventions/spec-format.md`, section "One home for a shared
+  rule").
 
 Each rule names the issues of the answers that it comes from.

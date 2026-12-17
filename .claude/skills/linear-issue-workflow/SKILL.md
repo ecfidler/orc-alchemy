@@ -39,6 +39,7 @@ Each call reads your full context again. Code that you write yourself costs more
 
 - Comment on the Linear issue with what's blocking and the options you see, then report back to me and end.
 - Update the comment when the stop is resolved.
+- A question of a short proposal stops only the work that waits on it. Build the other parts, and stop when no part is free.
 
 ### When Linear Is Down
 
@@ -71,7 +72,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
     - If the issue is already In Progress or In Review, read its Linear comments and check for an existing branch and PR, then resume from the matching step instead of starting over.
 2. When you can write the briefs, post the plan as a Linear comment: the approach, the files it touches, the workers with the task of each, and the **spec changes** of the issue. The step is done when the comment is posted.
     - Write the spec changes by `docs/conventions/spec-format.md`, section "Spec changes". When the issue description already has them, copy them.
-    - When the issue changes what the user sees or does and no spec section or map decision covers it, the plan comment starts with a **short proposal** (the same document, section "Short proposal"). Put each question of the proposal to me with `decision-rounds`. The work that waits on a question stops (see When to Stop); the other work goes on.
+    - Some issues need a **short proposal** at the start of the plan comment. The same document, section "Short proposal", says which issues and gives its form. Put each question of the proposal to me with `decision-rounds`.
 3. Delegate tasks to subagents as the plan says.
     - Multiple worker subagents can be used when they can finish their tasks in parallel and not know what the others are doing.
     - Parallel workers must touch disjoint files; if that isn't possible, run them sequentially or give each its own git worktree.
@@ -86,7 +87,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
     - the diff refs (`<base>...<issue-branch>`) and the commit list;
     - the worktree path, if the branch lives in one;
     - the check results from the last step;
-    - for the `spec-reviewer`, the full issue text: description, done-when, and decisions recorded in its comments; and the spec changes of the plan comment, with the spec sections that they name by file and line range.
+    - for the `spec-reviewer`, the full issue text: description, done-when, and decisions recorded in its comments; and the spec changes of the plan comment, with the spec sections that they name by file, heading and line range.
 4. When a review subagent returns, decide which findings are real, which are out of scope, and which conflict with the original intent, then dispatch fixes and rerun the checks.
 5. After round 1:
     - No real findings: review is done.
