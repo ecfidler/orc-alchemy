@@ -145,7 +145,8 @@ _Avoid_: Default modifier, basic field
 
 **Picker**:
 A form control for some items from a long list: an add button that opens a
-list in a modal, which stays open while the user picks.
+list in a modal. The list stays open while the user picks. The pick that
+gives the picker its maximum closes the list.
 _Avoid_: Multi-select, chooser, dropdown
 
 **Token**:
