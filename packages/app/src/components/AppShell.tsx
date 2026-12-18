@@ -36,7 +36,7 @@ export function AppShell() {
             <Potion size={32} />
             <span className="text-xl leading-none font-[560] tracking-[-0.01em] whitespace-nowrap">
               Alchemy
-              <small className="ml-1 align-[3px] font-sans text-[10px] font-semibold tracking-[0.1em] text-ink-muted">5E</small>
+              <small className="ml-1 align-[3px] font-sans text-[10.5px] font-semibold tracking-[0.1em] text-ink-muted">5E</small>
             </span>
           </Link>
           <FeedbackLink />

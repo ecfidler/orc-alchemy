@@ -55,7 +55,7 @@ docs/plan/               the plan
 biome.jsonc              formatter and linter config (ORC-213, rules ORC-215)
 knip.json                the check for unused files, exports and dependencies (ORC-364)
 PRODUCT.md               product record that the Impeccable skill reads (ORC-260)
-DESIGN.md                design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260)
+DESIGN.md                the short map of the design tokens and rules for the Impeccable skill, derived from docs/design/theme.md (ORC-260, ORC-492)
 scripts/okf-check.ts     the docs bundle check
 scripts/linear-archive.ts  archives closed Linear issues (ORC-292)
 fixtures/                engine fixtures snapshot from the fork
@@ -100,15 +100,38 @@ from a newer `skill-v*` tag. Do not replace the other files in
 detector binary from the GitHub releases of that repository and checks the
 SHA-256 digest.
 
-`DESIGN.md` and `.impeccable/design.json` are derived files. The authority
+`DESIGN.md`, `.impeccable/design-full.md` and `.impeccable/design.json` are
+derived files. `DESIGN.md` is a short map (ORC-492). The full text is in
+`.impeccable/design-full.md`.
+`.claude/skills/impeccable/scripts/impeccable design-lookup <term>` gives the
+part or the token of the full text whose name has the term. The authority
 for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
-them. `docs/design/page-rules.md` holds the design rules that each page
-shares (ORC-515). Read the two before design work on a page, and before a
-design question to the owner: a rule there is not a question. Do not edit
-`DESIGN.md` by hand. After a change to `theme.md` or to the tokens in
-`packages/ui`, run `/impeccable document` to write the two files again.
-`/impeccable doctor` compares `DESIGN.md` with the code in two ways only. It reports a path in `DESIGN.md` that does not exist. It reports a
-color in `DESIGN.md` that no token file holds. It does not examine `theme.md`.
+the derived files. `docs/design/page-rules.md` holds the design rules that
+each page shares (ORC-515). Read the two before design work on a page, and
+before a design question to the owner: a rule there is not a question.
+
+After a change to `theme.md` or to the tokens in `packages/ui`, write the
+three derived files again with these steps. This is the only way to change
+them.
+
+1. `git mv -f .impeccable/design-full.md DESIGN.md`. `DESIGN.md` is then the
+   full file.
+2. Run `/impeccable document` as a refresh. It writes `DESIGN.md` and
+   `.impeccable/design.json`.
+3. Run `/impeccable doctor`. Correct the cause of each finding with an id
+   that starts with `design-md-`, but not `design-md-sprawl`, which step 4
+   removes.
+4. Run `.claude/skills/impeccable/scripts/impeccable design-compact --write`.
+   It moves the full file to `.impeccable/design-full.md` and writes the map.
+
+The work is done when one commit holds the three files.
+
+`/impeccable doctor` examines `DESIGN.md` only, thus step 3 comes before the
+map: after step 4 it examines the map and not the full text. It compares
+`DESIGN.md` with the code in two ways only. It reports a path in `DESIGN.md`
+that does not exist. It reports a color in `DESIGN.md` that no token file
+holds. It does not examine `theme.md`.
+
 `.impeccable/config.json` holds the detector ignores of the project. It also
 turns off the telemetry of Impeccable for the project (ORC-483).
 
