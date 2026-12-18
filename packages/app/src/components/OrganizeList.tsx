@@ -10,6 +10,7 @@ import { itemName, shortName, type TabItem } from "../features/tabs.ts";
 import { moveInUserTab, removeCopy, type SheetTab } from "../features/user-tabs.ts";
 import { typeMark } from "./EntrySection.tsx";
 import { MOVE_ROW_NAME, NoEntries } from "./FeaturesParts.tsx";
+import { movedText } from "./status-line.ts";
 
 /**
  * The state of the Organize mode of a box: on or off, in React state only, so the sheet always opens in play. `said`:
@@ -40,12 +41,6 @@ export function organizeHint(tab: SheetTab): string {
   if (tab.id === "all") return "The All tab keeps the order of the app. Open a different tab to change its order.";
   if (tab.user) return `Your tab ${tab.label}. Add entries, move them, or remove them.`;
   return `The tab ${tab.label}. Drag a row, or use the arrows.`;
-}
-
-/** The text of a move: "Turn Undead moved up: place 2 of 7." after an arrow, "Turn Undead moved: place 2 of 7." after a drag. */
-export function movedText(name: string, { by, from, to }: MoveListMove, count: number): string {
-  const way = by === "arrow" ? (to < from ? " up" : " down") : "";
-  return `${name} moved${way}: place ${to + 1} of ${count}.`;
 }
 
 /** The name in a short row, in bold, and the type mark of a feature. */

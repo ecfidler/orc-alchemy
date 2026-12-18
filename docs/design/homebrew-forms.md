@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T20:39:53Z }
+generated: { by: claude-code/agent, at: 2026-12-18T20:53:05Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -593,6 +593,64 @@ subclass, feat and monster forms.
   "Hold Breath"?" with Cancel and Delete feature. Content is a name, text,
   uses, or a type other than Other. An empty feature is deleted at once.
   The Delete feature button has the trash icon, not the check (ORC-489).
+* **Order (ORC-511).** The order of the cards is the order of the
+  features in the saved record, on the sheet and in the Compendium entry.
+  Each card has three ghost buttons before its X: Move up and Move down,
+  with the up and down icons, and Duplicate, with its text. A screen
+  reader reads "Move feature 2 up", "Move feature 2 down" and "Duplicate
+  feature 2". From 520px the buttons and the X are one group at the end
+  of the top row. When the row is full, the group goes to the next line,
+  at the right. Narrower, the X is at the top right corner and the three
+  buttons wrap with the other fields of the row. Under 720px each button
+  is at least 40px high and the arrows are 40px wide.
+* Move up on the first card and Move down on the last card are disabled
+  and keep their place, by the rule
+  [A control that cannot act](page-rules.md#a-control-that-cannot-act).
+  A list with one feature has the two disabled.
+* After a move, the focus stays on the same button of the moved card. If
+  the move disables that button, the focus goes to the other arrow of the
+  card. A line that a screen reader reads gives the new place, in the
+  form of the Organize mode of Features & traits: "Riptide moved up:
+  place 2 of 3." A feature with no name is "The feature". The line is
+  read again when a second move gives the same text.
+* Duplicate puts a copy of the feature directly below its card. The copy
+  has each field of the feature, also the same name, and the focus goes
+  to its Name field. Two features with one name save. On the sheet they
+  are one feature: they share one count of spent uses and one place in
+  the order of the user, because the sheet knows a feature by its source
+  and its name. The user gives the copy its own name.
+* A move or a copy changes the form as an edit does. It has no toast and
+  no Undo note: the other arrow reverses a move, and the X removes a
+  copy.
+* A card keeps its state when it moves: an open Preview stays open with
+  its feature. The key of a card is not in the record.
+
+Scenarios:
+
+* **Given** three features, **when** the user clicks Move up on the third
+  card, **then** it is the second card and the focus is on "Move feature
+  2 up".
+* **Given** three features, **when** the user clicks Move up on the third
+  card, "Riptide", **then** a screen reader reads "Riptide moved up:
+  place 2 of 3."
+* **When** the user moves a feature with no name, **then** a screen
+  reader reads "The feature moved up: place 1 of 2."
+* **When** the user moves a card down to the last place, **then** its
+  Move down is disabled and the focus goes to its Move up.
+* **When** the user moves a card up to the first place, **then** its
+  Move up is disabled and the focus goes to its Move down.
+* **When** the form has one feature, **then** "Move feature 1 up" and
+  "Move feature 1 down" are disabled.
+* **When** the user clicks "Duplicate feature 1", **then** a copy with
+  the same fields is the second card and the focus is in "Feature 2
+  name".
+* **Given** a copy of a feature, **when** the user changes the name of
+  the copy, **then** the first feature keeps its name.
+* **Given** an open Preview on a card, **when** the card moves, **then**
+  the Preview stays open on the same feature.
+* **Given** a feature that the user moved and a copy that the user made,
+  **when** the user saves, **then** the saved record has the features in
+  the order of the cards, with no new field.
 
 # Uses
 

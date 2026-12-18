@@ -40,6 +40,7 @@ import { useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { Heading } from "./selection-heading.tsx";
+import { useAnnounce } from "./status-line.ts";
 import { useChipDrag } from "./use-chip-drag.ts";
 import { useMutation } from "./use-mutation.ts";
 
@@ -79,10 +80,9 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const increases = useMemo(() => abilityIncreases(built!, selections!, scores), [built, selections, scores]);
   // The chip that the player picked up, for a swap by two clicks or by the keyboard.
   const [held, setHeld] = useState<Ability | null>(null);
-  // The text of the live region: the result of a swap, or a chip picked up or put down. `count` changes with each
-  // message, so that the same text two times in a row is said again (as in SpellsPanel).
-  const [announce, setAnnounce] = useState({ text: "", count: 0 });
-  const setSaid = (text: string) => setAnnounce((last) => ({ text, count: last.count + 1 }));
+  // The text of the live region: the result of a swap, or a chip picked up or put down. The same text two times in a
+  // row is said again (useAnnounce).
+  const { said, say: setSaid } = useAnnounce();
   const drag = useChipDrag((from, to) => swap(from, to));
 
   const write = (to: Method, next: Scores) => run((_e, entity, opts) => setBaseScores(entity, to, next, opts));
@@ -251,9 +251,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
         })}
       </div>
       <p role="status" className="sr-only">
-        {/* A no-break space on every second message makes the same text a new message. */}
-        {announce.text}
-        {announce.count > 0 && announce.count % 2 === 0 && "\u00a0"}
+        {said}
       </p>
     </section>
   );

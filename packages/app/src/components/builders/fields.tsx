@@ -10,6 +10,7 @@ import { nameToKw, tag, untag } from "../../engine/content.ts";
 import type { ContentType, Engine, ValidationProblem } from "../../engine/engine.ts";
 import { ABILITY_NAMES, ordinal, ABILITIES as SHEET_ABILITIES } from "../../engine/sheet-text.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
+import { CardActionButtons, type CardActions } from "./card-actions.tsx";
 
 /**
  * One item as the form edits it: verbose Transit-JSON, as a stored pack has
@@ -530,15 +531,20 @@ export function RecordTextArea({ edit, field, label }: { edit: Edit; field: stri
 
 /**
  * One card of a list, such as a feature: its top row of fields with the X
- * button at the end, then its other fields, such as a description.
+ * button at the end, then its other fields, such as a description. With
+ * actions, the card of a list that the user orders ends its top row with
+ * Move up, Move down, Duplicate and its X (ORC-511), and top has no X.
  */
-export function Card({ top, children }: { top: ReactNode; children?: ReactNode }) {
+export function Card({ top, actions, children }: { top: ReactNode; actions?: CardActions; children?: ReactNode }) {
   return (
     <div data-feature="" className="relative grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
       {/* Narrower than 520px the X is at the top right corner. The first field has the first row to itself and leaves the place of the X free (ORC-489).
           From 520px the X is at the end of the row, also when the name is no wider than a text field (ORC-512). */}
       <div className="min-[520px]:[&>div>.ui-x-button]:ml-auto max-[519px]:[&_.ui-x-button]:absolute max-[519px]:[&_.ui-x-button]:top-[2px] max-[519px]:[&_.ui-x-button]:right-[2px] max-[519px]:[&>div>:first-child]:mr-[34px] max-[519px]:[&>div>:first-child]:basis-full">
-        <FieldRow look="tight">{top}</FieldRow>
+        <FieldRow look="tight">
+          {top}
+          {actions && <CardActionButtons actions={actions} />}
+        </FieldRow>
       </div>
       {children}
     </div>

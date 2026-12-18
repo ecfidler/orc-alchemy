@@ -1,9 +1,11 @@
 // The feature list of the homebrew forms, and the type and uses controls of one feature, with the Cost control in
 // the class form and the subclass form (ORC-478).
-import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm, XButton } from "@orc-alchemy/ui";
+import { FieldLabel, Fieldset, TextArea, TextInput, useConfirm } from "@orc-alchemy/ui";
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 import { tag, untag } from "../../engine/content.ts";
 import { AMOUNT_FIELD, COST_KEY } from "../../resources/pack-keys.ts";
+import { movedText, useAnnounce } from "../status-line.ts";
 import { type CostContext, CostControl, FeaturePreview } from "./CostControl.tsx";
 import { withFeatureCost } from "./cost-form.ts";
 import {
@@ -21,6 +23,7 @@ import {
   TRAIT_TYPES,
   useAfterRender,
 } from "./fields.tsx";
+import { copyItem, moveItem, useListKeys } from "./list-order.ts";
 import { costLines, formItemContext } from "./resource-suggestion-form.ts";
 import { SuggestionLines } from "./SuggestionLines.tsx";
 import { type OptionSuggestion, suggestItemResources } from "./suggested-resources.ts";
@@ -144,7 +147,9 @@ export function FeatureUses({
  * the add button, such as the monster's. The X of a feature with content
  * asks first; an empty feature goes at once. cost gives each feature the
  * Cost control, in the class form and the subclass form (ORC-478), with the
- * line of the cost that the text of a feature gives (ORC-480).
+ * line of the cost that the text of a feature gives (ORC-480). Each card
+ * has Move up, Move down and Duplicate before its X (ORC-511): the order of
+ * the cards is the order of the record.
  */
 export function Traits({
   edit,
@@ -170,18 +175,32 @@ export function Traits({
   // button under the new card, or falls to the body.
   const cards = useRef<HTMLDivElement>(null);
   const afterRender = useAfterRender();
-  const focusCard = (kind: "name" | "x", at: number) =>
+  // After a move, the focus stays on the same arrow of the card, or goes to its other arrow when the move disabled it,
+  // as in MoveList (ORC-511).
+  const focusCard = (kind: "name" | "x" | "up" | "down", at: number) =>
     afterRender(() => {
       const all = cards.current?.querySelectorAll<HTMLElement>(":scope > [data-feature]") ?? [];
       const card = all[Math.min(at, all.length - 1)];
+      const action = (way: string) => card?.querySelector<HTMLButtonElement>(`[data-card-action="${way}"]`);
+      const arrow = kind === "up" || kind === "down" ? action(kind) : null;
       const to =
-        card?.querySelector<HTMLElement>(kind === "name" ? "input" : ".ui-x-button") ?? cards.current?.querySelector<HTMLElement>(":scope > .ui-button");
+        kind === "up" || kind === "down"
+          ? arrow && !arrow.disabled
+            ? arrow
+            : action(kind === "up" ? "down" : "up")
+          : (card?.querySelector<HTMLElement>(kind === "name" ? "input" : ".ui-x-button") ?? cards.current?.querySelector<HTMLElement>(":scope > .ui-button"));
       to?.focus();
     });
+  // A key for each card that goes with its feature when it moves, so the state of the card goes with it too
+  // (ORC-511). The keys are not in the record. A record from outside with a different length gets new keys.
+  const keys = useListKeys(traits.length);
+  // The status line, which a screen reader reads: the place of a feature after a move, as the Organize mode says it.
+  const status = useAnnounce();
   const remove = async (i: number) => {
     const trait = traits[i];
     if (featureHasContent(trait) && !(await confirm(deleteFeatureQuestion(trait), "Delete feature", undefined, { actionIcon: "trash" }))) return;
     focusCard("x", i);
+    keys.change((ids) => ids.filter((_, j) => j !== i));
     edit.set(
       ["traits"],
       traits.filter((_, j) => j !== i),
@@ -189,17 +208,49 @@ export function Traits({
   };
   const add = () => {
     focusCard("name", traits.length);
+    keys.change((ids, next) => [...ids, next()]);
     edit.set(["traits"], [...traits, {}]);
+  };
+  const move = (from: number, way: "up" | "down") => {
+    const to = way === "up" ? from - 1 : from + 1;
+    if (to < 0 || to >= traits.length) return;
+    focusCard(way, to);
+    keys.change((ids) => moveItem(ids, from, to));
+    const name = String(traits[from][tag("name")] ?? "").trim();
+    status.say(movedText(name === "" ? "The feature" : name, { from, to, by: "arrow" }, traits.length));
+    edit.set(["traits"], moveItem(traits, from, to));
+  };
+  const duplicate = (i: number) => {
+    focusCard("name", i + 1);
+    keys.change((ids, next) => [...ids.slice(0, i + 1), next(), ...ids.slice(i + 1)]);
+    status.clear();
+    edit.set(["traits"], copyItem(traits, i));
   };
   return (
     <Fieldset legend={list.legend} look="section" errors={fieldErrors(problems, "traits", list.legend)}>
       {confirmDialog}
+      {/* In the body: a live region in the form would keep the parts of the form around it out of the aria-hidden of
+          an open dialog (Base UI keeps each live region readable). */}
+      {createPortal(
+        <p aria-live="polite" data-feature-status="" className="sr-only">
+          {status.said}
+        </p>,
+        document.body,
+      )}
       <div ref={cards}>
         {traits.map((trait, i) => {
           const n = i + 1;
           return (
             <Card
-              key={i}
+              key={keys.ids[i]}
+              actions={{
+                name: `feature ${n}`,
+                first: i === 0,
+                last: i === traits.length - 1,
+                onMove: (way) => move(i, way),
+                onDuplicate: () => duplicate(i),
+                onDelete: () => void remove(i),
+              }}
               top={
                 <>
                   <FieldLabel label="Name" className="min-w-[12rem] max-w-[26rem] flex-1">
@@ -220,7 +271,6 @@ export function Traits({
                       placeholder="-"
                     />
                   )}
-                  <XButton aria-label={`Delete feature ${n}`} onClick={() => void remove(i)} />
                 </>
               }
             >

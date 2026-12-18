@@ -8,7 +8,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Organization } from "../engine/organization.ts";
 import { entryCount, moveTab, renameUserTab, type SheetTab, takenNames } from "../features/user-tabs.ts";
 import { MOVE_ROW_NAME } from "./FeaturesParts.tsx";
-import { movedText } from "./OrganizeList.tsx";
+import { movedText } from "./status-line.ts";
 import { TabNameField, useTabName } from "./TabNameField.tsx";
 
 /**
