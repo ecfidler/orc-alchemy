@@ -202,12 +202,11 @@ export function Traits({
               key={i}
               top={
                 <>
-                  <FieldLabel label="Name" className="min-w-[12rem] flex-1">
+                  <FieldLabel label="Name" className="min-w-[12rem] max-w-[26rem] flex-1">
                     <TextInput
                       aria-label={`Feature ${n} name`}
                       value={String(trait[tag("name")] ?? "")}
                       onValueChange={(text) => edit.set(["traits", i, "name"], text)}
-                      width="full"
                     />
                   </FieldLabel>
                   <FeatureType edit={edit} path={["traits", i]} name={`Feature ${n}`} types={list.types} />

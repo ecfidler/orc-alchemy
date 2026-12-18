@@ -1,11 +1,11 @@
 /* The alert dialog and the modal dialog (docs/design/theme.md, "Controls"). Low specificity, so the app's layout utilities win. */
 
 @layer components {
-  .ui-dialog-backdrop {
+  /* The backdrop of each modal (the alert dialog, the dialog, the side panel and the list modal), as in the prototypes: a 40% ink wash. It is dark in light mode and light in dark mode, so the page steps back in both (ORC-512). */
+  .ui-backdrop {
     position: fixed;
     inset: 0;
-    /* A paper wash fades the page in both modes. */
-    background: color-mix(in srgb, var(--paper) 70%, transparent);
+    background: color-mix(in srgb, var(--ink) 40%, transparent);
   }
   .ui-dialog {
     position: fixed;

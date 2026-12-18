@@ -5,6 +5,7 @@ import { useStorage } from "../storage/characters.ts";
 import { ExportEverythingAction } from "./Export.tsx";
 import { FeedbackLink } from "./FeedbackLink.tsx";
 import { Potion } from "./Potion.tsx";
+import { useTabTitle } from "./page-title.ts";
 import { usePageWidth } from "./page-width.ts";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 
@@ -24,6 +25,7 @@ export function AppShell() {
   const saveFailed = useSaveFailed();
   const { pathname } = useLocation();
   const width = usePageWidth();
+  useTabTitle();
   // Why the export from the "not saving" note failed, or its notice.
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   return (

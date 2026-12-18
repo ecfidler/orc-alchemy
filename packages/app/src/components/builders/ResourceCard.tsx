@@ -27,9 +27,12 @@ import {
   withUnitOne,
 } from "./resource-form.ts";
 import { type ExamplesAt, ResourcePreview } from "./resource-preview.tsx";
+import { useRowUndo } from "./row-undo.tsx";
 import type { AmountKind } from "./uses-amount.ts";
 
 type Rec = Record<string, unknown>;
+/** A part of the card that its X removes: the die (rec is its stored value), a rest rule after the first rest, or a fact by level. */
+type Part = { kind: "die"; rec: unknown } | { kind: "rule" | "fact"; rec: Rec };
 
 /** The kinds of the amount of a resource: the Uses control without None. */
 const KINDS: [AmountKind, string][] = [
@@ -101,12 +104,35 @@ export function ResourceCard({
       rules.map((r, j) => (j === i ? rule : r)),
     );
   };
+  // The die, the rest rules after the first rest, then the facts: the parts of the card that the X of a part removes at
+  // once, with one Undo note before "Add a part" (ORC-512). A part keeps its kind, so Undo puts it back in its own place.
+  // A die that Undo puts back replaces a die that the user added after the X.
+  const storedDie = resource[tag("die")];
+  const removable: Part[] = [
+    ...(storedDie === undefined ? [] : [{ kind: "die", rec: storedDie } as const]),
+    ...rules.slice(1).map((rec): Part => ({ kind: "rule", rec })),
+    ...facts.map((rec): Part => ({ kind: "fact", rec })),
+  ];
+  const dieParts = storedDie === undefined ? 0 : 1;
+  const undo = useRowUndo(removable, (next) => {
+    const nextDie = next.find((part) => part.kind === "die")?.rec;
+    const nextRules = next.flatMap((part) => (part.kind === "rule" ? [part.rec] : []));
+    const nextFacts = next.flatMap((part) => (part.kind === "fact" ? [part.rec] : []));
+    onChange({
+      ...resource,
+      ...(nextDie !== storedDie && { [tag("die")]: nextDie }),
+      ...(nextRules.length !== rules.slice(1).length && { [tag("rest")]: [...rules.slice(0, 1), ...nextRules] }),
+      ...(nextFacts.length !== facts.length && { [tag("facts")]: nextFacts }),
+    });
+  });
   const setFact = (i: number, fact: Rec) =>
     set(
       "facts",
       facts.map((f, j) => (j === i ? fact : f)),
     );
   const pick = (part: string) => {
+    // Undo puts a part back at its index in `removable`, and a new part can move that index.
+    undo.clear();
     if (part === "die") set("die", writeSteps([{ from: level, value: 6 }]));
     else if (part === "rule")
       set("rest", [...rules, { [tag("rest")]: tag(firstRest(resource) === "long" ? "short" : "long"), [tag("amount")]: tag("all"), [tag("from")]: level }]);
@@ -117,8 +143,8 @@ export function ResourceCard({
     <Card
       top={
         <>
-          <FieldLabel label="Name" className="min-w-[11rem] flex-1">
-            <TextInput aria-label={`${name} name`} value={String(resource[tag("name")] ?? "")} onValueChange={onName} width="full" />
+          <FieldLabel label="Name" className="min-w-[11rem] max-w-[26rem] flex-1">
+            <TextInput aria-label={`${name} name`} value={String(resource[tag("name")] ?? "")} onValueChange={onName} />
           </FieldLabel>
           <FieldLabel label="One unit">
             <TextInput aria-label={`${name} one unit`} value={one} onValueChange={(text) => onChange(withUnitOne(resource, text))} width="short" />
@@ -170,7 +196,7 @@ export function ResourceCard({
         <Fieldset
           legend="Die"
           look="block"
-          action={<XButton size="small" aria-label={`Delete the die of resource ${n}`} onClick={() => set("die", undefined)} />}
+          action={<XButton size="small" aria-label={`Delete the die of resource ${n}`} onClick={() => undo.remove(0, "Removed the die.")} />}
         >
           <LevelRows
             name={`${name} die`}
@@ -195,12 +221,7 @@ export function ResourceCard({
               <XButton
                 size="small"
                 aria-label={`Delete rest rule ${i} of resource ${n}`}
-                onClick={() =>
-                  set(
-                    "rest",
-                    rules.filter((_, k) => k !== i),
-                  )
-                }
+                onClick={() => undo.remove(dieParts + j, `Removed rest rule ${i}.`)}
               />
             }
           >
@@ -240,12 +261,7 @@ export function ResourceCard({
             <XButton
               size="small"
               aria-label={`Delete fact ${i + 1} of resource ${n}`}
-              onClick={() =>
-                set(
-                  "facts",
-                  facts.filter((_, k) => k !== i),
-                )
-              }
+              onClick={() => undo.remove(dieParts + rules.slice(1).length + i, `Removed fact ${i + 1}.`)}
             />
           }
         >
@@ -270,6 +286,7 @@ export function ResourceCard({
           />
         </Fieldset>
       ))}
+      {undo.note}
       <AddButton ref={addPart} label="Add a part" detail="Die, Rest rule, Fact by level" aria-haspopup="dialog" onClick={() => setParts(true)} />
       <ListModal
         title="Add a part"

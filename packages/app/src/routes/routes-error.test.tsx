@@ -73,6 +73,8 @@ test("a page that fails with no newer build shows the title and the button, in t
   expect(await screen.findByRole("heading", TITLE)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Reload this page" })).toBeTruthy();
   expect(router.state.location.pathname).toBe("/compendium");
+  // The title is the tab title too (ORC-512).
+  await vi.waitFor(() => expect(document.title).toBe("Page failed to load - Alchemy 5e"));
 
   // The other pages still open, and a page that fails later has a check of its own.
   fireEvent.click(tab("/characters"));

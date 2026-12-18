@@ -3,7 +3,7 @@
 // validator at each change, saved into the pack its option source names,
 // or, for a type stored outside packs, by the type's own save. Each type
 // with a form plugs in a BuilderType (builders/fields.tsx).
-import { Autocomplete, Button, ButtonLink, FieldLabel, PixelIcon, SectionHeadings } from "@orc-alchemy/ui";
+import { Autocomplete, Button, ButtonLink, FieldLabel, SectionHeadings } from "@orc-alchemy/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
@@ -29,6 +29,8 @@ import { spellBuilder } from "./builders/SpellForm.tsx";
 import { subclassBuilder } from "./builders/SubclassForm.tsx";
 import { subraceBuilder } from "./builders/SubraceForm.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
+import { NotFound } from "./NotFound.tsx";
+import { usePageTitle } from "./page-title.ts";
 import { usePhoneTaps } from "./phone-taps.ts";
 
 /**
@@ -88,34 +90,27 @@ export function HomebrewBuilder() {
     );
   }, []);
 
-  if (builder === undefined) return <NotFound text="There is no form for this content type" />;
+  if (builder === undefined) return <FormNotFound text="There is no form for this content type" />;
   if (restore.error !== null) return <p role="alert">{restore.error}</p>;
   if (!restore.done) return <p role="status">Reading the stored homebrew…</p>;
   if (key === undefined)
     return <BuilderForm key={type} builder={builder} initial={builder.save ? builder.empty : { ...builder.empty, [OPTION_PACK]: DEFAULT_PACK }} />;
   if (builder.save) {
     const item = builder.load(key);
-    if (item === undefined) return <NotFound text={`There is no ${builder.one} ${key}`} />;
+    if (item === undefined) return <FormNotFound text={`There is no ${builder.one} ${key}`} />;
     return <BuilderForm key={`${type}/${key}`} builder={builder} initial={item} editing={key} />;
   }
-  if (pack === undefined) return <NotFound text={`There is no ${builder.one} ${key}`} />;
+  if (pack === undefined) return <FormNotFound text={`There is no ${builder.one} ${key}`} />;
   const stored = packs.find((p) => p.id === pack);
   const item = stored && itemAt(stored.plugin, tag(builder.contentType), tag(key));
-  if (item === undefined) return <NotFound text={`There is no ${builder.one} ${key} in the pack ${pack}`} />;
+  if (item === undefined) return <FormNotFound text={`There is no ${builder.one} ${key} in the pack ${pack}`} />;
   // The item saves back into its pack, unless the option source changes.
   return <BuilderForm key={`${type}/${pack}/${key}`} builder={builder} initial={{ ...item, [OPTION_PACK]: pack }} editing={key} />;
 }
 
-function NotFound({ text }: { text: string }) {
-  return (
-    <>
-      <h1 className="text-xl">{text}</h1>
-      <Link to="/content" className="underline">
-        <PixelIcon name="left" />
-        Back to My Content
-      </Link>
-    </>
-  );
+/** The page for a form that has nothing to show, with the Back button to My Content. */
+function FormNotFound({ text }: { text: string }) {
+  return <NotFound heading={text} to="/content" back="Back to My Content" />;
 }
 
 /** Where a form goes back to: the entry or the pack that it opened from, or My Content. */
@@ -181,6 +176,9 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
     fromPack,
   );
   const storedName = String(initial[tag("name")] ?? "").trim();
+  // The title names the stored item; it does not change while the name field changes. It is the tab title too (ORC-512).
+  const title = `${editing ? "Edit" : "New"} ${one}${editing && storedName !== "" ? `: ${storedName}` : ""}`;
+  usePageTitle(title);
   // The phone taps and the bar of the forms (ORC-489, index.css).
   usePhoneTaps("forms");
 
@@ -228,10 +226,7 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       <ButtonLink icon="left" render={<Link to={back.to} />}>
         {back.label}
       </ButtonLink>
-      <h1 className={`mt-4 ${PAGE_TITLE}`}>
-        {editing ? "Edit" : "New"} {one}
-        {editing && storedName !== "" && `: ${storedName}`}
-      </h1>
+      <h1 className={`mt-4 ${PAGE_TITLE}`}>{title}</h1>
       <FormProblems problems={gate.shown} fields={fields} />
       {!outside && (
         <div>

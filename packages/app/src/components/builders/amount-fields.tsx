@@ -7,6 +7,7 @@ import { AddButton, FieldLabel, Label, SegmentedToggle, Select, type SelectOptio
 import type { ReactNode } from "react";
 import { ABILITIES, ABILITY_NAMES } from "../../engine/sheet-text.ts";
 import { type LevelStep, UNLIMITED } from "../../resources/amount.ts";
+import { useRowUndo } from "./row-undo.tsx";
 import { FIXED_AMOUNTS, MINIMUMS, NUMBER_DEFAULTS, PLUSES, plusText, TIMES } from "./uses.ts";
 import type { AmountKind, TableValue } from "./uses-amount.ts";
 
@@ -60,7 +61,9 @@ export function LabelledSelect<T>({
  * The rows of a value by level: each row has "From level" and a value. The rows stay in the order of the levels, and
  * a level is in one row only: the From level of a row picks only a level between the rows around it. "Add a level"
  * adds a row after the last one, with its value. With `lockFirst`, the first row has the level of its owner, such as
- * the level of a resource, as a text. name names the rows, such as "Feature 2", in the names of their controls.
+ * the level of a resource, as a text. name names the rows, such as "Feature 2", in the names of their controls. The X
+ * of a row removes it at once, with the Undo note of a row list (ORC-512). Undo keeps the rows in the order of the
+ * levels. A changed From level or an added row takes the note away.
  */
 export function LevelRows<T>({
   name,
@@ -80,6 +83,9 @@ export function LevelRows<T>({
 }) {
   const last = steps.at(-1);
   const set = (i: number, step: LevelStep<T>) => onChange(steps.map((s, j) => (j === i ? step : s)));
+  // Undo puts a row back at the place of its level. A changed From level or an added row can take the level of the
+  // removed row, so each of them takes the note away: Undo cannot put a level in two rows (ORC-512).
+  const undo = useRowUndo([...steps], (rows) => onChange([...rows].sort((a, b) => a.from - b.from)));
   return (
     <div role="group" aria-label={`${name} by level`} className="grid justify-items-start gap-[6px]">
       {steps.map((step, i) => {
@@ -98,18 +104,26 @@ export function LevelRows<T>({
                 name={`${name} row ${n} from level`}
                 value={step.from}
                 options={LEVELS.filter((l) => l > low && l < high).map((l) => [l, String(l)])}
-                onSelect={(from) => set(i, { ...step, from })}
+                onSelect={(from) => {
+                  if (from !== step.from) undo.clear();
+                  set(i, { ...step, from });
+                }}
               />
             )}
             {value(step, (v) => set(i, { ...step, value: v }), `${name} row ${n} ${valueLabel.toLowerCase()}`)}
-            {i > 0 && <XButton aria-label={`Delete ${name} row ${n}`} onClick={() => onChange(steps.filter((_, j) => j !== i))} />}
+            {i > 0 && <XButton aria-label={`Delete ${name} row ${n}`} onClick={() => undo.remove(i, `Removed level row ${n}.`)} />}
           </div>
         );
       })}
+      {undo.note}
       <AddButton
         label="Add a level"
         blocked={!last || last.from >= 20 ? "Level 20 has a row." : undefined}
-        onClick={() => last && onChange([...steps, { from: last.from + 1, value: last.value }])}
+        onClick={() => {
+          if (!last) return;
+          undo.clear();
+          onChange([...steps, { from: last.from + 1, value: last.value }]);
+        }}
       />
     </div>
   );

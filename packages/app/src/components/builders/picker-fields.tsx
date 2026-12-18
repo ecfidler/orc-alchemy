@@ -3,10 +3,10 @@ import { type ListItem, Picker } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
 import { asSet, setItems, tag, untag } from "../../engine/content.ts";
-import { type Edit, type ItemRecord, numbers, type Path, range, Section, SelectField } from "./fields.tsx";
+import { type Edit, type ItemRecord, NOT_IN_CONTENT, numbers, type Path, range, Section, SelectField, title } from "./fields.tsx";
 
-/** One option of a picker group: a Choice, with the small heading of its run in the list. */
-export type PickItem = Choice & { group?: string };
+/** One option of a picker group: a Choice, with the small heading of its run in the list, and a note after the text of its token. */
+export type PickItem = Choice & { group?: string; note?: string };
 
 /** The add button and the list of a picker group. */
 export interface PickerOptions {
@@ -14,25 +14,27 @@ export interface PickerOptions {
   add: string;
   /** A search field in the list. docs/design/homebrew-forms.md, "Picker", gives one to a list of more than about 20 options. */
   search?: boolean;
-  /** MapPicker only: a stored key that is no option, such as one of a pack that is not enabled, shows as a token named by its key (withOthers). For a SetPicker, give it withOthers items. */
+  /** MapPicker only: a stored key that is no option, such as one of a pack that is not enabled, shows as a token named by the title of its key, with a note (withOthers). For a SetPicker, give it withOthers items. */
   others?: boolean;
 }
 
 /**
  * The items, then an item for each of the stored keys that is no item,
- * named by its key. Thus a stored value that no list has shows as a token,
- * and stays until the user removes it.
+ * named by the title of its key, with the note "not in your content", as
+ * withStored names it in a select (ORC-512). Thus a stored value that no
+ * list has shows as a token, and stays until the user removes it. The key
+ * does not change.
  */
 export function withOthers(items: PickItem[], keys: string[]): PickItem[] {
   const known = new Set(items.map((item) => item.key));
   const others = [...new Set(keys)].filter((key) => !known.has(key));
-  return [...items, ...others.map((key) => ({ key, name: key }))];
+  return [...items, ...others.map((key) => ({ key, name: title(key), note: NOT_IN_CONTENT }))];
 }
 
 /** The footer text of a form's picker list: the number of picks on the form. */
 export const pickedText = (n: number) => `${n} on the form`;
 const listItems = (items: PickItem[], value: (item: PickItem) => string = (item) => item.key): ListItem<string>[] =>
-  items.map((item) => ({ value: value(item), label: item.name, group: item.group }));
+  items.map((item) => ({ value: value(item), label: item.name, group: item.group, note: item.note }));
 
 /**
  * A picker of the map at path, as {:path {:key true}}, as the old
@@ -173,7 +175,7 @@ export function TogglePicker({
   return (
     <Picker
       label={label}
-      options={withOthers(items, keys).map((item) => ({ value: item.key, label: item.name, group: item.group }))}
+      options={listItems(withOthers(items, keys))}
       value={keys}
       search={search}
       pickedText={pickedText}

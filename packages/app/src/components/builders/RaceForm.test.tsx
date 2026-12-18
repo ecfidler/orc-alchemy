@@ -44,8 +44,8 @@ const problems = (label: string) => screen.queryByRole("list", { name: `Problems
 const COMMON = ["Ability Score Increases", "Languages", "Damage Resistances", "Language Proficiency Choice", "Spells"];
 /** The modifiers of the add list, in form order. */
 const ADDED = [
-  "Flying speed",
-  "Swimming speed",
+  "Flying Speed",
+  "Swimming Speed",
   "Armor Class",
   "Weapon Proficiencies",
   "Armor Proficiency",
@@ -140,7 +140,7 @@ test("the modifiers are stored as the old events store them", async () => {
   await choose("Size", "Small");
   await choose("Speed", "25");
   for (const name of [
-    "Swimming speed",
+    "Swimming Speed",
     "Armor Class",
     "Weapon Proficiencies",
     "Armor Proficiency",
@@ -152,7 +152,7 @@ test("the modifiers are stored as the old events store them", async () => {
   ]) {
     await addModifier(name);
   }
-  await choose("Swimming speed", "30");
+  await choose("Swimming Speed", "30");
   await choose("Armor Class", "13 + DEX");
   await pick("Weapon Proficiencies", "Add a weapon", ["All simple weapons", "Dart"]);
   await unpick("Weapon Proficiencies", "Dart");
@@ -267,7 +267,7 @@ test("a new race shows only the common modifiers, with the add button after Spel
   renderAt("/content/new/race");
   await screen.findByRole("button", { name: "Add a spell" });
   expect(groups()).toEqual([...COMMON, "Other modifiers", "Features"]);
-  expect(screen.queryByRole("combobox", { name: "Flying speed" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "Flying Speed" })).toBeNull();
   const add = screen.getByRole("button", { name: "Add a modifier" });
   const spells = screen.getByRole("group", { name: "Spells" });
   const features = screen.getByRole("group", { name: "Features" });
@@ -281,10 +281,10 @@ test("a new race shows only the common modifiers, with the add button after Spel
   expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual(ADDED);
   fireEvent.click(rows[0]);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  // Flying speed goes directly after the base fields, and its select takes the focus.
-  expect(groups()).toEqual(["Flying speed", ...COMMON, "Other modifiers", "Features"]);
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Flying speed" })));
-  expect(shown("Flying speed")).toBe("0");
+  // Flying Speed goes directly after the base fields, and its select takes the focus.
+  expect(groups()).toEqual(["Flying Speed", ...COMMON, "Other modifiers", "Features"]);
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Flying Speed" })));
+  expect(shown("Flying Speed")).toBe("0");
 });
 
 test("an imported race opens with each modifier that holds a value, and a save keeps the values of the others", async () => {
@@ -309,7 +309,7 @@ test("an imported race opens with each modifier that holds a value, and a save k
   const router = renderAt("/content/edit/race/Reef/reefborn");
   await screen.findByRole("button", { name: "Add a spell" });
   expect(groups()).toEqual([
-    "Swimming speed",
+    "Swimming Speed",
     "Ability Score Increases",
     "Languages",
     "Armor Proficiency",
@@ -320,7 +320,7 @@ test("an imported race opens with each modifier that holds a value, and a save k
     "Other modifiers",
     "Features",
   ]);
-  expect(shown("Swimming speed")).toBe("30");
+  expect(shown("Swimming Speed")).toBe("30");
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
   expect(stored("Reef", "reefborn")).toEqual(item);
@@ -428,7 +428,7 @@ test("in each race group a pick then a remove stores what the old double click s
   const router = renderAt("/content/new/race");
   await screen.findByRole("button", { name: "Add a spell" });
   type("Name", "Glassback");
-  for (const name of ADDED.filter((name) => name !== "Flying speed" && name !== "Swimming speed")) await addModifier(name);
+  for (const name of ADDED.filter((name) => name !== "Flying Speed" && name !== "Swimming Speed")) await addModifier(name);
   // 13 + DEX, then Always 17, then Normal: as the clicks on, off, on, off of the two old boxes.
   await choose("Armor Class", "13 + DEX");
   await choose("Armor Class", "Always 17");

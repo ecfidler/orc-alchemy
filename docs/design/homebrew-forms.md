@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T20:52:07Z }
+generated: { by: claude-code/agent, at: 2026-12-18T20:39:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -145,7 +145,9 @@ Save and Cancel. A change to the frame changes each form.
   the forms, so it has the same sizes.
 * **A card on a narrow page:** under 520px, the X of a card is in the
   top-right corner of the card. The first field, the name, has the first
-  row to itself, and the other fields of the row start below it.
+  row to itself, and the other fields of the row start below it. From
+  520px the X is at the end of the top row, also when the name is
+  narrower than the row (ORC-512).
 
 ## Save and the problems
 
@@ -192,6 +194,12 @@ Added after M9 (ORC-211).
 
 * **Boxed fields:** an input or a select has a 1px ink border on
   `--paper-raised`. A text area is full width.
+* **Widths of a text field** (ORC-512): a one-line text field is 26rem wide
+  at most, the normal width of `TextInput`. The Name of a feature card, of
+  a resource card and of an option of a selection has the same limit. The
+  options of a selection are a row list, but this Name does not fill its
+  column. Another field in a row list fills its column. A text area has
+  the width of the column. A help line is 36rem wide at most.
 * **Selects:** a select is as wide as its text. In a row list it fills its
   column. See [Row lists](#row-lists).
 * **Words of a select** (ORC-489): an empty select reads "Choose a class",
@@ -225,8 +233,12 @@ pass (ORC-489).
   back at its place. After Undo or Dismiss the focus is on the add
   button. The note is for the last removed row only.
 * A feature keeps its question, because it holds the most text. A token
-  goes at once. The level rows of an amount and the parts of a resource
-  card also go at once.
+  goes at once. The level rows of an amount, and the die, the rest rules
+  and the facts of a resource card, go at once with the same Undo note
+  (ORC-512). The parts of a resource card share one note. Undo of the die
+  puts back its value and its rows. A level is in one row only, so a
+  changed From level or an added row takes away the note of a removed
+  level row.
 * **A row that is not complete** has a muted line under it: "Not complete.
   This row gives nothing." It is a spell row with no ability or no spell,
   a level modifier with no type or no value, or a selection row with no
@@ -235,9 +247,13 @@ pass (ORC-489).
   with no amount gives one pick, so an empty Level or Amount is not a
   reason for the line.
 * **Spell rows:** "Unlocks at" shows "Level 3". The spell level shows
-  Cantrip, 1st, 2nd, 3rd. On a phone the spell select goes on its own line.
+  Cantrip, 1st, 2nd, 3rd. Under 640px the Ability select and the spell
+  select each go on a line of their own, under Unlocks at, the spell level
+  and the X.
 * **Ability score increases (race, subrace):** six boxes. A click anywhere
-  in a box opens its select.
+  in a box opens its select. The width of the section sets the boxes in a
+  row: six from about 41rem, three from about 20rem, else two. Thus each
+  name, such as "Constitution", shows in full (ORC-512).
 
 # Modifiers
 
@@ -341,6 +357,10 @@ mark, and a list of more than 20 options has a search field.
 * The tokens are in the order of the picker list, not in the order of the
   clicks.
 * A long pick, for example a feat sentence, wraps inside its token.
+* A stored key that is not an option, such as a class of a pack that is
+  not loaded, shows the title of its key, then the muted note "not in your
+  content", as the Spells table of a subclass does. The stored key does not
+  change (ORC-512).
 * A token can be a slot that holds one value, as in
   [Custom Origin](#custom-origin). Its name is a button that opens the
   list of the slot. A changed slot is marked, and its X puts the first
@@ -390,7 +410,7 @@ Always shown: name, description, size, speed, Darkvision, Ability Score
 Increases, Languages, Language Proficiency Choice, Damage Resistances,
 Spells, Features.
 
-Add list (11): Flying speed, Swimming speed, Armor Class, Weapon
+Add list (11): Flying Speed, Swimming Speed, Armor Class, Weapon
 Proficiencies, Armor Proficiency, Tool Proficiency, Damage Immunities,
 Hit Points, Skill Proficiencies, Skill Proficiency Choice, Weapon
 Proficiency Choice.

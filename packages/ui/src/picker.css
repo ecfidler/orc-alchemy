@@ -1,12 +1,6 @@
 /* The list modal, the tokens, the add button's count, the number toggle, the segmented toggle and the chips (docs/design/homebrew-forms.md, "Controls"). Low specificity, so the app's layout utilities win. */
 
 @layer components {
-  /* The list modal's backdrop, as in the prototypes: a 40% ink wash. It is dark in light mode and light in dark mode, so the page steps back in both. */
-  .ui-list-backdrop {
-    position: fixed;
-    inset: 0;
-    background: color-mix(in srgb, var(--ink) 40%, transparent);
-  }
   /* The list modal: a title row, an optional search row, the list that scrolls, and an optional footer. */
   .ui-list-modal {
     position: fixed;
@@ -361,6 +355,10 @@
     font-size: 11.5px;
     color: var(--ink-muted);
     white-space: nowrap;
+  }
+  /* The note of a pick in a Picker, such as "not in your content", has a space after the text of the token. */
+  .ui-picker .ui-token-note {
+    padding-left: 6px;
   }
   .ui-token > .ui-segmented {
     flex: none;

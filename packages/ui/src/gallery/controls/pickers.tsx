@@ -298,10 +298,17 @@ const PARTS: readonly ListItem<string>[] = [
 
 const MAX_PARTS = 3;
 
+const SPELLS: readonly ListItem<string>[] = [
+  { value: "shield", label: "Shield" },
+  { value: "light", label: "Light" },
+  { value: "shape-water", label: "Shape Water", note: "not in your content" },
+];
+
 function Pickers() {
   const [parts, setParts] = useState<string[]>(["nail"]);
   const [first, setFirst] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>(["Oslo"]);
+  const [spells, setSpells] = useState<string[]>(["shield", "shape-water"]);
   const [said, setSaid] = useState("");
   const blocked = parts.length >= MAX_PARTS ? "Remove a part first." : undefined;
   return (
@@ -322,6 +329,9 @@ function Pickers() {
             reserve={1}
             pickedText={(n) => `${n} in the bowl`}
           />
+        </Example>
+        <Example label="A token with a note: a stored pick that the list does not have">
+          <Picker label="Add a spell" options={SPELLS} value={spells} onValueChange={setSpells} />
         </Example>
         <Example label="Full list: no options remain">
           <Picker label="Add a city" options={[{ value: "Oslo", label: "Oslo" }]} value={cities} onValueChange={setCities} />

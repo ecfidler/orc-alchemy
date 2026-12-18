@@ -4,6 +4,8 @@ const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "
 
 test("the rail is on the left, and at 680px and below it is a strip along the top", async ({ page }) => {
   await page.goto("/characters");
+  // The tab title: the page, then the app (ORC-512).
+  await expect(page).toHaveTitle("Characters - Alchemy 5e");
   const rail = page.getByRole("complementary");
   const main = page.getByRole("main");
   expect((await rail.boundingBox())!.width).toBe(200);

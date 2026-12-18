@@ -5,6 +5,7 @@ import { LockIcon, PixelIcon } from "./Icon.tsx";
 import { ListRow } from "./ListRow.tsx";
 import { ListNone, moveInList } from "./list-keys.tsx";
 import { useRefocus } from "./refocus.ts";
+import { useScrollFade } from "./scroll-fade.ts";
 
 /** One row of a ListModal or one option of a Picker. */
 export type ListItem<T> = {
@@ -13,6 +14,8 @@ export type ListItem<T> = {
   label: string;
   /** A short example under the name. It describes the row's button. */
   example?: string;
+  /** In a Picker, a short note after the token's text, for example "not in your content". The row of the list does not show it. */
+  note?: string;
   /** The small heading above the row. Rows of one group must be next to each other. */
   group?: string;
   /**
@@ -115,7 +118,7 @@ export function ListModal<T>(props: ListModalProps<T>) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <Dialog.Portal>
-        <Dialog.Backdrop className="ui-list-backdrop" />
+        <Dialog.Backdrop className="ui-backdrop" />
         <Dialog.Popup
           ref={popup}
           className="ui-list-modal"
@@ -148,6 +151,9 @@ function ListBody<T>({
   const id = useId();
   const refocus = useRefocus(popup, ROW, () => popup.current?.querySelector<HTMLElement>(".ui-list-search, .ui-list-done"));
   const runs = sections(items, search ? query : "");
+  // Each edge of the list with more rows past it has the scroll cue, a shade (ORC-512).
+  const body = useRef<HTMLDivElement>(null);
+  useScrollFade(body);
   const pick = (value: T) => {
     onPick(value);
     if (!props.stayOpen) return onOpenChange(false);
@@ -182,7 +188,7 @@ function ListBody<T>({
           />
         </div>
       )}
-      <div className="ui-list-body" onKeyDown={onKeyDown} onClickCapture={(e) => refocus(e.target)}>
+      <div ref={body} className="ui-list-body ui-scroll-fade" onKeyDown={onKeyDown} onClickCapture={(e) => refocus(e.target)}>
         {runs.length === 0 && <ListNone hasItems={items.length > 0} emptyText={emptyText} />}
         {runs.map((run, r) => {
           const headingId = `${id}-g${r}`;

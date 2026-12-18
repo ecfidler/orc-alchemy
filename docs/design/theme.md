@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Theme spec
-description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
+description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T14:36:00Z }
+generated: { by: claude-code/agent, at: 2026-12-18T21:46:13Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -301,6 +301,13 @@ homebrew forms. They have no game words: the app gives the lists.
   has the lock icon and a dimmed `--ink-muted` name, and the reason in
   12.5px muted Inter at its right, in the place of the mark. It keeps
   the focus and the arrow keys, and a click picks nothing.
+* **Scroll cue** (ORC-512): a list that has more content past an edge
+  fades at that edge: a 35% ink shade is darkest at the edge and fades out
+  over about 12px. At the end of the scroll the edge has no shade. The shade is under
+  the rows, so a row keeps the contrast of its text, also when the edge is
+  at the edge of a row. It is static, with no motion. The first use is the
+  list of the ListModal. A list that scrolls from left to right can use it
+  too (`useScrollFade`).
 * **ListPanel:** a list with a detail panel (ORC-347), for the main pick
   of the Background and Race steps. The list is 250px wide at the left,
   the panel is at the right, and the two have one fixed height of 440px.
@@ -353,7 +360,8 @@ homebrew forms. They have no game words: the app gives the lists.
   `actionIcon`, for example the trash icon for a delete (ORC-489). The
   action is the solid button. With `strong: "cancel"`, the cancel button
   is the solid one: use it when the action drops work, as Leave does on a
-  page with changes (ORC-489).
+  page with changes (ORC-489). Its backdrop is the ListModal's 40% ink
+  wash, as each modal has (ORC-512).
 * **SidePanel** (ORC-341): a modal panel at the right side of the
   window, over the page. It is the full height of the window and up to
   440px wide. Under 720px it is the full width. It has a title row with a
@@ -894,6 +902,86 @@ screen (ORC-428). Ethan chose these rules in a decision round.
   window, not over the block, so a side panel stays at the right edge of
   the window.
 
+## The title of the browser tab
+
+The title of the browser tab names the page, then the app (ORC-512).
+Ethan chose this rule in the round `page-passes-follow-ups-round-1`,
+question 5.
+
+* **The form:** the page title, a space, a hyphen-minus, a space, then
+  "Alchemy 5e". For example "Characters - Alchemy 5e" and "Preferences -
+  Alchemy 5e". The name of the app is one constant, `APP_NAME`.
+* **Home** has the name of the app only: "Alchemy 5e". `index.html` has
+  this title too, so the tab shows it before the app starts.
+* **The page title is the h1.** The tab does not give a page a second
+  name. A Compendium list has the name of the list ("Spells - Alchemy
+  5e"), and the guide has "Moving from Dungeon Master's Vault - Alchemy
+  5e".
+* **A page of one thing names it.** The sheet and the builder have the
+  name of the character ("Mira Vale - Alchemy 5e"). Thus the two pages of
+  one character have the same title. A character with no name has
+  "Unnamed character", as in the Characters list. A Compendium entry has
+  the name of the entry ("Fireball - Alchemy 5e"). A pack page has the
+  name of the pack, and Review uses has its h1 ("Review uses: Tome of
+  Tricks - Alchemy 5e").
+* **A homebrew form** has its h1: "New race - Alchemy 5e", "Edit spell:
+  Fireball - Alchemy 5e".
+* **A Not found page** has the heading of its frame, for example "Page not
+  found - Alchemy 5e" and "Character not found - Alchemy 5e". A page that
+  fails to load has "Page failed to load - Alchemy 5e" when its title
+  shows.
+* **While a page loads:** a page that loads its data before it has a name
+  has the title of its route. A route with no fixed title gives "Alchemy
+  5e". The title of the page before never stays on the next page. A new
+  address is a new path, a new search, or a move with Back or Forward.
+* **How a page names its title:** a page with a fixed h1 names it in the
+  handle of its route (`page("text", "Import")` in `routes.tsx`). A page
+  with a title from its data calls `usePageTitle(text)`
+  (`components/page-title.ts`) with the text of its h1, and only when the
+  text is for the current address. The shell alone sets the tab title: the
+  text that a page gives for the current address, else the title of the
+  route. A text that a page gave for an address before does not apply. A
+  new page names its title.
+* **A page in a page:** when a page and a page in it both give a text, the
+  inner page wins. When the inner page takes its text away, the outer page
+  has the title again.
+
+Scenarios:
+
+* **When** the user opens the Characters page, **then** the tab title is
+  "Characters - Alchemy 5e".
+* **When** the user opens Home, **then** the tab title is "Alchemy 5e".
+* **When** the user opens the Compendium entry of Fireball, **then** the
+  tab title is "Fireball - Alchemy 5e".
+* **Given** a character with the name Mira Vale, **when** the user opens
+  its sheet or the builder, **then** the tab title is "Mira Vale - Alchemy
+  5e".
+* **Given** a character with no name, **when** the user opens its sheet,
+  **then** the tab title is "Unnamed character - Alchemy 5e".
+* **When** the user opens the Compendium list of spells, **then** the tab
+  title is "Spells - Alchemy 5e".
+* **When** the user opens the form of a new race, **then** the tab title
+  is "New race - Alchemy 5e".
+* **Given** a homebrew spell with the name Fireball, **when** the user
+  opens its edit form, **then** the tab title is "Edit spell: Fireball -
+  Alchemy 5e".
+* **When** the user opens an address that the app does not have, **then**
+  the tab title is "Page not found - Alchemy 5e".
+* **Given** a page that fails to load, **when** its title shows, **then**
+  the tab title is "Page failed to load - Alchemy 5e".
+* **Given** the sheet of Mira Vale, **when** the user opens the sheet of
+  another character and the character is not open yet, **then** the tab
+  title is "Alchemy 5e", not "Mira Vale - Alchemy 5e".
+* **Given** the sheet of a character that is not found, **when** the user
+  opens the sheet of another character, **then** the tab title is never
+  "Character not found - Alchemy 5e", and at the end it is the name of
+  the character.
+* **Given** a page with a title from its data, **when** the user opens an
+  address with a different search and the page has no name yet, **then**
+  the tab title is not the title of the search before.
+* **Given** a page in a page that both give a text, **when** the page
+  shows, **then** the tab title is the text of the inner page.
+
 ## Logo
 
 The logo is the potion only. Ethan drew it as 16 × 16 pixel art. The
@@ -1070,8 +1158,11 @@ the width of the page that the address asked for.
   pack {name}", the text is "The pack was possibly deleted from this
   browser.", and the button is "Back to My Content". The Review uses page
   of a pack with no rows has the same frame.
-* The form of a homebrew item that is not there has its own frame for
-  now.
+* **A homebrew item that is not there** (`/content/edit/...`, ORC-512):
+  the form uses the frame, with no text. The heading is "There is no
+  {type} {key}", or "There is no {type} {key} in the pack {pack}" for an
+  item of a pack. A type that has no form gives the heading "There is no
+  form for this content type". The button is "Back to My Content".
 
 # A page that fails to load
 

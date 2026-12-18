@@ -405,7 +405,7 @@ export function FormColumn({ children }: { children: ReactNode }) {
 
 /** A line of help text under a section title. */
 export function Help({ children }: { children: ReactNode }) {
-  return <p className="mb-[6px] text-[14.5px] text-ink-muted">{children}</p>;
+  return <p className="mb-[6px] max-w-[36rem] text-[14.5px] text-ink-muted">{children}</p>;
 }
 
 /** A full-width "Add x" button under a list. The "+" is not a part of its name. */
@@ -535,8 +535,9 @@ export function RecordTextArea({ edit, field, label }: { edit: Edit; field: stri
 export function Card({ top, children }: { top: ReactNode; children?: ReactNode }) {
   return (
     <div data-feature="" className="relative grid gap-2 border border-rule-strong bg-paper-raised px-3 py-[10px] [&+&]:mt-[10px]">
-      {/* Narrower than 520px the X is at the top right corner. The first field has the first row to itself and leaves the place of the X free (ORC-489). */}
-      <div className="max-[519px]:[&_.ui-x-button]:absolute max-[519px]:[&_.ui-x-button]:top-[2px] max-[519px]:[&_.ui-x-button]:right-[2px] max-[519px]:[&>div>:first-child]:mr-[34px] max-[519px]:[&>div>:first-child]:basis-full">
+      {/* Narrower than 520px the X is at the top right corner. The first field has the first row to itself and leaves the place of the X free (ORC-489).
+          From 520px the X is at the end of the row, also when the name is no wider than a text field (ORC-512). */}
+      <div className="min-[520px]:[&>div>.ui-x-button]:ml-auto max-[519px]:[&_.ui-x-button]:absolute max-[519px]:[&_.ui-x-button]:top-[2px] max-[519px]:[&_.ui-x-button]:right-[2px] max-[519px]:[&>div>:first-child]:mr-[34px] max-[519px]:[&>div>:first-child]:basis-full">
         <FieldRow look="tight">{top}</FieldRow>
       </div>
       {children}

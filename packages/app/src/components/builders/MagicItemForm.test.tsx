@@ -349,12 +349,13 @@ test("an imported item with unknown subtypes, limits and args, hidden weapon fie
   renderAt("/content/edit/magicItem/old-blade");
   await form("Edit magic item");
   expect(shown("Base weapon")).toBe("Specific");
-  expect(await screen.findByRole("button", { name: "Remove an-old-blade" })).toBeTruthy();
-  expect(tokens("Base weapon")).toEqual(["Longsword", "an-old-blade"]);
+  expect(await screen.findByRole("button", { name: "Remove An Old Blade" })).toBeTruthy();
+  // A key that the content does not have shows the title of the key, with a note (ORC-512).
+  expect(tokens("Base weapon")).toEqual(["Longsword", "An Old Blade"]);
   expect(screen.getByRole("checkbox", { name: "Requires attunement" })).toBeChecked();
-  expect(tokens("Attunement")).toEqual(["Wizard", "Lawful Good", "an-old-order"]);
+  expect(tokens("Attunement")).toEqual(["Wizard", "Lawful Good", "An Old Order"]);
   expect(groups()).toEqual(["Base weapon", "Attunement", "Item properties", "Damage resistances", "Condition immunities", "Other modifiers"]);
-  expect(tokens("Damage resistances")).toEqual(["Fire", "psionic"]);
+  expect(tokens("Damage resistances")).toEqual(["Fire", "Psionic"]);
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
   expect(stored("old-blade")!.item).toEqual(item);

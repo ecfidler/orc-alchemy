@@ -17,8 +17,17 @@ interface Removed<T> {
  * for the X of a row: text is the note, such as "Removed spell 2.". `note` is the note of the last removed row, or
  * null: put it directly before the add button of the list. After the X the focus is on Undo. Undo puts the row back at
  * its place, or at the end of a list that is shorter now. After Undo or Dismiss the focus is on the add button.
+ * `clear()` takes the note away with no Undo and does not move the focus, for an edit after which Undo can break a
+ * rule of the list (ORC-512).
  */
-export function useRowUndo<T>(rows: T[], setRows: (rows: T[]) => void): { remove: (index: number, text: string) => void; note: ReactNode } {
+export function useRowUndo<T>(
+  rows: T[],
+  setRows: (rows: T[]) => void,
+): {
+  remove: (index: number, text: string) => void;
+  clear: () => void;
+  note: ReactNode;
+} {
   const [last, setLast] = useState<Removed<T> | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const afterRender = useAfterRender();
@@ -50,5 +59,5 @@ export function useRowUndo<T>(rows: T[], setRows: (rows: T[]) => void): { remove
       </AlertNote>
     </div>
   );
-  return { remove, note };
+  return { remove, clear: () => setLast(null), note };
 }

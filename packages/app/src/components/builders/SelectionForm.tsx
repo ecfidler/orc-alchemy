@@ -45,7 +45,7 @@ function SelectionForm({ record, onChange, problems }: FormProps) {
               key={i}
               top={
                 <>
-                  <div className="min-w-[12rem] flex-1">
+                  <div className="min-w-[12rem] max-w-[26rem] flex-1">
                     <Field
                       label={`Option ${n}`}
                       errors={found.map((problem) =>
@@ -59,7 +59,6 @@ function SelectionForm({ record, onChange, problems }: FormProps) {
                           aria-label={`Option ${n} name`}
                           value={String(option[tag("name")] ?? "")}
                           onValueChange={(text) => edit.set(["options", i, "name"], text)}
-                          width="full"
                         />
                       </FieldLabel>
                     </Field>

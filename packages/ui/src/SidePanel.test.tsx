@@ -53,7 +53,7 @@ test("Close, Escape and a click outside close the panel, and the focus goes back
   await waitFor(() => expect(document.activeElement).toBe(second.button));
 
   await openNotes();
-  const backdrop = document.querySelector<HTMLElement>(".ui-list-backdrop")!;
+  const backdrop = document.querySelector<HTMLElement>(".ui-backdrop")!;
   fireEvent.pointerDown(backdrop);
   fireEvent.mouseDown(backdrop);
   fireEvent.click(backdrop);

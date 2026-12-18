@@ -102,7 +102,7 @@ test("an imported spell with false values, unknown keys and an empty map opens, 
   await useHomebrew.getState().saveItem("Reef", "~:orcpub.dnd.e5/spells", item);
   const router = renderAt("/content/edit/spell/Reef/old-spark");
   await screen.findByRole("form", { name: "Edit spell" });
-  expect(tokens(LISTS)).toEqual(["Wizard", "artificer"]);
+  expect(tokens(LISTS)).toEqual(["Wizard", "Artificer"]);
   expect(screen.getByRole("checkbox", { name: "Requires an attack roll" })).toBeChecked();
   await saved(router);
   expect(stored("old-spark", "Reef")).toEqual(item);
@@ -121,8 +121,8 @@ test("a removed unknown class stores false and leaves the list; a pick of a clas
   const router = renderAt("/content/edit/spell/Reef/old-spark");
   await screen.findByRole("form", { name: "Edit spell" });
   await pick(LISTS, ADD, "Bard");
-  await unpick(LISTS, "artificer");
-  expect(await addList(add(), ADD)).not.toContain("artificer");
+  await unpick(LISTS, "Artificer");
+  expect(await addList(add(), ADD)).not.toContain("Artificer");
   await saved(router);
   expect(stored("old-spark", "Reef")).toEqual({ ...item, "~:spell-lists": { "~:bard": true, "~:artificer": false } });
 });

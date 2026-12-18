@@ -31,6 +31,7 @@ import {
   useRestoredPacks,
 } from "./content-parts.tsx";
 import { editPath, type FromPack } from "./HomebrewBuilder.tsx";
+import { usePageTitle } from "./page-title.ts";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { ReviewUsesLink } from "./ReviewUses.tsx";
 import { useDraft } from "./use-draft.ts";
@@ -83,6 +84,7 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
   const { error, report, askDelete, confirmDialog } = actions;
   const navigate = useNavigate();
   const name = packName(pack);
+  usePageTitle(name);
   const homebrew = useHomebrew((state) => state.homebrew);
   const links = useMemo(() => entryLinks(homebrew, id), [homebrew, id]);
   const draft = useDraft(

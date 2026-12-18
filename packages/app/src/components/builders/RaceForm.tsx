@@ -76,8 +76,9 @@ const UNLOCK_LEVELS = range(1, 21).map((n): [number, string] => [n, `Level ${n}`
  * The spells, as the old option-spells: one row for each. "Add a spell"
  * shows a blank row, which is stored only when one of its fields is set, as
  * the old blank last row. "Unlocks at" gates the spell by character level;
- * the spell's own level only filters the spell list. On a phone, the spell
- * select goes on its own line.
+ * the spell's own level only filters the spell list. Under 640px, the
+ * ability select and the spell select each go on a line of their own
+ * (ORC-512).
  */
 export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: BuilderChoices; legend?: string }) {
   const spells = (edit.get("spells") ?? []) as ItemRecord[];
@@ -126,7 +127,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
                 options={ABILITY_OPTIONS}
                 onSelect={(v) => set(["value", "ability"], v)}
                 placeholder="Choose an ability"
-                className="[&>.ui-select]:max-w-full"
+                className="col-span-full row-start-2 sm:col-span-1 sm:row-start-auto [&>.ui-select]:max-w-full"
               />
               <SelectField
                 label="Spell"
@@ -135,7 +136,7 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
                 options={withStored(options, value[tag("key")])}
                 onSelect={(v) => set(["value", "key"], v)}
                 placeholder="Choose a spell"
-                className="col-span-full row-start-2 sm:col-span-1 sm:row-start-auto [&>.ui-select]:w-full"
+                className="col-span-full row-start-3 sm:col-span-1 sm:row-start-auto [&>.ui-select]:w-full"
               />
               <XButton
                 aria-label={`Delete spell ${n}`}
@@ -165,16 +166,20 @@ export function AbilityIncreases({
 }) {
   return (
     <Section legend={legend}>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {ABILITIES.map(([key, name]) => {
-          const bonus = (edit.get("abilities", abilityKey(key)) as number | undefined) ?? 0;
-          return (
-            <div key={key} className="grid content-start gap-1">
-              <SelectBox label={name} value={orFirst(bonus, BONUSES)} options={BONUSES} onValueChange={(v) => edit.set(["abilities", abilityKey(key)], v)} />
-              {note && <span className="text-center text-[13px] leading-tight text-ink-muted">{note(key, bonus)}</span>}
-            </div>
-          );
-        })}
+      {/* Each box is about 100px wide at least, so that each name, such as "Constitution", shows in full (ORC-512): by
+          the width of the section, two boxes in a row (a phone under about 360px), three, or six. */}
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-2 @min-[20rem]:grid-cols-3 @min-[41rem]:grid-cols-6">
+          {ABILITIES.map(([key, name]) => {
+            const bonus = (edit.get("abilities", abilityKey(key)) as number | undefined) ?? 0;
+            return (
+              <div key={key} className="grid content-start gap-1">
+                <SelectBox label={name} value={orFirst(bonus, BONUSES)} options={BONUSES} onValueChange={(v) => edit.set(["abilities", abilityKey(key)], v)} />
+                {note && <span className="text-center text-[13px] leading-tight text-ink-muted">{note(key, bonus)}</span>}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </Section>
   );
@@ -233,8 +238,8 @@ function ArmorClass({ edit, legend, action }: { edit: Edit; legend: string; acti
 /** The race's modifiers in form order (docs/design/homebrew-forms.md, "Race"). */
 function raceModifiers(edit: Edit, lists: BuilderChoices): Modifier[] {
   return [
-    speedModifier(edit, "flying-speed", "Flying speed", "A flying speed from 5 to 50 ft."),
-    speedModifier(edit, "swimming-speed", "Swimming speed", "A swimming speed from 5 to 50 ft."),
+    speedModifier(edit, "flying-speed", "Flying Speed", "A flying speed from 5 to 50 ft."),
+    speedModifier(edit, "swimming-speed", "Swimming Speed", "A swimming speed from 5 to 50 ft."),
     {
       id: "armor-class",
       name: "Armor Class",
