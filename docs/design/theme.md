@@ -576,9 +576,11 @@ Do not use an icon for a second meaning. A control without a row in this
 table has no icon.
 
 **Class icons** (ORC-337). Each SRD class has one pixel icon. A class icon
-goes only with the name of its class, in the Class step of the builder:
-in a class card, in the modal of a class and in the header of a class
-block. See the [Character builder spec](character-builder.md#the-class-step).
+goes only with the name of its class. In the Class step of the builder,
+it is in a class card, in the modal of a class and in the header of a
+class block. See the [Character builder spec](character-builder.md#the-class-step).
+In the Compendium, it is in a card of the classes list and before the
+name of the entry of a class. See the [Compendium spec](compendium.md).
 The package has no 5e words, so the name of an icon is the name of its
 drawing, and the app holds the list of the icon of each class.
 
@@ -863,8 +865,9 @@ screen (ORC-428). Ethan chose these rules in a decision round.
 * **Three widths:** each page names one width for its page block. The
   page block holds the alert notes and the page.
   * **Text, 720px:** forms, settings and pages of prose. Home, Import,
-    Preferences, the homebrew forms, Review uses, the first page of the
-    Compendium, a Compendium entry, and Not found.
+    the guide to moving from Dungeon Master's Vault, Preferences, the
+    homebrew forms, Review uses, the first page of the Compendium, a
+    Compendium entry, and Not found.
   * **Standard, 960px:** lists and the sheet. Characters, My Content, a
     pack page, the sheet, the 2024 rules preview, and a Compendium list
     other than spells.

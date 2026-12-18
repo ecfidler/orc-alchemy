@@ -80,7 +80,7 @@ export function ClassHitPointsSection({ name, hp, method, onMethod, onRoll, onTy
                     onValueChange={() => {}}
                     className="w-full min-w-0 border-0 bg-transparent px-1.5 pb-0.5 text-[18px]"
                   />
-                  <span className="grid place-items-center border-l border-rule font-sans text-[10px] text-ink-muted">max</span>
+                  <span className="grid place-items-center border-l border-rule font-sans text-[10.5px] text-ink-muted">max</span>
                 </>
               ) : (
                 <>
