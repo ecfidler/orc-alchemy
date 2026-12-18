@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Theme spec
-description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, and the character sheet (layout F).
+description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T05:09:49Z }
+generated: { by: claude-code/agent, at: 2026-12-18T14:36:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1072,6 +1072,83 @@ the width of the page that the address asked for.
   of a pack with no rows has the same frame.
 * The form of a homebrew item that is not there has its own frame for
   now.
+
+# A page that fails to load
+
+ORC-544. A page fails when the file of a lazy page does not load, or when
+the page has an error while it shows. The usual cause is a tab that runs
+an old build. Each build gives new names to its files, and a deploy
+removes the files of the build before it. The tab then asks for a file
+that is not on the server. The component is `PageError`, the error
+element of each page.
+
+The rules apply to the load of a page. A file that fails to load after
+the page is open, for example the rules engine or an SRD list, does not
+reload the tab. A reload there can lose text that the user typed in a
+form.
+
+The section is here and not in the [Page rules](page-rules.md), because
+the [Not found page](#not-found-page), the other page for a thing that
+did not open, is here.
+
+## The reload for a newer build
+
+When a page fails and a newer build is on the server, the app reloads
+the tab at the address of the failed page. The page block shows nothing
+until the reload.
+
+* The app finds a newer build when `index.html` on the server names an
+  entry script that is not the entry script of the tab.
+* The app saves the pending changes of the open character before the
+  reload. Thus the browser does not ask the user before it leaves the
+  page.
+
+Scenarios:
+
+* **Given** a tab that runs an old build, **when** the user opens the
+  Compendium and its file is not on the server, **then** the tab reloads
+  and shows the Compendium.
+
+## One reload for each build
+
+The tab keeps the build that it reloaded from in `sessionStorage`. If a
+reload gives the same build again, the app does not reload a second
+time. If `sessionStorage` cannot be written, the app does not reload.
+
+Scenarios:
+
+* **Given** a tab that already reloaded from its build, **when** a page
+  fails again, **then** the tab does not reload a second time, and the
+  page shows the title "Page failed to load" and the button "Reload
+  this page".
+
+## The title and the button
+
+When the app does not reload, the page block shows the title "Page
+failed to load" as a page title, and the ghost button "Reload this
+page" 12px under it. The rail and the tabs stay, so the user can open
+another page. The app does not reload in these cases:
+
+* The server has the build of the tab.
+* The server does not answer in 4 seconds, or its answer is not a page of
+  the app.
+* The reload started and the tab is still there after 3 seconds, because
+  the user stopped it.
+
+Scenarios:
+
+* **Given** the server has the build of the tab, **when** the file of a
+  page does not load, **then** the page shows the title "Page
+  failed to load" and the button "Reload this page", and the tab does not
+  reload.
+* **Given** the server does not answer, **when** a page fails, **then**
+  the tab does not reload.
+* **When** a page throws while it shows and no newer build is on the
+  server, **then** the page shows the title "Page failed to load"
+  and the button "Reload this page".
+* **Given** a reload that the user stopped, **when** 3 seconds pass,
+  **then** the page shows the title "Page failed to load" and the
+  button "Reload this page".
 
 # Character sheet
 

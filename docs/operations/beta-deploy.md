@@ -4,7 +4,7 @@ title: Beta deploy
 description: How the beta of Alchemy 5e deploys to Cloudflare Pages, and the steps that the owner does once to set it up.
 tags: [deploy, beta, ci]
 status: stable
-generated: { by: claude-code/agent, at: 2026-11-22T23:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-18T14:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-293
 ---
 
@@ -40,6 +40,12 @@ The workflow `.github/workflows/beta.yml` builds the app and uploads
   top-level `404.html`. Pages then sends `index.html` for each path that is
   not a file.
 - `packages/app/public/_headers` tells search engines not to index the beta.
+- A deploy removes the files of the build before it. A tab that was open
+  before the deploy still runs the old build. When that tab opens a page
+  whose file is gone, for example the Compendium, the app reloads the tab
+  and the new build shows the page (ORC-544). The
+  [Theme spec](../design/theme.md#a-page-that-fails-to-load) gives the
+  rule.
 - If the Cloudflare secrets do not exist, the deploy job does not run, and
   the workflow passes.
 

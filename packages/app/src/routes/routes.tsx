@@ -16,6 +16,7 @@ import { useAskOnBlock } from "../components/leave-guard.tsx";
 import { MyContent } from "../components/MyContent.tsx";
 import { CharacterNotFound, NotFound, PageNotFound } from "../components/NotFound.tsx";
 import { PackPage } from "../components/PackPage.tsx";
+import { PageError } from "../components/PageError.tsx";
 import { Preferences } from "../components/Preferences.tsx";
 import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
@@ -435,90 +436,97 @@ export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <Home />, handle: page("text") },
+      // A page that fails shows PageError in the shell (ORC-544). An old tab asks for the lazy file of a page after a
+      // deploy removed it; PageError then reloads the tab.
       {
-        path: "characters",
-        handle: page("standard"),
-        element: (
-          <>
-            <h1 className={PAGE_TITLE}>Characters</h1>
-            <CharacterActions />
-            <div className="mt-6">
-              <CharacterList />
-            </div>
-          </>
-        ),
-      },
-      { path: "import", element: <ImportPage />, handle: page("text") },
-      { path: "import/dmv", element: <DmvExporter />, handle: page("text") },
-      { path: "content", element: <MyContent />, handle: page("standard") },
-      { path: "content/pack/:pack", element: <PackPage />, handle: page("standard") },
-      { path: "preferences", element: <Preferences />, handle: page("text") },
-      ...["content/new/:type", "content/edit/:type/:key", "content/edit/:type/:pack/:key"].map((path) => ({
-        path,
-        handle: page("text"),
-        element: (
-          <EngineGate>
-            <HomebrewBuilder />
-          </EngineGate>
-        ),
-      })),
-      {
-        path: "content/review-uses/:pack",
-        handle: page("text"),
-        element: (
-          <EngineGate>
-            <ReviewUses />
-          </EngineGate>
-        ),
-      },
-      {
-        path: "sheet/:id",
-        handle: page("standard"),
-        element: (
-          <EngineGate>
-            <SheetPage />
-          </EngineGate>
-        ),
-      },
-      {
-        path: "build/:id",
-        handle: page("full"),
-        element: (
-          <EngineGate>
-            <BuildPage />
-          </EngineGate>
-        ),
-      },
-      // The Compendium (ORC-391): its code, the index and the SRD files are chunks of their own, which load only when a
-      // Compendium page opens.
-      {
-        path: "compendium",
-        lazy: compendium("CompendiumLayout"),
+        errorElement: <PageError />,
         children: [
+          { index: true, element: <Home />, handle: page("text") },
           {
-            index: true,
-            handle: page("text"),
-            lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
+            path: "characters",
+            handle: page("standard"),
+            element: (
+              <>
+                <h1 className={PAGE_TITLE}>Characters</h1>
+                <CharacterActions />
+                <div className="mt-6">
+                  <CharacterList />
+                </div>
+              </>
+            ),
           },
-          // The spells table has eight columns, so it takes the full column; the other lists are standard.
-          { path: ":type", handle: page(({ type }) => (type === "spells" ? "full" : "standard")), lazy: compendium("TypeList") },
-          { path: ":type/srd/:key", handle: page("text"), lazy: compendium("Entry") },
-          { path: ":type/pack/:pack/:key", handle: page("text"), lazy: compendium("Entry") },
+          { path: "import", element: <ImportPage />, handle: page("text") },
+          { path: "import/dmv", element: <DmvExporter />, handle: page("text") },
+          { path: "content", element: <MyContent />, handle: page("standard") },
+          { path: "content/pack/:pack", element: <PackPage />, handle: page("standard") },
+          { path: "preferences", element: <Preferences />, handle: page("text") },
+          ...["content/new/:type", "content/edit/:type/:key", "content/edit/:type/:pack/:key"].map((path) => ({
+            path,
+            handle: page("text"),
+            element: (
+              <EngineGate>
+                <HomebrewBuilder />
+              </EngineGate>
+            ),
+          })),
+          {
+            path: "content/review-uses/:pack",
+            handle: page("text"),
+            element: (
+              <EngineGate>
+                <ReviewUses />
+              </EngineGate>
+            ),
+          },
+          {
+            path: "sheet/:id",
+            handle: page("standard"),
+            element: (
+              <EngineGate>
+                <SheetPage />
+              </EngineGate>
+            ),
+          },
+          {
+            path: "build/:id",
+            handle: page("full"),
+            element: (
+              <EngineGate>
+                <BuildPage />
+              </EngineGate>
+            ),
+          },
+          // The Compendium (ORC-391): its code, the index and the SRD files are chunks of their own, which load only when a
+          // Compendium page opens.
+          {
+            path: "compendium",
+            lazy: compendium("CompendiumLayout"),
+            children: [
+              {
+                index: true,
+                handle: page("text"),
+                lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
+              },
+              // The spells table has eight columns, so it takes the full column; the other lists are standard.
+              { path: ":type", handle: page(({ type }) => (type === "spells" ? "full" : "standard")), lazy: compendium("TypeList") },
+              { path: ":type/srd/:key", handle: page("text"), lazy: compendium("Entry") },
+              { path: ":type/pack/:pack/:key", handle: page("text"), lazy: compendium("Entry") },
+            ],
+          },
+          // The 2024 rules preview (ORC-238, ORC-308). Its own chunk; the page checks the flag of the preview.
+          {
+            path: "dev/2024",
+            handle: page("standard"),
+            lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
+          },
+          // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
+          { path: "dev/ui", handle: page("full"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
+          {
+            path: "*",
+            handle: page("text"),
+            element: <PageNotFound />,
+          },
         ],
-      },
-      // The 2024 rules preview (ORC-238, ORC-308). Its own chunk; the page checks the flag of the preview.
-      {
-        path: "dev/2024",
-        handle: page("standard"),
-        lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
-      },
-      // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
-      { path: "dev/ui", handle: page("full"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
-      {
-        path: "*",
-        handle: page("text"),
-        element: <PageNotFound />,
       },
     ],
   },
