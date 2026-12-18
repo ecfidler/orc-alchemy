@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T14:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-18T14:36:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1116,12 +1116,12 @@ Scenarios:
 
 * **Given** a tab that already reloaded from its build, **when** a page
   fails again, **then** the tab does not reload a second time, and the
-  page shows the title "This page failed to load" and the button "Reload
+  page shows the title "Page failed to load" and the button "Reload
   this page".
 
 ## The title and the button
 
-When the app does not reload, the page block shows the title "This page
+When the app does not reload, the page block shows the title "Page
 failed to load" as a page title, and the ghost button "Reload this
 page" 12px under it. The rail and the tabs stay, so the user can open
 another page. The app does not reload in these cases:
@@ -1135,16 +1135,16 @@ another page. The app does not reload in these cases:
 Scenarios:
 
 * **Given** the server has the build of the tab, **when** the file of a
-  page does not load, **then** the page shows the title "This page
+  page does not load, **then** the page shows the title "Page
   failed to load" and the button "Reload this page", and the tab does not
   reload.
 * **Given** the server does not answer, **when** a page fails, **then**
   the tab does not reload.
 * **When** a page throws while it shows and no newer build is on the
-  server, **then** the page shows the title "This page failed to load"
+  server, **then** the page shows the title "Page failed to load"
   and the button "Reload this page".
 * **Given** a reload that the user stopped, **when** 3 seconds pass,
-  **then** the page shows the title "This page failed to load" and the
+  **then** the page shows the title "Page failed to load" and the
   button "Reload this page".
 
 # Character sheet

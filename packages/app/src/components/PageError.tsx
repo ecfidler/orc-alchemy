@@ -42,7 +42,7 @@ export function PageError() {
   if (shown !== error) return null;
   return (
     <>
-      <h1 className={PAGE_TITLE}>This page failed to load</h1>
+      <h1 className={PAGE_TITLE}>Page failed to load</h1>
       <div className="mt-3">
         <Button onClick={() => window.location.reload()}>Reload this page</Button>
       </div>

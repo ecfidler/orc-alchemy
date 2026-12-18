@@ -40,7 +40,7 @@ function renderAt(path: string) {
   return router;
 }
 
-const TITLE = { level: 1, name: "This page failed to load" } as const;
+const TITLE = { level: 1, name: "Page failed to load" } as const;
 const tab = (path: string) => screen.getByRole("navigation", { name: "Main" }).querySelector<HTMLElement>(`a[href="${path}"]`)!;
 
 test("a page that fails with a newer build on the server shows nothing while the tab reloads", async () => {

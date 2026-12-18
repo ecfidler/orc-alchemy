@@ -43,7 +43,7 @@ test("with no newer build, a page whose file does not load shows a button that r
   await removeCompendiumFile(page);
 
   await compendiumTab(page).click();
-  await expect(page.getByRole("heading", { level: 1, name: "This page failed to load" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Page failed to load" })).toBeVisible();
   expect(await sameDocument(page)).toBe(true);
 
   await page.getByRole("button", { name: "Reload this page" }).click();
