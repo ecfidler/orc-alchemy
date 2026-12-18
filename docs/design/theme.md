@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Theme spec
-description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, and the character sheet (layout F).
+description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T20:51:57Z }
+generated: { by: claude-code/agent, at: 2026-12-18T14:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1069,6 +1069,42 @@ the width of the page that the address asked for.
   of a pack with no rows has the same frame.
 * The form of a homebrew item that is not there has its own frame for
   now.
+
+# A page that fails to load
+
+ORC-544. A page fails when the file of a lazy page does not load, or when
+the page has an error while it shows. The usual cause is a tab that runs
+an old build. Each build gives new names to its files, and a deploy
+removes the files of the build before it. The tab then asks for a file
+that is not on the server. The component is `PageError`, the error
+element of each page.
+
+* **A newer build is on the server:** the app reloads the tab at the
+  address of the failed page. The page block shows nothing until the
+  reload. The app finds a newer build when `index.html` on the server
+  names an entry script that is not the entry script of the tab.
+* **One reload for each build:** the tab keeps the build that it reloaded
+  from in `sessionStorage`. If a reload gives the same build again, the
+  app does not reload a second time. It shows the title and the button.
+* **No newer build, or no answer from the server in 4 seconds:** the page
+  block shows the title "This page failed to load" as a page title, and
+  the ghost button "Reload this page" 12px under it. The rail and the
+  tabs stay, so the user can open another page.
+* A file that fails to load after the page is open, for example the rules
+  engine or an SRD list, does not reload the tab. A reload there can lose
+  text that the user typed in a form.
+
+Scenarios:
+
+* **Given** a tab that runs an old build, **when** the user opens the
+  Compendium and its file is not on the server, **then** the tab reloads
+  and shows the Compendium.
+* **Given** the server has the build of the tab, **when** the file of a
+  page does not load, **then** the page shows the title "This page
+  failed to load" and the button "Reload this page", and the tab does not
+  reload.
+* **Given** a tab that already reloaded from its build, **when** a page
+  fails again, **then** the tab does not reload a second time.
 
 # Character sheet
 
