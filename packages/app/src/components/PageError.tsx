@@ -2,7 +2,11 @@ import { Button } from "@orc-alchemy/ui";
 import { useEffect, useState } from "react";
 import { useRouteError } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { flushAutosave } from "../state/character.ts";
 import { reloadForNewBuild } from "../state/new-build.ts";
+
+/** How long the element waits for a reload that it started. After that, the user stopped the reload, and the title shows. */
+export const RELOAD_WAIT_MS = 3000;
 
 /**
  * The error element of the pages (theme.md "A page that fails to load", ORC-544). A page fails when the file of a
@@ -13,16 +17,25 @@ import { reloadForNewBuild } from "../state/new-build.ts";
  */
 export function PageError() {
   const error = useRouteError();
-  // The error whose check found no newer build. A later error of another page starts a check of its own.
+  // The error whose check is done with no reload. A later error of another page starts a check of its own.
   const [shown, setShown] = useState<unknown>(null);
 
   useEffect(() => {
     let current = true;
-    reloadForNewBuild().then((reloads) => {
-      if (current && !reloads) setShown(error);
-    });
+    let wait: ReturnType<typeof setTimeout> | undefined;
+    // While a save of the character is pending, the browser asks before it leaves the page. Thus the save goes first.
+    // A save that fails reports for itself, and the browser then asks: if the user stays, the title shows.
+    flushAutosave()
+      .catch(() => {})
+      .then(() => reloadForNewBuild())
+      .then((reloads) => {
+        if (!current) return;
+        if (reloads) wait = setTimeout(() => setShown(error), RELOAD_WAIT_MS);
+        else setShown(error);
+      });
     return () => {
       current = false;
+      clearTimeout(wait);
     };
   }, [error]);
 
