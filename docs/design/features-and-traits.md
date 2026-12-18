@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T04:21:38Z }
+generated: { by: claude-code/agent, at: 2026-12-18T00:03:58Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -1211,8 +1211,8 @@ The build tickets make the changes below with the code.
   line, the pick group on a grey line, the type mark, the cost button,
   the chevron, and the Organize mode.
 * **Phone layout:** the rules of [On a phone](#on-a-phone).
-* After a change to `theme.md`, run `/impeccable document`, so that
-  `DESIGN.md` follows.
+* After a change to `theme.md`, write `DESIGN.md` and the other derived
+  files again with the steps of `AGENTS.md`, so that they follow.
 
 **`packages/ui`**
 
