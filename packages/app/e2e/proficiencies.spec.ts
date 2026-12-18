@@ -20,8 +20,8 @@ async function character(page: Page, { klass, race, background }: { klass?: stri
 }
 
 const group = (page: Page, name: string) => builder(page).getByRole("group", { name, exact: true });
-/** The "Already has" tokens of a group. */
-const alreadyHas = (page: Page, name: string) => group(page, name).getByRole("group", { name: "Already has" }).locator(".ui-token-label");
+/** The "Already has" Source tags of a group (ORC-504). */
+const alreadyHas = (page: Page, name: string) => group(page, name).getByRole("group", { name: "Already has" }).locator("[data-source-tag]");
 /** The group headings and the section headings of the step, in page order, without their marks. */
 const outline = (page: Page) =>
   builder(page).evaluate((b) => [...b.querySelectorAll("h3, h4")].map((h) => `${h.tagName} ${h.textContent?.replace(/,(\d+ left|Done|Remove \d+)$/, "")}`));

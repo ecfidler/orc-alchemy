@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { NAME_STEP, stepHash } from "../engine/builder.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { newCharacter } from "../engine/new-character.ts";
+import { prepareToLimit } from "../engine/random-prepare.ts";
 import { addCharacter, refreshSummaries } from "../state/character.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type CharacterSummary, listSummaries, useSummariesVersion } from "../storage/characters.ts";
@@ -11,7 +12,8 @@ import { type CharacterSummary, listSummaries, useSummariesVersion } from "../st
  * Stores a new character and opens it in the builder, on the Name step with
  * the focus in the name field (ORC-342). A new character has no class
  * (newCharacter). A random one is the engine's new character that autofill
- * completes, with no name. Loads the engine on demand.
+ * completes, with no name, and with its spells prepared (prepareToLimit).
+ * Loads the engine on demand.
  */
 export function useCreateCharacter() {
   const navigate = useNavigate();
@@ -22,7 +24,9 @@ export function useCreateCharacter() {
     try {
       const e = await loadEngine();
       await restorePacks(); // so its summary builds with the stored packs
-      const entity = random ? e.autofill(e.emptyCharacter(), useHomebrew.getState().content) : newCharacter(e);
+      const { content } = useHomebrew.getState();
+      // A random character also prepares its spells up to the limit of each class (ORC-504).
+      const entity = random ? prepareToLimit(e, e.autofill(e.emptyCharacter(), content), content) : newCharacter(e);
       navigate(`/build/${await addCharacter(entity, "2014", null)}#${stepHash(NAME_STEP)}`);
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));

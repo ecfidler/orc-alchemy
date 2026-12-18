@@ -317,11 +317,12 @@ function RowLabel({ children }: { children: ReactNode }) {
 }
 
 /**
- * A small source tag in words after the name of a row, in Inter caps with no
- * box: "CLERIC" (ORC-289). A no-break space keeps it on the line of the last
- * word of the name.
+ * The source of a spell in words after the name of a row, in Inter caps with
+ * no box: "CLERIC" (ORC-289). It is not a Source tag (SourceTag.tsx), which
+ * has a box. A no-break space keeps it on the line of the last word of the
+ * name.
  */
-function SourceTag({ children }: { children: ReactNode }) {
+function RowSource({ children }: { children: ReactNode }) {
   return (
     <>
       {"\u00a0"}
@@ -404,7 +405,7 @@ function Row<S extends ListSpell>({
       <span className={`min-w-0 [overflow-wrap:anywhere] ${locked !== undefined ? "text-ink-muted" : ""} ${selected ? "font-semibold" : ""}`}>
         {spell.name}
         {spell.castNote && <span className="font-normal text-ink-muted"> ({spell.castNote})</span>}
-        {withSource && <SourceTag>{spell.source}</SourceTag>}
+        {withSource && <RowSource>{spell.source}</RowSource>}
         {description && (
           <span id={reasonId} hidden>
             {description}

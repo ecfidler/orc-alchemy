@@ -409,12 +409,20 @@ export function pickName(selection: BuilderSelection, path: string[]): string {
  * shows its selection, such as a class's skills on Proficiencies and a
  * class's or a subrace's spells on Spells. A merged selection counts only in
  * the first step that shows it. Unlike the summary, this counts starting
- * equipment, as the old section headings do.
+ * equipment, as the old section headings do. With the sheet, the Spells step also counts the spells to prepare of each
+ * class with a known limit, or the spells to remove over it (ORC-504): the `left` of its prepare count, the number
+ * that the heading of its Prepared spells section shows.
  */
-export function remainingByStep(steps: BuilderStep[]): { toDo: number; tooMany: number }[] {
+export function remainingByStep(steps: BuilderStep[], sheet: PrepareSheet | null = null): { toDo: number; tooMany: number }[] {
   const seen = new Set<BuilderSelection>();
+  const toPrepare = sheet?.spellcasting ? prepareCounts(sheet.spellcasting, sheet.classes).flatMap(({ left }) => (left === null ? [] : [left])) : [];
   return steps.map((step) => {
     const count = { toDo: 0, tooMany: 0 };
+    if (step.name === "Spells")
+      for (const left of toPrepare) {
+        if (left > 0) count.toDo += left;
+        else count.tooMany -= left;
+      }
     for (const node of nodes(step.selections, seen)) {
       // Alignment is an optional field: it is not a pick left (ORC-488).
       if (isAlignment(node)) continue;
@@ -431,7 +439,7 @@ export const isAlignment = (selection: BuilderSelection) => selection.actualPath
 
 /**
  * The step that the Edit button of a sheet opens (spec, "The step that opens"): the first step with picks to make or
- * to remove, or Class when no step has one.
+ * to remove, or Class when no step has one. A spell to prepare does not count here (ORC-504).
  */
 export function openingStep(steps: BuilderStep[]): StepName {
   const counts = remainingByStep(steps);

@@ -102,6 +102,26 @@ test("the Description step has Go to the sheet in the place of Next", () => {
   expect(builder().getByRole("button", { name: "Back" })).toBeTruthy();
 });
 
+test("'Skip to Next' is the first Tab stop after the step title and puts the focus on Next (ORC-504)", () => {
+  open("Class");
+  const skip = builder().getAllByRole("button")[0];
+  expect(skip).toHaveAccessibleName("Skip to Next");
+  expect(skip.tagName).toBe("BUTTON");
+  // It comes after the title, out of the flow, with the look of the skip link of the shell.
+  expect(title().compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(skip.className).toBe("ui-skip-link ui-skip-link-local");
+  fireEvent.click(skip);
+  expect(document.activeElement).toBe(builder().getByRole("button", { name: "Next: Background" }));
+});
+
+test("on the Description step the skip button is 'Skip to Go to the sheet' and puts the focus on that link (ORC-504)", () => {
+  open("Description", <a href="/sheet/builder-frame" />);
+  const skip = builder().getAllByRole("button")[0];
+  expect(skip).toHaveAccessibleName("Skip to Go to the sheet");
+  fireEvent.click(skip);
+  expect(document.activeElement).toBe(builder().getByRole("link", { name: "Go to the sheet" }));
+});
+
 test("Next skips a step with nothing to pick and names the step after it (ORC-488)", () => {
   // A barbarian 1 has no feat and no spell to pick.
   open("Proficiencies");

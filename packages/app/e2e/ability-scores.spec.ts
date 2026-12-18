@@ -90,7 +90,7 @@ for (const width of [1280, 860, 760, 660, 390, 320]) {
     const increases = section(page, "Ability Score Increase: Half-Elf");
     await increases.getByRole("button", { name: "Increase Strength" }).click();
     await increases.getByRole("button", { name: "Increase Dexterity" }).click();
-    await expect(box(page, "Strength").locator("[data-token]")).toHaveText(["+1 Race"]);
+    await expect(box(page, "Strength").locator("[data-source-tag]")).toHaveText(["+1 Race"]);
     await same();
     await method(page, "Manual Entry").click();
     await box(page, "Strength").getByRole("textbox").fill("17");
@@ -182,13 +182,13 @@ test("the half-elf's increases: a token in the box, the left mark, and a plus th
   await expect(increases.getByRole("heading")).toHaveText(/2 left$/);
   // The half-elf's Cha +2 is fixed, so Cha is not offered.
   await expect(increases.getByRole("button", { name: "Increase Charisma" })).toBeDisabled();
-  await expect(box(page, "Charisma").locator("[data-token]")).toHaveText(["+2 Race"]);
+  await expect(box(page, "Charisma").locator("[data-source-tag]")).toHaveText(["+2 Race"]);
   // Manual Entry: Strength 20 cannot take a point.
   await method(page, "Manual Entry").click();
   await box(page, "Strength").getByRole("textbox").fill("20");
   await expect(totals(page).first()).toHaveText(/20$/);
   await expect(increases.getByRole("button", { name: "Increase Strength" })).toBeDisabled();
   await increases.getByRole("button", { name: "Increase Wisdom" }).click();
-  await expect(box(page, "Wisdom").locator("[data-token]")).toHaveText(["+1 Race"]);
+  await expect(box(page, "Wisdom").locator("[data-source-tag]")).toHaveText(["+1 Race"]);
   await expect(increases.getByRole("heading")).toHaveText(/1 left$/);
 });

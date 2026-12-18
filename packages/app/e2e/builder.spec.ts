@@ -169,13 +169,15 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
   await addSpells(page, "Wizard Spells Known", ["Magic Missile"]);
   const spells = builder.getByRole("region", { name: /^Wizard Spells Known/ });
   await expect(spells.getByRole("list", { name: "Chosen: Wizard Spells Known" })).toHaveText("Magic Missile");
-  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 7 picks left");
+  // 2 cantrips and 5 spells left to pick, and 1 spell to prepare (ORC-504).
+  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 8 picks left");
 
-  // The standard scores have Int 12: a wizard 1 prepares 2 spells.
+  // The standard scores have Int 12: a wizard 1 prepares up to 2 spells, but the spellbook has only 1, so 1 is left
+  // (ORC-504).
   const prepared = builder.getByRole("region", { name: "Prepared spells: Wizard" });
   // The count is the left mark of the heading (ORC-488).
   const mark = prepared.locator("h3 .ui-left-mark");
-  await expect(mark).toHaveText("2 left");
+  await expect(mark).toHaveText("1 left");
   // The sheet lists only prepared spells: none yet, then Magic Missile.
   const spellTable = page.getByRole("dialog", { name: "Sheet" }).getByRole("table", { name: "Spells by level" });
   const firstLevel = spellTable.getByRole("row", { name: /^1st / });
@@ -188,7 +190,7 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
   await panel.getByRole("checkbox", { name: "Prepared: Magic Missile" }).check();
   await closeButton(panel).click();
   await expect(panel).toBeHidden();
-  await expect(mark).toHaveText("1 left");
+  await expect(mark).toHaveText("Done");
   await expect(prepared.getByText("Prepared: Magic Missile")).toBeVisible();
   await openSheetPanel(page);
   await expect(firstLevel.getByRole("listitem")).toHaveText(["Magic Missile"]);

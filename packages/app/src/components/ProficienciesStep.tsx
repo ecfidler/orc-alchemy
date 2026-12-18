@@ -1,13 +1,15 @@
 // The Proficiencies step (ORC-346, docs/design/character-builder.md "The Proficiencies step"): a group for Skills,
-// Languages and Tools, each with its heading, the "Already has" tokens, and one section for each source. The rules
+// Languages and Tools, each with its heading, the "Already has" Source tags, and one section for each source. The rules
 // are in engine/proficiencies.ts.
-import { Label, SectionRule, Token, Tokens } from "@orc-alchemy/ui";
+import { Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo } from "react";
 import { type BuilderSelection, type BuilderStep, templateShape } from "../engine/builder.ts";
 import { engine } from "../engine/engine.ts";
 import { fixedProficiencies, type ProficiencyGroup, proficiencyGroups, proficiencyNames } from "../engine/proficiencies.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
+import { SourceTag } from "./SourceTag.tsx";
+import { StepGroup } from "./StepGroup.tsx";
 
 /** The groups of the step, with the "Already has" items of the open character. */
 function useGroups(step: BuilderStep): ProficiencyGroup[] {
@@ -36,22 +38,21 @@ export function ProficienciesStep({ step, section }: { step: BuilderStep; sectio
 }
 
 function Group({ group, section }: { group: ProficiencyGroup; section: (selection: BuilderSelection) => ReactNode }) {
-  const id = useId();
   const labelId = useId();
   return (
-    <div role="group" aria-labelledby={id} className="space-y-4 pt-2">
-      <div id={id}>
-        <SectionRule level={3}>{group.name}</SectionRule>
-      </div>
-      {/* What the character has from fixed sources: tokens with no X. A pick on this step does not change them. */}
+    <StepGroup name={group.name} className="space-y-4">
+      {/* What the character has from fixed sources: Source tags, with no X and no action (ORC-504). A pick on this step
+          does not change them. */}
       {group.alreadyHas.length > 0 && (
         <div role="group" aria-labelledby={labelId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <Label id={labelId}>Already has</Label>
-          <Tokens>
+          <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {group.alreadyHas.map((text) => (
-              <Token key={text} label={text} />
+              <li key={text}>
+                <SourceTag>{text}</SourceTag>
+              </li>
             ))}
-          </Tokens>
+          </ul>
         </div>
       )}
       {group.sections.map((selection) => (
@@ -59,6 +60,6 @@ function Group({ group, section }: { group: ProficiencyGroup; section: (selectio
           {section(selection)}
         </div>
       ))}
-    </div>
+    </StepGroup>
   );
 }

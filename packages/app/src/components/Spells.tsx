@@ -11,6 +11,7 @@ import { Fragment, type RefObject, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { notAvailableText } from "../engine/selection-control.ts";
 import type { SpellRef } from "../engine/sheet.ts";
+import { classesWithoutSpells, noSpellsText } from "../engine/spell-feature.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
 import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
@@ -18,6 +19,7 @@ import { setPrepared } from "../engine/spells.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSectionName } from "./builder-context.tsx";
+import { useSplitClassName } from "./ClassCards.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
 import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
@@ -430,7 +432,7 @@ export function PreparedSpells() {
                 Prepared spells: {name}
                 {count.limit !== null && <Comma />}
               </span>
-              {count.limit !== null && <LeftMark left={count.limit - count.prepared} />}
+              {count.left !== null && <LeftMark left={count.left} />}
             </h3>
             {count.limit === null && (
               <p>
@@ -459,6 +461,21 @@ export function PreparedSpells() {
       )}
     </>
   );
+}
+
+/**
+ * A line for each class with a Spellcasting or Pact Magic feature and no spell data (ORC-504), with the look of the
+ * empty line of a step. `selections` are the selections of the Spells step.
+ */
+export function NoSpellsLines({ selections }: { selections: readonly BuilderSelection[] }) {
+  const { sheet } = useOpenCharacter();
+  const splitClass = useSplitClassName();
+  if (!sheet) return null;
+  return classesWithoutSpells(sheet, selections).map((klass) => (
+    <p key={klass.key} className="font-sans text-[13.5px] text-ink-muted">
+      {noSpellsText(splitClass(klass.name, klass.key).name, klass.feature)}
+    </p>
+  ));
 }
 
 /** A line of prepared spell names, in level order: "Prepared: Bless, Cure Wounds". With no spell it says "None", or with `hideEmpty` it does not show. */

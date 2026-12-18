@@ -68,6 +68,30 @@ test("the current step scrolls into view in the row", () => {
   expect(row.scrollLeft).toBe(0);
 });
 
+test("the row has the scroll cue on the inline axis: a shade on each side with more steps (ORC-504)", () => {
+  render(<StepRail steps={steps} current="a" onStepChange={() => {}} />);
+  const row = screen.getByRole("list");
+  expect([row.classList.contains("ui-scroll-fade"), row.dataset.axis]).toEqual([true, "inline"]);
+  // jsdom has no layout: the row shows 100px of 300px.
+  Object.defineProperty(row, "clientWidth", { configurable: true, value: 100 });
+  Object.defineProperty(row, "scrollWidth", { configurable: true, value: 300 });
+  const sides = () => [row.hasAttribute("data-fade-start"), row.hasAttribute("data-fade-end")];
+  row.scrollLeft = 0;
+  fireEvent.scroll(row);
+  expect(sides()).toEqual([false, true]);
+  row.scrollLeft = 100;
+  fireEvent.scroll(row);
+  expect(sides()).toEqual([true, true]);
+  row.scrollLeft = 200;
+  fireEvent.scroll(row);
+  expect(sides()).toEqual([true, false]);
+  // All the steps fit: no shade.
+  Object.defineProperty(row, "scrollWidth", { configurable: true, value: 100 });
+  row.scrollLeft = 0;
+  fireEvent.scroll(row);
+  expect(sides()).toEqual([false, false]);
+});
+
 test("a left mark: n left in yellow, Remove n in red, and a check with Done, in the same box", () => {
   const { rerender } = render(
     <h3>

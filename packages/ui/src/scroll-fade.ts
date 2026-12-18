@@ -1,6 +1,5 @@
 // The scroll cue (ORC-512, docs/design/theme.md "Scroll cue"): a list that has more content past an edge has a shade at
-// that edge. The first use is the body of the ListModal. The inline axis and `scrollEdges` stay for a later use: the step
-// rail of the builder scrolls on the inline axis.
+// that edge. The body of the ListModal uses the block axis, and the step rail (StepRail) uses the inline axis (ORC-504).
 import { type RefObject, useLayoutEffect } from "react";
 
 /** The axis on which an element scrolls: "block" is top to bottom, "inline" is left to right. */

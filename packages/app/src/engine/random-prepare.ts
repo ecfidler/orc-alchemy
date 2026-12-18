@@ -1,0 +1,31 @@
+// The spells that a Random character prepares (ORC-504, docs/design/character-builder.md "The Spells and Equipment
+// steps"): after autofill, each class that prepares spells prepares them up to its limit, or each spell that it can
+// change when those are fewer. A spell is stored as the Spells panel stores it: in the prepared spells of its class
+// (setPrepared).
+import type { Content, Engine, StrictEntity } from "./engine.ts";
+import type { Spellcasting } from "./sheet.ts";
+import { toSpellcasting } from "./sheet-spellcasting.ts";
+import { prepareCounts, prepareSpells } from "./spell-prepare.ts";
+import { setPrepared } from "./spells.ts";
+
+/**
+ * The keys of the spells to prepare of each class with a known limit and spells to prepare (the `left` of its prepare
+ * count): the first spells that the user can change and that are not prepared, in level order.
+ */
+export function spellsToPrepare(spellcasting: Pick<Spellcasting, "casters" | "byLevel">): { className: string; keys: string[] }[] {
+  return prepareCounts(spellcasting).flatMap(({ className, left }) => {
+    if (left === null || left <= 0) return [];
+    const open = prepareSpells(spellcasting, className).filter((spell) => spell.kind === "can-change" && !spell.prepared);
+    return [{ className, keys: open.slice(0, left).map((spell) => spell.key) }];
+  });
+}
+
+/** The entity with the spells to prepare of each class prepared (spellsToPrepare). An entity with no spells does not change. */
+export function prepareToLimit(e: Engine, entity: StrictEntity, content?: Content): StrictEntity {
+  const spellcasting = toSpellcasting(e.evaluate(entity, content).built, entity);
+  if (!spellcasting) return entity;
+  return spellsToPrepare(spellcasting).reduce(
+    (current, { className, keys }) => keys.reduce((next, key) => setPrepared(e, next, className, key, true), current),
+    entity,
+  );
+}

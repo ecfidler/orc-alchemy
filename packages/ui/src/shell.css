@@ -69,6 +69,21 @@
     outline: 2px solid var(--info);
     outline-offset: 2px;
   }
+  /* A skip button in a part of a page, such as "Skip to Next" after the title of a builder step (ORC-504): the look of
+     the skip link, under the start of its parent, which has position: relative. It is out of the flow, so nothing moves
+     when it shows, and it is clipped to nothing until it has the focus. */
+  .ui-skip-link.ui-skip-link-local {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 4px;
+    white-space: nowrap;
+    transform: none;
+    clip-path: inset(50%);
+  }
+  .ui-skip-link.ui-skip-link-local:focus-visible {
+    clip-path: none;
+  }
 
   /* The page block: the alert notes and the page. Each page names one of three widths (docs/design/theme.md, "Page
      widths"). A page narrower than the column sits at its left, by the rule. */

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { type Spellcaster, toSheet } from "./sheet.ts";
+import { type Spellcaster, type Spellcasting, toSheet } from "./sheet.ts";
 import { type PrepareCount, prepareCounts, prepareCountText, prepareKind, prepareSpells } from "./spell-prepare.ts";
 import type { SpellLookup, SpellRecordResult } from "./spell-records.ts";
 import { setPrepared } from "./spells.ts";
@@ -61,7 +61,7 @@ test("the count text in each state, with and without the class name", () => {
           : prepared === limit
             ? (["at", 0] as const)
             : (["over", prepared - limit] as const);
-    return { className: "Cleric", prepared, limit, state, remove };
+    return { className: "Cleric", prepared, limit, state, remove, left: limit === null ? null : limit - prepared };
   };
   expect(prepareCountText(count(5, 8), false)).toBe("5 of 8 prepared");
   expect(prepareCountText(count(8, 8), true)).toBe("Cleric: 8 of 8 prepared");
@@ -73,7 +73,7 @@ test("the count text in each state, with and without the class name", () => {
 
 test("the Life cleric 9 of the e2e tests has 8 of 12 prepared: the domain spells and the cantrips are not in the count", () => {
   const spellcasting = spellcastingOf(e2eFile("life-cleric-9"));
-  expect(prepareCounts(spellcasting)).toEqual([{ className: "Cleric", prepared: 8, limit: 12, state: "under", remove: 0 }]);
+  expect(prepareCounts(spellcasting)).toEqual([{ className: "Cleric", prepared: 8, limit: 12, state: "under", remove: 0, left: 4 }]);
   // A cleric knows its full class list, so the spells that it can prepare and has not prepared are in the sheet model.
   const firstLevel = spellcasting.byLevel.find((row) => row.level === 1)!.spells;
   expect(firstLevel.find((spell) => spell.key === "command")).toMatchObject({ prepared: false, alwaysPrepared: false });
@@ -110,13 +110,13 @@ test("the spells with a prepare box: no cantrip, each with its kind, and the nam
 
 test("a cleric with a limit of 8: under, at the limit, and a ninth spell is over, with one spell to remove", () => {
   let entity = lifeCleric5();
-  expect(prepareCounts(spellcastingOf(entity))).toEqual([{ className: "Cleric", prepared: 0, limit: 8, state: "under", remove: 0 }]);
+  expect(prepareCounts(spellcastingOf(entity))).toEqual([{ className: "Cleric", prepared: 0, limit: 8, state: "under", remove: 0, left: 8 }]);
   entity = prepareAll(entity, "Cleric", NINE.slice(0, 8));
   expect(prepareCounts(spellcastingOf(entity))[0]).toMatchObject({ prepared: 8, state: "at", remove: 0 });
   // Nothing stops the ninth spell, and nothing is removed.
   entity = prepareAll(entity, "Cleric", NINE.slice(8));
   const [count] = prepareCounts(spellcastingOf(entity));
-  expect(count).toEqual({ className: "Cleric", prepared: 9, limit: 8, state: "over", remove: 1 });
+  expect(count).toEqual({ className: "Cleric", prepared: 9, limit: 8, state: "over", remove: 1, left: -1 });
   expect(prepareCountText(count!, true)).toBe("Cleric: 9 of 8 prepared. Remove 1 spell.");
 }, 20_000);
 
@@ -175,6 +175,18 @@ test("a class that prepares with no known limit has the state no-limit and nothi
   const spellcasting = spellcastingOf(prepareAll(lifeCleric5(), "Cleric", NINE));
   const noLimit = { ...spellcasting, casters: spellcasting.casters.map((caster) => ({ ...caster, canPrepare: null })) };
   const [count] = prepareCounts(noLimit);
-  expect(count).toEqual({ className: "Cleric", prepared: 9, limit: null, state: "no-limit", remove: 0 });
+  expect(count).toEqual({ className: "Cleric", prepared: 9, limit: null, state: "no-limit", remove: 0, left: null });
   expect(prepareCountText(count!, false)).toBe("9 prepared");
 }, 20_000);
+
+test("the spells to prepare are capped by the spells that can change: a wizard with 1 spell in the spellbook and a limit of 3 has 1, then 0 (ORC-504)", () => {
+  const wizard = (prepared: boolean): Pick<Spellcasting, "casters" | "byLevel"> => ({
+    casters: [{ name: "Wizard", ability: "int", saveDc: 12, attackBonus: 4, prepares: true, canPrepare: 3 }],
+    byLevel: [
+      { level: 0, spells: [{ key: "light", name: "Light", source: "Wizard", ability: "int", alwaysPrepared: false, prepared: false, castNote: null }] },
+      { level: 1, spells: [{ key: "sleep", name: "Sleep", source: "Wizard", ability: "int", alwaysPrepared: false, prepared, castNote: null }] },
+    ],
+  });
+  expect(prepareCounts(wizard(false))[0]).toMatchObject({ prepared: 0, limit: 3, state: "under", left: 1 });
+  expect(prepareCounts(wizard(true))[0]).toMatchObject({ prepared: 1, limit: 3, state: "under", left: 0 });
+});

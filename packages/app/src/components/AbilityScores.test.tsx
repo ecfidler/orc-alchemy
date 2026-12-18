@@ -57,7 +57,7 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   expect(totals()).toEqual(["15", "14", "15", "12", "10", "8"]);
   expect(read("data-modifier").map((text) => text.replace("modifier ", ""))).toEqual(["+2", "+2", "+2", "+1", "+0", "−1"]);
   // A dwarf with no subrace has only the Con +2 of its race.
-  expect(read("data-token")).toEqual(["", "", "+2 Race", "", "", ""]);
+  expect(read("data-source-tag")).toEqual(["", "", "+2 Race", "", "", ""]);
   expect(NAMES.map((name) => chip(name).getAttribute("aria-label"))).toEqual(NAMES.map((name, i) => `${name} base score ${[15, 14, 13, 12, 10, 8][i]}`));
   expect(strip()).toBe("Six set scores: 15, 14, 13, 12, 10 and 8. Drag a score, or pick two, to swap them.");
 });
@@ -72,7 +72,7 @@ test("the box of the key ability of the first class has the Key ability tag, in 
   open(engine().setClass(dwarf(), 0, "cleric"));
   expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
   expect(within(box("Wisdom")).getByText("Cleric: key ability")).toBeTruthy();
-  expect(read("data-token")[2]).toBe("+2 Race");
+  expect(read("data-source-tag")[2]).toBe("+2 Race");
 });
 
 test("Arrange for Cleric puts the highest scores in the order of the class, and is disabled once they are (ORC-505)", () => {
@@ -264,7 +264,7 @@ test("the half-elf's increases: a section with its source and left mark, a token
   // The half-elf's Cha +2 is its race's, so Cha is not offered.
   expect(asi.getByRole("button", { name: "Increase Charisma" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(asi.getByRole("button", { name: "Increase Strength" }));
-  expect(read("data-token")).toEqual(["+1 Race", "", "", "", "", "+2 Race"]);
+  expect(read("data-source-tag")).toEqual(["+1 Race", "", "", "", "", "+2 Race"]);
   fireEvent.click(asi.getByRole("button", { name: "Increase Strength" }));
   // The refusal shows in the status toast, a polite live region, and not in the section.
   const toast = document.querySelector<HTMLElement>("[data-toast-status]")!;
@@ -276,7 +276,7 @@ test("the half-elf's increases: a section with its source and left mark, a token
   fireEvent.click(asi.getByRole("button", { name: "Decrease Strength" }));
   expect(asi.getByRole("button", { name: "Decrease Strength" }).hasAttribute("disabled")).toBe(true);
   expect(asi.getByRole("button", { name: "Increase Intelligence" }).hasAttribute("disabled")).toBe(false);
-  expect(read("data-token")).toEqual(["", "+1 Race", "", "", "", "+2 Race"]);
+  expect(read("data-source-tag")).toEqual(["", "+1 Race", "", "", "", "+2 Race"]);
 });
 
 test("a plus that would take a total over 20 is disabled", () => {
@@ -302,7 +302,7 @@ test("an Ability Score Improvement of a class level is a section with the class 
   ]);
   // Con: +1 Race, +3 Improvement and +2 Other (the amulet): two tokens, the second the sum of the rest.
   const con = box("Constitution");
-  expect([...con.querySelectorAll("[data-token]")].map((t) => t.textContent)).toEqual(["+1 Race", "+5 more"]);
+  expect([...con.querySelectorAll("[data-source-tag]")].map((t) => t.textContent)).toEqual(["+1 Race", "+5 more"]);
   expect(con.querySelector("[data-tokens]")!.getAttribute("title")).toBe("+1 Race, +3 Improvement, +2 Other");
   expect(con.querySelector("[data-tokens] .sr-only")!.textContent).toBe("+1 Race, +3 Improvement, +2 Other");
 });

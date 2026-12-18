@@ -71,6 +71,13 @@ export interface PrepareCount {
   state: PrepareState;
   /** The number of spells to remove to come back to the limit: 0 unless the state is "over". */
   remove: number;
+  /**
+   * The picks left of the class (ORC-504): the spells to prepare, or minus the spells to remove; null when the limit is
+   * not known. The spells to prepare are the smaller of the limit minus the prepared spells and the spells that the
+   * user can change and that are not prepared: a wizard with 1 spell in the spellbook and a limit of 3 has 1. The
+   * heading mark of the builder and the step rail read this number.
+   */
+  left: number | null;
 }
 
 /**
@@ -89,10 +96,13 @@ export function prepareCounts(spellcasting: Pick<Spellcasting, "casters" | "byLe
     .filter((caster) => caster.prepares)
     .sort((a, b) => order(a.name) - order(b.name))
     .map((caster) => {
-      const prepared = prepareSpells({ casters, byLevel }, caster.name).filter((spell) => spell.kind === "can-change" && spell.prepared).length;
+      const canChange = prepareSpells({ casters, byLevel }, caster.name).filter((spell) => spell.kind === "can-change");
+      const prepared = canChange.filter((spell) => spell.prepared).length;
       const limit = caster.canPrepare;
       const state: PrepareState = limit === null ? "no-limit" : prepared < limit ? "under" : prepared === limit ? "at" : "over";
-      return { className: caster.name, prepared, limit, state, remove: limit === null ? 0 : Math.max(0, prepared - limit) };
+      const remove = limit === null ? 0 : Math.max(0, prepared - limit);
+      const left = limit === null ? null : remove > 0 ? -remove : Math.min(limit - prepared, canChange.length - prepared);
+      return { className: caster.name, prepared, limit, state, remove, left };
     });
 }
 

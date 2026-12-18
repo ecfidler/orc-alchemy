@@ -39,7 +39,7 @@ export {
 export { useRefocus } from "./refocus.ts";
 export { SegmentedToggle, type SegmentedToggleProps } from "./SegmentedToggle.tsx";
 export { Select, SelectBox, type SelectBoxProps, type SelectOption, type SelectProps } from "./Select.tsx";
-export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell } from "./Shell.tsx";
+export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell, SkipButton } from "./Shell.tsx";
 export { SidePanel, type SidePanelProps } from "./SidePanel.tsx";
 export { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./SplitButton.tsx";

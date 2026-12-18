@@ -39,6 +39,7 @@ import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
+import { SourceTag } from "./SourceTag.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useAnnounce } from "./status-line.ts";
 import { useChipDrag } from "./use-chip-drag.ts";
@@ -335,9 +336,9 @@ const tokenText = ({ label, amount }: Increase) => `${bonusStr(amount)} ${label}
 
 /**
  * The increases of one ability, as source tags in an area of a fixed size: two lines of one tag. More than two fold
- * into one tag "+3 more" (foldIncreases). A screen reader gets the whole list. A source tag is not a ui Token: it has
- * no X and the lighter rule border (docs/design/theme.md, "Source tag"). With `keyOf`, the name of a class, the first
- * tag is "Key ability": the key ability of that class (ORC-488). It takes one of the two lines.
+ * into one tag "+3 more" (foldIncreases). A screen reader gets the whole list. A source tag (SourceTag.tsx) is not a ui
+ * Token: it has no X and the lighter rule border (docs/design/theme.md, "Source tag"). With `keyOf`, the name of a
+ * class, the first tag is "Key ability": the key ability of that class (ORC-488). It takes one of the two lines.
  */
 function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: string }) {
   const room = keyOf ? INCREASE_ROOM - 1 : INCREASE_ROOM;
@@ -359,14 +360,9 @@ function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: s
         </span>
       )}
       {shown.map((increase) => (
-        <span
-          key={increase.label}
-          aria-hidden="true"
-          data-token=""
-          className="border border-rule-strong bg-paper-raised px-[5px] font-sans text-[11.5px] leading-[18px] whitespace-nowrap text-ink"
-        >
+        <SourceTag key={increase.label} aria-hidden="true">
           {tokenText(increase)}
-        </span>
+        </SourceTag>
       ))}
       {all && <span className="sr-only">{all}</span>}
     </div>
