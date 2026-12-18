@@ -12,6 +12,7 @@ import { entryPath } from "../compendium/list.ts";
 import { DEFAULT_PACK, itemAt, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
 import { flash } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
+import { type FormDraft, magicItemDraftId, newDraftId, packItemDraftId } from "../storage/form-drafts.ts";
 import { type PackRecord, packName } from "../storage/packs.ts";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { boonBuilder } from "./builders/BoonForm.tsx";
@@ -28,6 +29,7 @@ import { selectionBuilder } from "./builders/SelectionForm.tsx";
 import { spellBuilder } from "./builders/SpellForm.tsx";
 import { subclassBuilder } from "./builders/SubclassForm.tsx";
 import { subraceBuilder } from "./builders/SubraceForm.tsx";
+import { useDraftRead, useFormDraft } from "./form-draft.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
 import { NotFound } from "./NotFound.tsx";
 import { usePageTitle } from "./page-title.ts";
@@ -82,6 +84,10 @@ export function HomebrewBuilder() {
   const builder = BUILDERS[type];
   const packs = useHomebrew((state) => state.packs);
   const [restore, setRestore] = useState<{ done: boolean; error: string | null }>({ done: false, error: null });
+  // The draft of the form (ORC-514), read in the same wait as the packs.
+  const draftId = draftIdOf(type, builder, pack, key);
+  const { done: draftRead, draft: opened } = useDraftRead(draftId);
+  const draft = { id: draftId, opened };
 
   useEffect(() => {
     restorePacks().then(
@@ -92,20 +98,32 @@ export function HomebrewBuilder() {
 
   if (builder === undefined) return <FormNotFound text="There is no form for this content type" />;
   if (restore.error !== null) return <p role="alert">{restore.error}</p>;
-  if (!restore.done) return <p role="status">Reading the stored homebrew…</p>;
+  if (!restore.done || !draftRead) return <p role="status">Reading the stored homebrew…</p>;
   if (key === undefined)
-    return <BuilderForm key={type} builder={builder} initial={builder.save ? builder.empty : { ...builder.empty, [OPTION_PACK]: DEFAULT_PACK }} />;
+    return (
+      <BuilderForm key={draftId} builder={builder} initial={builder.save ? builder.empty : { ...builder.empty, [OPTION_PACK]: DEFAULT_PACK }} draft={draft} />
+    );
   if (builder.save) {
     const item = builder.load(key);
     if (item === undefined) return <FormNotFound text={`There is no ${builder.one} ${key}`} />;
-    return <BuilderForm key={`${type}/${key}`} builder={builder} initial={item} editing={key} />;
+    return <BuilderForm key={draftId} builder={builder} initial={item} editing={key} draft={draft} />;
   }
   if (pack === undefined) return <FormNotFound text={`There is no ${builder.one} ${key}`} />;
   const stored = packs.find((p) => p.id === pack);
   const item = stored && itemAt(stored.plugin, tag(builder.contentType), tag(key));
   if (item === undefined) return <FormNotFound text={`There is no ${builder.one} ${key} in the pack ${pack}`} />;
   // The item saves back into its pack, unless the option source changes.
-  return <BuilderForm key={`${type}/${pack}/${key}`} builder={builder} initial={{ ...item, [OPTION_PACK]: pack }} editing={key} />;
+  return <BuilderForm key={draftId} builder={builder} initial={{ ...item, [OPTION_PACK]: pack }} editing={key} draft={draft} />;
+}
+
+/**
+ * The id of the draft of the form at the address. A type stored outside packs is the custom magic item, the one type
+ * with its own save. A route with no pack or no type finds no item, so its id only has to be an id.
+ */
+function draftIdOf(type: string, builder: BuilderType | undefined, pack: string | undefined, key: string | undefined): string {
+  if (key === undefined) return newDraftId(type);
+  if (builder?.save) return magicItemDraftId(key);
+  return packItemDraftId(pack ?? "", builder?.contentType ?? type, key);
 }
 
 /** The page for a form that has nothing to show, with the Back button to My Content. */
@@ -145,9 +163,19 @@ function useTakenName(builder: BuilderType, optionPack: string, opened: { pack: 
  * the page of the pack that the form opened from (ORC-423), or to the Compendium entry that the form opened from
  * (ORC-400). Save then opens the entry of the saved item, at a new
  * address when the save changes its key or its pack. After a save, the status toast of the page that opens says so
- * (ORC-489).
+ * (ORC-489). The form keeps a draft of its changes (ORC-514): `draft` has its id and the draft as read at open.
  */
-function BuilderForm({ builder, initial, editing }: { builder: BuilderType; initial: ItemRecord; editing?: string }) {
+function BuilderForm({
+  builder,
+  initial,
+  editing,
+  draft,
+}: {
+  builder: BuilderType;
+  initial: ItemRecord;
+  editing?: string;
+  draft: { id: string; opened: FormDraft | undefined };
+}) {
   const { one, fields, Form } = builder;
   const navigate = useNavigate();
   const state = useLocation().state as Partial<FromEntry & FromPack> | null;
@@ -155,7 +183,8 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
   const fromPack = state?.pack;
   const packs = useHomebrew((state) => state.packs);
   const packNames = useMemo(() => packs.map((p) => p.id), [packs]);
-  const [record, setRecord] = useState(initial);
+  const formDraft = useFormDraft(draft.id, draft.opened, initial, { one, isNew: editing === undefined });
+  const { record, setRecord } = formDraft;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A blank option source is the default pack, as the old field's placeholder shows.
@@ -165,11 +194,16 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
   const outside = builder.save !== undefined;
   const taken = useTakenName(builder, optionPack, { pack: initial[OPTION_PACK], key: editing });
   const check = useCallback((item: ItemRecord) => [...(builder.check?.(item, editing) ?? []), ...taken(item)], [builder, editing, taken]);
-  // Leaving a changed form asks first (ORC-211). The form has no draft, so the changes would be lost.
   const { problems, item, ok, changed } = useCheckedRecord(builder, record, initial, { optionPack: outside ? undefined : optionPack, check });
   const form = useRef<HTMLFormElement>(null);
-  const gate = useShownProblems(problems, record, initial, form);
-  const guard = useLeaveGuard(changed, `This ${one} has changes that are not saved. Leave anyway?`);
+  // A field shows its problem after the user changes it, thus the changes of a draft show none at open (ORC-514).
+  const gate = useShownProblems(problems, record, formDraft.start, form);
+  // Leaving a changed form asks first (ORC-211), because Leave drops the changes and their draft. A reload warns only
+  // while a change is not in the draft yet (ORC-514).
+  const guard = useLeaveGuard(changed, `This ${one} has changes that are not saved. Leave anyway?`, {
+    warn: formDraft.unwritten,
+    onLeave: () => void formDraft.remove(),
+  });
   const back = backOf(
     from,
     packs.find((p) => p.id === fromPack),
@@ -189,6 +223,7 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       if (builder.save) await builder.save(item, editing);
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
+      await formDraft.remove();
       const name = String(item[tag("name")] ?? "").trim() || `the ${one}`;
       flash(outside ? `Saved ${name}.` : `Saved ${name} in ${optionPack}.`);
       // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
@@ -223,10 +258,12 @@ function BuilderForm({ builder, initial, editing }: { builder: BuilderType; init
       className="space-y-3"
     >
       {guard.dialog}
+      {formDraft.toast}
       <ButtonLink icon="left" render={<Link to={back.to} />}>
         {back.label}
       </ButtonLink>
       <h1 className={`mt-4 ${PAGE_TITLE}`}>{title}</h1>
+      {formDraft.note}
       <FormProblems problems={gate.shown} fields={fields} />
       {!outside && (
         <div>

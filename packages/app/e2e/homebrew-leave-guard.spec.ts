@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { newDraftId } from "../src/storage/form-drafts.ts";
+import { draftName } from "./homebrew-helpers.ts";
 
 // ORC-211: a homebrew form with changes asks before the user leaves it.
 const QUESTION = "This feat has changes that are not saved. Leave anyway?";
@@ -35,21 +37,23 @@ test("a changed form asks at a link, at Back and at Cancel; a form with no chang
   await expect(dialog).toBeHidden();
 });
 
-test("a reload of a changed form shows the warning of the browser, and Save leaves without a question", async ({ page }) => {
+// ORC-514: the draft holds the changes, so a reload asks nothing and opens them again. Before the draft is written,
+// the browser warns (form-draft.test.tsx).
+test("a reload of a changed form asks nothing when the draft holds the changes, and Save leaves without a question", async ({ page }) => {
   await page.goto("/content/new/feat");
   const name = page.getByRole("textbox", { name: "Name" });
   await name.fill("Keen Mind");
+  await expect.poll(() => draftName(page, newDraftId("feat"))).toBe("Keen Mind");
 
   const warnings: string[] = [];
-  page.once("dialog", (warning) => {
+  page.on("dialog", (warning) => {
     warnings.push(warning.type());
     void warning.accept();
   });
   await page.reload();
-  expect(warnings).toEqual(["beforeunload"]);
-  await expect(name).toHaveValue("");
+  await expect(name).toHaveValue("Keen Mind");
+  expect(warnings).toEqual([]);
 
-  await name.fill("Keen Mind");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/content$/);
   await expect(page.getByRole("alertdialog")).toBeHidden();

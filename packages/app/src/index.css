@@ -191,13 +191,23 @@
       margin: -8px;
       padding: 8px;
     }
-    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action) {
+    /* A link on a section rule, the action of a note line and a link in a note keep their size: about 19px of text, and a
+    tap area 11px more above and below it is 40px high. */
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"]) {
       position: relative;
     }
-    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action)::after {
+    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"])::after {
       content: "";
       position: absolute;
       inset: -11px -8px;
+    }
+    /* The X of a note is about 20px wide and 22px high, 8px under the top of the note. The clip-path of the note (its cut
+    corner) clips each part outside the box of the note, also for a tap, thus the area cannot go above the top of the
+    note: it is 40px square, 8px above the X, up to the top of the note, and 10px below it. */
+    :root[data-forms] .ui-alert-note-dismiss::after {
+      content: "";
+      position: absolute;
+      inset: -8px -10px -10px;
     }
     /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
     area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The
