@@ -35,11 +35,11 @@ sources:
 
 # Purpose
 
-This document is the spec for the Linear project *2014 port* (parent issue ORC-97).[^orc-97] It covers the `Build` and `Cutover` milestones that port the 2014 rules onto `packages/engine` (`@orc-alchemy/engine`) and retire `@pubdoor/dmv`.
+This document is the spec for the Linear project *2014 port* (parent issue ORC-97).[^orc-97] It defines the `Build` and `Cutover` milestones that port the 2014 rules onto `packages/engine` (`@orc-alchemy/engine`) and retire `@pubdoor/dmv`.
 
 This spec records three settled decisions:
 
-- Option E from ORC-94: the 2014 and 2024 rules run side by side in TypeScript without mixing editions on one character.[^rules-report]
+- Option E from ORC-94: the 2014 and 2024 rules run side by side in TypeScript and never mix editions on one character.[^rules-report]
 - `.orcbrew` storage at rest for 2014 homebrew packs, decided on 2026-12-19 in ORC-536.[^orc-536]
 - The SRD magic-item charges, uses, coinage, weight, and carrying capacity rules from *Items panel redesign*, decided on 2026-12-17 in ORC-527 and ORC-528.[^orc-527][^orc-528]
 
@@ -51,21 +51,26 @@ The 2014 port moves all 2014 character evaluation, homebrew import, legacy impor
 
 In scope:
 
-- Shared upgrades to `packages/engine/src/core/` and the facade for both `"2014"` and `"2024"` (ORC-538).
+- Shared upgrades to `packages/engine/src/core/` and the facade for `"2014"` and `"2024"` (ORC-538).
 - The 2014 rules in `packages/engine/src/rules2014/` and `Built2014`: base rules (ORC-539), spellcasting and cantrip attacks (ORC-540), classes, subclasses, level tables, and resources (ORC-240).
 - Races, subraces, backgrounds, feats, invocations, boons, and monsters (ORC-541), plus Custom Origin and editable built-in records (ORC-139).
 - Built-in SRD 5.1 content (`packages/engine/content/srd51.json` and on-demand `srd51-monsters.json`) with Contract C3 key preservation.
 - A pure-TS EDN parser (ORC-125), the `.orcbrew` pipeline with load-time conversion (ORC-241), and legacy DMV character and magic-item import and export (ORC-242).
 - An edition-aware play-state rules API in `packages/engine/src/play/` for `"2014"` and `"2024"` (ORC-542).
 - The differential corpus (ORC-98) and the CI difference report (ORC-239) against `@pubdoor/dmv`.
-- The app cutover (ORC-543), the bookmarklet E2E switch, closure of six folded upkeep issues (ORC-117, ORC-120, ORC-277, ORC-402, ORC-494, ORC-495), and retirement of `@pubdoor/dmv` (ORC-243).
+- The app cutover (ORC-543), the bookmarklet E2E switch, and the retirement of `@pubdoor/dmv` (ORC-243).
+- Closure of six folded upkeep issues: ORC-117, ORC-120, ORC-277, ORC-402, ORC-494, and ORC-495.
 
 Not in scope:
 
 - Mixed 2014 and 2024 content on one character. Option E keeps the two editions separate.[^rules-report]
 - Conversion of a 2014 character or an `.orcbrew` pack into the 2024 format.
-- Non-SRD 5.1 copyrighted game text. Users enter non-SRD content as homebrew, and Custom Origin uses original phrasing.
-- Visual redesign of app pages. UI rules stay in [Theme spec](theme.md), [Character builder spec](character-builder.md), [Compendium spec](compendium.md), [Features and traits spec](features-and-traits.md), [Sheet interactivity spec](sheet-interactivity.md), [Spells panel spec](spells-panel.md), [Homebrew forms spec](homebrew-forms.md), and [Page rules](page-rules.md).
+- Copyrighted game text outside SRD 5.1. Users enter non-SRD content as homebrew, and Custom Origin uses original text.
+- Visual redesign of app pages. UI rules stay in the page specs:
+  - [Theme spec](theme.md) and [Page rules](page-rules.md)
+  - [Character builder spec](character-builder.md) and [Compendium spec](compendium.md)
+  - [Features and traits spec](features-and-traits.md) and [Sheet interactivity spec](sheet-interactivity.md)
+  - [Spells panel spec](spells-panel.md) and [Homebrew forms spec](homebrew-forms.md)
 
 # Package layout
 
@@ -85,109 +90,115 @@ The 2014 port extends the layout of the [2024 engine spec](2024-engine.md).[^eng
 
 # Shared core and facade upgrades
 
-ORC-538 upgrades `packages/engine/src/core/` and the shared facade for both `"2014"` and `"2024"`. Every 2024 golden character must continue to pass without regression.
+ORC-538 upgrades `packages/engine/src/core/` and the shared facade for both `"2014"` and `"2024"`. Every 2024 golden character must continue to pass with zero regressions.
 
 ## Per-option availability and structured prerequisites
 
 `evaluate()` returns per-option availability on every option of an `AvailableSelection`. Each option carries `available: boolean`, `hidden: boolean`, and `unmetPrereqs: PrereqFailure[]`.
 
-`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) rather than a regex-parsed refusal string.
+`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) instead of a regex-parsed refusal string.
 
-The same availability contract applies to class options (multiclass prerequisites for classes after the first, and the 20-level total cap) and to regular options. This rule supersedes ORC-117. It removes `dryRunReason`, `unavailableOptions`, and `refusalLabels` in `packages/app/src/engine/selection-control.ts` and `unavailableClasses` in `packages/app/src/engine/class-block.ts`.
+The same availability contract applies to regular options and to class options. Class options check multiclass prerequisites after the first class and enforce the 20-level total cap.
+
+This rule supersedes ORC-117. It removes `dryRunReason`, `unavailableOptions`, and `refusalLabels` in `packages/app/src/engine/selection-control.ts` and `unavailableClasses` in `packages/app/src/engine/class-block.ts`.
 
 Scenarios:
 
-* **Given** a Fighter with Strength 12 and Dexterity 12 who already has one class, **when** `evaluate()` runs, **then** the Barbarian class option has `available: false` and `unmetPrereqs` contains a structured ability failure for Strength 13.
-* **Given** a character with zero classes, **when** `evaluate()` runs, **then** every class option has `available: true` and `unmetPrereqs: []` because the first class checks no multiclass prerequisite.
+* **Given** a Fighter with Strength 12, **when** `evaluate()` runs, **then** Barbarian has `available: false` and a Strength 13 failure in `unmetPrereqs`.
+* **Given** a character with zero classes, **when** `evaluate()` runs, **then** every class option has `available: true` and `unmetPrereqs: []`.
 * **Given** a character at total level 20, **when** `evaluate()` runs, **then** every new class option has `available: false` with a structured max-level failure.
-* **Given** an option with `Prereq.hideIfFail: true` whose prerequisite fails, **when** `evaluate()` runs, **then** that option has `available: false` and `hidden: true`.
+* **Given** an option with `Prereq.hideIfFail: true` and a failed prerequisite, **when** `evaluate()` runs, **then** that option has `available: false` and `hidden: true`.
 
 ## Full grant provenance
 
 `contributions` records exact grant sources for skills, tools, weapons, armor, languages, and ability increases. Both fixed grants and picked choices record a `GrantSource`.
 
-Each `GrantSource` holds the content layer (`"built-in"`, `"pack"`, or `"characterCustom"`), the pack ID when applicable, the record type, the record key, the feature or trait name, and the choice path.
+Each `GrantSource` holds the content layer (`"built-in"`, `"pack"`, or `"characterCustom"`) and the pack ID when applicable. It also holds the record type, record key, feature name, and choice path.
 
 This rule removes leave-one-out ablation evaluations in the app. It removes `givers` in `selection-control.ts`, `withoutPicks` in `proficiencies.ts`, `heldElsewhere` in `custom-origin.ts`, the `"Other"` fallback in `abilities.ts`, and the `keptEvaluate` LRU cache in `engine.ts`.
 
 Scenarios:
 
-* **Given** a character who gets Perception from a racial trait and Stealth from a class skill choice, **when** `evaluate()` runs, **then** `contributions` lists the racial trait as the `GrantSource` of Perception and the class choice path as the `GrantSource` of Stealth.
-* **Given** a character who has no bonus to Intelligence, **when** `evaluate()` runs, **then** `contributions` has no ability-increase entry for Intelligence.
-* **Given** a character whose Athletics comes from both a background and a class choice, **when** `evaluate()` runs, **then** `contributions` lists both grant sources without dropping either one.
-* **Given** a character with a custom background in `characterCustom` that grants History, **when** `evaluate()` runs, **then** the `GrantSource` for History has layer `"characterCustom"` and the custom background key.
+* **Given** racial Perception and a class Stealth pick, **when** `evaluate()` runs, **then** `contributions` lists the racial trait for Perception and the class path for Stealth.
+* **Given** a character with no bonus to Intelligence, **when** `evaluate()` runs, **then** `contributions` has no ability-increase entry for Intelligence.
+* **Given** a character who gets Athletics from a background and a class pick, **when** `evaluate()` runs, **then** `contributions` lists both grant sources and keeps both.
+* **Given** a custom background in `characterCustom` that grants History, **when** `evaluate()` runs, **then** the `GrantSource` for History has layer `"characterCustom"` and the background key.
 
 ## Merged self-describing selections
 
 `evaluate().selections` returns merged `ref` pools with complete metadata on each selection and each option. Each option carries `key`, `name`, `help`, `order`, `spellLevel`, `available`, `hidden`, and `unmetPrereqs`.
 
-Each selection carries its selection kind, `tags`, and `sources`. The `sources` array lists every contributing pool member with its path, name, and individual `min` and `max`. Option order is deterministic, and no legacy `"custom"` options appear in selection lists.
+Each selection carries its selection kind, `tags`, and `sources`. The `sources` array lists every pool member with its path, name, `min`, and `max`. Option order is deterministic, and no legacy `"custom"` placeholder appears in selection lists.
 
-The engine preserves per-source feat attribution (class ASI feat, Variant Human feat, Background Origin feat) instead of one `["feats"]` bucket. This rule removes template re-joining and the `buildTemplate` LRU cache in `builder.ts` and `engine.ts`. It also removes `"1 - Alarm"` prefix parsing in `spells.ts` and `other-steps.ts`, cantrip regexes, and `isSpellSelection` heuristics in `spell-list.ts`.
+The engine keeps separate attribution for each feat source (class ASI feat, Variant Human feat, Background Origin feat) instead of one `["feats"]` bucket. This rule removes template re-joins and the `buildTemplate` LRU cache in `builder.ts` and `engine.ts`. It also removes `"1 - Alarm"` prefix code in `spells.ts` and `other-steps.ts`, cantrip regexes, and `isSpellSelection` in `spell-list.ts`.
 
 Scenarios:
 
-* **Given** a Wizard with a spell selection that mixes cantrips and leveled spells, **when** `evaluate()` runs, **then** each option carries numeric `spellLevel` and plain `name` without a `"1 - "` prefix, and the selection carries a spell tag.
-* **Given** two traits that both open the `["languages"]` `ref` pool with `max: 1` each, **when** `evaluate()` runs, **then** `selections` contains one merged selection with `max: 2` and two entries in `sources`.
-* **Given** a Variant Human Fighter at level 4 with a racial feat and an ASI feat, **when** `evaluate()` runs, **then** the two feat selections keep distinct sources so the UI attributes each feat to its origin.
-* **Given** a character with zero open selections, **when** `evaluate()` runs, **then** `selections` is empty and no `"custom"` placeholder option appears.
+* **Given** a Wizard spell selection of cantrips and leveled spells, **when** `evaluate()` runs, **then** each option has numeric `spellLevel` and plain `name`, with a spell tag.
+* **Given** two traits that open `["languages"]` with `max: 1` each, **when** `evaluate()` runs, **then** `selections` has one merged selection with `max: 2` and two entries in `sources`.
+* **Given** a Variant Human Fighter at level 4 with racial and ASI feats, **when** `evaluate()` runs, **then** the two feat selections keep distinct sources.
+* **Given** a character with zero open selections, **when** `evaluate()` runs, **then** `selections` is empty and no `"custom"` option appears.
 
 ## Cascade-safe mutations and previewChange
 
-Mutations (`select`, `deselect`, `setClassLevel`, `replaceClass`, `removeClass`) clean up orphaned or over-max `ref` pool picks automatically. This covers pools such as `["languages"]`, `["feats"]`, and `["skill-expertise"]`.
+Mutations (`select`, `deselect`, `setClassLevel`, `replaceClass`, `removeClass`) clear orphaned or over-max `ref` pool picks automatically. This covers pools such as `["languages"]`, `["feats"]`, and `["skill-expertise"]`.
 
-Mutations also resolve fixed-vs-picked proficiency collisions cleanly without dead ends. When a fixed grant matches a previously picked option, the engine clears the redundant pick so the player can choose another option.
+Mutations also resolve fixed-vs-picked proficiency collisions cleanly with no dead ends. When a fixed grant matches a previous pick, the engine clears the redundant pick so the player can pick another option.
 
-The facade exposes `previewChange(entity, change, options)`. It returns `{ removedPicks: RemovedPick[]; nextEntity }` in one call. This replaces the four speculative builds in `packages/app/src/engine/removed-picks.ts`.
+The facade exports `previewChange(entity, change, options)`. It returns `{ removedPicks: RemovedPick[]; nextEntity }` in one call. This replaces the four speculative builds in `packages/app/src/engine/removed-picks.ts`.
 
 Scenarios:
 
-* **Given** a character with two picked languages from two sources whose second source is removed, **when** `deselect` removes that source, **then** the engine drops the over-max pick so the pool stays within its new `max`.
-* **Given** a Fighter who picked Perception as a class skill, **when** the player selects Elf (which grants fixed Perception), **then** the engine clears the redundant Perception pick and reopens one class skill slot.
-* **Given** a level 5 Wizard with prepared spells and an Arcane Tradition, **when** `previewChange` previews replacing Wizard with Fighter, **then** `previewChange` returns the Wizard picks in `removedPicks` and the resulting `nextEntity` in one call without mutating the input entity.
-* **Given** a change that removes no picks, **when** `previewChange` runs, **then** `removedPicks` is empty and `nextEntity` equals the mutated entity.
+* **Given** two picked languages from two sources, **when** `deselect` removes the second source, **then** the engine drops the over-max pick to fit the new `max`.
+* **Given** a Fighter who picked Perception, **when** `select` chooses Elf (fixed Perception), **then** the engine clears the redundant pick and reopens one class skill slot.
+* **Given** a level 5 Wizard with spells and a subclass, **when** `previewChange` previews Fighter, **then** it returns the Wizard picks in `removedPicks` and a fresh `nextEntity`.
+* **Given** a change that removes no picks, **when** `previewChange` runs, **then** `removedPicks` is empty and `nextEntity` equals the updated entity.
 
 ## Entity lifecycle and tree mutations
 
-The facade provides high-level entity lifecycle mutations and typed tree helpers on plain entities without Transit traversal.
+The facade provides entity lifecycle mutations and typed tree helpers on plain entities with no Transit traversal:
 
 - `emptyCharacter(rules)` creates a classless character with no Barbarian stand-in and no class starting equipment.
-- `addClass(entity, classKey, options)` adds a class. The first class checks no multiclass prerequisite, opens starting equipment choices, and sets level-1 max hit die. Additional classes enforce multiclass prerequisites and `MAX_CHARACTER_LEVEL = 20`.
-- `setClassLevel(entity, classKey, level, options)` raises or lowers a class level in one call. It enforces `MAX_CHARACTER_LEVEL = 20` on level increases, initializes new levels using the chosen HP method, and allows an imported character above level 20 to lower a class level.
-- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It preserves compatible levels and HP method and updates first-class starting equipment cleanly.
+- `addClass(entity, classKey, options)` adds a class. The first class checks no multiclass prerequisite, opens starting equipment choices, and sets the maximum hit die at level 1. Additional classes enforce multiclass prerequisites and `MAX_CHARACTER_LEVEL = 20`.
+- `setClassLevel(entity, classKey, level, options)` raises or lowers a class level in one call. It enforces `MAX_CHARACTER_LEVEL = 20` on level increases and sets up new levels with the chosen HP method. An imported character above level 20 can still lower a class level.
+- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It keeps compatible levels and HP method and updates first-class starting equipment cleanly.
+- `removeClass(entity, classKey, options)` removes a class and its levels by key. It cascades dependent picks and removes class starting equipment if the removed class was the first class.
 - `setHitPointsMethod`, `setLevelHitPoints`, and `averageHitPoints(die)` (`die / 2 + 1`) manage per-level HP.
-- `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees without raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
+- `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees with no raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
 
 Scenarios:
 
 * **When** `emptyCharacter("2014")` runs, **then** the entity has zero classes, zero class starting equipment, and evaluates cleanly.
-* **Given** a level 20 Fighter, **when** `addClass` tries to add Wizard or `setClassLevel` tries to raise Fighter to 21, **then** the mutation throws `MutationError` because total level cannot exceed 20.
-* **Given** an imported legacy character with Fighter 15 and Wizard 10 (total level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds and produces total level 23.
-* **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** the character becomes Paladin 3 / Rogue 2 with Paladin level-1 starting equipment and Rogue picks intact.
-* **Given** a character with custom picks under a renamed option key, **when** `remapOption` runs, **then** all matching picks move to the new key and `picksUnder` finds them under the new path.
+* **Given** a level 20 Fighter, **when** `addClass` tries to add Wizard, **then** it throws `MutationError` because total level cannot exceed 20.
+* **Given** a level 20 Fighter, **when** `setClassLevel` tries to raise Fighter to 21, **then** it throws `MutationError` because total level cannot exceed 20.
+* **Given** an imported Fighter 15 / Wizard 10 (level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds with total level 23.
+* **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** it produces Paladin 3 / Rogue 2 with Paladin starting equipment and Rogue picks intact.
+* **Given** a Fighter 3 / Rogue 2 with Fighter first, **when** `removeClass` removes `"fighter"`, **then** it produces Rogue 2 with Fighter picks and starting equipment removed.
+* **Given** picks under a renamed option key, **when** `remapOption` runs, **then** those picks move to the new key and `picksUnder` finds them.
 
 ## Character-scoped custom content layer
 
-The engine supports an explicit `characterCustom` content layer passed alongside or inside the character envelope and evaluate options. Content resolution follows one deterministic precedence order:
+The engine accepts an explicit `characterCustom` content layer in the character envelope or evaluate options. Content resolution follows one deterministic precedence order:
 
 1. `characterCustom`
 2. Enabled user packs (last enabled wins)
 3. Built-in SRD pack
 
-The facade exports `pruneCharacterCustom(entity, custom)`. It drops any custom entry that no choice on `entity` references, with correct lookup for `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`).
+The facade exports `pruneCharacterCustom(entity, custom)`. It drops any custom entry that no choice on `entity` references. It uses `KEYED_BY_NAME` lookup for `backgrounds`, `subraces`, `subclasses`, `invocations`, and `boons`.
 
 This layer replaces `CUSTOM_PACK = "Custom (this character)"` in `packages/app/src/engine/custom.ts` and `packages/app/src/state/homebrew.ts`.
 
 Scenarios:
 
-* **Given** a record key that exists in built-in SRD, an enabled user pack, and `characterCustom`, **when** `evaluate()` runs, **then** the `characterCustom` record wins.
-* **Given** a record key present in two enabled user packs, **when** `evaluate()` runs, **then** the later enabled pack wins over the earlier pack and over built-in SRD.
-* **Given** a `characterCustom` store with two custom races where only one is selected on `entity`, **when** `pruneCharacterCustom(entity, custom)` runs, **then** it keeps the selected race and drops the unused race.
-* **Given** a `characterCustom` store with a custom background referenced by name under `KEYED_BY_NAME`, **when** `pruneCharacterCustom(entity, custom)` runs, **then** it keeps that background while selected and drops it once unselected.
+* **Given** a record key in built-in SRD, an enabled user pack, and `characterCustom`, **when** `evaluate()` runs, **then** the `characterCustom` record wins.
+* **Given** a record key in two enabled user packs, **when** `evaluate()` runs, **then** the later enabled pack wins over the earlier pack and built-in SRD.
+* **Given** `characterCustom` with two custom races and one selected, **when** `pruneCharacterCustom(entity, custom)` runs, **then** it keeps the selected race and drops the unused one.
+* **Given** a `characterCustom` store with a selected `KEYED_BY_NAME` custom background, **when** `pruneCharacterCustom(entity, custom)` runs, **then** it keeps that background.
+* **Given** a `characterCustom` store with an unselected `KEYED_BY_NAME` custom background, **when** `pruneCharacterCustom(entity, custom)` runs, **then** it drops that background.
 
 # The facade and Built2014
 
-The facade accepts `{ rules: "2014" | "2024", packs?, characterCustom? }` through one unified entry point in `packages/engine`.
+The facade accepts `{ rules: "2014" | "2024", packs?, characterCustom? }` through one entry point in `packages/engine`.
 
 ## `evaluate`
 
@@ -202,9 +213,20 @@ evaluate(entity, { rules: "2014", packs, characterCustom }): {
 
 At runtime, `Entity2014` is plain typed JSON with no Transit tags and no namespaced keywords. `importCharacter` converts legacy DMV Transit or EDN into `Entity2014` on entry, and `exportCharacter` emits clean JSON.
 
+Scenarios:
+
+* **Given** a plain typed JSON `Entity2014` with no Transit tags, **when** `evaluate(entity, { rules: "2014" })` runs, **then** it returns `built`, `selections`, `problems`, and `contributions`.
+* **Given** an entity evaluated with an unknown `rules` value such as `"3.5e"`, **when** `evaluate()` runs, **then** it throws an error.
+
 ## Content lists and on-demand monsters
 
-`listRecords`, `getRecord`, `contentFor`, `needsMonsters`, `loadMonsters`, and `isMonstersLoaded` work identically for `"2014"` (`srd51` and `srd51-monsters`) and `"2024"` (`srd52` and `srd52-monsters`). Each edition loads its own content chunk so a 2014 character loads no 2024 content and a 2024 character loads no 2014 content.
+`listRecords`, `getRecord`, `contentFor`, `needsMonsters`, `loadMonsters`, and `isMonstersLoaded` work identically for `"2014"` (`srd51` and `srd51-monsters`) and `"2024"` (`srd52` and `srd52-monsters`). Each edition loads its own content chunk. A 2014 character loads no 2024 content, and a 2024 character loads no 2014 content.
+
+Scenarios:
+
+* **When** `getRecord("spells", "fireball", { rules: "2014" })` runs, **then** it returns the SRD 5.1 Fireball record with bare key `"fireball"`.
+* **Given** `"2014"` monsters are not yet loaded, **when** `loadMonsters("2014")` completes, **then** `isMonstersLoaded("2014")` is `true` and `listRecords("monsters", { rules: "2014" })` returns the SRD 5.1 monsters.
+* **When** `listRecords("classes", { rules: "2014" })` runs, **then** the loader loads only the `srd51` chunk and does not load `srd52`.
 
 ## `Built2014`
 
@@ -213,10 +235,10 @@ At runtime, `Entity2014` is plain typed JSON with no Transit tags and no namespa
 | Group | Fields |
 |---|---|
 | Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`. |
-| Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Generation constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (scores 8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
+| Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
 | Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `toolProficiencies`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
-| Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (including natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
+| Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
 | Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
 | Equipment, weight, and magic items | `inventory`, `magicItems`, `attunedItems` (capped at 3), `itemUses`, `coins` (`cp`, `sp`, `ep`, `gp`, `pp`), `totalGoldValue`, `totalWeight`, `carryingCapacity`, `encumbranceStatus`. |
@@ -227,140 +249,171 @@ This section specifies the 2014 rules implemented in `packages/engine/src/rules2
 
 ## Base rules, HP, AC, and attacks
 
-ORC-539 implements the 2014 core character calculations.
+ORC-539 implements the 2014 core character calculations:
 
-- Ability scores support Standard Array `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, and manual entry (bounds 1 to 30). Ability Score Improvements cap at 20 unless a feature raises the cap.
+- Ability scores support Standard Array `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, and manual entry (bounds `1` to `30`). Ability Score Improvements cap at 20 unless a feature raises the cap.
+- `setAbilityScores` throws `MutationError` for a manual score outside `1` to `30`. `evaluate()` clamps imported out-of-range scores to `1..30` and reports a problem.
 - Proficiency bonus is `2 + Math.floor((totalLevel - 1) / 4)`.
-- Hit points grant the maximum hit die at character level 1 and use `averageHitPoints(die) = die / 2 + 1` for average HP mode. The engine reconciles per-level and per-class HP and aggregates `hitPointDice` by die size.
-- Armor Class computes all valid formulas into `armorClassOptions` and picks the highest default formula for `baseArmorClass` and `armorClass`. Natural-armor formulas include Lizardfolk (`13 + DEX`) and Tortle (`17`), with Tortle winning when both apply.
+- Hit points grant the maximum hit die at character level 1 and use `averageHitPoints(die) = die / 2 + 1` in average HP mode. The engine reconciles per-level and per-class HP and aggregates `hitPointDice` by die size.
+- Armor Class computes all valid formulas into `armorClassOptions` and picks the highest default for `baseArmorClass` and `armorClass`. Natural-armor formulas include Lizardfolk (`13 + DEX`) and Tortle (`17`), and Tortle wins when both apply.
 - `weaponAttacks` computes attack bonuses, damage dice, versatile dice, off-hand/dual-wield lines, magic bonuses, damage types, and display names. `specialAttacks` emits typed melee, ranged, and area attack geometry.
 
 Scenarios:
 
-* **Given** a level 5 character with 16 Constitution and Fighter hit die d10 on average HP, **when** `evaluate()` runs, **then** `proficiencyBonus` is `3` and `maxHitPoints` is `10 + 4 * 6 + 5 * 3 = 49`.
-* **Given** a character with both Lizardfolk natural armor (`13 + DEX`) and Tortle natural armor (`17`) with Dexterity 14, **when** `evaluate()` runs, **then** `armorClassOptions` lists both formulas and the Tortle `17` formula wins.
-* **Given** a character wielding a Longsword and a Dagger in the off hand, **when** `evaluate()` runs, **then** `weaponAttacks` includes versatile damage `1d10` on the Longsword and an off-hand line on the Dagger without adding the ability modifier to off-hand damage unless Two-Weapon Fighting applies.
-* **Given** a manual ability score outside `1` to `30`, **when** validation runs, **then** `evaluate()` reports a problem and clamps or rejects the invalid value.
+* **Given** a level 5 Fighter with 16 Constitution on average HP (d10), **when** `evaluate()` runs, **then** `proficiencyBonus` is `3` and `maxHitPoints` is `10 + 4 * 6 + 5 * 3 = 49`.
+* **Given** a character with Lizardfolk (`13 + DEX`) and Tortle (`17`) natural armor and Dexterity 14, **when** `evaluate()` runs, **then** `armorClassOptions` lists both and Tortle `17` wins.
+* **Given** a Longsword and an off-hand Dagger (no Two-Weapon Fighting), **when** `evaluate()` runs, **then** `weaponAttacks` lists versatile `1d10` on Longsword and omits the modifier on Dagger damage.
+* **When** `setAbilityScores` receives a manual Strength score of `31`, **then** it throws `MutationError`.
+* **Given** an imported entity with Strength `0`, **when** `evaluate()` runs, **then** it clamps Strength to `1` and reports a problem.
 
 ## Spellcasting and cantrip attacks
 
-ORC-540 implements 2014 spellcasting and structured cantrip attacks.
+ORC-540 implements 2014 spellcasting and structured cantrip attacks:
 
 - Classes use one of three `knownMode` values: `"schedule"` (Bard, Ranger, Sorcerer, Warlock), `"all"` (Cleric, Druid, Paladin), or `"acquire"` (Wizard spellbook).
-- Prepared spell count is `Math.max(1, abilityMod + Math.floor(classLevel / factor))` (`factor` is `1` for Cleric, Druid, Wizard; `2` for Paladin).
+- Prepared spell count is `Math.max(1, abilityMod + Math.floor(classLevel / factor))`. The `factor` is `1` for Cleric, Druid, and Wizard, and `2` for Paladin.
 - Multiclass caster level truncates half-casters and third-casters: `full + Math.floor(half / 2) + Math.floor(third / 3)`.
 - The engine exports `SCHEDULES` and `SUBCLASS_SPELL_LEVELS` (`cleric: [1, 3, 5, 7, 9]`, `paladin: [3, 5, 9, 13, 17]`, `warlock: [1, 3, 5, 7, 9]`).
-- `spellSlots` (levels 1 to 9) and `pactSlots` stay separate without untangling. This removes duplicated `PACT_SLOTS`. Prepared spells read and write directly on the entity (ORC-120).
+- `spellSlots` (levels 1 to 9) and `pactSlots` stay separate. This removes duplicated `PACT_SLOTS`. Prepared spells read and write directly on the entity (ORC-120).
 - Racial and feat spells appear in `innateSpells` with `saveDc`, `attackBonus`, structured uses, and cast notes. This resolves ORC-494 (race spells) and ORC-509 gap 1.
-- Invocation spells use structured metadata instead of `INVOCATION_SPELLS`. Mystic Arcanum offers SRD and enabled pack spells of the matching level (ORC-494). At-will, ritual-only, and always-prepared marks come from data rather than qualifier regexes.
-- `cantripAttacks` emits structured attack rows for class, racial, and feat cantrips with attack roll or save, damage dice, and damage type. Each row includes character-level scaling tiers at levels 1, 5, 11, and 17 (extra dice or extra beams) and feature damage bonuses such as Agonizing Blast (ORC-509).
+- Invocation spells use structured metadata instead of `INVOCATION_SPELLS`. Mystic Arcanum offers SRD and enabled pack spells of the right level (ORC-494). Data fields mark at-will, ritual-only, and always-prepared spells instead of qualifier regexes.
+- `cantripAttacks` emits structured rows for class, racial, and feat cantrips with attack roll or save, damage dice, and damage type. Each row tracks character-level tiers at levels 1, 5, 11, and 17 and feature bonuses such as Agonizing Blast (ORC-509).
 
 Scenarios:
 
-* **Given** a Paladin 3 / Wizard 2 multiclass character, **when** `evaluate()` runs, **then** the multiclass caster level is `2 + Math.floor(3 / 2) = 3` and `spellSlots` matches a level-3 full caster.
+* **Given** a Paladin 3 / Wizard 2 multiclass character, **when** `evaluate()` runs, **then** multiclass caster level is `3` and `spellSlots` matches a level-3 full caster.
 * **Given** a Warlock 5 / Sorcerer 3 character, **when** `evaluate()` runs, **then** `spellSlots` holds level-3 Sorcerer slots and `pactSlots` holds two 3rd-level Pact Magic slots separately.
-* **Given** a Tiefling at level 5 with Charisma 14, **when** `evaluate()` runs, **then** `innateSpells` contains Thaumaturgy, Hellish Rebuke (2nd-level cast note, 1/long rest), and Darkness (1/long rest) with `saveDc` `13` and `attackBonus` `+5`.
+* **Given** a level 5 Tiefling with Charisma 14, **when** `evaluate()` runs, **then** `innateSpells` holds Thaumaturgy, Hellish Rebuke (2nd-level), and Darkness with `saveDc` `13` and `attackBonus` `+5`.
 * **Given** a Warlock 5 with Eldritch Blast, Charisma 18, and Agonizing Blast, **when** `evaluate()` runs, **then** `cantripAttacks` reports two beams of `1d10 + 4` force damage.
-* **Given** a Warlock 11 with a homebrew 6th-level Warlock spell pack enabled, **when** `evaluate()` builds the Mystic Arcanum (6th level) selection, **then** both SRD 5.1 and pack 6th-level Warlock spells appear as options.
+* **Given** a Warlock 11 with a pack that adds a 6th-level Warlock spell, **when** `evaluate()` runs, **then** Mystic Arcanum (6th level) offers SRD 5.1 and pack spells.
 
 ## Classes, subclasses, level tables, and class resources
 
-ORC-240 implements all 12 SRD 5.1 classes and their 12 SRD subclasses from level 1 to level 20.
+ORC-240 implements all 12 SRD 5.1 classes and their 12 SRD subclasses from level 1 to level 20:
 
-- Every class preserves exact DMV keys, selection order, multiclass prerequisites, proficiencies, and starting equipment.
-- `Built2014.resources` natively produces all 7 SRD class resources: Barbarian Rage, Bard Bardic Inspiration, Cleric and Paladin shared Channel Divinity, Druid Wild Shape, Monk Ki, and Sorcerer Sorcery Points.
-- Resources support shared-pool merging (`shared/<key>` takes the larger maximum across contributing classes), option costs (`fixed`, `chosen`, `slot`), and slot-cost features (Paladin Divine Smite, Ranger Primeval Awareness).
+- Every class keeps exact DMV keys, selection order, multiclass prerequisites, proficiencies, and starting equipment.
+- `Built2014.resources` produces all 7 SRD class resources natively:
+  - Barbarian Rage, Bard Bardic Inspiration, Cleric and Paladin shared Channel Divinity.
+  - Druid Wild Shape, Monk Ki, and Sorcerer Sorcery Points.
+- Resources support shared pools (`shared/<key>` takes the larger maximum across classes), option costs (`fixed`, `chosen`, `slot`), and slot-cost features (Paladin Divine Smite, Ranger Primeval Awareness).
 - `Built2014.features` carries `id`, `source`, `level`, `pickGroup`, and `section` (`"action" | "bonus-action" | "reaction" | "trait"`). It also carries evaluated scaled `uses` (`ability`, `proficiency`, `level`, and `table` with `"unlimited"`, `times`, `plus`, and `min`).
 
 Scenarios:
 
-* **Given** a Cleric 6 / Paladin 3 character, **when** `evaluate()` runs, **then** `resources` merges Channel Divinity under `shared/channel-divinity` with maximum `2` (the larger of Cleric's 2 and Paladin's 1).
+* **Given** a Cleric 6 / Paladin 3 character, **when** `evaluate()` runs, **then** `resources` merges Channel Divinity under `shared/channel-divinity` with maximum `2`.
 * **Given** a level 20 Barbarian, **when** `evaluate()` runs, **then** the Rage resource has maximum `"unlimited"`.
 * **Given** a level 5 Paladin, **when** `evaluate()` runs, **then** Divine Smite appears as a slot-cost feature linked to spell slots rather than a counted pool.
-* **Given** a level 3 Battle Master or Champion Fighter with a Fighting Style pick, **when** `evaluate()` runs, **then** each class feature carries its `id`, `source`, `level`, `pickGroup`, and `section`.
+* **Given** a level 3 Champion Fighter with a Fighting Style, **when** `evaluate()` runs, **then** each feature carries `id`, `source`, `level`, `pickGroup`, and `section`.
 
 ## Races, subraces, backgrounds, feats, invocations, boons, and monsters
 
-ORC-541 implements all remaining SRD 5.1 character options and lazy-loaded monsters.
+ORC-541 implements all remaining SRD 5.1 character options and lazy-loaded monsters:
 
-- All 9 SRD 5.1 races and their subraces, including Standard Human (`+1` to all six abilities) and Variant Human.
-- Dragonborn Breath Weapon computes damage scaling (`2d6` at level 1, `3d6` at level 6, `4d6` at level 11, `5d6` at level 16), save DC (`8 + CON + proficiency`), and `short-rest` recharge (resolving ORC-495).
-- Acolyte background with structured starting equipment choices, including a holy symbol choice.
-- Grappler feat, all SRD 5.1 Eldritch Invocations with prerequisites, and all 3 Pact Boons (Pact of the Chain, Pact of the Blade, Pact of the Tome).
+- All 9 SRD 5.1 races and their subraces, with Standard Human (`+1` to all six abilities) and Variant Human.
+- Dragonborn Breath Weapon computes damage tiers (`2d6` at level 1, `3d6` at 6, `4d6` at 11, `5d6` at 16). It also computes save DC (`8 + CON + proficiency`) and `short-rest` recharge (ORC-495).
+- The Acolyte background provides structured choices for starting equipment, with a holy symbol choice.
+- The Grappler feat, all SRD 5.1 Eldritch Invocations with prerequisites, and all 3 Pact Boons (Chain, Blade, Tome).
 - Lazy-loaded `srd51-monsters.json` for Wild Shape, Find Familiar, and compendium lookup.
 
 Scenarios:
 
-* **Given** a level 11 Red Dragonborn with Constitution 14, **when** `evaluate()` runs, **then** Breath Weapon has `4d6` fire damage, save DC `8 + 2 + 4 = 14`, and `short-rest` recharge.
+* **Given** a level 11 Red Dragonborn with Constitution 14, **when** `evaluate()` runs, **then** Breath Weapon has `4d6` fire damage, save DC `14`, and `short-rest` recharge.
 * **Given** a Standard Human with base abilities `[10, 10, 10, 10, 10, 10]`, **when** `evaluate()` runs, **then** every final ability score is `11`.
-* **Given** a Warlock 3 with Pact of the Tome, **when** `evaluate()` runs, **then** Book of Ancient Secrets has `available: true` while Thirsting Blade (requires level 5 and Pact of the Blade) has `available: false` with structured unmet prerequisites.
-* **Given** a Druid 2 before `loadMonsters("2014")` runs, **when** `needsMonsters(entity, { rules: "2014" })` is called, **then** it returns `true` without loading `srd51-monsters.json`.
+* **Given** a Warlock 3 with Pact of the Tome, **when** `evaluate()` runs, **then** Book of Ancient Secrets is available and Thirsting Blade has unmet prerequisites.
+* **Given** a Druid 2 before `loadMonsters("2014")` runs, **when** `needsMonsters(entity, { rules: "2014" })` runs, **then** it returns `true` and does not load `srd51-monsters.json`.
 
 ## Magic item charges, uses, and attunement
 
 ORC-539 implements the magic-item rules settled in ORC-527[^orc-527] and reuses the attunement rules from ORC-258.[^engine-2024]
 
 - Attunement caps at 3 items (`MAX_ATTUNED_ITEMS = 3`). An item with `attunement: true` gates its effects, traits, and prerequisites on attunement.
-- Item uses on SRD magic items and gear have five fields: `unit` (for example `"charge"`), `amount` per copy (a roll takes the highest result), `recharge` (`"short-rest" | "long-rest" | "dawn" | "turn" | "none"` or short text such as `"7 days"`), `recover` (`"all"`, a number, or a roll such as `"1d6 + 1"`), and `options`. Each option carries a name plus a fixed cost, a chosen cost, or its own uses.
-- A separate `consumed: boolean` ("used up") flag marks 49 single-use magic items and 18 mundane gear items. Those 18 items are Acid, Alchemist's fire, Antitoxin, Arrow, Blowgun needle, Crossbow bolt, Sling bullet, Firearm bullet, Ball bearings, Caltrops, Candle, Holy water, Oil, Basic poison, Potion of healing, Rations, and Torch. Healer's kit has `10` uses and `recharge: "none"`.
+- Item uses on SRD magic items and gear have five fields:
+  - `unit`: the use unit, such as `"charge"`.
+  - `amount`: uses per copy (a roll takes the highest result).
+  - `recharge`: `"short-rest" | "long-rest" | "dawn" | "turn" | "none"` or short text such as `"7 days"`.
+  - `recover`: `"all"`, a number, or a roll such as `"1d6 + 1"`.
+  - `options`: named actions, each with a fixed cost, a chosen cost, or its own uses.
+- A separate `consumed: boolean` ("used up") flag marks 49 single-use magic items and 17 mundane gear items:
+  - Acid, Alchemist's fire, Antitoxin, Arrow, Blowgun needle, Crossbow bolt
+  - Sling bullet, Firearm bullet, Ball bearings, Caltrops, Candle, Holy water
+  - Oil, Basic poison, Potion of healing, Rations, Torch
+- Healer's kit has `10` uses and `recharge: "none"`. Together with the 17 consumed items, this gives 18 gear records total.
 - Item uses resolve in strict four-level precedence:
   1. Character manual override in `orc-alchemy.items/facts`.
   2. Custom item fields.
-  3. Homebrew magic item keys (`orc-alchemy.items/uses`).
+  3. Keys on a homebrew magic item (`orc-alchemy.items/uses`).
   4. Built-in SRD data in `srd51.json` (and `srd52.json` for 2024).
-- When an item carries uses data, it replaces any counted engine feature entry. This resolves the 21 counted item features. Uncounted item traits (25 items) stay in `features` with the item as their Feature source.
-- `srd51.json` fixes the 7 `@pubdoor/dmv` item data errors recorded in ORC-527. Those fixes are Eyes of Charming (3 charges, all back at dawn), Staff of the Magi Spell Absorption (unlimited), Boots of Speed (10-minute budget), Wand of the War Mage `+1`/`+2`/`+3` (`description` key), Cloak of Arachnida spelling, Staff of Charming text, and distinct feature IDs for the 10 Dragon Scale Mails.
-- Non-SRD items (Driftglobe, Sending Stones, Rod of the Pact Keeper `+1` to `+3`, Cloak of Invisibility) are excluded from `srd51.json` under SRD licensing. Saved characters that reference them surface as unresolved or homebrew items unless a user pack supplies them, and the app keeps migration notes for those keys.
+- Engine item features split into three groups from ORC-527:
+  - **21 counted engine entries** are replaced by item uses. These are the 10 Dragon Scale Mails, Cape of the Mountebank, Circlet of Blasting, Cloak of Arachnida, Cloak of the Bat, Eyes of Charming, plus the 6 non-SRD items when present.
+  - **2 counted engine entries** stay as text with no count because their engine counts are not item charge counts. These are Staff of the Magi (Spell Absorption has no limit in SRD text) and Boots of Speed (10-minute time budget).
+  - **25 uncounted item entries** stay as traits in `features` with the item as their Feature source.
+- `srd51.json` fixes the 7 `@pubdoor/dmv` item data errors from ORC-527:
+  - Eyes of Charming: 3 charges, all back at dawn.
+  - Staff of the Magi: Spell Absorption is unlimited.
+  - Boots of Speed: 10-minute time budget.
+  - Wand of the War Mage `+1`/`+2`/`+3`: `description` key.
+  - Cloak of Arachnida: fixed spelling.
+  - Staff of Charming: fixed text.
+  - 10 Dragon Scale Mails: distinct feature IDs.
+- Non-SRD items (Driftglobe, Sending Stones, Rod of the Pact Keeper `+1` to `+3`, Cloak of Invisibility) stay out of `srd51.json` under the SRD license. Saved characters that name them report an unresolved item unless a user pack supplies them, and the app keeps migration notes for those keys.
 - Spent counts use stable IDs `item/<list>/<key>` and `item/<list>/<key>/<option>`.
+
+Four data checks from ORC-527 verify `srd51.json` item uses:
+
+1. Each record matches an existing item key.
+2. Each number, roll, and option name matches the SRD text. Cube of Force and Necklace of Prayer Beads cite SRD lines because DMV text omitted their tables.
+3. Each of the 167 items with uses has a record or appears on the text-only list with a reason.
+4. The item text-suggestion rules agree with the record for each supported text pattern.
 
 Scenarios:
 
-* **Given** a character attuned to 3 magic items, **when** the player attunes a 4th magic item, **then** `evaluate()` reports an attunement-limit problem and does not apply the 4th item's gated effects.
-* **Given** a character carrying Eyes of Charming and a manual override in `orc-alchemy.items/facts` setting 5 charges, **when** `evaluate()` runs, **then** `itemUses` uses the manual override of 5 charges instead of the SRD value of 3.
-* **Given** a character with a Staff of the Magi (which has uses data), **when** `evaluate()` runs, **then** `itemUses` holds the staff's charges and options, Spell Absorption is unlimited, and `features` emits no duplicate counted entry.
-* **Given** a character with a Potion of healing and a Healer's kit, **when** `evaluate()` runs, **then** Potion of healing has `consumed: true` and Healer's kit has `10` uses with `recharge: "none"`.
-* **Given** a saved character referencing `driftglobe` with no user pack providing it, **when** `evaluate()` runs, **then** the engine keeps the character loadable and reports an unresolved item reference problem.
+* **Given** a character attuned to 3 items, **when** the player attunes a 4th item, **then** `evaluate()` reports an attunement-limit problem and skips its gated effects.
+* **Given** Eyes of Charming with a 5-charge override in `orc-alchemy.items/facts`, **when** `evaluate()` runs, **then** `itemUses` uses `5` instead of the SRD value `3`.
+* **Given** a Staff of the Magi, **when** `evaluate()` runs, **then** `itemUses` holds its charges and options, and Spell Absorption stays uncounted in `features`.
+* **Given** a Potion of healing and a Healer's kit, **when** `evaluate()` runs, **then** Potion of healing has `consumed: true` and Healer's kit has `10` uses (`recharge: "none"`).
+* **Given** a saved character with `driftglobe` and no pack that defines it, **when** `evaluate()` runs, **then** the character loads and `problems` reports an unresolved item.
 
 ## Equipment weight, carrying capacity, and coinage
 
 ORC-539 implements the weight, carrying capacity, and coinage rules settled in ORC-528.[^orc-528]
 
 - `totalWeight` sums `weight * quantity` across every item in `inventory` (equipped or not, custom items, and starting equipment picks) plus coin weight.
-- Per-unit ammunition weight equals bundle weight divided by bundle count (for example, 1 Arrow weighs `0.05` lb.).
-- A pack counts the weight of its contents once. When a pack is expanded into item rows, the container row adds `0`.
+- Per-unit ammunition weight equals bundle weight divided by bundle count. For example, 1 Arrow weighs `0.05` lb.
+- A pack counts the weight of its contents once. When a pack expands into item rows, the container row adds `0`.
 - Items with no weight add `0` and display a dash. SRD and homebrew items have no manual weight override; only custom items have a weight field. Homebrew magic weapons and armor inherit their base item weight.
-- `srd51.json` adds the missing SRD 5.1 weights: Shield (`6` lb.) plus the 7 magic shields, 23 tools and kits, and 10 musical instruments.
-- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. Fifty coins of any type weigh `1` lb. Gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change that takes a count below `0`, and perform no automatic coin conversion.
+- `srd51.json` adds the missing SRD 5.1 weights: Shield (`6` lb.), the 7 magic shields, 23 tools and kits, and 10 musical instruments.
+- `coins` holds five non-negative integer counts: `cp`, `sp`, `ep`, `gp`, and `pp`. Fifty coins of any type weigh `1` lb., and gems weigh `0`. `totalGoldValue` uses `COIN_GP` (`cp: 0.01`, `sp: 0.1`, `ep: 0.5`, `gp: 1`, `pp: 10`). Coin mutations refuse any change below `0` and never convert other coin types.
 - `carryingCapacity` equals `effectiveStrength * 15 * sizeFactor`. The `sizeFactor` values are Tiny `0.5`, Small `1`, Medium `1`, Large `2`, Huge `4`, and Gargantuan `8`. Carrying size starts at the race size and accepts a per-character `carryingSizeOverride` (for traits such as Powerful Build).
-- Under the base rule, `encumbranceStatus` is `"over-capacity"` strictly when `totalWeight > carryingCapacity` (not when equal). With the optional 2014 `variantEncumbrance` flag enabled, thresholds are `"encumbered"` (`> 5 * STR * sizeFactor`), `"heavily-encumbered"` (`> 10 * STR * sizeFactor`), and `"over-capacity"` (`> 15 * STR * sizeFactor`). Both marks are informational only and change no speed or roll values.
-- For 2024 characters, SRD 5.2.1 uses the same coin weight and carrying capacity table, omits variant encumbrance, and sets Goliath Powerful Build to start carrying size one step larger.
+- Under the base rule, `encumbranceStatus` is `"over-capacity"` only when `totalWeight > carryingCapacity`. With the 2014 `variantEncumbrance` flag enabled, thresholds are `"encumbered"` (`> 5 * STR * sizeFactor`), `"heavily-encumbered"` (`> 10 * STR * sizeFactor`), and `"over-capacity"` (`> 15 * STR * sizeFactor`). Both marks are informational and change no speed or roll values.
+- For 2024 characters, SRD 5.2.1 uses the same coin weight and carrying capacity table. It omits variant encumbrance, and Goliath Powerful Build starts carrying size one step larger.
 
 Scenarios:
 
-* **Given** a Medium character with Strength 10 carrying 20 Arrows (`1` lb.), 1 Shield (`6` lb.), and 100 gp (`2` lb.), **when** `evaluate()` runs, **then** `totalWeight` is `9`, `carryingCapacity` is `150`, and `encumbranceStatus` is `"normal"`.
-* **Given** a Medium character with Strength 10 carrying exactly `150` lb., **when** `evaluate()` runs under the base rule, **then** `encumbranceStatus` is `"normal"`, and at `150.05` lb. it becomes `"over-capacity"`.
-* **Given** a Medium character with Strength 10 carrying `101` lb. with `variantEncumbrance: true`, **when** `evaluate()` runs, **then** `encumbranceStatus` is `"heavily-encumbered"` and walking speed does not change.
-* **Given** a Medium character with `carryingSizeOverride: "large"` and Strength 14, **when** `evaluate()` runs, **then** `carryingCapacity` is `14 * 15 * 2 = 420`.
-* **Given** a character with `5` gp, **when** a coin mutation attempts to subtract `6` gp, **then** the engine refuses the mutation without converting other coin types.
+* **Given** a Medium character (Strength 10) with 20 Arrows (`1` lb.), 1 Shield (`6` lb.), and 100 gp (`2` lb.), **when** `evaluate()` runs, **then** `totalWeight` is `9` and `carryingCapacity` is `150`.
+* **Given** a Medium character with Strength 10 and `150` lb. of gear, **when** `evaluate()` runs under the base rule, **then** `encumbranceStatus` is `"normal"`.
+* **Given** a Medium character with Strength 10 and `150.05` lb. of gear, **when** `evaluate()` runs under the base rule, **then** `encumbranceStatus` is `"over-capacity"`.
+* **Given** a Medium character (Strength 10) with `101` lb. and `variantEncumbrance: true`, **when** `evaluate()` runs, **then** `encumbranceStatus` is `"heavily-encumbered"` and walking speed stays unchanged.
+* **Given** a Medium character with `carryingSizeOverride: "large"` and Strength 14, **when** `evaluate()` runs, **then** `carryingCapacity` is `420`.
+* **Given** a character with `5` gp, **when** a coin mutation subtracts `6` gp, **then** the engine refuses the mutation and leaves other coin types unchanged.
 
 ## Custom Origin and editable built-in records
 
-ORC-139 implements Custom Origin and editable built-in record lookup natively in `rules2014`.
+ORC-139 implements Custom Origin and lookup of editable built-in records natively in `rules2014`:
 
-- Custom Origin acts as a first-class overlay on any 2014 SRD or homebrew race. It allows moving racial ability bonuses (with no stacking on one ability and protection of negative ability penalties), swapping languages, swapping skills, swapping tools, and swapping weapons for weapons or tools.
-- The overlay applies as selections and modifiers without cloning the race or dropping subrace or ancestry choices. All Custom Origin labels use original phrasing rather than Tasha's text.
-- The facade returns any built-in SRD race, subrace, background, or feat in the exact editable record schema used by `characterCustom`. This eliminates `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template scraping.
+- Custom Origin acts as a first-class overlay on any 2014 SRD or homebrew race. A player can move racial ability bonuses (with no stack on one ability and no move of negative penalties). A player can also swap languages, skills, tools, and weapons (for weapons or tools).
+- The overlay applies as selections and modifiers. It does not clone the race and does not drop subrace or ancestry choices. All Custom Origin labels use original text rather than Tasha's text.
+- The facade returns any built-in SRD race, subrace, background, or feat in the exact editable record schema of `characterCustom`. This removes `srdRaceCopy`, `custom-subrace.ts`, `custom-background.ts`, `race-gives.ts`, and template reads in the app.
 
 Scenarios:
 
-* **Given** a High Elf with Custom Origin enabled, **when** the player moves the `+2` Dexterity bonus to Constitution, **then** Constitution gains `+2`, Dexterity gains `0`, and High Elf subrace choices (including the bonus cantrip) remain intact.
-* **Given** a race with `+2` Strength and `+1` Constitution under Custom Origin, **when** the player tries to assign both bonuses to Strength, **then** the second bonus option for Strength has `available: false` to prevent stacking.
-* **Given** a homebrew race with a `-2` Intelligence penalty under Custom Origin, **when** `evaluate()` builds Custom Origin options, **then** the negative bonus cannot be moved.
-* **When** the caller requests an editable copy of built-in `"elf"` or `"acolyte"`, **then** the engine returns a valid `characterCustom` record with all traits, proficiencies, and choices preserved.
+* **Given** a High Elf with Custom Origin, **when** the player moves `+2` Dexterity to Constitution, **then** Constitution gains `+2`, Dexterity gains `0`, and High Elf choices stay intact.
+* **Given** a race with `+2` Strength and `+1` Constitution under Custom Origin, **when** the first bonus goes to Strength, **then** the second bonus cannot pick Strength.
+* **Given** a homebrew race with a `-2` Intelligence penalty under Custom Origin, **when** `evaluate()` builds Custom Origin options, **then** the negative penalty cannot move.
+* **When** the caller requests an editable copy of built-in `"elf"`, **then** the engine returns a valid `characterCustom` record with all traits, proficiencies, and choices intact.
 
 # Play-state rules
 
-ORC-542 provides pure, edition-aware play-state transition functions in `packages/engine/src/play/` for both `"2014"` and `"2024"`. UI copy, layout, and toast strings stay in [Sheet interactivity spec](sheet-interactivity.md), [Spells panel spec](spells-panel.md), and [Features and traits spec](features-and-traits.md).
+ORC-542 provides pure, edition-aware play-state transition functions in `packages/engine/src/play/` for `"2014"` and `"2024"`. UI copy, layout, and toast strings stay in [Sheet interactivity spec](sheet-interactivity.md), [Spells panel spec](spells-panel.md), and [Features and traits spec](features-and-traits.md).
 
 ## Play-state schema
 
@@ -374,24 +427,30 @@ ORC-542 provides pure, edition-aware play-state transition functions in `package
 
 Scenarios:
 
-* **When** `initialPlayState(built)` runs on a new character, **then** `currentHp` equals `built.maxHitPoints`, `tempHp` is `0`, `exhaustion` is `0`, `spent` is empty, and `slotsSpent` separates regular and pact slots.
-* **Given** a `spent` key containing `/` such as `"item/magic-items/wand-of-magic-missiles"`, **when** play state serializes and parses as JSON, **then** the key round-trips unchanged with no Transit `escapeKey`.
+* **When** `initialPlayState(built)` runs, **then** `currentHp` equals `built.maxHitPoints`, `tempHp` and `exhaustion` are `0`, `spent` is empty, and `slotsSpent` separates regular and pact slots.
+* **Given** a `spent` key `"item/magic-items/wand-of-magic-missiles"`, **when** play state serializes and parses as JSON, **then** the key round-trips unchanged with no `escapeKey`.
 
 ## Exhaustion and conditions
 
 Exhaustion and condition rules branch on `rules: "2014" | "2024"`:
 
-- `"2014"` exhaustion: level 1 gives disadvantage on ability checks; level 2 halves speed; level 3 adds disadvantage on attack rolls and saving throws. Level 4 halves max HP (`Math.floor(max / 2)`) and clamps and stores `currentHp` when crossing from `< 4` to `>= 4`. Level 5 sets speed to `0`; level 6 causes death.
-- `"2024"` exhaustion: each level applies `-2 * level` to D20 Tests (ability checks, attack rolls, saving throws) and `-5 * level` ft. to speed; level 6 causes death.
+- `"2014"` exhaustion:
+  - Level 1 gives disadvantage on ability checks.
+  - Level 2 halves speed.
+  - Level 3 adds disadvantage on attack rolls and saving throws.
+  - Level 4 halves max HP (`Math.floor(max / 2)`), and clamps and stores `currentHp` when exhaustion moves from `< 4` to `>= 4`.
+  - Level 5 sets speed to `0`, and level 6 causes death.
+- `"2024"` exhaustion: each level applies `-2 * level` to D20 Tests (ability checks, attack rolls, saving throws) and `-5 * level` ft. to speed. Level 6 causes death.
 - `SPEED_ZERO` conditions are `grappled`, `paralyzed`, `petrified`, `restrained`, `stunned`, and `unconscious`.
 - `INCAPACITATING` conditions are `incapacitated`, `paralyzed`, `petrified`, `stunned`, and `unconscious`.
-- Reaching `0` HP applies Unconscious automatically unless the character is dead (`deathSaves.failures === 3` or `exhaustion === 6`). Condition immunities from `Built` filter or flag immune conditions, and the API derives active roll disadvantages.
+- `currentHp === 0` applies Unconscious automatically unless the character is dead (`deathSaves.failures === 3` or `exhaustion === 6`).
+- `Built.conditionImmunities` marks immune conditions with the `"immune"` note in the condition menu, and still lets the user add them. The API also derives active roll disadvantages.
 
 Scenarios:
 
-* **Given** a `"2014"` character with max HP `35` and `currentHp: 30` at exhaustion `3`, **when** exhaustion rises to `4`, **then** effective max HP becomes `17` and `currentHp` clamps to `17`.
-* **Given** a `"2024"` character with walking speed `30` at exhaustion `3`, **when** derived play values compute, **then** D20 Tests take `-6`, walking speed is `15` ft., and max HP is unchanged.
-* **Given** a character with `conditionImmunities` containing `"poisoned"`, **when** conditions are evaluated, **then** immunity is surfaced for `"poisoned"`.
+* **Given** a `"2014"` character (`maxHitPoints: 35`, `currentHp: 30`) at exhaustion `3`, **when** exhaustion rises to `4`, **then** effective max HP is `17` and `currentHp` clamps to `17`.
+* **Given** a `"2024"` character with speed `30` at exhaustion `3`, **when** derived play values compute, **then** D20 Tests take `-6`, speed is `15` ft., and max HP stays unchanged.
+* **Given** a character with `"poisoned"` in `Built.conditionImmunities`, **when** the condition menu builds, **then** Poisoned has the `"immune"` note and can still be added.
 * **Given** a character with `currentHp: 0` and `deathSaves.failures: 3`, **when** derived conditions compute, **then** the character is Dead and does not gain automatic Unconscious.
 
 ## Concentration
@@ -401,55 +460,64 @@ Concentration save DC branches by edition:
 - `"2014"`: `Math.max(10, Math.floor(damage / 2))` (uncapped).
 - `"2024"`: `Math.min(30, Math.max(10, Math.floor(damage / 2)))`.
 
-Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, on Long Rest, or when casting a new concentration spell (which also returns conflict metadata before replacement).
+Concentration ends automatically at `0` HP, when an `INCAPACITATING` condition is added, or on Long Rest. When a character casts a new concentration spell, the cast helper reports a conflict before replacement.
 
 Scenarios:
 
-* **Given** a concentrating `"2014"` character taking `70` damage, **when** `concentrationSaveDc(70, "2014")` runs, **then** the save DC is `35`.
-* **Given** a concentrating `"2024"` character taking `70` damage, **when** `concentrationSaveDc(70, "2024")` runs, **then** the save DC caps at `30`.
-* **Given** a concentrating character, **when** `stunned` is added or damage drops `currentHp` to `0`, **then** `concentration` clears to `null`.
-* **Given** a character concentrating on Bless, **when** casting Hold Person, **then** the cast helper flags a concentration conflict and replaces `concentration` when confirmed.
+* **Given** a `"2014"` character with active `concentration`, **when** `concentrationSaveDc(70, "2014")` runs, **then** the save DC is `35`.
+* **Given** a `"2024"` character with active `concentration`, **when** `concentrationSaveDc(70, "2024")` runs, **then** the save DC caps at `30`.
+* **Given** a character with active `concentration`, **when** `stunned` is added, **then** `concentration` clears to `null`.
+* **Given** a character with active `concentration`, **when** damage drops `currentHp` to `0`, **then** `concentration` clears to `null`.
+* **Given** a character with `concentration: "bless"`, **when** `castSpell` runs for Hold Person without confirmation, **then** it reports a concentration conflict and keeps `"bless"`.
+* **Given** a character with `concentration: "bless"`, **when** `castSpell` runs for Hold Person with confirmation, **then** `concentration` becomes `"hold-person"`.
 
 ## Hit points, death saves, and Hit Dice
 
-- Damage subtracts from `tempHp` first, then `currentHp` (floored at `0`). Overflow damage greater than or equal to `maxHitPoints` causes instant death (`deathSaves.failures = 3`). Damage taken while already at `0` HP adds `1` death-save failure (`2` when flagged as a critical hit) and clears Stable.
-- Healing caps at effective max HP (halved under 2014 exhaustion `>= 4`), clears `deathSaves`, and works even from Dead.
-- Setting HP caps at effective max HP and clears `deathSaves` when the new HP is greater than `0`. Setting `tempHp` replaces the current value (`0` clears it).
-- Hit Die healing adds `Math.max(0, roll + conModifier)`. Spending a Hit Die heals and increments `hitDiceSpent`; regaining a Hit Die decrements `hitDiceSpent` without changing HP.
+- Damage subtracts from `tempHp` first, then `currentHp` (floored at `0`). Overflow damage greater than or equal to effective max HP (halved under 2014 exhaustion `>= 4`) causes instant death (`deathSaves.failures = 3`).
+- Damage taken at `0` HP adds `1` death-save failure (`2` on a critical hit) and clears Stable.
+- Healing caps at effective max HP, clears `deathSaves`, and works even from Dead.
+- Set HP caps at effective max HP and clears `deathSaves` when the new HP is above `0`. Set `tempHp` replaces the current value, and `0` clears it.
+- Hit Die healing adds `Math.max(0, roll + conModifier)`. A Hit Die spend heals and increments `hitDiceSpent`. A Hit Die regain decrements `hitDiceSpent` and leaves HP unchanged.
 
 Scenarios:
 
-* **Given** a character with `currentHp: 10`, `tempHp: 5`, and `maxHitPoints: 20`, **when** `12` damage is applied, **then** `tempHp` becomes `0` and `currentHp` becomes `3`.
-* **Given** a character with `currentHp: 5` and `maxHitPoints: 20`, **when** `25` damage is applied, **then** `currentHp` is `0` and `deathSaves.failures` is `3` (instant death).
+* **Given** a character with `currentHp: 10`, `tempHp: 5`, and effective max HP `20`, **when** `12` damage applies, **then** `tempHp` becomes `0` and `currentHp` becomes `3`.
+* **Given** a `"2014"` character at exhaustion `4` (`maxHitPoints: 20`, effective max `10`, `currentHp: 4`), **when** `14` damage applies, **then** `currentHp` is `0` and `deathSaves.failures` is `3`.
 * **Given** a character at `0` HP with `1` failure, **when** a critical hit deals damage, **then** `deathSaves.failures` becomes `3`.
-* **Given** a character with Constitution modifier `-2` who spends a d6 Hit Die and rolls `1`, **when** `spendHitDie` runs, **then** healing is `0` (not negative) and `hitDiceSpent` increments by `1`.
+* **Given** a character with Constitution modifier `-2`, **when** `spendHitDie` runs on a d6 with roll `1`, **then** healing is `0` and `hitDiceSpent` increments by `1`.
 
 ## Short Rest, Long Rest, and Dawn
 
-- **Short Rest**: supports optional Hit Dice spend, restores Pact Magic slots, and restores short-rest features and resource rules. It also supports structured class recovery (`Arcane Recovery` for Wizard: `Math.ceil(wizardLevel / 2)` total slot levels up to 5th level, non-pact slots only; `Natural Recovery` for Circle of the Land Druid). Recovery eligibility comes from structured metadata on `Built`, not feature-name matching.
-- **Long Rest**: restores `currentHp` to effective max HP, clears `tempHp`, `deathSaves`, and `concentration`, and restores all regular and pact slots. It restores short-rest and long-rest features and resources (using short-rest rules when no long-rest rule exists) and restores dawn features and resources when the Dawn flag is true. It regains Hit Dice by edition (`"2014"`: `Math.max(1, Math.floor(total / 2))` largest die first; `"2024"`: all Hit Point Dice) and reduces `exhaustion` by `1` when the food-and-water flag is true. Conditions and Inspiration stay unchanged.
-- **Dawn**: restores dawn features, dawn resources, and dawn-recharging magic items using fixed amounts, `"all"`, or user-entered roll recovery amounts.
+- **Short Rest**: supports optional Hit Dice spend, restores Pact Magic slots, and restores short-rest features and resources. It also supports structured class recovery from metadata on `Built` rather than feature-name checks. Arcane Recovery (Wizard) restores up to `Math.ceil(wizardLevel / 2)` non-pact slot levels up to 5th level, and Natural Recovery supports Circle of the Land Druid.
+- **Long Rest**: restores `currentHp` to effective max HP, clears `tempHp`, `deathSaves`, and `concentration`, and restores all regular and pact slots. It restores short-rest and long-rest features and resources (with short-rest rules as fallback) and restores dawn items when the Dawn flag is true. Hit Dice regain branches by edition: `"2014"` regains `Math.max(1, Math.floor(total / 2))` largest die first, and `"2024"` regains all Hit Point Dice. `exhaustion` drops by `1` when the food-and-water flag is true, while conditions and Inspiration stay unchanged.
+- **Dawn**: restores dawn features, dawn resources, and dawn magic items with fixed amounts, `"all"`, or roll amounts from the user.
 
 Scenarios:
 
-* **Given** a level 5 Wizard with spent 1st, 2nd, and 3rd-level slots, **when** Short Rest runs with Arcane Recovery, **then** the engine allows recovering up to `Math.ceil(5 / 2) = 3` total slot levels (for example one 3rd-level slot or one 2nd-level and one 1st-level slot) and refuses 6th-level slots or pact slots.
-* **Given** a `"2014"` Fighter 3 (d10) / Wizard 2 (d6) with all 5 Hit Dice spent, **when** Long Rest runs, **then** it regains `Math.max(1, Math.floor(5 / 2)) = 2` Hit Dice from the d10 pool first.
-* **Given** a `"2024"` character with 5 spent Hit Point Dice, **when** Long Rest runs, **then** all 5 Hit Point Dice are regained.
-* **Given** a character with a Wand of Magic Missiles (`4` spent of `7` charges) and a user-entered dawn roll of `3`, **when** Dawn runs, **then** spent charges drop from `4` to `1`.
+* **Given** a level 5 Wizard with spent slots, **when** Short Rest runs Arcane Recovery, **then** it recovers up to `3` non-pact slot levels and refuses 6th-level or pact slots.
+* **Given** a `"2014"` Fighter 3 (d10) / Wizard 2 (d6) with 5 Hit Dice spent, **when** Long Rest runs, **then** it regains `2` d10 Hit Dice first.
+* **Given** a `"2024"` character with 5 spent Hit Point Dice, **when** Long Rest runs, **then** it regains all 5 Hit Point Dice.
+* **Given** a Wand of Magic Missiles (`4` of `7` charges spent), **when** Dawn runs with roll `3`, **then** spent charges drop to `1`.
 
-## Spell casting, preparation, upcasting, and AC pick
+## Spell casting, preparation, and upcasting
 
-- Cast eligibility checks regular slots, Pact Magic slots, innate and feature uses, invocation-linked spells, Mystic Arcanum, ritual-only spells, and at-will spells. Casting consumes the chosen slot or use and returns a single-step undo snapshot. Slot-cost features (Divine Smite, Primeval Awareness) spend slots through the same API.
-- Prepared-spell classification tags each spell as `"can-change"`, `"always"`, `"known"`, or `"cantrip"`, and reports prepared count status as `"under"`, `"at"`, `"over"`, or `"no-limit"`.
-- Upcasting computes scaled dice, target counts, hit points, or Challenge Rating from structured `higherLevels` data, falling back to text when a spell has non-numeric scaling.
-- `setAcPick` selects an option from `Built.armorClassOptions` without mutating equipped gear.
+- Cast eligibility checks regular slots, Pact Magic slots, innate uses, feature uses, invocation spells, Mystic Arcanum, ritual-only spells, and at-will spells. Each cast consumes the chosen slot or use and returns a single-step undo snapshot. Slot-cost features (Divine Smite, Primeval Awareness) spend slots through the same API.
+- Prepared-spell classification tags each spell as `"can-change"`, `"always"`, `"known"`, or `"cantrip"`. It reports prepared count status as `"under"`, `"at"`, `"over"`, or `"no-limit"`.
+- Upcasting computes scaled dice, target counts, hit points, or Challenge Rating from structured `higherLevels` data. When a spell has non-numeric scale text, upcasting falls back to that text.
 
 Scenarios:
 
-* **Given** a Wizard with a 3rd-level Fireball and a 5th-level slot selected, **when** `castSpell` runs, **then** one 5th-level slot is spent, upcasting reports `10d6` damage, and the returned undo snapshot restores the slot in one step.
-* **Given** a Cleric with 4 prepared slots and 5 changeable spells prepared, **when** prepared status runs, **then** Domain spells are classified `"always"` (excluded from the count) and status is `"over"`.
-* **Given** a character with zero remaining slots of level 3 or higher, **when** `castEligibility` checks Fireball, **then** casting is disallowed with an explicit no-slot reason.
-* **Given** a Barbarian wearing Chain Shirt with Unarmored Defense available, **when** `setAcPick` chooses Unarmored Defense, **then** `acPick` updates and the worn Chain Shirt remains in `inventory`.
+* **Given** a Wizard with Fireball and a 5th-level slot, **when** `castSpell` runs, **then** it spends the slot, reports `10d6` damage, and returns an undo snapshot.
+* **Given** a Cleric with 4 prepared slots and 5 changeable spells, **when** prepared status runs, **then** Domain spells have tag `"always"` and status is `"over"`.
+* **Given** a character with zero slots of level 3 or higher, **when** `castEligibility` checks Fireball, **then** it disallows the cast with an explicit no-slot reason.
+
+## AC pick
+
+`setAcPick` selects an option from `Built.armorClassOptions` and leaves equipped gear unchanged.
+
+Scenarios:
+
+* **Given** a Barbarian with Chain Shirt and Unarmored Defense in `armorClassOptions`, **when** `setAcPick` picks Unarmored Defense, **then** `acPick` updates and Chain Shirt stays in `inventory`.
 
 # Content
 
@@ -457,28 +525,39 @@ Scenarios:
 
 `packages/engine/content/srd51.json` and `packages/engine/content/srd51-monsters.json` hold all built-in `rules: "2014"` content:
 
-- 12 classes, 12 subclasses, 9 races and their subraces, Acolyte background, Grappler feat, all SRD 5.1 Eldritch Invocations, and 3 Pact Boons.
-- 319 spells with all 11 ORC-277 fixes: `tsunami` added, `heroes-feast` duration set to `"Instantaneous"` with description text moved out of duration, and the 9 rewritten spells verified against SRD 5.1. Each spell includes explicit `concentration`, `ritual`, `higherLevels`, `classes`, and structured cantrip attack, save, and scaling data.
-- Equipment, weapons, armor, gear, packs, and magic items with all ORC-527 uses, consumed flags, and error fixes and all ORC-528 missing weights.
+- 12 classes, 12 subclasses, 9 races and their subraces, the Acolyte background, the Grappler feat, all SRD 5.1 Eldritch Invocations, and 3 Pact Boons.
+- 319 spells with all 11 ORC-277 fixes. These add `tsunami`, set `heroes-feast` duration to `"Instantaneous"`, and verify 9 rewritten spells against SRD 5.1. Each spell includes explicit `concentration`, `ritual`, `higherLevels`, `classes`, and structured cantrip attack, save, and scale data.
+- Equipment, weapons, armor, gear, packs, and magic items with all ORC-527 uses, consumed flags, and error fixes plus all ORC-528 missing weights.
 - Lazy-loaded `srd51-monsters.json`.
-- Complete prose and tables: class and subclass descriptions, full Compendium prose (preserving or structuring `[[type:key|text]]` cross-links), and structured 1 to 20 class level tables. This replaces `packages/app/src/compendium/srd/*.json` (18 files, ~253 KB), `srd-text.ts`, `srd-lists.ts`, `class-detail.ts` trial probes, and `state/class-tables.ts`.
-- Complete SRD 5.1 reference catalogs: abilities (6), skills (18), damage types (13), conditions (14 plus Exhaustion 1 to 6 and Death Saves prose), languages, tools (39: musical instruments, artisan's tools, gaming sets, misc tools, vehicles), adventuring gear, clothes, holy symbols, weapons, armor, weapon properties (10), sizes (6), creature types (15), alignments, Challenge Ratings, magic-item types and rarities, and feat prerequisite metadata. This replaces hardcoded lists in `packages/app/src/components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`.
+- Complete prose and tables: class and subclass descriptions, structured 1 to 20 class level tables, and Compendium prose blocks. `srd51.json` stores `[[type:key|text]]` cross-links directly in prose blocks. This replaces `packages/app/src/compendium/srd/*.json` (18 files, ~253 KB), `srd-text.ts`, `srd-lists.ts`, `class-detail.ts` trial probes, and `state/class-tables.ts`.
+- Complete SRD 5.1 reference catalogs replace hardcoded lists in `packages/app/src/components/builders/{fields,BackgroundForm,ClassForm,SubclassForm,SpellForm,MagicItemBase,MonsterForm,MagicItemForm}.tsx`:
+  - Abilities (6), skills (18), damage types (13), and conditions (14 plus Exhaustion 1 to 6 and Death Saves prose).
+  - Languages and tools (39: musical instruments, artisan's tools, gaming sets, misc tools, vehicles).
+  - Adventuring gear, clothes, holy symbols, weapons, armor, and weapon properties (10).
+  - Sizes (6), creature types (15), alignments, Challenge Ratings, magic-item types and rarities, and feat prerequisite metadata.
+
+Scenarios:
+
+* **When** `srd51.json` loads, **then** it contains 319 spells with `tsunami` included and `heroes-feast` set to duration `"Instantaneous"`.
+* **When** `getRecord("classes", "fighter", { rules: "2014" })` runs, **then** the record returns the full level 1 to 20 table with no trial probe.
+* **When** a caller reads the SRD 5.1 reference catalogs, **then** the engine returns the 18 skills, 13 damage types, 14 conditions, and 39 tools.
 
 ## Contract C3 key preservation
 
 Every built-in SRD 5.1 record keeps the exact bare DMV key from `@pubdoor/dmv` (`fixtures/orcbrew/_srd-baseline.template.json.gz`), per [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
 
-Examples include `elf`, `wizard`, `acid-arrow`, `champion`, `martial-archetype`, the 16 explicit spell keys, subclass selection keys, and `ref` paths. Keys stay bare inside `rules: "2014"` and are qualified by edition only at the app storage and route seam.
+Examples include `elf`, `wizard`, `acid-arrow`, `champion`, `martial-archetype`, the 16 explicit spell keys, subclass selection keys, and `ref` paths. Keys stay bare inside `rules: "2014"` and gain an edition prefix only at the app storage and route seam.
 
 Scenarios:
 
 * **When** the C3 key-preservation test compares `srd51.json` against `fixtures/orcbrew/_srd-baseline.template.json.gz`, **then** every class, subclass, race, subrace, background, feat, spell, invocation, boon, and `ref` key matches exactly.
-* **Given** a legacy character referencing bare key `"acid-arrow"` and selection key `"martial-archetype"`, **when** `evaluate()` runs under `rules: "2014"`, **then** both resolve with zero unknown-option problems.
-* **Given** a 2014 spell `"fireball"` and a 2024 spell `"srd52:fireball"`, **when** each is queried through its own edition facade, **then** 2014 returns bare `"fireball"` and 2024 returns `"srd52:fireball"`.
+* **Given** a legacy character with bare key `"acid-arrow"` and selection key `"martial-archetype"`, **when** `evaluate()` runs under `rules: "2014"`, **then** both resolve with zero unknown-option problems.
+* **When** `getRecord("spells", "fireball", { rules: "2014" })` runs, **then** the returned key is bare `"fireball"`.
+* **When** `getRecord("spells", "srd52:fireball", { rules: "2024" })` runs, **then** the returned key is `"srd52:fireball"`.
 
 ## Hooks
 
-2014 hooks live in `packages/engine/src/rules2014/hooks/`, mirroring the [2024 engine spec](2024-engine.md) and [2024 content format](2024-content-format.md).[^format-2024] Each hook has a name, typed arguments, registry entry, and dedicated unit test.
+2014 hooks live in `packages/engine/src/rules2014/hooks/` and follow the pattern in the [2024 engine spec](2024-engine.md) and [2024 content format](2024-content-format.md).[^format-2024] Each hook has a name, typed arguments, registry entry, and unit test.
 
 # Homebrew and legacy import
 
@@ -489,76 +568,84 @@ Per ORC-536 (decided 2026-12-19), 2014 user homebrew packs remain in `.orcbrew` 
 Settled reasons:
 
 - Stored packs and customized characters need no data migration at cutover.
-- The 13 homebrew forms and 72 app files that read the stored `.orcbrew` shape keep working without rewrite.
+- The 13 homebrew forms and 72 app files that read the stored `.orcbrew` shape keep their current code.
 - Converter fixes reach every stored pack on its next load.
 - This aligns with ORC-96 in [2024 content format](2024-content-format.md).
 
-Accepted cost: the codebase maintains two homebrew formats (one per edition). Load-time conversion may cache converted packs by pack ID and `updatedAt` if profiling shows a need.
+Accepted cost: the codebase maintains two homebrew formats (one per edition). Load-time conversion may cache converted packs by pack ID and `updatedAt` if benchmarks show a need.
 
 Pack resources from ORC-476 stay under the four `orc-alchemy.content/*` keys (`resources`, `cost`, `pick-costs`, `amount`) in the stored pack.
 
 Scenarios:
 
-* **Given** a stored 2014 pack in `.orcbrew` form with `orc-alchemy.content/resources`, **when** `evaluate()` loads the pack, **then** the engine converts it in memory without mutating the stored pack and surfaces its class resources.
-* **Given** a converter bug fix shipped in a new release, **when** a previously stored `.orcbrew` pack loads again, **then** the fix takes effect immediately with no IndexedDB migration.
+* **Given** a stored 2014 `.orcbrew` pack with `orc-alchemy.content/resources`, **when** `evaluate()` loads it, **then** it converts in memory, leaves storage unchanged, and surfaces its resources.
+* **Given** a converter bug fix in a new release, **when** a stored `.orcbrew` pack loads again, **then** the fix applies with no IndexedDB migration.
 * **Given** a 2024 JSON pack passed to `rules: "2014"`, **when** the loader validates options, **then** it rejects the mismatched edition cleanly.
 
 ## Pure-TS EDN parser with line numbers
 
-ORC-125 implements a pure TypeScript EDN lexer, parser, and printer in `packages/engine/src/edn/`.
+ORC-125 implements a pure TypeScript EDN lexer, parser, and printer in `packages/engine/src/edn/`:
 
-- Supports full DMV and OrcPub EDN syntax: maps, vectors, sets, lists, keywords, namespaced keywords, tagged literals, comments, strings, numbers, booleans, `nil`, UTF-8 BOM stripping, and trailing commas.
-- Tracks exact 1-indexed `line` and `column` on every parse error and populates `log.line` and `log.message` for unexpected EOF, unmatched `]`, `}`, or `)`, unknown tags, and odd map forms.
-- Rejects a damaged top-level pack that is not a map instead of silently skipping it (replacing `packages/app/src/engine/import.ts` lines 306 to 308).
+- The parser supports full DMV and OrcPub EDN syntax: maps, vectors, sets, lists, keywords, namespaced keywords, tagged literals, comments, strings, numbers, booleans, and `nil`. It also strips a UTF-8 BOM and accepts trailing commas.
+- The parser tracks exact 1-indexed `line` and `column` on every parse error. It sets `log.line` and `log.message` for unexpected EOF, unmatched `]`, `}`, or `)`, unknown tags, and odd map forms.
+- The pack parser rejects a damaged top-level pack that is not a map instead of an empty skip. This replaces `packages/app/src/engine/import.ts` lines 306 to 308.
 
 Scenarios:
 
-* **Given** a valid `.orcbrew` file with a UTF-8 BOM, comments, namespaced keywords, and trailing commas, **when** the EDN parser runs, **then** it produces the exact nested data structure with zero errors.
-* **Given** an EDN file with an unclosed map on line 14 column 7, **when** the parser runs, **then** it returns a structured error with `line: 14`, `column: 7`, and a clear message.
-* **Given** an EDN file with an odd number of forms inside a map on line 9, **when** the parser runs, **then** it fails with `line: 9` and an odd-map message.
-* **Given** a top-level EDN vector `[1 2 3]` imported as a pack, **when** the pack parser runs, **then** it rejects the file as a non-map pack rather than returning an empty pack list.
+* **Given** a valid `.orcbrew` file with BOM, comments, namespaced keywords, and trailing commas, **when** the EDN parser runs, **then** it returns the nested data with zero errors.
+* **Given** an EDN file with an unclosed map on line 14 column 7, **when** the parser runs, **then** it returns an error with `line: 14` and `column: 7`.
+* **Given** an EDN file with odd forms in a map on line 9, **when** the parser runs, **then** it fails with `line: 9` and an odd-map message.
+* **Given** a top-level EDN vector `[1 2 3]`, **when** the pack parser runs, **then** it rejects the file as a non-map pack rather than an empty list.
 
 ## `.orcbrew` pipeline, conflict settlement, and static validation
 
-ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`.
+ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`:
 
-- **Cleaning**: normalizes all 10 drift forms (`drift-01` through `drift-10`), patch D5 normalizations (`drift-11` bare ability keys in the five positions, `drift-12` `:choose 1` default on skill choices), and UTF-8 BOM.
-- **Conversion**: supports the full bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and per-type fields across all 13 content types. It also converts scaled feature uses from engine 0.4.0, `orc-alchemy.content/*` pack resources and option costs (ORC-476), `:disabled?` flags, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) to resolve ORC-402.
-- **Single-pass parsing and static validation**: returns per-file pack IDs directly, which removes the ~90 ms double-parse in `packages/app/src/state/homebrew.ts`. It reports unknown or dangling weapon and reference keys as structured load issues instead of template crashes. This removes `unknown-weapons.ts` and trial `buildTemplate()` quarantine loops, and emits `backgroundKeyWarnings` statically.
-- **Conflict settlement**: provides `internalCopies`, `settledBy`, and `applyResolutions` with batched rename inside `packages/engine`. This replaces `packages/app/src/engine/conflicts.ts`.
-- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. All Transit-JSON wire helpers stay inside `packages/engine` so `packages/app` handles plain TypeScript objects only.
+- **Cleaner**: The cleaner normalizes `drift-01` through `drift-10` and strips a UTF-8 BOM. It also applies patch D5 (`drift-11` `:choose 1` default on skill choices, `drift-12` bare ability keys in the five positions).
+- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402.
+- **Single-pass parse and static validation**: The loader returns per-file pack IDs directly, which removes the ~90 ms double-parse in `packages/app/src/state/homebrew.ts`. It reports unknown or dangling weapon and reference keys as structured load issues rather than template crashes. This removes `unknown-weapons.ts` and trial `buildTemplate()` quarantine loops, and emits `backgroundKeyWarnings` statically.
+- **Conflict settlement**: The pipeline exports `internalCopies`, `settledBy`, and `applyResolutions` with batched rename inside `packages/engine`. This replaces `packages/app/src/engine/conflicts.ts`.
+- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. All Transit-JSON wire helpers stay inside `packages/engine` so `packages/app` uses plain TypeScript objects only.
 
 Scenarios:
 
-* **Given** a pack containing all 12 drift forms (`drift-01` through `drift-12`), **when** the `.orcbrew` cleaner runs, **then** every drift form normalizes cleanly and converts to valid engine content.
-* **Given** a pack with a custom subclass referencing an unknown weapon key `"laser-rifle"`, **when** the loader validates the pack, **then** it reports a structured load issue and still loads the rest of the pack without crashing template construction.
-* **Given** two packs defining the same spell key, **when** `internalCopies`, `settledBy`, and `applyResolutions` run, **then** the chosen resolution renames keys in one batch and updates internal references consistently.
-* **Given** a `KEYED_BY_NAME` background whose display name differs from its map key, **when** conversion runs, **then** lookup resolves consistently (ORC-402) and `backgroundKeyWarnings` reports the mismatch statically.
-* **Given** a converted pack, **when** `validateForExport` and `exportOrcbrew` run and the output is parsed back, **then** the round-trip preserves all records and `orc-alchemy.content/*` keys.
+* **Given** a pack with `drift-01` through `drift-12`, **when** the `.orcbrew` cleaner runs, **then** every drift form normalizes and converts to valid engine content.
+* **Given** a subclass that names an unknown weapon `"laser-rifle"`, **when** the loader validates the pack, **then** it reports a load issue and loads the rest.
+* **Given** two packs that define the same spell key, **when** conflict settlement runs, **then** `applyResolutions` renames keys in one batch and updates internal references.
+* **Given** a `KEYED_BY_NAME` background whose name differs from its map key, **when** conversion runs, **then** lookup resolves consistently (ORC-402) and `backgroundKeyWarnings` reports the mismatch.
+* **Given** a converted pack, **when** `exportOrcbrew` exports it to EDN, **then** the output parses back with all records and `orc-alchemy.content/*` keys intact.
 
 ## Legacy DMV character and magic-item import/export
 
-ORC-242 implements legacy character and magic-item import and export plus 2014 `autofill`.
+ORC-242 implements legacy character and magic-item import and export plus 2014 `autofill`:
 
 - `importCharacter` and `exportCharacter` handle old-app strict entities, `dmv-character` envelopes, and server EDN (`readServerEdn` for `dmv-export.json` and bookmarklet E2E).
-- Preserves all compatibility quirks R1 through R10 from [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
-- Throws a validation error for a non-character object instead of returning an empty character. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
-- Runs legacy play-state migrations inside `importCharacter`: `importOldUsesSpent` (old `features-used`), R3 `slotPositions` (both vectors and integer keys), and removal of Transit `escapeKey`.
-- Runs strict validation (`checkCustom`) on untrusted character custom content with consistent `KEYED_BY_NAME` lookup (resolving ORC-402).
-- Provides deterministic seeded `autofill(entity, { rules: "2014", seed, packs })`.
+- Legacy magic-item import reads server EDN through `readServerEdn` and validates each item with `validate.magicItem`.
+- `importCharacter` preserves all compatibility quirks R1 through R10 from [01: The compatibility contract](../plan/01-compatibility-contract.md).[^compat]
+- `importCharacter` throws a validation error for a non-character object instead of an empty character. This replaces `packages/app/src/engine/import.ts` lines 398 to 402.
+- `importCharacter` runs legacy play-state migrations: `importOldUsesSpent` (old `features-used`), R3 `slotPositions` (vectors and integer keys), and removal of Transit `escapeKey`.
+- `checkCustom` runs strict validation on untrusted custom content on a character with consistent `KEYED_BY_NAME` lookup (ORC-402).
+- `autofill(entity, { rules: "2014", seed, packs })` fills all open selections deterministically from a seed.
 
 Scenarios:
 
-* **Given** all 11 legacy fixtures (`fixtures/legacy/`) covering quirks R1 through R10, **when** `importCharacter` runs on each fixture, **then** every character imports with no error and preserves its sheet values and migrated play state.
-* **Given** a non-character JSON object `{ "hello": "world" }`, **when** `importCharacter` runs, **then** it throws a validation error instead of returning an empty character.
-* **Given** a legacy character with `features-used` and vector-encoded R3 `slotPositions`, **when** `importCharacter` runs, **then** the returned `PlayState` has unescaped `spent` keys and separated `slotsSpent`.
+* **Given** the 11 legacy fixtures (`fixtures/legacy/`) for R1 through R10, **when** `importCharacter` runs, **then** each character imports cleanly and keeps its sheet values and play state.
+* **Given** `fixtures/magic-items/custom-items.edn`, **when** `readServerEdn` parses it and `validate.magicItem` checks each entry, **then** every legacy magic item imports and validates cleanly.
+* **Given** a non-character JSON object `{ "hello": "world" }`, **when** `importCharacter` runs, **then** it throws a validation error.
+* **Given** a legacy character with `features-used` and vector R3 `slotPositions`, **when** `importCharacter` runs, **then** `PlayState` has unescaped `spent` keys and separated `slotsSpent`.
 * **Given** a seed and `emptyCharacter("2014")`, **when** `autofill` runs twice with the same seed and packs, **then** both calls produce identical entities with zero open selections.
 
 # The seam to the app
 
 ## Edition dispatch and code splitting
 
-ORC-543 switches `packages/app/src/engine/edition.ts` and `packages/app/src/engine/engine.ts` so both `"2014"` and `"2024"` run on `@orc-alchemy/engine`. The app still code-splits `srd51`, `srd51-monsters`, `srd52`, and `srd52-monsters` so each edition loads only its own content chunks.
+ORC-543 switches `packages/app/src/engine/edition.ts` and `packages/app/src/engine/engine.ts` so both `"2014"` and `"2024"` run on `@orc-alchemy/engine`. The app keeps code splits for `srd51`, `srd51-monsters`, `srd52`, and `srd52-monsters` so each edition loads only its own content chunks.
+
+Scenarios:
+
+* **Given** a character with `rules: "2014"`, **when** `edition.ts` dispatches `evaluate()`, **then** it calls `@orc-alchemy/engine` with `rules: "2014"`.
+* **Given** a character with `rules: "2024"`, **when** `edition.ts` dispatches `evaluate()`, **then** it calls `@orc-alchemy/engine` with `rules: "2024"`.
+* **When** the app opens a `"2014"` character, **then** it loads only the `srd51` chunk and does not fetch `srd52` or `srd52-monsters`.
 
 ## Front-end workarounds removed at cutover
 
@@ -591,37 +678,46 @@ Unlike 2024, the 2014 rules have an oracle (`@pubdoor/dmv`) until ORC-243 retire
 |---|---|
 | Core tests (`src/core/`) | Availability, structured prerequisites, full grant provenance, merged selections, cascade cleanup, `previewChange`, lifecycle mutations, `characterCustom`, and zero regressions on 2024 golden characters. |
 | Content and C3 tests | Every SRD 5.1 key matches `fixtures/orcbrew/_srd-baseline.template.json.gz`; all 319 spells (ORC-277), all 167 magic items (the four ORC-527 checks), all weights (ORC-528), all prose, and all class tables. |
-| EDN, `.orcbrew`, and legacy tests | Malformed EDN line-number fixtures (ORC-125); all 19 `.orcbrew` fixtures, `drift-01` through `drift-12`, conflict settlement, and round-trip export (ORC-241); all 11 legacy fixtures R1 to R10 and `custom-items.edn` (ORC-242); optional local private-export check (never committed). |
-| Play-state tests (`src/play/`) | Every transition rule for both `"2014"` and `"2024"`, covering every edition branch (ORC-542). |
+| EDN, `.orcbrew`, and legacy tests | Fixtures for malformed EDN line numbers (ORC-125); all 19 `.orcbrew` fixtures, `drift-01` through `drift-12`, conflict settlement, and round-trip export (ORC-241); all 11 legacy fixtures R1 to R10 and `custom-items.edn` (ORC-242); optional local private-export check (never committed). |
+| Play-state tests (`src/play/`) | Every transition rule for `"2014"` and `"2024"` across every edition branch (ORC-542). |
 | Differential corpus (`fixtures/corpus/`) | Deterministic autofill corpus generated from `@pubdoor/dmv` (ORC-98). |
 | CI difference report | Automated comparison of `@pubdoor/dmv` and `packages/engine` (`rules: "2014"`) across golden, legacy, and corpus characters (ORC-239). |
 
 ## Differential corpus and CI difference report
 
-ORC-98 generates a deterministic differential corpus under `fixtures/corpus/` from `@pubdoor/dmv`. The corpus covers all 12 SRD classes, all 9 SRD races at levels 1, 5, 11, and 20, multiclass seeds, class-resource cases, and representative `.orcbrew` cases. The generator accepts a size argument so CI uses a small committed corpus while local runs can generate a large uncommitted corpus.
+ORC-98 generates a deterministic differential corpus under `fixtures/corpus/` from `@pubdoor/dmv`. The corpus covers all 12 SRD classes, all 9 SRD races at levels 1, 5, 11, and 20, multiclass seeds, class resources, and `.orcbrew` cases. The generator takes a size argument so CI uses a small committed corpus and local runs can build a large uncommitted corpus.
 
-ORC-239 runs a CI difference report that evaluates all 14 golden characters (`fixtures/characters/`), all 11 legacy fixtures (`fixtures/legacy/`), and the committed corpus (`fixtures/corpus/`) on both `@pubdoor/dmv` and `packages/engine` (`rules: "2014"`).
+ORC-239 runs a CI difference report across all 14 golden characters (`fixtures/characters/`), all 11 legacy fixtures (`fixtures/legacy/`), and the committed corpus (`fixtures/corpus/`). It compares `@pubdoor/dmv` against `packages/engine` (`rules: "2014"`).
 
-CI fails when any character fails to import or evaluate. Changed sheet values are printed per character and grouped by sheet value as a report, not a CI failure. Intentional differences are documented and expected: the ORC-277 spell fixes, ORC-494 innate and Mystic Arcanum fixes, ORC-495 Dragonborn Breath Weapon fixes, ORC-527 magic-item fixes, ORC-528 weight fixes, and tie-breaking by first use.
+CI fails when any character fails to import or evaluate. Changed sheet values print per character and grouped by field as a report, not a CI failure. Expected differences are documented:
+
+- Spell fixes from ORC-277.
+- Innate spell and Mystic Arcanum fixes from ORC-494.
+- Dragonborn Breath Weapon fixes from ORC-495.
+- Magic-item fixes from ORC-527.
+- Weight fixes from ORC-528.
+- Tie breaks by first use.
 
 Scenarios:
 
-* **Given** the committed corpus generator with a fixed seed and size, **when** the script runs twice, **then** both runs emit byte-identical fixtures under `fixtures/corpus/`.
-* **Given** all 14 golden characters, 11 legacy fixtures, and the committed corpus, **when** the CI difference report runs and all characters import and evaluate cleanly, **then** the command exits `0` and prints per-character and per-field difference summaries.
-* **Given** a corpus character that throws during import or `evaluate()` on `packages/engine`, **when** the CI difference report runs, **then** the command exits non-zero and names the failing character and error.
-* **Given** an intentional difference such as Dragonborn Breath Weapon scaling (ORC-495) or Shield weight (ORC-528), **when** the CI difference report runs, **then** the difference appears in the grouped report without failing CI.
+* **Given** the corpus generator with a fixed seed and size, **when** the script runs twice, **then** both runs emit byte-identical fixtures under `fixtures/corpus/`.
+* **Given** all golden, legacy, and corpus characters evaluate cleanly, **when** the CI difference report runs, **then** it exits `0` and prints per-character and per-field summaries.
+* **Given** a corpus character that throws during `evaluate()`, **when** the CI difference report runs, **then** it exits non-zero and names the character and error.
+* **Given** an intentional difference such as Shield weight (ORC-528), **when** the CI difference report runs, **then** it prints the difference and exits `0`.
 
 # Proof for 2014 port
 
 The *2014 port* project (ORC-97) is done when:
 
 1. Shared core and facade upgrades pass all core tests and keep all 14 2024 golden characters green (ORC-538).
-2. All 12 SRD 5.1 classes, 12 subclasses, 9 races with subraces, Acolyte, Grappler, 319 spells, magic items, invocations, boons, monsters, and Custom Origin build cleanly in `packages/engine` with Contract C3 key preservation (ORC-539, ORC-540, ORC-240, ORC-541, ORC-139).
+2. All built-in SRD 5.1 content builds cleanly in `packages/engine` with Contract C3 key preservation (ORC-539, ORC-540, ORC-240, ORC-541, ORC-139):
+   - 12 classes, 12 subclasses, 9 races with subraces, Acolyte, Grappler, and Custom Origin.
+   - 319 spells, magic items, invocations, boons, and monsters.
 3. The pure-TS EDN parser, `.orcbrew` pipeline, and legacy DMV importer pass all line-number, drift, conflict, round-trip, and R1 to R10 tests (ORC-125, ORC-241, ORC-242).
 4. The edition-aware play-state API passes all `"2014"` and `"2024"` transition tests (ORC-542).
-5. Every character in `fixtures/characters/`, `fixtures/legacy/`, and `fixtures/corpus/` imports and evaluates cleanly in the CI difference report, with every remaining difference reviewed and accepted (ORC-98, ORC-239).
-6. `packages/app` runs both `"2014"` and `"2024"` on `@orc-alchemy/engine` with all listed front-end workarounds deleted (ORC-543).
-7. The bookmarklet E2E test passes on `@orc-alchemy/engine`, `@pubdoor/dmv` is removed from the workspace, the six folded upkeep issues are closed, and repo docs are updated (ORC-243).
+5. Every character in `fixtures/characters/`, `fixtures/legacy/`, and `fixtures/corpus/` imports and evaluates cleanly in the CI difference report, with every difference reviewed and accepted (ORC-98, ORC-239).
+6. `packages/app` runs `"2014"` and `"2024"` on `@orc-alchemy/engine` with all listed front-end workarounds deleted (ORC-543).
+7. The bookmarklet E2E test passes on `@orc-alchemy/engine`, `@pubdoor/dmv` is removed, the six folded upkeep issues close, and repo docs update (ORC-243).
 
 # Run order
 
@@ -629,17 +725,21 @@ The Build and Cutover tickets execute in this dependency order:
 
 1. ORC-536 (Done): `.orcbrew` storage at rest.
 2. ORC-537 (this spec): `docs/design/2014-engine.md` and ticket refinement.
-3. ORC-98 (can run in parallel with ORC-538 and ORC-125): differential corpus in `fixtures/corpus/`.
-4. ORC-538 and ORC-125 (parallel after ORC-537): shared core and facade upgrades (ORC-538) and pure-TS EDN parser (ORC-125).
+3. ORC-98 (parallel with ORC-538 and ORC-125): differential corpus in `fixtures/corpus/`.
+4. ORC-538 and ORC-125 (parallel after ORC-537): shared core upgrades (ORC-538) and pure-TS EDN parser (ORC-125).
 5. ORC-539 (after ORC-538): 2014 base rules, `Built2014`, magic items, weight and coinage, and SRD 5.1 reference catalogs.
-6. ORC-239 (after ORC-98 and ORC-539) and ORC-540 (after ORC-539): CI difference report (ORC-239) and 2014 spellcasting, cantrip attacks, and SRD 5.1 spells (ORC-540).
-7. ORC-240 and ORC-541 (parallel after ORC-539 and ORC-540): SRD 5.1 classes, subclasses, level tables, and class resources (ORC-240) and SRD 5.1 races, subraces, backgrounds, feats, invocations, boons, and monsters (ORC-541).
-8. ORC-139 (after ORC-541), ORC-241 (after ORC-536, ORC-125, ORC-240, ORC-541), and ORC-542 (after ORC-539, ORC-540, ORC-240) — can run in parallel once their blockers land.
-9. ORC-242 (after ORC-125 and ORC-241): legacy DMV import and export, `readServerEdn`, R1 to R10, and 2014 `autofill`.
-10. ORC-543 (Cutover, after ORC-239, ORC-139, ORC-241, ORC-242, ORC-542): switch `packages/app` to `@orc-alchemy/engine` and remove front-end workarounds.
-11. ORC-243 (Cutover, after ORC-543): final difference review, bookmarklet E2E switch, closure of folded upkeep issues, and retirement of `@pubdoor/dmv`.
+6. ORC-239 (after ORC-98 and ORC-539): CI difference report.
+7. ORC-540 (after ORC-539, parallel with ORC-239): 2014 spellcasting, cantrip attacks, and SRD 5.1 spells.
+8. ORC-240 and ORC-541 (parallel after ORC-539 and ORC-540): classes and resources (ORC-240), plus races, backgrounds, feats, invocations, boons, and monsters (ORC-541).
+9. Parallel once their dependencies land:
+   - ORC-139 (after ORC-541): Custom Origin and editable built-in records.
+   - ORC-241 (after ORC-536, ORC-125, ORC-240, ORC-541): `.orcbrew` pipeline.
+   - ORC-542 (after ORC-539, ORC-540, ORC-240): edition-aware play-state API.
+10. ORC-242 (after ORC-125 and ORC-241): legacy DMV import and export, `readServerEdn`, R1 to R10, and 2014 `autofill`.
+11. ORC-543 (Cutover, after ORC-239, ORC-139, ORC-241, ORC-242, ORC-542): switch `packages/app` to `@orc-alchemy/engine` and delete front-end workarounds.
+12. ORC-243 (Cutover, after ORC-543): final difference review, bookmarklet E2E switch, closure of folded upkeep issues, and retirement of `@pubdoor/dmv`.
 
-Linear has the tickets and their blocking relations. When Linear and this list disagree about the order, Linear wins.
+Linear holds the tickets and their dependency relations. When Linear and this list disagree about the order, Linear wins.
 
 ## Folded upkeep issues
 
@@ -647,20 +747,20 @@ Each of these six upkeep issues is resolved by a Build ticket and closed in ORC-
 
 | Upkeep issue | Resolved by | Closed by | Summary |
 |---|---|---|---|
-| ORC-117 | ORC-538 | ORC-243 | Option `help` text and per-option availability without dry-run probes. |
+| ORC-117 | ORC-538 | ORC-243 | Option `help` text and per-option availability with no dry-run probes. |
 | ORC-120 | ORC-540 | ORC-243 | Direct `prepared` spell read and write on the entity. |
 | ORC-277 | ORC-540 | ORC-243 | All 11 SRD 5.1 spell fixes (`tsunami`, `heroes-feast`, and 9 rewritten spells). |
 | ORC-402 | ORC-241, ORC-242 | ORC-243 | Consistent `KEYED_BY_NAME` lookup in homebrew conversion and `checkCustom`. |
-| ORC-494 | ORC-540 | ORC-243 | Racial innate spells and Mystic Arcanum offering SRD plus enabled pack spells. |
+| ORC-494 | ORC-540 | ORC-243 | Racial innate spells and Mystic Arcanum with SRD plus enabled pack spells. |
 | ORC-495 | ORC-541 | ORC-243 | Dragonborn Breath Weapon scaling, save DC, and `short-rest` recharge. |
 
 # After 2014 port
 
 Once `@pubdoor/dmv` retires, one TypeScript engine serves both editions:
 
-- The 2024 app builder and 2024 homebrew forms reuse the upgraded core (`available`, `unmetPrereqs`, `contributions`, merged `selections`, `previewChange`, lifecycle mutations, and `characterCustom`) and the edition-aware `src/play/` API directly.
+- The 2024 app builder and homebrew forms reuse the upgraded core features and the edition-aware `src/play/` API directly.
 - SRD 5.2.1 magic-item charges and uses can adopt the same item-uses schema in `srd52.json`.
-- Engine maintenance, bug fixes, and performance work happen in one TypeScript codebase with zero Clojure build dependency.
+- Engine maintenance, bug fixes, and performance work stay in one TypeScript codebase with zero Clojure build dependency.
 
 [^orc-97]: ORC-97: Port 2014 onto the new engine and retire the Clojure build
 [^orc-536]: ORC-536: Decision: 2014 homebrew format at rest (.orcbrew or JSON pack)

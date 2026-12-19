@@ -2,7 +2,7 @@
 
 ## 2026-12-19
 
-* **Creation**: Added the [2014 engine spec](design/2014-engine.md), the spec for the *2014 port* project (`ORC-97`) covering shared core upgrades, `rules2014` and `Built2014`, `srd51.json`, `.orcbrew` storage and import pipelines, edition-aware play-state rules, app cutover, and the retirement of `@pubdoor/dmv` (ORC-537).
+* **Creation**: Added the [2014 engine spec](design/2014-engine.md) for the *2014 port* project (ORC-97). It sets the rules for core upgrades, `rules2014`, `srd51.json`, `.orcbrew` import, play state, and cutover (ORC-537).
 
 ## 2026-12-17
 
