@@ -21,6 +21,7 @@ import { CUSTOM_PACK, reservedPackMessage } from "../engine/custom.ts";
 import { buildTemplate, type Content, engine, loadEngine, type ParsedOrcbrew } from "../engine/engine.ts";
 import type { BundleHomebrew } from "../engine/import.ts";
 import { homebrewWithoutUnknownWeapons, knownWeapons, withoutUnknownWeapons } from "../engine/unknown-weapons.ts";
+import { deleteFormDraft, deletePackDrafts, loggedDelete, magicItemDraftId, packItemDraftId } from "../storage/form-drafts.ts";
 import {
   deleteMagicItem,
   deletePack,
@@ -206,16 +207,21 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     return running;
   }
 
-  /** Stores a changed pack and puts it in the state; change returns null when the pack is already as asked. */
-  const update = (pack: string, change: (record: PackRecord) => Partial<PackRecord> | null) =>
+  /**
+   * Stores a changed pack and puts it in the state; change returns null when the pack is already as asked. `after` runs
+   * next in the same queued work, also when the pack did not change.
+   */
+  const update = (pack: string, change: (record: PackRecord) => Partial<PackRecord> | null, after?: () => Promise<void>) =>
     queued(async () => {
       const record = get().packs.find((p) => p.id === pack);
       if (record === undefined) throw new Error(`No pack named ${pack}`);
       const fields = change(record);
-      if (fields === null) return;
-      const changed = { ...record, ...fields, updatedAt: now() };
-      await savePacks([changed]);
-      set(withPacks(get().packs.map((p) => (p.id === pack ? changed : p))));
+      if (fields !== null) {
+        const changed = { ...record, ...fields, updatedAt: now() };
+        await savePacks([changed]);
+        set(withPacks(get().packs.map((p) => (p.id === pack ? changed : p))));
+      }
+      await after?.();
     });
 
   /** Stores a changed magic item and puts it in the state; change returns null when the item is already as asked. */
@@ -359,6 +365,7 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
       queued(async () => {
         await deletePack(pack);
         forgetSkipped(pack);
+        await loggedDelete(deletePackDrafts(pack));
         set({ ...withPacks(get().packs.filter((p) => p.id !== pack)), pending: null });
       }),
     loadMagicItems: (items) =>
@@ -380,6 +387,7 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     removeMagicItem: (key) =>
       queued(async () => {
         await deleteMagicItem(key);
+        await loggedDelete(deleteFormDraft(magicItemDraftId(key)));
         set(withMagicItems(get().magicItems.filter((r) => r.id !== key)));
       }),
     saveItem: (pack, contentType, item) =>
@@ -399,14 +407,19 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     removeQuarantined: (id) =>
       queued(async () => {
         await deletePack(id);
+        await loggedDelete(deletePackDrafts(id));
         set({ quarantined: get().quarantined.filter((q) => q.id !== id) });
       }),
     removeItem: (pack, contentType, key) =>
-      update(pack, ({ plugin, disabledItems }) => {
-        const removed = withoutItem(plugin, contentType, key);
-        if (removed === plugin) return null;
-        return { plugin: removed, disabledItems: disabledItems.filter((item) => !sameItem(item, contentType, key)) };
-      }),
+      update(
+        pack,
+        ({ plugin, disabledItems }) => {
+          const removed = withoutItem(plugin, contentType, key);
+          if (removed === plugin) return null;
+          return { plugin: removed, disabledItems: disabledItems.filter((item) => !sameItem(item, contentType, key)) };
+        },
+        () => loggedDelete(deleteFormDraft(packItemDraftId(pack, contentType, key))),
+      ),
     setPackEnabled: (pack, enabled) =>
       update(pack, (record) => {
         if (packOn(record) === enabled) return null;

@@ -164,8 +164,8 @@ export function deleteDraft(id: string): Promise<void> {
   return write([{ store: "drafts", delete: id }]);
 }
 
-type StoreName = "characters" | "summaries" | "drafts" | "packs" | "magicItems";
-const storeNames: StoreName[] = ["characters", "summaries", "drafts", "packs", "magicItems"];
+type StoreName = "characters" | "summaries" | "drafts" | "packs" | "magicItems" | "formDrafts";
+const storeNames: StoreName[] = ["characters", "summaries", "drafts", "packs", "magicItems", "formDrafts"];
 type Write = { store: StoreName; put: { id: string } } | { store: StoreName; delete: string };
 
 interface Backend {
@@ -181,7 +181,7 @@ const builtFrom = (summary: CharacterSummary, record: unknown) => (record as Cha
 
 let backend: Promise<Backend> | undefined;
 
-/** Runs op on IndexedDB, or on memory if IndexedDB does not open. Exported, with write, for packs.ts. */
+/** Runs op on IndexedDB, or on memory if IndexedDB does not open. Exported for packs.ts and form-drafts.ts; packs.ts uses write also. */
 export async function run<T>(op: (db: Backend) => Promise<T>): Promise<T> {
   backend ??= openIndexedDb().catch(toMemory);
   return op(await backend);
@@ -218,8 +218,9 @@ function toMemory(reason: unknown): Backend {
 
 function openIndexedDb(): Promise<Backend> {
   return new Promise((resolve, reject) => {
-    // Version 2 adds packs, and version 3 magicItems. An upgrade creates only the stores not there yet, so it keeps the others' records.
-    const request = indexedDB.open("alchemy-5e", 3);
+    // Version 2 adds packs, version 3 magicItems, and version 4 formDrafts (ORC-514). An upgrade creates only the stores
+    // not there yet, so it keeps the others' records.
+    const request = indexedDB.open("alchemy-5e", 4);
     request.onupgradeneeded = () => {
       for (const name of storeNames) {
         if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name, { keyPath: "id" });

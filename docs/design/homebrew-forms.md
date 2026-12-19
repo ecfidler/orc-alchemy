@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Homebrew forms spec
-description: The settled design of the homebrew content forms for M9 - layout, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
+description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T20:53:05Z }
+generated: { by: claude-code/agent, at: 2026-12-18T23:30:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -140,8 +140,8 @@ Save and Cancel. A change to the frame changes each form.
   table, the focus is on the add button of that slot.
 * **A narrow page:** under 720px, each button, select, segment, add
   button and text field of a form is 40px tall, thus the labels of one row
-  stay on one line. The X of a card and of a row is 40px square. The X of a token, a link on a section rule and a link in a note
-  keep their size and get a tap area of 40px. The Customize dialog uses
+  stay on one line. The X of a card and of a row is 40px square. The X of a token, a link on a section rule, a link in a note
+  and the X of a note keep their size and get a tap area of 40px. The Customize dialog uses
   the forms, so it has the same sizes.
 * **A card on a narrow page:** under 520px, the X of a card is in the
   top-right corner of the card. The first field, the name, has the first
@@ -175,8 +175,8 @@ red.
 
 Added after M9 (ORC-211).
 
-* A form is **changed** when its record is different from the record that
-  it started with. The order of the keys does not count. A text field that
+* A form is **changed** when its record is different from the saved
+  record, or from the empty form for a new item. The order of the keys does not count. A text field that
   the user empties, a checkbox that the user clears, and a list with no
   picks are the same as a field that was not set. Thus a change that the
   user reverses is not a change.
@@ -186,9 +186,175 @@ Added after M9 (ORC-211).
   Leave is a ghost button (ORC-489). The text names the type of the form. A link in the navigation, the
   browser Back button and the **Cancel** link all open it.
 * A reload or a close of the tab from a changed form shows the warning of
-  the browser.
+  the browser only while a change is not in the draft yet: a write that
+  waits, runs or failed (ORC-514). When the draft holds the changes, a
+  reload asks nothing, and the form opens again with the changes. When
+  the database is in memory, a reload loses the draft, thus the warning
+  stays.
+* **Leave** removes the draft of the form. **Stay** keeps it. See
+  [The draft of a form](#the-draft-of-a-form).
 * **Save** does not ask. A save that fails keeps the guard on.
-* The forms have no draft and no autosave.
+
+# The draft of a form
+
+Added by ORC-514. While a form has changes that are not saved, the
+browser keeps them in a draft. Thus a reload, or a phone that discards
+the tab, does not lose the changes.
+
+## The store of a draft
+
+* While a form is changed, the browser keeps a draft of it in the store
+  `formDrafts` of the database `alchemy-5e`. A draft holds the record of
+  the form, the saved record that the form started with (its base), and
+  the time of the last write.
+* The id of a draft names the item, not the address of the form:
+  `new/<type>` for a new item, where `<type>` is the route name of the
+  form; `pack/<pack>/<content type>/<key>` for an item of a pack; and
+  `magicItems/<key>` for a custom magic item, the type stored outside
+  packs, by the name of its store. The pack, the content type and the key
+  are URI-encoded. Thus the draft of a new spell does not show on a new
+  feat, nor on the edit form of a stored spell. A stored item with the
+  key "new" does not share the draft of a new form.
+* Each change writes the draft after a wait of 500 ms. A page that goes
+  to the background writes it at once, because the phone can discard it.
+* When the browser cannot write the draft, the form works as with no
+  draft: a reload shows the warning of the browser. The alert "Saving to
+  this browser failed" of the app does not show, because it is about the
+  characters, and no character is lost.
+
+Scenarios:
+
+* **Given** a changed new form, **when** the wait of 500 ms ends,
+  **then** the draft holds the change, and a reload asks nothing.
+* **Given** a change that is not in the draft yet, **when** the user
+  reloads the page, **then** the browser shows its warning.
+* **Given** a change that is not in the draft yet, **when** the page goes
+  to the background, **then** the draft holds the change before the wait
+  ends.
+* **Given** a browser that cannot write the draft, **when** the user
+  changes the form, **then** the browser still warns at a reload, and
+  the alert "Saving to this browser failed" does not show.
+* **Given** a database in memory, **when** the draft holds the change,
+  **then** the browser still warns at a reload.
+* **Given** the draft of a new spell, **when** the user opens a new feat or
+  the edit form of a stored spell, **then** the form opens with no change
+  and no note.
+* **Given** a stored item with the key "new", **when** its form has a
+  draft, **then** the draft is not the draft of a new form.
+
+## The draft note
+
+* The page reads the draft before it shows the form, while it shows
+  "Reading the stored homebrew…". A form with a draft opens with the
+  changes in place. A draft that is the same as the saved item is no
+  draft: the page removes it. When the browser cannot read the draft, the
+  form opens as with no draft.
+* Directly under the title, a blue note says: "This form has your changes
+  from 18 Dec, 3:14 PM. They are not saved." with the link button
+  **Discard changes**. The note stays while the user changes the form.
+* The time is local, in the same format in each locale. It has the year
+  after the month when it is not the current year: "18 Dec 2025, 3:14
+  PM".
+* When the base of the draft is not the same as the saved item, the saved
+  item changed after the draft, for example by an import. The note then
+  adds "The saved spell changed after that. A Save replaces it." The text
+  names the type of the form. A draft of a new item does not add it.
+* The X of the note hides it. It keeps the changes and the draft.
+* A form that opens with a draft shows no problem under a field before the
+  user changes that field or presses Save, as in
+  [Save and the problems](#save-and-the-problems).
+* **Exception to [No layout shift](page-rules.md#no-layout-shift):** when
+  the user reverses each change by hand, the draft is removed and the
+  note goes away, and the form moves up. The note would then say what is
+  not true: the form has no changes.
+
+Scenarios:
+
+* **Given** a changed new form whose draft is written, **when** the user
+  reloads the page, **then** the browser asks nothing, and the form opens
+  with the changes and the note "This form has your changes from 18 Dec,
+  3:14 PM. They are not saved."
+* **Given** a changed edit form of a stored item, **when** the user reloads
+  the page, **then** the form opens with the changes and the note.
+* **Given** a draft from another year, **when** the form opens, **then**
+  the time in the note has the year: "18 Dec 2025, 3:14 PM".
+* **Given** a draft whose base is not the saved item, **when** the edit
+  form opens, **then** the note adds "The saved spell changed after that.
+  A Save replaces it."
+* **Given** a draft of a new item with any base, **when** the form opens,
+  **then** the note does not add that sentence.
+* **Given** a draft that is the same as the saved item, **when** the form
+  opens, **then** no note shows and the draft is removed.
+* **Given** a form that opened with a draft, **when** the user clicks the
+  X of the note, **then** the note goes away and the changes and the draft
+  stay.
+* **Given** a draft with a problem in the Name field, **when** the form
+  opens and the user leaves another field, **then** Name shows no problem
+  before a Save.
+* **Given** a form that opened with a draft, **when** the user reverses
+  each change, **then** the draft is removed and the note goes away.
+
+## Discard changes
+
+* **Discard changes** puts the saved item back in the form, removes the
+  draft, and removes the note. The
+  [status toast](sheet-interactivity.md#the-status-toast) says
+  "Discarded the changes." with **Undo**, and the focus goes to Undo. The
+  toast shows above the bar and takes no space, so nothing moves.
+* **Undo** puts the changes, the draft and the note back, and the focus
+  goes to Discard changes. The draft and the note get one time: the time
+  of the last write of the draft, or the time of the click for a change
+  that was not written yet. Thus a reload shows the time that the note
+  shows.
+* The next change of the form hides the toast and its Undo, because an
+  Undo then would replace the new change.
+* The X of the toast hides it. The changes stay discarded.
+* **Exception to [A removal](page-rules.md#a-removal):** Discard changes
+  takes text of the user, but it does not ask first, by the decision of
+  the owner in ORC-514. Undo puts each change and the draft back.
+
+Scenarios:
+
+* **Given** a form that opened with a draft, **when** the user clicks
+  Discard changes, **then** the form shows the saved item, the draft and
+  the note are removed, and the toast says "Discarded the changes." with
+  the focus on Undo.
+* **Given** the toast "Discarded the changes.", **when** the user clicks
+  Undo, **then** the changes, the draft with its old time and the note
+  come back, with the focus on Discard changes.
+* **Given** a change that is not in the draft yet, **when** the user
+  clicks Discard changes and then Undo, **then** the note shows the time
+  that the draft has.
+* **Given** the toast "Discarded the changes.", **when** the user changes
+  the form, **then** the toast and its Undo go away.
+* **Given** the toast "Discarded the changes.", **when** the user clicks
+  its X, **then** the toast goes away and the form keeps the saved item.
+
+## The delete of a draft
+
+* A Save that succeeds removes the draft, and so does Leave after the
+  leave question. Stay keeps it. See
+  [Leaving a changed form](#leaving-a-changed-form).
+* The delete of an item on My Content removes the draft of the item. The
+  delete of a pack, also of a pack that did not read, removes the draft
+  of each item of the pack. The delete of a custom magic item removes the
+  draft of its form.
+
+Scenarios:
+
+* **Given** a form with a draft, **when** a Save succeeds, **then** no
+  draft is left.
+* **Given** a form with a draft, **when** the user chooses Stay, **then**
+  the draft stays.
+* **Given** a form with a draft, **when** the user chooses Leave in the
+  leave question, **then** no draft is left.
+* **Given** an item of a pack with a draft, **when** the user deletes the
+  item or its pack, **then** its draft is removed, and the drafts of the
+  other items stay.
+* **Given** a pack that did not read and a draft of one of its items,
+  **when** the user deletes the pack, **then** the draft is removed.
+* **Given** a custom magic item with a draft, **when** the user deletes
+  the item, **then** its draft is removed.
 
 # Field styling
 

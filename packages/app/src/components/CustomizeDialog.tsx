@@ -153,7 +153,7 @@ export function CustomizeDialog({ open, builder, initial, title, check, note, re
   const [removes, removesNow] = useRemovedPicks(ok ? item : null, removedPicks);
   const frame = useRef<HTMLDivElement>(null);
   const gate = useShownProblems(problems, record, initial, frame);
-  // The form has no draft, so a reload or a close of the tab warns first, as on the My Content forms.
+  // The dialog has no draft, so a reload or a close of the tab warns first. The My Content forms keep a draft (ORC-514).
   useUnloadWarning(open && changed);
 
   async function close() {

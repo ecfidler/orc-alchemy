@@ -19,7 +19,8 @@ async function reload() {
   const storage = await import("../storage/packs.ts");
   const load = (name: string) => useHomebrew.getState().load(`${name}.orcbrew`, readPack(name));
   const imports = await import("../engine/import.ts");
-  return { engine, bundleHomebrew, restorePacks, useHomebrew, load, ...imports, ...storage };
+  const drafts = await import("../storage/form-drafts.ts");
+  return { engine, bundleHomebrew, restorePacks, useHomebrew, load, drafts, ...imports, ...storage };
 }
 
 // Each test starts with an empty database.
@@ -217,6 +218,19 @@ test("a stored record that does not read or build is quarantined and kept, and t
     { id: "breaks", reason: expect.stringMatching(/^The engine could not build it: /) },
   ]);
   expect(await app.listPacks()).toEqual(stored);
+});
+
+test("the delete of a quarantined record deletes the drafts of its items (ORC-514)", async () => {
+  let app = await reload();
+  await app.savePacks([breaks]);
+  app = await reload();
+  await app.restorePacks();
+  expect(app.useHomebrew.getState().quarantined.map((q) => q.id)).toEqual(["breaks"]);
+  const { saveFormDraft, readFormDraft, packItemDraftId } = app.drafts;
+  const id = packItemDraftId("breaks", "orcpub.dnd.e5/spells", "fire-pop");
+  await saveFormDraft({ id, record: { "~:name": "Changed" }, base: {}, updatedAt: "2026-12-18T15:14:00.000Z" });
+  await app.useHomebrew.getState().removeQuarantined("breaks");
+  expect(await readFormDraft(id)).toBeUndefined();
 });
 
 test("a file with a pack named as a quarantined record is refused, and the record is kept", async () => {
@@ -417,6 +431,17 @@ test("magic items load enabled, sorted by key, and are kept after a reload", asy
   app = await reload();
   await app.restorePacks();
   expect(app.useHomebrew.getState().magicItems.map((r) => r.item)).toEqual(magicItems.map((r) => r.item));
+});
+
+test("the delete of a magic item deletes the draft of its form, and only that draft (ORC-514)", async () => {
+  const app = await reload();
+  await app.useHomebrew.getState().loadMagicItems(customItems(app));
+  const { saveFormDraft, readFormDraft, magicItemDraftId } = app.drafts;
+  const ids = [magicItemDraftId("emberbrand"), magicItemDraftId("pearl-of-stillwater")];
+  const draft = (id: string) => ({ id, record: { "~:name": "Changed" }, base: {}, updatedAt: "2026-12-18T15:14:00.000Z" });
+  for (const id of ids) await saveFormDraft(draft(id));
+  await app.useHomebrew.getState().removeMagicItem("emberbrand");
+  expect(await Promise.all(ids.map(readFormDraft))).toEqual([undefined, draft(ids[1])]);
 });
 
 test("turning a magic item off or deleting it changes the content and the fingerprint", async () => {
