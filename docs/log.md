@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-19
+
+* **Creation**: Added the [2014 engine spec](design/2014-engine.md), the spec for the *2014 port* project (`ORC-97`) covering shared core upgrades, `rules2014` and `Built2014`, `srd51.json`, `.orcbrew` storage and import pipelines, edition-aware play-state rules, app cutover, and the retirement of `@pubdoor/dmv` (ORC-537).
+
 ## 2026-12-17
 
 * **Creation**: Added the [Spec format](conventions/spec-format.md) convention: rule names, scenarios, one home for a shared rule, the spec changes of an issue, and the short proposal for mid-size work. The [Page rules](design/page-rules.md) list the move of a shared rule as a third way to add a rule (ORC-535).
