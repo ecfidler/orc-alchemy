@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { storedValue } from "../engine/description.ts";
+import { DESCRIPTION_FIELDS, NAME_KEY, storedValue } from "../engine/description.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { newCharacter } from "../engine/new-character.ts";
 import { useCharacter } from "../state/character.ts";
@@ -59,6 +59,39 @@ test("the other 18 fields are ui TextInput and TextArea fields with the label ab
     expect(label.className).toContain("ui-field-label");
     expect(label.firstElementChild!.className).toBe("ui-label");
   }
+});
+
+test("the fields are in four groups, each named by its h3 heading, with Alignment first (ORC-504)", () => {
+  open("description-groups");
+  const groups = builder()
+    .getAllByRole("group")
+    .filter((group) => group.querySelector(":scope > h3"));
+  const outline = groups.map((group) => [
+    group.querySelector(":scope > h3")!.textContent,
+    // The label of each field, in page order.
+    [...group.querySelectorAll(".ui-label")].map((label) => label.textContent),
+  ]);
+  expect(outline).toEqual([
+    ["Details", ["Alignment", "Player Name", "Experience Points"]],
+    ["Appearance", ["Age", "Sex", "Height", "Weight", "Hair Color", "Eye Color", "Skin Color", "Image URL"]],
+    ["Personality", ["Personality Trait 1", "Personality Trait 2", "Ideals", "Bonds", "Flaws"]],
+    ["Backstory", ["Description/Backstory", "Faction Name", "Faction Image URL"]],
+  ]);
+  // The heading is the name of its group for a screen reader.
+  for (const name of ["Details", "Appearance", "Personality", "Backstory"])
+    expect(builder().getByRole("group", { name }).querySelector("h3")!.textContent).toBe(name);
+  // Each group stays open: it has no control that closes it.
+  for (const group of groups) expect(within(group).queryByRole("button", { expanded: true })).toBeNull();
+});
+
+test("the groups show each description field but the name, and Alignment: a new field needs a group (ORC-504)", () => {
+  open("description-all-fields");
+  const labels = builder()
+    .getAllByRole("group")
+    .filter((group) => group.querySelector(":scope > h3"))
+    .flatMap((group) => [...group.querySelectorAll(".ui-label")].map((label) => label.textContent));
+  const fields = DESCRIPTION_FIELDS.filter((field) => field.key !== NAME_KEY).map((field) => field.label);
+  expect([...labels].sort()).toEqual(["Alignment", ...fields].sort());
 });
 
 test("a player name is written on blur", () => {

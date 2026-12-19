@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-07T02:57:00Z }
+generated: { by: claude-code/agent, at: 2026-12-18T23:05:02Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -319,8 +319,21 @@ step.[^orc-330]
   steps.[^orc-488]
 * The Spells step is not such a step when a class of the character
   prepares spells. The step then has spells to prepare.
+* A spell to prepare is a pick left. The mark of the Spells step, the
+  name of its button and its button in the row of the last step count
+  the picks left of the spell selections and the spells to prepare of
+  each class with a known limit. A class over its limit adds to the red
+  mark. A class with no known limit adds nothing.[^orc-504]
+* The spells to prepare of a class are the smaller of two numbers: the
+  limit minus the prepared spells, and the spells of the class that the
+  user can change and has not prepared. A wizard with 1 spell in the
+  spellbook and a limit of 3 has 1 to prepare. The heading mark of the
+  Prepared spells section shows the same number.[^orc-504]
 * The rail does not wrap. When it is wider than the page, it scrolls
-  sideways, and the open step scrolls into view.
+  sideways, and the open step scrolls into view. The rail then has the
+  scroll cue of the [Theme spec](theme.md#controls) ("Scroll cue") on
+  each side that has more steps. The shade is under the text of the
+  steps. When the ten steps fit, no shade shows.[^orc-504]
 * The step title is an `<h2>` with "Step 4 of 10" at its right.
 * Back and Next are below the step. Next names the step that follows:
   "Next: Background". The Name step has no Back. The Description step
@@ -351,6 +364,38 @@ The step that opens:[^orc-333]
 * A new character opens on Name.
 * The Edit button of a sheet opens the first step with a left mark or a
   red mark. If no step has a mark, it opens Class.
+* A spell to prepare does not count for the Edit button. So the Edit
+  button does not open Spells because of the spells to
+  prepare.[^orc-504]
+
+Scenarios of the spells to prepare:[^orc-504]
+
+* **Given** a Life cleric 9 with 8 of 12 spells prepared, **when** the
+  builder shows, **then** the Prepared spells heading says "4 left" and
+  the Spells button of the rail has the name "Spells, 4 picks left".
+* **Given** the same cleric, **when** the user opens Description,
+  **then** the row "Steps with picks left" has the button "Spells, 4
+  picks left".
+* **Given** a wizard with 1 spell in the spellbook and a limit of 3,
+  **when** the Spells step counts, **then** it has 1 pick left. **When**
+  the wizard prepares the spell, **then** it has 0.
+* **Given** a class 1 spell over its limit, **when** the Spells step
+  counts, **then** it has 1 pick to remove.
+* **Given** a class with no known limit, **when** the Spells step
+  counts, **then** the class adds nothing.
+* **Given** spells to prepare and no other pick left, **when** the user
+  clicks Edit on the sheet, **then** the builder opens Class.
+
+Scenarios of the scroll cue:[^orc-504]
+
+* **Given** a page 390px wide, **when** the rail shows its first steps,
+  **then** the shade is at the right side only.
+* **When** the user scrolls the rail to the middle, **then** the shade
+  is at both sides.
+* **When** the user scrolls the rail to its end, **then** the shade is
+  at the left side only.
+* **Given** a page 1280px wide, **when** the ten steps fit, **then** no
+  shade shows.
 
 ## The summary card
 
@@ -1074,9 +1119,11 @@ show these selections. They show a line in
   proficient.
 * A section uses the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
-* Under the heading of a group, one line of tokens with no X shows what
-  the character has from fixed sources, with the source: "Insight
-  (Acolyte)". It has the label "Already has".
+* Under the heading of a group, one line shows what the character has
+  from fixed sources, with the source: "Insight (Acolyte)". It has the
+  label "Already has". Each entry is a Source tag, with the look that
+  the [Theme spec](theme.md#controls) gives ("Source tag"): no X and no
+  action. It does not look like a Token.[^orc-504]
 * A skill, a language or a tool that the character has from a different
   source shows as not available, with the source as the reason.
 * The engine merges the Languages selections of the race and the
@@ -1092,13 +1139,25 @@ show these selections. They show a line in
   "Expertise: Rogue" opens "Skill Expertise: Rogue".[^orc-366]
 * The group heading is an `<h3>`, and the section headings are
   `<h4>`.[^orc-346]
-* The tokens of "Already has" are in the order of the names. The engine
-  gives no source for a language, and for some fixed skills and tools.
-  Then the source is the race, the background or the class without
-  which the character does not have the item. A token with no source
-  found shows the name only. An item that the character picked shows
-  only when a fixed source gives it too, for example the Perception of a
-  rogue who picked it and then became an elf.[^orc-346]
+* The Source tags of "Already has" are in the order of the names. The
+  engine gives no source for a language, and for some fixed skills and
+  tools. Then the source is the race, the background or the class
+  without which the character does not have the item. A Source tag with
+  no source found shows the name only. An item that the character
+  picked shows only when a fixed source gives it too, for example the
+  Perception of a rogue who picked it and then became an elf.[^orc-346]
+  [^orc-504]
+
+Scenarios of "Already has":[^orc-504]
+
+* **Given** a half-elf acolyte, **when** the step opens, **then** the
+  Skills group shows "Already has" with the Source tags "Insight
+  (Acolyte)" and "Religion (Acolyte)", and the Languages group shows
+  "Common (Half-Elf)" and "Elvish (Half-Elf)".
+* **When** the user clicks a Source tag, **then** nothing happens: it
+  has no X and is not a button.
+* **When** the user picks "Perception" for the half-elf, **then** the
+  Source tags of Skills do not change.
 
 # The Feats step
 
@@ -1153,6 +1212,22 @@ hands and the prepared spells stay as today.
   count as the left mark at its right, as each other selection: "1
   left", "Done" or "Remove 1". A class with no known limit shows its
   count as text under the heading: "8 prepared".[^orc-488]
+* The Random character prepares spells. After the autofill, each class
+  that prepares spells has spells prepared up to its limit, or each
+  spell that it can change when those are fewer. A spell is stored as
+  the Spells panel stores it: in the prepared spells of its
+  class.[^orc-504]
+* A class can have a feature with the name "Spellcasting" or "Pact
+  Magic" and no spell data: no caster entry on the sheet and no spell
+  selection. A pack class with a trait of text only is an example. For
+  each such class at or above the level of the feature, the Spells step
+  shows one line, with the look of the empty line: "Artificer
+  (Alternate) has a Spellcasting feature, but its pack gives the class
+  no spells. To add them, turn on Spellcasting for the class in My
+  Content." The line has the class name without its pack. On an empty
+  step it comes after "This character has no spell to pick.". On a step
+  with the spell selections of another class it is at the start of the
+  step.[^orc-504]
 * A spell selection shows its heading with the left mark, the names of
   its picks, and an "Add spells" button with the `sparkles`
   icon.[^orc-357] The name of the button has the selection: "Add spells:
@@ -1218,6 +1293,23 @@ hands and the prepared spells stay as today.
   selections when the spell records load.
 * A starting equipment selection gets the control of
   [The control for each kind of selection](#the-control-for-each-kind-of-selection).
+
+Scenarios of the Random character and the class with no spells:[^orc-504]
+
+* **When** the user makes a Random character of a class that prepares
+  spells, **then** the class has no spell to prepare and none to
+  remove.
+* **Given** the pack `duplicate-external-b` and an Artificer
+  (Alternate) 1, **when** the Spells step shows, **then** it says "This
+  character has no spell to pick." and then "Artificer (Alternate) has
+  a Spellcasting feature, but its pack gives the class no spells. To add
+  them, turn on Spellcasting for the class in My Content."
+* **Given** a wizard 1 and an Artificer (Alternate) 1, **when** the
+  Spells step shows, **then** the line of the artificer is at the start
+  of the step, and "This character has no spell to pick." does not
+  show.
+* **Given** a wizard 1 only, **when** the Spells step shows, **then**
+  no such line shows.
 
 ## The starting equipment
 
@@ -1328,7 +1420,33 @@ Treasure and Weapons, in the order of the step.
 * The one-line fields are three in a row on a step 600px wide or more,
   and one on a narrower step, as on a phone. The width of the step
   counts, not the width of the page. A text area and a URL field have the
-  full width.[^orc-352]
+  full width.[^orc-352] This rule applies in each group.[^orc-504]
+* The fields are in four groups, each with a heading, in this
+  order:[^orc-504]
+
+  | Group | Fields, in order |
+  |---|---|
+  | Details | Alignment, Player Name, Experience Points |
+  | Appearance | Age, Sex, Height, Weight, Hair Color, Eye Color, Skin Color, Image URL |
+  | Personality | Personality Trait 1, Personality Trait 2, Ideals, Bonds, Flaws |
+  | Backstory | Description/Backstory, Faction Name, Faction Image URL |
+
+* The heading of a group is an `<h3>`, with the look of the group
+  headings of the Proficiencies step. The heading is the name of the
+  group for a screen reader. Each group stays open: no control closes
+  it.[^orc-504]
+
+Scenarios of the groups:[^orc-504]
+
+* **When** the step opens, **then** it shows the headings "Details",
+  "Appearance", "Personality" and "Backstory", in this order.
+* **When** the step opens, **then** the group "Details" holds
+  "Alignment", "Player Name" and "Experience Points", in this order, and
+  each other group holds the fields of the table, in its order.
+* **When** a screen reader reads a field of the group "Appearance",
+  **then** the name of its group is "Appearance".
+* **When** the step opens, **then** no group has a control that closes
+  it.
 
 # Keyboard and screen reader
 
@@ -1347,6 +1465,25 @@ Treasure and Weapons, in the order of the step.
 * After Next or Back, and after the Back or Forward button of the
   browser, the focus goes to the step title. After a click on the rail,
   the focus stays on the rail.[^orc-434]
+* After the step title, the step has the button "Skip to Next". It is
+  the first Tab stop of the step after the title. It shows only while it
+  has the focus, with the look of the skip button of the shell
+  ([Theme spec](theme.md#app-shell), "Skip button"). It is a button and
+  not a link. It puts the focus on Next. On the Description step the
+  text is "Skip to Go to the sheet", and the focus goes to "Go to the
+  sheet". The button is out of the flow, so the title row does not move
+  when it shows. It is under the start of the title row, with its left
+  edge at the left edge of the row and its top just below the rule
+  under the row.[^orc-504]
+
+Scenarios of the skip button:[^orc-504]
+
+* **When** the user presses Tab after the title of the Class step,
+  **then** the focus is on the button "Skip to Next".
+* **When** the user presses "Skip to Next", **then** the focus is on
+  "Next: Background".
+* **Given** the Description step, **when** the user presses "Skip to Go
+  to the sheet", **then** the focus is on the link "Go to the sheet".
 
 # What a 2024 builder changes
 
@@ -1471,6 +1608,7 @@ one depends only on parts of the frame.
 [^orc-442]: Builder option cards: a one-pick choice swaps on click, a full choice disables the other cards, <https://linear.app/orc-alchemy/issue/ORC-442>
 [^orc-488]: Builder: an Impeccable critique of the whole flow, and the fixes, <https://linear.app/orc-alchemy/issue/ORC-488>
 [^orc-503]: Builder: the SRD text of the Compendium for the race traits in the race panel, <https://linear.app/orc-alchemy/issue/ORC-503>
+[^orc-504]: Builder: the small findings of the flow critique that wait, <https://linear.app/orc-alchemy/issue/ORC-504>
 [^orc-505]: Builder: an "Arrange for {class}" button on the Ability scores step, <https://linear.app/orc-alchemy/issue/ORC-505>
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>

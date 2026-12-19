@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "./Button.tsx";
 import { PixelIcon } from "./Icon.tsx";
 import { InlineNote, NoteCount } from "./StuckNote.tsx";
+import { useScrollFade } from "./scroll-fade.ts";
 
 const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
 
@@ -25,6 +26,8 @@ export interface RailStep {
  * of its step, and then its marks. The current step has a strong underline
  * and `aria-current="step"`. The row does not wrap: when it is wider than
  * its column, it scrolls sideways, and the current step scrolls into view.
+ * Each side with more steps past it then has the scroll cue (`useScrollFade`
+ * on the inline axis, ORC-504).
  * The marks are hidden from a screen reader, and the name of a button has
  * them in words: "Class, 2 picks left".
  */
@@ -40,6 +43,7 @@ export function StepRail({
   onStepChange: (value: string) => void;
 }) {
   const list = useRef<HTMLOListElement>(null);
+  useScrollFade(list, "inline");
 
   // The current step scrolls into view in the row only: the page does not scroll.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new current step is the trigger; the effect finds it in the DOM.
@@ -56,7 +60,7 @@ export function StepRail({
 
   return (
     <nav aria-label={label} className="ui-rail">
-      <ol ref={list} className="ui-rail-list">
+      <ol ref={list} className="ui-rail-list ui-scroll-fade" data-axis="inline">
         {steps.map((step, i) => {
           const left = step.left ?? 0;
           const over = step.over ?? 0;

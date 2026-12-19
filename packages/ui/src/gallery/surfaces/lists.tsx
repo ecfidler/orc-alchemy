@@ -1,10 +1,10 @@
 // The gallery sections of the parts that list items or lay out a page (ORC-417): ListPanel, ListRow, Table, Tabs,
-// StepRail with LeftMark, and the flag tabs.
-import { useState } from "react";
+// StepRail with LeftMark, the flag tabs, and the skip button.
+import { useRef, useState } from "react";
 import { Button } from "../../Button.tsx";
 import { ListPanel, type ListPanelItem } from "../../ListPanel.tsx";
 import { ListRow } from "../../ListRow.tsx";
-import { type FlagColor, FlagTab, FlagTabs } from "../../Shell.tsx";
+import { type FlagColor, FlagTab, FlagTabs, SkipButton } from "../../Shell.tsx";
 import { LeftMark, type RailStep, StepRail } from "../../StepRail.tsx";
 import { NoteCount } from "../../StuckNote.tsx";
 import { Table, type TableColumn, type TableSort } from "../../Table.tsx";
@@ -256,6 +256,11 @@ function StepRailExamples() {
       <Example label="Steps with no mark, picks left, picks to remove, both, and dimmed">
         <StepRail label="Order steps" steps={STEPS} current={current} onStepChange={setCurrent} />
       </Example>
+      <Example label="In a narrow column: the row scrolls sideways, with the scroll cue on each side with more steps">
+        <div className="max-w-[320px]">
+          <StepRail label="Order steps, narrow" steps={STEPS} current={current} onStepChange={setCurrent} />
+        </div>
+      </Example>
       <Example label="LeftMark: picks left, picks to remove, done, done in green">
         <div className="flex flex-col gap-2">
           <MarkHeading name="Colors" left={2} />
@@ -285,6 +290,25 @@ function StepRailExamples() {
           <Button size="small" onClick={() => setLeft((n) => n + 1)}>
             Take one back
           </Button>
+        </div>
+      </Example>
+    </Examples>
+  );
+}
+
+function SkipButtonExample() {
+  const end = useRef<HTMLButtonElement>(null);
+  return (
+    <Examples stack>
+      <Example label="Tab into the box: the button shows under the title, and it puts the focus on Next">
+        <div className="flex flex-col items-start gap-10">
+          <div className="relative">
+            <h4 className="font-display text-[20px]">Equipment</h4>
+            <SkipButton local onSkip={() => end.current?.focus()}>
+              Skip to Next
+            </SkipButton>
+          </div>
+          <Button ref={end}>Next: Description</Button>
         </div>
       </Example>
     </Examples>
@@ -324,4 +348,5 @@ export const LIST_SECTIONS: readonly GallerySection[] = [
   { id: "tabs", title: "Tabs", shows: ["Tabs"], Body: TabsExample },
   { id: "step-rail", title: "Step rail, left mark and note count", shows: ["StepRail", "LeftMark", "NoteCount"], Body: StepRailExamples },
   { id: "flag-tabs", title: "Flag tabs", shows: ["FlagTabs", "FlagTab"], Body: FlagTabsExample },
+  { id: "skip-button", title: "Skip button", shows: ["SkipButton"], Body: SkipButtonExample },
 ];

@@ -30,10 +30,10 @@ const outline = () =>
   [...screen.getByRole("region", { name: "Builder" }).querySelectorAll("h3, h4")].map(
     (h) => `${h.tagName} ${h.textContent?.replace(/,(\d+ left|Done|Remove \d+)$/, "")}`,
   );
-/** The "Already has" tokens of a group. */
+/** The "Already has" Source tags of a group. */
 const alreadyHas = (group: string) => {
   const line = within(builder().getByRole("group", { name: group })).queryByRole("group", { name: "Already has" });
-  return line ? [...line.querySelectorAll(".ui-token-label")].map((label) => label.textContent) : [];
+  return line ? [...line.querySelectorAll("[data-source-tag]")].map((tag) => tag.textContent) : [];
 };
 
 test("a half-elf acolyte: the Skills and Languages groups, what it already has, and one merged Languages section", () => {
@@ -43,8 +43,16 @@ test("a half-elf acolyte: the Skills and Languages groups, what it already has, 
   expect(builder().queryByRole("group", { name: "Tools" })).toBeNull();
   expect(alreadyHas("Skills")).toEqual(["Insight (Acolyte)", "Religion (Acolyte)"]);
   expect(alreadyHas("Languages")).toEqual(["Common (Half-Elf)", "Elvish (Half-Elf)"]);
-  // The tokens have no X.
-  for (const line of builder().getAllByRole("group", { name: "Already has" })) expect(within(line).queryByRole("button")).toBeNull();
+  // The entries are Source tags, not ui Tokens: no X and no action (ORC-504).
+  for (const line of builder().getAllByRole("group", { name: "Already has" })) {
+    expect(within(line).queryByRole("button")).toBeNull();
+    expect(line.querySelector(".ui-token")).toBeNull();
+    expect(
+      within(line)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([...line.querySelectorAll("[data-source-tag]")].map((tag) => tag.textContent));
+  }
   // The heading has the left mark in its text.
   expect(within(section("Languages: Acolyte, Half-Elf")).getByRole("heading").textContent).toBe("Languages: Acolyte, Half-Elf,3 left");
 });

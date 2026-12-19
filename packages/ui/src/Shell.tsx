@@ -4,6 +4,20 @@ import { cloneElement, type ReactElement, type ReactNode, useRef } from "react";
 export type PageWidth = "text" | "standard" | "full";
 
 /**
+ * A skip button (ORC-489, ORC-504): it shows only while it has the focus, and `onSkip` puts the focus past a part of
+ * the page. It is a button and not a link, so the address does not change. Without `local` it is the button of the
+ * shell, at the top-left corner of the window. With `local` it is under the start of its parent, which has
+ * `position: relative`, and out of the flow, so nothing moves when it shows.
+ */
+export function SkipButton({ local = false, onSkip, children }: { local?: boolean; onSkip: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className={local ? "ui-skip-link ui-skip-link-local" : "ui-skip-link"} onClick={onSkip}>
+      {children}
+    </button>
+  );
+}
+
+/**
  * The binder shell: a margin rail with the logo and the navigation, then the
  * page column. At 680px and below the rail is a strip along the top. `width`
  * is the width of the page, which sits at the left of the column.
@@ -12,11 +26,8 @@ export function Shell({ logo, nav, width, children }: { logo: ReactNode; nav: Re
   const main = useRef<HTMLElement>(null);
   return (
     <div className="ui-shell">
-      {/* The first Tab stop of each page: it shows on focus and puts the focus on the page (ORC-489). A button, so the
-      address does not change. */}
-      <button type="button" className="ui-skip-link" onClick={() => main.current?.focus()}>
-        Skip to the page
-      </button>
+      {/* The first Tab stop of each page: it puts the focus on the page (ORC-489). */}
+      <SkipButton onSkip={() => main.current?.focus()}>Skip to the page</SkipButton>
       <aside className="ui-shell-rail">
         {logo}
         {nav}

@@ -24,7 +24,7 @@ test("fighter-1's scores by hand: a standard human with the standard scores, the
   const scores = section(page, "Base Ability Scores");
   const total = scores.locator("[data-total]");
   await expect(total).toHaveText(["Total 16", "Total 15", "Total 14", "Total 13", "Total 11", "Total 9"]);
-  await expect(scores.locator("[data-token]")).toHaveText(Array(6).fill("+1 Race"));
+  await expect(scores.locator("[data-source-tag]")).toHaveText(Array(6).fill("+1 Race"));
   await expect(str).toHaveText("16 +3");
 
   // STR and DEX change places: two clicks on their chips (ORC-345).

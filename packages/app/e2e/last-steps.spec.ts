@@ -59,7 +59,8 @@ test("orc-357 a new wizard adds a cantrip and a 1st-level spell in the popups, a
 
   await addSpells(page, "Wizard Spells Known", ["Magic Missile"]);
   await expect(section(page, "Wizard Spells Known").getByRole("list", { name: "Chosen: Wizard Spells Known" })).toHaveText("Magic Missile");
-  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 7 picks left");
+  // 2 cantrips and 5 spells left to pick, and 1 spell to prepare (ORC-504).
+  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 8 picks left");
   expect(await boxes(spellParts(page))).toEqual(before);
   // At the maximum, the other boxes are disabled, with the reason.
   await addSpells(page, "Wizard Cantrips Known", ["Acid Splash", "Light"]);

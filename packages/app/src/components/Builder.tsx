@@ -3,8 +3,8 @@
 // autosaves. The step rail, the step title, Back and Next, and the left marks
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
-import { Button, ButtonLink, NoteCount, SidePanel, StepRail } from "@orc-alchemy/ui";
-import { Fragment, type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { Button, ButtonLink, NoteCount, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";
+import { cloneElement, Fragment, type ReactElement, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
   type BuilderSelection,
   type BuilderStep,
@@ -37,7 +37,7 @@ import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { SelectionControl } from "./SelectionControl.tsx";
-import { PreparedSpells, SpellStepSelection } from "./Spells.tsx";
+import { NoSpellsLines, PreparedSpells, SpellStepSelection } from "./Spells.tsx";
 import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
 import { Heading } from "./selection-heading.tsx";
 
@@ -98,7 +98,8 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
     0,
   );
   const step = steps[index];
-  const counts = remainingByStep(steps);
+  // The spells to prepare are picks left in the rail and on the last step, but not for the step that opens (ORC-504).
+  const counts = remainingByStep(steps, sheet);
   const rail = steps.map((s, i) => ({ value: s.name, label: s.name, left: counts[i].toDo, over: counts[i].tooMany, dimmed: s.empty }));
 
   // The phone taps of the builder (ORC-488, index.css).
@@ -107,6 +108,8 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   // After Next, Back, or the browser's Back and Forward, the focus goes to the step title (spec, "Keyboard and screen
   // reader"). After a click on the rail, the focus stays on the rail. The step that opens does not take the focus.
   const title = useRef<HTMLHeadingElement>(null);
+  const builder = useRef<HTMLElement>(null);
+  const forward = useRef<HTMLButtonElement & HTMLAnchorElement>(null);
   const shown = useRef(stepName);
   const fromRail = useRef(false);
   // The name field gets the focus only when the builder opens on Name, as a new character does.
@@ -149,21 +152,24 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
         is 338px wide, a little more than the 323px that its controls need. Under 860px the card does not show, so the
         step does not get narrower than its controls (ORC-353). */}
         <div className="grid items-start gap-7 min-[860px]:grid-cols-[minmax(0,1fr)_250px]">
-          <section aria-label="Builder" className="min-w-0 space-y-4">
+          <section ref={builder} aria-label="Builder" className="min-w-0 space-y-4">
             {/* The heading names of the open step's sections, and where the character's picks come from (ORC-343). */}
             <StepFrameProvider steps={steps} step={step}>
               <OpenStepProvider open={go}>
                 {step && (
                   <>
-                    <div className="flex items-baseline justify-between gap-3 border-b border-rule-strong pb-1.5">
+                    <div className="relative flex items-baseline justify-between gap-3 border-b border-rule-strong pb-1.5">
                       <h2 ref={title} tabIndex={-1} className="text-[26px] leading-tight font-semibold">
                         {step.name}
                       </h2>
+                      <SkipForward kind={forwardKind(next, sheetLink)} onSkip={() => forward.current?.focus()} />
                       <span className="font-sans text-[12.5px] whitespace-nowrap text-ink-muted">
                         Step {index + 1} of {steps.length}
                       </span>
                     </div>
                     {step.empty && <p className="font-sans text-[13.5px] text-ink-muted">{EMPTY_LINE[step.name]}</p>}
+                    {/* A class with a Spellcasting feature and no spells: after the empty line, or at the start of the step (ORC-504). */}
+                    {step.name === SPELLS_STEP && <NoSpellsLines selections={step.selections} />}
                     {/* The Proficiencies step has its selections in groups (ORC-346). */}
                     {!step.empty && step.name === PROFICIENCIES_STEP && (
                       <ProficienciesStep step={step} section={(selection) => <Selection selection={selection} />} />
@@ -175,7 +181,15 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                     {/* A class that prepares from its whole list can have no spell to pick, and still spells to prepare. */}
                     {step.name === SPELLS_STEP && <PreparedSpells />}
                     {step.name === EQUIPMENT_STEP && <Hands lists={step.selections.filter(isList)} />}
-                    <StepFoot open={open} back={back} next={next} go={go} sheetLink={sheetLink} onOpenSheet={sheet ? () => setSheetOpen(true) : undefined} />
+                    <StepFoot
+                      open={open}
+                      back={back}
+                      next={next}
+                      go={go}
+                      sheetLink={sheetLink}
+                      onOpenSheet={sheet ? () => setSheetOpen(true) : undefined}
+                      forward={forward}
+                    />
                   </>
                 )}
               </OpenStepProvider>
@@ -200,12 +214,15 @@ interface StepFootProps {
   sheetLink: BuilderProps["sheetLink"];
   /** Opens the sheet panel; undefined before the character has a sheet. */
   onOpenSheet: (() => void) | undefined;
+  /** Gets the forward control, Next or "Go to the sheet", for "Skip to Next". */
+  forward: RefObject<HTMLButtonElement & HTMLAnchorElement>;
 }
 
 /** The foot of the open step: the steps with picks left on the last step, then Back, Sheet and Next. */
-function StepFoot({ open, back, next, go, sheetLink, onOpenSheet }: StepFootProps) {
+function StepFoot({ open, back, next, go, sheetLink, onOpenSheet, forward }: StepFootProps) {
   // On the last step, a button for each step with picks left, with its mark, above Back and "Go to the sheet". Nothing
   // shows when no pick is left (ORC-488).
+  const kind = forwardKind(next, sheetLink);
   return (
     <div className="space-y-3 border-t border-rule pt-3 max-[720px]:border-t-0 max-[720px]:pt-0">
       {open.length > 0 && (
@@ -234,22 +251,43 @@ function StepFoot({ open, back, next, go, sheetLink, onOpenSheet }: StepFootProp
             Sheet
           </Button>
         )}
-        {next ? (
-          <Button variant="solid" onClick={() => go(next.name)}>
+        {kind === "next" && next && (
+          <Button ref={forward} variant="solid" onClick={() => go(next.name)}>
             Next: {next.name}
           </Button>
-        ) : (
-          sheetLink && (
-            <ButtonLink variant="solid" render={sheetLink}>
-              Go to the sheet
-            </ButtonLink>
-          )
+        )}
+        {kind === "sheet" && sheetLink && (
+          <ButtonLink variant="solid" render={cloneElement(sheetLink, { ref: forward })}>
+            Go to the sheet
+          </ButtonLink>
         )}
       </div>
       <div aria-hidden="true" className="hidden h-[calc(var(--builder-bar-height)+env(safe-area-inset-bottom,0px))] max-[720px]:block" />
     </div>
   );
 }
+
+/**
+ * The first Tab stop after the step title (ORC-504): "Skip to Next", or "Skip to Go to the sheet" on the last step. It
+ * shows only with the focus, out of the flow, with the look of the skip link of the shell. Nothing when the step foot
+ * has neither control.
+ */
+function SkipForward({ kind, onSkip }: { kind: ForwardKind; onSkip: () => void }) {
+  if (kind === undefined) return null;
+  return (
+    <SkipButton local onSkip={onSkip}>
+      {kind === "next" ? "Skip to Next" : "Skip to Go to the sheet"}
+    </SkipButton>
+  );
+}
+
+type ForwardKind = "next" | "sheet" | undefined;
+
+/**
+ * The forward control of the step foot (ORC-504): Next, or "Go to the sheet" on the last step, or none. StepFoot shows
+ * it, and SkipForward names it, from this one choice.
+ */
+const forwardKind = (next: BuilderStep | undefined, sheetLink: ReactElement | undefined): ForwardKind => (next ? "next" : sheetLink ? "sheet" : undefined);
 
 /** The name of a step button with its marks in words, as the rail gives it: "Equipment, 7 picks left". */
 const pickWords = (name: string, toDo: number, tooMany: number) => {

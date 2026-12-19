@@ -642,6 +642,11 @@ bun run test       # vitest
     The page sits at the left of the column (ORC-428). The first Tab stop
     of the shell is the button "Skip to the page". It shows only with the
     focus, and it puts the focus on the page (ORC-489).
+  - `SkipButton`: a button that shows only while it has the focus, and that
+    puts the focus past a part of the page with `onSkip`. The shell uses it
+    for "Skip to the page". With `local`, it is under the start of its
+    parent, which has `position: relative`, and out of the flow: "Skip to
+    Next" after the title of a builder step (ORC-504).
   - `Tabs`: flag tabs that switch panels. It takes a `label` and `tabs`, each
     `{ value, label, color, content }`. The first tab is open at first. The
     tab row sticks to the top of the page, and after a switch with the row
@@ -763,7 +768,9 @@ bun run test       # vitest
     color that keeps 4.5 : 1, and it still opens. Each step keeps the place
     of its mark, also with no mark. The row does not wrap: when it is wider than its
     column, it scrolls sideways, and the current step scrolls into view
-    in the row (the page does not scroll). Styles: `src/rail.css`.
+    in the row (the page does not scroll). Each side with more steps past
+    it then has the scroll cue (`useScrollFade` on the inline axis,
+    ORC-504). Styles: `src/rail.css`.
   - `LeftMark`: the mark of a selection at the right of its heading.
     `left` above 0 gives "2 left" as a small tilted yellow note, below 0 gives
     "Remove 1" as a red one, and 0 gives the check icon and "Done" in
@@ -841,7 +848,8 @@ bun run test       # vitest
     `data-axis="inline"` for the inline axis: each such edge then has a
     35% ink shade that fades out over about 12px, an inset shadow under the
     content. The element must be there for the life of the component: the
-    hook does not follow a ref whose element changes. Styles:
+    hook does not follow a ref whose element changes. `ListModal` uses
+    the block axis, and `StepRail` the inline axis (ORC-504). Styles:
     `src/scroll-fade.css`.
   - `useRefocus(container, selector, fallback)`: for a list whose item
     goes away on a click, such as a picked row. Call its result with the

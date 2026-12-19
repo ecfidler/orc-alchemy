@@ -1,19 +1,36 @@
 // The Description step (ORC-61, ORC-352, docs/design/character-builder.md "The Description step"): Alignment first, a
 // ui Select, and then the other 18 fields of the old builder's Description tab, as ui TextInput and TextArea with the
-// label above the field. Each field keeps its text while the user types, and writes it on blur, or on Enter in a
-// one-line field. A write evaluates the whole character, so a keystroke does not write. The character name is on the
-// Name step (ORC-342).
+// label above the field, in four groups with headings (ORC-504). Each field keeps its text while the user types, and
+// writes it on blur, or on Enter in a one-line field. A write evaluates the whole character, so a keystroke does not
+// write. The character name is on the Name step (ORC-342).
 import { FieldLabel, Select, TextArea, TextInput } from "@orc-alchemy/ui";
+import type { ReactNode } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { usePick } from "./SelectionControl.tsx";
+import { StepGroup } from "./StepGroup.tsx";
 import { useDraft } from "./use-draft.ts";
 import { useMutation } from "./use-mutation.ts";
 
-/** The fields of the Description step: all but the name. */
-const FIELDS = DESCRIPTION_FIELDS.filter((field) => field.key !== NAME_KEY);
+/** The description field with `key`. The name is on the Name step, so it is in no group. */
+const fieldOf = (key: string): DescriptionField => {
+  const found = DESCRIPTION_FIELDS.find((field) => field.key === key && key !== NAME_KEY);
+  if (!found) throw new Error(`No description field ${key}`);
+  return found;
+};
+
+/**
+ * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Details", before
+ * these. Each group stays open: no control closes it.
+ */
+const GROUPS: { name: string; fields: DescriptionField[] }[] = [
+  { name: "Details", fields: ["player-name", "xps"].map(fieldOf) },
+  { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "image-url"].map(fieldOf) },
+  { name: "Personality", fields: ["personality-trait-1", "personality-trait-2", "ideals", "bonds", "flaws"].map(fieldOf) },
+  { name: "Backstory", fields: ["description", "faction-name", "faction-image-url"].map(fieldOf) },
+];
 
 /** `alignment`: the alignment selection of the character, the first field of the step. */
 export function Description({ alignment }: { alignment?: BuilderSelection }) {
@@ -21,21 +38,36 @@ export function Description({ alignment }: { alignment?: BuilderSelection }) {
   const run = useMutation();
   if (!entity) return null;
   return (
-    // The one-line fields are three in a row on a step 600px wide or more, and one on a narrower step, as on a phone.
-    // The width of the step counts, not that of the page. A text area and a URL, with its image, have the full width.
-    <div className="@container/description">
-      <div data-fields="" className="grid grid-cols-1 gap-x-[18px] gap-y-3 @min-[600px]/description:grid-cols-3">
-        {alignment && <AlignmentField selection={alignment} />}
-        {FIELDS.map((field) => (
-          <TextField
-            key={field.key}
-            field={field}
-            stored={storedValue(entity, field.key)}
-            onCommit={(text) => run((e, entity) => setDescription(e, entity, field.key, text))}
-          />
-        ))}
-      </div>
+    <div className="@container/description space-y-4">
+      {GROUPS.map((group, i) => (
+        <Group key={group.name} name={group.name}>
+          {i === 0 && alignment && <AlignmentField selection={alignment} />}
+          {group.fields.map((field) => (
+            <TextField
+              key={field.key}
+              field={field}
+              stored={storedValue(entity, field.key)}
+              onCommit={(text) => run((e, entity) => setDescription(e, entity, field.key, text))}
+            />
+          ))}
+        </Group>
+      ))}
     </div>
+  );
+}
+
+/**
+ * A group of the step: a StepGroup, as on the Proficiencies step, and the fields. The one-line fields are three in a
+ * row on a step 600px wide or more, and one on a narrower step, as on a phone. The width of the step counts, not that
+ * of the page. A text area and a URL, with its image, have the full width.
+ */
+function Group({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <StepGroup name={name} className="space-y-3">
+      <div data-fields="" className="grid grid-cols-1 gap-x-[18px] gap-y-3 @min-[600px]/description:grid-cols-3">
+        {children}
+      </div>
+    </StepGroup>
   );
 }
 
