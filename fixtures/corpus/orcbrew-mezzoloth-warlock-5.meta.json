@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 Mezzoloth warlock with racial spells and traits from community-mezzoloth-race.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-mezzoloth-warlock-5",
+  "orcbrew": [
+    "community-mezzoloth-race.orcbrew"
+  ],
+  "race": "mezzoloth",
+  "seed": 20140704,
+  "unfilledSelections": []
+}

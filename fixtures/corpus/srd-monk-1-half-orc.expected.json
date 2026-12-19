@@ -1,0 +1,360 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 8,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/str": 2
+  },
+  "actions": [],
+  "age": null,
+  "al-illegal-reasons": null,
+  "alignment": "Chaotic Neutral",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [],
+  "attacks": [
+    {
+      "damage-die": 4,
+      "damage-die-count": 1,
+      "damage-modifier": 3,
+      "name": "Martial Arts",
+      "summary": "Unarmed strike or monk weapon"
+    }
+  ],
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "name": "Martial Arts",
+      "option-path": [
+        "class",
+        "monk"
+      ],
+      "page": 78,
+      "summary": "Make an extra unarmed strike when you take Attack action"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "monk": 1
+  },
+  "classes": [
+    "monk"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "deep-speech",
+    "halfling",
+    "orc"
+  ],
+  "levels": {
+    "monk": {
+      "class-level": 1,
+      "class-name": "Monk",
+      "hit-die": 8
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 10,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 2,
+  "public?": null,
+  "race": "Half-Orc",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/str": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/dex",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 3,
+    "deception": -1,
+    "history": 3,
+    "insight": 2,
+    "intimidation": 1,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 3,
+    "sleight-of-hand": 2,
+    "stealth": 4,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "history": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "intimidation": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "stealth": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 3,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "spell-modifiers": {},
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 12,
+    "orcpub.dnd.e5.character/int": 11,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {},
+  "spells-known-modes": null,
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {
+    "flute": 2
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "flute": {
+      "nil": true
+    }
+  },
+  "total-levels": 1,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "class-key": null,
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Relentless Endurance",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "Drop to 1 hp instead of being reduced to 0."
+    },
+    {
+      "class-key": null,
+      "name": "Savage Attacks",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "On critical hit, add additional damage dice roll"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dart": {
+      "attack": {
+        "finesse": 5,
+        "standard": 4
+      },
+      "best-attack": 5,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "shortsword": {
+      "attack": {
+        "finesse": 4,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "shortsword",
+    "simple"
+  ],
+  "weapons": {
+    "dart": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "shortsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

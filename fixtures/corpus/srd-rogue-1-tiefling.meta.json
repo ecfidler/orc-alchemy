@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "rogue",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 tiefling rogue (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-rogue-1-tiefling",
+  "orcbrew": [],
+  "race": "tiefling",
+  "seed": 20140534,
+  "unfilledSelections": []
+}

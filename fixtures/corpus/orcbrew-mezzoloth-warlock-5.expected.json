@@ -1,0 +1,645 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 15,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Chaotic Good",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 13,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "warlock": 5
+  },
+  "classes": [
+    "warlock"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crowbar": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crystal": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "piton": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "draconic",
+    "goblin",
+    "infernal"
+  ],
+  "levels": {
+    "warlock": {
+      "class-level": 5,
+      "class-name": "Warlock",
+      "hit-die": 8,
+      "subclass": "the-fiend",
+      "subclass-name": "The Fiend"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 38,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": true,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Mezzoloth",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 2,
+    "deception": -1,
+    "history": 1,
+    "insight": 3,
+    "intimidation": -1,
+    "investigation": 4,
+    "medicine": 0,
+    "nature": 4,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 4,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "Acolyte": true
+    },
+    "investigation": {
+      "nil": true
+    },
+    "nature": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 5,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "spell-modifiers": {
+    "Mezzoloth": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Mezzoloth",
+      "spell-attack-modifier": 2,
+      "spell-save-dc": 10
+    },
+    "Warlock": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Warlock",
+      "spell-attack-modifier": 2,
+      "spell-save-dc": 10
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {
+    "3": 2
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Mezzoloth",
+            "message"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Mezzoloth",
+            "key": "message",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "eldritch-blast"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "eldritch-blast",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "mage-hand"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "mage-hand",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "true-strike"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "true-strike",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Warlock",
+            "bane"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "bane",
+            "qualifier": "once per long rest"
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "charm-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "charm-person",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "disguise-self"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "disguise-self",
+            "qualifier": "at will"
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "find-familiar"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "find-familiar",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Mezzoloth",
+            "darkness"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Mezzoloth",
+            "key": "darkness",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "invisibility"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "invisibility",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "misty-step"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "misty-step",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "spider-climb"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "spider-climb",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Warlock",
+            "magic-circle"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "magic-circle",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "remove-curse"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "remove-curse",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Warlock": "schedule"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 5,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "name": "Eldritch Invocation: Mask of Many Faces",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "mask-of-many-faces"
+      ],
+      "page": 111,
+      "summary": "cast disguise self at will"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Eldritch Invocation: Thief of Five Fates",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "thief-of-five-fates"
+      ],
+      "page": 111,
+      "summary": "cast bane warlock spell slot"
+    },
+    {
+      "name": "Eldritch Invocation: Agonizing Blast",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "agonizing-blast"
+      ],
+      "page": 110,
+      "summary": "add -1 to eldritch blast spell damage"
+    },
+    {
+      "name": "Dark One's Blessing",
+      "option-path": [
+        "class",
+        "warlock",
+        "levels",
+        "level-1",
+        "otherworldly-patron",
+        "the-fiend"
+      ],
+      "page": 109,
+      "summary": "gain 4 temp HPs when you reduce a hostile creature to 0 HPs"
+    },
+    {
+      "name": "Pact Boon: Pact of the Chain",
+      "option-path": [
+        "class",
+        "warlock",
+        "levels",
+        "level-3",
+        "pact-boon",
+        "pact-of-the-chain"
+      ],
+      "page": 107,
+      "summary": "Can cast find familiar as a ritual, use your attack action to give your familiar an attack as a reaction"
+    },
+    {
+      "class-key": null,
+      "description": "you have razor sharp claws, which are a simple melee weapon you are proficient with, uses a d6 for it's damage die and deals slashing damage",
+      "name": "Natural Weapon",
+      "option-path": [
+        "race",
+        "mezzoloth"
+      ],
+      "source": null
+    },
+    {
+      "class-key": null,
+      "description": "You have four arms. All of your arms are strong enough to carry weapons, shields, arcane focuses, other objects, or hold in terrain features such as tree branch or ladder. You cannon gain a benefit from having more than one shield, and holding more than two weapons does not affect how two-weapon fighting works for you",
+      "name": "Multilimbed",
+      "option-path": [
+        "race",
+        "mezzoloth"
+      ],
+      "source": null
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dagger": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "dart": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "spear": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple"
+  ],
+  "weapons": {
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "dart": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "spear": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

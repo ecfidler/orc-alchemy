@@ -1,0 +1,453 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 8,
+    "orcpub.dnd.e5.character/con": 15,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Evil",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 14,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 25,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "duration": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/minute"
+      },
+      "frequency": {
+        "amount": 3,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Rage",
+      "option-path": [
+        "class",
+        "barbarian"
+      ],
+      "page": 48,
+      "summary": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "barbarian": 5
+  },
+  "classes": [
+    "barbarian"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "explorers-pack": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 3,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "celestial",
+    "common",
+    "dwarvish",
+    "primordial"
+  ],
+  "levels": {
+    "barbarian": {
+      "class-level": 5,
+      "class-name": "Barbarian",
+      "hit-die": 12,
+      "subclass": "path-of-the-berserker",
+      "subclass-name": "Path of the Berserker"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 47,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Dwarf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 2
+  },
+  "reactions": [],
+  "resistances": [
+    {
+      "qualifier": null,
+      "value": "poison"
+    }
+  ],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/con",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 2,
+    "deception": -1,
+    "history": 1,
+    "insight": 3,
+    "intimidation": 2,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 4,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 3
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "Acolyte": true
+    },
+    "intimidation": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "survival": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": [
+    {
+      "armor": null,
+      "speed": 35
+    }
+  ],
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 5,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "spell-modifiers": {},
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {},
+  "spells-known-modes": null,
+  "subrace": "Hill Dwarf",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "tool-bonus": {
+    "smiths-tools": 3
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "smiths-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 5,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "class-key": null,
+      "name": "Dwarven Resilience",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
+      "page": 20,
+      "source": null,
+      "summary": "Advantage on poison saves, resistance to poison damage"
+    },
+    {
+      "class-key": null,
+      "name": "Stonecunning",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
+      "page": 20,
+      "source": null,
+      "summary": "2X prof bonus on stonework-related history checks"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    },
+    {
+      "class-key": "barbarian",
+      "level": 2,
+      "name": "Reckless Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
+      "page": 48,
+      "source": null,
+      "summary": "Advantage on attacks using Strength, attacks against you have advantage as well."
+    },
+    {
+      "class-key": "barbarian",
+      "level": 2,
+      "name": "Danger Sense",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
+      "page": 48,
+      "source": null,
+      "summary": "Advantage on DEX saves against effects you can see."
+    },
+    {
+      "class-key": "barbarian",
+      "level": 3,
+      "name": "Frenzy",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-3",
+        "primal-path",
+        "path-of-the-berserker"
+      ],
+      "page": 49,
+      "source": null,
+      "summary": "You can frenzy when you rage, affording you a single melee weapon attack as a bonus action on each turn until the rage ends. When the rage ends, you suffer 1 level of exhaustion"
+    },
+    {
+      "name": "Extra Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
+      "page": 49,
+      "summary": "Attack twice when taking Attack action"
+    },
+    {
+      "name": "Fast Movement",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
+      "page": 49,
+      "summary": "Your speed increases to 35 when not heavily armored"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "crossbow-light": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "greataxe": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "javelin": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "crossbow-light": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "greataxe": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "javelin": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 4
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

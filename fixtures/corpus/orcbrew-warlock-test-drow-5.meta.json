@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 Drow warlock with Spy background and Keen Mind feat from warlock-test-content.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-warlock-test-drow-5",
+  "orcbrew": [
+    "warlock-test-content.orcbrew"
+  ],
+  "race": "elf",
+  "seed": 20140702,
+  "unfilledSelections": []
+}

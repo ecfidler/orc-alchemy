@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "barbarian",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 dragonborn barbarian (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-barbarian-1-dragonborn",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140502,
+  "unfilledSelections": []
+}

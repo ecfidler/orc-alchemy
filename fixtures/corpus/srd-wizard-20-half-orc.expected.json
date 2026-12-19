@@ -1,0 +1,1117 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 16,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 18,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 4,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Chaotic Neutral",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "wizard": 20
+  },
+  "classes": [
+    "wizard"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bag-of-sand": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "ink": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "ink-pen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "knife-small": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "parchment": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "spellbook": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "wand": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 3,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "dwarvish",
+    "orc",
+    "primordial"
+  ],
+  "levels": {
+    "wizard": {
+      "class-level": 20,
+      "class-name": "Wizard",
+      "hit-die": 6,
+      "subclass": "school-of-evocation",
+      "subclass-name": "School of Evocation"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 131,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Wizard": 21
+  },
+  "prepares-spells": {
+    "Wizard": true
+  },
+  "proficiency-bonus": 6,
+  "public?": null,
+  "race": "Half-Orc",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/str": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 7,
+    "orcpub.dnd.e5.character/str": 4,
+    "orcpub.dnd.e5.character/wis": 6
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/int",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 4,
+    "deception": 0,
+    "history": 1,
+    "insight": 6,
+    "intimidation": 6,
+    "investigation": 7,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 7,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "nil": true
+    },
+    "intimidation": {
+      "nil": true
+    },
+    "investigation": {
+      "nil": true
+    },
+    "religion": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 9,
+    "orcpub.dnd.e5.character/dex": 8,
+    "orcpub.dnd.e5.character/int": 7,
+    "orcpub.dnd.e5.character/str": 10,
+    "orcpub.dnd.e5.character/wis": 6
+  },
+  "spell-modifiers": {
+    "Wizard": {
+      "ability": "orcpub.dnd.e5.character/int",
+      "class": "Wizard",
+      "spell-attack-modifier": 7,
+      "spell-save-dc": 15
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 14,
+    "orcpub.dnd.e5.character/con": 17,
+    "orcpub.dnd.e5.character/dex": 16,
+    "orcpub.dnd.e5.character/int": 15,
+    "orcpub.dnd.e5.character/str": 18,
+    "orcpub.dnd.e5.character/wis": 14
+  },
+  "spell-slot-factors": {
+    "wizard": 1
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 2,
+    "7": 2,
+    "8": 1,
+    "9": 1
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "mending"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "mending",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "minor-illusion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "minor-illusion",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "ray-of-frost"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "ray-of-frost",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "shocking-grasp"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "shocking-grasp",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "true-strike"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "true-strike",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "comprehend-languages"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "comprehend-languages",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "expeditious-retreat"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "expeditious-retreat",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "grease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "grease",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "illusory-script"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "illusory-script",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "jump"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "jump",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "magic-missile"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "magic-missile",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "shield"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "shield",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "unseen-servant"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "unseen-servant",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "acid-arrow"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "acid-arrow",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "alter-self"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "alter-self",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "ray-of-enfeeblement"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "ray-of-enfeeblement",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "shatter"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "shatter",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "bestow-curse"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "bestow-curse",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "blink"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "blink",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "fly"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "fly",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "gaseous-form"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "gaseous-form",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "hypnotic-pattern"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "hypnotic-pattern",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "remove-curse"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "remove-curse",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "sleet-storm"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "sleet-storm",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "4": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "banishment"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "banishment",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "black-tentacles"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "black-tentacles",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "greater-invisibility"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "greater-invisibility",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "ice-storm"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "ice-storm",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "stoneskin"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "stoneskin",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "5": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "cloudkill"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "cloudkill",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "geas"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "geas",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "hold-monster"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "hold-monster",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "modify-memory"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "modify-memory",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "passwall"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "passwall",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "seeming"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "seeming",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "6": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "create-undead"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "create-undead",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "freezing-sphere"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "freezing-sphere",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "guards-and-wards"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "guards-and-wards",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "mass-suggestion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "mass-suggestion",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "7": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "delayed-blast-fireball"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "delayed-blast-fireball",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "magnificent-mansion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "magnificent-mansion",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "reverse-gravity"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "reverse-gravity",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "8": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "antipathy-sympathy"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "antipathy-sympathy",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "demiplane"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "demiplane",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "mind-blank"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "mind-blank",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "power-word-stun"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "power-word-stun",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "sunburst"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "sunburst",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "9": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "astral-projection"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "astral-projection",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "imprisonment"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "imprisonment",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Wizard": "acquire"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 20,
+  "total-spellcaster-levels": 20,
+  "traits": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/day"
+      },
+      "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
+      "page": 115,
+      "summary": "When you finish a short rest, regain spell slots totalling no more than 10, and each must be 5th level or lower."
+    },
+    {
+      "level": 10,
+      "name": "Empowered Evocation",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "summary": "add your INT mod (1) to one damage roll of evocation spell you cast"
+    },
+    {
+      "class-key": "wizard",
+      "description": "time and money to copy an evocation spell is halved",
+      "level": 2,
+      "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "source": null
+    },
+    {
+      "class-key": "wizard",
+      "level": 2,
+      "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "source": null,
+      "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
+    },
+    {
+      "class-key": "wizard",
+      "level": 6,
+      "name": "Potent Cantrip",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "source": null,
+      "summary": "creature take half damage on sucessful saves against your cantrips"
+    },
+    {
+      "class-key": "wizard",
+      "level": 14,
+      "name": "Overchannel",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 118,
+      "source": null,
+      "summary": "deal max damage with evocation spells 1st-5th level. You take necrotic damage if you use this feature more than once per long rest"
+    },
+    {
+      "name": "Spell Mastery",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-18"
+      ],
+      "page": 115,
+      "summary": "Cast Comprehend Languages and Acid Arrow at lowest level without expending a slot if you have them prepared"
+    },
+    {
+      "name": "Signature Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-20"
+      ],
+      "page": 115,
+      "summary": "Your signature spells are Hypnotic Pattern and Sleet Storm, you always have them prepared and can cast them once without expending a slot"
+    },
+    {
+      "class-key": null,
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Relentless Endurance",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "Drop to 1 hp instead of being reduced to 0."
+    },
+    {
+      "class-key": null,
+      "name": "Savage Attacks",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "On critical hit, add additional damage dice roll"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "quarterstaff": {
+      "attack": {
+        "finesse": 10,
+        "standard": 10
+      },
+      "best-attack": 10,
+      "best-damage": 4,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 4,
+        "off-hand": 0,
+        "standard": 4
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "crossbow-light",
+    "dagger",
+    "dart",
+    "quarterstaff",
+    "sling"
+  ],
+  "weapons": {
+    "quarterstaff": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

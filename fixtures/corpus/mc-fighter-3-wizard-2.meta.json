@@ -1,0 +1,20 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "fighter",
+      "level": 3
+    },
+    {
+      "classKey": "wizard",
+      "level": 2
+    }
+  ],
+  "description": "Half-elf fighter 3 / wizard 2 multiclass (martial and arcane spellcasting).",
+  "dmvVersion": "0.6.0",
+  "name": "mc-fighter-3-wizard-2",
+  "orcbrew": [],
+  "race": "half-elf",
+  "seed": 20140602,
+  "unfilledSelections": []
+}

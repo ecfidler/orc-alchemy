@@ -1,0 +1,1670 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 11,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 10,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 15
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    },
+    {
+      "level": 10,
+      "name": "Intimidating Presence",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-3",
+        "primal-path",
+        "path-of-the-berserker"
+      ],
+      "page": 49,
+      "summary": "Frighten (Wisdom save DC 14) a creature with 30 ft."
+    },
+    {
+      "duration": {
+        "amount": 5,
+        "units": "orcpub.dnd.e5.units/hour"
+      },
+      "frequency": {
+        "amount": 2,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "name": "Wild Shape",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-2"
+      ],
+      "page": 66,
+      "summary": "You can transform into a beast you have seen with CR 1"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Chaotic Neutral",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "duration": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/minute"
+      },
+      "frequency": {
+        "amount": 4,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Rage",
+      "option-path": [
+        "class",
+        "barbarian"
+      ],
+      "page": 48,
+      "summary": "Advantage on Strength checks and saves; melee damage bonus +3; resistance to bludgeoning, piercing, and slashing damage"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "barbarian": 10,
+    "druid": 10
+  },
+  "classes": [
+    "barbarian",
+    "druid"
+  ],
+  "condition-immunities": [
+    {
+      "qualifier": "by elementals or fey",
+      "value": "charmed"
+    },
+    {
+      "qualifier": "by elementals or fey",
+      "value": "frightened"
+    },
+    {
+      "qualifier": null,
+      "value": "poisoned"
+    }
+  ],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [
+    {
+      "qualifier": null,
+      "value": "poison"
+    }
+  ],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "emblem": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "explorers-pack": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "disease"
+    }
+  ],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "druidic",
+    "goblin",
+    "orc",
+    "sylvan"
+  ],
+  "levels": {
+    "barbarian": {
+      "class-level": 10,
+      "class-name": "Barbarian",
+      "hit-die": 12,
+      "subclass": "path-of-the-berserker",
+      "subclass-name": "Path of the Berserker"
+    },
+    "druid": {
+      "class-level": 10,
+      "class-name": "Druid",
+      "hit-die": 8,
+      "subclass": "circle-of-the-land",
+      "subclass-name": "Circle of the Land"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 146,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 12,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Druid": 12
+  },
+  "prepares-spells": {
+    "Druid": true
+  },
+  "proficiency-bonus": 6,
+  "public?": null,
+  "race": "Half-Orc",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/str": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 7,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 9,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/con",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 2,
+    "arcana": 0,
+    "athletics": 9,
+    "deception": 0,
+    "history": 0,
+    "insight": 8,
+    "intimidation": 6,
+    "investigation": 0,
+    "medicine": 2,
+    "nature": 6,
+    "perception": 2,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 6,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 2
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "athletics": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "intimidation": {
+      "nil": true
+    },
+    "nature": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": [
+    {
+      "armor": null,
+      "speed": 40
+    }
+  ],
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 7,
+    "orcpub.dnd.e5.character/dex": 8,
+    "orcpub.dnd.e5.character/int": 6,
+    "orcpub.dnd.e5.character/str": 9,
+    "orcpub.dnd.e5.character/wis": 8
+  },
+  "spell-modifiers": {
+    "Druid": {
+      "ability": "orcpub.dnd.e5.character/wis",
+      "class": "Druid",
+      "spell-attack-modifier": 8,
+      "spell-save-dc": 16
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 14,
+    "orcpub.dnd.e5.character/con": 15,
+    "orcpub.dnd.e5.character/dex": 16,
+    "orcpub.dnd.e5.character/int": 14,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 16
+  },
+  "spell-slot-factors": {
+    "druid": 1
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 3,
+    "5": 2
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "druidcraft"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "druidcraft",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Druid",
+            "guidance"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "guidance",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Druid",
+            "poison-spray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "poison-spray",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Druid",
+            "resistance"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "resistance",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Druid",
+            "shillelagh"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "shillelagh",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "animal-friendship"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "animal-friendship"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "charm-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "charm-person"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "create-or-destroy-water"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "create-or-destroy-water"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "cure-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "cure-wounds"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "detect-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "detect-magic"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "detect-poison-and-disease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "detect-poison-and-disease"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "entangle"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "entangle"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "faerie-fire"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "faerie-fire"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "fog-cloud"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "fog-cloud"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "goodberry"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "goodberry"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "healing-word"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "healing-word"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "jump"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "jump"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "longstrider"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "longstrider"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "purify-food-and-drink"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "purify-food-and-drink"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "speak-with-animals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "speak-with-animals"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "thunderwave"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "thunderwave"
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "animal-messenger"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "animal-messenger"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "barkskin"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "barkskin"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "darkvision"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "darkvision"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "enhance-ability"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "enhance-ability"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "find-traps"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "find-traps"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "flame-blade"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "flame-blade"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "flaming-sphere"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "flaming-sphere"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "gust-of-wind"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "gust-of-wind"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "heat-metal"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "heat-metal"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "hold-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "hold-person"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "invisibility"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "invisibility"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "lesser-restoration"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "lesser-restoration"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "locate-animals-or-plants"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "locate-animals-or-plants"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "locate-object"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "locate-object"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "moonbeam"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "moonbeam"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "pass-without-trace"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "pass-without-trace"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "protection-from-poison"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "protection-from-poison"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "spike-growth"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "spike-growth"
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "call-lightning"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "call-lightning"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "conjure-animals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "conjure-animals"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "daylight"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "daylight"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "dispel-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "dispel-magic"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "haste"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "haste"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "meld-into-stone"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "meld-into-stone"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "plant-growth"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "plant-growth"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "protection-from-energy"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "protection-from-energy"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "sleet-storm"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "sleet-storm"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "speak-with-plants"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "speak-with-plants"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "water-breathing"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "water-breathing"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "water-walk"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "water-walk"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "wind-wall"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "wind-wall"
+          }
+        ]
+      ]
+    },
+    "4": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "blight"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "blight"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "confusion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "confusion"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "conjure-minor-elementals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "conjure-minor-elementals"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "conjure-woodland-beings"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "conjure-woodland-beings"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "control-water"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "control-water"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "divination"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "divination"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "dominate-beast"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "dominate-beast"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "freedom-of-movement"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "freedom-of-movement"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "giant-insect"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "giant-insect"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "hallucinatory-terrain"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "hallucinatory-terrain"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "ice-storm"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "ice-storm"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "locate-creature"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "locate-creature"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "polymorph"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "polymorph"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "stone-shape"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "stone-shape"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "stoneskin"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "stoneskin"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "wall-of-fire"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "wall-of-fire"
+          }
+        ]
+      ]
+    },
+    "5": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "antilife-shell"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "antilife-shell"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "awaken"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "awaken"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "commune-with-nature"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "commune-with-nature"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "conjure-elemental"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "conjure-elemental"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "contagion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "contagion"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "dream"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "dream"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "geas"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "geas"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "greater-restoration"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "greater-restoration"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "insect-plague"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "insect-plague"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "mass-cure-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "mass-cure-wounds"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "planar-binding"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "planar-binding"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "reincarnate"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "reincarnate"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "scrying"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "scrying"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "tree-stride"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "tree-stride"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "wall-of-stone"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "wall-of-stone"
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Druid": "all"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 20,
+  "total-spellcaster-levels": 10,
+  "traits": [
+    {
+      "class-key": null,
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Relentless Endurance",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "Drop to 1 hp instead of being reduced to 0."
+    },
+    {
+      "class-key": null,
+      "name": "Savage Attacks",
+      "option-path": [
+        "race",
+        "half-orc"
+      ],
+      "page": 41,
+      "source": null,
+      "summary": "On critical hit, add additional damage dice roll"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    },
+    {
+      "class-key": "barbarian",
+      "level": 2,
+      "name": "Reckless Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
+      "page": 48,
+      "source": null,
+      "summary": "Advantage on attacks using Strength, attacks against you have advantage as well."
+    },
+    {
+      "class-key": "barbarian",
+      "level": 2,
+      "name": "Danger Sense",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-2"
+      ],
+      "page": 48,
+      "source": null,
+      "summary": "Advantage on DEX saves against effects you can see."
+    },
+    {
+      "class-key": "barbarian",
+      "level": 3,
+      "name": "Frenzy",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-3",
+        "primal-path",
+        "path-of-the-berserker"
+      ],
+      "page": 49,
+      "source": null,
+      "summary": "You can frenzy when you rage, affording you a single melee weapon attack as a bonus action on each turn until the rage ends. When the rage ends, you suffer 1 level of exhaustion"
+    },
+    {
+      "class-key": "barbarian",
+      "level": 6,
+      "name": "Mindless Rage",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-3",
+        "primal-path",
+        "path-of-the-berserker"
+      ],
+      "page": 49,
+      "source": null,
+      "summary": "Can't be charmed or frightened while raging."
+    },
+    {
+      "name": "Extra Attack",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
+      "page": 49,
+      "summary": "Attack twice when taking Attack action"
+    },
+    {
+      "name": "Fast Movement",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-5"
+      ],
+      "page": 49,
+      "summary": "Your speed increases to 40 when not heavily armored"
+    },
+    {
+      "class-key": "barbarian",
+      "level": 7,
+      "name": "Feral Instinct",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-7"
+      ],
+      "page": 49,
+      "source": null,
+      "summary": "Advantage on initiative, surprise doesn't keep you from attacking if you enter rage"
+    },
+    {
+      "name": "Brutal Critical",
+      "option-path": [
+        "class",
+        "barbarian",
+        "levels",
+        "level-9"
+      ],
+      "page": 49,
+      "summary": "one additional damage die for melee criticals"
+    },
+    {
+      "class-key": "druid",
+      "name": "Druidic",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-1"
+      ],
+      "page": 66,
+      "source": null,
+      "summary": "You can speak Druidic and use it to leave hidden message and automatically spot messages left by others"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 2,
+      "name": "Natural Recovery",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-2",
+        "druid-circle",
+        "circle-of-the-land"
+      ],
+      "page": 68,
+      "summary": "During short rest, recover 5 spell slots less than 6th level"
+    },
+    {
+      "level": 10,
+      "name": "Nature's Ward",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-2",
+        "druid-circle",
+        "circle-of-the-land"
+      ],
+      "page": 69,
+      "summary": "immune to being charmed by fey or elementals; immune to poison and disease"
+    },
+    {
+      "class-key": "druid",
+      "level": 6,
+      "name": "Land's Stride",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-2",
+        "druid-circle",
+        "circle-of-the-land"
+      ],
+      "page": 69,
+      "source": null,
+      "summary": "moving through nonmagical difficult terrain costs no extra movement, pass through nonmagical plants without being slowed by them and without taking damage from them"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "club": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "greataxe": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "javelin": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "club": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "greataxe": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "javelin": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 4
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

@@ -1,0 +1,832 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 17,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 15,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "level": 18,
+      "name": "Draconic Presence",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "draconic-bloodline"
+      ],
+      "page": 103,
+      "summary": "Spend 5 sorcery pts. and create an aura that causes hostile creatures that start their turn within it to be charmed or afraid if they fail a DC 13 Wisdom save."
+    },
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Neutral",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 15,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 25,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "level": 14,
+      "name": "Dragon Wings",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "draconic-bloodline"
+      ],
+      "page": 103,
+      "summary": "Sprout wings and gain flying speed equal to land speed"
+    },
+    {
+      "level": 2,
+      "name": "Flexible Casting",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "you can convert sorcery points into spell slots (level - point cost: 1st - 2, 2nd - 3, 3rd - 5, 4th - 6, 5th - 7). You can also convert spell slots into sorcery points equal to the slot's level"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {
+    "sorcerer": 1
+  },
+  "class-level": {
+    "sorcerer": 20
+  },
+  "classes": [
+    "sorcerer"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "component-pouch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crossbow-bolt": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 20
+    },
+    "crowbar": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "piton": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 3,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "abyssal",
+    "celestial",
+    "common",
+    "draconic",
+    "gnomish"
+  ],
+  "levels": {
+    "sorcerer": {
+      "class-level": 20,
+      "class-name": "Sorcerer",
+      "hit-die": 6,
+      "subclass": "draconic-bloodline",
+      "subclass-name": "Draconic Bloodline"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 155,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 6,
+  "public?": null,
+  "race": "Gnome",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/int": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 5,
+    "orcpub.dnd.e5.character/con": 9,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/con"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 2,
+    "athletics": 3,
+    "deception": -1,
+    "history": 2,
+    "insight": 6,
+    "intimidation": -1,
+    "investigation": 2,
+    "medicine": 0,
+    "nature": 2,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": 5,
+    "religion": 8,
+    "sleight-of-hand": 8,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "nil": true
+    },
+    "persuasion": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "sleight-of-hand": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 5,
+    "orcpub.dnd.e5.character/con": 9,
+    "orcpub.dnd.e5.character/dex": 8,
+    "orcpub.dnd.e5.character/int": 8,
+    "orcpub.dnd.e5.character/str": 9,
+    "orcpub.dnd.e5.character/wis": 6
+  },
+  "spell-modifiers": {
+    "Sorcerer": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Sorcerer",
+      "spell-attack-modifier": 5,
+      "spell-save-dc": 13
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 13,
+    "orcpub.dnd.e5.character/con": 17,
+    "orcpub.dnd.e5.character/dex": 16,
+    "orcpub.dnd.e5.character/int": 16,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 14
+  },
+  "spell-slot-factors": {
+    "sorcerer": 1
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 3,
+    "5": 3,
+    "6": 2,
+    "7": 2,
+    "8": 1,
+    "9": 1
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "dancing-lights"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "dancing-lights",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "light"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "light",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "mending"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "mending",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "message"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "message",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "minor-illusion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "minor-illusion",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "poison-spray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "poison-spray",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "detect-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "detect-magic",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "disguise-self"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "disguise-self",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "silent-image"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "silent-image",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "alter-self"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "alter-self",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "misty-step"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "misty-step",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "4": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "blight"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "blight",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "dimension-door"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "dimension-door",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "dominate-beast"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "dominate-beast",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "stoneskin"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "stoneskin",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "5": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "telekinesis"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "telekinesis",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "teleportation-circle"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "teleportation-circle",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "6": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "move-earth"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "move-earth",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "7": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "delayed-blast-fireball"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "delayed-blast-fireball",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "reverse-gravity"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "reverse-gravity",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "teleport"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "teleport",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Sorcerer": "schedule"
+  },
+  "subrace": "Rock Gnome",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/con": 1
+  },
+  "tool-bonus": {
+    "tinkers-tools": 6
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "tinkers-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 20,
+  "total-spellcaster-levels": 20,
+  "traits": [
+    {
+      "level": 6,
+      "name": "Elemental Affinity",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "draconic-bloodline"
+      ],
+      "page": 102,
+      "summary": "Add CHA mod to one damage roll of a spell that deals cold damage, you may also spend 1 sorcery pt. to gain resistance to that damage type for an hr."
+    },
+    {
+      "class-key": "sorcerer",
+      "name": "Draconic Resilience",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "draconic-bloodline"
+      ],
+      "page": 102,
+      "source": null,
+      "summary": "+1 HP/level, unarmored AC 13 + DEX modifier"
+    },
+    {
+      "frequency": {
+        "amount": 20,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 2,
+      "name": "Sorcery Points",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "You have 20 sorcery points"
+    },
+    {
+      "name": "Heightened Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "heightened-spell"
+      ],
+      "page": 102,
+      "summary": "when you cast a spell with a save to resist it's effects, spend 3 sorcery pts. to give one target disadvantage on its first save against it"
+    },
+    {
+      "name": "Quickened Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "quickened-spell"
+      ],
+      "page": 102,
+      "summary": "spend 2 sorcery pts. to convert a casting of a spell with 1 action casting time to 1 bonus-action"
+    },
+    {
+      "class-key": "sorcerer",
+      "name": "Careful Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "careful-spell"
+      ],
+      "page": 102,
+      "summary": "When you cast a spell that requires a save, spend 1 sorcery pt. to allow up to -1 creatures to automatically succeed"
+    },
+    {
+      "name": "Twinned Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "twinned-spell"
+      ],
+      "page": 102,
+      "summary": "spend X sorcery pts. (min 1) to target two creatures with a single target spell, where X is the spell level"
+    },
+    {
+      "class-key": null,
+      "name": "Gnome Cunning",
+      "option-path": [
+        "race",
+        "gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Advantage on INT, WIS, and CHA saves against magic"
+    },
+    {
+      "class-key": null,
+      "name": "Artificer's Lore",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Add 2X prof bonus on magical, alchemical, or technological item-related history checks."
+    },
+    {
+      "class-key": null,
+      "name": "Tinker",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Construct tiny clockwork devices."
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "crossbow-light": {
+      "attack": {
+        "finesse": 8,
+        "standard": 8
+      },
+      "best-attack": 8,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "dagger": {
+      "attack": {
+        "finesse": 8,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "crossbow-light",
+    "dagger",
+    "dart",
+    "quarterstaff",
+    "sling"
+  ],
+  "weapons": {
+    "crossbow-light": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

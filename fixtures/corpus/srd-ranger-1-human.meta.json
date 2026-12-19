@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "ranger",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 human ranger (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-ranger-1-human",
+  "orcbrew": [],
+  "race": "human",
+  "seed": 20140530,
+  "unfilledSelections": []
+}

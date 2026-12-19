@@ -1,0 +1,607 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 8,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": null,
+  "actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 2,
+      "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
+      "page": 72,
+      "summary": "take an extra action"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Neutral",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 13,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "heavy",
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
+      "page": 72,
+      "summary": "regain 1d10 +7 HPs"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "fighter": 7
+  },
+  "classes": [
+    "fighter"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 0,
+  "description": null,
+  "equipment": {
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "arrow": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 20
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "sylvan",
+    "undercommon"
+  ],
+  "levels": {
+    "fighter": {
+      "class-level": 7,
+      "class-name": "Fighter",
+      "hit-die": 10,
+      "subclass": "wave-guard",
+      "subclass-name": "Wave Guard"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 54,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 13,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Tidecaller",
+  "race-ability-increases": null,
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/con",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 2,
+    "deception": -1,
+    "history": 4,
+    "insight": 3,
+    "intimidation": -1,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 3,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 4,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "history": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 5,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "spell-modifiers": {},
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {},
+  "spells-known-modes": null,
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 7,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "class-key": "fighter",
+      "description": "You have a pool of force points. You spend them to push creatures that you hit.",
+      "frequency": {
+        "amount": 35,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 3,
+      "name": "Crashing Wave",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
+      "source": null,
+      "type": "action"
+    },
+    {
+      "class-key": "fighter",
+      "description": "A creature that you hit cannot make opportunity attacks until your next turn.",
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/short-rest"
+      },
+      "level": 3,
+      "name": "Riptide",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
+      "source": null
+    },
+    {
+      "class-key": "fighter",
+      "description": "You change places with a willing creature within 15 feet.",
+      "frequency": {
+        "amount": 5,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 3,
+      "name": "Ebb and Flow",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
+      "source": null,
+      "type": "b-action"
+    },
+    {
+      "class-key": "fighter",
+      "description": "You make a wave of water in a 30-foot cone.",
+      "frequency": {
+        "amount": 7,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 7,
+      "name": "Tsunami",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "wave-guard"
+      ],
+      "source": null,
+      "type": "action"
+    },
+    {
+      "description": "You gain a +2 bonus to attack rolls you make with ranged weapons.",
+      "name": "Archery Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "archery"
+      ],
+      "page": 72
+    },
+    {
+      "class-key": null,
+      "description": "You move up to 10 feet through water or over wet ground.",
+      "frequency": {
+        "amount": 2,
+        "units": "orcpub.dnd.e5.units/short-rest"
+      },
+      "name": "Tide Step",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
+      "source": null,
+      "type": "b-action"
+    },
+    {
+      "class-key": null,
+      "description": "You reduce cold damage that you take by 5.",
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Brine Ward",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
+      "source": null,
+      "type": "reaction"
+    },
+    {
+      "class-key": null,
+      "description": "You pull one creature within 30 feet 10 feet toward you.",
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Undertow",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
+      "source": null,
+      "type": "action"
+    },
+    {
+      "class-key": null,
+      "description": "You hold your breath for 1 hour.",
+      "frequency": {
+        "amount": 15,
+        "units": "orcpub.dnd.e5.units/day"
+      },
+      "name": "Deep Lungs",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
+      "source": null,
+      "type": "other"
+    },
+    {
+      "class-key": null,
+      "description": "You know the direction of the nearest body of salt water.",
+      "frequency": {
+        "amount": 3,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Salt Sense",
+      "option-path": [
+        "race",
+        "tidecaller"
+      ],
+      "source": null
+    },
+    {
+      "description": "You call a gust of wind that pushes one creature 10 feet.",
+      "frequency": {
+        "amount": 3,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Stormcaller",
+      "option-path": [
+        "feats",
+        "stormcaller"
+      ],
+      "type": "action"
+    },
+    {
+      "description": "You are at home on a ship.",
+      "name": "Sea Legs",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ]
+    },
+    {
+      "class-key": null,
+      "description": "You have advantage on saving throws against being knocked prone.",
+      "name": "Steady Footing",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ],
+      "source": null
+    },
+    {
+      "class-key": null,
+      "description": "You take the Dash action.",
+      "frequency": {
+        "amount": 7,
+        "units": "orcpub.dnd.e5.units/short-rest"
+      },
+      "name": "Rolling Gait",
+      "option-path": [
+        "feats",
+        "sea-legs"
+      ],
+      "source": null,
+      "type": "b-action"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "handaxe": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "longbow": {
+      "attack": {
+        "finesse": 7,
+        "standard": 7
+      },
+      "best-attack": 7,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "rapier": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "shortsword": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "handaxe": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "longbow": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rapier": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "shortsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

@@ -1,0 +1,20 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 2
+    },
+    {
+      "classKey": "sorcerer",
+      "level": 3
+    }
+  ],
+  "description": "Tiefling warlock 2 / sorcerer 3 multiclass (Pact Magic, Spellcasting, Sorcery Points).",
+  "dmvVersion": "0.6.0",
+  "name": "mc-warlock-2-sorcerer-3",
+  "orcbrew": [],
+  "race": "tiefling",
+  "seed": 20140604,
+  "unfilledSelections": []
+}

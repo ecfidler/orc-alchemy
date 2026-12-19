@@ -1,0 +1,541 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 16,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 0,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 6,
+      "name": "Wholeness of Body",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-3",
+        "monastic-tradition",
+        "way-of-the-open-hand"
+      ],
+      "page": 79,
+      "summary": "heal yourself 33 HPs"
+    },
+    {
+      "name": "Stillness of Mind",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-7"
+      ],
+      "page": 79,
+      "summary": "end one effect causing you to be charmed or frightened"
+    },
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Chaotic Neutral",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [],
+  "attacks": [
+    {
+      "damage-die": 8,
+      "damage-die-count": 1,
+      "damage-modifier": 3,
+      "name": "Martial Arts",
+      "summary": "Unarmed strike or monk weapon"
+    }
+  ],
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "name": "Martial Arts",
+      "option-path": [
+        "class",
+        "monk"
+      ],
+      "page": 78,
+      "summary": "Make an extra unarmed strike when you take Attack action"
+    },
+    {
+      "level": 2,
+      "name": "Flurry of Blows",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-2"
+      ],
+      "page": 78,
+      "summary": "After you take Attack action, spend 1 ki to make 2 unarmed strikes"
+    },
+    {
+      "name": "Patient Defense",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-2"
+      ],
+      "page": 78,
+      "summary": "Spend 1 ki point to take the Dodge action"
+    },
+    {
+      "name": "Step of the Wind",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-2"
+      ],
+      "page": 78,
+      "summary": "Spend 1 ki point to take the Disengage or Dash action and jump distance is doubled for the turn"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "monk": 11
+  },
+  "classes": [
+    "monk"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [
+    {
+      "qualifier": null,
+      "value": "poison"
+    }
+  ],
+  "damage-vulnerabilities": null,
+  "darkvision": 0,
+  "description": null,
+  "equipment": {
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crowbar": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "piton": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "disease"
+    }
+  ],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "elvish",
+    "orc",
+    "sylvan"
+  ],
+  "levels": {
+    "monk": {
+      "class-level": 11,
+      "class-name": "Monk",
+      "hit-die": 8,
+      "subclass": "way-of-the-open-hand",
+      "subclass-name": "Way of the Open Hand"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 67,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 4,
+  "public?": null,
+  "race": "Human",
+  "race-ability-increases": null,
+  "reactions": [
+    {
+      "name": "Deflect Missiles",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-3"
+      ],
+      "page": 78,
+      "summary": "When hit by a ranged attack, reduce the damage by 1d10 +13. If you reduce it to 0, you can catch the missile (if you have a free hand and it's small enough to hold) and use it in a ranged attack with proficiency, as a monk weapon, for 1 ki point with range 20/60"
+    },
+    {
+      "level": 4,
+      "name": "Slow Fall",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-4"
+      ],
+      "page": 78,
+      "summary": "reduce falling damage by 55"
+    }
+  ],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 6,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 7,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/dex",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 6,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 7,
+    "deception": 0,
+    "history": 1,
+    "insight": 4,
+    "intimidation": 0,
+    "investigation": 1,
+    "medicine": 4,
+    "nature": 1,
+    "perception": 0,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 5,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "acrobatics": {
+      "nil": true
+    },
+    "athletics": {
+      "nil": true
+    },
+    "insight": {
+      "nil": true
+    },
+    "medicine": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 4,
+    "orcpub.dnd.e5.character/con": 6,
+    "orcpub.dnd.e5.character/dex": 6,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 7,
+    "orcpub.dnd.e5.character/wis": 4
+  },
+  "spell-modifiers": {},
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 12,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 12
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {},
+  "spells-known-modes": null,
+  "subrace": "Damaran",
+  "subrace-ability-increases": null,
+  "tool-bonus": {
+    "lyre": 4
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "lyre": {
+      "nil": true
+    }
+  },
+  "total-levels": 11,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "level": 2,
+      "name": "Ki",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-2"
+      ],
+      "page": 78,
+      "summary": "You have 11 ki points"
+    },
+    {
+      "name": "Open Hand Technique",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-3",
+        "monastic-tradition",
+        "way-of-the-open-hand"
+      ],
+      "page": 79,
+      "summary": "when you hit with Flurry of Blows, you impose one of the effects on the target: 1) must make a DC 12 DEX save or be knocked prone. 2) make a DC 12 STR save or be pushed 15 ft. 3) can't take reactions until end of your next turn"
+    },
+    {
+      "level": 11,
+      "name": "Tranquility",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-3",
+        "monastic-tradition",
+        "way-of-the-open-hand"
+      ],
+      "page": 80,
+      "summary": "gain effects of sanctuary spell (save DC 12) between rests"
+    },
+    {
+      "level": 5,
+      "name": "Stunning Strike",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-5"
+      ],
+      "page": 79,
+      "summary": "when you hit a creature with melee attack, spend 1 ki point to stun the creature if it fails a DC 12 CON save"
+    },
+    {
+      "class-key": "monk",
+      "level": 6,
+      "name": "Ki-Empowered Strikes",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-6"
+      ],
+      "page": 79,
+      "source": null,
+      "summary": "your unarmed strikes count as magical"
+    },
+    {
+      "class-key": "monk",
+      "level": 7,
+      "name": "Evasion",
+      "option-path": [
+        "class",
+        "monk",
+        "levels",
+        "level-7"
+      ],
+      "page": 79,
+      "source": null,
+      "summary": "when you succeed on a DEX save to take half damage, you take none, if you fail, you take half"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": 20,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dart": {
+      "attack": {
+        "finesse": 7,
+        "standard": 6
+      },
+      "best-attack": 7,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "shortsword": {
+      "attack": {
+        "finesse": 6,
+        "standard": 7
+      },
+      "best-attack": 7,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "shortsword",
+    "simple"
+  ],
+  "weapons": {
+    "dart": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "shortsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

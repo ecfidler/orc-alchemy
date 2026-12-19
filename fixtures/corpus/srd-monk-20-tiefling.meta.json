@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "monk",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 tiefling monk (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-monk-20-tiefling",
+  "orcbrew": [],
+  "race": "tiefling",
+  "seed": 20140525,
+  "unfilledSelections": []
+}

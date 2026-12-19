@@ -1,0 +1,772 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 16,
+    "orcpub.dnd.e5.character/dex": 17,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 16,
+    "orcpub.dnd.e5.character/wis": 12
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    },
+    {
+      "level": 3,
+      "name": "Primeval Awareness",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3"
+      ],
+      "page": 92,
+      "summary": "spend an X-level spell slot, for X minutes, you sense the types of creatures within 1 mile(6 if underdark, arctic, and mountain"
+    },
+    {
+      "name": "Volley",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3",
+        "ranger-archetype",
+        "hunter",
+        "multiattack",
+        "volley"
+      ],
+      "page": 93,
+      "summary": "You can use your action to make a ranged attack against any number of creatures within 10 feet of a point you can see within your weapon’s range. You must have ammunition for each target, as normal, and you make a separate attack roll for each target."
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Neutral",
+  "all-armor-inventory": {
+    "scale-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "scale-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 13,
+  "armor-class-with-armor": [
+    {
+      "ac": 16,
+      "armor": "scale-mail",
+      "shield": null
+    },
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 25,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "ranger": 20
+  },
+  "classes": [
+    "ranger"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "arrow": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 20
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "emblem": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "quiver": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 4,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 3,
+  "languages": [
+    "abyssal",
+    "common",
+    "dwarvish",
+    "gith",
+    "goblin",
+    "halfling",
+    "modron",
+    "primordial",
+    "undercommon"
+  ],
+  "levels": {
+    "ranger": {
+      "class-level": 20,
+      "class-name": "Ranger",
+      "hit-die": 10,
+      "subclass": "hunter",
+      "subclass-name": "Hunter"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 191,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 17,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 6,
+  "public?": null,
+  "race": "Dwarf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/con": 2
+  },
+  "reactions": [
+    {
+      "name": "Stand Against the Tide",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3",
+        "ranger-archetype",
+        "hunter",
+        "superior-hunters-defense",
+        "stand-against-the-tide"
+      ],
+      "page": 93,
+      "summary": "When a hostile creature misses you with a melee attack, you can use your reaction to force that creature to repeat the same attack against another creature (other than itself) of your choice."
+    }
+  ],
+  "resistances": [
+    {
+      "qualifier": null,
+      "value": "poison"
+    }
+  ],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 9,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 9,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/dex",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 3,
+    "animal-handling": 1,
+    "arcana": 1,
+    "athletics": 3,
+    "deception": 0,
+    "history": 1,
+    "insight": 7,
+    "intimidation": 0,
+    "investigation": 7,
+    "medicine": 1,
+    "nature": 1,
+    "perception": 7,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 7,
+    "sleight-of-hand": 3,
+    "stealth": 3,
+    "survival": 7
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "Acolyte": true
+    },
+    "investigation": {
+      "nil": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "survival": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 9,
+    "orcpub.dnd.e5.character/dex": 9,
+    "orcpub.dnd.e5.character/int": 7,
+    "orcpub.dnd.e5.character/str": 9,
+    "orcpub.dnd.e5.character/wis": 7
+  },
+  "spell-modifiers": {
+    "Ranger": {
+      "ability": "orcpub.dnd.e5.character/wis",
+      "class": "Ranger",
+      "spell-attack-modifier": 7,
+      "spell-save-dc": 15
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 14,
+    "orcpub.dnd.e5.character/con": 17,
+    "orcpub.dnd.e5.character/dex": 17,
+    "orcpub.dnd.e5.character/int": 15,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 15
+  },
+  "spell-slot-factors": {
+    "ranger": 2
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3,
+    "4": 3,
+    "5": 2
+  },
+  "spells-known": {
+    "1": {
+      "__entries": [
+        [
+          [
+            "Ranger",
+            "detect-poison-and-disease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "detect-poison-and-disease",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "jump"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "jump",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "longstrider"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "longstrider",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "speak-with-animals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "speak-with-animals",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Ranger",
+            "locate-animals-or-plants"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "locate-animals-or-plants",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "locate-object"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "locate-object",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "pass-without-trace"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "pass-without-trace",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Ranger",
+            "protection-from-energy"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "protection-from-energy",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "water-breathing"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "water-breathing",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "4": {
+      "__entries": [
+        [
+          [
+            "Ranger",
+            "locate-creature"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "locate-creature",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "stoneskin"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "stoneskin",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Ranger": "schedule"
+  },
+  "subrace": "Hill Dwarf",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "tool-bonus": {
+    "smiths-tools": 6
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "smiths-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 20,
+  "total-spellcaster-levels": 10,
+  "traits": [
+    {
+      "class-key": null,
+      "name": "Dwarven Resilience",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
+      "page": 20,
+      "source": null,
+      "summary": "Advantage on poison saves, resistance to poison damage"
+    },
+    {
+      "class-key": null,
+      "name": "Stonecunning",
+      "option-path": [
+        "race",
+        "dwarf"
+      ],
+      "page": 20,
+      "source": null,
+      "summary": "2X prof bonus on stonework-related history checks"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    },
+    {
+      "name": "Favored Enemy",
+      "option-path": [
+        "class",
+        "ranger"
+      ],
+      "page": 91,
+      "summary": "You have advantage on survival checks to track construct, yuan ti pureblood, gitzerai, lizardfolk, and koa toa creatures and on INT checks to recall info about them"
+    },
+    {
+      "name": "Natural Explorer",
+      "option-path": [
+        "class",
+        "ranger"
+      ],
+      "page": 91,
+      "summary": "your favored terrain types are underdark, arctic, and mountain. Related to the terrain types: 2X proficiency bonus for INT and WIS checks for which you are proficient, difficult terrain doesn't slow your group, always alert for danger, can move stealthily alone at normal pace, 2x food when foraging, while tracking learn exact number, size, and when they passed through"
+    },
+    {
+      "name": "Escape the Horde",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3",
+        "ranger-archetype",
+        "hunter",
+        "defensive-tactics",
+        "escape-the-horde"
+      ],
+      "page": 93,
+      "summary": "Opportunity attacks against you are made with disadvantage."
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "name": "Horde Breaker",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3",
+        "ranger-archetype",
+        "hunter",
+        "hunters-prey",
+        "horde-breaker"
+      ],
+      "page": 93,
+      "summary": "Once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target and within range of your weapon."
+    },
+    {
+      "class-key": "ranger",
+      "level": 8,
+      "name": "Land's Stride",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-8"
+      ],
+      "page": 69,
+      "source": null,
+      "summary": "moving through nonmagical difficult terrain costs no extra movement, pass through nonmagical plants without being slowed by them and without taking damage from them"
+    },
+    {
+      "class-key": "ranger",
+      "level": 10,
+      "name": "Hide in Plain Sight",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-10"
+      ],
+      "page": 92,
+      "source": null,
+      "summary": "You can spend 1 minute camouflaging yourself to gain +10 to Stealth checks when you don't move"
+    },
+    {
+      "class-key": "ranger",
+      "level": 14,
+      "name": "Vanish",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-14"
+      ],
+      "page": 92,
+      "source": null,
+      "summary": "You can use the Hide action as a bonus action on your turn. Also, you can’t be tracked by nonmagical means, unless you choose to leave a trail."
+    },
+    {
+      "class-key": "ranger",
+      "level": 18,
+      "name": "Feral Senses",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-18"
+      ],
+      "page": 92,
+      "source": null,
+      "summary": "When you attack a creature you can’t see, your inability to see it doesn’t impose disadvantage on your attack rolls against it. You are also aware of the location of any invisible creature within 30 feet of you, provided that the creature isn’t hidden from you and you aren’t blinded or deafened."
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "level": 20,
+      "name": "Foe Slayer",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-20"
+      ],
+      "page": 92,
+      "summary": "add +1 to an attack or damage roll"
+    },
+    {
+      "description": "You gain a +2 bonus to attack rolls you make with ranged weapons.",
+      "name": "Archery Fighting Style",
+      "option-path": [
+        "class",
+        "ranger",
+        "fighting-style",
+        "archery"
+      ],
+      "page": 72
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "club": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "light-hammer": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "longbow": {
+      "attack": {
+        "finesse": 11,
+        "standard": 11
+      },
+      "best-attack": 11,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "club": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "light-hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "longbow": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

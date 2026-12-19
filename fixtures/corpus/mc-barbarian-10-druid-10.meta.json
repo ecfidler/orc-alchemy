@@ -1,0 +1,20 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "barbarian",
+      "level": 10
+    },
+    {
+      "classKey": "druid",
+      "level": 10
+    }
+  ],
+  "description": "Half-orc barbarian 10 / druid 10 level-20 multiclass (Rage, Fast Movement, Wild Shape).",
+  "dmvVersion": "0.6.0",
+  "name": "mc-barbarian-10-druid-10",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140607,
+  "unfilledSelections": []
+}

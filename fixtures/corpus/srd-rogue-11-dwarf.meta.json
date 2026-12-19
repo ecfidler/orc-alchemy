@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "rogue",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 dwarf rogue (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-rogue-11-dwarf",
+  "orcbrew": [],
+  "race": "dwarf",
+  "seed": 20140536,
+  "unfilledSelections": []
+}

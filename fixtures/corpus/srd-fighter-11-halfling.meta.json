@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "fighter",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 halfling fighter (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-fighter-11-halfling",
+  "orcbrew": [],
+  "race": "halfling",
+  "seed": 20140520,
+  "unfilledSelections": []
+}

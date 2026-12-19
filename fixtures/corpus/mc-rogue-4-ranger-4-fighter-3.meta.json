@@ -1,0 +1,24 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "rogue",
+      "level": 4
+    },
+    {
+      "classKey": "ranger",
+      "level": 4
+    },
+    {
+      "classKey": "fighter",
+      "level": 3
+    }
+  ],
+  "description": "Elf rogue 4 / ranger 4 / fighter 3 triple-class build.",
+  "dmvVersion": "0.6.0",
+  "name": "mc-rogue-4-ranger-4-fighter-3",
+  "orcbrew": [],
+  "race": "elf",
+  "seed": 20140606,
+  "unfilledSelections": []
+}

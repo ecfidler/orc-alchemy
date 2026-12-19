@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "druid",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 halfling druid (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-druid-20-halfling",
+  "orcbrew": [],
+  "race": "halfling",
+  "seed": 20140517,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "paladin",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 human paladin (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-paladin-5-human",
+  "orcbrew": [],
+  "race": "human",
+  "seed": 20140527,
+  "unfilledSelections": []
+}

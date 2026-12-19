@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "ranger",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 tiefling ranger (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-ranger-5-tiefling",
+  "orcbrew": [],
+  "race": "tiefling",
+  "seed": 20140531,
+  "unfilledSelections": []
+}

@@ -1,0 +1,20 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "paladin",
+      "level": 6
+    },
+    {
+      "classKey": "warlock",
+      "level": 5
+    }
+  ],
+  "description": "Human paladin 6 / warlock 5 multiclass (half-caster, Pact Magic, Lay on Hands).",
+  "dmvVersion": "0.6.0",
+  "name": "mc-paladin-6-warlock-5",
+  "orcbrew": [],
+  "race": "human",
+  "seed": 20140605,
+  "unfilledSelections": []
+}

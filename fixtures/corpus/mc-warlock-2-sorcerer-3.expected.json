@@ -1,0 +1,749 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 17,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 11,
+    "orcpub.dnd.e5.character/str": 14,
+    "orcpub.dnd.e5.character/wis": 8
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 3,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": -1
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "actions": [],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Neutral",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 11,
+  "armor-class-with-armor": [
+    {
+      "ac": 12,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 14,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "level": 2,
+      "name": "Flexible Casting",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "you can convert sorcery points into spell slots (level - point cost: 1st - 2, 2nd - 3, 3rd - 5, 4th - 6, 5th - 7). You can also convert spell slots into sorcery points equal to the slot's level"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {
+    "sorcerer": 1
+  },
+  "class-level": {
+    "sorcerer": 3,
+    "warlock": 2
+  },
+  "classes": [
+    "warlock",
+    "sorcerer"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bag-of-sand": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crystal": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "ink": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "ink-pen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "knife-small": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "parchment": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 1,
+  "languages": [
+    "common",
+    "deep-speech",
+    "draconic",
+    "elvish",
+    "infernal"
+  ],
+  "levels": {
+    "sorcerer": {
+      "class-level": 3,
+      "class-name": "Sorcerer",
+      "hit-die": 6,
+      "subclass": "draconic-bloodline",
+      "subclass-name": "Draconic Bloodline"
+    },
+    "warlock": {
+      "class-level": 2,
+      "class-name": "Warlock",
+      "hit-die": 8,
+      "subclass": "the-fiend",
+      "subclass-name": "The Fiend"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 32,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": true,
+  "passive-perception": 9,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Tiefling",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "reactions": [],
+  "resistances": [
+    {
+      "qualifier": null,
+      "value": "fire"
+    }
+  ],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 1,
+    "animal-handling": -1,
+    "arcana": 3,
+    "athletics": 2,
+    "deception": 3,
+    "history": 0,
+    "insight": 2,
+    "intimidation": 3,
+    "investigation": 3,
+    "medicine": -1,
+    "nature": 0,
+    "perception": -1,
+    "performance": 3,
+    "persuasion": 3,
+    "religion": 3,
+    "sleight-of-hand": 1,
+    "stealth": 1,
+    "survival": -1
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "arcana": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "investigation": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 3,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "spell-modifiers": {
+    "Sorcerer": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Sorcerer",
+      "spell-attack-modifier": 6,
+      "spell-save-dc": 14
+    },
+    "Tiefling": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Tiefling",
+      "spell-attack-modifier": 6,
+      "spell-save-dc": 14
+    },
+    "Warlock": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Warlock",
+      "spell-attack-modifier": 6,
+      "spell-save-dc": 14
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 14,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 12,
+    "orcpub.dnd.e5.character/int": 11,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "spell-slot-factors": {
+    "sorcerer": 1
+  },
+  "spell-slots": {
+    "1": 6,
+    "2": 2
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "mage-hand"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "mage-hand",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "mending"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "mending",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "message"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "message",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "ray-of-frost"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "ray-of-frost",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Tiefling",
+            "thaumaturgy"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "thaumaturgy",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "chill-touch"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "chill-touch",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "minor-illusion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "minor-illusion",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "charm-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "charm-person",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "color-spray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "color-spray",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "fog-cloud"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "fog-cloud",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Tiefling",
+            "hellish-rebuke"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "hellish-rebuke",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "comprehend-languages"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "comprehend-languages",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "illusory-script"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "illusory-script",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "speak-with-animals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "speak-with-animals",
+            "qualifier": "at will"
+          }
+        ],
+        [
+          [
+            "Warlock",
+            "unseen-servant"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "unseen-servant",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "misty-step"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "misty-step",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Tiefling",
+            "darkness"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "darkness",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "4": {
+      "__entries": [
+        [
+          [
+            "Warlock",
+            "compulsion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Warlock",
+            "key": "compulsion",
+            "qualifier": "once per long rest"
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Sorcerer": "schedule",
+    "Warlock": "schedule"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 5,
+  "total-spellcaster-levels": 3,
+  "traits": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Eldritch Invocation: Bewitching Whispers",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "bewitching-whispers"
+      ],
+      "page": 110,
+      "summary": "cast compulsion once using warlock spell slot"
+    },
+    {
+      "name": "Eldritch Invocation: Beast Speech",
+      "option-path": [
+        "class",
+        "warlock",
+        "eldritch-invocations",
+        "beast-speech"
+      ],
+      "page": 110,
+      "summary": "can cast speak with animals at will"
+    },
+    {
+      "name": "Dark One's Blessing",
+      "option-path": [
+        "class",
+        "warlock",
+        "levels",
+        "level-1",
+        "otherworldly-patron",
+        "the-fiend"
+      ],
+      "page": 109,
+      "summary": "gain 5 temp HPs when you reduce a hostile creature to 0 HPs"
+    },
+    {
+      "class-key": "sorcerer",
+      "name": "Draconic Resilience",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "draconic-bloodline"
+      ],
+      "page": 102,
+      "source": null,
+      "summary": "+1 HP/level, unarmored AC 13 + DEX modifier"
+    },
+    {
+      "frequency": {
+        "amount": 3,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 2,
+      "name": "Sorcery Points",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "You have 3 sorcery points"
+    },
+    {
+      "name": "Empowered Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "empowered-spell"
+      ],
+      "page": 102,
+      "summary": "spend 1 sorcery pt. to reroll up to 3 spell damage dice"
+    },
+    {
+      "name": "Twinned Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "twinned-spell"
+      ],
+      "page": 102,
+      "summary": "spend X sorcery pts. (min 1) to target two creatures with a single target spell, where X is the spell level"
+    },
+    {
+      "name": "Hellish Resistance",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
+      "page": 43,
+      "summary": "Resistance to fire damage"
+    },
+    {
+      "name": "Infernal Legacy",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
+      "page": 43,
+      "summary": "You know thaumaturgy and can cast Hellish Rebuke and Darkness once per day. CHA is the spellcasting ability."
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dagger": {
+      "attack": {
+        "finesse": 4,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 1,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "sickle": {
+      "attack": {
+        "finesse": 5,
+        "standard": 5
+      },
+      "best-attack": 5,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "sling": {
+      "attack": {
+        "finesse": 4,
+        "standard": 4
+      },
+      "best-attack": 4,
+      "best-damage": 1,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 1,
+        "off-hand": 0,
+        "standard": 1
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple"
+  ],
+  "weapons": {
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "sickle": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "sling": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

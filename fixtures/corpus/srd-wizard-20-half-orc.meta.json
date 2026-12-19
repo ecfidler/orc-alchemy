@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "wizard",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 half-orc wizard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-wizard-20-half-orc",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140549,
+  "unfilledSelections": []
+}

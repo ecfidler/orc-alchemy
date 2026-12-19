@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "wizard",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 gnome wizard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-wizard-5-gnome",
+  "orcbrew": [],
+  "race": "gnome",
+  "seed": 20140547,
+  "unfilledSelections": []
+}

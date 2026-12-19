@@ -1,0 +1,20 @@
+{
+  "category": "multiclass",
+  "classes": [
+    {
+      "classKey": "cleric",
+      "level": 3
+    },
+    {
+      "classKey": "bard",
+      "level": 2
+    }
+  ],
+  "description": "Dragonborn cleric 3 / bard 2 multiclass (combined full-caster slots, Channel Divinity, Bardic Inspiration).",
+  "dmvVersion": "0.6.0",
+  "name": "mc-cleric-3-bard-2",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140603,
+  "unfilledSelections": []
+}

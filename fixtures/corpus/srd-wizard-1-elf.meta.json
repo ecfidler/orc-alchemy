@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "wizard",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 elf wizard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-wizard-1-elf",
+  "orcbrew": [],
+  "race": "elf",
+  "seed": 20140546,
+  "unfilledSelections": []
+}
