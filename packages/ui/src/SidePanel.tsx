@@ -28,7 +28,7 @@ export function SidePanel({ open, onOpenChange, title, children, finalFocus }: S
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="ui-list-backdrop" />
+        <BaseDialog.Backdrop className="ui-backdrop" />
         <BaseDialog.Popup className="ui-side-panel" finalFocus={finalFocus ?? true}>
           <div className="ui-side-panel-head">
             <BaseDialog.Title className="ui-side-panel-title">{title}</BaseDialog.Title>

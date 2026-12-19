@@ -1,0 +1,35 @@
+/*
+ * The scroll cue (docs/design/theme.md, "Scroll cue"; ORC-512): an element that scrolls has a shade at each edge with more content past it. The shade is
+ * an ink wash that fades out over about 12px from the edge, as an inset shadow. It is under the content of the element, so the text of a row keeps its
+ * contrast, also when the edge is at the edge of a row. useScrollFade (scroll-fade.ts) sets data-fade-start and data-fade-end. The shade is static, so it
+ * needs no rule for reduced motion. Low specificity, so the app's layout utilities win.
+ */
+
+@layer components {
+  .ui-scroll-fade {
+    --ui-fade-shade: color-mix(in srgb, var(--ink) 35%, transparent);
+  }
+  .ui-scroll-fade:where([data-fade-end]) {
+    box-shadow: inset 0 -20px 16px -16px var(--ui-fade-shade);
+  }
+  .ui-scroll-fade:where([data-fade-start]) {
+    box-shadow: inset 0 20px 16px -16px var(--ui-fade-shade);
+  }
+  .ui-scroll-fade:where([data-fade-start][data-fade-end]) {
+    box-shadow:
+      inset 0 20px 16px -16px var(--ui-fade-shade),
+      inset 0 -20px 16px -16px var(--ui-fade-shade);
+  }
+  /* The inline axis (data-axis="inline"), such as a row of steps: the shade is at the left and the right edge. */
+  .ui-scroll-fade:where([data-axis="inline"][data-fade-end]) {
+    box-shadow: inset -20px 0 16px -16px var(--ui-fade-shade);
+  }
+  .ui-scroll-fade:where([data-axis="inline"][data-fade-start]) {
+    box-shadow: inset 20px 0 16px -16px var(--ui-fade-shade);
+  }
+  .ui-scroll-fade:where([data-axis="inline"][data-fade-start][data-fade-end]) {
+    box-shadow:
+      inset 20px 0 16px -16px var(--ui-fade-shade),
+      inset -20px 0 16px -16px var(--ui-fade-shade);
+  }
+}

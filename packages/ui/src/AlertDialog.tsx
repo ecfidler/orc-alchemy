@@ -55,7 +55,7 @@ export function AlertDialog({
   return (
     <BaseAlertDialog.Root open={open} onOpenChange={(next) => next || onAnswer(false)}>
       <BaseAlertDialog.Portal>
-        <BaseAlertDialog.Backdrop className="ui-dialog-backdrop" />
+        <BaseAlertDialog.Backdrop className="ui-backdrop" />
         <BaseAlertDialog.Popup className="ui-dialog" finalFocus={finalFocus ?? true}>
           <BaseAlertDialog.Title className="ui-dialog-message">{message}</BaseAlertDialog.Title>
           {children !== undefined && children !== null && (

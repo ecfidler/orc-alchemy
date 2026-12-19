@@ -262,13 +262,13 @@ test("an imported monster with false values, unknown keys and empty maps opens, 
   };
   await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/monsters", item);
   const router = renderAt(`/content/edit/monster/${encodeURIComponent(DEFAULT)}/old-imp`);
-  await screen.findByRole("button", { name: "Remove mudspeak" });
+  await screen.findByRole("button", { name: "Remove Mudspeak" });
   // A map of only false values is not a value, so Damage vulnerabilities is not shown.
   expect(groups()).toEqual([...COMMON, "Other modifiers", "Actions / features"]);
-  expect(tokens("Damage resistances")).toEqual(["Damage from traps", "psionic"]);
+  expect(tokens("Damage resistances")).toEqual(["Damage from traps", "Psionic"]);
   expect(tokens("Damage immunities")).toEqual([]);
   expect(tokens("Condition immunities")).toEqual(["Charmed"]);
-  expect(tokens("Languages")).toEqual(["Abyssal", "mudspeak"]);
+  expect(tokens("Languages")).toEqual(["Abyssal", "Mudspeak"]);
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
   expect(stored("old-imp")).toEqual(item);
@@ -284,7 +284,7 @@ test("in each picker a pick then a remove stores what the old double click store
   };
   await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/monsters", item);
   const router = renderAt(`/content/edit/monster/${encodeURIComponent(DEFAULT)}/old-imp`);
-  await screen.findByRole("button", { name: "Remove mudspeak" });
+  await screen.findByRole("button", { name: "Remove Mudspeak" });
   await addModifier("Damage vulnerabilities");
   for (const [group, add, name] of [
     ["Damage vulnerabilities", "Add a damage vulnerability", "Radiant"],
@@ -296,7 +296,7 @@ test("in each picker a pick then a remove stores what the old double click store
     await pick(group, add, name);
     await unpick(group, name);
   }
-  await unpick("Languages", "mudspeak");
+  await unpick("Languages", "Mudspeak");
   fireEvent.click(save());
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
   expect(stored("old-imp")).toEqual({

@@ -6,7 +6,8 @@ import type { CharacterSummary } from "../storage/characters.ts";
 import { raceAndClasses, useCreateCharacter, useSummaries } from "./character-hooks.ts";
 import { ExportCharacter, ExportEverything, ExportMessageLine } from "./Export.tsx";
 
-const UNNAMED = "Unnamed character";
+/** The name that a character with no name shows: in the list, on the sheet, and in the tab title (ORC-512). */
+export const UNNAMED = "Unnamed character";
 
 /**
  * The actions of the Characters page, in one row that wraps: New character, Random character, the link to Import,

@@ -2,6 +2,7 @@ import { ButtonLink } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { usePageTitle } from "./page-title.ts";
 
 /**
  * The frame of the page for a thing that is not there (theme.md "Not found page"): the Back button, the heading as the
@@ -19,6 +20,8 @@ export function NotFound({
   back?: string;
   children?: ReactNode;
 }) {
+  // The heading is the tab title too (ORC-512).
+  usePageTitle(heading);
   return (
     <>
       <ButtonLink icon="left" render={<Link to={to} />}>

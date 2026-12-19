@@ -5,7 +5,7 @@ import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams 
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { AppShell } from "../components/AppShell.tsx";
 import { Builder, SPELLS_STEP } from "../components/Builder.tsx";
-import { CharacterActions, CharacterList } from "../components/CharacterList.tsx";
+import { CharacterActions, CharacterList, UNNAMED } from "../components/CharacterList.tsx";
 import { CharacterSheet } from "../components/CharacterSheet.tsx";
 import { DmvExporter } from "../components/DmvExporter.tsx";
 import { ExportCharacter, ExportMessageLine } from "../components/Export.tsx";
@@ -18,6 +18,7 @@ import { CharacterNotFound, NotFound, PageNotFound } from "../components/NotFoun
 import { PackPage } from "../components/PackPage.tsx";
 import { PageError } from "../components/PageError.tsx";
 import { Preferences } from "../components/Preferences.tsx";
+import { usePageTitle } from "../components/page-title.ts";
 import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
@@ -60,7 +61,9 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
   const { id } = useParams() as { id: string };
   const openId = useCharacter((state) => state.id);
   const { sheet, dirty, unsaved } = useOpenCharacter();
-  const [problem, setProblem] = useState<"missing" | "unreadable" | null>(null);
+  // The problem keeps the id of its character: at the address of another character, the frame of this one does not show.
+  const [problem, setProblem] = useState<{ id: string; kind: "missing" | "unreadable" } | null>(null);
+  const shown = problem?.id === id ? problem.kind : null;
   const [recovered, setRecovered] = useState(false);
 
   useEffect(() => {
@@ -77,9 +80,9 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
             useCharacter.getState().load(id, found.entity, found.dirty, found.custom);
             // The draft kept the changes, so nothing is lost unless they still do not save.
             if (found.dirty) flushAutosave().catch(() => current && setRecovered(true));
-          } else setProblem("missing");
+          } else setProblem({ id, kind: "missing" });
         },
-        () => current && setProblem("unreadable"),
+        () => current && setProblem({ id, kind: "unreadable" }),
       );
     }
     return () => {
@@ -101,9 +104,11 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
     return true;
   });
   useAskOnBlock(blocker, confirm, "Saving your changes to this browser failed. Leave anyway?", "Leave");
+  // The sheet and the builder have the name of the character as the tab title, once this character is open (ORC-512).
+  usePageTitle(shown === null && openId === id && sheet !== null ? (sheet.name ?? UNNAMED) : undefined);
 
-  if (problem === "missing") return <CharacterNotFound />;
-  if (problem === "unreadable") return <NotFound heading="The character could not be read from this browser" />;
+  if (shown === "missing") return <CharacterNotFound />;
+  if (shown === "unreadable") return <NotFound heading="The character could not be read from this browser" />;
   if (openId !== id || sheet === null) return <p role="status">Opening the character…</p>;
   return (
     <>
@@ -320,7 +325,7 @@ function SheetPage() {
       {(id, sheet) => (
         <>
           <ExportMessageLine message={exportMessage} className="mb-4" />
-          <OpenCharacterGaps characterName={sheet.name ?? "Unnamed character"} />
+          <OpenCharacterGaps characterName={sheet.name ?? UNNAMED} />
           {/* The sheet and the Spells panel change the spent slots with the same handler, so they show the same state (ORC-286). */}
           <CharacterSheet
             sheet={sheet}
@@ -426,11 +431,18 @@ function BuildPage() {
 }
 
 /** The lazy route of a page of Compendium.tsx. */
+/** The title of the Characters page: its h1 and its tab title. */
+const CHARACTERS = "Characters";
+
 const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry") => () =>
   import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[name] }));
 
-/** The handle of a page route: the width of the page (ORC-428, docs/design/theme.md "Page widths"). */
-const page = (width: PageHandle["width"]): PageHandle => ({ width });
+/**
+ * The handle of a page route: the width of the page (ORC-428, docs/design/theme.md "Page widths"), and the fixed title
+ * of the page for the browser tab, its h1 (ORC-512, "The title of the browser tab"). A page with a title from its data
+ * gives it with usePageTitle.
+ */
+const page = (width: PageHandle["width"], title?: string): PageHandle => ({ width, title });
 
 export const routes: RouteObject[] = [
   {
@@ -444,10 +456,10 @@ export const routes: RouteObject[] = [
           { index: true, element: <Home />, handle: page("text") },
           {
             path: "characters",
-            handle: page("standard"),
+            handle: page("standard", CHARACTERS),
             element: (
               <>
-                <h1 className={PAGE_TITLE}>Characters</h1>
+                <h1 className={PAGE_TITLE}>{CHARACTERS}</h1>
                 <CharacterActions />
                 <div className="mt-6">
                   <CharacterList />
@@ -455,11 +467,11 @@ export const routes: RouteObject[] = [
               </>
             ),
           },
-          { path: "import", element: <ImportPage />, handle: page("text") },
-          { path: "import/dmv", element: <DmvExporter />, handle: page("text") },
-          { path: "content", element: <MyContent />, handle: page("standard") },
+          { path: "import", element: <ImportPage />, handle: page("text", "Import") },
+          { path: "import/dmv", element: <DmvExporter />, handle: page("text", "Moving from Dungeon Master's Vault") },
+          { path: "content", element: <MyContent />, handle: page("standard", "My Content") },
           { path: "content/pack/:pack", element: <PackPage />, handle: page("standard") },
-          { path: "preferences", element: <Preferences />, handle: page("text") },
+          { path: "preferences", element: <Preferences />, handle: page("text", "Preferences") },
           ...["content/new/:type", "content/edit/:type/:key", "content/edit/:type/:pack/:key"].map((path) => ({
             path,
             handle: page("text"),
@@ -504,7 +516,7 @@ export const routes: RouteObject[] = [
             children: [
               {
                 index: true,
-                handle: page("text"),
+                handle: page("text", "Compendium"),
                 lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
               },
               // The spells table has eight columns, so it takes the full column; the other lists are standard.
@@ -520,7 +532,7 @@ export const routes: RouteObject[] = [
             lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
           },
           // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
-          { path: "dev/ui", handle: page("full"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
+          { path: "dev/ui", handle: page("full", "UI gallery"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
           {
             path: "*",
             handle: page("text"),

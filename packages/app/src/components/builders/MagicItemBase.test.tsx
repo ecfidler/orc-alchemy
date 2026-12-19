@@ -233,8 +233,10 @@ test("on armor, a stored :other is a token, and its X removes only it: no New we
   renderAt("/content/edit/magicItem/odd-mail");
   await form("Edit magic item");
   expect(shown("Base armor")).toBe("Specific");
-  expect(tokens("Base armor")).toEqual(["Plate", "other"]);
-  await unpick("Base armor", "other");
+  // On armor, :other is no base: it shows as a key that the content does not have (ORC-512).
+  expect(tokens("Base armor")).toEqual(["Plate", "Other"]);
+  expect([...document.querySelectorAll(".ui-token-note")].map((n) => n.textContent)).toEqual(["not in your content"]);
+  await unpick("Base armor", "Other");
   expect(tokens("Base armor")).toEqual(["Plate"]);
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });

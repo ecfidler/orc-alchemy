@@ -86,7 +86,7 @@ test("the X, Escape and a click outside close the list, with no pick", async () 
   fireEvent.keyDown(dialog, { key: "Escape" });
   await closed();
   await open();
-  const backdrop = document.querySelector(".ui-list-backdrop")!;
+  const backdrop = document.querySelector(".ui-backdrop")!;
   fireEvent.pointerDown(backdrop);
   fireEvent.mouseDown(backdrop);
   fireEvent.click(backdrop);

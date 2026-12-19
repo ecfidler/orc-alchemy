@@ -36,6 +36,7 @@ import {
 import { UsesControl } from "./builders/UsesControl.tsx";
 import { BackToMyContent, MyContentNotFound, PackNotFound } from "./content-parts.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
+import { usePageTitle } from "./page-title.ts";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
 
@@ -95,18 +96,21 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
   const shown = showSkipped ? rows : rows.filter((row) => !skipped.includes(row.id));
 
   const noRows = shown.length === 0 && skippedCount === 0;
+  // The page title, also of the frame of a pack with no rows. It is the tab title too (ORC-512).
+  const title = `Review uses: ${pack}`;
+  usePageTitle(title);
 
   return (
     <>
       {noRows ? (
         // A pack with no rows has the frame of the Not found page: there is nothing to save.
-        <MyContentNotFound heading={`Review uses: ${pack}`}>
+        <MyContentNotFound heading={title}>
           <p>No features in this pack may have uses.</p>
         </MyContentNotFound>
       ) : (
         <>
           <BackToMyContent />
-          <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>Review uses: {pack}</h1>
+          <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{title}</h1>
           <p className="mt-3">
             These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not
             right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.

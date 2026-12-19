@@ -175,7 +175,7 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
   return (
     <BaseDialog.Root open={open} onOpenChange={(next) => onOpenChange(next)}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="ui-list-backdrop" />
+        <BaseDialog.Backdrop className="ui-backdrop" />
         <BaseDialog.Popup
           ref={popup}
           className="ui-modal"

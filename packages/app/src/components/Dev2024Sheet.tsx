@@ -9,8 +9,10 @@ import { Link, useSearchParams } from "react-router";
 import { DEV_2024_CHARACTERS, loadDevSheet } from "../engine/dev-2024.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { usePreview2024 } from "../state/preview-2024.ts";
+import { UNNAMED } from "./CharacterList.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { PageNotFound } from "./NotFound.tsx";
+import { usePageTitle } from "./page-title.ts";
 
 export function Dev2024Sheet() {
   const [params] = useSearchParams();
@@ -21,18 +23,23 @@ export function Dev2024Sheet() {
   const character = DEV_2024_CHARACTERS[index];
   const asked = Number(params.get("level"));
   const level = character.levels.includes(asked) ? asked : character.levels[character.levels.length - 1];
-  const [sheet, setSheet] = useState<Sheet | null>(null);
+  // The sheet, with the character and the level that it was built for.
+  const [built, setBuilt] = useState<{ index: number; level: number; sheet: Sheet } | null>(null);
+  const sheet = built?.sheet ?? null;
   const [failed, setFailed] = useState<string | null>(null);
   const [on] = usePreview2024();
+  // The name of the character, the h1 of the sheet, is the tab title (ORC-512), once the sheet of this address is built.
+  const ofAddress = built !== null && built.index === index && built.level === level ? built.sheet : null;
+  usePageTitle(on && ofAddress !== null ? (ofAddress.name ?? UNNAMED) : undefined);
 
   useEffect(() => {
     // Without the preview, the browser loads no 2024 engine.
     if (!on) return;
     let current = true;
-    setSheet(null);
+    setBuilt(null);
     setFailed(null);
     loadDevSheet(index, level).then(
-      (built) => current && setSheet(built),
+      (sheet) => current && setBuilt({ index, level, sheet }),
       (error: unknown) => current && setFailed(String(error)),
     );
     return () => {

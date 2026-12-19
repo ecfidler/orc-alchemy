@@ -15,6 +15,7 @@ import { type ListSpell, type SpellGroup, searchSpellGroups, spellId } from "../
 import type { SpellLookup, SpellRecordResult } from "../engine/spell-records.ts";
 import { usePhone } from "../state/phone.ts";
 import { HEADING, INITIAL_FOCUS, LEVEL, NO_MATCH, ROW, type RowMark, SpellList } from "./SpellList.tsx";
+import { useAnnounce } from "./status-line.ts";
 
 /** The attribute that marks the "Back to the list" button of the spell view on a phone. */
 const BACK = "data-spells-back";
@@ -168,9 +169,8 @@ export function SpellPanes<S extends ListSpell>({
   // On a phone the list and the spell view are two views. An open at a spell shows its spell view.
   const [view, setView] = useState<"list" | "spell">(phone && atId !== null ? "spell" : "list");
   const spellView = phone && view === "spell";
-  // The live region. `count` changes with each new message, so the same name is said again.
-  const [announce, setAnnounce] = useState({ text: "", count: 0 });
-  const say = (text: string) => setAnnounce((last) => ({ text, count: last.count + 1 }));
+  // The text of the live region. The same name two times in a row is said again (useAnnounce).
+  const { said, say } = useAnnounce();
   // A change of a message of the owner goes in the live region.
   const lastMessages = useRef(messages);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect runs when the text of a message changes, not on each new array.
@@ -392,9 +392,7 @@ export function SpellPanes<S extends ListSpell>({
       </div>
       {/* The name of a new selected spell, and a new message of the owner, for a screen reader. */}
       <p aria-live="polite" className="sr-only">
-        {/* A no-break space on every second message makes the same name a new message. */}
-        {announce.text}
-        {announce.count > 0 && announce.count % 2 === 0 && " "}
+        {said}
       </p>
     </>
   );

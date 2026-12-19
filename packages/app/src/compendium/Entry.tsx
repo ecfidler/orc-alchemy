@@ -10,6 +10,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
+import { usePageTitle } from "../components/page-title.ts";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { featIncreaseText } from "../engine/feat-text.ts";
 import { TOOL_CHOICES } from "../engine/origin-detail.ts";
@@ -92,6 +93,8 @@ const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD"
  */
 export function EntryPage({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
   const used = index.itemFor(item.type, item.key);
+  // The name of the entry is the tab title too (ORC-512).
+  usePageTitle(item.name);
   // The class icon, before the name of an SRD class.
   const icon = item.type === "classes" && item.source === "SRD" ? classIcon(item.key) : undefined;
   // The class of a subclass, which shows before the source (ORC-414).

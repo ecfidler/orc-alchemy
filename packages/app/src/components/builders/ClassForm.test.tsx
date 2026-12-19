@@ -338,8 +338,8 @@ test("an imported class opens with its spell list, levels and false values, and 
   await screen.findByRole("textbox", { name: "Name" });
   expect(tokens("Ability increase levels")).toEqual(["3", "6", "9", "12", "15", "18"]);
   expect(tokens("Extra cantrips at level")).toEqual(["4", "10"]);
-  // The key of a spell that no list has is its token. The tokens are in the order of the list.
-  expect(tokens("Cantrips")).toEqual(["Shocking Grasp", "tide-call"]);
+  // A spell that no list has shows the title of its key as its token. The tokens are in the order of the list.
+  expect(tokens("Cantrips")).toEqual(["Shocking Grasp", "Tide Call"]);
   expect(tokens("Level 1 spells")).toEqual([]);
   expect(tokens("Level 2 spells")).toEqual(["Hold Person", "Misty Step"]);
   expect(tokens("Skill Proficiency Choice")).toEqual(["Nature", "Survival"]);
@@ -379,7 +379,7 @@ test("a spell list picker has search, and a removed spell of another pack leaves
   fireEvent.click(within(dialog).getByRole("button", { name: "Cure Wounds" }));
   fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await unpick("Level 1 spells", "tide-touch");
+  await unpick("Level 1 spells", "Tide Touch");
   expect(tokens("Level 1 spells")).toEqual(["Bless", "Cure Wounds"]);
   await saved(router);
   expect(stored("tide-sage")!["~:spellcasting"]).toEqual({ ...item["~:spellcasting"], "~:spell-list": { "~i1": { "~#set": ["~:bless", "~:cure-wounds"] } } });

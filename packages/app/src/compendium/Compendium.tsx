@@ -6,6 +6,7 @@ import { Toast } from "@orc-alchemy/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound, PageNotFound } from "../components/NotFound.tsx";
+import { usePageTitle } from "../components/page-title.ts";
 import { useFlashStatus } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { displayNames } from "../storage/packs.ts";
@@ -83,6 +84,8 @@ const entryTypeOf = (word: string | undefined) => TYPES.find((type) => type.word
 export function TypeList() {
   const type = listTypeOf(useParams().type);
   const index = useIndex();
+  // The name of the list, its h1, is the tab title too (ORC-512).
+  usePageTitle(type?.name);
   if (type === undefined) return <PageNotFound to="/compendium" back="Back to Compendium" />;
   if (type.word === "classes") return <ClassList type={type} index={index} />;
   if (type.word === "spells") return <SpellTable type={type} index={index} />;

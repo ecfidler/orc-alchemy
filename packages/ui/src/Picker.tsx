@@ -165,7 +165,13 @@ export function Picker<T>({ label, title, options, value, onValueChange, search,
       {addFirst && addButton}
       <Tokens>
         {picked.map(({ option, at }) => (
-          <Token key={at} label={option.label} busy={option.busy} onRemove={() => onValueChange(value.filter((v) => !Object.is(v, option.value)))} />
+          <Token
+            key={at}
+            label={option.label}
+            note={option.note}
+            busy={option.busy}
+            onRemove={() => onValueChange(value.filter((v) => !Object.is(v, option.value)))}
+          />
         ))}
       </Tokens>
       {!addFirst && addButton}

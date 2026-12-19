@@ -348,7 +348,8 @@ bun run test       # vitest
     props. `variant` is "solid" (the default) or
     "ghost". Styles: `src/button.css`.
   - `ListModal`: Base UI Dialog with a title, a close X and one list of
-    `items` that scrolls. Each item is `{ value, label, example?, group? }`.
+    `items` that scrolls. Each item is `{ value, label, example?, group?,
+    note? }`. A `note` shows only on the token of a pick in a `Picker`.
     Each row is a button named by its `label` and described by its
     `example`, with a mark: "Add", or the text of `mark`, for example
     "Choose". An item with `unavailable` (a reason text) is a locked row:
@@ -375,7 +376,10 @@ bun run test       # vitest
     `finalFocus` is a ref, or a function that runs at the close, for an
     element that the pick made (the page is still inert then, so the
     function finds it with a ref or a DOM query). The backdrop is a 40%
-    ink wash, as in the prototypes.
+    ink wash, as in the prototypes, the class `ui-backdrop` of each modal.
+    The list has the scroll cue (`useScrollFade`): each edge with more
+    rows past it has a shade, the lower edge before the end of the scroll
+    and the upper edge after a scroll (ORC-512).
   - `ListPanel`: a list with a detail panel. The list of `items`
     (`ListPanelItem`: `value`, `label`, `aside`, `unavailable`) is at the
     left, 250px wide, and the panel at the right; the two have one fixed
@@ -829,6 +833,16 @@ bun run test       # vitest
     A change of the key in another tab tells the listeners.
   - `useStoredValue(store, serverValue)`: `[value, setValue]` of a stored
     value for a component.
+  - `useScrollFade(scroller, axis?)` and `scrollEdges(element, axis)`:
+    the scroll cue (ORC-512). The hook keeps `data-fade-start` and
+    `data-fade-end` on the element of the `scroller` ref while it has more
+    content past that edge on `axis` (`"block"`, the default, or
+    `"inline"`). Give the element the class `ui-scroll-fade`, and
+    `data-axis="inline"` for the inline axis: each such edge then has a
+    35% ink shade that fades out over about 12px, an inset shadow under the
+    content. The element must be there for the life of the component: the
+    hook does not follow a ref whose element changes. Styles:
+    `src/scroll-fade.css`.
   - `useRefocus(container, selector, fallback)`: for a list whose item
     goes away on a click, such as a picked row. Call its result with the
     clicked element before the change. After the render, the element of
