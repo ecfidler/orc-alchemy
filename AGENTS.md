@@ -38,6 +38,9 @@ You are the owner and long-term maintainer of this codebase, and its design is u
 - **Write to the project writing standard**, `docs/conventions/writing-standard.md`:
   ASD-STE100 Simplified Technical English at about 80 percent. Apply it to
   docs, PR bodies, commit messages, and Linear issues.
+- **Prototype pages come from the kit in `packages/app/prototypes/`**
+  (ORC-548). It builds one HTML file from the real controls of the app.
+  Read its `README.md` before a prototype ticket.
 - **Specs follow `docs/conventions/spec-format.md`** (ORC-535). Read it
   before you write or change a spec in `docs/design/`, and before you
   write the spec changes or the proposal of an issue.
@@ -59,7 +62,7 @@ DESIGN.md                the short map of the design tokens and rules for the Im
 scripts/okf-check.ts     the docs bundle check
 scripts/linear-archive.ts  archives closed Linear issues (ORC-292)
 fixtures/                engine fixtures snapshot from the fork
-packages/app/            Alchemy 5e (ORC-91)
+packages/app/            Alchemy 5e (ORC-91); prototypes/ holds the prototype kit (ORC-548)
 packages/ui/             @orc-alchemy/ui: theme and controls (ORC-155)
 packages/engine/         @orc-alchemy/engine: the 2024 engine (spec: docs/design/2024-engine.md)
 tools/exporter-bookmarklet/  M5

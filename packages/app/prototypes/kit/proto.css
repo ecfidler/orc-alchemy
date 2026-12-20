@@ -1,0 +1,211 @@
+/*
+ * The CSS of a prototype: the app's own CSS (Tailwind, the theme and the controls of @orc-alchemy/ui), then the
+ * prototype chrome. The chrome is navy and uses the system font, so it does not look like a part of the design.
+ */
+@import "../../src/index.css";
+
+/* Tailwind also makes the classes that the prototypes use. */
+@source "../";
+
+:root {
+  --proto-bg: #1c2b4a;
+  --proto-fg: #ffffff;
+  --proto-muted: #c9d3e8;
+  --proto-band: #eef1f7;
+  --proto-band-ink: #1c2b4a;
+  --proto-today: #ffe45c;
+  --proto-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Before the app root and above its popups, which portal to the end of the body. */
+#proto-chrome {
+  position: relative;
+  z-index: 2147483000;
+}
+.proto-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 8px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--proto-bg);
+  color: var(--proto-fg);
+  font: 12.5px / 1.4 var(--proto-font);
+}
+.proto-title {
+  margin: 0;
+}
+.proto-title span {
+  color: var(--proto-muted);
+  margin-left: 4px;
+}
+.proto-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.proto-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.proto-group > span {
+  color: var(--proto-muted);
+  margin-right: 2px;
+}
+.proto-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.proto-bar button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 26px;
+}
+.proto-chip {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+.proto-chip.today {
+  border-style: dashed;
+}
+.proto-chip[aria-pressed="true"] {
+  background: var(--proto-fg);
+  color: var(--proto-bg);
+}
+.proto-chip.today[aria-pressed="true"] {
+  background: var(--proto-today);
+  border-color: var(--proto-today);
+  color: #222222;
+}
+.proto-switch {
+  display: inline-flex;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.proto-switch button {
+  background: transparent;
+  border: 0;
+  padding: 1px 9px;
+}
+.proto-switch button + button {
+  border-left: 1px solid currentColor;
+}
+.proto-switch button[aria-pressed="true"] {
+  background: var(--proto-fg);
+  color: var(--proto-bg);
+}
+.proto-button {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 1px 10px;
+}
+.proto-button.solid {
+  background: var(--proto-fg);
+  color: var(--proto-bg);
+  font-weight: 600;
+}
+.proto-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.proto-bar :focus-visible,
+.proto-notes :focus-visible {
+  outline: 2px solid var(--proto-today);
+  outline-offset: 2px;
+}
+
+.proto-notes {
+  display: grid;
+  gap: 4px;
+  padding: 8px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--proto-band);
+  color: var(--proto-band-ink);
+  border-bottom: 1px solid #c9d3e8;
+  font: 13px / 1.45 var(--proto-font);
+}
+.proto-notes p {
+  margin: 0;
+  max-width: 110ch;
+}
+.proto-note {
+  display: grid;
+  gap: 6px;
+  max-width: 720px;
+  margin-top: 6px;
+}
+.proto-note textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--proto-bg);
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1c2b4a;
+}
+.proto-note-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.proto-note .proto-button {
+  font: inherit;
+  min-height: 28px;
+  cursor: pointer;
+  color: var(--proto-bg);
+  border-color: var(--proto-bg);
+}
+.proto-note .proto-button.solid {
+  background: var(--proto-bg);
+  color: var(--proto-fg);
+}
+
+.proto-stage {
+  min-height: 100vh;
+}
+.proto-stage[data-proto-stage="phone"] {
+  padding: 18px 16px 40px;
+  background: var(--desk);
+}
+.proto-phone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.proto-phone iframe {
+  box-sizing: content-box;
+  width: 390px;
+  height: min(844px, calc(100vh - 150px));
+  min-height: 560px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.proto-phone-label {
+  margin: 0;
+  font: 12px var(--proto-font);
+  color: var(--ink-muted);
+}
+
+.proto-error {
+  margin: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font: 14px / 1.45 var(--proto-font);
+}
