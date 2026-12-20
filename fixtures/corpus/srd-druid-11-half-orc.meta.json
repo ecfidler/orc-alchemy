@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "druid",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 half-orc druid (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-druid-11-half-orc",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140516,
+  "unfilledSelections": []
+}

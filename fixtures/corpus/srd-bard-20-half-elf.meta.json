@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "bard",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 half-elf bard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-bard-20-half-elf",
+  "orcbrew": [],
+  "race": "half-elf",
+  "seed": 20140509,
+  "unfilledSelections": []
+}

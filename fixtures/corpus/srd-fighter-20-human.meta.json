@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "fighter",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 human fighter (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-fighter-20-human",
+  "orcbrew": [],
+  "race": "human",
+  "seed": 20140521,
+  "unfilledSelections": []
+}

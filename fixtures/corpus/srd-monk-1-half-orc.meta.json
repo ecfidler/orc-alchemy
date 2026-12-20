@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "monk",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 half-orc monk (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-monk-1-half-orc",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140522,
+  "unfilledSelections": []
+}

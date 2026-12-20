@@ -1,0 +1,660 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 17,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 15
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 1,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 0,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "level": 3,
+      "name": "Primeval Awareness",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3"
+      ],
+      "page": 92,
+      "summary": "spend an X-level spell slot, for X minutes, you sense the types of creatures within 1 mile(6 if swamp"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 2,
+      "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
+      "page": 72,
+      "summary": "take an extra action"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Neutral",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 13,
+  "armor-class-with-armor": [
+    {
+      "ac": 15,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "level": 2,
+      "name": "Cunning Action",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-2"
+      ],
+      "page": 96,
+      "summary": "as a bonus action you can Dash, Disengage or Hide"
+    },
+    {
+      "level": 3,
+      "name": "Fast Hands",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 96,
+      "summary": "use your Cunning Action to make Sleight of Hand checks, use thieves' tools, or take Use and Object action"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
+      "page": 72,
+      "summary": "regain 1d10 +3 HPs"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "fighter": 3,
+    "ranger": 4,
+    "rogue": 4
+  },
+  "classes": [
+    "rogue",
+    "ranger",
+    "fighter"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": "19-20",
+  "critical-hit-values": [
+    19,
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "thieves-tools": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "magical-sleep"
+    }
+  ],
+  "initiative": 3,
+  "languages": [
+    "celestial",
+    "common",
+    "draconic",
+    "dwarvish",
+    "elvish",
+    "goblin",
+    "orc"
+  ],
+  "levels": {
+    "fighter": {
+      "class-level": 3,
+      "class-name": "Fighter",
+      "hit-die": 10,
+      "subclass": "champion",
+      "subclass-name": "Champion"
+    },
+    "ranger": {
+      "class-level": 4,
+      "class-name": "Ranger",
+      "hit-die": 10,
+      "subclass": "hunter",
+      "subclass-name": "Hunter"
+    },
+    "rogue": {
+      "class-level": 4,
+      "class-name": "Rogue",
+      "hit-die": 8,
+      "subclass": "thief",
+      "subclass-name": "Thief"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 80,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 20,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 4,
+  "public?": null,
+  "race": "Elf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/dex": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 7,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 1,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/dex",
+    "orcpub.dnd.e5.character/int"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 7,
+    "animal-handling": 2,
+    "arcana": 1,
+    "athletics": 5,
+    "deception": 0,
+    "history": 1,
+    "insight": 6,
+    "intimidation": 0,
+    "investigation": 1,
+    "medicine": 2,
+    "nature": 1,
+    "perception": 10,
+    "performance": 4,
+    "persuasion": 4,
+    "religion": 5,
+    "sleight-of-hand": 3,
+    "stealth": 7,
+    "survival": 2
+  },
+  "skill-expertise": [
+    "perception"
+  ],
+  "skill-profs": {
+    "acrobatics": {
+      "nil": true
+    },
+    "athletics": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "performance": {
+      "nil": true
+    },
+    "persuasion": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "stealth": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 4,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 7,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 5,
+    "orcpub.dnd.e5.character/wis": 6
+  },
+  "spell-modifiers": {
+    "High Elf": {
+      "ability": "orcpub.dnd.e5.character/int",
+      "class": "High Elf",
+      "spell-attack-modifier": 5,
+      "spell-save-dc": 13
+    },
+    "Ranger": {
+      "ability": "orcpub.dnd.e5.character/wis",
+      "class": "Ranger",
+      "spell-attack-modifier": 6,
+      "spell-save-dc": 14
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 12,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 13,
+    "orcpub.dnd.e5.character/wis": 14
+  },
+  "spell-slot-factors": {
+    "ranger": 2
+  },
+  "spell-slots": {
+    "1": 3
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "High Elf",
+            "light"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "High Elf",
+            "key": "light",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Ranger",
+            "goodberry"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "goodberry",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "hunters-mark"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "hunters-mark",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Ranger",
+            "longstrider"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Ranger",
+            "key": "longstrider",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Ranger": "schedule"
+  },
+  "subrace": "High Elf",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "tool-bonus": {
+    "thieves-tools": 8
+  },
+  "tool-expertise": [
+    "thieves-tools"
+  ],
+  "tool-profs": {
+    "thieves-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 11,
+  "total-spellcaster-levels": 2,
+  "traits": [
+    {
+      "class-key": null,
+      "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "advantage on charmed saves and immune to sleep magic"
+    },
+    {
+      "class-key": null,
+      "name": "Trance",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "Trance 4 hrs. instead of sleep 8"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "name": "Sneak Attack",
+      "option-path": [
+        "class",
+        "rogue"
+      ],
+      "page": 96,
+      "summary": "2d6 extra damage on attack where you have advantage or another enemy of creature is within 5 ft."
+    },
+    {
+      "class-key": "rogue",
+      "name": "Thieves' Cant",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-1"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "convey secret messages hidden in normal conversation"
+    },
+    {
+      "level": 3,
+      "name": "Second-Story Work",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 97,
+      "summary": "climbing costs no extra movement, your running jump distance increases by 3 ft."
+    },
+    {
+      "name": "Favored Enemy",
+      "option-path": [
+        "class",
+        "ranger"
+      ],
+      "page": 91,
+      "summary": "You have advantage on survival checks to track orc and kobold creatures and on INT checks to recall info about them"
+    },
+    {
+      "name": "Natural Explorer",
+      "option-path": [
+        "class",
+        "ranger"
+      ],
+      "page": 91,
+      "summary": "your favored terrain type is swamp. Related to the terrain type: 2X proficiency bonus for INT and WIS checks for which you are proficient, difficult terrain doesn't slow your group, always alert for danger, can move stealthily alone at normal pace, 2x food when foraging, while tracking learn exact number, size, and when they passed through"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "name": "Horde Breaker",
+      "option-path": [
+        "class",
+        "ranger",
+        "levels",
+        "level-3",
+        "ranger-archetype",
+        "hunter",
+        "hunters-prey",
+        "horde-breaker"
+      ],
+      "page": 93,
+      "summary": "Once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target and within range of your weapon."
+    },
+    {
+      "description": "While you are wearing armor, you gain a +1 bonus to AC.",
+      "name": "Defense Fighting Style",
+      "option-path": [
+        "class",
+        "ranger",
+        "fighting-style",
+        "defense"
+      ],
+      "page": 72
+    },
+    {
+      "description": "When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+      "name": "Two Weapon Fighting",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "two-weapon-fighting"
+      ]
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dagger": {
+      "attack": {
+        "finesse": 7,
+        "standard": 5
+      },
+      "best-attack": 7,
+      "best-damage": 3,
+      "best-damage-off-hand": 3,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 1,
+        "standard": 1
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "shortsword": {
+      "attack": {
+        "finesse": 7,
+        "standard": 5
+      },
+      "best-attack": 7,
+      "best-damage": 3,
+      "best-damage-off-hand": 3,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 1,
+        "standard": 1
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "shortsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

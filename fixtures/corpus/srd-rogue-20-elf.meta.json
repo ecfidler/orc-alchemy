@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "rogue",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 elf rogue (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-rogue-20-elf",
+  "orcbrew": [],
+  "race": "elf",
+  "seed": 20140537,
+  "unfilledSelections": []
+}

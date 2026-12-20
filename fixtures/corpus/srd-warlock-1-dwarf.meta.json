@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 dwarf warlock (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-warlock-1-dwarf",
+  "orcbrew": [],
+  "race": "dwarf",
+  "seed": 20140542,
+  "unfilledSelections": []
+}

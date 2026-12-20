@@ -62,18 +62,23 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 `content/` holds the built-in pack `srd52.json`, the on-demand monsters
 pack `srd52-monsters.json`, their provenance files (`srd52.provenance.json`
 and `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
-`scripts/` makes them (ORC-224, ORC-236):
+`scripts/` makes them and the differential corpus (ORC-98, ORC-224, ORC-236):
 
 ```bash
 bun run import-srd <5e-srd-api checkout>                      # writes all packs in content/
 bun run import-srd <5e-srd-api checkout> --check              # compares a new run with content/
 bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
+bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
 ```
 
 The content format spec, section _The source data_, gives the steps. The
 import runs one time. After that, `content/srd52.json` is the source: the
 rules tickets add the effects to it, and correct it, by hand.
+
+`scripts/generate-corpus.ts` generates the 2014 differential corpus in
+`fixtures/corpus/` (ORC-98). See [`fixtures/README.md`](../../fixtures/README.md)
+for the corpus layout and options.
 
 This work includes material from the System Reference Document 5.2.1
 ("SRD 5.2.1") by Wizards of the Coast LLC, available at

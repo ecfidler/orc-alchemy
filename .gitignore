@@ -61,6 +61,9 @@ pr-screenshots/
 # The owner's private .orcbrew export. Never commit it (fixtures/orcbrew/private/ tests skip without it).
 fixtures/orcbrew/private/*.orcbrew
 
+# Local large differential corpus runs (ORC-98). Keep only the small CI corpus in git.
+fixtures/corpus/local/
+
 # Impeccable: the developer's own config (hook consent, private ignores)
 .impeccable/config.local.json
 

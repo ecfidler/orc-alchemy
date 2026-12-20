@@ -1,0 +1,708 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 16,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 1,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Chaotic Evil",
+  "all-armor-inventory": null,
+  "armor": null,
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "level": 2,
+      "name": "Flexible Casting",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "you can convert sorcery points into spell slots (level - point cost: 1st - 2, 2nd - 3, 3rd - 5, 4th - 6, 5th - 7). You can also convert spell slots into sorcery points equal to the slot's level"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "sorcerer": 6
+  },
+  "classes": [
+    "sorcerer"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 0,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "staff": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "common",
+    "deep-speech",
+    "goblin",
+    "undercommon"
+  ],
+  "levels": {
+    "sorcerer": {
+      "class-level": 6,
+      "class-name": "Sorcerer",
+      "hit-die": 6,
+      "subclass": "divergent-soul",
+      "subclass-name": "Divergent Soul"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 40,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Human",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 1,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/con"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 3,
+    "deception": 2,
+    "history": 1,
+    "insight": 3,
+    "intimidation": 2,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 4,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "deception": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "intimidation": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 5,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 6,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "spell-modifiers": {
+    "Sorcerer": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Sorcerer",
+      "spell-attack-modifier": 2,
+      "spell-save-dc": 10
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 14,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "spell-slot-factors": {
+    "sorcerer": 1
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "chill-touch"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "chill-touch",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "poison-spray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "poison-spray",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "prestidigitation"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "prestidigitation",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "ray-of-frost"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "ray-of-frost",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "shocking-grasp"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "shocking-grasp",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "bane"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "bane",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "comprehend-languages"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "comprehend-languages",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "gift-of-alacrity"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "gift-of-alacrity",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "shield"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "shield",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "detect-thoughts"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "detect-thoughts",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "fortunes-favor"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "fortunes-favor",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "gift-of-gab"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "gift-of-gab",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "hold-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "hold-person",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "roccos-static-surge"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "roccos-static-surge",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "scorching-ray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "scorching-ray",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "suggestion"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "suggestion",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Sorcerer",
+            "haste"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "haste",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Sorcerer",
+            "slow"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Sorcerer",
+            "key": "slow",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Sorcerer": "schedule"
+  },
+  "subrace": "Turami",
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 6,
+  "total-spellcaster-levels": 6,
+  "traits": [
+    {
+      "class-key": "sorcerer",
+      "description": "Starting at 1st level, you learn additional spells when you reach certain levels in this class, as shown on the Dunamancy Spells table. Each of these spells counts as a sorcerer spell for you, but it doesn't count against the number of sorcerer spells you know.\n\nWhenever you learn a new sorcerer spell, you can choose a spell from the dunamancy spell list instead of from the sorcerer spell list. It counts as a sorcerer spell for you.\n\n1st: Bane, Gift of Alacrity. 3rd: Fortune's Favor, Gift of Gab. 5th: Haste, Slow. 7th: Banishment, Dimension Door. 9th: Temporal Shunt, Modify Memory.",
+      "level": 1,
+      "name": "Dunamancy Spells",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "divergent-soul"
+      ],
+      "source": null
+    },
+    {
+      "class-key": "sorcerer",
+      "description": "Starting at 1st level, whenever you make an ability check or attack roll, you may choose to roll the appropriate dice and view the outcome of the roll before you follow through, and you may choose to not take the action if you are not happy with the result, with none of the positive or negative effects of the action occurring. You may use this feature a number of times equal to your proficiency modifier.\n\nYou regain all uses of this feature when you finish a long rest.\n\nRule Tip: Trying Again. Your dungeon master will probably not let you view a roll, not follow through, then just try again, the appropriate thing would be for the roll to be the same as before. If you want to get a different outcome, you would need to find a different way to approach the check, ie: taking a different route to stealth, or attacking a target from a different angle.",
+      "level": 1,
+      "name": "Convergence",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "divergent-soul"
+      ],
+      "source": null
+    },
+    {
+      "class-key": "sorcerer",
+      "description": "Beginning at 6th level, whenever you would be hit by an attack or fail a dexterity saving throw that would cause damage, as a reaction you may spend 3 (maybe 2?) sorcery points to teleport up to 15ft away to attempt to avoid the attack. If you would still be within range of the attack after teleporting, then no sorcery points are expended, you remain in place, and you take full damage.",
+      "level": 6,
+      "name": "Spatial Anomaly",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "divergent-soul"
+      ],
+      "source": null,
+      "type": "reaction"
+    },
+    {
+      "name": "Sometimes you have visions of a terrible fate",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-1",
+        "sorcerous-origin",
+        "divergent-soul",
+        "divergent-soul-quirks",
+        "sometimes-you-have-visions-of-a-terrible-fate"
+      ],
+      "summary": null
+    },
+    {
+      "frequency": {
+        "amount": 6,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 2,
+      "name": "Sorcery Points",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "levels",
+        "level-2"
+      ],
+      "page": 101,
+      "summary": "You have 6 sorcery points"
+    },
+    {
+      "name": "Heightened Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "heightened-spell"
+      ],
+      "page": 102,
+      "summary": "when you cast a spell with a save to resist it's effects, spend 3 sorcery pts. to give one target disadvantage on its first save against it"
+    },
+    {
+      "class-key": "sorcerer",
+      "name": "Careful Spell",
+      "option-path": [
+        "class",
+        "sorcerer",
+        "metamagic",
+        "careful-spell"
+      ],
+      "page": 102,
+      "summary": "When you cast a spell that requires a save, spend 1 sorcery pt. to allow up to -1 creatures to automatically succeed"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dagger": {
+      "attack": {
+        "finesse": 5,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "sickle": {
+      "attack": {
+        "finesse": 3,
+        "standard": 3
+      },
+      "best-attack": 3,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": false
+    }
+  },
+  "weapon-profs": [
+    "crossbow-light",
+    "dagger",
+    "dart",
+    "quarterstaff",
+    "sling"
+  ],
+  "weapons": {
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "sickle": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

@@ -1,0 +1,418 @@
+{
+  "~:orcpub.entity.strict/selections": [
+    {
+      "~:orcpub.entity.strict/key": "~:ability-scores",
+      "~:orcpub.entity.strict/option": {
+        "~:orcpub.entity.strict/key": "~:standard-scores",
+        "~:orcpub.entity.strict/map-value": {
+          "~:orcpub.dnd.e5.character/cha": 8,
+          "~:orcpub.dnd.e5.character/con": 13,
+          "~:orcpub.dnd.e5.character/dex": 14,
+          "~:orcpub.dnd.e5.character/int": 12,
+          "~:orcpub.dnd.e5.character/str": 15,
+          "~:orcpub.dnd.e5.character/wis": 10
+        }
+      }
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:class",
+      "~:orcpub.entity.strict/options": [
+        {
+          "~:orcpub.entity.strict/key": "~:wizard",
+          "~:orcpub.entity.strict/selections": [
+            {
+              "~:orcpub.entity.strict/key": "~:levels",
+              "~:orcpub.entity.strict/options": [
+                {
+                  "~:orcpub.entity.strict/key": "~:level-1"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-2",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:arcane-tradition",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/key": "~:school-of-evocation"
+                      }
+                    },
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 2,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-3",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 5,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-4",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:asi-or-feat",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/key": "~:ability-score-improvement",
+                        "~:orcpub.entity.strict/selections": [
+                          {
+                            "~:orcpub.entity.strict/key": "~:asi",
+                            "~:orcpub.entity.strict/options": [
+                              {
+                                "~:orcpub.entity.strict/key": "~:orcpub.dnd.e5.character/cha"
+                              },
+                              {
+                                "~:orcpub.entity.strict/key": "~:orcpub.dnd.e5.character/str"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 6,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-5",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 3,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-6",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 1,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-7",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 2,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-8",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:asi-or-feat",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/key": "~:feat"
+                      }
+                    },
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 1,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-9",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 6,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-10",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 4,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:level-11",
+                  "~:orcpub.entity.strict/selections": [
+                    {
+                      "~:orcpub.entity.strict/key": "~:hit-points",
+                      "~:orcpub.entity.strict/option": {
+                        "~:orcpub.entity.strict/int-value": 1,
+                        "~:orcpub.entity.strict/key": "~:roll"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:skill-proficiency",
+              "~:orcpub.entity.strict/options": [
+                {
+                  "~:orcpub.entity.strict/key": "~:arcana"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:history"
+                }
+              ]
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:wizard-cantrips-known",
+              "~:orcpub.entity.strict/options": [
+                {
+                  "~:orcpub.entity.strict/key": "~:true-strike"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:fire-bolt"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:poison-spray"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:acid-splash"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:light"
+                }
+              ]
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:starting-equipment-equipment-pack",
+              "~:orcpub.entity.strict/option": {
+                "~:orcpub.entity.strict/key": "~:scholars-pack"
+              }
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:starting-equipment-melee-weapon",
+              "~:orcpub.entity.strict/option": {
+                "~:orcpub.entity.strict/key": "~:quarterstaff"
+              }
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:starting-equipment-spellcasting-equipment",
+              "~:orcpub.entity.strict/option": {
+                "~:orcpub.entity.strict/key": "~:arcane-focus",
+                "~:orcpub.entity.strict/selections": [
+                  {
+                    "~:orcpub.entity.strict/key": "~:arcane-focus",
+                    "~:orcpub.entity.strict/option": {
+                      "~:orcpub.entity.strict/key": "~:rod"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "~:orcpub.entity.strict/key": "~:wizard-spells-known",
+              "~:orcpub.entity.strict/options": [
+                {
+                  "~:orcpub.entity.strict/key": "~:fireball"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:rope-trick"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:fabricate"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:jump"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:confusion"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:hold-monster"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:arcane-hand"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:magic-weapon"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:suggestion"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:alarm"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:flaming-sphere"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:black-tentacles"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:animate-objects"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:ray-of-enfeeblement"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:sleet-storm"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:mirror-image"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:contact-other-plane"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:polymorph"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:vampiric-touch"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:shield"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:charm-person"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:gaseous-form"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:stoneskin"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:fly"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:magic-circle"
+                },
+                {
+                  "~:orcpub.entity.strict/key": "~:creation"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:equipment",
+      "~:orcpub.entity.strict/options": [
+        {
+          "~:orcpub.entity.strict/key": "~:spellbook",
+          "~:orcpub.entity.strict/map-value": {
+            "~:orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+            "~:orcpub.dnd.e5.character.equipment/equipped?": true,
+            "~:orcpub.dnd.e5.character.equipment/quantity": 1
+          }
+        }
+      ]
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:race",
+      "~:orcpub.entity.strict/option": {
+        "~:orcpub.entity.strict/key": "~:half-elf",
+        "~:orcpub.entity.strict/selections": [
+          {
+            "~:orcpub.entity.strict/key": "~:skill-proficiency",
+            "~:orcpub.entity.strict/options": [
+              {
+                "~:orcpub.entity.strict/key": "~:survival"
+              },
+              {
+                "~:orcpub.entity.strict/key": "~:deception"
+              }
+            ]
+          },
+          {
+            "~:orcpub.entity.strict/key": "~:asi",
+            "~:orcpub.entity.strict/options": [
+              {
+                "~:orcpub.entity.strict/key": "~:orcpub.dnd.e5.character/dex"
+              },
+              {
+                "~:orcpub.entity.strict/key": "~:orcpub.dnd.e5.character/con"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:alignment",
+      "~:orcpub.entity.strict/option": {
+        "~:orcpub.entity.strict/key": "~:chaotic-good"
+      }
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:background",
+      "~:orcpub.entity.strict/option": {
+        "~:orcpub.entity.strict/key": "~:acolyte",
+        "~:orcpub.entity.strict/selections": [
+          {
+            "~:orcpub.entity.strict/key": "~:starting-equipment-holy-symbol",
+            "~:orcpub.entity.strict/option": {
+              "~:orcpub.entity.strict/key": "~:amulet"
+            }
+          },
+          {
+            "~:orcpub.entity.strict/key": "~:starting-equipment-prayer-book-wheel",
+            "~:orcpub.entity.strict/option": {
+              "~:orcpub.entity.strict/key": "~:prayer-book"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:languages",
+      "~:orcpub.entity.strict/options": [
+        {
+          "~:orcpub.entity.strict/key": "~:primordial"
+        },
+        {
+          "~:orcpub.entity.strict/key": "~:undercommon"
+        },
+        {
+          "~:orcpub.entity.strict/key": "~:celestial"
+        }
+      ]
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:feats",
+      "~:orcpub.entity.strict/options": [
+        {
+          "~:orcpub.entity.strict/key": "~:grappler"
+        }
+      ]
+    }
+  ]
+}

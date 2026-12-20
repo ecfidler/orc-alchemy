@@ -1,0 +1,513 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 11,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 16,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 17,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 0,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 0,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 2,
+      "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
+      "page": 72,
+      "summary": "take an extra action"
+    },
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Neutral",
+  "all-armor-inventory": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 13,
+  "armor-class-with-armor": [
+    {
+      "ac": 16,
+      "armor": "chain-mail",
+      "shield": null
+    },
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "heavy",
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 25,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
+      "page": 72,
+      "summary": "regain 1d10 +11 HPs"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "fighter": 11
+  },
+  "classes": [
+    "fighter"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": "19-20",
+  "critical-hit-values": [
+    19,
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 0,
+  "description": null,
+  "equipment": {
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "crossbow-bolt": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 20
+    },
+    "crowbar": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "piton": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 5,
+  "languages": [
+    "celestial",
+    "common",
+    "elvish",
+    "halfling"
+  ],
+  "levels": {
+    "fighter": {
+      "class-level": 11,
+      "class-name": "Fighter",
+      "hit-die": 10,
+      "subclass": "champion",
+      "subclass-name": "Champion"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 86,
+  "notes": null,
+  "number-of-attacks": 3,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 4,
+  "public?": null,
+  "race": "Halfling",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/dex": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 7,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/con",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 5,
+    "animal-handling": 4,
+    "arcana": 1,
+    "athletics": 5,
+    "deception": 0,
+    "history": 1,
+    "insight": 4,
+    "intimidation": 0,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 5,
+    "sleight-of-hand": 5,
+    "stealth": 5,
+    "survival": 4
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "animal-handling": {
+      "nil": true
+    },
+    "insight": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "survival": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 4,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 7,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 7,
+    "orcpub.dnd.e5.character/wis": 4
+  },
+  "spell-modifiers": {},
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 12,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 15,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 12
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {},
+  "spells-known-modes": null,
+  "subrace": "Lightfoot",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/cha": 1
+  },
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 11,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "level": 7,
+      "name": "Remarkable Athlete",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-3",
+        "martial-archetype",
+        "champion"
+      ],
+      "page": 72,
+      "summary": "+2 to STR, DEX, or CON checks that don't already include prof bonus; running long jump increases by 3 ft."
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "level": 9,
+      "name": "Indomitable",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-9"
+      ],
+      "page": 72,
+      "summary": "reroll a save if you fail"
+    },
+    {
+      "description": "You gain a +2 bonus to attack rolls you make with ranged weapons.",
+      "name": "Archery Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "archery"
+      ],
+      "page": 72
+    },
+    {
+      "description": "When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.",
+      "name": "Two Weapon Fighting",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "two-weapon-fighting"
+      ]
+    },
+    {
+      "class-key": null,
+      "name": "Lucky",
+      "option-path": [
+        "race",
+        "halfling"
+      ],
+      "page": 28,
+      "source": null,
+      "summary": "Reroll 1s on d20"
+    },
+    {
+      "class-key": null,
+      "name": "Halfling Nimbleness",
+      "option-path": [
+        "race",
+        "halfling"
+      ],
+      "page": 28,
+      "source": null,
+      "summary": "move through the space of larger creatures"
+    },
+    {
+      "class-key": null,
+      "name": "Brave",
+      "option-path": [
+        "race",
+        "halfling"
+      ],
+      "page": 28,
+      "source": null,
+      "summary": "you have advantage on saves against being frightened"
+    },
+    {
+      "class-key": null,
+      "name": "Naturally Stealthy",
+      "option-path": [
+        "race",
+        "halfling",
+        "subrace",
+        "lightfoot"
+      ],
+      "page": 28,
+      "source": null,
+      "summary": "Hide behind creatures larger than you"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "crossbow-light": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 3,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 3,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "net": {
+      "attack": {
+        "finesse": 9,
+        "standard": 9
+      },
+      "best-attack": 9,
+      "best-damage": 3,
+      "best-damage-off-hand": 3,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 3,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "pike": {
+      "attack": {
+        "finesse": 7,
+        "standard": 7
+      },
+      "best-attack": 7,
+      "best-damage": 3,
+      "best-damage-off-hand": 3,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 3,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "crossbow-light": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "net": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "pike": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 gnome warlock (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-warlock-11-gnome",
+  "orcbrew": [],
+  "race": "gnome",
+  "seed": 20140544,
+  "unfilledSelections": []
+}

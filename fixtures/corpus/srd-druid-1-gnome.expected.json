@@ -1,0 +1,656 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 8,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 14,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/int": 2
+  },
+  "actions": [],
+  "age": null,
+  "al-illegal-reasons": null,
+  "alignment": "Chaotic Evil",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 13,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 25,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "druid": 1
+  },
+  "classes": [
+    "druid"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "alms-box": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "blanket": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "candle": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "censer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "explorers-pack": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "incense": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "totem": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "vestements": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 2,
+  "languages": [
+    "celestial",
+    "common",
+    "draconic",
+    "druidic",
+    "gnomish"
+  ],
+  "levels": {
+    "druid": {
+      "class-level": 1,
+      "class-name": "Druid",
+      "hit-die": 8
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 10,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 12,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Druid": 1
+  },
+  "prepares-spells": {
+    "Druid": true
+  },
+  "proficiency-bonus": 2,
+  "public?": null,
+  "race": "Gnome",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/int": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/int",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 2,
+    "athletics": 2,
+    "deception": -1,
+    "history": 2,
+    "insight": 2,
+    "intimidation": -1,
+    "investigation": 2,
+    "medicine": 0,
+    "nature": 2,
+    "perception": 2,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 4,
+    "sleight-of-hand": 4,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "insight": {
+      "Acolyte": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "religion": {
+      "nil": true
+    },
+    "sleight-of-hand": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 4,
+    "orcpub.dnd.e5.character/str": 4,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "spell-modifiers": {
+    "Druid": {
+      "ability": "orcpub.dnd.e5.character/wis",
+      "class": "Druid",
+      "spell-attack-modifier": 2,
+      "spell-save-dc": 10
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 12,
+    "orcpub.dnd.e5.character/int": 12,
+    "orcpub.dnd.e5.character/str": 12,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "spell-slot-factors": {
+    "druid": 1
+  },
+  "spell-slots": {
+    "1": 2
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "poison-spray"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "poison-spray",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Druid",
+            "resistance"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "key": "resistance",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Druid",
+            "animal-friendship"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "animal-friendship"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "charm-person"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "charm-person"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "create-or-destroy-water"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "create-or-destroy-water"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "cure-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "cure-wounds"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "detect-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "detect-magic"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "detect-poison-and-disease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "detect-poison-and-disease"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "entangle"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "entangle"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "faerie-fire"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "faerie-fire"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "fog-cloud"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "fog-cloud"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "goodberry"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "goodberry"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "healing-word"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "healing-word"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "jump"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "jump"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "longstrider"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "longstrider"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "purify-food-and-drink"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "purify-food-and-drink"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "speak-with-animals"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "speak-with-animals"
+          }
+        ],
+        [
+          [
+            "Druid",
+            "thunderwave"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Druid",
+            "class-key": "druid",
+            "key": "thunderwave"
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Druid": "all"
+  },
+  "subrace": "Rock Gnome",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/con": 1
+  },
+  "tool-bonus": {
+    "herbalism-kit": 2,
+    "tinkers-tools": 2
+  },
+  "tool-expertise": [],
+  "tool-profs": {
+    "herbalism-kit": {
+      "nil": true
+    },
+    "tinkers-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 1,
+  "total-spellcaster-levels": 1,
+  "traits": [
+    {
+      "class-key": "druid",
+      "name": "Druidic",
+      "option-path": [
+        "class",
+        "druid",
+        "levels",
+        "level-1"
+      ],
+      "page": 66,
+      "source": null,
+      "summary": "You can speak Druidic and use it to leave hidden message and automatically spot messages left by others"
+    },
+    {
+      "class-key": null,
+      "name": "Gnome Cunning",
+      "option-path": [
+        "race",
+        "gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Advantage on INT, WIS, and CHA saves against magic"
+    },
+    {
+      "class-key": null,
+      "name": "Artificer's Lore",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Add 2X prof bonus on magical, alchemical, or technological item-related history checks."
+    },
+    {
+      "class-key": null,
+      "name": "Tinker",
+      "option-path": [
+        "race",
+        "gnome",
+        "subrace",
+        "rock-gnome"
+      ],
+      "page": 37,
+      "source": null,
+      "summary": "Construct tiny clockwork devices."
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "crossbow-light": {
+      "attack": {
+        "finesse": 2,
+        "standard": 2
+      },
+      "best-attack": 2,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": false
+    },
+    "scimitar": {
+      "attack": {
+        "finesse": 4,
+        "standard": 4
+      },
+      "best-attack": 4,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "club",
+    "dagger",
+    "dart",
+    "javelin",
+    "mace",
+    "quarterstaff",
+    "scimitar",
+    "sickle",
+    "sling",
+    "spear"
+  ],
+  "weapons": {
+    "crossbow-light": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "scimitar": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

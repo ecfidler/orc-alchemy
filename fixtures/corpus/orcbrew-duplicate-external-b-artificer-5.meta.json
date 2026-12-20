@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "artificer",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 Ironwrought Envoy Alchemist artificer from duplicate-external-b.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-duplicate-external-b-artificer-5",
+  "orcbrew": [
+    "duplicate-external-b.orcbrew"
+  ],
+  "race": "ironwrought",
+  "seed": 20140707,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "paladin",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 halfling paladin (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-paladin-1-halfling",
+  "orcbrew": [],
+  "race": "halfling",
+  "seed": 20140526,
+  "unfilledSelections": []
+}

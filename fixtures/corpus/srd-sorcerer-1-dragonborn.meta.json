@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "sorcerer",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 dragonborn sorcerer (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-sorcerer-1-dragonborn",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140538,
+  "unfilledSelections": []
+}

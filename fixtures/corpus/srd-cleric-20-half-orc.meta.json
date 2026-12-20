@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "cleric",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 half-orc cleric (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-cleric-20-half-orc",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140513,
+  "unfilledSelections": []
+}

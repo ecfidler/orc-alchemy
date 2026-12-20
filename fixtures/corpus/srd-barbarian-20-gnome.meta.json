@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "barbarian",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 gnome barbarian (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-barbarian-20-gnome",
+  "orcbrew": [],
+  "race": "gnome",
+  "seed": 20140505,
+  "unfilledSelections": []
+}

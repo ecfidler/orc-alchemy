@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "druid",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 gnome druid (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-druid-1-gnome",
+  "orcbrew": [],
+  "race": "gnome",
+  "seed": 20140514,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "rogue",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 dragonborn rogue (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-rogue-5-dragonborn",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140535,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "sorcerer",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 dwarf sorcerer (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-sorcerer-5-dwarf",
+  "orcbrew": [],
+  "race": "dwarf",
+  "seed": 20140539,
+  "unfilledSelections": []
+}

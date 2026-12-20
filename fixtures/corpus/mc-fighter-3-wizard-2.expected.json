@@ -1,0 +1,644 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 15,
+    "orcpub.dnd.e5.character/str": 16,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 3,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2
+  },
+  "actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 2,
+      "name": "Action Surge",
+      "option-path": [
+        "class",
+        "fighter",
+        "levels",
+        "level-2"
+      ],
+      "page": 72,
+      "summary": "take an extra action"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Neutral Evil",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "shield": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "shield": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 11,
+  "armor-class-with-armor": [
+    {
+      "ac": 14,
+      "armor": "leather",
+      "shield": "shield"
+    },
+    {
+      "ac": 12,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": "shield"
+    },
+    {
+      "ac": 11,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "heavy",
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "name": "Second Wind",
+      "option-path": [
+        "class",
+        "fighter"
+      ],
+      "page": 72,
+      "summary": "regain 1d10 +3 HPs"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "fighter": 3,
+    "wizard": 2
+  },
+  "classes": [
+    "fighter",
+    "wizard"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": "19-20",
+  "critical-hit-values": [
+    19,
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "arrow": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 20
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [],
+  "initiative": 1,
+  "languages": [
+    "common",
+    "elvish",
+    "giant",
+    "infernal",
+    "primordial"
+  ],
+  "levels": {
+    "fighter": {
+      "class-level": 3,
+      "class-name": "Fighter",
+      "hit-die": 10,
+      "subclass": "champion",
+      "subclass-name": "Champion"
+    },
+    "wizard": {
+      "class-level": 2,
+      "class-name": "Wizard",
+      "hit-die": 6,
+      "subclass": "school-of-evocation",
+      "subclass-name": "School of Evocation"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 27,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Wizard": 4
+  },
+  "prepares-spells": {
+    "Wizard": true
+  },
+  "proficiency-bonus": 3,
+  "public?": null,
+  "race": "Half-Elf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2
+  },
+  "reactions": [
+    {
+      "description": "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+      "name": "Protection Fighting Style",
+      "option-path": [
+        "class",
+        "fighter",
+        "fighting-style",
+        "protection"
+      ],
+      "page": 72
+    }
+  ],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 1,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 6,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/con",
+    "orcpub.dnd.e5.character/str"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 1,
+    "animal-handling": 3,
+    "arcana": 2,
+    "athletics": 3,
+    "deception": 0,
+    "history": 2,
+    "insight": 3,
+    "intimidation": 0,
+    "investigation": 2,
+    "medicine": 0,
+    "nature": 2,
+    "perception": 0,
+    "performance": 0,
+    "persuasion": 3,
+    "religion": 5,
+    "sleight-of-hand": 1,
+    "stealth": 4,
+    "survival": 3
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "animal-handling": {
+      "nil": true
+    },
+    "insight": {
+      "nil": true
+    },
+    "persuasion": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "stealth": {
+      "nil": true
+    },
+    "survival": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 3,
+    "orcpub.dnd.e5.character/con": 4,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 6,
+    "orcpub.dnd.e5.character/wis": 3
+  },
+  "spell-modifiers": {
+    "Wizard": {
+      "ability": "orcpub.dnd.e5.character/int",
+      "class": "Wizard",
+      "spell-attack-modifier": 5,
+      "spell-save-dc": 13
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 11,
+    "orcpub.dnd.e5.character/con": 12,
+    "orcpub.dnd.e5.character/dex": 12,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 14,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "spell-slot-factors": {
+    "wizard": 1
+  },
+  "spell-slots": {
+    "1": 3
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "mage-hand"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "mage-hand",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "prestidigitation"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "prestidigitation",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "true-strike"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "true-strike",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Wizard",
+            "expeditious-retreat"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "expeditious-retreat",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "feather-fall"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "feather-fall",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "floating-disk"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "floating-disk",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "fog-cloud"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "fog-cloud",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "grease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "grease",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "illusory-script"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "illusory-script",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "shield"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "shield",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Wizard",
+            "sleep"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "Wizard",
+            "key": "sleep",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Wizard": "acquire"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 5,
+  "total-spellcaster-levels": 2,
+  "traits": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/day"
+      },
+      "name": "Arcane Recovery",
+      "option-path": [
+        "class",
+        "wizard"
+      ],
+      "page": 115,
+      "summary": "When you finish a short rest, regain spell slots totalling no more than 1, and each must be 5th level or lower."
+    },
+    {
+      "class-key": "wizard",
+      "description": "time and money to copy an evocation spell is halved",
+      "level": 2,
+      "name": "Evocation Savant",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "source": null
+    },
+    {
+      "class-key": "wizard",
+      "level": 2,
+      "name": "Sculpt Spells",
+      "option-path": [
+        "class",
+        "wizard",
+        "levels",
+        "level-2",
+        "arcane-tradition",
+        "school-of-evocation"
+      ],
+      "page": 117,
+      "source": null,
+      "summary": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
+    },
+    {
+      "class-key": null,
+      "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "half-elf"
+      ],
+      "page": 39,
+      "source": null,
+      "summary": "advantage on charmed saves and immune to sleep magic"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "battleaxe": {
+      "attack": {
+        "finesse": 6,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "handaxe": {
+      "attack": {
+        "finesse": 6,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 3,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 3,
+        "off-hand": 0,
+        "standard": 3
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "longbow": {
+      "attack": {
+        "finesse": 4,
+        "standard": 4
+      },
+      "best-attack": 4,
+      "best-damage": 1,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 1,
+        "off-hand": 0,
+        "standard": 1
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "battleaxe": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "handaxe": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "longbow": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

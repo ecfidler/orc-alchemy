@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "bard",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 dwarf bard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-bard-1-dwarf",
+  "orcbrew": [],
+  "race": "dwarf",
+  "seed": 20140506,
+  "unfilledSelections": []
+}

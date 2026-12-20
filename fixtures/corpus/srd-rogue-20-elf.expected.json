@@ -1,0 +1,645 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 10,
+    "orcpub.dnd.e5.character/con": 14,
+    "orcpub.dnd.e5.character/dex": 19,
+    "orcpub.dnd.e5.character/int": 14,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 13
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 4,
+    "orcpub.dnd.e5.character/int": 2,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 1
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 0,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Lawful Good",
+  "all-armor-inventory": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "leather": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 14,
+  "armor-class-with-armor": [
+    {
+      "ac": 15,
+      "armor": "leather",
+      "shield": null
+    },
+    {
+      "ac": 14,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "light"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "level": 2,
+      "name": "Cunning Action",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-2"
+      ],
+      "page": 96,
+      "summary": "as a bonus action you can Dash, Disengage or Hide"
+    },
+    {
+      "level": 3,
+      "name": "Fast Hands",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 96,
+      "summary": "use your Cunning Action to make Sleight of Hand checks, use thieves' tools, or take Use and Object action"
+    }
+  ],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "rogue": 20
+  },
+  "classes": [
+    "rogue"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "bedroll": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mess-kit": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "prayer-book": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "reliquary": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rope-hempen": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "thieves-tools": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "torch": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 2,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "magical-sleep"
+    }
+  ],
+  "initiative": 4,
+  "languages": [
+    "abyssal",
+    "common",
+    "elvish",
+    "orc",
+    "sylvan"
+  ],
+  "levels": {
+    "rogue": {
+      "class-level": 20,
+      "class-name": "Rogue",
+      "hit-die": 8,
+      "subclass": "thief",
+      "subclass-name": "Thief"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 145,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 23,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {},
+  "prepares-spells": null,
+  "proficiency-bonus": 6,
+  "public?": null,
+  "race": "Elf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/dex": 2
+  },
+  "reactions": [
+    {
+      "name": "Uncanny Dodge",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-5"
+      ],
+      "page": 96,
+      "summary": "halve the damage from an attacker you can see that hits you"
+    }
+  ],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 2,
+    "orcpub.dnd.e5.character/dex": 10,
+    "orcpub.dnd.e5.character/int": 8,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 7
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/dex",
+    "orcpub.dnd.e5.character/int",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 4,
+    "animal-handling": 1,
+    "arcana": 2,
+    "athletics": 8,
+    "deception": 0,
+    "history": 2,
+    "insight": 7,
+    "intimidation": 0,
+    "investigation": 8,
+    "medicine": 1,
+    "nature": 2,
+    "perception": 13,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 14,
+    "sleight-of-hand": 10,
+    "stealth": 10,
+    "survival": 1
+  },
+  "skill-expertise": [
+    "perception",
+    "religion"
+  ],
+  "skill-profs": {
+    "athletics": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "investigation": {
+      "nil": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "sleight-of-hand": {
+      "nil": true
+    },
+    "stealth": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 6,
+    "orcpub.dnd.e5.character/con": 8,
+    "orcpub.dnd.e5.character/dex": 10,
+    "orcpub.dnd.e5.character/int": 8,
+    "orcpub.dnd.e5.character/str": 8,
+    "orcpub.dnd.e5.character/wis": 7
+  },
+  "spell-modifiers": {
+    "High Elf": {
+      "ability": "orcpub.dnd.e5.character/int",
+      "class": "High Elf",
+      "spell-attack-modifier": 8,
+      "spell-save-dc": 16
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 14,
+    "orcpub.dnd.e5.character/con": 16,
+    "orcpub.dnd.e5.character/dex": 18,
+    "orcpub.dnd.e5.character/int": 16,
+    "orcpub.dnd.e5.character/str": 16,
+    "orcpub.dnd.e5.character/wis": 15
+  },
+  "spell-slot-factors": null,
+  "spell-slots": {},
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "High Elf",
+            "chill-touch"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "High Elf",
+            "key": "chill-touch",
+            "qualifier": null
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": null,
+  "subrace": "High Elf",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "tool-bonus": {
+    "thieves-tools": 12
+  },
+  "tool-expertise": [
+    "thieves-tools"
+  ],
+  "tool-profs": {
+    "thieves-tools": {
+      "nil": true
+    }
+  },
+  "total-levels": 20,
+  "total-spellcaster-levels": 0,
+  "traits": [
+    {
+      "class-key": null,
+      "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "advantage on charmed saves and immune to sleep magic"
+    },
+    {
+      "class-key": null,
+      "name": "Trance",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "Trance 4 hrs. instead of sleep 8"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    },
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/turn"
+      },
+      "name": "Sneak Attack",
+      "option-path": [
+        "class",
+        "rogue"
+      ],
+      "page": 96,
+      "summary": "10d6 extra damage on attack where you have advantage or another enemy of creature is within 5 ft."
+    },
+    {
+      "class-key": "rogue",
+      "name": "Thieves' Cant",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-1"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "convey secret messages hidden in normal conversation"
+    },
+    {
+      "level": 3,
+      "name": "Second-Story Work",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 97,
+      "summary": "climbing costs no extra movement, your running jump distance increases by 4 ft."
+    },
+    {
+      "class-key": "rogue",
+      "level": 9,
+      "name": "Supreme Sneak",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 97,
+      "source": null,
+      "summary": "advantage on Stealth checks if you move no more than half your speed"
+    },
+    {
+      "class-key": "rogue",
+      "level": 13,
+      "name": "Use Magic Device",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 97,
+      "source": null,
+      "summary": "ignore race, class, level requirements to use magic items"
+    },
+    {
+      "class-key": "rogue",
+      "level": 17,
+      "name": "Thief's Reflexes",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-3",
+        "roguish-archetype",
+        "thief"
+      ],
+      "page": 97,
+      "source": null,
+      "summary": "when not surprised, take 2 turns in first round of combat, one at your normal initiative and the next at your initiative minus 10"
+    },
+    {
+      "class-key": "rogue",
+      "level": 7,
+      "name": "Evasion",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-7"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "when you succeed on a DEX save to take half damage, you take none, if you fail, you take half"
+    },
+    {
+      "class-key": "rogue",
+      "level": 11,
+      "name": "Reliable Talent",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-11"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "when you make an ability check with proficiency, treat a roll less than 10 as a 10"
+    },
+    {
+      "class-key": "rogue",
+      "level": 14,
+      "name": "Blindsense",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-14"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "know location of hidden or invisible creatures within 10 ft."
+    },
+    {
+      "class-key": "rogue",
+      "level": 18,
+      "name": "Elusive",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-18"
+      ],
+      "page": 96,
+      "source": null,
+      "summary": "no attack roll has advantage against you while you aren’t incapacitated."
+    },
+    {
+      "class-key": "rogue",
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 20,
+      "name": "Stroke of Luck",
+      "option-path": [
+        "class",
+        "rogue",
+        "levels",
+        "level-20"
+      ],
+      "page": 97,
+      "source": null,
+      "summary": "turn missed attack into a hit or a failed ability check roll as 20"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "dagger": {
+      "attack": {
+        "finesse": 10,
+        "standard": 8
+      },
+      "best-attack": 10,
+      "best-damage": 4,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 4,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "shortsword": {
+      "attack": {
+        "finesse": 10,
+        "standard": 8
+      },
+      "best-attack": 10,
+      "best-damage": 4,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 4,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "crossbow-hand",
+    "longbow",
+    "longsword",
+    "rapier",
+    "shortbow",
+    "shortsword",
+    "simple"
+  ],
+  "weapons": {
+    "dagger": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "shortsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

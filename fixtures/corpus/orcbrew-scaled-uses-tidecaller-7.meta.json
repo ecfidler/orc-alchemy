@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "fighter",
+      "level": 7
+    }
+  ],
+  "description": "Level 7 Tidecaller Wave Guard fighter with Stormcaller and Sea Legs feats from scaled-uses.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-scaled-uses-tidecaller-7",
+  "orcbrew": [
+    "scaled-uses.orcbrew"
+  ],
+  "race": "tidecaller",
+  "seed": 20140703,
+  "unfilledSelections": []
+}

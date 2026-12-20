@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "bard",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 elf bard (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-bard-5-elf",
+  "orcbrew": [],
+  "race": "elf",
+  "seed": 20140507,
+  "unfilledSelections": []
+}

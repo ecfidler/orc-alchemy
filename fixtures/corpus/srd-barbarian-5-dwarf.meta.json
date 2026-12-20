@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "barbarian",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 dwarf barbarian (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-barbarian-5-dwarf",
+  "orcbrew": [],
+  "race": "dwarf",
+  "seed": 20140503,
+  "unfilledSelections": []
+}

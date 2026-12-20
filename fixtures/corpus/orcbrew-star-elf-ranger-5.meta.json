@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "ranger",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 Star Elf ranger with level-gated racial spells from community-dandwiki-star-elf.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-star-elf-ranger-5",
+  "orcbrew": [
+    "community-dandwiki-star-elf.orcbrew"
+  ],
+  "race": "elf",
+  "seed": 20140705,
+  "unfilledSelections": []
+}

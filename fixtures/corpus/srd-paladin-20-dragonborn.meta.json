@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "paladin",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 dragonborn paladin (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-paladin-20-dragonborn",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140529,
+  "unfilledSelections": []
+}

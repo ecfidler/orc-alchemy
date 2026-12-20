@@ -1,0 +1,671 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 8,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 16,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": -1,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "actions": [],
+  "age": null,
+  "al-illegal-reasons": null,
+  "alignment": "Lawful Neutral",
+  "all-armor-inventory": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "shield": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "shield": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 13,
+  "armor-class-with-armor": [
+    {
+      "ac": 18,
+      "armor": "chain-mail",
+      "shield": "shield"
+    },
+    {
+      "ac": 16,
+      "armor": "chain-mail",
+      "shield": null
+    },
+    {
+      "ac": 15,
+      "armor": null,
+      "shield": "shield"
+    },
+    {
+      "ac": 13,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "heavy",
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "cleric": 1
+  },
+  "classes": [
+    "cleric"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "alms-box": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "blanket": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "candle": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "censer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "emblem": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "incense": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "vestements": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": null,
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "magical-sleep"
+    }
+  ],
+  "initiative": 3,
+  "languages": [
+    "common",
+    "deep-speech",
+    "elvish",
+    "sylvan",
+    "undercommon"
+  ],
+  "levels": {
+    "cleric": {
+      "class-level": 1,
+      "class-name": "Cleric",
+      "hit-die": 8,
+      "subclass": "life-domain",
+      "subclass-name": "Life Domain"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 9,
+  "notes": null,
+  "number-of-attacks": 1,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 12,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Cleric": 1
+  },
+  "prepares-spells": {
+    "Cleric": true
+  },
+  "proficiency-bonus": 2,
+  "public?": null,
+  "race": "Elf",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/dex": 2
+  },
+  "reactions": [],
+  "resistances": [],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 3,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 3,
+    "animal-handling": 0,
+    "arcana": 1,
+    "athletics": 2,
+    "deception": -1,
+    "history": 3,
+    "insight": 2,
+    "intimidation": -1,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 2,
+    "performance": -1,
+    "persuasion": -1,
+    "religion": 3,
+    "sleight-of-hand": 3,
+    "stealth": 3,
+    "survival": 2
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "history": {
+      "nil": true
+    },
+    "insight": {
+      "nil": true
+    },
+    "perception": {
+      "nil": true
+    },
+    "religion": {
+      "Acolyte": true
+    },
+    "survival": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 1,
+    "orcpub.dnd.e5.character/con": 3,
+    "orcpub.dnd.e5.character/dex": 5,
+    "orcpub.dnd.e5.character/int": 3,
+    "orcpub.dnd.e5.character/str": 4,
+    "orcpub.dnd.e5.character/wis": 2
+  },
+  "spell-modifiers": {
+    "Cleric": {
+      "ability": "orcpub.dnd.e5.character/wis",
+      "class": "Cleric",
+      "spell-attack-modifier": 2,
+      "spell-save-dc": 10
+    },
+    "High Elf": {
+      "ability": "orcpub.dnd.e5.character/int",
+      "class": "High Elf",
+      "spell-attack-modifier": 3,
+      "spell-save-dc": 11
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 9,
+    "orcpub.dnd.e5.character/con": 11,
+    "orcpub.dnd.e5.character/dex": 13,
+    "orcpub.dnd.e5.character/int": 11,
+    "orcpub.dnd.e5.character/str": 12,
+    "orcpub.dnd.e5.character/wis": 10
+  },
+  "spell-slot-factors": {
+    "cleric": 1
+  },
+  "spell-slots": {
+    "1": 2
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Cleric",
+            "guidance"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "key": "guidance",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "light"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "key": "light",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "resistance"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "key": "resistance",
+            "qualifier": null
+          }
+        ],
+        [
+          [
+            "High Elf",
+            "fire-bolt"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/int",
+            "class": "High Elf",
+            "key": "fire-bolt",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Cleric",
+            "bane"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "bane"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "bless"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "bless",
+            "qualifier": "Domain"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "command"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "command"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "create-or-destroy-water"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "create-or-destroy-water"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "cure-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "always-prepared?": true,
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "cure-wounds",
+            "qualifier": "Domain"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "detect-evil-and-good"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "detect-evil-and-good"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "detect-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "detect-magic"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "detect-poison-and-disease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "detect-poison-and-disease"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "guiding-bolt"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "guiding-bolt"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "healing-word"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "healing-word"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "inflict-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "inflict-wounds"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "protection-from-evil-and-good"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "protection-from-evil-and-good"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "purify-food-and-drink"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "purify-food-and-drink"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "sanctuary"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "sanctuary"
+          }
+        ],
+        [
+          [
+            "Cleric",
+            "shield-of-faith"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/wis",
+            "class": "Cleric",
+            "class-key": "cleric",
+            "key": "shield-of-faith"
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Cleric": "all"
+  },
+  "subrace": "High Elf",
+  "subrace-ability-increases": {
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 1,
+  "total-spellcaster-levels": 1,
+  "traits": [
+    {
+      "class-key": "cleric",
+      "level": 1,
+      "name": "Disciple of Life",
+      "option-path": [
+        "class",
+        "cleric",
+        "levels",
+        "level-1",
+        "divine-domain",
+        "life-domain"
+      ],
+      "page": 60,
+      "source": null,
+      "summary": "1st level or greater healing spells increase healing by 2 + spell's level HPs"
+    },
+    {
+      "class-key": null,
+      "name": "Fey Ancestry",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "advantage on charmed saves and immune to sleep magic"
+    },
+    {
+      "class-key": null,
+      "name": "Trance",
+      "option-path": [
+        "race",
+        "elf"
+      ],
+      "page": 23,
+      "source": null,
+      "summary": "Trance 4 hrs. instead of sleep 8"
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "light-hammer": {
+      "attack": {
+        "finesse": 4,
+        "standard": 4
+      },
+      "best-attack": 4,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": true,
+      "has-prof?": true
+    },
+    "mace": {
+      "attack": {
+        "finesse": 4,
+        "standard": 4
+      },
+      "best-attack": 4,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "longbow",
+    "longsword",
+    "shortbow",
+    "shortsword",
+    "simple"
+  ],
+  "weapons": {
+    "light-hammer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "mace": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

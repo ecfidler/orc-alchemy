@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "warlock",
+      "level": 20
+    }
+  ],
+  "description": "Level 20 half-elf warlock (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-warlock-20-half-elf",
+  "orcbrew": [],
+  "race": "half-elf",
+  "seed": 20140545,
+  "unfilledSelections": []
+}

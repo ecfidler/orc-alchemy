@@ -1,0 +1,18 @@
+{
+  "category": "orcbrew",
+  "classes": [
+    {
+      "classKey": "sorcerer",
+      "level": 6
+    }
+  ],
+  "description": "Level 6 human Divergent Soul sorcerer with plugin quirks and spells from community-gmbinder-homebrew.orcbrew.",
+  "dmvVersion": "0.6.0",
+  "name": "orcbrew-gmbinder-divergent-sorcerer-6",
+  "orcbrew": [
+    "community-gmbinder-homebrew.orcbrew"
+  ],
+  "race": "human",
+  "seed": 20140706,
+  "unfilledSelections": []
+}

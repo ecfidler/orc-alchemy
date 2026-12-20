@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "monk",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 halfling monk (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-monk-5-halfling",
+  "orcbrew": [],
+  "race": "halfling",
+  "seed": 20140523,
+  "unfilledSelections": []
+}

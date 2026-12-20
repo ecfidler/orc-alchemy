@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "cleric",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 gnome cleric (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-cleric-5-gnome",
+  "orcbrew": [],
+  "race": "gnome",
+  "seed": 20140511,
+  "unfilledSelections": []
+}

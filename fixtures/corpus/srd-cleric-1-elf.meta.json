@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "cleric",
+      "level": 1
+    }
+  ],
+  "description": "Level 1 elf cleric (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-cleric-1-elf",
+  "orcbrew": [],
+  "race": "elf",
+  "seed": 20140510,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "fighter",
+      "level": 5
+    }
+  ],
+  "description": "Level 5 half-orc fighter (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-fighter-5-half-orc",
+  "orcbrew": [],
+  "race": "half-orc",
+  "seed": 20140519,
+  "unfilledSelections": []
+}

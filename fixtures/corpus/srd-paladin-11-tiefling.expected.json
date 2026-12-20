@@ -1,0 +1,982 @@
+{
+  "abilities": {
+    "orcpub.dnd.e5.character/cha": 11,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 15,
+    "orcpub.dnd.e5.character/wis": 11
+  },
+  "ability-bonuses": {
+    "orcpub.dnd.e5.character/cha": 0,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/con": 0,
+    "orcpub.dnd.e5.character/dex": 0,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 0,
+    "orcpub.dnd.e5.character/wis": 0
+  },
+  "actions": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Divine Sense",
+      "option-path": [
+        "class",
+        "paladin"
+      ],
+      "page": 84,
+      "summary": "within 60 ft., detect presense of undead, celestial, or fiend. Also detect consecrated or desecrated object or place"
+    },
+    {
+      "frequency": {
+        "amount": 55,
+        "units": "orcpub.dnd.e5.units/long-rest"
+      },
+      "name": "Lay on Hands",
+      "option-path": [
+        "class",
+        "paladin"
+      ],
+      "page": 84,
+      "summary": "you have a healing pool of 55 HPs, with it you can heal a creature or expend 5 points to cure disease or neutralize poison"
+    },
+    {
+      "duration": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/minute"
+      },
+      "name": "Channel Divinity: Sacred Weapon",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-3",
+        "sacred-oath",
+        "oath-of-devotion"
+      ],
+      "page": 86,
+      "summary": "make a weapon magical, with a +1 attack bonus and magical light (20 ft./20 ft.)"
+    },
+    {
+      "duration": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/minute"
+      },
+      "name": "Channel Divinity: Turn the Unholy",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-3",
+        "sacred-oath",
+        "oath-of-devotion"
+      ],
+      "page": 86,
+      "summary": "each undead or fiend within 30 ft. must make a DC 12 WIS save or be turned for 1 min."
+    },
+    {
+      "name": "Grappler",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "summary": "restrain a creature you are grappling"
+    }
+  ],
+  "age": null,
+  "al-illegal-reasons": [
+    "Rolling for hit points is not legal. The only legal option is 'Average'."
+  ],
+  "alignment": "Neutral Good",
+  "all-armor-inventory": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor": {
+    "chain-mail": {
+      "orcpub.dnd.e5.character.equipment/class-starting-equipment?": true,
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "armor-class": 12,
+  "armor-class-with-armor": [
+    {
+      "ac": 16,
+      "armor": "chain-mail",
+      "shield": null
+    },
+    {
+      "ac": 12,
+      "armor": null,
+      "shield": null
+    }
+  ],
+  "armor-profs": [
+    "heavy",
+    "light",
+    "medium",
+    "shields"
+  ],
+  "attacks": null,
+  "attuned-magic-items": null,
+  "background": "Acolyte",
+  "base-flying-speed": 0,
+  "base-land-speed": 30,
+  "base-swimming-speed": 0,
+  "bonds": null,
+  "bonus-actions": [],
+  "character-name": null,
+  "class-hit-point-level-bonus": {},
+  "class-level": {
+    "paladin": 11
+  },
+  "classes": [
+    "paladin"
+  ],
+  "condition-immunities": [],
+  "crit-values-str": 20,
+  "critical-hit-values": [
+    20
+  ],
+  "current-hit-points": null,
+  "custom-equipment": null,
+  "custom-treasure": null,
+  "damage-immunities": [],
+  "damage-vulnerabilities": null,
+  "darkvision": 60,
+  "description": null,
+  "equipment": {
+    "alms-box": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "amulet": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "backpack": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "blanket": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "candle": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 10
+    },
+    "censer": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "incense": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "prayer-wheel": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "rations-1-day-": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 2
+    },
+    "tinderbox": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "vestements": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "waterskin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "eyes": null,
+  "faction-image-url": null,
+  "faction-image-url-failed": null,
+  "faction-name": null,
+  "feats": [
+    "grappler"
+  ],
+  "features-used": {},
+  "flaws": null,
+  "hair": null,
+  "height": null,
+  "hit-point-level-bonus": 1,
+  "ideals": null,
+  "image-url": null,
+  "image-url-failed": null,
+  "immunities": [
+    {
+      "qualifier": null,
+      "value": "disease"
+    }
+  ],
+  "initiative": 2,
+  "languages": [
+    "abyssal",
+    "common",
+    "goblin",
+    "infernal"
+  ],
+  "levels": {
+    "paladin": {
+      "class-level": 11,
+      "class-name": "Paladin",
+      "hit-die": 10,
+      "subclass": "oath-of-devotion",
+      "subclass-name": "Oath of Devotion"
+    }
+  },
+  "magic-armor": null,
+  "magic-items": null,
+  "magic-weapons": null,
+  "main-hand-weapon": null,
+  "max-hit-points": 62,
+  "notes": null,
+  "number-of-attacks": 2,
+  "off-hand-weapon": null,
+  "option-sources": null,
+  "pact-magic?": null,
+  "passive-perception": 10,
+  "personality-trait-1": null,
+  "personality-trait-2": null,
+  "player-name": null,
+  "prepare-spell-count": {
+    "Paladin": 5
+  },
+  "prepares-spells": {
+    "Paladin": true
+  },
+  "proficiency-bonus": 4,
+  "public?": null,
+  "race": "Tiefling",
+  "race-ability-increases": {
+    "orcpub.dnd.e5.character/cha": 2,
+    "orcpub.dnd.e5.character/int": 1
+  },
+  "reactions": [],
+  "resistances": [
+    {
+      "qualifier": null,
+      "value": "fire"
+    }
+  ],
+  "save-bonuses": {
+    "orcpub.dnd.e5.character/cha": 4,
+    "orcpub.dnd.e5.character/con": 1,
+    "orcpub.dnd.e5.character/dex": 2,
+    "orcpub.dnd.e5.character/int": 1,
+    "orcpub.dnd.e5.character/str": 2,
+    "orcpub.dnd.e5.character/wis": 4
+  },
+  "saving-throws": [
+    "orcpub.dnd.e5.character/cha",
+    "orcpub.dnd.e5.character/wis"
+  ],
+  "sex": null,
+  "skill-bonuses": {
+    "acrobatics": 2,
+    "animal-handling": 0,
+    "arcana": 5,
+    "athletics": 6,
+    "deception": 0,
+    "history": 1,
+    "insight": 4,
+    "intimidation": 0,
+    "investigation": 1,
+    "medicine": 0,
+    "nature": 1,
+    "perception": 0,
+    "performance": 0,
+    "persuasion": 0,
+    "religion": 5,
+    "sleight-of-hand": 2,
+    "stealth": 2,
+    "survival": 0
+  },
+  "skill-expertise": null,
+  "skill-profs": {
+    "arcana": {
+      "nil": true
+    },
+    "athletics": {
+      "nil": true
+    },
+    "insight": {
+      "Acolyte": true
+    },
+    "religion": {
+      "nil": true
+    }
+  },
+  "skin": null,
+  "speed-with-armor": null,
+  "spell-attack-modifier": {
+    "orcpub.dnd.e5.character/cha": 4,
+    "orcpub.dnd.e5.character/con": 5,
+    "orcpub.dnd.e5.character/dex": 6,
+    "orcpub.dnd.e5.character/int": 5,
+    "orcpub.dnd.e5.character/str": 6,
+    "orcpub.dnd.e5.character/wis": 4
+  },
+  "spell-modifiers": {
+    "Paladin": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Paladin",
+      "spell-attack-modifier": 4,
+      "spell-save-dc": 12
+    },
+    "Tiefling": {
+      "ability": "orcpub.dnd.e5.character/cha",
+      "class": "Tiefling",
+      "spell-attack-modifier": 4,
+      "spell-save-dc": 12
+    }
+  },
+  "spell-save-dc": {
+    "orcpub.dnd.e5.character/cha": 12,
+    "orcpub.dnd.e5.character/con": 13,
+    "orcpub.dnd.e5.character/dex": 14,
+    "orcpub.dnd.e5.character/int": 13,
+    "orcpub.dnd.e5.character/str": 14,
+    "orcpub.dnd.e5.character/wis": 12
+  },
+  "spell-slot-factors": {
+    "paladin": 2
+  },
+  "spell-slots": {
+    "1": 4,
+    "2": 3,
+    "3": 3
+  },
+  "spells-known": {
+    "0": {
+      "__entries": [
+        [
+          [
+            "Tiefling",
+            "thaumaturgy"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "thaumaturgy",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "1": {
+      "__entries": [
+        [
+          [
+            "Paladin",
+            "bless"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "bless"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "command"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "command"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "cure-wounds"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "cure-wounds"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "detect-evil-and-good"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "detect-evil-and-good"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "detect-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "detect-magic"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "detect-poison-and-disease"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "detect-poison-and-disease"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "divine-favor"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "divine-favor"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "heroism"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "heroism"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "protection-from-evil-and-good"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "protection-from-evil-and-good"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "purify-food-and-drink"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "purify-food-and-drink"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "sanctuary"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "sanctuary"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "shield-of-faith"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "shield-of-faith"
+          }
+        ],
+        [
+          [
+            "Tiefling",
+            "hellish-rebuke"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "hellish-rebuke",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "2": {
+      "__entries": [
+        [
+          [
+            "Paladin",
+            "aid"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "aid"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "branding-smite"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "branding-smite"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "find-steed"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "find-steed"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "lesser-restoration"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "lesser-restoration"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "locate-object"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "locate-object"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "magic-weapon"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "magic-weapon"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "protection-from-poison"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "protection-from-poison"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "zone-of-truth"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "zone-of-truth"
+          }
+        ],
+        [
+          [
+            "Tiefling",
+            "darkness"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Tiefling",
+            "key": "darkness",
+            "qualifier": null
+          }
+        ]
+      ]
+    },
+    "3": {
+      "__entries": [
+        [
+          [
+            "Paladin",
+            "beacon-of-hope"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "beacon-of-hope"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "create-food-and-water"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "create-food-and-water"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "daylight"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "daylight"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "dispel-magic"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "always-prepared?": true,
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "dispel-magic"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "magic-circle"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "magic-circle"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "remove-curse"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "remove-curse"
+          }
+        ],
+        [
+          [
+            "Paladin",
+            "revivify"
+          ],
+          {
+            "ability": "orcpub.dnd.e5.character/cha",
+            "class": "Paladin",
+            "class-key": "paladin",
+            "key": "revivify"
+          }
+        ]
+      ]
+    }
+  },
+  "spells-known-modes": {
+    "Paladin": "all"
+  },
+  "subrace": null,
+  "subrace-ability-increases": null,
+  "tool-bonus": {},
+  "tool-expertise": [],
+  "tool-profs": {},
+  "total-levels": 11,
+  "total-spellcaster-levels": 5,
+  "traits": [
+    {
+      "frequency": {
+        "amount": 1,
+        "units": "orcpub.dnd.e5.units/rest"
+      },
+      "level": 3,
+      "name": "Channel Divinity",
+      "option-path": [
+        "class",
+        "paladin"
+      ],
+      "page": 85,
+      "summary": "your oath provides specific options"
+    },
+    {
+      "class-key": "paladin",
+      "level": 2,
+      "name": "Divine Smite",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-2"
+      ],
+      "page": 85,
+      "source": null,
+      "summary": "when you hit with melee weapon attack, you can expend 1 X-th level spell slot to deal extra (X+1)d8 radiant damage, up to 5d8. Additional d8 on fiend or undead."
+    },
+    {
+      "name": "Divine Health",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-3"
+      ],
+      "page": 85,
+      "summary": "immune to disease"
+    },
+    {
+      "level": 7,
+      "name": "Aura of Devotion",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-3",
+        "sacred-oath",
+        "oath-of-devotion"
+      ],
+      "page": 86,
+      "summary": "you and friendly creatures within 10 ft. can't be charmed"
+    },
+    {
+      "name": "Aura of Protection",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-6"
+      ],
+      "page": 85,
+      "summary": "you and friendly creatures within 10 ft. have a +1 bonus to saves"
+    },
+    {
+      "name": "Aura of Courage",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-10"
+      ],
+      "page": 85,
+      "summary": "you and friendly creatures within 10 ft. can't be frightened"
+    },
+    {
+      "class-key": "paladin",
+      "level": 11,
+      "name": "Improved Divine Smite",
+      "option-path": [
+        "class",
+        "paladin",
+        "levels",
+        "level-11"
+      ],
+      "page": 85,
+      "source": null,
+      "summary": "whenever you hit with melee weapon, you deal an extra d8 radiant damage"
+    },
+    {
+      "description": "When you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon.",
+      "name": "Dueling Fighting Style",
+      "option-path": [
+        "class",
+        "paladin",
+        "fighting-style",
+        "dueling"
+      ],
+      "page": 72
+    },
+    {
+      "name": "Hellish Resistance",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
+      "page": 43,
+      "summary": "Resistance to fire damage"
+    },
+    {
+      "name": "Infernal Legacy",
+      "option-path": [
+        "race",
+        "tiefling"
+      ],
+      "page": 43,
+      "summary": "You know thaumaturgy and can cast Hellish Rebuke and Darkness once per day. CHA is the spellcasting ability."
+    },
+    {
+      "class-key": null,
+      "name": "Shelter the Faithful",
+      "option-path": [
+        "background",
+        "acolyte"
+      ],
+      "page": 127,
+      "source": null,
+      "summary": "You and your companions can expect free healing at an establishment of your faith."
+    },
+    {
+      "name": "Grappler Feat",
+      "option-path": [
+        "feats",
+        "grappler"
+      ],
+      "page": 167,
+      "source": null,
+      "summary": "advantage on attacks against creature you grapple; can use an action to pin the creature"
+    }
+  ],
+  "treasure": null,
+  "unarmored-speed-bonus": null,
+  "used-resources": null,
+  "weapon-modifiers": {
+    "greatsword": {
+      "attack": {
+        "finesse": 6,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "javelin": {
+      "attack": {
+        "finesse": 6,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    },
+    "lance": {
+      "attack": {
+        "finesse": 6,
+        "standard": 6
+      },
+      "best-attack": 6,
+      "best-damage": 2,
+      "best-damage-off-hand": 0,
+      "damage": {
+        "finesse": 2,
+        "off-hand": 0,
+        "standard": 2
+      },
+      "dual-wield?": false,
+      "has-prof?": true
+    }
+  },
+  "weapon-profs": [
+    "simple",
+    "martial"
+  ],
+  "weapons": {
+    "greatsword": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    },
+    "javelin": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 5
+    },
+    "lance": {
+      "orcpub.dnd.e5.character.equipment/equipped?": true,
+      "orcpub.dnd.e5.character.equipment/quantity": 1
+    }
+  },
+  "weight": null,
+  "wielded-shield": null,
+  "worn-armor": null,
+  "xps": null
+}

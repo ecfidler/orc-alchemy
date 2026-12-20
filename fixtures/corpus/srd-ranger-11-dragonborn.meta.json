@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "ranger",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 dragonborn ranger (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-ranger-11-dragonborn",
+  "orcbrew": [],
+  "race": "dragonborn",
+  "seed": 20140532,
+  "unfilledSelections": []
+}

@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "paladin",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 tiefling paladin (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-paladin-11-tiefling",
+  "orcbrew": [],
+  "race": "tiefling",
+  "seed": 20140528,
+  "unfilledSelections": []
+}

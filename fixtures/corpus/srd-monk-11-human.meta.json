@@ -1,0 +1,16 @@
+{
+  "category": "srd",
+  "classes": [
+    {
+      "classKey": "monk",
+      "level": 11
+    }
+  ],
+  "description": "Level 11 human monk (SRD autofill).",
+  "dmvVersion": "0.6.0",
+  "name": "srd-monk-11-human",
+  "orcbrew": [],
+  "race": "human",
+  "seed": 20140524,
+  "unfilledSelections": []
+}

@@ -724,3 +724,55 @@ Line numbers are for commit `bcd9d68`.
     of that pack must give the same files. A saved character that picked
     the removed option keeps the pick in its strict entity, but the pick no
     longer resolves. The tests are in `engine-js/test/evaluate.test.ts`.
+
+## Differential corpus (`corpus/`, ORC-98)
+
+This repository generates `fixtures/corpus/` directly from the pinned `@pubdoor/dmv` package.
+Unlike the fork snapshot above, the corpus lives only in `orc-alchemy` and supports ORC-239 differential tests.
+
+### Corpus layout
+
+Each character in `fixtures/corpus/` has three canonical JSON files with sorted object keys and preserved array order:
+
+- `<name>.strict.json`: the strict entity that `autofill` produces.
+- `<name>.expected.json`: the `built` object that `evaluate` returns.
+- `<name>.meta.json`: deterministic metadata (`name`, `category`, `description`, `seed`, `dmvVersion`, `race`, `classes`, `orcbrew`, and `unfilledSelections`).
+
+Large local runs write to `fixtures/corpus/local/`.
+`.gitignore` excludes `fixtures/corpus/local/` so local runs stay out of git.
+
+### Corpus coverage
+
+The committed CI corpus holds 60 characters with zero unfilled selections and zero unresolved keys:
+
+- 48 SRD single-class characters: all 12 SRD classes and all 9 SRD races at levels 1, 5, 11, and 20.
+- All 7 SRD class resources across those characters: Rage, Bardic Inspiration, Channel Divinity, Wild Shape, Ki, Sorcery Points, and Lay on Hands.
+- 6 multiclass characters: 2-class and 3-class characters, with one character at total level 20.
+- 6 `.orcbrew` characters from `fixtures/orcbrew/`: `warlock-test-content.orcbrew`, `scaled-uses.orcbrew`, `community-mezzoloth-race.orcbrew`, `community-dandwiki-star-elf.orcbrew`, `community-gmbinder-homebrew.orcbrew`, and `duplicate-external-b.orcbrew`.
+
+### Regenerate the corpus
+
+Two runs with the same seed and `@pubdoor/dmv` version produce byte-identical files.
+
+1. Run the generator to refresh the committed CI corpus (`--size ci`, 60 characters):
+
+```sh
+bun run --cwd packages/engine generate-corpus
+```
+
+2. Run the check mode to verify byte-for-byte equality against `fixtures/corpus/`:
+
+```sh
+bun run --cwd packages/engine generate-corpus -- --check
+```
+
+Do not commit files under `fixtures/corpus/local/`.
+
+3. If you need a larger local corpus, pass `--size large` (200 characters) or a positive integer:
+
+```sh
+bun run --cwd packages/engine generate-corpus -- --size large
+bun run --cwd packages/engine generate-corpus -- --size 100 --seed 20140501
+```
+
+Pass `--out <dir>` to write to another directory.
