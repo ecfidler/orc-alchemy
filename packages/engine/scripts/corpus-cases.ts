@@ -40,12 +40,12 @@ export const CORPUS_LEVELS = [1, 5, 11, 20] as const;
 
 const ABILITY_ORDER: readonly AbilityShortKey[] = ["str", "dex", "con", "int", "wis", "cha"];
 
+// Multiclass ability prerequisites (>= 13). Fighter requires STR or DEX and is handled separately in multiclassAbilityScores.
 const CLASS_PREREQS: Record<string, readonly AbilityShortKey[]> = {
   barbarian: ["str"],
   bard: ["cha"],
   cleric: ["wis"],
   druid: ["wis"],
-  fighter: ["str"],
   monk: ["dex", "wis"],
   paladin: ["str", "cha"],
   ranger: ["dex", "wis"],

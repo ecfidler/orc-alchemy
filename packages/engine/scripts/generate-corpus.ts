@@ -116,7 +116,12 @@ function toTransitAbilityScores(scores: AbilityScoresSpec): Record<string, numbe
   };
 }
 
-function loadOrcbrewPacks(packs: readonly string[], orcbrewDir: string, cache: Map<string, Record<string, object>>): Record<string, object> | undefined {
+/** Loads and merges one or more `.orcbrew` packs from `orcbrewDir`, reusing `cache` when provided. */
+export function loadOrcbrewPacks(
+  packs: readonly string[],
+  orcbrewDir: string = DEFAULT_ORCBREW_DIR,
+  cache: Map<string, Record<string, object>> = new Map(),
+): Record<string, object> | undefined {
   if (packs.length === 0) return undefined;
   const cacheKey = `${orcbrewDir}::${packs.join("|")}`;
   const cached = cache.get(cacheKey);
@@ -281,7 +286,8 @@ export function generateCorpus(options: { size: number; seed: number; orcbrewDir
   return specs.map((spec) => generateCorpusCase(spec, options.seed, orcbrewDir, dmvVersion, packCache));
 }
 
-function listCorpusFiles(dir: string): string[] {
+/** Lists sorted `.strict.json`, `.expected.json`, and `.meta.json` files directly inside `dir`. */
+export function listCorpusFiles(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

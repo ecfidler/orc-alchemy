@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { type Built2014, evaluate, parseOrcbrew, reconcileMissingContent } from "@pubdoor/dmv";
+import { type Built2014, evaluate, reconcileMissingContent } from "@pubdoor/dmv";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildCorpusCases,
@@ -20,6 +20,8 @@ import {
   DEFAULT_ORCBREW_DIR,
   generateCorpus,
   generateCorpusCase,
+  listCorpusFiles,
+  loadOrcbrewPacks,
   parseCliArgs,
   REPO_ROOT,
   readDmvVersion,
@@ -51,26 +53,6 @@ afterEach(() => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   }
 });
-
-function loadHomebrewForTest(packs: readonly string[], cache: Map<string, Record<string, object>>): Record<string, object> | undefined {
-  if (packs.length === 0) return undefined;
-  const key = packs.join("|");
-  const cached = cache.get(key);
-  if (cached) return cached;
-
-  let existing: Record<string, object> | undefined;
-  for (const pack of packs) {
-    const text = readFileSync(resolve(DEFAULT_ORCBREW_DIR, pack), "utf8");
-    const parsed = parseOrcbrew(text, existing ? { name: pack.replace(/\.orcbrew$/, ""), existing } : { name: pack.replace(/\.orcbrew$/, "") });
-    if (!parsed.success || !parsed.data) {
-      throw new Error(`Failed to parse ${pack}`);
-    }
-    existing = parsed.data;
-  }
-  if (!existing) throw new Error("Expected parsed homebrew data");
-  cache.set(key, existing);
-  return existing;
-}
 
 describe("parseCliArgs", () => {
   it("uses CI defaults with fixtures/corpus output", () => {
@@ -191,6 +173,11 @@ describe("corpus determinism and writer checks", () => {
     const firstMeta = join(outDir, `${cases[0].name}.meta.json`);
     writeFileSync(firstMeta, "{}\n", "utf8");
     expect(checkCorpus(cases, outDir).ok).toBe(false);
+
+    rmSync(firstMeta);
+    const missingResult = checkCorpus(cases, outDir);
+    expect(missingResult.ok).toBe(false);
+    expect(missingResult.diffs).toContain(`Missing file: ${cases[0].name}.meta.json`);
   });
 });
 
@@ -204,10 +191,7 @@ interface LoadedCommittedCase {
 }
 
 function loadCommittedCases(): { allFiles: string[]; cases: LoadedCommittedCase[] } {
-  const allFiles = readdirSync(CORPUS_DIR, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.(strict|expected|meta)\.json$/.test(entry.name))
-    .map((entry) => entry.name)
-    .sort();
+  const allFiles = listCorpusFiles(CORPUS_DIR);
   const metaFiles = allFiles.filter((name) => name.endsWith(".meta.json"));
 
   const cases = metaFiles.map((metaFile) => {
@@ -250,7 +234,7 @@ describe("committed CI corpus under fixtures/corpus/", () => {
       expect(Object.keys(item.meta)).not.toContain("generatedAt");
       expect(Object.keys(item.meta)).not.toContain("timestamp");
 
-      const homebrew = loadHomebrewForTest(item.meta.orcbrew, packCache);
+      const homebrew = loadOrcbrewPacks(item.meta.orcbrew, DEFAULT_ORCBREW_DIR, packCache);
       const reconcile = reconcileMissingContent(item.strict, homebrew);
       expect(reconcile.hasMissing, `${item.meta.name} has unresolved content`).toBe(false);
     }
@@ -296,7 +280,7 @@ describe("committed CI corpus under fixtures/corpus/", () => {
       const meta = JSON.parse(readFileSync(join(CORPUS_DIR, `${name}.meta.json`), "utf8")) as CorpusMeta;
       const strict = JSON.parse(readFileSync(join(CORPUS_DIR, `${name}.strict.json`), "utf8")) as object;
       const expectedRaw = readFileSync(join(CORPUS_DIR, `${name}.expected.json`), "utf8");
-      const homebrew = loadHomebrewForTest(meta.orcbrew, packCache);
+      const homebrew = loadOrcbrewPacks(meta.orcbrew, DEFAULT_ORCBREW_DIR, packCache);
       const { built } = evaluate(strict, homebrew ? { homebrew } : {});
       expect(canonicalJson(built)).toBe(expectedRaw);
     }

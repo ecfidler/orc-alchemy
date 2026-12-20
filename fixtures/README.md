@@ -746,14 +746,13 @@ Large local runs write to `fixtures/corpus/local/`.
 The committed CI corpus holds 60 characters with zero unfilled selections and zero unresolved keys:
 
 - 48 SRD single-class characters: all 12 SRD classes and all 9 SRD races at levels 1, 5, 11, and 20.
-- All 7 SRD class resources across those builds: Rage, Bardic Inspiration, Channel Divinity, Wild Shape, Ki, Sorcery Points, and Lay on Hands.
-- 6 multiclass characters: 2-class and 3-class builds, including a level 20 total build.
+- All 7 SRD class resources across those characters: Rage, Bardic Inspiration, Channel Divinity, Wild Shape, Ki, Sorcery Points, and Lay on Hands.
+- 6 multiclass characters: 2-class and 3-class characters, with one character at total level 20.
 - 6 `.orcbrew` characters from `fixtures/orcbrew/`: `warlock-test-content.orcbrew`, `scaled-uses.orcbrew`, `community-mezzoloth-race.orcbrew`, `community-dandwiki-star-elf.orcbrew`, `community-gmbinder-homebrew.orcbrew`, and `duplicate-external-b.orcbrew`.
 
 ### Regenerate the corpus
 
 Two runs with the same seed and `@pubdoor/dmv` version produce byte-identical files.
-Do not commit files under `fixtures/corpus/local/`.
 
 1. Run the generator to refresh the committed CI corpus (`--size ci`, 60 characters):
 
@@ -766,6 +765,8 @@ bun run --cwd packages/engine generate-corpus
 ```sh
 bun run --cwd packages/engine generate-corpus -- --check
 ```
+
+Do not commit files under `fixtures/corpus/local/`.
 
 3. If you need a larger local corpus, pass `--size large` (200 characters) or a positive integer:
 
