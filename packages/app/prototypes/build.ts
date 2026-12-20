@@ -45,7 +45,10 @@ function inlineEverything(): Plugin {
       let page = String(html.source);
       for (const [fileName, output] of Object.entries(bundle)) {
         if (output.type === "chunk") {
-          const code = output.code.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
+          // In an inline script, "</script" ends the element, and "<!--" before "<script" changes how the browser reads
+          // the rest. The first is safe to escape. The second cannot be escaped in each place it can be, so it stops the build.
+          if (/<!--/.test(output.code) && /<script/i.test(output.code)) throw new Error('The script holds "<!--" and "<script": it cannot go inline.');
+          const code = output.code.replace(/<\/script/gi, "<\\/script");
           page = page.replace(
             new RegExp(`<script[^>]*src="[^"]*${escapeRegExp(fileName)}"[^>]*></script>`),
             () => `<script type="module" id="proto-js">${code}</script>`,

@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
 
+/** The theme of the page. It opens in Light. */
+export type Theme = "light" | "dark";
+/** Desktop, or the Phone view: the variant in a frame 390px wide. */
+export type View = "desktop" | "phone";
+
+/** The names of the themes and the views, in the prototype bar and in a note. */
+export const THEME_LABEL: Record<Theme, string> = { light: "Light", dark: "Dark" };
+export const VIEW_LABEL: Record<View, string> = { desktop: "Desktop", phone: "Phone" };
+
 /** The state of one variant: plain JSON values by key, as `useProtoState` keeps them. */
 export type VariantState = Record<string, unknown>;
 

@@ -19,7 +19,7 @@ each ticket, not a Design canvas.
 ```sh
 bun run proto:dev <name>     # serve the prototype, with hot reload
 bun run proto <name>         # write prototypes/dist/<name>.html
-bun run proto:check <name>   # check each variant and write screenshots
+bun run proto:check <name>   # check each variant at 1280px and 390px, and the Phone view
 ```
 
 Run the commands in `packages/app`. `prototypes/dist/` is not in git.
@@ -55,7 +55,7 @@ Keep the state of a variant with `useProtoState(key, initial)` in place of `useS
 The kit then does these things with it:
 
 - A switch to another variant and back keeps the state.
-- A reload keeps it. In an Artifact, a new version also keeps it.
+- A reload keeps it. In an Artifact, a new version also keeps it. The view (Desktop or Phone) is kept too.
 - The Phone view starts with it, and gives back each change.
 - "Start again" clears it, or sets the named start state again.
 - "Note on this variant" sends it with the note.
@@ -66,8 +66,8 @@ The kit then does these things with it:
 
 The bar is navy and uses the system font, so it does not look like a part of the design.
 
-- **Light or Dark.** The page opens in Light. The Artifact viewer sets `data-theme` to follow claude.ai, and the kit
-  sets it back.
+- **Light or Dark.** The page opens in Light at each load. The Artifact viewer sets `data-theme` to follow claude.ai,
+  and the kit sets it back.
 - **Desktop or Phone.** Phone shows the variant in a frame 390px wide. In the frame, the viewport is 390px, so the
   breakpoints of the app apply. In a window narrower than 720px, the switch goes, because the window is a phone.
 - **Note on this variant.** The note goes to the Claude thread that watches the Artifact, as a comment, with the
@@ -77,8 +77,9 @@ The bar and the notes are outside the app root. Thus a modal dialog of a variant
 
 ## Publish
 
-1. `bun run proto <name>`, then `bun run proto:check <name>`. Look at the screenshots in
-   `prototypes/dist/shots/<name>/`.
+1. `bun run proto <name>`, then `bun run proto:check <name>`. The check takes no screenshot, because screenshot code
+   stays out of the repository (CODING_STANDARDS.md). To look at a variant, take a screenshot with a script outside
+   the repository, or check the Artifact.
 2. Copy the file to the project files, next to the other files of the ticket.
 3. Publish it with `publish_files` (`as: index.html`).
 4. Give the page the comments capability: `declare_capabilities` with `{ "comments": {} }`. Without it, a note goes to
@@ -91,4 +92,5 @@ The file is about 800 KB. The Latin subset of the fonts is in it; a rare letter 
 
 - A prototype is throwaway code. Do not import it from `src/`.
 - The check opens the file from the disk. It cannot send a note.
+- The build stops if the script holds both `<!--` and `<script`, because such a script cannot go inline safely.
 - A variant that fails shows its error in its place. The bar and the other variants still work.

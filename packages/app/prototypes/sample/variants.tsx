@@ -33,45 +33,41 @@ function Page({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The field and the Add button in one row. */
+function AddRow({ add, solid = false }: { add: (name: string) => void; solid?: boolean }) {
+  const [draft, setDraft] = useProtoState("draft", "");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <TextInput value={draft} onValueChange={setDraft} aria-label="New item" />
+      <Button
+        variant={solid ? "solid" : "ghost"}
+        icon={solid ? "plus" : undefined}
+        onClick={() => {
+          add(draft);
+          setDraft("");
+        }}
+      >
+        Add
+      </Button>
+    </div>
+  );
+}
+
 export function Today() {
   const { items, add, remove } = useGear();
-  const [draft, setDraft] = useProtoState("draft", "");
   return (
     <Page>
       <GearList items={items} remove={remove} />
-      <div className="flex flex-wrap items-center gap-2">
-        <TextInput value={draft} onValueChange={setDraft} aria-label="New item" />
-        <Button
-          onClick={() => {
-            add(draft);
-            setDraft("");
-          }}
-        >
-          Add
-        </Button>
-      </div>
+      <AddRow add={add} />
     </Page>
   );
 }
 
 export function AddOnTop() {
   const { items, add, remove } = useGear();
-  const [draft, setDraft] = useProtoState("draft", "");
   return (
     <Page>
-      <div className="flex flex-wrap items-center gap-2">
-        <TextInput value={draft} onValueChange={setDraft} aria-label="New item" />
-        <Button
-          variant="solid"
-          icon="plus"
-          onClick={() => {
-            add(draft);
-            setDraft("");
-          }}
-        >
-          Add
-        </Button>
-      </div>
+      <AddRow add={add} solid />
       <GearList items={items} remove={remove} columns />
     </Page>
   );

@@ -1,35 +1,30 @@
 /**
  * Checks a built prototype (ORC-548, README.md in this folder):
  *
- *   bun run proto:check <name> [--scale 2]
+ *   bun run proto:check <name>
  *
  * It opens prototypes/dist/<name>.html in Chromium, shows each variant at 1280px and at 390px, and shows the Phone
- * view of the first variant. It fails on a console error, a page error or an empty variant, and writes a screenshot
- * of each to prototypes/dist/shots/<name>/. Use --scale 2 for screenshots that the owner sees.
+ * view of the first variant. It fails on a console error, a page error or an empty variant. It takes no screenshot:
+ * screenshot code stays out of the repository (CODING_STANDARDS.md).
  */
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page } from "@playwright/test";
 
 const here = import.meta.dirname;
-const args = process.argv.slice(2).filter((arg) => arg !== "--");
-const name = args[0];
-const scaleAt = args.indexOf("--scale");
-const scale = scaleAt >= 0 ? Number(args[scaleAt + 1]) : 1;
-const file = name ? join(here, "dist", `${name}.html`) : "";
+const name = process.argv.slice(2).find((arg) => !arg.startsWith("-"));
+const file = name && /^[a-z0-9-]+$/.test(name) ? join(here, "dist", `${name}.html`) : "";
 
-if (!name || !existsSync(file)) {
-  console.error(`Usage: bun run proto:check <name> [--scale 2]. Build it first: bun run proto <name>.`);
+if (!file || !existsSync(file)) {
+  console.error("Usage: bun run proto:check <name>. Build it first: bun run proto <name>.");
   process.exit(1);
 }
 
-const shots = join(here, "dist", "shots", name);
-mkdirSync(shots, { recursive: true });
 const problems: string[] = [];
 
 async function open(browser: Browser, width: number, height: number, label: string) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  const page = await browser.newPage({ viewport: { width, height } });
   page.on("console", (message) => message.type() === "error" && problems.push(`${label}: console error: ${message.text()}`));
   page.on("pageerror", (error) => problems.push(`${label}: page error: ${error.message}`));
   await page.goto(pathToFileURL(file).href);
@@ -64,7 +59,6 @@ try {
     ] as const) {
       await show(page, variant);
       if (!(await filled(page))) problems.push(`${label}: the variant "${variant}" shows nothing, or its error.`);
-      await page.screenshot({ path: join(shots, `${variant}-${label}.png`), fullPage: true });
     }
   }
 
@@ -79,10 +73,8 @@ try {
   } catch {
     problems.push("Phone view: the frame shows no prototype.");
   }
-  await desktop.screenshot({ path: join(shots, `${variants[0]}-phone-view.png`) });
-  await desktop.click('[data-proto-option="desktop"]');
 
-  console.log(`${variants.length} variants at 1280px and 390px, and the Phone view. Screenshots: ${shots}`);
+  console.log(`Checked ${variants.length} variants at 1280px and 390px, and the Phone view.`);
 } finally {
   await browser.close();
 }

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { Theme } from "./host.ts";
 import type { ProtoStore } from "./store.ts";
-import type { VariantState } from "./types.ts";
+import type { Theme, VariantState } from "./types.ts";
 
 /** The width of the Phone view, the width of the phone screenshots in this project. */
 export const PHONE_WIDTH = 390;
@@ -37,9 +36,9 @@ function frameSource(): { srcDoc: string } | { src: string } {
   const css = document.getElementById("proto-css")?.textContent;
   const js = document.getElementById("proto-js")?.textContent;
   if (css == null || js == null) return { src: location.href.split("#")[0]! };
-  const guard = (code: string) => code.replace(/<\/(script|style)/gi, "<\\/$1");
+  // The text cannot hold "</script" or "</style": the element would have ended there. So it goes in as it is.
   return {
-    srcDoc: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${guard(css)}</style><body><div id="root"></div><script type="module">${guard(js)}</script></body></html>`,
+    srcDoc: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style><body><div id="root"></div><script type="module">${js}</script></body></html>`,
   };
 }
 

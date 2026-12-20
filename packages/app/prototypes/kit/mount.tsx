@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { framePayload, reportFrameState } from "./frame.tsx";
 import { boot, loadComments, lockTheme } from "./host.ts";
 import { ProtoApp } from "./ProtoApp.tsx";
-import { AppProviders, VariantErrorBoundary, VariantScopeProvider } from "./state.tsx";
+import { VariantView } from "./state.tsx";
 import { allVariants, definitionProblems, ProtoStore } from "./store.ts";
 import type { PrototypeDefinition } from "./types.ts";
 
@@ -36,22 +36,19 @@ export function mountPrototype(definition: PrototypeDefinition) {
   if (payload) {
     const store = new ProtoStore({ [payload.variant]: payload.state });
     const variant = allVariants(definition).find((each) => each.id === payload.variant) ?? allVariants(definition)[0]!;
-    lockTheme(() => payload.theme);
+    lockTheme(payload.theme);
     reportFrameState(store, variant.id);
     root.render(
       <StrictMode>
         <div className="proto-stage" data-proto-stage="frame">
-          <VariantScopeProvider store={store} variant={variant.id}>
-            <VariantErrorBoundary>
-              <AppProviders>{variant.render()}</AppProviders>
-            </VariantErrorBoundary>
-          </VariantScopeProvider>
+          <VariantView store={store} variant={variant} />
         </div>
       </StrictMode>,
     );
     return;
   }
 
+  const themeLock = lockTheme("light");
   loadComments();
   const chrome = document.createElement("div");
   chrome.id = "proto-chrome";
@@ -60,7 +57,7 @@ export function mountPrototype(definition: PrototypeDefinition) {
     const store = new ProtoStore(saved.states ?? {});
     root.render(
       <StrictMode>
-        <ProtoApp definition={definition} store={store} saved={saved} chrome={chrome} />
+        <ProtoApp definition={definition} store={store} saved={saved} chrome={chrome} themeLock={themeLock} />
       </StrictMode>,
     );
     window.__proto = { ready: true, variants: allVariants(definition).map((each) => each.id) };

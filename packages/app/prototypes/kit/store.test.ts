@@ -61,15 +61,15 @@ describe("definitionProblems", () => {
 
 describe("noteText", () => {
   it("puts the note first, then the variant and its state", () => {
-    const text = noteText({ definition, variant: dialog, theme: "Light", view: "Desktop", state: { dialog: true }, note: " Too far down. " });
+    const text = noteText({ definition, variant: dialog, theme: "light", view: "desktop", state: { dialog: true }, note: " Too far down. " });
     expect(text).toBe('Too far down.\n\nPrototype: Sample (ORC-548)\nVariant: B: in a dialog (#dialog), Light, Desktop\nState:\n{\n "dialog": true\n}');
   });
 
   it("names the start state when nothing changed, and cuts a long state to fit a comment", () => {
-    expect(noteText({ definition, variant: today, theme: "Dark", view: "Phone 390px", state: {}, note: "Hi" })).toContain(
+    expect(noteText({ definition, variant: today, theme: "dark", view: "phone", state: {}, note: "Hi" })).toContain(
       "State: the start state (nothing changed).",
     );
-    const long = noteText({ definition, variant: today, theme: "Dark", view: "Desktop", state: { text: "é".repeat(5000) }, note: "Hi" });
+    const long = noteText({ definition, variant: today, theme: "dark", view: "desktop", state: { text: "é".repeat(5000) }, note: "Hi" });
     expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(3800);
     expect(long.endsWith(" ...")).toBe(true);
   });

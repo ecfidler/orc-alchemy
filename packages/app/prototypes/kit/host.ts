@@ -1,4 +1,5 @@
 import type { States } from "./store.ts";
+import type { Theme, View } from "./types.ts";
 
 /**
  * The parts of the Artifact host that the kit uses. Outside an Artifact, for example a local file or `proto:dev`,
@@ -20,10 +21,11 @@ function host(): ClaudeHost | undefined {
   return (window as unknown as { claude?: ClaudeHost }).claude;
 }
 
-/** What the page keeps through a reload: the state of each variant, the theme and the view. */
-export type Saved = { states?: States; theme?: Theme; view?: View };
-export type Theme = "light" | "dark";
-export type View = "desktop" | "phone";
+/**
+ * What the page keeps through a reload: the state of each variant and the view. The theme is not kept, so each load
+ * opens in Light. `fromHot` is true when the state comes from the last Artifact version (a reload for a new version).
+ */
+export type Saved = { states?: States; view?: View; fromHot?: boolean };
 
 const storageKey = (slug: string) => `prototype:${slug}`;
 
@@ -34,7 +36,7 @@ const storageKey = (slug: string) => `prototype:${slug}`;
 export function boot(slug: string, start: (saved: Saved) => void) {
   const hot = host()?.hot;
   if (hot?.ready) {
-    hot.ready((data) => start(isSaved(data) ? data : readLocal(slug)));
+    hot.ready((data) => start(isSaved(data) && data.states ? { ...data, fromHot: true } : readLocal(slug)));
     return;
   }
   start(readLocal(slug));
@@ -42,9 +44,10 @@ export function boot(slug: string, start: (saved: Saved) => void) {
 
 /** Keeps what the page saves, in `claude.hot` and in the browser storage of this viewer. */
 export function keep(slug: string, take: () => Saved) {
-  host()?.hot?.snapshot?.(take);
+  const plain = () => ({ states: take().states, view: take().view });
+  host()?.hot?.snapshot?.(plain);
   try {
-    localStorage.setItem(storageKey(slug), JSON.stringify(take()));
+    localStorage.setItem(storageKey(slug), JSON.stringify(plain()));
   } catch {
     // No storage in this frame: the state lasts until a reload.
   }
@@ -64,19 +67,30 @@ function isSaved(value: unknown): value is Saved {
 }
 
 /**
- * Sets the theme of the page and keeps it. The Artifact viewer sets `data-theme` on the root to follow claude.ai, but
- * a prototype opens in Light and changes only with its own Theme toggle (the rule of this project).
+ * Holds the theme of the page on the root element. The Artifact viewer sets `data-theme` on the root to follow
+ * claude.ai, but the owner wants each Artifact of this project to open in Light and change only with its own toggle
+ * (2026-11-11). The lock starts before the first render, so the page does not show dark for a moment.
  */
-export function lockTheme(getTheme: () => Theme) {
+export function lockTheme(initial: Theme) {
   const root = document.documentElement;
+  let theme = initial;
   const apply = () => {
-    if (root.dataset.theme !== getTheme()) root.dataset.theme = getTheme();
+    if (root.dataset.theme !== theme) root.dataset.theme = theme;
   };
   apply();
   const observer = new MutationObserver(apply);
   observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
+  return {
+    set(next: Theme) {
+      theme = next;
+      apply();
+    },
+    stop: () => observer.disconnect(),
+  };
 }
+
+/** The handle that `lockTheme` gives. */
+export type ThemeLock = ReturnType<typeof lockTheme>;
 
 let comments: Promise<Comments | null> | undefined;
 

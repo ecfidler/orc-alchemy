@@ -1,4 +1,4 @@
-import type { PrototypeDefinition, Variant, VariantState } from "./types.ts";
+import { type PrototypeDefinition, THEME_LABEL, type Theme, type Variant, type VariantState, type View } from "./types.ts";
 
 /** The state of each variant, by variant id. */
 export type States = Record<string, VariantState>;
@@ -86,14 +86,14 @@ export function definitionProblems(definition: PrototypeDefinition): string[] {
 const NOTE_BYTES = 3800;
 
 /** The text of a note on a variant: what the viewer wrote, then where they were and the state of the variant. */
-export function noteText(input: { definition: PrototypeDefinition; variant: Variant; theme: string; view: string; state: VariantState; note: string }): string {
+export function noteText(input: { definition: PrototypeDefinition; variant: Variant; theme: Theme; view: View; state: VariantState; note: string }): string {
   const { definition, variant, theme, view, state, note } = input;
   const changed = Object.keys(state).length > 0;
   const lines = [
     note.trim(),
     "",
     `Prototype: ${definition.title} (${definition.ticket})`,
-    `Variant: ${variant.label} (#${variant.id}), ${theme}, ${view}`,
+    `Variant: ${variant.label} (#${variant.id}), ${THEME_LABEL[theme]}, ${view === "phone" ? "Phone view (390px)" : "Desktop"}`,
     changed ? `State:\n${JSON.stringify(state, null, 1)}` : "State: the start state (nothing changed).",
   ];
   return cutBytes(lines.join("\n"), NOTE_BYTES);

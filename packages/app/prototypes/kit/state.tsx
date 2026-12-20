@@ -2,13 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Component, createContext, type ReactNode, useCallback, useContext, useRef, useState, useSyncExternalStore } from "react";
 import { MemoryRouter } from "react-router";
 import type { ProtoStore } from "./store.ts";
+import type { Variant } from "./types.ts";
 
 type VariantScope = { store: ProtoStore; variant: string };
 
 const Scope = createContext<VariantScope | null>(null);
 
 /** Gives `useProtoState` the store and the variant that the children belong to. */
-export function VariantScopeProvider({ store, variant, children }: VariantScope & { children: ReactNode }) {
+function VariantScopeProvider({ store, variant, children }: VariantScope & { children: ReactNode }) {
   return <Scope.Provider value={{ store, variant }}>{children}</Scope.Provider>;
 }
 
@@ -43,7 +44,7 @@ export function useProtoState<T>(key: string, initial: T): [T, (next: T | ((prev
  * The providers that app components expect: a router in memory, so a link does not leave the page, and a query
  * client. With them, a variant can show a real app component, for example the "Today" variant.
  */
-export function AppProviders({ children }: { children: ReactNode }) {
+function AppProviders({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
   return (
     <QueryClientProvider client={client}>
@@ -52,8 +53,19 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
 }
 
+/** One variant with what it needs: its state, the app providers, and a boundary that shows its error in its place. */
+export function VariantView({ store, variant }: { store: ProtoStore; variant: Variant }) {
+  return (
+    <VariantScopeProvider store={store} variant={variant.id}>
+      <VariantErrorBoundary>
+        <AppProviders>{variant.render()}</AppProviders>
+      </VariantErrorBoundary>
+    </VariantScopeProvider>
+  );
+}
+
 /** Shows the error of one variant in its place, so that the bar and the other variants still work. */
-export class VariantErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+class VariantErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(error: Error) {
