@@ -4,7 +4,7 @@
  *   bun run proto:check <name>
  *
  * It opens prototypes/dist/<name>.html in Chromium, shows each variant at 1280px and at 390px, and shows the Phone
- * view of the first variant. It fails on a console error, a page error or an empty variant. It takes no screenshot:
+ * view of the first variant. When the prototype has a decision round, it checks the Questions panel. It fails on a console error, a page error or an empty variant. It takes no screenshot:
  * screenshot code stays out of the repository (CODING_STANDARDS.md).
  */
 import { existsSync } from "node:fs";
@@ -62,6 +62,24 @@ try {
     }
   }
 
+  // The questions of a decision round: the panel opens by itself, and a link to a variant shows that variant.
+  if (await desktop.evaluate(() => window.__proto!.rounds > 0)) {
+    const panel = desktop.locator(".proto-round");
+    try {
+      await panel.locator(".proto-question").first().waitFor({ timeout: 12_000 });
+      const link = panel.locator(".proto-variant-link:not([aria-current])").first();
+      if ((await link.count()) > 0) {
+        const before = await desktop.evaluate(() => location.hash);
+        await link.click();
+        await desktop.waitForTimeout(250);
+        if ((await desktop.evaluate(() => location.hash)) === before) problems.push("Questions: a link to a variant does not show it.");
+        if (!(await filled(desktop))) problems.push("Questions: the variant of a link shows nothing, or its error.");
+      }
+    } catch {
+      problems.push("Questions: the panel of the decision round does not open.");
+    }
+  }
+
   // The Phone view: the first variant in its frame 390px wide.
   await show(desktop, variants[0]!);
   await desktop.click('[data-proto-option="phone"]');
@@ -74,7 +92,7 @@ try {
     problems.push("Phone view: the frame shows no prototype.");
   }
 
-  console.log(`Checked ${variants.length} variants at 1280px and 390px, and the Phone view.`);
+  console.log(`Checked ${variants.length} variants at 1280px and 390px, the Questions panel if any, and the Phone view.`);
 } finally {
   await browser.close();
 }

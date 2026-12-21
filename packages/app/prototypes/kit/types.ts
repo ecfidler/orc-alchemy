@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Round } from "./rounds.ts";
 
 /** The theme of the page. It opens in Light. */
 export type Theme = "light" | "dark";
@@ -48,4 +49,9 @@ export type PrototypeDefinition = {
   /** The key of the saved state in the browser. Use the folder name of the prototype. */
   slug: string;
   groups: VariantGroup[];
+  /**
+   * Decision rounds that the build holds, for `proto:dev` and `proto:check`. In an Artifact, the thread writes the
+   * round to the database of the page in place of this (README.md, "Decision rounds").
+   */
+  rounds?: Round[];
 };

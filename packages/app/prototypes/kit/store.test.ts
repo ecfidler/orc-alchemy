@@ -57,6 +57,12 @@ describe("definitionProblems", () => {
     expect(definitionProblems({ ...definition, groups: [] })).toEqual(["The prototype has no variant."]);
     expect(definitionProblems(definition)).toEqual([]);
   });
+
+  it("finds a round link to a variant that is not there", () => {
+    const question = { id: "q1", title: "Where?", options: [{ key: "a", label: "A", variant: "top" }], variants: ["dialog"] };
+    const linked: PrototypeDefinition = { ...definition, rounds: [{ id: "r1", title: "Round", questions: [question] }] };
+    expect(definitionProblems(linked)).toEqual(['Round "r1", question "q1": no variant has the id "top".']);
+  });
 });
 
 describe("noteText", () => {

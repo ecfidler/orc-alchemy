@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { counts, mergeRounds, NO_ANSWERS, type Round, readAnswers, readRound, summaryText, withDefaults } from "./rounds.ts";
+
+const round: Round = {
+  id: "r1",
+  title: "The Add button",
+  questions: [
+    {
+      id: "q1",
+      title: "Where?",
+      options: [
+        { key: "a", label: "On top", variant: "top" },
+        { key: "b", label: "In a dialog", variant: "dialog" },
+      ],
+      recommended: "a",
+    },
+    { id: "q2", title: "What text?", options: [] },
+  ],
+};
+
+describe("counts", () => {
+  it("counts the answers and the open questions that need a note", () => {
+    expect(counts(round, NO_ANSWERS)).toEqual({ done: 0, total: 2, open: 1 });
+    const answered = { ...NO_ANSWERS, answers: { q1: { choice: "b" }, q2: { note: "  Name  " } } };
+    expect(counts(round, answered)).toEqual({ done: 2, total: 2, open: 0 });
+    expect(counts(round, { ...NO_ANSWERS, answers: { q2: { note: "   " } } })).toEqual({ done: 0, total: 2, open: 1 });
+  });
+});
+
+describe("withDefaults", () => {
+  it("gives a question with no answer its recommendation, and keeps a note", () => {
+    expect(withDefaults(round, { ...NO_ANSWERS, answers: { q2: { note: "Name" } } })).toEqual({
+      q1: { choice: "a", byDefault: true },
+      q2: { note: "Name" },
+    });
+    expect(withDefaults(round, { ...NO_ANSWERS, answers: { q1: { choice: "b" } } }).q1).toEqual({ choice: "b" });
+  });
+});
+
+describe("summaryText", () => {
+  it("writes the line that the decision-rounds skill reads, with the notes", () => {
+    const text = summaryText(round, { q1: { choice: "a", byDefault: true }, q2: { choice: "other", note: "Item name" } });
+    expect(text).toBe(
+      "Round r1 is answered.\nThe Add button\nQ1 Where?: On top (recommendation, by default)\nQ2 What text?: Something else\n   Note: Item name",
+    );
+  });
+});
+
+describe("mergeRounds", () => {
+  it("lets a database round replace a definition round with the same id, newest first", () => {
+    const fromDatabase: Round = { ...round, title: "From the thread", order: 2 };
+    const other: Round = { id: "r0", title: "Older", order: 1, questions: [] };
+    expect(mergeRounds([round, other], [fromDatabase]).map((each) => each.title)).toEqual(["From the thread", "Older"]);
+  });
+});
+
+describe("readRound", () => {
+  it("keeps the questions it can show and drops what is not the right shape", () => {
+    const data = { title: 4, questions: [{ id: "q1", title: "Where?" }, { title: "No id" }, null], background: ["Line", 3] };
+    expect(readRound("r9", data)).toEqual({ id: "r9", title: "r9", questions: [{ id: "q1", title: "Where?", options: [] }], background: ["Line"] });
+    expect(readRound("r9", { questions: "none" })).toBeNull();
+    expect(readRound("r9", null)).toBeNull();
+  });
+});
+
+describe("readAnswers", () => {
+  it("reads a stored document and fills what is missing", () => {
+    expect(readAnswers({ answers: { q1: { choice: "a" } }, submitted: true, submittedAt: "2026-12-21T00:00:00Z" })).toEqual({
+      answers: { q1: { choice: "a" } },
+      submitted: true,
+      submittedAt: "2026-12-21T00:00:00Z",
+      notifiedAt: null,
+    });
+    expect(readAnswers("text")).toEqual(NO_ANSWERS);
+  });
+});

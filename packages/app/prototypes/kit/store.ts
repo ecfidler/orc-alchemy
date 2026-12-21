@@ -79,6 +79,12 @@ export function definitionProblems(definition: PrototypeDefinition): string[] {
     seen.add(variant.id);
   }
   if (seen.size === 0) problems.push("The prototype has no variant.");
+  for (const round of definition.rounds ?? []) {
+    for (const question of round.questions) {
+      const linked = [...(question.variants ?? []), ...question.options.flatMap((option) => (option.variant ? [option.variant] : []))];
+      for (const id of linked) if (!seen.has(id)) problems.push(`Round "${round.id}", question "${question.id}": no variant has the id "${id}".`);
+    }
+  }
   return problems;
 }
 

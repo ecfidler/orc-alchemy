@@ -15,7 +15,13 @@ type Hot = {
   ready?(start: (data: unknown) => void): void;
   snapshot?(take: () => unknown): void;
 };
-type ClaudeHost = { hot?: Hot; use?(name: "comments"): Promise<Comments | null> };
+type Snapshot = { id: string; exists: boolean; data(): unknown };
+/** The parts of the Artifact database that the kit uses (`claude.use("db")`). */
+export type Db = {
+  collection(path: string): { onSnapshot(next: (snap: { docs: Snapshot[] }) => void, error?: (error: unknown) => void): () => void };
+  doc(path: string): { get(): Promise<Snapshot>; set(data: unknown): Promise<unknown> };
+};
+type ClaudeHost = { hot?: Hot; use?(name: string): Promise<unknown> };
 
 function host(): ClaudeHost | undefined {
   return (window as unknown as { claude?: ClaudeHost }).claude;
@@ -92,14 +98,25 @@ export function lockTheme(initial: Theme) {
 /** The handle that `lockTheme` gives. */
 export type ThemeLock = ReturnType<typeof lockTheme>;
 
+/** Loads a capability of the Artifact, or gives null outside an Artifact or when the page did not declare it. */
+function use<T>(name: string): Promise<T | null> {
+  const found = host()?.use?.(name) as Promise<T> | undefined;
+  return found?.catch(() => null) ?? Promise.resolve(null);
+}
+
 let comments: Promise<Comments | null> | undefined;
 
 /** Starts to load the comments of the Artifact, so that a note can go to the thread. */
 export function loadComments() {
-  comments ??=
-    host()
-      ?.use?.("comments")
-      .catch(() => null) ?? Promise.resolve(null);
+  comments ??= use<Comments>("comments");
+}
+
+let db: Promise<Db | null> | undefined;
+
+/** The database of the Artifact (ORC-549), or null. The page must declare the capability `db`. */
+export function loadDb(): Promise<Db | null> {
+  db ??= use<Db>("db");
+  return db;
 }
 
 /**

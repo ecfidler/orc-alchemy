@@ -27,6 +27,35 @@ const definition: PrototypeDefinition = {
       ],
     },
   ],
+  // A decision round in the page (ORC-549). A thread can also write a round to the database of the Artifact (../README.md).
+  rounds: [
+    {
+      id: "sample-round-1",
+      title: "Sample round: the Add button",
+      ticket: "ORC-548",
+      background: ["The gear list has an Add button under the list today. Two places are drawn: on top, and in a dialog."],
+      questions: [
+        {
+          id: "q1",
+          title: "Where does the Add button go?",
+          options: [
+            { key: "a", label: "On top of the list", detail: "The field and the button are always there.", variant: "top" },
+            { key: "b", label: "In a dialog", detail: "The button opens a dialog with the field.", variant: "dialog" },
+            { key: "c", label: "Keep it under the list", variant: "today" },
+          ],
+          recommended: "a",
+          why: "A new item takes one step, and the button does not move when the list grows.",
+        },
+        {
+          id: "q2",
+          title: "What does the field say before you type?",
+          body: "An open question: write the text in the note.",
+          options: [],
+          variants: ["top", "dialog"],
+        },
+      ],
+    },
+  ],
 };
 
 mountPrototype(definition);
