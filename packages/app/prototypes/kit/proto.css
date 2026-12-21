@@ -571,6 +571,13 @@ body {
 .proto-text-choices button:disabled {
   cursor: default;
 }
-.proto-texts > .proto-variant-link {
-  margin: 0;
+.proto-approve-rest {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #2353b5;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 24px;
 }

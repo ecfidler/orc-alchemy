@@ -177,12 +177,23 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   function roundState(id) { return state[id] || (state[id] = { answers: {}, submitted: false, loaded: false }); }
   // A texts question (ORC-550) has a list of texts and no options. Each text is approved, changed or removed.
   function isTexts(q) { return Array.isArray(q.texts) && q.texts.length > 0; }
+  // A text has an answer when it has a choice; a change also needs its new text.
+  function textDone(t) { return !!(t && t.choice && (t.choice !== "change" || (t.text || "").trim())); }
+  // A change with no new text cannot take the default, so the round cannot be sent until it has one.
+  function emptyChange(q, a) { return isTexts(q) && !!a && q.texts.some(function (t) { var x = a.texts && a.texts[t.id]; return x && x.choice === "change" && !textDone(x); }); }
   function isAnswered(a, q) {
     if (!a) return false;
-    if (q && isTexts(q)) return q.texts.every(function (t) { return a.texts && a.texts[t.id] && a.texts[t.id].choice; });
+    if (q && isTexts(q)) return q.texts.every(function (t) { return textDone(a.texts && a.texts[t.id]); });
     return !!(a.choice || (a.note || "").trim());
   }
   // A question with no answer takes a default: its recommendation, or "approve" for each text of a texts question.
+  // Keeps only the texts that the page can show: each needs a string id and a string text.
+  function cleanTexts(q) {
+    if (!q || !Array.isArray(q.texts)) return q;
+    var c = Object.assign({}, q);
+    c.texts = q.texts.filter(function (t) { return t && typeof t.id === "string" && typeof t.text === "string"; });
+    return c;
+  }
   function hasRec(q) { return isTexts(q) || (q.options || []).some(function (o) { return o.key === q.recommended; }); }
   function approveRest(q, a, byDefault) {
     a.texts = a.texts || {};
@@ -218,7 +229,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   function counts(r, s) {
     var n = 0;
     var open = 0;
-    r.questions.forEach(function (q) { if (isAnswered(s.answers[q.id], q)) n++; else if (!hasRec(q)) open++; });
+    r.questions.forEach(function (q) { var a = s.answers[q.id]; if (isAnswered(a, q)) n++; else if (!hasRec(q) || emptyChange(q, a)) open++; });
     return { done: n, total: r.questions.length, open: open };
   }
 
@@ -275,8 +286,8 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   }
 
   // The state of a question in the list: it has an answer, it has none, or it has none and no recommendation to take.
-  var STATE_TEXT = { answered: "Answered", none: "Not answered", note: "Needs your note" };
-  function questionState(q, a) { return isAnswered(a, q) ? "answered" : hasRec(q) ? "none" : "note"; }
+  var STATE_TEXT = { answered: "Answered", none: "Not answered", note: "Needs your answer" };
+  function questionState(q, a) { return isAnswered(a, q) ? "answered" : hasRec(q) && !emptyChange(q, a) ? "none" : "note"; }
   function questionLabel(q, i) { return (i + 1) + ". " + q.title; }
   function eachTocRow(r, fn) {
     r.questions.forEach(function (q) { var row = $("toc-row-" + q.id); if (row) fn(row, q); });
@@ -365,7 +376,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
       : s.notifiedAt ? "Claude was notified."
       : s.notice === "manual" ? "Claude could not be notified from this page. Say “answered” in the thread."
       : "");
-    else status.append(h("strong", { text: c.done + " of " + c.total + " answered. " }), c.open ? c.open + " open " + (c.open === 1 ? "question needs" : "questions need") + " your note." : left ? left + " left take the recommendation when you send." : "Ready to send.");
+    else status.append(h("strong", { text: c.done + " of " + c.total + " answered. " }), c.open ? c.open + " open " + (c.open === 1 ? "question needs" : "questions need") + " your answer." : left ? left + " left take the recommendation when you send." : "Ready to send.");
     actions.replaceChildren(
       h("button", { type: "button", onclick: function () { copy(r, s); } , text: "Copy answers" }),
       s.submitted
@@ -569,7 +580,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     if (!db) { clearTimeout(timer); fail("This view cannot load the rounds. Open the page signed in to claude.ai."); return; }
     db.collection("rounds").onSnapshot(function (snap) {
       clearTimeout(timer);
-      rounds = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, title: String(x.title || d.id), ticket: x.ticket, date: x.date, example: x.example, background: x.background || [], questions: x.questions || [], order: x.order || 0 }; })
+      rounds = snap.docs.map(function (d) { var x = d.data() || {}; return { id: d.id, title: String(x.title || d.id), ticket: x.ticket, date: x.date, example: x.example, background: x.background || [], questions: (x.questions || []).map(cleanTexts), order: x.order || 0 }; })
         .sort(function (a, b) { return b.order - a.order; });
       // The sent state of each round decides the round to show, so load all the answers first.
       var mine = ++snapshots;

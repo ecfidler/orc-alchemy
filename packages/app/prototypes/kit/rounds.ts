@@ -72,15 +72,28 @@ export const NO_ANSWERS: RoundAnswers = { answers: {}, submitted: false, submitt
 /** The key of the choice "Something else", which the panel adds to each question with options. */
 export const OTHER = "other";
 
+/** A question whose answer is a choice for each of its texts. */
+export type TextsQuestion = RoundQuestion & { texts: RoundText[] };
+
+/** True when a text has an answer: a change needs its new text. */
+function textDone(answer: TextAnswer | undefined): boolean {
+  return !!answer?.choice && (answer.choice !== "change" || !!answer.text?.trim());
+}
+
+/** True when a texts question has a change with no new text: it cannot take the default, so Send waits for it. */
+function emptyChange(question: RoundQuestion, answer: Answer | undefined): boolean {
+  return isTexts(question) && question.texts.some((text) => answer?.texts?.[text.id]?.choice === "change" && !textDone(answer.texts[text.id]));
+}
+
 /** True for a question whose answer is a choice for each of its texts. */
-export function isTexts(question: RoundQuestion): question is RoundQuestion & { texts: RoundText[] } {
+export function isTexts(question: RoundQuestion): question is TextsQuestion {
   return Array.isArray(question.texts) && question.texts.length > 0;
 }
 
 /** True when the question has an answer: a choice or a note, or for a texts question a choice for each text. */
 export function isAnswered(question: RoundQuestion, answer: Answer | undefined): boolean {
   if (!answer) return false;
-  if (isTexts(question)) return question.texts.every((text) => answer.texts?.[text.id]?.choice);
+  if (isTexts(question)) return question.texts.every((text) => textDone(answer.texts?.[text.id]));
   return !!(answer.choice || answer.note?.trim());
 }
 
@@ -89,13 +102,14 @@ function hasRecommendation(question: RoundQuestion) {
   return isTexts(question) || question.options.some((option) => option.key === question.recommended);
 }
 
-/** How many questions have an answer, and how many open questions still need their note. */
+/** How many questions have an answer, and how many still need an answer from the owner before Send. */
 export function counts(round: Round, answers: RoundAnswers) {
   let done = 0;
   let open = 0;
   for (const question of round.questions) {
-    if (isAnswered(question, answers.answers[question.id])) done++;
-    else if (!hasRecommendation(question)) open++;
+    const answer = answers.answers[question.id];
+    if (isAnswered(question, answer)) done++;
+    else if (!hasRecommendation(question) || emptyChange(question, answer)) open++;
   }
   return { done, total: round.questions.length, open };
 }
@@ -118,7 +132,7 @@ export function withDefaults(round: Round, answers: RoundAnswers): Record<string
 }
 
 /** The answer line of a texts question: the counts, then one line for each text that is changed or removed. */
-function textsLine(question: RoundQuestion & { texts: RoundText[] }, answer: Answer): string {
+function textsLine(question: TextsQuestion, answer: Answer): string {
   const all = question.texts.map((text) => ({ text, answer: answer.texts?.[text.id] }));
   const approved = all.filter((each) => each.answer?.choice === "approve");
   const byDefault = approved.filter((each) => each.answer?.byDefault).length;
@@ -143,12 +157,14 @@ function textsLine(question: RoundQuestion & { texts: RoundText[] }, answer: Ans
 export function summaryText(round: Round, answers: Record<string, Answer>): string {
   const lines = round.questions.map((question, index) => {
     const answer = answers[question.id] ?? {};
-    const option = question.options.find((each) => each.key === answer.choice);
     let line = `Q${index + 1} ${question.title}: `;
-    if (isTexts(question)) line += textsLine(question, answer);
-    else line += option ? option.label : answer.choice === OTHER ? "Something else" : "(no answer)";
-    if (!isTexts(question) && answer.choice && answer.choice === question.recommended)
-      line += answer.byDefault ? " (recommendation, by default)" : " (recommendation)";
+    if (isTexts(question)) {
+      line += textsLine(question, answer);
+    } else {
+      const option = question.options.find((each) => each.key === answer.choice);
+      line += option ? option.label : answer.choice === OTHER ? "Something else" : "(no answer)";
+      if (answer.choice && answer.choice === question.recommended) line += answer.byDefault ? " (recommendation, by default)" : " (recommendation)";
+    }
     if (answer.note?.trim()) line += `\n   Note: ${answer.note.trim()}`;
     return line;
   });

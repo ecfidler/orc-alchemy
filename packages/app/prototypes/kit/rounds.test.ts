@@ -140,3 +140,13 @@ describe("a texts question", () => {
     expect(read?.questions[0]?.texts).toEqual([{ id: "a", text: "A" }]);
   });
 });
+
+describe("a texts question with an empty change", () => {
+  it("needs the new text before Send", () => {
+    const round: Round = { id: "r3", title: "T", questions: [{ id: "q1", title: "Texts", options: [], texts: [{ id: "a", text: "A" }] }] };
+    const empty = { ...NO_ANSWERS, answers: { q1: { texts: { a: { choice: "change" as const, text: "  " } } } } };
+    expect(counts(round, empty)).toEqual({ done: 0, total: 1, open: 1 });
+    const written = { ...NO_ANSWERS, answers: { q1: { texts: { a: { choice: "change" as const, text: "B" } } } } };
+    expect(counts(round, written)).toEqual({ done: 1, total: 1, open: 0 });
+  });
+});

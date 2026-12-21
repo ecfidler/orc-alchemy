@@ -130,7 +130,7 @@ export function RoundPanel({ rounds, answers, setAnswer, send, notify, saveFaile
             <div className="proto-round-foot">
               <p>
                 {done} of {total} answered.{" "}
-                {open > 0 ? `${open} open ${open === 1 ? "question needs" : "questions need"} a note.` : "A question with no answer takes the recommendation."}
+                {open > 0 ? `${open} ${open === 1 ? "question needs" : "questions need"} your answer.` : "A question with no answer takes the recommendation."}
               </p>
               <button type="button" className="proto-button solid" disabled={locked || open > 0 || status === "sending"} onClick={() => run(send)}>
                 Send answers
@@ -190,7 +190,8 @@ type QuestionProps = {
 
 function QuestionView({ round, index, question, answer, locked, links, setAnswer }: QuestionProps) {
   const name = `proto-${round}-${question.id}`;
-  const choices = question.options.length > 0 ? [...question.options, { key: OTHER, label: "Something else", detail: "Say what in the note." }] : [];
+  const choices =
+    question.options.length > 0 && !isTexts(question) ? [...question.options, { key: OTHER, label: "Something else", detail: "Say what in the note." }] : [];
   const choose = (key: string) => setAnswer(round, question.id, { choice: key });
   return (
     <li className="proto-question" data-answered={isAnswered(question, answer) ? "" : undefined}>
@@ -224,7 +225,11 @@ function QuestionView({ round, index, question, answer, locked, links, setAnswer
         </div>
       )}
       {isTexts(question) && <TextsAnswer round={round} question={question} answer={answer} locked={locked} links={links} setAnswer={setAnswer} />}
-      {question.why && <p className="proto-why">Why the recommendation: {question.why}</p>}
+      {question.why && (
+        <p className="proto-why">
+          {isTexts(question) ? "Why:" : "Why the recommendation:"} {question.why}
+        </p>
+      )}
       <label className="proto-question-note">
         {choices.length > 0 || isTexts(question) ? "Note (optional)" : "Your answer"}
         <textarea rows={2} value={answer?.note ?? ""} disabled={locked} onChange={(event) => setAnswer(round, question.id, { note: event.target.value })} />

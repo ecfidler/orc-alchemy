@@ -1,4 +1,5 @@
-import type { Answer, RoundQuestion, RoundText, TextAnswer } from "./rounds.ts";
+import type { Answer, RoundText, TextAnswer, TextsQuestion } from "./rounds.ts";
+import type { useRounds } from "./useRounds.ts";
 import { VariantLink, type VariantLinks } from "./VariantLink.tsx";
 
 const CHOICES: [TextAnswer["choice"], string][] = [
@@ -9,11 +10,11 @@ const CHOICES: [TextAnswer["choice"], string][] = [
 
 type Props = {
   round: string;
-  question: RoundQuestion & { texts: RoundText[] };
+  question: TextsQuestion;
   answer: Answer | undefined;
   locked: boolean;
   links: VariantLinks;
-  setAnswer: (round: string, question: string, change: Answer) => void;
+  setAnswer: ReturnType<typeof useRounds>["setAnswer"];
 };
 
 /**
@@ -48,7 +49,7 @@ export function TextsAnswer({ round, question, answer, locked, links, setAnswer 
                     type="button"
                     aria-pressed={chosen?.choice === choice}
                     disabled={locked}
-                    onClick={() => set(text, choice === "change" ? { choice, text: chosen?.text ?? text.text } : { choice })}
+                    onClick={() => set(text, choice === "change" ? { choice, text: chosen?.text?.trim() ? chosen.text : text.text } : { choice })}
                   >
                     {name}
                   </button>
@@ -72,7 +73,7 @@ export function TextsAnswer({ round, question, answer, locked, links, setAnswer 
       {!locked && rest.length > 0 && (
         <button
           type="button"
-          className="proto-variant-link"
+          className="proto-approve-rest"
           onClick={() => put({ ...answers, ...Object.fromEntries(rest.map((text) => [text.id, { choice: "approve" } as TextAnswer])) })}
         >
           {rest.length === question.texts.length ? "Approve all" : `Approve the other ${rest.length}`}
