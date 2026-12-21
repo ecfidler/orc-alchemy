@@ -23,10 +23,12 @@ export interface InventoryPopupProps {
   inventory: Inventory;
   /** The identity of the item that the panel shows at the open; undefined opens with the list and no item. */
   at?: string;
+  /** The change of the checkbox "Equipped" or "Attuned" of the panel; without it, the panel has no checkbox. */
+  onEquip?: (item: InventoryItem, on: boolean) => void;
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, at }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, at, onEquip }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   // The focus at the open: the panel heading when the popup opens with an item, else the search field.
   const initialFocus = () =>
@@ -42,7 +44,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, at }: InventoryP
       header={<PopupHeader inventory={inventory} />}
       initialFocus={initialFocus}
     >
-      <PopupBody inventory={inventory} at={at} panes={panes} />
+      <PopupBody inventory={inventory} at={at} panes={panes} onEquip={onEquip} />
     </Dialog>
   );
 }
@@ -86,7 +88,7 @@ function PopupHeader({ inventory }: { inventory: Inventory }) {
 }
 
 /** The two panes. On a phone, an open with an item shows the item view, with "Back to the list". */
-function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string | undefined; panes: RefObject<HTMLDivElement> }) {
+function PopupBody({ inventory, at, panes, onEquip }: Pick<InventoryPopupProps, "inventory" | "at" | "onEquip"> & { panes: RefObject<HTMLDivElement> }) {
   const phone = usePhone();
   const { items } = inventory;
   const [query, setQuery] = useState("");
@@ -154,7 +156,7 @@ function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string 
             Back to the list
           </Button>
         )}
-        {selected ? <InventoryItemPanel item={selected} /> : items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>}
+        {selected ? <InventoryItemPanel item={selected} onEquip={onEquip} /> : items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>}
       </div>
     </div>
   );

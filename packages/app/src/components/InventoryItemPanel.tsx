@@ -1,8 +1,8 @@
 // The item panel of the Inventory popup (ORC-556, docs/design/inventory.md "The item panel"), to read: the name and the
-// type line, the quantity box with the uses, the facts and the text of the item view, the Notes, and the link to the
-// Compendium. The controls of the panel come in later tickets: Equipped and Attuned (ORC-557), the quantity field and
-// Remove (ORC-558), Edit (ORC-559) and the uses controls (ORC-560).
-import { Label } from "@orc-alchemy/ui";
+// type line with the checkbox "Equipped" or "Attuned" (ORC-557), the quantity box with the uses, the facts and the text
+// of the item view, the Notes, and the link to the Compendium. The other controls of the panel come in later tickets:
+// the quantity field and Remove (ORC-558), Edit (ORC-559) and the uses controls (ORC-560).
+import { Checkbox, Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
 import { Part } from "../compendium/entry-parts.tsx";
@@ -62,14 +62,18 @@ export const HOMEBREW_LINE = "Homebrew";
 
 const homebrewLine = (line: string | undefined) => (line ? `${HOMEBREW_LINE}, ${line.charAt(0).toLowerCase()}${line.slice(1)}` : HOMEBREW_LINE);
 
-/** The panel of one item, read only. */
-export function InventoryItemPanel({ item }: { item: InventoryItem }) {
+/**
+ * The panel of one item. `onEquip` is the change of the checkbox "Equipped" or "Attuned" (inventory.md "Equip and
+ * Attune"); without it, as on a sheet with no play controls, the panel has no checkbox.
+ */
+export function InventoryItemPanel({ item, onEquip }: { item: InventoryItem; onEquip?: (item: InventoryItem, on: boolean) => void }) {
   const { view, quantity } = viewOf(item);
   const headingId = useId();
   // The type line: "Custom item, gear" for a custom item, else the line of the item view. A homebrew item puts
   // "Homebrew" first, as "Homebrew, wand, rare", in the form of "Custom item, gear".
   const viewLine = useItemLine(view);
   const typeLine = item.homebrew ? homebrewLine(viewLine) : viewLine;
+  const control = onEquip ? item.control : null;
   return (
     <article aria-labelledby={headingId}>
       <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -77,6 +81,16 @@ export function InventoryItemPanel({ item }: { item: InventoryItem }) {
           {item.name}
         </h3>
         {item.leftOut && <BoxTag>Left out</BoxTag>}
+        {/* The checkbox is at the top right. Its name has the name of the item: "Equipped: Longsword". */}
+        {control && (
+          <Checkbox
+            label={control}
+            name={`${control}: ${item.name}`}
+            checked={item.equipped}
+            onCheckedChange={(on) => onEquip?.(item, on)}
+            className="ml-auto flex self-center font-sans text-[14px] max-[600px]:min-h-10"
+          />
+        )}
       </div>
       {typeLine && <p className="mb-3 italic">{typeLine}</p>}
       {item.leftOut && <p className="mb-3">{LEFT_OUT_NOTE}</p>}

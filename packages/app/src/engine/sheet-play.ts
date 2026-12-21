@@ -1,6 +1,7 @@
 // The play controls of the sheet: the handlers that change the play state, and
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
+import type { InventoryItem } from "../items/inventory.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";
@@ -47,8 +48,13 @@ export interface SheetPlay extends FeaturesRecord {
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */
   onInspiration: (on: boolean) => void;
-  /** Writes the AC pick after a pick in the menu of the Armor Class box, as one sheet change; null is "Worn armor" (ORC-325). */
-  onAcPick: (pick: AcPick | null) => void;
+  /**
+   * Equips the armor and the shield of a row after a pick in the menu "Show AC for" of the Armor Class box, as one sheet
+   * change (ORC-557). Without it, as before the info of the items loads, the box is not a button.
+   */
+  onAcPick?: (pick: AcPick) => void;
+  /** Checks or clears the checkbox "Equipped" or "Attuned" of an item in the Inventory popup, as one sheet change (ORC-557). */
+  onEquip?: (item: InventoryItem, on: boolean) => void;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
    * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.

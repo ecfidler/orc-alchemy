@@ -51,8 +51,6 @@ export const sheet: Sheet = {
     { key: "history", name: "History", ability: "int", bonus: -1, proficient: false, expertise: false },
   ],
   armorClass: 19,
-  wornArmorClass: 19,
-  acPick: null,
   armorClassOptions: [
     { armor: { key: "chain-mail", name: "Chain Mail" }, shield: { key: "shield", name: "Shield" }, ac: 19, worn: true, shown: true },
     { armor: null, shield: null, ac: 10, worn: false, shown: false },

@@ -216,7 +216,7 @@ test("a homebrew item has the type line Homebrew, and no tag Homebrew", () => {
 });
 
 test("a character with no items, and a panel with no item", async () => {
-  showPopup({ items: [], attunement: { keys: [], count: 0, over: false }, gold: 0, weight: { total: 0, capacity: 150, mark: null } });
+  showPopup({ items: [], attunement: { keys: [], count: 0, over: false }, gold: 0, weight: { total: 0, capacity: 150, mark: null }, info });
   expect(dialog().getByText("This character has no items.")).toBeTruthy();
   // With the list, the focus is in the search field.
   await waitFor(() => expect(document.activeElement).toBe(dialog().getByRole("textbox", { name: "Search items" })));

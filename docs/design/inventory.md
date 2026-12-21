@@ -209,8 +209,8 @@ character carries each item of the Inventory.[^orc-523]
   the worn pair, stored as `worn-armor` and `wielded-shield`. A
   character has one equipped armor and one equipped shield at most. To
   equip a second armor takes off the first one, with no question. The
-  toast names the two items: "Hide armor equipped in place of Leather
-  armor."
+  toast names the two items by their item names: "Hide equipped in
+  place of Leather."
 * **Magic items.** Each magic item has an equip control, also a magic
   item with only text. For a magic weapon, a magic armor or a magic
   shield, the app keeps the stored flag the same as the equipped state,
@@ -232,7 +232,7 @@ Scenarios:
   table has no Dagger row.
 * **Given** a character with Leather armor equipped, **when** the user
   equips Hide armor, **then** the Leather armor is not equipped and the
-  toast says "Hide armor equipped in place of Leather armor."
+  toast says "Hide equipped in place of Leather."
 * **Given** an Armor of Resistance that is not equipped, **when** the
   sheet builds, **then** the character has no resistance from it.
 

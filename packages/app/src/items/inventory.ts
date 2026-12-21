@@ -3,15 +3,25 @@
 // Attuned and Gold. A pure model: the caller gives the loaded data (use-inventory.ts).
 
 import { MAGIC_ITEM_NS, magicItemName, nameToKw, untag } from "../engine/content.ts";
-import type { Built2014, StrictEntity } from "../engine/engine.ts";
+import type { Built2014, Engine, StrictEntity } from "../engine/engine.ts";
 import { customItems, storedItems } from "../engine/equipment.ts";
 import type { AcPick } from "../engine/play.ts";
-import { UNNAMED_ITEM } from "../engine/sheet-text.ts";
+import { keyToName, UNNAMED_ITEM } from "../engine/sheet-text.ts";
 import { type SpentCounts, spentCounts } from "../engine/spent.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
 import { keyOf, originPick, rootOf } from "../engine/strict.ts";
 import type { Coins, WeightRules } from "../engine/weight-rules.ts";
-import { type Attunement, attunement, type ItemInfoOf, type ItemsContext, isEquipped, wornPair } from "./equipped.ts";
+import {
+  type Attunement,
+  attunement,
+  type EquipResult,
+  equipItem,
+  type ItemInfoOf,
+  type ItemNameOf,
+  type ItemsContext,
+  isEquipped,
+  wornPair,
+} from "./equipped.ts";
 import { allItemFacts, type ItemFacts, itemSize, type Size, variantEncumbrance } from "./facts.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import {
@@ -24,6 +34,7 @@ import {
   itemIdentity,
   listType,
   MAGIC_LISTS,
+  parseIdentity,
   sortItems,
 } from "./identity.ts";
 import { itemUses, itemWeight, rowCount, usesTag } from "./item-data.ts";
@@ -57,6 +68,11 @@ export interface InventoryItem {
   equipped: boolean;
   /** One of the attuned items of the attunement. */
   attuned: boolean;
+  /**
+   * The checkbox of the panel (inventory.md "Equip and Attune"): "Attuned" for a magic item that needs attunement,
+   * "Equipped" for another weapon, armor, shield or magic item; null for gear, treasure, a custom item and a left out item.
+   */
+  control: EquipControl | null;
   /** A homebrew magic item whose content is off or deleted (inventory.md "A left out item"). */
   leftOut: boolean;
   /** A homebrew magic item. */
@@ -75,6 +91,9 @@ export interface InventoryItem {
   lineKey: string;
 }
 
+/** The checkbox of the item panel: its label. */
+export type EquipControl = "Equipped" | "Attuned";
+
 /** The weight of the header box: the total, the capacity, and the mark. */
 export interface InventoryWeight {
   total: number;
@@ -89,6 +108,24 @@ export interface Inventory {
   /** The worth of all coins in gp, to two decimals. */
   gold: number;
   weight: InventoryWeight;
+  /** The info of the items, for the writes of Equip and Attune and of the menu "Show AC for". */
+  info: ItemInfoOf;
+}
+
+/** The name of an item of the Inventory by its list and key, for a toast; the name from the key for an item that is not there. */
+export const inventoryNameOf =
+  (inventory: Inventory): ItemNameOf =>
+  (list, key) =>
+    inventory.items.find((item) => item.identity === itemIdentity(list, key))?.name ?? keyToName(key);
+
+/**
+ * The change of the checkbox "Equipped" or "Attuned" of an item of the Inventory (equipItem), with its toast; null for
+ * an item with no checkbox. `ctx` is the character of the change, with the info of the Inventory.
+ */
+export function equipInventoryItem(e: Engine, ctx: ItemsContext, inventory: Inventory, item: InventoryItem, on: boolean): EquipResult | null {
+  const parts = item.control === null ? null : parseIdentity(item.identity);
+  if (parts === null || !("list" in parts)) return null;
+  return equipItem(e, ctx, parts.list, parts.key, on, inventoryNameOf(inventory));
 }
 
 /** What the Inventory needs, besides the character and its build. */
@@ -265,6 +302,7 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     quantity,
     equipped: usable && isEquipped(r.ctx, list, key, r.pair),
     attuned: magic && usable && r.attuned.keys.includes(key),
+    control: !usable || list === "equipment" || list === "treasure" ? null : magic && r.ctx.info(list, key).attunement ? "Attuned" : "Equipped",
     leftOut,
     homebrew: record !== undefined || leftOut,
     view: record ? { list, key, record } : { list, key },
@@ -290,6 +328,7 @@ function customRows(r: Reader): InventoryItem[] {
         quantity: item.quantity,
         equipped: false,
         attuned: false,
+        control: null,
         leftOut: false,
         homebrew: false,
         view: { custom: type === "treasure" ? "treasure" : "gear", facts: own },
@@ -344,6 +383,7 @@ export function inventoryOf(entity: StrictEntity, built: Built2014, data: Invent
     attunement: r.attuned,
     gold: twoDecimals(gold),
     weight: { total, capacity: carryingCapacity(strength, size, data.rules), mark: weightMark(status) },
+    info: data.info,
   };
 }
 

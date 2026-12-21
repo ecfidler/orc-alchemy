@@ -14,10 +14,10 @@ const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) 
 /**
  * The Equipment box of the sheet: all coins as gold in the Gold box, and the other items as gear lines. Only the equipped
  * armor and shield of the row that the Armor Class box shows have the note "(equipped)": they change a value of the sheet.
- * An item that is not equipped has no note, also when an AC pick shows its row: it changes no value now. The worn
- * armor has no note when the shown row is a different pair. The equipped flag of a weapon changes nothing, as each
- * carried weapon has a row in Attacks (ORC-485). `columns` is the number of columns of the gear lines, which the column
- * balance of the sheet chooses (ORC-498).
+ * An armor or a shield is equipped when it is in the worn pair (items/equipped.ts isEquipped, ORC-557), not by the
+ * stored flag of the old app. The worn armor has no note when the shown row is a different pair. A weapon has no note:
+ * the Attacks table lists only the equipped weapons. `columns` is the number of columns of the gear lines, which the
+ * column balance of the sheet chooses (ORC-498).
  */
 export function SheetEquipment({
   equipment,

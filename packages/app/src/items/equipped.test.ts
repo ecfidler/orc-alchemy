@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { acMenu } from "../engine/ac-pick.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, attunedItems, customItems, hand, removeStoredItem, setCarried, storedItems } from "../engine/equipment.ts";
+import { addCustomItem, attunedItems, customItems, hand, removeStoredItem, setCarried, storedItems, writeWornPair } from "../engine/equipment.ts";
 import { acPick, setAcPick } from "../engine/play.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
@@ -47,12 +48,12 @@ const unworn = (): StrictEntity => {
   return strict;
 };
 const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
+/** The keys of the rows of the Attacks table: the sheet lists only the weapons in use (ORC-557). */
 const attackNames = (entity: StrictEntity) => {
   const ctx = ctxOf(entity);
-  const inUse = weaponsInUse(ctx);
-  return toSheet(ctx.built, entity)
-    .weaponAttacks.filter((attack) => inUse.has(attack.key))
-    .map((attack) => attack.key);
+  const keys = toSheet(ctx.built, entity).weaponAttacks.map((attack) => attack.key);
+  expect(new Set(keys)).toEqual(weaponsInUse(ctx));
+  return keys;
 };
 
 test("the info of an item: the attunement and the shield, from the SRD records and from a homebrew record", () => {
@@ -192,6 +193,19 @@ test("a magic shield goes in the shield of the pair, and its flag follows its eq
   expect(storedItems(off.entity, "magic-armor")[0]!.equipped).toBe(false);
 });
 
+test("a stored pair that is not in the table shows the best AC of the rows that can be worn, not of a Shield +1 with its flag off", () => {
+  const e = engine();
+  const flagOff = setEquipped(e, ctxOf(e.addInventoryItem(fighter(), "magic-armor", "shield-1")), "armor", "shield", true).entity;
+  expect(storedItems(flagOff, "magic-armor")[0]!.equipped).toBe(false);
+  const stale = writeWornPair(e, flagOff, { armor: "leather", shield: null });
+  const sheet = toSheet(ctxOf(stale).built, stale);
+  const rowAc = (shield: string) => sheet.armorClassOptions.find((row) => row.armor?.key === "plate" && row.shield?.key === shield)!.ac;
+  // The engine lists the Shield +1 whatever its flag; the box shows the best AC without it.
+  expect(rowAc("shield-1")).toBeGreaterThan(rowAc("shield"));
+  expect(sheet.armorClass).toBe(rowAc("shield"));
+  expect(sheet.armorClassOptions.find((row) => row.shown)).toMatchObject({ armor: { key: "plate" }, shield: { key: "shield" }, worn: false });
+});
+
 /** fighter-20 with the magic items, each stored and not equipped. */
 function withMagicItems(keys: string[]) {
   const e = engine();
@@ -299,6 +313,11 @@ test("a removed armor of a pick leaves the best pair and the AC pick, and is not
   const removed = removePickedItem(e, noPlate, "armor", "chain-mail").entity;
   expect(wornPair(removed, ctxOf(removed).built)).toEqual({ armor: null, shield: "shield", from: "best" });
   expect(isEquipped(ctxOf(removed), "armor", "chain-mail")).toBe(false);
+  // The removed armor leaves the table "AC by armor" and the menu "Show AC for".
+  const rows = toSheet(ctxOf(removed).built, removed).armorClassOptions;
+  expect(rows.some((row) => row.armor?.key === "chain-mail")).toBe(false);
+  expect(acMenu(rows).entries.map((entry) => entry.value)).not.toContain("chain-mail/shield");
+  expect(acMenu(rows).entries.map((entry) => entry.value)).toContain("/shield");
   // An AC pick that names the removed armor is not in the table, so the best pair applies.
   const picked = setAcPick(e, removed, { armor: "chain-mail", shield: "shield" });
   expect(wornPair(picked, ctxOf(picked).built)).toEqual({ armor: null, shield: "shield", from: "best" });
@@ -342,6 +361,29 @@ test("a stored Shield +1 with its flag off is not in the worn pair: the best pai
   const stored = e.setValue(e.setValue(entity, "worn-armor", "~:plate"), "wielded-shield", "~:shield-1");
   expect(wornPair(stored, ctxOf(stored).built)).toEqual({ armor: "plate", shield: null, from: "stored" });
   expect(isEquipped(ctxOf(stored), "magic-armor", "shield-1")).toBe(false);
+});
+
+test("with nothing stored, the Armor Class box shows the best pair that can be worn, and its armor and shield are the equipped ones", () => {
+  const e = engine();
+  const entity = setCarried(e, e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
+  const ctx = ctxOf(entity);
+  const sheet = toSheet(ctx.built, entity);
+  const shown = sheet.armorClassOptions.filter((option) => option.shown);
+  expect(shown.map((option) => [option.armor?.key, option.shield?.key, option.worn])).toEqual([["plate", "shield", false]]);
+  const plateShield = ctx.built["armor-class-with-armor"]?.find((row) => row.armor === "plate" && row.shield === "shield");
+  expect(sheet.armorClass).toBe(plateShield?.ac);
+  const equipped = (items: { key: string; equipped: boolean }[]) => items.filter((item) => item.equipped).map((item) => item.key);
+  expect(equipped(sheet.equipment.armor)).toEqual(["plate", "shield"]);
+  expect(equipped(sheet.equipment.magicItems)).not.toContain("shield-1");
+});
+
+test("the sheet reads the equipped armor from the worn pair, not from the stored flag: a pick of Chain mail equips it on the sheet", () => {
+  const e = engine();
+  const entity = setWornPair(e, ctxOf(fighter()), { armor: "chain-mail", shield: null }).entity;
+  const ctx = ctxOf(entity);
+  const sheet = toSheet(ctx.built, entity);
+  const equipped = sheet.equipment.armor.filter((item) => item.equipped).map((item) => item.key);
+  expect(equipped).toEqual(["chain-mail"]);
 });
 
 test("the remove of a stored magic item ends its attunement and takes its facts; its spent count stays, and Undo gives the facts back", () => {

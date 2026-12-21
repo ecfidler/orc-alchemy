@@ -32,22 +32,24 @@ import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
 import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
+import { type AcPick, type DeathSaves, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import { equipPair, type ItemsContext } from "../items/equipped.ts";
+import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "../items/inventory.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
+import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
 
@@ -248,9 +250,25 @@ function changeInspiration(on: boolean) {
   useCharacter.getState().sheetChange((entity) => setInspiration(engine(), entity, on));
 }
 
-/** Writes the AC pick, or removes it for null, as a sheet change: it saves at once (ORC-325). It never writes the worn armor or shield. */
-function changeAcPick(pick: AcPick | null) {
-  useCharacter.getState().sheetChange((entity) => setAcPick(engine(), entity, pick));
+/** What the writes of the items need for the entity of a sheet change: its build with the content, and the info of the Inventory. */
+const itemsContext = (entity: StrictEntity, content: Content, inventory: Inventory): ItemsContext => ({
+  entity,
+  built: engine().evaluate(entity, content).built,
+  info: inventory.info,
+});
+
+/**
+ * Checks or clears the checkbox "Equipped" or "Attuned" of an item, as one sheet change: it saves at once (ORC-557).
+ * Returns the text of the status toast: the toast of an armor swap, or "".
+ */
+function changeEquipped(content: Content, inventory: Inventory, item: InventoryItem, on: boolean): string {
+  return changeWithStatus((entity) => equipInventoryItem(engine(), itemsContext(entity, content, inventory), inventory, item, on) ?? { entity, status: "" })
+    .status;
+}
+
+/** Equips the pair of a row of the menu "Show AC for", as one sheet change (ORC-557). Returns the text of the status toast. */
+function changeWornPair(content: Content, inventory: Inventory, pick: AcPick): string {
+  return changeWithStatus((entity) => equipPair(engine(), itemsContext(entity, content, inventory), pick, inventoryNameOf(inventory))).status;
 }
 
 /**
@@ -277,6 +295,7 @@ function SheetPage() {
   const entity = useCharacter((state) => state.entity);
   // The items of the character, for the Inventory popup (ORC-556).
   const inventory = useInventory();
+  const content = useCharacterContent();
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
   // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
@@ -371,11 +390,10 @@ function SheetPage() {
                 changeInspiration(on);
                 say("");
               },
-              // The number in the box is the result, so the toast says nothing (sheet-interactivity.md, "Text of a change").
-              onAcPick: (pick) => {
-                changeAcPick(pick);
-                say("");
-              },
+              // The writes of the items need the info of the Inventory: until it loads, the Armor Class box is not a button.
+              // The toast is the toast of an armor swap, or none (inventory.md "Equip and Attune").
+              onAcPick: inventory ? (pick) => say(changeWornPair(content, inventory, pick)) : undefined,
+              onEquip: inventory ? (item, on) => say(changeEquipped(content, inventory, item, on)) : undefined,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
               onClosed: changeClosed,

@@ -137,6 +137,29 @@ test("the Attuned count, and the tag Attuned on the attuned item only", () => {
   expect(inv.items.filter((item) => item.attuned).map((item) => item.identity)).toEqual(["other-magic-items/amulet-of-health"]);
 });
 
+test("the checkbox of the panel: Equipped for a weapon, an armor, a shield and a magic item, Attuned for an item that needs attunement, none for gear, treasure and a custom item (ORC-557)", () => {
+  let entity = withItem(withItem(fighter(), "weapons", "dagger"), "other-magic-items", "wand-of-web");
+  entity = addCustomItem(engine(), withItem(entity, "other-magic-items", "bag-of-holding"), "custom-equipment");
+  const controls = Object.fromEntries(inventory(entity).items.map((item) => [item.identity.startsWith("custom/") ? "custom" : item.identity, item.control]));
+  expect(controls).toMatchObject({
+    "weapons/dagger": "Equipped",
+    "weapons/longsword": "Equipped",
+    "armor/plate": "Equipped",
+    "armor/shield": "Equipped",
+    "magic-weapons/longsword-1": "Equipped",
+    "other-magic-items/bag-of-holding": "Equipped",
+    "other-magic-items/amulet-of-health": "Attuned",
+    "other-magic-items/wand-of-web": "Attuned",
+    "treasure/gp": null,
+    custom: null,
+  });
+  expect(
+    inventory(entity)
+      .items.filter((item) => item.type === "gear" || item.type === "treasure")
+      .every((item) => item.control === null),
+  ).toBe(true);
+});
+
 test("the count of a row: the amount times the quantity, less the spent uses; it reads in words", () => {
   const e = engine();
   let entity = withItem(fighter(), "other-magic-items", "wand-of-magic-missiles", 2);
@@ -156,7 +179,7 @@ test("a stored magic item that the content does not have is left out: no equip, 
     ?.["~:orcpub.entity.strict/options"].push({ "~:orcpub.entity.strict/key": "~:wand-of-embers" });
   const { items } = inventory(entity);
   const wand = items.find((item) => item.identity === "other-magic-items/wand-of-embers");
-  expect(wand).toMatchObject({ leftOut: true, equipped: false, attuned: false, homebrew: true, type: "magic-item" });
+  expect(wand).toMatchObject({ leftOut: true, equipped: false, attuned: false, control: null, homebrew: true, type: "magic-item" });
   expect(wand?.count).toBeUndefined();
   expect(inventoryGroups(items).find((g) => g.items.includes(wand!))?.heading).toBe("Magic items");
 });
