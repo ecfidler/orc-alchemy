@@ -20,13 +20,14 @@ export type GroupPartProps = ClosesProps & {
  * It is a group named by its heading. It shows no count of its children.
  * With `onOpenChange` (ORC-473) a chevron before the heading closes and
  * opens the group; a closed group (`open` false) shows only its heading.
+ * With `onOpenPopup` (ORC-562) the heading is a button beside the chevron.
  */
-export function GroupPart({ heading, name, children, className, sticky = false, open = true, onOpenChange }: GroupPartProps) {
+export function GroupPart({ heading, name, children, className, sticky = false, open = true, onOpenChange, onOpenPopup }: GroupPartProps) {
   const id = useId();
   return (
     <div role="group" aria-labelledby={id} className={className ? `ui-group-part ${className}` : "ui-group-part"} data-closed={open ? undefined : ""}>
       <div className={sticky ? "ui-group-part-head ui-sticky" : "ui-group-part-head"}>
-        <ClosingName name={name ?? (typeof heading === "string" ? heading : "")} open={open} onOpenChange={onOpenChange}>
+        <ClosingName name={name ?? (typeof heading === "string" ? heading : "")} open={open} onOpenChange={onOpenChange} onOpenPopup={onOpenPopup}>
           <span id={id} className="ui-group-part-heading">
             {heading}
           </span>

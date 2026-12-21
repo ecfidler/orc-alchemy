@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-21T21:32:34Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -194,11 +194,15 @@ The app makes the id. The engine gives no key.
 | Feat | `feat/<feat key>/<name>` | `feat/grappler/Grappler` |
 | Race | `race/<name>` | `race/Darkvision` |
 | Background | `background/<name>` | `background/Shelter of the Faithful` |
-| Other | `other/<name>` | `other/Alchemy Jug` |
+| Item | `other/<name>` | `other/Alchemy Jug` |
+| Other | `other/<name>` | A feature with no option path |
 
 * The name is the full name that the engine gives, with its capitals.
 * The id of a race or a background has no key, because the Customize
   dialog changes the key of a race.
+* An entry of an item keeps the id form of Other. Thus its spent count and
+  its closed state stay in a record from before the kind Item. Its place
+  stays only in a user tab, because each app tab has an order of its own.
 * Two features of one character with the same id share their state: the
   spent count, the closed state and the place.
 * A pack feature that gets a new name is a new feature. It loses its
@@ -745,7 +749,8 @@ The other tabs have no sections. They show groups.
 An entry, a group and a resource can close.[^orc-457]
 
 * A chevron before the name closes and opens. A click on the name does
-  the same. The text of an entry starts below the name.
+  the same, but the name of an item is a button of its own that opens the
+  Inventory. The text of an entry starts below the name.
 * **A closed entry** shows its name, its type mark, its uses, its rest
   tag and its cost button, and no text.
 * **A closed resource** shows its name and its count. It hides its
@@ -1153,7 +1158,8 @@ for circles, pools and popups apply to a resource.
   are not tabs, because ARIA does not permit a tab in a menu.
 * A chevron is a button with the name of the entry and its state: "Turn
   Undead, open" or "closed". The name of the entry does the same on a
-  click and is not a second Tab stop.
+  click and is not a second Tab stop. The exception is the name of an
+  item: it is a button that opens the Inventory, with its own Tab stop.
 * A cost button has a name that says the option, the cost and what is
   left, with a colon after the name of the option: "Flurry of Blows:
   spend 1 ki point, 5 left". A cost that the player chooses reads

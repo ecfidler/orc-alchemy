@@ -10,8 +10,8 @@ export type ChevronButtonProps = {
   open: boolean;
   /** Gets the new state after a click: false closes the row, true opens it. */
   onOpenChange: (open: boolean) => void;
-  /** The visible name, after the chevron. A click on it does the same as a click on the chevron. */
-  children: ReactNode;
+  /** The visible name, after the chevron. A click on it does the same as a click on the chevron. Without it, the button is the chevron alone. */
+  children?: ReactNode;
 };
 
 /** The name and the state, as a screen reader reads the chevron: "Short pause, open". */
@@ -25,7 +25,7 @@ export function ChevronButton({ name, open, onOpenChange, children }: ChevronBut
   return (
     <Button
       variant="bare"
-      className="ui-chevron-button"
+      className={children === undefined ? "ui-chevron-button ui-chevron-alone ui-tap-area" : "ui-chevron-button"}
       data-open={open ? "" : undefined}
       aria-label={chevronName(name, open)}
       onClick={() => onOpenChange(!open)}
@@ -38,19 +38,35 @@ export function ChevronButton({ name, open, onOpenChange, children }: ChevronBut
   );
 }
 
-/** The props of a row that a ChevronButton closes: the state, and the change. Without `onOpenChange` the row has no chevron. */
+/**
+ * The props of a row that a ChevronButton closes: the state, and the change. Without `onOpenChange` the row has no
+ * chevron. With `onOpenPopup` the name is a button of its own, and the chevron alone closes the row.
+ */
 export type ClosesProps = {
   /** False when the row is closed. True by default. */
   open?: boolean;
   /** Gives the row its chevron. It gets the new state; the owner sets `open`. */
   onOpenChange?: (open: boolean) => void;
+  /** Makes the name a button that opens a dialog, beside the chevron. Without it, a click on the name closes the row. */
+  onOpenPopup?: () => void;
 };
 
 /**
  * The name of a row: in a ChevronButton when the row closes, else as it is. `name` is the accessible name of the
- * chevron.
+ * chevron. With `onOpenPopup` (ORC-562) the name is a button beside the chevron: two Tab stops, "{name}, open" and
+ * "{name}". On a screen with no hover the name has a dotted line under it.
  */
-export function ClosingName({ name, open = true, onOpenChange, children }: ClosesProps & { name: string; children: ReactNode }) {
+export function ClosingName({ name, open = true, onOpenChange, onOpenPopup, children }: ClosesProps & { name: string; children: ReactNode }) {
+  if (onOpenPopup) {
+    return (
+      <span className="ui-chevron-name">
+        {onOpenChange && <ChevronButton name={name} open={open} onOpenChange={onOpenChange} />}
+        <Button variant="plain" className="ui-name-button ui-touch-underline ui-tap-area" aria-haspopup="dialog" onClick={onOpenPopup}>
+          {children}
+        </Button>
+      </span>
+    );
+  }
   if (!onOpenChange) return children;
   return (
     <ChevronButton name={name} open={open} onOpenChange={onOpenChange}>

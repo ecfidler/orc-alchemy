@@ -1113,6 +1113,10 @@ while its item is equipped.[^orc-527]
   Charming. The item shows its one count. The six engine items outside
   SRD 5.1 with a count keep their entry until the cutover
   ([The item data](#the-item-data)), so ORC-527 counts 21 in all.
+  The names in `replacesEngineFeatures` are the names of the port, and
+  the engine has other names for 11 of the 15. Thus the app matches by
+  the item: the entry with a count of an item whose record has the field
+  goes.
 * **Two entries stay as text with no count:** the reaction of the Staff
   of the Magi and the bonus action of the Boots of Speed. Their engine
   count is not a count of the item, so the app shows no circles for

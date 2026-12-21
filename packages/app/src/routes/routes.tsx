@@ -45,6 +45,8 @@ import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import type { Inventory } from "../items/inventory.ts";
+import { sheetWithItems } from "../items/sheet-items.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
@@ -66,6 +68,9 @@ import {
 } from "./item-changes.ts";
 import { changeWithStatus, type Said } from "./sheet-change.ts";
 
+type SheetRender = (id: string, sheet: Sheet) => ReactNode;
+type OpenCharacterProps = { inventory?: Inventory | null; actions: SheetRender; children: SheetRender };
+
 /**
  * Opens the character at the route's :id, and renders children once it is
  * open and built, under one row of buttons: Back to List on the left; on the
@@ -73,11 +78,13 @@ import { changeWithStatus, type Said } from "./sheet-change.ts";
  * change on its way to the record is not one), then the page's
  * `actions`, which get the id and the sheet, as `children` do. A draft found on open saves at
  * once; a note under the row says so only when that save fails (ORC-488).
+ * With `inventory`, the sheet has the item rows, without the engine entries that the items replace (ORC-562).
  */
-function OpenCharacter({ actions, children }: { actions: (id: string, sheet: Sheet) => ReactNode; children: (id: string, sheet: Sheet) => ReactNode }) {
+function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
   const { id } = useParams() as { id: string };
   const openId = useCharacter((state) => state.id);
-  const { sheet, dirty, unsaved } = useOpenCharacter();
+  const { sheet: engineSheet, dirty, unsaved } = useOpenCharacter();
+  const sheet = useMemo(() => engineSheet && sheetWithItems(engineSheet, inventory), [engineSheet, inventory]);
   // The problem keeps the id of its character: at the address of another character, the frame of this one does not show.
   const [problem, setProblem] = useState<{ id: string; kind: "missing" | "unreadable" } | null>(null);
   const shown = problem?.id === id ? problem.kind : null;
@@ -311,6 +318,7 @@ function SheetPage() {
   };
   return (
     <OpenCharacter
+      inventory={inventory}
       actions={(id, sheet) => (
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}

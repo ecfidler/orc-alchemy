@@ -3,6 +3,7 @@
 import { expect, test } from "vitest";
 import type { Organization } from "../engine/organization.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import type { AppTab, TabItem } from "./tabs.ts";
 import {
   addUserTab,
@@ -162,4 +163,12 @@ test("Reset lists only the lines that apply", () => {
     "The hidden tabs Race, Background show again.",
   ]);
   expect(resetLines({ userTabs: [{ id: "user/1", name: "Combat" }] }, [])).toEqual(["Your tab: Combat."]);
+});
+
+test("a user tab holds a copy of an item row (ORC-562)", () => {
+  const staff: TabItem = { kind: "item", id: "item/magic-weapons/staff-of-fire", item: { name: "Staff of Fire" } as InventoryItem, options: [] };
+  const app = [ALL, { id: "items", label: "Items", items: [staff] } satisfies AppTab];
+  const made = addUserTab({}, "Combat");
+  const org = toggleCopy(made.organization, made.id, staff.id);
+  expect(orderedTabs(app, org).find((t) => t.id === made.id)?.items).toEqual([staff]);
 });

@@ -16,6 +16,7 @@ import { type ItemInfoOf, type ItemsContext, itemInfoOf } from "../items/equippe
 import { type Inventory, inventoryOf } from "../items/inventory.ts";
 import type { RemoveUndo } from "../items/item-changes.ts";
 import { loadItemData } from "../items/item-data.ts";
+import { sheetWithItems } from "../items/sheet-items.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, strictOf } from "./test-sheet.ts";
 
@@ -103,7 +104,7 @@ function SheetPage({ initial, playOf }: { initial: StrictEntity; playOf: ((page:
     statusItem: state.item,
     ...playOf({ state, built, inventory, set, refuse }),
   };
-  return <CharacterSheet sheet={toSheet(built, state.entity)} inventory={inventory} play={play ?? undefined} />;
+  return <CharacterSheet sheet={sheetWithItems(toSheet(built, state.entity), inventory)} inventory={inventory} play={play ?? undefined} />;
 }
 
 /** Shows the sheet page of an entity, with the play handlers of `playOf`. */

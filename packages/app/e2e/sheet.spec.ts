@@ -188,7 +188,7 @@ for (const width of [1440, 1024, 800, 390, 360]) {
     await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
     const tabs = width < 760 ? await page.getByRole("tab").allTextContents() : [];
     for (const tab of tabs.length > 0 ? tabs : [null]) {
-      if (tab) await page.getByRole("tab", { name: tab }).click();
+      if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab ?? "sheet"} tab`).toBeLessThanOrEqual(width);
     }
   });

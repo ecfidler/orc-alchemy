@@ -81,6 +81,11 @@ export function CharacterSheet({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  // The Inventory popup: open or not, and the item that it opened with. The item stays while the popup closes, so the
+  // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
+  // the open popup too (ORC-559).
+  // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
+  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
   const tabbed = narrow && !preview;
   const highlight = useAbilityHighlight();
   const defenses: [string, string[]][] = [
@@ -103,8 +108,17 @@ export function CharacterSheet({
   const attacksSection = <AttacksBox sheet={sheet} edition={edition} />;
   // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
   // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
+  // The name of an item row opens the Inventory with the item (ORC-562).
   const featuresSection = hasFeatures(sheet) && (
-    <FeaturesBox key={characterId} sheet={sheet} edition={edition} characterId={characterId} play={play} scrolls={!narrow} />
+    <FeaturesBox
+      key={characterId}
+      sheet={sheet}
+      edition={edition}
+      characterId={characterId}
+      play={play}
+      scrolls={!narrow}
+      onOpenItem={inventory ? (at) => setInventoryOpen({ open: true, at }) : undefined}
+    />
   );
   const proficienciesSection = proficiencies.some(([, values]) => values.length > 0) && (
     <FramedBox label="Other proficiencies & languages">
@@ -193,11 +207,6 @@ export function CharacterSheet({
   const layoutKey = preview ? sheet : `${characterId}|${sheet.classes.map((sheetClass) => sheetClass.level).join(",")}`;
   const { moved, equipmentColumns } = useBalancedColumns(leftColumn, rightColumn, movableKeys, layoutKey, !narrow);
   // The balance also chooses one or two columns for the Equipment list. The phone tabs and the narrow preview keep one.
-  // The Inventory popup: open or not, and the item that it opened with. The item stays while the popup closes, so the
-  // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
-  // the open popup too (ORC-559).
-  // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
-  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
   const statusItem = play?.statusItem;
   const openStatusItem = statusItem ? () => setInventoryOpen((last) => ({ open: true, at: statusItem, openKey: (last.openKey ?? 0) + 1 })) : undefined;
   const canAdd = play?.onAddItem !== undefined || play?.onAddCustom !== undefined;
