@@ -606,7 +606,7 @@ same state.
     blocks the local storage, the fold stays until the page reloads.
   * The folded block shows a summary on its fold bar: the slots left and
     the total of each entry, on one line, in the order of the block, for
-    example "Slots left: 1st 4/4 · 2nd 3/3 · Pact 2/2" (ORC-501, ORC-573). The summary is on a
+    example "1st 4/4 · 2nd 3/3 · Pact 2/2" (ORC-501). The summary is on a
     line under the "Spell slots" label, so it has the full width of the
     bar, and the two lines are not taller than the open bar. Thus the
     summary of a cleric 9 shows each level at 390px and in the list

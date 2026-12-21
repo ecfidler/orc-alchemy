@@ -109,15 +109,15 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
       {noRows ? (
         // A pack with no rows has the frame of the Not found page: there is nothing to save.
         <MyContentNotFound heading={title}>
-          <p>No feature in this pack needs interactivity.</p>
+          <p>No feature in this pack has interactivity to be reviewed.</p>
         </MyContentNotFound>
       ) : (
         <>
           <BackToMyContent />
           <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{title}</h1>
           <p className="mt-3">
-            These features have no interactivity yet, but their text may describe some, such as uses per rest or a resource. Check the rows to save, and change
-            a suggestion where it is not right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
+            These features have no interactivity yet, but their text may describe some, such as a certain number of actions per rest. Check the rows to save,
+            and change a suggestion where it is not right. An unchecked row with a suggestion is skipped.
           </p>
           <WithChoices>
             {({ classes }) => (

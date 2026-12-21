@@ -497,7 +497,7 @@ test("an unchecked hint row is not skipped after Save; deleting the pack forgets
 test("a pack with no rows says so with a link back; a pack that is not stored says so", async () => {
   await useHomebrew.getState().saveItem("Plain", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Plain" });
   renderAt("/content/review-interactivity/Plain");
-  expect(await screen.findByText("No feature in this pack needs interactivity.")).toBeTruthy();
+  expect(await screen.findByText("No feature in this pack has interactivity to be reviewed.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   cleanup();

@@ -21,6 +21,9 @@ The rules for the look of a control are in the
 area on a phone ([Small screens and motion](theme.md#small-screens-and-motion))
 and the one small text size ([Type and texture](theme.md#type-and-texture)).
 
+The rules for labels and other user-facing text are in the
+[UI text rules](ui-text.md).
+
 When a rule of this document and the spec of a page disagree, the spec
 of the page wins for that page, if it names the exception. If it does
 not, the rule wins.

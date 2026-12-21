@@ -182,9 +182,9 @@ test("a change from the improvement with points placed to a feat asks first", as
   expect(picksIn(row("Ability Score Improvement or Feat"))).toEqual(["Ability Score Improvement"]);
 });
 
-test("a class with no choice shows one row: This class has nothing to choose yet.", () => {
+test("a class with no choice shows one row: This class has nothing to choose at this level.", () => {
   open("druid", 1);
-  expect(within(choices()).getByText("This class has nothing to choose yet.")).toBeTruthy();
+  expect(within(choices()).getByText("This class has nothing to choose at this level.")).toBeTruthy();
   expect(within(choices()).queryAllByRole("heading", { level: 5 })).toEqual([]);
 });
 

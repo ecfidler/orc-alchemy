@@ -62,15 +62,15 @@ test("Standard Scores is the default: six boxes with the total, the modifier and
   expect(strip()).toBe("Six set scores: 15, 14, 13, 12, 10 and 8. Drag a score, or pick two, to swap them.");
 });
 
-test("the box of the key ability of the first class has the Main ability tag, in the place of a token (ORC-488)", () => {
+test("the box of the key ability of the first class has the Key ability tag, in the place of a token (ORC-488)", () => {
   // The engine's character is a barbarian: Strength.
   open(dwarf());
-  expect(read("data-key-ability")).toEqual(["Main ability", "", "", "", "", ""]);
+  expect(read("data-key-ability")).toEqual(["Key ability", "", "", "", "", ""]);
   expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: main ability");
   cleanup();
   // A cleric: its spellcasting ability, Wisdom. The dwarf's +2 Constitution keeps its token.
   open(engine().setClass(dwarf(), 0, "cleric"));
-  expect(read("data-key-ability")).toEqual(["", "", "", "", "Main ability", ""]);
+  expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
   expect(within(box("Wisdom")).getByText("Cleric: main ability")).toBeTruthy();
   expect(read("data-source-tag")[2]).toBe("+2 Race");
 });

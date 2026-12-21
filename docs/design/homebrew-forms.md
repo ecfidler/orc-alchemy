@@ -1303,7 +1303,7 @@ when the type is Passive (on a monster: Other).
 * When features of the packs of an imported file have suggested
   interactivity, the import log shows an offer: "N features have suggested
   interactivity".[^orc-424] [^orc-547] Its text says: "With interactivity,
-  a feature gets its use bubbles".
+  a feature has clickable usage trackers on the sheet".
   * A skipped feature is not counted. A feature whose text gives only a
     hint is not counted. The offer says how many such features need a
     look by hand: "Set N other features by hand on the Review page."
@@ -1374,9 +1374,9 @@ Scenarios:
 * The link opens the Review interactivity page for that pack, with the
   title "Review interactivity: <pack>".
 * The text under the title: "These features have no interactivity yet,
-  but their text may describe some, such as uses per rest or a resource.
-  Check the rows to save, and change a suggestion where it is not right.
-  …"
+  but their text may describe some, such as a certain number of actions
+  per rest. Check the rows to save, and change a suggestion where it is not
+  right. An unchecked row with a suggestion is skipped."
 * A row with only a hint says: "The text may describe interactivity, but
   gives no clear amount. Set it by hand." The line in the form says the
   same.
@@ -1447,7 +1447,7 @@ state:
 
 * The route is `/content/review-interactivity/<pack>`. The old route
   `/content/review-uses/<pack>` goes to it (ORC-547). A pack with no rows
-  shows the message "No feature in this pack needs interactivity.", and a
+  shows the message "No feature in this pack has interactivity to be reviewed.", and a
   pack that is not stored says so. Both have the
   frame of the [Not found page](theme.md#not-found-page), with the button
   "Back to My Content". A pack with no rows has no Save.

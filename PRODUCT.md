@@ -72,7 +72,8 @@ the table from it, and can bring all their old content into it.
 - The motif is Paper. `docs/design/theme.md` is the theme spec and is the
   authority for tokens, type, controls and layout.
 - Light and Dark themes, with a Match System preference.
-- No voice for the copy is defined.
+- The rules for the interface copy are in `docs/design/ui-text.md`: specific
+  labels that a user new to the site or to 5e understands (ORC-572, ORC-573).
 
 ## Evidence on Hand
 

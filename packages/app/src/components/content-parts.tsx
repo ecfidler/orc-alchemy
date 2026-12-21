@@ -167,7 +167,7 @@ export function OrcbrewExport({ label, pack }: { label: string; pack?: string })
               Export anyway
             </Button>
             <span className="text-[15px] text-ink-muted">
-              It fills in the missing fields and repairs the items, so Dungeon Master's Vault accepts the file.
+              It fills in the missing fields with placeholders and repairs the items, so Dungeon Master's Vault accepts the file.
             </span>
           </div>
         </div>

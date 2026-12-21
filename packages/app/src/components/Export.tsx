@@ -86,7 +86,7 @@ export function ExportEverything() {
       <ExportButton label="Export all characters and homebrew" onExport={exportEverything} onMessage={setMessage} />
       <p className="max-w-[720px] basis-full text-[15px] leading-[1.45] text-ink-muted">
         With homebrew, Export all characters and homebrew also writes all-content.orcbrew for Dungeon Master's Vault. That file has no magic items, because
-        Dungeon Master's Vault has none.
+        Dungeon Master's Vault does not support them.
       </p>
       <ExportMessageLine message={message} className="basis-full" />
     </>

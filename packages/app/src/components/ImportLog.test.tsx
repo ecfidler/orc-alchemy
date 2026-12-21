@@ -85,7 +85,7 @@ test("the kinds sentence leaves out a kind with no rows, and is not there with o
   renderLog();
   offer = await screen.findByRole("region", { name: OFFER });
   expect(offer.textContent).not.toMatch(/use bubble\.|a resource/);
-  expect(offer.textContent).toContain("its use bubbles on the sheet.");
+  expect(offer.textContent).toContain("clickable usage trackers on the sheet.");
 });
 
 test("Add writes the uses, the resources and the options; Undo stores the items as they were and the offer shows again; Undo goes with the page", async () => {

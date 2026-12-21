@@ -265,7 +265,7 @@ test("the block starts open; the fold button folds it, and a folded block is fol
   expect(grid(dialog)).toBeNull();
   expect(localStorage.getItem(SPELL_SLOTS_FOLDED_KEY)).toBe("1");
   // The fold bar shows the slots left of each entry; the name of the button stays "Spell slots".
-  expect(block(dialog).querySelector("[data-slots-summary]")!.textContent).toBe("Slots left: 1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
+  expect(block(dialog).querySelector("[data-slots-summary]")!.textContent).toBe("1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
   expect(fold(dialog).getAttribute("aria-describedby")).not.toBeNull();
   expect(document.getElementById(fold(dialog).getAttribute("aria-describedby")!)!.textContent).toBe(
     "1st level 4 of 4 left, 2nd level 3 of 3 left, 3rd level 3 of 3 left, 4th level 3 of 3 left, 5th level 1 of 1 left",

@@ -331,7 +331,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
           <h4 className="font-bold">{featuresHave(suggested)} suggested interactivity</h4>
           <p className="text-[15px]">
             {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With interactivity, a
-            feature gets its use bubbles on the sheet.
+            feature has clickable usage trackers on the sheet.
             {kinds !== null && ` ${kinds}`}
             {byHand > 0 && ` Set ${byHand} other ${byHand === 1 ? "feature" : "features"} by hand on the Review page.`}
           </p>
