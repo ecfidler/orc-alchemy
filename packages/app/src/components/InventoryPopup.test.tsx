@@ -1,56 +1,27 @@
 // Tests of the Inventory popup (ORC-556, docs/design/inventory.md "The Inventory" and "Keyboard and screen reader"): the
 // doors of the Equipment box, the header boxes, the list and its search, the item panel, the phone views and the focus.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactElement } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, itemWeights, setCarried } from "../engine/equipment.ts";
+import { engine, type StrictEntity } from "../engine/engine.ts";
+import { addCustomItem, setCarried } from "../engine/equipment.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
-import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
-import { type ItemInfoOf, itemInfoOf } from "../items/equipped.ts";
 import { changeItemFacts } from "../items/facts.ts";
 import { loadItemViewData } from "../items/ItemView.tsx";
-import { type Inventory, inventoryOf } from "../items/inventory.ts";
-import { loadItemData } from "../items/item-data.ts";
+import type { Inventory } from "../items/inventory.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
+import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, itemInfo, withItem } from "./test-inventory.tsx";
 
-let info: ItemInfoOf;
-let engineWeights: Map<string, number>;
 let gearKeys: string[];
-let rules: WeightRules;
+inventoryTestHooks();
 beforeAll(async () => {
-  rules = await loadWeightRules();
-  await loadEngine();
-  await loadItemData();
-  info = itemInfoOf(await srdList("armor"), await srdList("magic-items"));
-  engineWeights = await itemWeights();
   gearKeys = (await srdList("equipment")).filter((item) => typeof item.items !== "object").map((item) => item.key);
 });
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-});
-
-const readJson = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", file), "utf8"));
-/** fighter-20: plate and a shield worn, a +1 longsword, an attuned Amulet of Health; a longsword, a handaxe and chain mail from the picks. */
-const fighter = (): StrictEntity => readJson("fighter-20.strict.json");
-
-/** Adds an item that is not equipped to a stored list. */
-function withItem(entity: StrictEntity, list: string, key: string) {
-  const e = engine();
-  return setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, false);
-}
+afterEach(() => vi.unstubAllGlobals());
 
 const built = (entity: StrictEntity) => engine().evaluate(entity).built;
-const inventoryFor = (entity: StrictEntity): Inventory => inventoryOf(entity, built(entity), { info, itemName: keyToName, engineWeights, rules });
-
-const inRouter = (element: ReactElement) => render(<RouterProvider router={createMemoryRouter([{ path: "*", element }])} />);
 
 /** The sheet of the character with its Inventory, as the sheet page shows it. */
 const showSheet = (entity: StrictEntity) => inRouter(<CharacterSheet sheet={toSheet(built(entity), entity)} inventory={inventoryFor(entity)} />);
@@ -58,7 +29,6 @@ const showSheet = (entity: StrictEntity) => inRouter(<CharacterSheet sheet={toSh
 /** The popup alone, open with the item of `at`. */
 const showPopup = (inventory: Inventory, at?: string) => inRouter(<InventoryPopup open onOpenChange={() => {}} inventory={inventory} at={at} />);
 
-const dialog = () => within(screen.getByRole("dialog", { name: "Inventory" }));
 /** The headings of the groups and the names of their rows. */
 const listGroups = () =>
   dialog()
@@ -144,7 +114,13 @@ test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as
 
 test("a row shows the quantity, the blue mark of the uses and the tag Attuned; the mark reads in words", () => {
   const e = engine();
-  let entity = setCarried(e, e.addInventoryItem(fighter(), "other-magic-items", "wand-of-web") as StrictEntity, "other-magic-items", "wand-of-web", true);
+  let entity: StrictEntity = setCarried(
+    e,
+    e.addInventoryItem(fighter(), "other-magic-items", "wand-of-web") as StrictEntity,
+    "other-magic-items",
+    "wand-of-web",
+    true,
+  );
   entity = withItem(entity, "weapons", "dagger");
   const inventory = inventoryFor(entity);
   showPopup(inventory, "other-magic-items/wand-of-web");
@@ -216,7 +192,7 @@ test("a homebrew item has the type line Homebrew, and no tag Homebrew", () => {
 });
 
 test("a character with no items, and a panel with no item", async () => {
-  showPopup({ items: [], attunement: { keys: [], count: 0, over: false }, gold: 0, weight: { total: 0, capacity: 150, mark: null }, info });
+  showPopup({ items: [], attunement: { keys: [], count: 0, over: false }, gold: 0, weight: { total: 0, capacity: 150, mark: null }, info: itemInfo() });
   expect(dialog().getByText("This character has no items.")).toBeTruthy();
   // With the list, the focus is in the search field.
   await waitFor(() => expect(document.activeElement).toBe(dialog().getByRole("textbox", { name: "Search items" })));

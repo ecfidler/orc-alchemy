@@ -1,52 +1,20 @@
 // Tests of the quantity, the notes and Remove of the item panel (ORC-558, docs/design/inventory.md "The quantity", "Item
 // notes", "Remove an item", "A left out item" and "A failed save"): each control changes the sheet at once, as the sheet
 // page does, and a remove has a toast with Undo.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { useState } from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, beforeAll, expect, test } from "vitest";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, changeCustomItem, customItems, hand, itemWeights, setCarried } from "../engine/equipment.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { keyToName } from "../engine/sheet-text.ts";
-import { srdList } from "../engine/srd-lists.ts";
-import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
-import { type ItemInfoOf, itemInfoOf, setWornPair } from "../items/equipped.ts";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { engine, type StrictEntity } from "../engine/engine.ts";
+import { addCustomItem, changeCustomItem, customItems, hand } from "../engine/equipment.ts";
+import { setWornPair } from "../items/equipped.ts";
 import { allItemFacts, setItemFacts, withCustomIds } from "../items/facts.ts";
 import { customIdentity } from "../items/identity.ts";
-import { equipInventoryItem, type InventoryItem, inventoryOf } from "../items/inventory.ts";
-import { type RemoveUndo, removedToast, removeItem, setItemNotes, setItemQuantity, undoRemove } from "../items/item-changes.ts";
-import { loadItemData } from "../items/item-data.ts";
+import { equipInventoryItem, type InventoryItem } from "../items/inventory.ts";
+import { removedToast, removeItem, setItemNotes, setItemQuantity, undoRemove } from "../items/item-changes.ts";
 import { useStorage } from "../storage/characters.ts";
-import { CharacterSheet } from "./CharacterSheet.tsx";
-import { playMocks } from "./test-sheet.ts";
+import { ctxOf, current, dialog, fighter, inventoryTestHooks, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
 
-let info: ItemInfoOf;
-let engineWeights: Map<string, number>;
-let rules: WeightRules;
-beforeAll(async () => {
-  rules = await loadWeightRules();
-  await loadEngine();
-  await loadItemData();
-  info = itemInfoOf(await srdList("armor"), await srdList("magic-items"));
-  engineWeights = await itemWeights();
-});
-afterEach(() => {
-  cleanup();
-  useStorage.setState({ failed: false });
-});
-
-const readJson = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", file), "utf8"));
-/** fighter-20: plate and a shield worn, a +1 longsword, an attuned Amulet of Health; a longsword, a handaxe and chain mail from the picks. */
-const fighter = (): StrictEntity => readJson("fighter-20.strict.json");
-
-/** Adds an item to a stored list. */
-function withItem(entity: StrictEntity, list: string, key: string, on = false): StrictEntity {
-  const e = engine();
-  return setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, on);
-}
+inventoryTestHooks();
+afterEach(() => useStorage.setState({ failed: false }));
 
 /** Adds the custom item "Shrine water", with notes when `notes` is given. */
 function withShrineWater(entity: StrictEntity, notes?: string): StrictEntity {
@@ -57,46 +25,27 @@ function withShrineWater(entity: StrictEntity, notes?: string): StrictEntity {
   return notes === undefined ? next : setItemFacts(e, next, customIdentity(id), { notes, weight: 1 });
 }
 
-/** The last entity of the sheet page of the test. */
-let current: StrictEntity;
-
-/** The sheet page with its Inventory: the controls of the panel write the change, and a remove gives a toast with Undo. */
-function SheetPage({ initial }: { initial: StrictEntity }) {
-  const [state, setState] = useState<{ entity: StrictEntity; status: string; key: number; refused?: boolean; undo?: RemoveUndo }>({
-    entity: initial,
-    status: "",
-    key: 0,
-  });
-  current = state.entity;
-  const built = engine().evaluate(state.entity).built;
-  const inventory = inventoryOf(state.entity, built, { info, itemName: keyToName, engineWeights, rules });
-  const set = (entity: StrictEntity, status = "", undo?: RemoveUndo) => setState((last) => ({ entity, status, key: last.key + 1, undo }));
+/** The play of the sheet page: the controls of the panel write the change, and a remove gives a toast with Undo. */
+function playOf({ state, built, inventory, set, refuse }: Page) {
   const { undo } = state;
-  const play = {
-    ...playMocks(),
-    status: state.status,
-    statusKey: state.key,
-    statusRefused: state.refused,
-    onRefusal: (text: string) => setState((last) => ({ ...last, status: text, key: last.key + 1, refused: true, undo: undefined })),
+  return {
+    onRefusal: refuse,
     onUndo: undo && (() => set(undoRemove(engine(), state.entity, undo))),
     onEquip: (item: InventoryItem, on: boolean) => {
-      const change = equipInventoryItem(engine(), { entity: state.entity, built, info }, inventory, item, on);
+      const change = equipInventoryItem(engine(), ctxOf(state.entity), inventory, item, on);
       if (change) set(change.entity, change.status);
     },
     onQuantity: (item: InventoryItem, quantity: number) => set(setItemQuantity(engine(), state.entity, item.identity, quantity)),
     onNotes: (item: InventoryItem, notes: string) => set(setItemNotes(engine(), state.entity, item.identity, notes)),
     onRemove: (item: InventoryItem) => {
       const removed = removeItem(engine(), state.entity, built, item.identity);
-      if (removed) set(removed.entity, removedToast(item.name), removed.undo);
+      if (removed) set(removed.entity, removedToast(item.name), { undo: removed.undo });
     },
   };
-  return <CharacterSheet sheet={toSheet(built, state.entity)} inventory={inventory} play={play} />;
 }
 
-const show = (entity: StrictEntity) => render(<RouterProvider router={createMemoryRouter([{ path: "*", element: <SheetPage initial={entity} /> }])} />);
+const show = (entity: StrictEntity) => showPage(entity, playOf);
 
-const dialog = () => within(screen.getByRole("dialog", { name: "Inventory" }));
-const panel = () => within(document.querySelector<HTMLElement>("[data-pane=item]")!);
 /** Opens the popup and shows the item of the row with the name in the panel. */
 function openItem(name: string) {
   if (!screen.queryByRole("dialog", { name: "Inventory" })) fireEvent.click(screen.getByRole("button", { name: "Inventory" }));
@@ -276,7 +225,7 @@ test("the Plate removed with no stored worn pair keeps the worn pair empty after
   // A remove of an armor that the stored pair does not name changes no character value.
   const e = engine();
   let entity = withItem(fighter(), "armor", "leather");
-  entity = setWornPair(e, { entity, built: e.evaluate(entity).built, info }, { armor: "plate", shield: "shield" }).entity;
+  entity = setWornPair(e, ctxOf(entity), { armor: "plate", shield: "shield" }).entity;
   const removed = removeItem(e, entity, e.evaluate(entity).built, "armor/leather")!;
   expect(removed.undo.values).toEqual([]);
   expect(undoRemove(e, removed.entity, removed.undo)).toEqual(withCustomIds(e, entity));

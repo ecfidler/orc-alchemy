@@ -13,15 +13,26 @@ export interface Said {
 }
 
 /**
+ * Applies `apply` as one sheet change: it saves at once. Returns what `apply` gave with the new entity, such as the undo
+ * of a remove; null when the sheet change did not apply it.
+ */
+export function changeWith<R extends { entity: StrictEntity }>(apply: (entity: StrictEntity) => R): R | null {
+  const results: R[] = [];
+  useCharacter.getState().sheetChange((entity) => {
+    const result = apply(entity);
+    results.push(result);
+    return result.entity;
+  });
+  return results.at(-1) ?? null;
+}
+
+/**
  * Applies `apply` as one sheet change: it saves at once. Returns the text of
  * the status toast that `apply` gives, its concentration note, and its undo.
  */
 export function changeWithStatus(apply: (entity: StrictEntity) => { entity: StrictEntity } & Said): Said {
-  let said: Said = { status: "" };
-  useCharacter.getState().sheetChange((entity) => {
-    const { entity: next, ...rest } = apply(entity);
-    said = rest;
-    return next;
-  });
+  const result = changeWith(apply);
+  if (result === null) return { status: "" };
+  const { entity: _entity, ...said } = result;
   return said;
 }

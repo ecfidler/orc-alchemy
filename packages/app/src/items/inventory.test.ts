@@ -11,8 +11,9 @@ import { setSpentCounts } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
 import { type ItemInfoOf, itemInfoOf } from "./equipped.ts";
-import { changeItemFacts } from "./facts.ts";
+import { changeItemFacts, customElements, customIdOf } from "./facts.ts";
 import { compendiumLink, countReading, countText, type InventoryData, inventoryGroups, inventoryOf, isCoin } from "./inventory.ts";
+import { setItemNotes } from "./item-changes.ts";
 import { loadItemData } from "./item-data.ts";
 import type { Rec } from "./item-lines.ts";
 
@@ -192,6 +193,28 @@ test("a custom item: its type, its facts and its notes", () => {
   const custom = inventory(entity).items.find((item) => item.identity === `custom/${id}`);
   expect(custom).toMatchObject({ type: "gear", weight: 0.5, notes: "From the shrine.", lineKey: "custom-equipment:0" });
   expect(custom?.view).toEqual({ custom: "gear", facts: { weight: 0.5, notes: "From the shrine." } });
+});
+
+test("two custom items with the same stored id have two identities: the copy has its planned id, which its first write gives it", () => {
+  const e = engine();
+  let entity: StrictEntity = addCustomItem(e, fighter(), "custom-equipment");
+  const [element] = customElements(entity, "custom-equipment");
+  entity = e.setValue(entity, "custom-equipment", [element, element]) as StrictEntity;
+  const id = customIdOf(element!);
+  const identities = inventory(entity)
+    .items.filter((item) => item.identity.startsWith("custom/"))
+    .map((item) => item.identity);
+  expect(identities).toHaveLength(2);
+  expect(identities[0]).toBe(`custom/${id}`);
+  expect(identities[1]).not.toBe(identities[0]);
+  // A write of the copy gives it the planned id: its row keeps its identity and gets the notes; the first has none.
+  entity = setItemNotes(e, entity, identities[1]!, "The second flask.");
+  expect(customElements(entity, "custom-equipment").map((el) => customIdOf(el))).toEqual([id, identities[1]!.slice("custom/".length)]);
+  const rows = inventory(entity).items.filter((item) => item.identity.startsWith("custom/"));
+  expect(rows.map((item) => [item.identity, item.notes])).toEqual([
+    [identities[0], undefined],
+    [identities[1], "The second flask."],
+  ]);
 });
 
 test("the link: none while the Compendium has no item entries; with them, the entry name when it is not the name", () => {

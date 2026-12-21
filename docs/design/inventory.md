@@ -964,7 +964,7 @@ add from.
 * The bar shows a solid "Done" and the count of this visit: "2 items added" (ORC-573).[^orc-573]
   Done goes back to the list of the character.
 * After an add, the popup stays in the list to add from. The toast says
-  "Rope, hempen (50 feet) added." For an item that the character has,
+  "Rope, hempen added." For an item that the character has,
   the add takes 1 more: "Dagger added. The character has 3."
 * **Magic items** have one row for each name, not for each engine option.
   A name with more than one option ("Weapon, +1") has no plus. Its row

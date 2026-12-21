@@ -1,0 +1,109 @@
+// Test helpers for the tests of the Inventory popup (ORC-556 to ORC-559): the hooks that load the item data, the
+// fighter-20 fixture with an added item, the Inventory of an entity, the parts of the popup, and the sheet page with its
+// state, to which each test file gives its own play handlers.
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { type ReactElement, useState } from "react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import { afterEach, beforeAll } from "vitest";
+import { type Built2014, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { itemWeights, setCarried } from "../engine/equipment.ts";
+import { toSheet } from "../engine/sheet.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
+import { keyToName } from "../engine/sheet-text.ts";
+import { srdList } from "../engine/srd-lists.ts";
+import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
+import { type ItemInfoOf, type ItemsContext, itemInfoOf } from "../items/equipped.ts";
+import { type Inventory, inventoryOf } from "../items/inventory.ts";
+import type { RemoveUndo } from "../items/item-changes.ts";
+import { loadItemData } from "../items/item-data.ts";
+import { CharacterSheet } from "./CharacterSheet.tsx";
+import { playMocks, strictOf } from "./test-sheet.ts";
+
+let info: ItemInfoOf;
+let engineWeights: Map<string, number>;
+let rules: WeightRules;
+
+/** Adds the hooks of an Inventory test file: the engine and the item data load first, and each test ends with a clean page. */
+export function inventoryTestHooks() {
+  beforeAll(async () => {
+    rules = await loadWeightRules();
+    await loadEngine();
+    await loadItemData();
+    info = itemInfoOf(await srdList("armor"), await srdList("magic-items"));
+    engineWeights = await itemWeights();
+  });
+  afterEach(cleanup);
+}
+
+/** fighter-20: plate and a shield worn, a +1 longsword, an attuned Amulet of Health; a longsword, a handaxe and chain mail from the picks. */
+export const fighter = (): StrictEntity => strictOf("fighter-20");
+
+/** Adds an item to a stored list, with its flag on or off. */
+export function withItem(entity: StrictEntity, list: string, key: string, on = false): StrictEntity {
+  const e = engine();
+  return setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, on);
+}
+
+/** The info of the items, which the hooks load. */
+export const itemInfo = () => info;
+
+/** What the writes of the items need for an entity: its build and the info of the items. */
+export const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
+
+/** The Inventory of an entity, as the sheet page reads it. */
+export const inventoryFor = (entity: StrictEntity, built: Built2014 = engine().evaluate(entity).built): Inventory =>
+  inventoryOf(entity, built, { info, itemName: keyToName, engineWeights, rules });
+
+/** Renders an element in a router. */
+export const inRouter = (element: ReactElement) => render(<RouterProvider router={createMemoryRouter([{ path: "*", element }])} />);
+
+export const dialog = () => within(screen.getByRole("dialog", { name: "Inventory" }));
+export const panel = () => within(document.querySelector<HTMLElement>("[data-pane=item]")!);
+
+/** The state of the sheet page of a test: the entity, the text of the toast, and what the toast keeps. */
+export interface PageState {
+  entity: StrictEntity;
+  status: string;
+  key: number;
+  refused?: boolean;
+  /** The identity of an added custom item, for "Open". */
+  item?: string;
+  undo?: RemoveUndo;
+}
+
+/** What the play handlers of a test file get from the sheet page. */
+export interface Page {
+  state: PageState;
+  built: Built2014;
+  inventory: Inventory;
+  /** Writes an entity with the text of its toast, and what the toast keeps; the other parts of the toast go. */
+  set: (entity: StrictEntity, status?: string, keep?: Pick<PageState, "item" | "undo">) => void;
+  /** Shows a refusal: the toast on the danger red, without the undo. */
+  refuse: (text: string) => void;
+}
+
+/** The last entity of the sheet page of the test. */
+export let current: StrictEntity;
+
+/** The sheet page with its Inventory: `playOf` gives the play handlers of the test file; null shows the sheet without play. */
+function SheetPage({ initial, playOf }: { initial: StrictEntity; playOf: ((page: Page) => Partial<SheetPlay>) | null }) {
+  const [state, setState] = useState<PageState>({ entity: initial, status: "", key: 0 });
+  current = state.entity;
+  const built = engine().evaluate(state.entity).built;
+  const inventory = inventoryFor(state.entity, built);
+  const set: Page["set"] = (entity, status = "", keep = {}) => setState((last) => ({ entity, status, key: last.key + 1, ...keep }));
+  const refuse = (text: string) => setState((last) => ({ ...last, status: text, key: last.key + 1, refused: true, undo: undefined }));
+  const play = playOf && {
+    ...playMocks(),
+    status: state.status,
+    statusKey: state.key,
+    statusRefused: state.refused,
+    statusItem: state.item,
+    ...playOf({ state, built, inventory, set, refuse }),
+  };
+  return <CharacterSheet sheet={toSheet(built, state.entity)} inventory={inventory} play={play ?? undefined} />;
+}
+
+/** Shows the sheet page of an entity, with the play handlers of `playOf`. */
+export const showPage = (initial: StrictEntity, playOf: ((page: Page) => Partial<SheetPlay>) | null) =>
+  inRouter(<SheetPage initial={initial} playOf={playOf} />);

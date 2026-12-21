@@ -24,6 +24,7 @@ import { needsConcentration } from "../engine/cast.ts";
 import { type ListSpell, levelHeading, type SpellGroup, spellId } from "../engine/spell-list.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
 import { BoxTag } from "./BoxTag.tsx";
+import { MOVES } from "./list-parts.tsx";
 
 /** The attribute that marks a row button, with the row's id (see `spellId`). */
 export const ROW = "data-spell-row";
@@ -97,14 +98,6 @@ export interface SpellListProps<S extends ListSpell> {
   /** The key of the spell with the concentration mark, or null: its "C" is filled and named "Concentrating" (ORC-487). */
   concentration?: string | null;
 }
-
-/** The keys that move the focus in the list, and where each goes from row `at` of `count` rows. */
-const MOVES: Record<string, (at: number, count: number) => number> = {
-  ArrowDown: (at, count) => Math.min(at + 1, count - 1),
-  ArrowUp: (at) => Math.max(at - 1, 0),
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
 
 /**
  * The search field and the groups. The list is one Tab stop: the row of

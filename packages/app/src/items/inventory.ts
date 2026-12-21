@@ -22,10 +22,10 @@ import {
   isEquipped,
   wornPair,
 } from "./equipped.ts";
-import { allItemFacts, type ItemFacts, itemSize, type Size, variantEncumbrance } from "./facts.ts";
+import { allItemFacts, type ItemFacts, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import {
-  type CustomList,
+  CUSTOM_LISTS,
   customIdentity,
   customType,
   ITEM_LISTS,
@@ -59,7 +59,7 @@ export interface CompendiumLink {
 
 /** One item of the Inventory, with what the list and the panel show. */
 export interface InventoryItem {
-  /** The identity (identity.ts). A custom item that the old app saved has no id yet: then `custom/<vector>:<place>`. */
+  /** The identity (identity.ts). A custom item that the old app saved has no id yet: then the id that it gets (plannedCustomIds). */
   identity: string;
   name: string;
   type: ItemType;
@@ -324,11 +324,16 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
   };
 }
 
-/** The rows of the custom items. A custom item that the old app saved has no id, thus no facts yet. */
+/**
+ * The rows of the custom items. A custom item that the old app saved has no id, thus no facts yet. Its identity has the
+ * id that its first write gives it (plannedCustomIds), so the panel keeps the item after that write. A copy of a stored
+ * id gets a planned id too, so that the two items have two identities.
+ */
 function customRows(r: Reader): InventoryItem[] {
-  return (["custom-equipment", "custom-treasure"] as const satisfies readonly CustomList[]).flatMap((list) =>
+  const planned = plannedCustomIds(r.ctx.entity);
+  return CUSTOM_LISTS.flatMap((list) =>
     customItems(r.ctx.entity, list).map((item, place): InventoryItem => {
-      const identity = item.id === null ? `custom/${list}:${place}` : customIdentity(item.id);
+      const identity = customIdentity(planned.get(list)?.get(place) ?? item.id!);
       const own = item.id === null ? {} : factsOf(r, identity);
       const type = customType(list);
       return {

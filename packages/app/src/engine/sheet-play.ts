@@ -2,6 +2,7 @@
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
 import type { InventoryItem } from "../items/inventory.ts";
+import type { AddOption, CustomFields } from "../items/item-adds.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";
@@ -62,6 +63,17 @@ export interface SheetPlay extends FeaturesRecord {
   onNotes?: (item: InventoryItem, notes: string) => void;
   /** Removes an item after Remove in the item panel, as one sheet change. Its toast has an Undo button (ORC-558). */
   onRemove?: (item: InventoryItem) => void;
+  /**
+   * Adds one of an item from the list to add from, as one sheet change (ORC-559). `had` is the quantity that the
+   * character has of it. The toast says "Dagger added." or "Dagger added. The character has 3.".
+   */
+  onAddItem?: (option: AddOption, had: number) => void;
+  /** Adds a custom item, as one sheet change (ORC-559). Its toast has the button "Open", which opens it in the panel. */
+  onAddCustom?: (fields: CustomFields) => void;
+  /** Saves the form "Change Shrine water" of a custom item, as one sheet change (ORC-559). The change has no toast. */
+  onChangeCustom?: (item: InventoryItem, fields: CustomFields) => void;
+  /** The identity of the item that the button "Open" of the toast opens in the Inventory popup (ORC-559); none for no button. */
+  statusItem?: string;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
    * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.

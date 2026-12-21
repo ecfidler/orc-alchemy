@@ -1,12 +1,13 @@
-// The handlers of the controls of the Inventory popup on the sheet page (ORC-557, ORC-558): each one writes one sheet
+// The handlers of the controls of the Inventory popup on the sheet page (ORC-557, ORC-558, ORC-559): each one writes one sheet
 // change, which saves at once. Out of routes.tsx so that the route file stays short.
 import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
 import type { AcPick } from "../engine/play.ts";
 import { equipPair, type ItemsContext } from "../items/equipped.ts";
 import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "../items/inventory.ts";
+import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "../items/item-adds.ts";
 import { type RemoveUndo, removedToast, removeItem, setItemNotes, setItemQuantity, undoRemove } from "../items/item-changes.ts";
 import { useCharacter } from "../state/character.ts";
-import { changeWithStatus } from "./sheet-change.ts";
+import { changeWith, changeWithStatus } from "./sheet-change.ts";
 
 /** What the writes of the items need for the entity of a sheet change: its build with the content, and the info of the Inventory. */
 const itemsContext = (entity: StrictEntity, content: Content, inventory: Inventory): ItemsContext => ({
@@ -44,18 +45,31 @@ export function changeNotes(item: InventoryItem, notes: string) {
  * Undo button needs; null when the character does not have the item.
  */
 export function removeInventoryItem(content: Content, item: InventoryItem): { status: string; undo: RemoveUndo } | null {
-  let undo: RemoveUndo | null = null;
-  useCharacter.getState().sheetChange((entity) => {
-    const removed = removeItem(engine(), entity, engine().evaluate(entity, content).built, item.identity);
-    undo = removed?.undo ?? null;
-    return removed?.entity ?? entity;
-  });
-  // The callback sets `undo`, which the type check does not follow.
-  const found = undo as RemoveUndo | null;
-  return found === null ? null : { status: removedToast(item.name), undo: found };
+  const removed = changeWith((entity) => removeItem(engine(), entity, engine().evaluate(entity, content).built, item.identity) ?? { entity, undo: null });
+  return removed?.undo ? { status: removedToast(item.name), undo: removed.undo } : null;
 }
 
 /** Undo of a remove, as one sheet change: the item comes back with its facts and its worn slot (ORC-558). */
 export function undoItemRemove(undo: RemoveUndo) {
   useCharacter.getState().sheetChange((entity) => undoRemove(engine(), entity, undo));
+}
+
+/**
+ * Adds one of an item from the list to add from, as one sheet change (ORC-559). Returns the text of the toast: "Rope,
+ * hempen added." or "Dagger added. The character has 3.".
+ */
+export function addInventoryOption(content: Content, option: AddOption, had: number): string {
+  useCharacter.getState().sheetChange((entity) => addItem(engine(), entity, engine().evaluate(entity, content).built, option, had));
+  return addedToast(option.name, had);
+}
+
+/** Adds a custom item, as one sheet change (ORC-559). Returns the text of the toast and the identity of the new item, for "Open". */
+export function addCustomInventoryItem(fields: CustomFields): { status: string; identity: string } {
+  const added = changeWith((entity) => addCustom(engine(), entity, fields));
+  return { status: addedToast(fields.name.trim(), 0), identity: added?.identity ?? "" };
+}
+
+/** Saves the form of a custom item, as one sheet change (ORC-559). The change has no toast. */
+export function changeCustomInventoryItem(item: InventoryItem, fields: CustomFields) {
+  useCharacter.getState().sheetChange((entity) => changeCustom(engine(), entity, item.identity, fields));
 }

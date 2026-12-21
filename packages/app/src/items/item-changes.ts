@@ -14,30 +14,33 @@ import {
   removeStoredItem,
   restoreCustomItem,
   restoreStoredItem,
+  restoreWornValues,
+  same,
   setStoredQuantity,
+  snapshotWornValues,
   storedItemValue,
+  type WornValues,
 } from "../engine/equipment.ts";
-import { stored } from "../engine/play.ts";
 import { removePickedItem } from "./equipped.ts";
-import { changeItemFacts, customElements, customIdOf, type ItemFacts, itemFacts, setItemFacts, withCustomIds } from "./facts.ts";
-import { type CustomList, customIdentity, type ItemList, itemIdentity, parseIdentity } from "./identity.ts";
+import { changeItemFacts, customElements, customIdOf, type ItemFacts, itemFacts, plannedCustomIds, setItemFacts, withCustomIds } from "./facts.ts";
+import { CUSTOM_LISTS, type CustomList, customIdentity, type ItemList, itemIdentity, parseIdentity } from "./identity.ts";
 import { builtQuantity, type InventoryItem } from "./inventory.ts";
 
-/** An item as the writers name it: an item of an engine list, or a custom item by its id or, with no id yet, its place. */
+/** An item as the writers name it: an item of an engine list, or a custom item by its id or its place. */
 type ItemRef = { list: ItemList; key: string } | { custom: CustomList; ref: string | number };
 
-const CUSTOM_LISTS: readonly CustomList[] = ["custom-equipment", "custom-treasure"];
-/** The identity of a custom item that the old app saved with no id (inventory.ts): `custom/<vector>:<place>`. */
-const NO_ID = /^(custom-equipment|custom-treasure):(\d+)$/;
-
-function refOf(entity: StrictEntity, identity: string): ItemRef | null {
+/**
+ * The item of an identity. A custom item that the old app saved has no id: the Inventory names it by the id that its
+ * first write gives it (plannedCustomIds), and each writer gives the ids first, so the id names it after that.
+ */
+export function refOf(entity: StrictEntity, identity: string): ItemRef | null {
   const parts = parseIdentity(identity);
   if (parts === null) return null;
   if ("list" in parts) return parts;
-  const old = NO_ID.exec(parts.id);
-  if (old) return { custom: old[1] as CustomList, ref: Number(old[2]) };
   const custom = CUSTOM_LISTS.find((list) => customElements(entity, list).some((element) => customIdOf(element) === parts.id));
-  return custom ? { custom, ref: parts.id } : null;
+  if (custom) return { custom, ref: parts.id };
+  const planned = [...plannedCustomIds(entity)].find(([, places]) => [...places.values()].includes(parts.id))?.[0];
+  return planned ? { custom: planned, ref: parts.id } : null;
 }
 
 /** The place of a custom item in its vector, in an entity whose custom items have ids; -1 for none. */
@@ -97,20 +100,12 @@ export const removedParts = (item: Pick<InventoryItem, "notes" | "usesByHand">):
 /** The toast of a remove: "Shrine water removed." */
 export const removedToast = (name: string) => `${name} removed.`;
 
-/** The character values that a remove can change: the worn pair, the AC pick and the attunement list. */
-const REMOVE_VALUES = [
-  "orcpub.dnd.e5.character/worn-armor",
-  "orcpub.dnd.e5.character/wielded-shield",
-  "orcpub.dnd.e5.character/attuned-magic-items",
-  "orc-alchemy.play/ac-pick",
-];
-
 /** What Undo of a remove needs. */
 export interface RemoveUndo {
   identity: string;
   facts: ItemFacts;
-  /** Each value of REMOVE_VALUES that the remove changed, with its stored value before the remove (undefined for none). */
-  values: [key: string, value: unknown][];
+  /** The worn pair, the AC pick and the attunement list, where the remove changed them (snapshotWornValues). */
+  values: WornValues;
   item: { list: ItemList; key: string; value: Record<string, unknown> } | { custom: CustomList; place: number; element: Record<string, unknown> } | null;
 }
 
@@ -119,8 +114,6 @@ export interface ItemRemove {
   entity: StrictEntity;
   undo: RemoveUndo;
 }
-
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * Removes an item (inventory.md "Remove an item"): a stored item, a custom item, or the item of a starting equipment
@@ -149,9 +142,7 @@ export function removeItem(e: Engine, entity: StrictEntity, built: Built2014, id
         removed = { ...removed, entity: setItemFacts(e, removed.entity, removed.identity, { picked: { removed: true } }) };
     }
   }
-  const values = REMOVE_VALUES.flatMap((key): [string, unknown][] =>
-    same(stored(before, key), stored(removed.entity, key)) ? [] : [[key, stored(before, key)]],
-  );
+  const values = snapshotWornValues(before, removed.entity);
   return { entity: removed.entity, undo: { identity: removed.identity, facts: removed.facts, values, item } };
 }
 
@@ -164,6 +155,5 @@ export function undoRemove(e: Engine, entity: StrictEntity, undo: RemoveUndo): S
     const place = Math.min(item.place, customElements(next, item.custom).length);
     next = restoreCustomItem(e, next, item.custom, place, item.element);
   }
-  for (const [key, value] of undo.values) next = e.setValue(next, key, (value ?? null) as Parameters<Engine["setValue"]>[2]);
-  return setItemFacts(e, next, undo.identity, undo.facts);
+  return setItemFacts(e, restoreWornValues(e, next, undo.values), undo.identity, undo.facts);
 }

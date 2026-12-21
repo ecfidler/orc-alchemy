@@ -9,7 +9,7 @@
 import { customElements, customIdOf, newCustomIdFor, type RemovedItem, removeItemFacts, withCustomId, withCustomIds } from "../items/facts.ts";
 import { type CustomList, customIdentity, type ItemList, itemIdentity } from "../items/identity.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
-import { type AcPick, setAcPick } from "./play.ts";
+import { AC_PICK, type AcPick, setAcPick, stored } from "./play.ts";
 import { srdList } from "./srd-lists.ts";
 import { KEY, keyOf, MAP_VALUE, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
@@ -251,6 +251,23 @@ export function withoutWorn(e: Engine, entity: StrictEntity, itemKey: string): S
   return writeWornPair(e, entity, { armor: keep(armor), shield: keep(shield) });
 }
 
+/** The character values that a remove of an item can change: the worn pair, the attunement list and the AC pick. */
+const WORN_VALUES = [...(["worn-armor", "wielded-shield", "attuned-magic-items"] as const).map((key) => `orcpub.dnd.e5.character/${key}`), AC_PICK];
+
+/** Each value of WORN_VALUES that differs from `before` to `after`, with its stored value in `before` (undefined for none). */
+export type WornValues = [key: string, value: unknown][];
+
+/** True when the two values are the same as JSON. */
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The values of WORN_VALUES that a change from `before` to `after` changed, as they were before it, for restoreWornValues. */
+export const snapshotWornValues = (before: StrictEntity, after: StrictEntity): WornValues =>
+  WORN_VALUES.flatMap((key): WornValues => (same(stored(before, key), stored(after, key)) ? [] : [[key, stored(before, key)]]));
+
+/** Writes the values of a snapshot (snapshotWornValues) back; a value of none removes the key. */
+export const restoreWornValues = (e: Engine, entity: StrictEntity, values: WornValues): StrictEntity =>
+  values.reduce((next, [key, value]) => e.setValue(next, key, value ?? null), entity);
+
 /** Adds or removes an item from the attuned magic items. */
 export function setAttuned(e: Engine, entity: StrictEntity, itemKey: string, attuned: boolean) {
   const others = attunedItems(entity).filter((k) => k !== itemKey);
@@ -267,6 +284,41 @@ export function addCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomL
   const item = withCustomId({ [NAME]: "New Custom Item", [QUANTITY]: 1, [EQUIPPED]: true }, newCustomIdFor(next));
   return e.setValue(next, valueKey, [...customElements(next, valueKey), item]);
 }
+
+/**
+ * Adds a custom item of the Inventory (ORC-559, inventory.md "The custom item"): an element with the name, the quantity
+ * and a new id, at the end of its vector. Gives the entity and the id. The custom items without an id get one first.
+ */
+export function addNamedCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, name: string, quantity: number) {
+  const next = withCustomIds(e, entity);
+  const id = newCustomIdFor(next);
+  const item = withCustomId({ [NAME]: name, [QUANTITY]: quantity }, id);
+  return { entity: e.setValue(next, valueKey, [...customElements(next, valueKey), item]), id };
+}
+
+/**
+ * Moves a custom item by its id to the end of the other vector, as a change of its type does (inventory.md "The custom
+ * item"): the element keeps all its keys, the id with them, and its facts stay.
+ */
+export function moveCustomItem(e: Engine, entity: StrictEntity, from: CustomList, id: string, to: CustomList): StrictEntity {
+  const next = withCustomIds(e, entity);
+  const items = customElements(next, from);
+  const element = items.find((item) => customIdOf(item) === id);
+  if (element === undefined || from === to) return next;
+  const moved = e.setValue(
+    next,
+    from,
+    items.filter((item) => item !== element),
+  );
+  return e.setValue(moved, to, [...customElements(moved, to), element]);
+}
+
+/**
+ * Stores a new item of an inventory list with the quantity 1, not equipped (ORC-559, inventory.md "Add an item"): the
+ * engine stores a new item with its flag on, and a new item is not in use.
+ */
+export const storeNewItem = (e: Engine, entity: StrictEntity, list: ItemList, key: string): StrictEntity =>
+  e.setField(e.addInventoryItem(entity, list, key), [list, key], { [QUANTITY]: 1, [EQUIPPED]: false });
 
 /**
  * A custom item, as a writer names it: its id, or, for an item that the old app saved with no id, its index in the
