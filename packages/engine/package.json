@@ -33,6 +33,7 @@
     "import-srd": "bun scripts/import-srd.ts",
     "import-srd51": "bun scripts/import-srd51.ts",
     "extract-srd-text": "bun scripts/extract-srd-text.ts",
+    "extract-srd51-cost-text": "bun scripts/extract-srd51-cost-text.ts",
     "generate-corpus": "bun scripts/generate-corpus.ts"
   },
   "dependencies": {
