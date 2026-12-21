@@ -29,7 +29,9 @@ export function isMonstersLoaded(): boolean {
 export function loadMonsters(): Promise<Pack> {
   if (cached) return Promise.resolve(cached);
   if (!pending) {
-    pending = import("../../content/srd52-monsters.json", { with: { type: "json" } })
+    // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+    // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+    pending = import("../../content/srd52-monsters.json")
       .then(({ default: raw }) => validateAndCache(raw))
       .finally(() => {
         pending = null;

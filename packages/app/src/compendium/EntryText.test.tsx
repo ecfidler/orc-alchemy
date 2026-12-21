@@ -84,6 +84,12 @@ test("a marked link with no item, or with a type word that the Compendium does n
   expect(box.textContent).toBe("Cast tsunami or a potion.");
 });
 
+test("a mark of an item type shows its text until the type has entries (ORC-555)", () => {
+  const box = show(["It burns on a flask of [[gear:oil|oil]]; throw a [[weapons:dagger|dagger]]."]);
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(box.textContent).toBe("It burns on a flask of oil; throw a dagger.");
+});
+
 test("a mark of a pact boon opens the entry of the Warlock at the Pact Boon feature", () => {
   show(["Take the [[boons:pact-of-the-tome|Pact of the Tome]] or the [[boons:pact-of-the-tide|Pact of the Tide]]."]);
   expect(screen.getByRole("link", { name: "Pact of the Tome" }).getAttribute("href")).toBe("/compendium/classes/srd/warlock#pact-boon");

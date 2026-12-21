@@ -33,7 +33,8 @@ export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.
 
 /**
  * The address that a marked link opens, or undefined when no item has the key, or with no index. A mark of a pact boon
- * opens boonPath.
+ * opens boonPath. A mark of an item type (ITEM_WORDS of index.ts) gives undefined until its entries come (ORC-566,
+ * ORC-567).
  */
 function linkTo(index: CompendiumIndex | undefined, word: string, key: string): string | undefined {
   if (index === undefined || !isTypeWord(word)) return undefined;

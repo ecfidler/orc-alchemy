@@ -19,6 +19,16 @@ const TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "bac
 /** A type of the Compendium, as the word in its address. */
 export type TypeWord = (typeof TYPE_WORDS)[number];
 
+/**
+ * The type words of the four item types (ORC-555, compendium.md "A marked link"). A mark of the SRD text files can name
+ * them. Their entries come with ORC-566 and ORC-567; until then the index has no item of them, so a mark of them shows
+ * its text and no link.
+ */
+export const ITEM_WORDS = ["weapons", "armor", "gear", "magic-items"] as const;
+
+/** The type words that a marked link can have: the nine types and the four item types. */
+export const MARK_WORDS: readonly string[] = [...TYPE_WORDS, ...ITEM_WORDS];
+
 export interface CompendiumType {
   word: TypeWord;
   /** The heading of the type, such as "Eldritch invocations". */

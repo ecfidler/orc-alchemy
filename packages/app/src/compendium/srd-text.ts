@@ -161,12 +161,53 @@ export interface SrdClass {
   subclasses: SrdSubclass[];
 }
 
+/** An item with a name and a text: an armor, a weapon property, or the special text of a weapon (ORC-555). */
+export interface SrdItemText {
+  key: string;
+  name: string;
+  text: Block[];
+}
+
+/** A group of gear, such as "Musical Instrument": the SRD paragraph that each item of the group shows. */
+export interface SrdGearGroup {
+  key: string;
+  name: string;
+  text: Block[];
+}
+
+/**
+ * A gear item, by its engine key. An item has its own `text`, or the key of its `group`, or neither: an item with only
+ * facts. `name` is the name in the SRD text: the lead of its paragraph, or the name of its table row. An item of a group
+ * has no name; the group has the SRD name.
+ */
+export interface SrdGearItem {
+  key: string;
+  name?: string;
+  text?: Block[];
+  group?: string;
+}
+
+/** gear.json: the groups and the items. */
+export interface SrdGear {
+  groups: SrdGearGroup[];
+  items: SrdGearItem[];
+}
+
+/** weapon-properties.json: the text of each property, and the special text of the Lance and the Net. */
+export interface SrdWeaponProperties {
+  properties: SrdItemText[];
+  special: SrdItemText[];
+}
+
 /** The content of each text file. */
 export interface SrdTextFiles {
   races: SrdRace[];
   backgrounds: SrdBackground[];
   feats: SrdFeat[];
   invocations: SrdInvocation[];
+  gear: SrdGear;
+  armor: SrdItemText[];
+  "weapon-properties": SrdWeaponProperties;
 }
 
 // One import for each file, with its literal path, so that the bundler makes a chunk for each.
@@ -175,6 +216,9 @@ const IMPORTS: Record<keyof SrdTextFiles, () => Promise<{ default: unknown }>> =
   backgrounds: () => import("./srd/backgrounds.json"),
   feats: () => import("./srd/feats.json"),
   invocations: () => import("./srd/invocations.json"),
+  gear: () => import("./srd/gear.json"),
+  armor: () => import("./srd/armor.json"),
+  "weapon-properties": () => import("./srd/weapon-properties.json"),
 };
 
 // One import for each class, for the same reason. A class entry loads only the file of its class.
