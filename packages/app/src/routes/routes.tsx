@@ -1,10 +1,11 @@
 import { AlertNote, AlertNotes, Button, ButtonLink, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { RouteObject } from "react-router";
-import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { AppShell } from "../components/AppShell.tsx";
 import { Builder, SPELLS_STEP } from "../components/Builder.tsx";
+import { reviewUsesPath } from "../components/builders/review-uses.ts";
 import { CharacterActions, CharacterList, UNNAMED } from "../components/CharacterList.tsx";
 import { CharacterSheet } from "../components/CharacterSheet.tsx";
 import { DmvExporter } from "../components/DmvExporter.tsx";
@@ -402,6 +403,12 @@ function SheetPage() {
   );
 }
 
+/** The old path of the Review interactivity page, content/review-uses/:pack, goes to the new path (ORC-547). */
+function OldReviewPath() {
+  const { pack = "" } = useParams();
+  return <Navigate to={reviewUsesPath(pack)} replace />;
+}
+
 /**
  * The builder. The hash of the URL names the step, `#spells` (stepHash), and each change of step is an entry of the
  * browser history, so Back and Forward move between the steps (ORC-434). The old `?step=Spells` still opens its step.
@@ -482,7 +489,7 @@ export const routes: RouteObject[] = [
             ),
           })),
           {
-            path: "content/review-uses/:pack",
+            path: "content/review-interactivity/:pack",
             handle: page("text"),
             element: (
               <EngineGate>
@@ -490,6 +497,7 @@ export const routes: RouteObject[] = [
               </EngineGate>
             ),
           },
+          { path: "content/review-uses/:pack", handle: page("text"), element: <OldReviewPath /> },
           {
             path: "sheet/:id",
             handle: page("standard"),

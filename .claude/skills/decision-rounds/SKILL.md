@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.8.0"
+version: "0.9.0"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -11,7 +11,7 @@ A **round** is one batch of questions that I can answer now, each with your reco
 
 A **settled** question is one that a written rule answers. I gave the same answer to it many times, and I do not want it again (ORC-515). Sort each question before it goes in a round:
 
-1. Read the rules: `docs/design/page-rules.md`, and in `docs/design/theme.md` the sections "Button weight", "Small screens and motion" and "Type and texture". The list below has the rules for the work itself.
+1. Read the rules: `docs/design/page-rules.md`, `docs/design/ui-text.md` (for a text question: make each proposed text pass it before it goes in the round), and in `docs/design/theme.md` the sections "Button weight", "Small screens and motion" and "Type and texture". The list below has the rules for the work itself.
 2. A settled question becomes a planned change. Apply the rule, and name the rule beside the change in the list of planned changes ("A round from a critique" gives the form of that list).
 3. A question stays a question when no rule answers it, or when the rule does not fit the case. For the second, the `body` names the rule and says why it does not fit.
 

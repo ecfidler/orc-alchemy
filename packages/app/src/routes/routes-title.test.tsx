@@ -60,7 +60,9 @@ test("a page of one thing names it: a Compendium list, an entry, a pack and its 
   expect(await titleAt("/compendium/spells/srd/fireball")).toBe("Fireball - Alchemy 5e");
   expect(await titleAt("/compendium/feats/pack/Tome%20of%20Tricks/bookish")).toBe("Bookish - Alchemy 5e");
   expect(await titleAt("/content/pack/Tome%20of%20Tricks")).toBe("Tome of Tricks - Alchemy 5e");
-  expect(await titleAt("/content/review-uses/Tome%20of%20Tricks")).toBe("Review uses: Tome of Tricks - Alchemy 5e");
+  expect(await titleAt("/content/review-interactivity/Tome%20of%20Tricks")).toBe("Review interactivity: Tome of Tricks - Alchemy 5e");
+  // The old path of the review page goes to the new one (ORC-547).
+  expect(await titleAt("/content/review-uses/Tome%20of%20Tricks")).toBe("Review interactivity: Tome of Tricks - Alchemy 5e");
   // A homebrew form has its h1.
   expect(await titleAt("/content/new/race")).toBe("New race - Alchemy 5e");
   expect(await titleAt("/content/edit/feat/Tome%20of%20Tricks/bookish")).toBe("Edit feat: Bookish - Alchemy 5e");

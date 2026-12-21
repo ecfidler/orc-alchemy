@@ -26,7 +26,7 @@ test("a chosen homebrew pack is listed until My Content deletes it", async ({ pa
 });
 
 /** The On box of a pack in the packs table of My Content. */
-const packEnabled = (page: Page, pack: string) => page.getByRole("checkbox", { name: `${pack} on` });
+const packEnabled = (page: Page, pack: string) => page.getByRole("checkbox", { name: `${pack} in characters` });
 
 test("a loaded pack and its enabled flag survive a reload", async ({ page }) => {
   await page.goto("/import");
@@ -116,14 +116,14 @@ test("Export everything writes the packs, and its bundle restores them and the c
 
   const downloads: Download[] = [];
   page.on("download", (d) => downloads.push(d));
-  await page.getByRole("button", { name: "Export everything" }).click();
+  await page.getByRole("button", { name: "Export all characters and homebrew" }).click();
   await expect.poll(() => downloads.map((d) => d.suggestedFilename()).sort()).toEqual(["all-content.orcbrew", "dmv-export.json"]);
   const bundlePath = await downloads.find((d) => d.suggestedFilename() === "dmv-export.json")!.path();
   const orcbrewPath = await downloads.find((d) => d.suggestedFilename() === "all-content.orcbrew")!.path();
 
   const empty = await (await browser.newContext()).newPage();
   await empty.goto("/import");
-  await empty.getByLabel("Import dmv-export bundle").setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: readFileSync(bundlePath) });
+  await empty.getByLabel("Import dmv-export.json").setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: readFileSync(bundlePath) });
   await expect(empty.getByText("Loaded 1 homebrew pack")).toBeVisible();
   const imported = empty.getByRole("region", { name: "Imported characters" });
   await expect(imported.getByRole("button", { name: "Brannor Ironfist", exact: true })).toBeVisible();
@@ -193,7 +193,7 @@ test("a magic item made on My Content is listed there, and Edit opens it", async
   await page.goto("/content");
   await page.getByRole("button", { name: "New content" }).click();
   await page.getByRole("menuitem", { name: "Magic item", exact: true }).click();
-  await expect(page.getByLabel("Option source (pack)")).toHaveCount(0);
+  await expect(page.getByLabel("Pack to save in")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Name" }).fill("Hawk Eye Circlet");
   await pickFromPicker(page.getByRole("button", { name: "Add a modifier" }), "Ability scores");
   await pickOption(page.getByRole("combobox", { name: "WIS change" }), "Increases by");

@@ -78,13 +78,13 @@ function BackLink({ item, index }: { item: CompendiumItem; index: CompendiumInde
   };
   return (
     <ButtonLink icon="left" render={<Link to={from ?? to} onClick={back} />}>
-      {text}
+      Back to {text}
     </ButtonLink>
   );
 }
 
-/** The words of a source in a sentence: "the SRD" or "the pack Tome of Tricks". */
-const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : `the pack ${sourceName(item.source)}`);
+/** The words of a source in a sentence: "the SRD" or the name of the pack, "Tome of Tricks". */
+const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : sourceName(item.source));
 
 /**
  * The page of an entry: the link back, the name, the source with the Edit button of a pack item, the line about the
@@ -125,11 +125,11 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
       </div>
       {used !== undefined && used !== item && (
         <p className="mt-1">
-          Characters use the{" "}
+          Characters get the{" "}
           <Link to={entryPath(used)} className="underline">
             {used.name} of {sourceWords(used)}
-          </Link>
-          .
+          </Link>{" "}
+          in place of this one.
         </p>
       )}
       <div className="mt-5">

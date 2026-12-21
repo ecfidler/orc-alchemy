@@ -188,10 +188,10 @@ test("the magic item form: a base weapon select and picker, an attunement picker
   await expect(tokens(page, "Base weapon")).toHaveText(["Scimitar", "Trident"]);
   await removeToken(section(page, "Base weapon"), "Scimitar");
   await pickOption(base, "New weapon");
-  await expect(section(page, "Base weapon details")).toBeVisible();
+  await expect(section(page, "Base weapon properties")).toBeVisible();
   await expect(section(page, "Base weapon")).not.toContainText("Add a base weapon");
   await pickOption(base, "Specific");
-  await expect(section(page, "Base weapon details")).toHaveCount(0);
+  await expect(section(page, "Base weapon properties")).toHaveCount(0);
   await pick(page, "Base weapon", "Add a base weapon", "Trident");
 
   await page.getByRole("checkbox", { name: "Requires attunement" }).check();

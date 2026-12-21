@@ -51,7 +51,7 @@ test("the menu lists Short rest and Long rest, and Dawn only with Dawn uses; Daw
   fireEvent.click(screen.getByRole("button", { name: "Rest" }));
   // The wizard level gives Arcane Recovery, which comes back at dawn. It is not spent.
   const items = await screen.findAllByRole("menuitem");
-  expect(items.map((item) => item.textContent)).toEqual(["Short rest", "Long rest", "Dawn nothing spent"]);
+  expect(items.map((item) => item.textContent)).toEqual(["Short rest", "Long rest", "Dawn recharge nothing to recharge"]);
   expect(items.map((item) => item.getAttribute("aria-disabled") === "true")).toEqual([false, false, true]);
   cleanup();
   render(<RestButton sheet={wizard()} onRest={vi.fn()} />);
@@ -96,7 +96,7 @@ test("Finish gives the picks of the dialog once; Cancel gives nothing", async ()
 
 test("the rest dialogs are narrow", async () => {
   render(<RestButton sheet={wizard()} onRest={vi.fn()} />);
-  for (const name of ["Short rest", "Long rest", "Dawn"]) {
+  for (const name of ["Short rest", "Long rest", "Dawn recharge"]) {
     const dialog = await openRest(name);
     expect(dialog.dataset.size).toBe("narrow");
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -112,12 +112,15 @@ test("the Long rest dialog: both checkboxes are on at the start; with Dawn off, 
   const dawn = within(dialog).getByRole("checkbox", { name: "Dawn came during the rest" });
   expect([ate.getAttribute("aria-checked"), dawn.getAttribute("aria-checked")]).toEqual(["true", "true"]);
   expect(changes(dialog)).toContain("Exhaustion2 → 1");
-  const field = within(within(dialog).getByRole("region", { name: "At dawn" })).getByRole("textbox", { name: "Arcane Recovery" });
+  const field = within(within(dialog).getByRole("region", { name: "At dawn" })).getByRole("textbox", { name: "Regain: Arcane Recovery" });
   expect((field as HTMLInputElement).value).toBe("1");
   fireEvent.click(ate);
   expect(changes(dialog)).toContain("ExhaustionNo change");
   fireEvent.click(dawn);
-  expect(within(within(dialog).getByRole("region", { name: "At dawn" })).getByRole("textbox", { name: "Arcane Recovery" })).toHaveProperty("disabled", true);
+  expect(within(within(dialog).getByRole("region", { name: "At dawn" })).getByRole("textbox", { name: "Regain: Arcane Recovery" })).toHaveProperty(
+    "disabled",
+    true,
+  );
   // The checkboxes are off, so the rest changes nothing.
   expect(changes(dialog)).toContain("Nothing will change.");
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
@@ -129,8 +132,8 @@ test("the Long rest dialog: both checkboxes are on at the start; with Dawn off, 
 test("the Dawn dialog: a field for each spent Dawn use starts at the spent count; at 0 the dialog says that nothing will change", async () => {
   const onRest = vi.fn();
   render(<RestButton sheet={wizard()} onRest={onRest} />);
-  const dialog = await openRest("Dawn");
-  const field = within(dialog).getByRole("textbox", { name: "Arcane Recovery" }) as HTMLInputElement;
+  const dialog = await openRest("Dawn recharge");
+  const field = within(dialog).getByRole("textbox", { name: "Regain: Arcane Recovery" }) as HTMLInputElement;
   expect(field.value).toBe("1");
   expect(changes(dialog)).not.toContain("Nothing will change.");
   fireEvent.change(field, { target: { value: "0" } });

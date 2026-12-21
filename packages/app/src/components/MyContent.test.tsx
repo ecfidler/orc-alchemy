@@ -55,7 +55,7 @@ function renderPage(path = "/content", Page = MyContent, Pack = PackPage) {
 /** The row of a pack in the packs table, by the name that it shows. */
 const packRow = async (name: string) => (await screen.findByRole("link", { name })).closest("tr")!;
 /** The items table of the page of a pack. */
-const itemsTable = async (id: string) => within(await screen.findByRole("table", { name: `Items of ${id}` }));
+const itemsTable = async (id: string) => within(await screen.findByRole("table", { name: `Entries of ${id}` }));
 /** The text of each cell of a row. */
 const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent);
 
@@ -75,7 +75,7 @@ test.each(orcbrewFiles)("%s: the packs table shows each pack with only the types
   for (const { id, plugin } of packs) {
     const items = allPackItems(id, plugin);
     renderPage(packPage(id));
-    if (items.length === 0) expect(await screen.findByText("This pack has no items.")).toBeTruthy();
+    if (items.length === 0) expect(await screen.findByText("This pack is empty.")).toBeTruthy();
     else expect((await itemsTable(id)).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(items.map((item) => item.name));
     cleanup();
   }
@@ -140,19 +140,19 @@ test("the Type filter shows the items of one type, and the box in the On heading
   const isOn = (name: string) => useHomebrew.getState().packs[0].disabledItems.every(([, key]) => key !== `~:${name}`);
   const type = screen.getByRole("combobox", { name: "Type" });
   expect(type.textContent).toBe("All types (3)");
-  expect(table.getByRole("checkbox", { name: "All items on" }).getAttribute("aria-checked")).toBe("true");
+  expect(table.getByRole("checkbox", { name: "All entries in characters" }).getAttribute("aria-checked")).toBe("true");
 
   await pickOption(type, "Feats (1)");
   expect(names()).toEqual(["Keen Mind"]);
-  fireEvent.click(table.getByRole("checkbox", { name: "All feats on" }));
+  fireEvent.click(table.getByRole("checkbox", { name: "All feats in characters" }));
   await waitFor(() => expect(table.getByRole("checkbox", { name: "Keen Mind" }).getAttribute("aria-checked")).toBe("false"));
-  expect(table.getByRole("checkbox", { name: "All feats on" }).getAttribute("aria-checked")).toBe("false");
+  expect(table.getByRole("checkbox", { name: "All feats in characters" }).getAttribute("aria-checked")).toBe("false");
   expect([isOn("keen-mind"), isOn("spy")]).toEqual([false, true]);
   expect((await listPacks())[0]).toMatchObject({ disabledItems: [["~:orcpub.dnd.e5/feats", "~:keen-mind"]] });
 
   await pickOption(type, "All types (3)");
   expect(names()).toEqual(["Spy", "Dark Elf (Drow)", "Keen Mind"]);
-  const all = table.getByRole("checkbox", { name: "All items on" });
+  const all = table.getByRole("checkbox", { name: "All entries in characters" });
   expect(all.getAttribute("aria-checked")).toBe("mixed");
   fireEvent.click(all);
   await waitFor(() => expect(all.getAttribute("aria-checked")).toBe("true"));
@@ -168,7 +168,7 @@ test("the box in the On heading turns on an item with the old app's off flag, an
   const table = await itemsTable("warlock-test-content");
   const type = screen.getByRole("combobox", { name: "Type" });
   await pickOption(type, "Feats (1)");
-  const all = table.getByRole("checkbox", { name: "All feats on" });
+  const all = table.getByRole("checkbox", { name: "All feats in characters" });
   expect(all.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(all);
   await waitFor(() => expect(table.getByRole("checkbox", { name: "Keen Mind" })).toBeChecked());
@@ -186,7 +186,7 @@ test("a pack of one type has no Type filter", async () => {
   renderPage(packPage("community-mezzoloth-race"));
   const table = await itemsTable("community-mezzoloth-race");
   expect(screen.queryByRole("combobox", { name: "Type" })).toBeNull();
-  expect(table.getByRole("checkbox", { name: "All items on" })).toBeTruthy();
+  expect(table.getByRole("checkbox", { name: "All entries in characters" })).toBeTruthy();
 });
 
 test("a class shows its pack after its name", async () => {
@@ -223,7 +223,7 @@ test("the old app's off flag in a file shows as off, and turning the item or pac
     .replace(/^\{/, "{:disabled? true\n ");
   await useHomebrew.getState().load("warlock-test-content.orcbrew", text);
   renderPage(packPage("warlock-test-content"));
-  const pack = await screen.findByRole("checkbox", { name: "warlock-test-content on" });
+  const pack = await screen.findByRole("checkbox", { name: "warlock-test-content in characters" });
   const keenMind = screen.getByRole("checkbox", { name: "Keen Mind" });
   expect(pack).not.toBeChecked();
   expect(keenMind).not.toBeChecked();
@@ -244,13 +244,13 @@ test("the Display name field gives a pack its display name on Enter or on blur; 
   await load("warlock-test-content.orcbrew");
   renderPage(packPage("warlock-test-content"));
   const field = await screen.findByRole("textbox", { name: "Display name of warlock-test-content" });
-  expect(screen.queryByText(/Stored name/)).toBeNull();
+  expect(screen.queryByText(/Imported as/)).toBeNull();
   fireEvent.change(field, { target: { value: "Warlock things" } });
   // The name is not written while the user types.
   expect(useHomebrew.getState().packs[0].displayName).toBeUndefined();
   fireEvent.blur(field);
   await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Warlock things"));
-  expect(screen.getByText("Stored name: warlock-test-content")).toBeTruthy();
+  expect(screen.getByText("Imported as: warlock-test-content")).toBeTruthy();
   expect(((await listPacks()) as PackRecord[])[0]).toMatchObject({ id: "warlock-test-content", displayName: "Warlock things" });
 
   fireEvent.click(screen.getByRole("button", { name: "Delete the pack" }));
@@ -259,8 +259,8 @@ test("the Display name field gives a pack its display name on Enter or on blur; 
   // The packs table shows the display name, with the stored name under it.
   cleanup();
   renderPage();
-  expect(cells(await packRow("Warlock things"))[0]).toBe("Warlock thingsStored name: warlock-test-content");
-  expect(screen.getByRole("checkbox", { name: "Warlock things on" })).toBeChecked();
+  expect(cells(await packRow("Warlock things"))[0]).toBe("Warlock thingsImported as: warlock-test-content");
+  expect(screen.getByRole("checkbox", { name: "Warlock things in characters" })).toBeChecked();
 
   // An empty field gives the stored name back.
   cleanup();
@@ -274,12 +274,12 @@ test("the Display name field gives a pack its display name on Enter or on blur; 
 test("the On box of a pack turns it off, in the packs table and on its page; Delete the pack removes it after a confirmation, and opens My Content", async () => {
   await load("warlock-test-content.orcbrew");
   renderPage();
-  fireEvent.click(await screen.findByRole("checkbox", { name: "warlock-test-content on" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "warlock-test-content in characters" }));
   await waitFor(() => expect(useHomebrew.getState().homebrew).toBeUndefined());
 
   cleanup();
   const router = renderPage(packPage("warlock-test-content"));
-  const on = await screen.findByRole("checkbox", { name: "warlock-test-content on" });
+  const on = await screen.findByRole("checkbox", { name: "warlock-test-content in characters" });
   expect(on).not.toBeChecked();
   fireEvent.click(on);
   await waitFor(() => expect(useHomebrew.getState().homebrew).toBeDefined());
@@ -314,22 +314,22 @@ test("Export downloads <pack>.orcbrew, and Export all downloads all-content.orcb
   );
 
   // The two pages share the choice.
-  const pretty = screen.getByRole("checkbox", { name: "Pretty-print exported files" });
+  const pretty = screen.getByRole("checkbox", { name: "Readable layout in exported files" });
   fireEvent.click(pretty);
   cleanup();
   renderPage();
-  expect(await screen.findByRole("checkbox", { name: "Pretty-print exported files" })).not.toBeChecked();
+  expect(await screen.findByRole("checkbox", { name: "Readable layout in exported files" })).not.toBeChecked();
   fireEvent.click(screen.getByRole("button", { name: "Export all" }));
   await waitFor(() => expect(downloads.map((d) => d.name)).toEqual(["warlock-test-content.orcbrew", "all-content.orcbrew"]));
   expect(downloads[1].text.split("\n").length).toBeLessThan(downloads[0].text.split("\n").length);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Pretty-print exported files" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Readable layout in exported files" }));
 });
 
 test("Export marks a disabled pack and a disabled item with the old app's off flag", async () => {
   await load("warlock-test-content.orcbrew");
   renderPage(packPage("warlock-test-content"));
   fireEvent.click(await screen.findByRole("checkbox", { name: "Keen Mind" }));
-  fireEvent.click(screen.getByRole("checkbox", { name: "warlock-test-content on" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "warlock-test-content in characters" }));
   await waitFor(() => expect(useHomebrew.getState().packs[0].enabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Export" }));
   await waitFor(() => expect(downloads).toHaveLength(1));
@@ -474,7 +474,7 @@ test("the name of an item of each of the nine types links to its entry, a boon t
   expect(reef.getByRole("link", { name: "Salt Heart" })).toBeTruthy();
 
   // A pack that is off has no links.
-  fireEvent.click(screen.getByRole("checkbox", { name: "Reef on" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "Reef in characters" }));
   await waitFor(() => expect(reef.queryByRole("link", { name: "Salt Heart" })).toBeNull());
   for (const [type, , name] of nine) expect(reef.queryByRole("link", { name: shown(type, name) })).toBeNull();
 });

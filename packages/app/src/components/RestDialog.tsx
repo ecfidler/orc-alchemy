@@ -2,7 +2,7 @@
 // docs/design/sheet-interactivity.md "Rules for the three dialogs"): the
 // narrow dialog with Finish, a section with its large bold title, the list
 // "This rest will change", and the rows of the Dawn list.
-import { Button, CurrentMax, Dialog, NumberField } from "@orc-alchemy/ui";
+import { Button, CurrentMax, Dialog, Label, NumberField } from "@orc-alchemy/ui";
 import type { ReactNode, RefObject } from "react";
 import { type DawnFields, REST_NAMES, type RestAction, type RestKind, type RestRow, type RestUse } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
@@ -131,16 +131,20 @@ export function DawnRows({
             {name} {spent > 0 && <span className={NO_CHANGE}>({spent} spent)</span>}
           </span>
           {back > 0 ? (
-            <NumberField
-              aria-label={name}
-              value={fields.get(id) ?? null}
-              min={0}
-              max={back}
-              disabled={disabled}
-              // The field stops at 0 and at the most that comes back.
-              onValueChange={(n) => onChange(new Map(fields).set(id, n === null ? null : Math.min(back, Math.max(0, n))))}
-              className="w-14 border-[1.5px] px-2 py-0.5 text-center tabular-nums"
-            />
+            // The small visible label "Regain", as the Roll field of a hit die (HitDiceBox); the name of the field also has the feature.
+            <label className="flex items-center gap-2">
+              <Label>Regain</Label>
+              <NumberField
+                aria-label={`Regain: ${name}`}
+                value={fields.get(id) ?? null}
+                min={0}
+                max={back}
+                disabled={disabled}
+                // The field stops at 0 and at the most that comes back.
+                onValueChange={(n) => onChange(new Map(fields).set(id, n === null ? null : Math.min(back, Math.max(0, n))))}
+                className="w-14 border-[1.5px] px-2 py-0.5 text-center tabular-nums"
+              />
+            </label>
           ) : (
             <span className={NO_CHANGE}>No change</span>
           )}

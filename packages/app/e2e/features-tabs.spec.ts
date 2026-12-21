@@ -56,7 +56,7 @@ test("a row with more tabs than its width has a More menu; a tab of the menu ope
   await open(page, FOUR_CLASSES);
   const more = tabRow(page).getByRole("tab", { name: "More tabs" });
   await expect(more).toBeVisible();
-  await expect(more).toHaveText("More");
+  await expect(more).toHaveText("More tabs");
   // A tab name is cut at 132px with three dots; its title is the full name.
   const style = await boxTab(page, "All").evaluate((tab) => {
     const { maxWidth, textOverflow } = getComputedStyle(tab);

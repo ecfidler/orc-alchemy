@@ -41,8 +41,8 @@ const checked = (group: string, label: string) =>
     .getAttribute("aria-checked") === "true";
 const problems = (label: string) => screen.queryByRole("list", { name: `Problems: ${label}` })?.textContent ?? null;
 const COMMON = ["Prerequisites", "Ability Increase Options"];
-/** The sections after the modifiers and the add button: Uses of the feat, then the feature list. */
-const TAIL = ["Uses of the feat", "Features"];
+/** The sections after the modifiers and the add button: Interactivity of the feat, then the feature list. */
+const TAIL = ["Interactivity of the feat", "Features"];
 /** The modifiers of the add list, in form order. */
 const ADDED = [
   "Skill or Tool Proficiency",
@@ -55,7 +55,7 @@ const ADDED = [
   "Damage Resistances",
   "Speed Bonuses",
   "Initiative Bonuses",
-  "Misc. Modifiers",
+  "Other benefits",
   "Spellcasting",
   "Skill Proficiency or Expertise",
   "Tool Proficiency or Expertise",
@@ -108,7 +108,7 @@ test("each field is stored as the old events store it, and Edit loads it back", 
   await pick("Damage Resistances", "Add a damage resistance", "Cold");
   press("Speed Bonuses", "10");
   press("Initiative Bonuses", "5");
-  await pick("Misc. Modifiers", "Add a misc. modifier", "You gain a +5 to your passive Perception");
+  await pick("Other benefits", "Add another benefit", "You gain a +5 to your passive Perception");
   await pick("Spellcasting", "Add a spellcasting benefit", "Choose a class, gain (2) 1st-level ritual spells from that class's spell list");
   await pick("Skill Proficiency or Expertise", "Add a skill", "Athletics");
   await pick("Tool Proficiency or Expertise", "Add a tool", "Navigator's Tools");
@@ -170,7 +170,7 @@ test("a new feat shows only the common modifiers; the add list has the others in
   expect(screen.queryByRole("button", { name: /^Remove / })).toBeNull();
   const add = screen.getByRole("button", { name: "Add a modifier" });
   expect(add.getAttribute("aria-haspopup")).toBe("dialog");
-  expect(add.textContent).toBe("Add a modifierSkill or Tool Proficiency, Languages, Weapon Proficiency and 11 more");
+  expect(add.textContent).toBe("Add a modifierSkill or Tool Proficiency, Languages, Weapon Proficiency and 11 other modifiers");
   expect(await addList()).toEqual(ADDED);
   // A real click puts the focus on the button.
   add.focus();
@@ -308,7 +308,7 @@ test("an imported feat with false values, unknown keys and a number that is no s
     "Medium Armor",
     "Damage Resistances",
     "Initiative Bonuses",
-    "Misc. Modifiers",
+    "Other benefits",
     "Tool Proficiency or Expertise",
     "Other modifiers",
     ...TAIL,
@@ -362,7 +362,7 @@ test("in each group a pick then a remove stores what the old double click stored
     ["Weapon Proficiency", "Add a weapon proficiency", "You gain proficiency with improvised weapons"],
     ["Medium Armor", "Add a medium armor benefit", "When wearing medium armor, you can add 3 to your AC if your Dexterity is 16+"],
     ["Damage Resistances", "Add a damage resistance", "Damage from traps"],
-    ["Misc. Modifiers", "Add a misc. modifier", "+1 AC Bonus while wielding two melee weapons"],
+    ["Other benefits", "Add another benefit", "+1 AC Bonus while wielding two melee weapons"],
     ["Spellcasting", "Add a spellcasting benefit", "Choose a class, gain a cantrip requiring an attack roll from that class's spell list"],
     ["Skill Proficiency or Expertise", "Add a skill", "Stealth"],
     ["Tool Proficiency or Expertise", "Add a tool", "Lute"],

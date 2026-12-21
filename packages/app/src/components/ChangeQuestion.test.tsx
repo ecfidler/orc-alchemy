@@ -60,7 +60,7 @@ test("a Cleric with Insight and Religion that takes Acolyte is asked, and Cancel
   expect(choose).toHaveAttribute("aria-busy", "true");
   const dialog = await screen.findByRole("alertdialog", { name: "Change to Acolyte?" });
   expect(document.querySelector('[aria-busy="true"]')).toBeNull();
-  expect(within(dialog).getByText("These picks go:")).toBeTruthy();
+  expect(within(dialog).getByText("This removes these picks:")).toBeTruthy();
   expect(questionRows(dialog)).toEqual([["Proficiencies", "Skills: Insight, Religion"]]);
   expect(
     within(dialog)

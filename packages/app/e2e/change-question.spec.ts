@@ -28,7 +28,7 @@ test("a Cleric with Insight and Religion takes Acolyte: the question lists the t
   await acolyte.click();
   const question = page.getByRole("alertdialog", { name: "Change to Acolyte?" });
   await expect(question).toBeVisible();
-  await expect(question.getByText("These picks go:")).toBeVisible();
+  await expect(question.getByText("This removes these picks:")).toBeVisible();
   await expect(question.getByRole("term")).toHaveText(["Proficiencies"]);
   await expect(question.getByRole("definition")).toHaveText(["Skills: Insight, Religion"]);
   // The question is over the page and takes no space in it.

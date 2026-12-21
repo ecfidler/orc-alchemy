@@ -55,7 +55,7 @@ Then click the bookmark again. If you cannot use a bookmark, see
 
 ## 4. Then import the characters
 
-1. In step 2 of the Import page, Character bundle, choose
+1. In step 2 of the Import page, All characters, choose
    `dmv-export.json`.
 2. The app loads your custom magic items first, then lists each character
    that it imported.

@@ -246,14 +246,15 @@ The bar is under the header. It always shows.
   one button that changes its label. It has no pressed state. In the
   builder, the button is "Close", with no icon, because it closes the
   panel and is not a pick (ORC-488).
-* On the right is the link "Change spells in the builder" (ORC-487: a
+* On the right is the link "Edit spells in the builder" (ORC-487: a
   class that prepares has no known spells in the rules sense). It goes
   to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
 * At 600px and less, the link shows the pencil and the short text
-  "Builder" (ORC-501). Its accessible name stays "Change spells in the
-  builder". The link is then beside the prepare button, and the bar is one
-  line. A long prepare count, as over the limit, can still wrap.
+  "Edit" (ORC-501, ORC-573).[^orc-573] "Edit spells" is too wide: the bar
+  then takes two lines. The accessible name stays "Edit spells in the
+  builder", which starts with the shown word. The link is then beside the
+  prepare button, and the bar is one line. A long prepare count, as over the limit, can still wrap.
 * A character with no class that prepares has no count and no button. The
   bar then has only the link.
 
@@ -487,7 +488,7 @@ The prepare line is under the spell name, above the facts.
   "Prepared" or "Not prepared", then the prepare count of the class. The
   box works outside prepare mode too.
 * For an always-prepared spell, it has the lock icon and "Always
-  prepared. It does not count."
+  prepared. It does not count toward your prepared spells."
 * A cantrip and a known spell have no prepare line.
 
 ## The write
@@ -642,12 +643,12 @@ of the same level.
   the sheet is narrower than 720px, the diamonds are under the circles,
   under the level name.
 * In the Spell slots block, a "Pact" entry is after the levels, with the
-  slot level beside the word ("Pact 2nd"). It works the same when the
+  slot level beside the word ("Pact (2nd)"). It works the same when the
   block shows columns: the slot level is then under the word. The entry
   of a level has only the other slots, so a warlock with no other caster
   class has only the "Pact" entry. The name of the entry is a link to
   the pact slot level, as a level name is. Its name for a screen reader
-  starts with the words that show: "Pact 2nd, go to 2nd level".
+  starts with the words that show: "Pact (2nd), go to 2nd level".
 * On the level heading of the pact slot level, the diamonds are at the
   right end of the heading, with the "Pact" label.
 
@@ -917,3 +918,4 @@ layout (ORC-359).
 [^orc-437]: Builder: open the spell preparer from the Spells step, not a grid of boxes, <https://linear.app/orc-alchemy/issue/ORC-437>
 [^orc-470]: The slot cost button of a feature, <https://linear.app/orc-alchemy/issue/ORC-470>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

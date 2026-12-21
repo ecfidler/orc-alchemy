@@ -574,8 +574,8 @@ bun run test       # vitest
     ("Regain 1 {title}"), and a click on its number, named "{title}, 5 of
     7 left" or with a `unit` "{title}, 5 of 7 {unit} left" in lower case
     (ORC-481), opens a `SmallPopup`
-    with an `AmountField` and Spend, Regain and Set. Spend and Regain stop
-    at 0 and at the maximum, and Set gives the uses left. The number is a
+    with an `AmountField` and Spend, Regain and Set to (ORC-573). Spend and
+    Regain stop at 0 and at the maximum, and Set to gives the uses left. The number is a
     `CurrentMax` that keeps the width of its largest value, so the pool
     keeps its size. With neither `uses` nor `pool`, the bubble has no
     circles. The resource parts (ORC-469): `mark` (small caps after the
@@ -584,7 +584,7 @@ bun run test       # vitest
     circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
     value }`, one line under the text), `unlimited` (the word "Unlimited"
     in place of the count; never spent), `tag` as a list (joined with
-    commas: "Short break (4), Long break"), and `action` (a control under
+    commas: "Short rest: +4, Long rest"), and `action` (a control under
     the tag, for example the `CostButton` of a feature with free uses and
     a cost). With `onOpenChange` (ORC-473), a `ChevronButton` before the
     title closes and opens the bubble, and the text starts below the name;
@@ -611,7 +611,8 @@ bun run test       # vitest
     When less than the cost is left, it is disabled, has the description
     "Not enough {many}" (ORC-481), and keeps its place, the focus and its
     place in the Tab order; for `"unlimited"` it is never disabled.
-    A chosen cost shows "Spend…" (name "{name}: spend {many}, 5 left",
+    A chosen cost shows "Spend {many}…", for example "Spend ki points…"
+    (ORC-573) (name "{name}: spend {many}, 5 left",
     with no count left for `"unlimited"`). When nothing is left, it is
     disabled and has the description "Not enough {many}". It opens
     a `SmallPopup` with a `NumberField` ("{Many} to spend", 1 at first,
@@ -667,13 +668,13 @@ bun run test       # vitest
     gives the panel `role="tabpanel"`, `tabIndex={0}` and
     `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
     tab's name. The row is one line: a ResizeObserver measures it, and
-    when the tabs do not fit, the last place is a More button (a tab with
-    `aria-haspopup="menu"`, name "More tabs") with a menu of the other
+    when the tabs do not fit, the last place is a More tabs button (a tab with
+    `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
     tabs in row order, as radio items. When the open tab is in the menu,
-    the More button is the open tab and shows its name. A long menu
+    the More tabs button is the open tab and shows its name. A long menu
     scrolls. A name is cut at 132px with three dots; its title and its
     accessible name are the full name. Left and Right, Home and End move
-    the focus between the tabs and the More button; Enter or Space opens
+    the focus between the tabs and the More tabs button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
     shows all the tabs. `end` is a small control after the tabs on the
     same rule, for example a button that adds a tab (ORC-475). It is not

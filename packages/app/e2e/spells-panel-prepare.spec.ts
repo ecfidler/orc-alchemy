@@ -108,7 +108,7 @@ test("a domain spell has a filled box that cannot change, with the lock and Alwa
   await expect(stateRow(page, "Bless", "always prepared").locator("svg")).toBeVisible();
   // The prepare line of the spell view.
   await stateRow(page, "Bless", "always prepared").click();
-  await expect(spellPane(page).getByText("Always prepared. It does not count.")).toBeVisible();
+  await expect(spellPane(page).getByText("Always prepared. It does not count toward your prepared spells.")).toBeVisible();
   await expect(spellPane(page).getByRole("checkbox")).toHaveCount(0);
 });
 

@@ -94,14 +94,14 @@ test("the storage alerts are alert notes, and the outdated one reloads the page"
   useStorage.setState({ outdated: true });
   renderAt("/");
   const alert = screen.getByRole("alert");
-  expect(alert.textContent).toBe("ActAlchemy 5e was updated in another tab. Reload to keep saving. Reload this page");
+  expect(alert.textContent).toBe("Action neededAlchemy 5e was updated in another tab. Reload to keep saving. Reload this page");
   fireEvent.click(within(alert).getByRole("button", { name: "Reload this page" }));
   expect(reload).toHaveBeenCalled();
   cleanup();
 
   useStorage.setState({ outdated: false, inMemory: true, failed: true });
   renderAt("/");
-  expect(screen.getByRole("alert").textContent).toMatch(/^ActThis browser is not letting Alchemy 5e save\./);
+  expect(screen.getByRole("alert").textContent).toMatch(/^Action neededThis browser is not letting Alchemy 5e save\./);
   cleanup();
 
   useStorage.setState({ inMemory: false });
@@ -113,7 +113,7 @@ test("the import route shows the import steps", () => {
   renderAt("/import");
   expect(screen.getByRole("heading", { level: 1, name: "Import" })).toBeTruthy();
   expect(screen.getByLabelText("Load homebrew file")).toBeTruthy();
-  expect(screen.getByLabelText("Import dmv-export bundle")).toBeTruthy();
+  expect(screen.getByLabelText("Import dmv-export.json")).toBeTruthy();
   expect(screen.getByLabelText("Import character file")).toBeTruthy();
 });
 
@@ -240,7 +240,9 @@ test("Export them now on the note of a browser that does not save starts Export 
   renderAt("/");
 
   const note = screen.getByRole("alert");
-  expect(note.textContent).toBe("ActThis browser is not letting Alchemy 5e save. Your characters are kept only until you close this tab. Export them now");
+  expect(note.textContent).toBe(
+    "Action neededThis browser is not letting Alchemy 5e save. Your characters are kept only until you close this tab. Export them now",
+  );
   // A link button with no icon, as the other actions of the notes.
   expect(within(note).getByRole("button", { name: "Export them now" }).querySelector("svg")).toBeNull();
   fireEvent.click(within(note).getByRole("button", { name: "Export them now" }));

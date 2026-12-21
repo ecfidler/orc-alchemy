@@ -182,9 +182,9 @@ test("a change from the improvement with points placed to a feat asks first", as
   expect(picksIn(row("Ability Score Improvement or Feat"))).toEqual(["Ability Score Improvement"]);
 });
 
-test("a class with no choice shows one row: No choice at this level.", () => {
+test("a class with no choice shows one row: This class has nothing to choose at this level.", () => {
   open("druid", 1);
-  expect(within(choices()).getByText("No choice at this level.")).toBeTruthy();
+  expect(within(choices()).getByText("This class has nothing to choose at this level.")).toBeTruthy();
   expect(within(choices()).queryAllByRole("heading", { level: 5 })).toEqual([]);
 });
 
@@ -192,7 +192,7 @@ test("a choice of 7 options or more and two picks has the picker: a Sorcerer's M
   open("sorcerer", 3);
   const metamagic = row("Metamagic");
   expect(expanded("Metamagic")).toBe("true");
-  expect(within(metamagic).getByRole("button", { name: "Add a choice" })).toBeTruthy();
+  expect(within(metamagic).getByRole("button", { name: "Add: Metamagic" })).toBeTruthy();
   await pickIn(metamagic, "Careful Spell");
   await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell"]));
   expect(rowHead(row("Metamagic")).textContent).toBe("Metamagic,Choose 1▴");

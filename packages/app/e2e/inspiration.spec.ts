@@ -79,7 +79,7 @@ test("no rest changes inspiration: Short rest, Dawn and Long rest", async ({ pag
     "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/day": { "Arcane Recovery": 1 } },
   });
   // Dawn before Long rest: a long rest gives the Dawn use back, and then Dawn is disabled.
-  for (const rest of ["Short rest", "Dawn", "Long rest"]) {
+  for (const rest of ["Short rest", "Dawn recharge", "Long rest"]) {
     await page.getByRole("button", { name: "Rest", exact: true }).click();
     await page.getByRole("menuitem", { name: rest }).click();
     const dialog = page.getByRole("dialog", { name: rest });

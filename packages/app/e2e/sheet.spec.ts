@@ -31,7 +31,7 @@ async function importGolden(page: Page, name: string) {
     magicItems: [readFileSync(join(magicItemsDir, itemsFile), "utf8")],
   };
   await page
-    .getByLabel("Import dmv-export bundle")
+    .getByLabel("Import dmv-export.json")
     .setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bundle)) });
   await page.getByRole("button", { name: readFixture(`${name}.expected.json`)["character-name"], exact: true }).click();
 }
@@ -105,7 +105,7 @@ test("a bundle's custom magic items load, and the sheet shows the ones the chara
   await importGolden(page, "fighter-5-custom-magic-items");
 
   await expect(page.getByRole("heading", { level: 1, name: "Durga Anvilmar" })).toBeVisible();
-  await expect(page.getByRole("list", { name: /^Unresolved content/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: /^Missing choices/ })).toHaveCount(0);
   // Emberbrand adds 1 to hit and 2 damage, and fire resistance. The names and the dice are from the sheet content (ORC-105).
   await expect(
     page.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: "Emberbrand, Longsword +8 1d8+8 Slashing (1d10+8 two-handed)" }),

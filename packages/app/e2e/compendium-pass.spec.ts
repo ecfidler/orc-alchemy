@@ -24,7 +24,7 @@ async function loadPacks(page: Page) {
   await input.setInputFiles({ name: "Tricks.orcbrew", mimeType: "text/plain", buffer: Buffer.from(TRICKS) });
   await expect(log).toContainText("Import log: Tricks.orcbrew");
   await page.goto("/content");
-  const off = page.getByRole("checkbox", { name: "warlock-test-content on" });
+  const off = page.getByRole("checkbox", { name: "warlock-test-content in characters" });
   await off.click();
   await expect(off).not.toBeChecked();
 }
@@ -33,7 +33,7 @@ async function loadPacks(page: Page) {
 async function openPack(page: Page, pack: string) {
   await page.goto("/content");
   await page.getByRole("link", { name: pack, exact: true }).click();
-  return page.getByRole("table", { name: `Items of ${pack}` });
+  return page.getByRole("table", { name: `Entries of ${pack}` });
 }
 
 /** The page does not scroll sideways. */
@@ -145,8 +145,8 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page.getByRole("menu")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
-  await page.getByRole("button", { name: "More filters" }).click();
-  await expect(page.getByRole("button", { name: "More filters" })).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "School and components" }).click();
+  await expect(page.getByRole("button", { name: "School and components" })).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   // A pack spell: a link from the data opens a class, and the Edit button opens the form, whose Cancel returns.
   await page.getByRole("table", { name: "Spells" }).getByRole("link", { name: "Razor Wind" }).click();
@@ -168,14 +168,14 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page.getByRole("link", { name: "Dark Elf (Drow)" })).toHaveCount(0);
   await page.getByRole("link", { name: "Dwarf" }).first().click();
   await expect(page).toHaveURL("/compendium/races/srd/dwarf");
-  await expect(page.getByText("Characters use the Dwarf of the pack Tricks.")).toBeVisible();
+  await expect(page.getByText("Characters get the Dwarf of Tricks in place of this one.")).toBeVisible();
   await page.getByRole("link", { name: "Hill Dwarf" }).click();
   await expect(page.getByRole("heading", { level: 3, name: "Dwarven Toughness" })).toBeVisible();
   // The pack Dwarf is the race that a character gets, so its entry has no line about the other source.
   await page.goto("/compendium/races/pack/Tricks/dwarf");
   await expect(page.getByRole("heading", { level: 1, name: "Dwarf" })).toBeVisible();
   await expect(page.getByText("Speed")).toBeVisible();
-  await expect(page.getByText(/Characters use the/)).toHaveCount(0);
+  await expect(page.getByText(/Characters get the/)).toHaveCount(0);
 
   // The backgrounds list and the SRD background; the feats list and the pack feat that has the key of the SRD Grappler.
   await page.goto("/compendium/backgrounds");
@@ -185,13 +185,13 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await page.goto("/compendium/feats");
   await checkTableList(page, "Feats", "2 feats");
   await page.getByRole("table", { name: "Feats" }).getByRole("row").filter({ hasText: "Tricks" }).getByRole("link", { name: "Grappler" }).click();
-  await expect(page.getByText("Characters use the Grappler of the SRD.")).toBeVisible();
+  await expect(page.getByText("Characters get the Grappler of the SRD in place of this one.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/content/edit/feat/Tricks/grappler");
   // A character gets the SRD Grappler, so its entry has no line about the other source.
   await page.getByRole("link", { name: "Grappler of the SRD" }).click();
   await expect(page).toHaveURL("/compendium/feats/srd/grappler");
   await expect(page.getByText("Prerequisite")).toBeVisible();
-  await expect(page.getByText(/Characters use the/)).toHaveCount(0);
+  await expect(page.getByText(/Characters get the/)).toHaveCount(0);
 
   // The pack class with missing fields: the wait line of its level table is a status region, then the table shows.
   await page.goto("/compendium/classes/pack/drift-07-missing-fields/unnamed-class");
@@ -207,8 +207,8 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
   await loadPacks(page);
   // My Content and the page of a pack (ORC-423): the packs table hides its Content column, and the items table its Type column.
   for (const [path, name, columns] of [
-    ["/content", "Packs", ["Pack", "Items", "Uses", "On"]],
-    ["/content/pack/community-gmbinder-homebrew", "Items of community-gmbinder-homebrew", ["Name", "On", "Edit", "Delete"]],
+    ["/content", "Packs", ["Pack", "Entries", "Interactivity", "In characters"]],
+    ["/content/pack/community-gmbinder-homebrew", "Entries of community-gmbinder-homebrew", ["Name", "In characters", "Edit", "Delete"]],
   ] as const) {
     await page.goto(path);
     const headings = page.getByRole("table", { name }).getByRole("columnheader");

@@ -118,7 +118,7 @@ test("a user makes a tab in Edit tabs, adds two entries to it, hides an app tab,
   await expect(boxTab(page, "Monk")).toHaveCount(0);
   await expect.poll(async () => (await storedValues(page))[ORGANIZATION]).toBeTruthy();
 
-  await features(page).getByRole("button", { name: "Reset" }).click();
+  await features(page).getByRole("button", { name: "Reset tabs" }).click();
   await page.getByRole("alertdialog", { name: "Reset Features & traits?" }).getByRole("button", { name: "Reset" }).click();
   await expect(features(page).getByRole("tablist", { name: "Features & traits" }).getByRole("tab")).toHaveText(appTabs);
   await expect(boxTab(page, "All")).toHaveAttribute("aria-selected", "true");

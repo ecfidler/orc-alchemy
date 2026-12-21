@@ -115,7 +115,7 @@ test("the number of a pool keeps the width of its largest value", () => {
 });
 
 /** Opens the popup of the pool, types an amount (or nothing) and clicks a button. */
-function act(amount: string, button: "Spend" | "Regain" | "Set") {
+function act(amount: string, button: "Spend" | "Regain" | "Set to") {
   fireEvent.click(screen.getByRole("button", { name: /^Well, / }));
   const popup = screen.getByRole("dialog", { name: "Well" });
   if (amount !== "") fireEvent.change(within(popup).getByRole("textbox", { name: "Amount" }), { target: { value: amount } });
@@ -133,9 +133,9 @@ test("the popup of a pool spends, regains and sets the uses left, stops at 0 and
   expect(screen.getByRole("button", { name: "Well, 7 of 20 left" })).toBeTruthy();
   act("50", "Regain");
   expect(screen.getByRole("button", { name: "Well, 20 of 20 left" })).toBeTruthy();
-  act("3", "Set");
+  act("3", "Set to");
   expect(screen.getByRole("button", { name: "Well, 3 of 20 left" })).toBeTruthy();
-  act("99", "Set");
+  act("99", "Set to");
   expect(screen.getByRole("button", { name: "Well, 20 of 20 left" })).toBeTruthy();
 });
 
@@ -234,13 +234,11 @@ test("a cost button shows the cost and the unit, has the name of the option, and
       <CostButton name="Vent" cost={1} left={3} unit={unit} onSpend={onSpend} />
       <CostButton name="Glide" cost={3} left={3} unit={unit} onSpend={onSpend} />
       <CostButton name="Push" cost={1} left={1} onSpend={onSpend} />
-      <CostButton name="Turn" cost={1} left={1} label="1 Spark charge" onSpend={onSpend} />
     </>,
   );
   expect(screen.getByRole("button", { name: "Vent: spend 1 steam point, 3 left" }).textContent).toBe("1 steam point");
   expect(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }).textContent).toBe("3 steam points");
   expect(screen.getByRole("button", { name: "Push: spend 1 use, 1 left" }).textContent).toBe("1 use");
-  expect(screen.getByRole("button", { name: "Turn: spend 1 Spark charge, 1 left" }).textContent).toBe("1 Spark charge");
   fireEvent.click(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }));
   expect(onSpend).toHaveBeenLastCalledWith(3);
 });
@@ -287,7 +285,7 @@ function openChosen() {
 
 test("a chosen cost opens a popup with a field that starts at 1, spends the number, and closes", () => {
   const onSpend = vi.fn();
-  render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} label="Spend sparks…" onSpend={onSpend} />);
+  render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} onSpend={onSpend} />);
   expect(screen.getByRole("button", { name: "Flare: spend sparks, 3 left" }).textContent).toBe("Spend sparks…");
   let popup = openChosen();
   const field = within(popup).getByRole("textbox", { name: "Sparks to spend" }) as HTMLInputElement;
@@ -305,7 +303,7 @@ test("a chosen cost opens a popup with a field that starts at 1, spends the numb
 test("with no number, the popup of a chosen cost stays open and a note says so; with none left, the button is disabled", () => {
   const onSpend = vi.fn();
   const { rerender } = render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} onSpend={onSpend} />);
-  expect(screen.getByRole("button", { name: /^Flare: spend sparks/ }).textContent).toBe("Spend…");
+  expect(screen.getByRole("button", { name: /^Flare: spend sparks/ }).textContent).toBe("Spend sparks…");
   const popup = openChosen();
   fireEvent.change(within(popup).getByRole("textbox", { name: "Sparks to spend" }), { target: { value: "" } });
   fireEvent.click(within(popup).getByRole("button", { name: "Spend" }));

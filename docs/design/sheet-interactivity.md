@@ -281,8 +281,9 @@ vulnerability. The app does not apply them.
 
 * **Damage** is the solid button: it is the action of most turns.
 * Enter in the field does Damage. When the field starts with "+", for
-  example "+8", Enter does Heal. A hint under the field says "Enter:
-  damage. +8: heal." (ORC-486)
+  example "+8", Enter does Heal. A hint under the field says "Type a
+  number and press Enter to take damage. Type +8 to heal." (ORC-486,
+  ORC-573)
 * When the sheet is narrower than 720px, the buttons are 40px tall.
 
 **Damage**
@@ -439,7 +440,7 @@ and an ink slash on a spent circle. The app now records the spent uses.
   click on a spent circle gives the last spent one back.
 * **Pools** (more than 8 uses): a minus button and a plus button change
   the number of uses left by one. A click on the number opens a popup
-  with a number field and the buttons **Spend**, **Regain** and **Set**.
+  with a number field and the buttons **Spend**, **Regain** and **Set to**.
   Spend and Regain stop at 0 and at the maximum.
 * **The count.** The record keeps one spent count for each feature,
   under the id of the feature. Two features with the same name in two
@@ -479,11 +480,12 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
 
 * One **Rest** button is in the action row, before Edit. It has the moon
   icon of the pixel icon set, before its label.
-* It opens a menu: **Short rest**, **Long rest** and **Dawn**. The menu
-  has Dawn only when the character has one feature or more with Dawn
+* It opens a menu: **Short rest**, **Long rest** and **Dawn recharge**
+  (ORC-573).[^orc-573] The menu
+  has Dawn recharge only when the character has one feature or more with Dawn
   uses, a resource with a dawn rule, or an item with Dawn uses. When nothing that comes back at
-  dawn is spent, Dawn is disabled, with the note "nothing spent"
-  (ORC-486).
+  dawn is spent, Dawn recharge is disabled, with the note "nothing to
+  recharge" (ORC-486).
 * The icon is an addition to the label, as the Theme spec says for each
   icon. When the action row is narrower than 720px, the button shows the
   label only, as Save, Edit and Export do. The row stays on one line at
@@ -522,7 +524,7 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
 * Each dialog is up to 520px wide (the narrow Dialog). At 600px and less
   it fills the screen.
 * After Finish, the status toast says "Short rest finished.", "Long rest
-  finished." or "Dawn finished."
+  finished." or "Dawn recharge finished."
 * A row that says "No change" is in the muted ink, so the rows that
   change stand out (ORC-486).
 
@@ -624,11 +626,12 @@ for a character at 0 hit points.
 
 Dawn is the time when the uses of the group `day` come back. Many magic
 items give back a rolled number of charges, so the app asks for each
-number.
+number. The menu item and the dialog are "Dawn recharge" (ORC-573).
 
 * The dialog lists each resource with a dawn rule, then each feature
   with Dawn uses, then each item with Dawn uses. Each row has a number
-  field for the uses that come back.
+  field, with the small label "Regain", for the uses that come back. The
+  Long rest dialog uses the same label in its Dawn list.
 * Each field starts at the most that comes back: the spent count of a
   feature, thus all uses come back. For a resource, it is the count that
   its dawn rule gives back. For an item, it is all, its number, or the
@@ -636,7 +639,7 @@ number.
   ([Inventory § Rests and Dawn](inventory.md#rests-and-dawn)).
 * The field stops at that count.
 * A row with no spent use shows "No change" and has no field.
-* In the Dawn dialog, these rows are the list "This rest will change".
+* In the Dawn recharge dialog, these rows are the list "This rest will change".
 
 # Casting a spell
 
@@ -794,8 +797,8 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   does not end the concentration (ORC-487).
 * A cantrip or an at-will spell that needs concentration has an outline
   **Concentrate** button in the place of the Cast control. It sets the
-  mark and spends nothing. The hint says "This sets the concentration
-  mark and spends nothing."
+  mark and spends nothing. The hint says "Marks you as concentrating. It
+  spends no spell slot." (ORC-573)
 * While the mark is set for this spell, the Concentrate button is
   disabled. The hint then says "You are concentrating on this spell."
 * A spell with a slot or a use that needs concentration has a line under
@@ -1034,8 +1037,9 @@ of ORC-304.
   pair and removes the value. With no such value, the best pair shows,
   as before, and its armor and shield count as equipped.
 * The Armor Class box has no caption for the pick.
-* In the table "AC by armor", the row whose AC shows has an "E" in a box and bold
-  text. The worn pair has the tag "worn".
+* In the table "AC by armor", the row whose AC shows has a check icon and bold
+  text. A legend under the table says what the icon means: "In the Armor
+  Class box" (ORC-573). The worn pair has the tag "worn".
 * When the stored value names a pair that is not in the table, the app
   ignores it, with no message. The AC of the worn armor shows.
 * The mark is on the worn row. When no row is worn, the box shows the
@@ -1227,3 +1231,4 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
 [^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

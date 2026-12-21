@@ -63,30 +63,30 @@ async function exportEverything(): Promise<string | null> {
   const notices: string[] = [];
   const { quarantined } = useHomebrew.getState();
   if (quarantined.length > 0) {
-    notices.push(`These stored packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
+    notices.push(`These homebrew packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
   }
   if (hasPacks) {
     const orcbrew = exportOrcbrew(orcbrewHomebrew(), { pretty: true });
     if ("invalid" in orcbrew) {
       const names = orcbrew.invalid.map((p) => p.pack).join(", ");
-      notices.push(`all-content.orcbrew was not written: the old app would refuse ${names}. To see why, or to export anyway, use My Content.`);
+      notices.push(`all-content.orcbrew was not written: Dungeon Master's Vault would refuse ${names}. To see why, or to export anyway, use My Content.`);
     } else downloadText(orcbrew.fileName, orcbrew.text, "application/edn");
   }
   return notices.join(" ") || null;
 }
 
 /**
- * The Export everything button with its note on the .orcbrew file, as parts of a row that wraps (ORC-484): the note
+ * The "Export all characters and homebrew" button with its note on the .orcbrew file, as parts of a row that wraps (ORC-484): the note
  * and a message of the export each take a line of their own under the row. exportEverything says what it writes.
  */
 export function ExportEverything() {
   const [message, setMessage] = useState<string | null>(null);
   return (
     <>
-      <ExportButton label="Export everything" onExport={exportEverything} onMessage={setMessage} />
+      <ExportButton label="Export all characters and homebrew" onExport={exportEverything} onMessage={setMessage} />
       <p className="max-w-[720px] basis-full text-[15px] leading-[1.45] text-ink-muted">
-        With homebrew, Export everything also writes all-content.orcbrew for the old app. That file has no magic items, because the old app has no magic-item
-        homebrew.
+        With homebrew, Export all characters and homebrew also writes all-content.orcbrew for Dungeon Master's Vault. That file has no magic items, because
+        Dungeon Master's Vault does not support them.
       </p>
       <ExportMessageLine message={message} className="basis-full" />
     </>
@@ -94,7 +94,7 @@ export function ExportEverything() {
 }
 
 /**
- * Export everything as the action of an alert note: a link button with no icon, as the other actions of the notes.
+ * "Export all characters and homebrew" as the action of an alert note: a link button with no icon, as the other actions of the notes.
  * Why the export failed, or its notice, goes to the caller, which shows it in the note.
  */
 export function ExportEverythingAction({ label, onMessage }: { label: ReactNode; onMessage: (message: string | null) => void }) {

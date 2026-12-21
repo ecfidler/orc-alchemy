@@ -9,8 +9,8 @@
 // each picked sentence (a removed one stores false, as the old second
 // click), and a map such as {:armor-prof {:light true}} for the grouped
 // ones. The form always shows four sections: Prerequisites, Ability
-// Increase Options, Uses of the feat and Features. The user adds the other
-// modifiers from a list (modifiers.tsx). Uses of the feat writes :type and
+// Increase Options, Interactivity of the feat and Features. The user adds the other
+// modifiers from a list (modifiers.tsx). Interactivity of the feat writes :type and
 // :frequency on the feat, for its own entry on the sheet, and the Features
 // section writes :traits (ORC-205, docs/design/homebrew-forms.md, "Uses on
 // a feat"). Engine 0.4.0 reads them.
@@ -139,13 +139,13 @@ function AbilityIncreaseOptions({ edit, legend }: { edit: Edit; legend: string }
 }
 
 /**
- * Uses of the feat: the Type and the uses of the feat's own entry on the
+ * Interactivity of the feat: the Type and the uses of the feat's own entry on the
  * sheet, with the preview. The feat is not in a class, so a level amount
  * counts the character level.
  */
 function FeatUses({ edit }: { edit: Edit }) {
   return (
-    <Section legend="Uses of the feat">
+    <Section legend="Interactivity of the feat">
       <FieldRow>
         <FeatureType edit={edit} path={[]} name="Feat" />
       </FieldRow>
@@ -178,7 +178,7 @@ function featModifiers(edit: Edit, lists: BuilderChoices): Modifier[] {
     }),
     valueModifier(edit, "speed", "Speed Bonuses", "+5, +10 or +15 ft. speed", [5, 10, 15], "More feet of speed"),
     valueModifier(edit, "initiative", "Initiative Bonuses", "+1 to +5 to initiative", [1, 2, 3, 4, 5], "Bonus to initiative"),
-    sentenceModifier(edit, "misc", "Misc. Modifiers", "Two-weapon fighting, +5 passive Perception, traps", MISC, { add: "Add a misc. modifier" }),
+    sentenceModifier(edit, "misc", "Other benefits", "Two-weapon fighting, +5 passive Perception, traps", MISC, { add: "Add another benefit" }),
     sentenceModifier(edit, "spellcasting", "Spellcasting", "Cantrips and a 1st-level spell, ritual spells, an attack cantrip", SPELLCASTING, {
       add: "Add a spellcasting benefit",
     }),

@@ -20,7 +20,7 @@ import { ordinal } from "./sheet-text.ts";
 export type RestKind = "short" | "long" | "dawn";
 
 /** The name of each entry of the Rest menu, and the title of its dialog. */
-export const REST_NAMES: Record<RestKind, string> = { short: "Short rest", long: "Long rest", dawn: "Dawn" };
+export const REST_NAMES: Record<RestKind, string> = { short: "Short rest", long: "Long rest", dawn: "Dawn recharge" };
 
 /** The unit name of the uses that come back at dawn. The sheet calls the unit `day` "Dawn". */
 const DAWN_UNIT = "day";

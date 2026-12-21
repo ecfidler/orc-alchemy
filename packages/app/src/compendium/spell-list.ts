@@ -16,7 +16,7 @@ export const SCHOOLS = ["abjuration", "conjuration", "divination", "enchantment"
 /** The levels of the level chips: 0 (Cantrip) to 9. */
 export const LEVELS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-/** The two filters of More filters that have the values Any (""), Yes and No. */
+/** The two filters of School and components that have the values Any (""), Yes and No. */
 export const YES_NO = ["concentration", "ritual"] as const;
 
 /** The words of the Components filter, and the component of the spell that each word asks for (ORC-407). */
@@ -83,7 +83,7 @@ export function spellFilter(index: CompendiumIndex) {
   };
 }
 
-/** The count of the filters of More filters that are set: each school, each component, and each of the two that is not Any. */
+/** The count of the filters of School and components that are set: each school, each component, and each of the two that is not Any. */
 export const moreCount = (address: SpellAddress) => address.school.length + address.components.length + YES_NO.filter((name) => address[name] !== "").length;
 
 /** The Level cell: "Cantrip", or "1st" to "9th", as a level chip (ORC-414). Empty when the pack gives no level. */

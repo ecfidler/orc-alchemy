@@ -27,7 +27,7 @@ for (const file of strictFiles) {
     await page.getByLabel("Import character file").setInputFiles(join(fixturesDir, file));
 
     if (hasUnresolved(file)) {
-      await expect(page.getByRole("list", { name: `Unresolved content for ${name}` })).toBeVisible();
+      await expect(page.getByRole("list", { name: `Missing choices for ${name}` })).toBeVisible();
       await page.getByRole("button", { name, exact: true }).click();
     }
     await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
@@ -47,8 +47,8 @@ for (const [file, keys] of [
     await page.goto("/import");
     await page.getByLabel("Import character file").setInputFiles(join(fixturesDir, file));
 
-    const list = page.getByRole("list", { name: `Unresolved content for ${name}` });
-    for (const key of keys) await expect(list.getByRole("listitem").filter({ hasText: `${key} (` })).toHaveCount(1);
+    const list = page.getByRole("list", { name: `Missing choices for ${name}` });
+    for (const key of keys) await expect(list.getByRole("listitem").filter({ hasText: new RegExp(`^${key}(?![\\w-])`) })).toHaveCount(1);
     await expect(page).toHaveURL("/import");
   });
 }
@@ -59,7 +59,7 @@ test("an SRD character opens its sheet with no unresolved content", async ({ pag
 
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { level: 1, name: "Brannor Ironfist" })).toBeVisible();
-  await expect(page.getByRole("list", { name: /^Unresolved content/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: /^Missing choices/ })).toHaveCount(0);
 });
 
 test("a dmv-export bundle lists its characters to open", async ({ page }) => {
@@ -71,7 +71,7 @@ test("a dmv-export bundle lists its characters to open", async ({ page }) => {
   };
 
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles({
+  await page.getByLabel("Import dmv-export.json").setInputFiles({
     name: "dmv-export.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(bundle)),
@@ -101,7 +101,7 @@ test("a bundle lists the characters that import and the ones that fail", async (
   const bundle = { format: "dmv-export", version: 1, characters: [readJson("characters/fighter-1.strict.json"), {}] };
 
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles({
+  await page.getByLabel("Import dmv-export.json").setInputFiles({
     name: "dmv-export.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(bundle)),
@@ -127,7 +127,7 @@ test("a file that is not a character says why", async ({ page }) => {
 test("after its pack loads in step 1, Check again clears r8's unresolved keys", async ({ page }) => {
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"));
-  const list = page.getByRole("list", { name: "Unresolved content for Unit Seven" });
+  const list = page.getByRole("list", { name: "Missing choices for Unit Seven" });
   await expect(list.getByRole("listitem")).toHaveCount(4);
 
   await page.getByLabel("Load homebrew file").setInputFiles(join(fixturesDir, "orcbrew/duplicate-external-b.orcbrew"));
@@ -137,7 +137,7 @@ test("after its pack loads in step 1, Check again clears r8's unresolved keys", 
 
   await page.getByRole("button", { name: "Unit Seven", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Unit Seven" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Unresolved content" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Missing choices" })).toHaveCount(0);
 });
 
 test("the sheet marks the content that does not resolve", async ({ page }) => {
@@ -145,16 +145,11 @@ test("the sheet marks the content that does not resolve", async ({ page }) => {
   await page.getByLabel("Import character file").setInputFiles(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"));
   await page.getByRole("button", { name: "Unit Seven", exact: true }).click();
 
-  const gaps = page.getByRole("region", { name: "Unresolved content" });
-  await expect(gaps.getByRole("listitem")).toHaveText([
-    "Race: ironwrought (race / ironwrought)",
-    "Subrace: envoy (race / ironwrought / subrace / envoy)",
-    "Class: artificer (class / artificer)",
-    "Subclass: alchemist (class / artificer / levels / level-3 / artificer-specialization / alchemist)",
-  ]);
+  const gaps = page.getByRole("region", { name: "Missing choices" });
+  await expect(gaps.getByRole("listitem")).toHaveText(["Race: ironwrought", "Subrace: envoy", "Class: artificer", "Subclass: alchemist"]);
   // The user must act, so a stuck note above the list says how, with a link to the Import page.
-  const note = page.getByRole("note").filter({ hasText: "left out of the sheet" });
-  await expect(note).toHaveText("4 options are left out of the sheet. To use them, load the homebrew pack on the Import page.");
+  const note = page.getByRole("note").filter({ hasText: "missing from the sheet" });
+  await expect(note).toHaveText("4 choices are missing from the sheet because their homebrew is not loaded. Load it on the Import page.");
   await expectNoteClearOfContent(note);
   await note.getByRole("link", { name: "Import page" }).click();
   await expect(page).toHaveURL("/import");

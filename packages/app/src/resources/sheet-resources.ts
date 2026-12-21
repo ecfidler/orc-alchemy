@@ -169,11 +169,11 @@ const REST_ORDER: Rest[] = ["short", "long", "dawn"];
 
 /**
  * The tag of a resource: its rest rules in effect, in the order short rest, long rest, dawn, with the number that a
- * rest gives back when it is not all: ["Short rest (4)", "Long rest"]. A resource with no rule has no tag.
+ * rest gives back when it is not all: ["Short rest: +4", "Long rest"]. A resource with no rule has no tag.
  */
 export function restTag(rules: readonly RestRule[]): string[] | undefined {
   const sorted = [...rules].sort((a, b) => REST_ORDER.indexOf(a.rest) - REST_ORDER.indexOf(b.rest));
-  const tag = sorted.map((rule) => (rule.amount === "all" ? REST_NAMES[rule.rest] : `${REST_NAMES[rule.rest]} (${rule.amount})`));
+  const tag = sorted.map((rule) => (rule.amount === "all" ? REST_NAMES[rule.rest] : `${REST_NAMES[rule.rest]}: +${rule.amount}`));
   return tag.length > 0 ? tag : undefined;
 }
 

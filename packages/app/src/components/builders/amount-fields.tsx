@@ -43,16 +43,19 @@ export function LabelledSelect<T>({
   value,
   options,
   onSelect,
+  placeholder = "Pick a number",
 }: {
   label: string;
   name: string;
   value: unknown;
   options: readonly SelectOption<T>[];
   onSelect: (value: T) => void;
+  /** The text with no value: "Pick a number" for an amount, "Pick a level" for a level (ORC-573). */
+  placeholder?: string;
 }) {
   return (
     <FieldLabel label={label}>
-      <Select<T> aria-label={name} value={value as T} options={options} onValueChange={onSelect} placeholder="-" />
+      <Select<T> aria-label={name} value={value as T} options={options} onValueChange={onSelect} placeholder={placeholder} />
     </FieldLabel>
   );
 }
@@ -102,6 +105,7 @@ export function LevelRows<T>({
               <LabelledSelect
                 label="From level"
                 name={`${name} row ${n} from level`}
+                placeholder="Pick a level"
                 value={step.from}
                 options={LEVELS.filter((l) => l > low && l < high).map((l) => [l, String(l)])}
                 onSelect={(from) => {
@@ -157,7 +161,7 @@ const tableOptions = (stored: TableValue): SelectOption<TableValue>[] => [...num
 /**
  * The kind toggle and the fields of an amount. `kinds` are the segments, such as None / Fixed / Scaled / By level.
  * levelName is the class of a class or subclass form, whose level a level amount counts; else null, the character
- * level. `profTimes`: the "n" select shows for the proficiency bonus too. `lockFirst`: the first row of a table has
+ * level. `profTimes`: the "Times" select shows for the proficiency bonus too. `lockFirst`: the first row of a table has
  * the level of its owner. nameId is the id of the hidden name of the owner, such as "Feature 2", and name is its text.
  */
 export function AmountFields({
@@ -210,8 +214,8 @@ export function AmountFields({
             <LabelledSelect label="Equal to" name={`${name} equal to`} value={base ?? null} options={baseOptions} onSelect={on.base} />
             {showTimes && (
               <LabelledSelect
-                label="n"
-                name={`${name} n`}
+                label="Times"
+                name={`${name} times`}
                 value={view.times ?? NUMBER_DEFAULTS.times}
                 options={numberOptions(TIMES, view.times)}
                 onSelect={(n) => on.number("times", n)}

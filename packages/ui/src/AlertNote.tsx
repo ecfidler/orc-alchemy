@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const TONE_LABEL = { act: "Act", failed: "Failed", info: "Info" } as const;
+const TONE_LABEL = { act: "Action needed", failed: "Failed", info: "Note" } as const;
 
 /** The alert notes at the top of the page column, in the order given. */
 export function AlertNotes({ children }: { children: ReactNode }) {

@@ -72,13 +72,13 @@ test("the fields are in four groups, each named by its h3 heading, with Alignmen
     [...group.querySelectorAll(".ui-label")].map((label) => label.textContent),
   ]);
   expect(outline).toEqual([
-    ["Details", ["Alignment", "Player Name", "Experience Points"]],
+    ["Alignment and player", ["Alignment", "Player Name", "Experience Points"]],
     ["Appearance", ["Age", "Sex", "Height", "Weight", "Hair Color", "Eye Color", "Skin Color", "Image URL"]],
     ["Personality", ["Personality Trait 1", "Personality Trait 2", "Ideals", "Bonds", "Flaws"]],
     ["Backstory", ["Description/Backstory", "Faction Name", "Faction Image URL"]],
   ]);
   // The heading is the name of its group for a screen reader.
-  for (const name of ["Details", "Appearance", "Personality", "Backstory"])
+  for (const name of ["Alignment and player", "Appearance", "Personality", "Backstory"])
     expect(builder().getByRole("group", { name }).querySelector("h3")!.textContent).toBe(name);
   // Each group stays open: it has no control that closes it.
   for (const group of groups) expect(within(group).queryByRole("button", { expanded: true })).toBeNull();

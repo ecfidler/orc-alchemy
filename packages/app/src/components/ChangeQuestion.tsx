@@ -1,5 +1,5 @@
 // The question before a change that removes picks (ORC-344, docs/design/character-builder.md "A change that removes
-// picks"): the ui AlertDialog, with the change in its title, the line "These picks go:" and the list of the picks, and
+// picks"): the ui AlertDialog, with the change in its title, the line "This removes these picks:" and the list of the picks, and
 // the buttons Cancel and the action. A change that removes no pick asks nothing. After the action, the picks go and
 // then the engine gets the change, through useMutation, so a refusal shows in the status toast. When the character
 // changed while the question was open, the change is planned again for it, and it is made only when it removes no
@@ -13,14 +13,14 @@ import { useBuilderStatus } from "./builder-context.tsx";
 import { useMutation } from "./use-mutation.ts";
 
 /**
- * The picks that go, as the body of the question: "These picks go:", then the rows by place, the step or the level at
+ * The picks that go, as the body of the question: "This removes these picks:", then the rows by place, the step or the level at
  * the left, and the selection and its picks at the right: "Proficiencies", "Skill Proficiency: Insight, Religion".
  */
 export function RemovedPicks({ rows }: { rows: RemovedRow[] }) {
   const places = [...new Set(rows.map((row) => row.place))];
   return (
     <>
-      <p className="mb-2">These picks go:</p>
+      <p className="mb-2">This removes these picks:</p>
       <dl className="space-y-1 font-sans text-[13.5px] leading-5">
         {places.map((place) => (
           <div key={place} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3">

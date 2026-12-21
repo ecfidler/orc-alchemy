@@ -26,7 +26,7 @@ const circle = (page: Page, name: string, i: number) => circles(page, name).loca
 const poolCount = (page: Page) => bubble(page, "Lay on Hands").getByRole("button", { name: /^Lay on Hands, \d+ of / });
 
 /** Opens the pool popup, types an amount and clicks one of its buttons; the popup closes. */
-async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | "Set") {
+async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | "Set to") {
   await poolCount(page).click();
   const popup = page.getByRole("dialog", { name: "Lay on Hands" });
   await popup.getByRole("textbox", { name: "Amount" }).fill(amount);
@@ -119,7 +119,7 @@ test("a pool: minus and plus change the uses left by one; the popup spends, rega
   await expect(poolCount(page)).toHaveAccessibleName("Lay on Hands, 4 of 15 left");
   await poolAct(page, "40", "Regain");
   await expect(poolCount(page)).toHaveAccessibleName("Lay on Hands, 15 of 15 left");
-  await poolAct(page, "7", "Set");
+  await poolAct(page, "7", "Set to");
   await expect(poolCount(page)).toHaveAccessibleName("Lay on Hands, 7 of 15 left");
   // With no number, the popup stays open and says so.
   await poolCount(page).click();
@@ -159,11 +159,11 @@ for (const [width, height] of [
     await check("all circles spent");
     await bubble(page, "Lay on Hands").getByRole("button", { name: "Spend 1 Lay on Hands" }).click();
     await check("pool 14");
-    await poolAct(page, "5", "Set");
+    await poolAct(page, "5", "Set to");
     await check("pool 5, one digit");
-    await poolAct(page, "0", "Set");
+    await poolAct(page, "0", "Set to");
     await check("pool 0, all spent");
-    await poolAct(page, "10", "Set");
+    await poolAct(page, "10", "Set to");
     await check("pool 10");
   });
 }

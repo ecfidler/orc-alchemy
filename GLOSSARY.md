@@ -37,6 +37,17 @@ can come back at dawn or each turn. The uses of an item can also come back
 after a time that only a text names, for example "7 days".
 _Avoid_: Charges (a unit name only), frequency (the stored key only),
 limited uses
+"Uses" is the count term. For what a feature or an item does on the
+sheet as a whole, see **Interactivity**.
+
+**Interactivity**:
+What a feature, a trait or a magic item does on the sheet: its count of
+uses, its pool, its recharge and its cost controls. The homebrew forms,
+My Content, the Review interactivity page and the import log say
+"Interactivity". "Use" stays the unit of a count: "3 uses", "1 use
+spent", and the use bubbles (Ethan's decision, ORC-547).
+_Avoid_: Uses (as the name of the whole functionality), functionality,
+abilities (only the page "Review abilities: Magic items" says this)
 
 **Unit name**:
 The name of one unit of a count, for example "charge", "bead" or "ki
@@ -129,16 +140,18 @@ character with no organization has the layout of the app.
 _Avoid_: Layout (the layout of the app is the default), customization,
 arrangement
 
-**Suggested uses**:
+**Suggested interactivity**:
 Uses, a type, a resource or a cost that the app reads from the text of a
 feature. The user saves them or skips them; the app never saves them
 without the user.
-_Avoid_: Auto uses, detected uses, guess
+_Avoid_: Suggested uses (the name before ORC-547), auto uses, detected
+uses, guess
 
-**Review uses**:
-The page for one pack that lists its features with suggested uses, where
-the user saves or skips them.
-_Avoid_: Uses wizard, bulk edit
+**Review interactivity**:
+The page for one pack that lists its features with suggested
+interactivity, where the user saves or skips them. Its address is
+`/content/review-interactivity/<pack>`.
+_Avoid_: Review uses (the name before ORC-547), uses wizard, bulk edit
 
 **Modifier**:
 One group on a homebrew form that changes what the item gives, for example

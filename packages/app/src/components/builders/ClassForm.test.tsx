@@ -112,8 +112,8 @@ test("Save stores the class as the old app stores it, and Edit loads it back", a
   fireEvent.click(screen.getByRole("button", { name: "Delete modifier 1" }));
   await choose("Modifier 1 type", "Weapon Proficiency");
   await choose("Modifier 1 value", "All martial");
-  // A new row's level shows "-", so level 1 can be picked and stored.
-  expect(shown("Modifier 1 level")).toBe("-");
+  // A new row's level shows "Pick a level", so level 1 can be picked and stored.
+  expect(shown("Modifier 1 level")).toBe("Pick a level");
   await choose("Modifier 1 level", "1");
   await choose("Modifier 2 type", "Spell");
   await choose("Modifier 2 level", "3");
@@ -188,12 +188,12 @@ test("a class with a custom spell list stores its cantrips and spells by level",
   await choose("First spell slots at level", "1");
   await choose("Cantrips", "Yes");
   await choose("Cantrips known at level 1", "2");
-  await addChip("Extra cantrips at level", "Add a level", "Level 12");
-  await addChip("Extra cantrips at level", "Add a level", "Level 4");
-  await removeToken(group("Extra cantrips at level"), "Level 4");
-  await addChip("Extra cantrips at level", "Add a level", "Level 10");
-  expect(tokens("Extra cantrips at level")).toEqual(["10", "12"]);
-  await removeToken(group("Extra cantrips at level"), "Level 12");
+  await addChip("Levels that add a cantrip", "Add a level", "Level 12");
+  await addChip("Levels that add a cantrip", "Add a level", "Level 4");
+  await removeToken(group("Levels that add a cantrip"), "Level 4");
+  await addChip("Levels that add a cantrip", "Add a level", "Level 10");
+  expect(tokens("Levels that add a cantrip")).toEqual(["10", "12"]);
+  await removeToken(group("Levels that add a cantrip"), "Level 12");
   await pick("Cantrips", "Add a cantrip", "Fire Bolt");
   await pick("Level 1 spells", "Add a 1st-level spell", ["Magic Missile", "Shield"]);
   await unpick("Level 1 spells", "Shield");
@@ -337,7 +337,7 @@ test("an imported class opens with its spell list, levels and false values, and 
   const router = renderAt("/content/edit/class/Reef/tide-sage");
   await screen.findByRole("textbox", { name: "Name" });
   expect(tokens("Ability increase levels")).toEqual(["3", "6", "9", "12", "15", "18"]);
-  expect(tokens("Extra cantrips at level")).toEqual(["4", "10"]);
+  expect(tokens("Levels that add a cantrip")).toEqual(["4", "10"]);
   // A spell that no list has shows the title of its key as its token. The tokens are in the order of the list.
   expect(tokens("Cantrips")).toEqual(["Shocking Grasp", "Tide Call"]);
   expect(tokens("Level 1 spells")).toEqual([]);
@@ -399,22 +399,22 @@ test("a resource that the class form saves shows on the sheet of a character of 
   fireEvent.click(screen.getByRole("button", { name: "Add a resource" }));
   type("Resource 1 name", "Focus");
   // The second unit name fills itself from the first until the user changes it.
-  type("Resource 1 one unit", "focus die");
-  expect(textbox("Resource 1 more than one unit").value).toBe("focus dice");
-  type("Resource 1 text", "You gather focus.");
+  type("Resource 1 unit name", "focus die");
+  expect(textbox("Resource 1 unit name, plural").value).toBe("focus dice");
+  type("Resource 1 description", "You gather focus.");
   await choose("Resource 1 level", "2");
   pressIn("Resource 1 Amount", "Scaled");
-  await choose("Resource 1 n", "2");
+  await choose("Resource 1 times", "2");
   pressIn("Resource 1 Recharges", "Short rest");
-  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Die");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a die, rest rule or fact" }), "Die");
   await choose("Resource 1 die row 1 die", "d8");
   fireEvent.click(within(group("Resource 1 die by level")).getByRole("button", { name: "Add a level" }));
   await choose("Resource 1 die row 2 from level", "11");
   await choose("Resource 1 die row 2 die", "d10");
-  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Rest rule");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a die, rest rule or fact" }), "Rest rule");
   await choose("Resource 1 rest rule 1 gives back", "2");
   await choose("Resource 1 rest rule 1 from level", "10");
-  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Fact by level");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a die, rest rule or fact" }), "Fact by level");
   type("Resource 1 fact 1 label", "Range");
   type("Resource 1 fact 1 row 1 value", "30 ft.");
   // The preview draws the group at the example level, and its buttons save nothing.
@@ -485,7 +485,7 @@ test("the X on a resource asks first, and the delete removes each cost that name
   type("Resource 1 name", "Focus");
   expect(warnsBeforeUnload()).toBe(false);
   // The leave guard covers the parts too.
-  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Fact by level");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a die, rest rule or fact" }), "Fact by level");
   expect(warnsBeforeUnload()).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Delete fact 1 of resource 1" }));
   expect(warnsBeforeUnload()).toBe(false);

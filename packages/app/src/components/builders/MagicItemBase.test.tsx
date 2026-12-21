@@ -88,11 +88,11 @@ test("a Custom base weapon stores the old details, and another base weapon remov
   type("Name", "Bone Club");
   await choose("Type", "Weapon");
   await pick("Base weapon", "Add a base weapon", "Longsword");
-  expect(screen.queryByRole("group", { name: "Base weapon details" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Base weapon properties" })).toBeNull();
   await choose("Base weapon", "New weapon");
   expect(screen.queryByRole("button", { name: "Add a base weapon" })).toBeNull();
   // The old first details (magic_items.cljc apply-subtype-toggle).
-  const details = group("Base weapon details");
+  const details = group("Base weapon properties");
   const detail = (label: string) => details.getByRole("combobox", { name: label }).textContent;
   expect(["Damage die number", "Damage die", "Simple / martial", "Melee / ranged", "Damage type"].map(detail)).toEqual([
     "1",
@@ -121,7 +121,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
   // Each detail is stored as the old events stored it (events.cljs ::mi/toggle-item-..., ::mi/set-item-...).
   fireEvent.click(screen.getByRole("link", { name: "Edit Bone Club" }));
   await form("Edit magic item");
-  const edit = group("Base weapon details");
+  const edit = group("Base weapon properties");
   fireEvent.click(edit.getByRole("checkbox", { name: "Finesse?" }));
   fireEvent.click(edit.getByRole("checkbox", { name: "Two-Handed?" }));
   fireEvent.click(edit.getByRole("checkbox", { name: "Thrown?" }));
@@ -164,9 +164,9 @@ test("a Custom base weapon stores the old details, and another base weapon remov
   // As the old save, Versatile without its dice is not stored. All, or a base weapon, removes the details.
   renderAt("/content/edit/magicItem/bone-club");
   await form("Edit magic item");
-  fireEvent.click(group("Base weapon details").getByRole("checkbox", { name: "Versatile?" }));
-  fireEvent.click(group("Base weapon details").getByRole("checkbox", { name: "Versatile?" }));
-  expect(group("Base weapon details").getByRole("checkbox", { name: "Versatile?" })).toBeChecked();
+  fireEvent.click(group("Base weapon properties").getByRole("checkbox", { name: "Versatile?" }));
+  fireEvent.click(group("Base weapon properties").getByRole("checkbox", { name: "Versatile?" }));
+  expect(group("Base weapon properties").getByRole("checkbox", { name: "Versatile?" })).toBeChecked();
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
   expect(stored("bone-club")!.item).not.toHaveProperty([`${W}versatile`]);
@@ -185,7 +185,7 @@ test("a Custom base weapon stores the old details, and another base weapon remov
       await choose("Base weapon", "Specific");
       await pick("Base weapon", "Add a base weapon", choice);
     }
-    expect(screen.queryByRole("group", { name: "Base weapon details" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Base weapon properties" })).toBeNull();
     fireEvent.click(save());
     await screen.findByRole("heading", { name: "My Content" });
     expect(stored("bone-club")!.item).toEqual({

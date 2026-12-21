@@ -34,7 +34,7 @@ const packFeature = (name: string): ItemRecord => {
   const feature = [...SUGGESTION_PACK, ...RULES_PACK].find((f) => f.name === name)!;
   return { "~:name": feature.name, "~:description": feature.description };
 };
-const usesButton = (n = 1) => screen.queryByRole("button", { name: `Feature ${n} uses: Use this` });
+const usesButton = (n = 1) => screen.queryByRole("button", { name: `Feature ${n} interactivity: Use this` });
 const typeButton = (n = 1) => screen.queryByRole("button", { name: `Feature ${n} type: Use this` });
 /** The text of the line that has the button. */
 const lineOf = (button: HTMLElement | null) => button?.closest("p")?.textContent ?? null;
@@ -64,7 +64,7 @@ test("nothing is stored before the click; one click fills the control; the line 
   expect(current).toBe(start);
   fireEvent.click(usesButton()!);
   expect(trait()["~:frequency"]).toEqual({ "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": 1 });
-  expect(screen.getByRole("group", { name: "Feature 1 Uses" }).querySelector("[aria-pressed=true]")?.textContent).toBe("Fixed");
+  expect(screen.getByRole("group", { name: "Feature 1 Interactivity" }).querySelector("[aria-pressed=true]")?.textContent).toBe("Fixed");
   expect(usesButton()).toBeNull();
   // The type line stays until its own click.
   expect(trait()["~:type"]).toBeUndefined();
@@ -72,7 +72,7 @@ test("nothing is stored before the click; one click fills the control; the line 
   expect(trait()["~:type"]).toBe("~:action");
   expect(typeButton()).toBeNull();
   // No uses again: the line comes back.
-  press("Feature 1 Uses", "None");
+  press("Feature 1 Interactivity", "None");
   expect(usesButton()).not.toBeNull();
 });
 
@@ -83,7 +83,7 @@ test("a feature with uses shows no uses line", () => {
 
 test("a stored null frequency is no uses: the control shows None, and the line shows", () => {
   const start = renderTraits([{ ...packFeature("Second Breath"), "~:frequency": null }]);
-  expect(screen.getByRole("group", { name: "Feature 1 Uses" }).querySelector("[aria-pressed=true]")?.textContent).toBe("None");
+  expect(screen.getByRole("group", { name: "Feature 1 Interactivity" }).querySelector("[aria-pressed=true]")?.textContent).toBe("None");
   expect(usesButton()).not.toBeNull();
   expect(current).toBe(start);
   fireEvent.click(usesButton()!);
@@ -106,23 +106,23 @@ async function byHand(name: string, steps: () => Promise<void> | void) {
 test("Use this stores the same frequency as the control for the same choice", async () => {
   const combobox = (name: string) => screen.getByRole("combobox", { name });
   const [fixed, fixedByHand] = await byHand("Warding Hand", async () => {
-    press("Feature 1 Uses", "Fixed");
+    press("Feature 1 Interactivity", "Fixed");
     await pickOption(combobox("Feature 1 amount"), "3");
     press("Feature 1 Recharges", "Short rest");
   });
   expect(fixed).toEqual(fixedByHand);
   const [ability, abilityByHand] = await byHand("Song of Courage", async () => {
-    press("Feature 1 Uses", "Scaled");
+    press("Feature 1 Interactivity", "Scaled");
     await pickOption(combobox("Feature 1 equal to"), "Charisma modifier");
   });
   expect(ability).toEqual(abilityByHand);
   expect(ability).toEqual({ "~:units": "~:orcpub.dnd.e5.units/long-rest", "~:amount": { "~:ability": "~:cha", "~:min": 1 } });
   const [prof, profByHand] = await byHand("Sure Footing", () => {
-    press("Feature 1 Uses", "Scaled");
+    press("Feature 1 Interactivity", "Scaled");
   });
   expect(prof).toEqual(profByHand);
   const [day, dayByHand] = await byHand("Mist Walk", async () => {
-    press("Feature 1 Uses", "Fixed");
+    press("Feature 1 Interactivity", "Fixed");
     await pickOption(combobox("Feature 1 amount"), "2");
     press("Feature 1 Recharges", "Dawn");
   });
@@ -144,8 +144,8 @@ test("the type line shows only while the type is Other: no type, or :other", () 
 
 test("a hint shows a line with no button; text with no suggestion shows no line", () => {
   renderTraits([packFeature("Old Charm"), packFeature("Keen Strike"), packFeature("Two Ways")]);
-  expect(screen.getByText(/It may name uses, but no clear amount\. Set the uses by hand\./).textContent).toBe(
-    "The text says “You regain all expended uses of this trait when you finish a long rest.” It may name uses, but no clear amount. Set the uses by hand.",
+  expect(screen.getByText(/The text may describe interactivity, but gives no clear amount\. Set it by hand\./).textContent).toBe(
+    "The text says “You regain all expended uses of this trait when you finish a long rest.” The text may describe interactivity, but gives no clear amount. Set it by hand.",
   );
   expect(screen.queryAllByRole("button", { name: /Use this/ })).toEqual([]);
   expect(screen.queryAllByText(/^The text says/)).toHaveLength(1);

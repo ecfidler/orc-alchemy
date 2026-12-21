@@ -66,12 +66,12 @@ test("the box of the key ability of the first class has the Key ability tag, in 
   // The engine's character is a barbarian: Strength.
   open(dwarf());
   expect(read("data-key-ability")).toEqual(["Key ability", "", "", "", "", ""]);
-  expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: key ability");
+  expect(box("Strength").querySelector("[data-tokens]")!.getAttribute("title")).toBe("Barbarian: main ability");
   cleanup();
   // A cleric: its spellcasting ability, Wisdom. The dwarf's +2 Constitution keeps its token.
   open(engine().setClass(dwarf(), 0, "cleric"));
   expect(read("data-key-ability")).toEqual(["", "", "", "", "Key ability", ""]);
-  expect(within(box("Wisdom")).getByText("Cleric: key ability")).toBeTruthy();
+  expect(within(box("Wisdom")).getByText("Cleric: main ability")).toBeTruthy();
   expect(read("data-source-tag")[2]).toBe("+2 Race");
 });
 

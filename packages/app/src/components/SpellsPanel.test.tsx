@@ -69,7 +69,7 @@ test("the header has the title, the class line and, with one source, the three b
   expect(within(dialog).getByRole("group", { name: "Spellcasting ability" }).textContent).toBe("WIS");
   // No character name in the header.
   expect(within(dialog).queryByText("Ilsa Brightwater")).toBeNull();
-  expect(within(dialog).getByRole("link", { name: "Change spells in the builder" }).getAttribute("href")).toBe("/build/abc#spells");
+  expect(within(dialog).getByRole("link", { name: "Edit spells in the builder" }).getAttribute("href")).toBe("/build/abc#spells");
 });
 
 test("on a phone the header has the three numbers with no frames, and the builder link is the short Builder with the full name", async () => {
@@ -80,9 +80,9 @@ test("on a phone the header has the three numbers with no frames, and the builde
   expect(within(dialog).getByRole("group", { name: "Spell save DC" }).textContent).toBe("15");
   expect(within(dialog).getByRole("group", { name: "Spell attack" }).textContent).toBe("+7");
   expect(within(dialog).getByRole("group", { name: "Spellcasting ability" }).textContent).toBe("WIS");
-  const link = within(dialog).getByRole("link", { name: "Change spells in the builder" });
+  const link = within(dialog).getByRole("link", { name: "Edit spells in the builder" });
   // The visible text at each width; CSS shows one of the two.
-  expect([...link.querySelectorAll("span")].map((span) => span.textContent)).toEqual(["Change spells in the builder", "Builder"]);
+  expect([...link.querySelectorAll("span")].map((span) => span.textContent)).toEqual(["Edit spells in the builder", "Edit"]);
 });
 
 test("with two sources the header has the class line of each class, and a line of numbers for each source in place of the boxes", async () => {

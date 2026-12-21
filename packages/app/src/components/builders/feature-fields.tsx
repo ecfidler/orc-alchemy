@@ -268,7 +268,7 @@ export function Traits({
                       value={trait[tag("level")]}
                       options={numbers(range(1, 21))}
                       onSelect={(v) => edit.set(["traits", i, "level"], v)}
-                      placeholder="-"
+                      placeholder="Pick a level"
                     />
                   )}
                 </>

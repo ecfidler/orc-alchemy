@@ -197,12 +197,12 @@ export function useAddList(initial: () => Iterable<string>) {
 
 /**
  * The text in the "+ Add a modifier" button: the first three names, then
- * the number of the others, as "Saves, Speeds, Languages and 4 more".
+ * the number of the others, as "Saves, Speeds, Languages and 4 other modifiers".
  */
 export function addExamples(names: string[]): string {
   const rest = names.length - 3;
   const first = names.slice(0, 3).join(", ");
-  return rest > 0 ? `${first} and ${rest} more` : first;
+  return rest > 0 ? `${first} and ${rest} ${rest === 1 ? "other modifier" : "other modifiers"}` : first;
 }
 
 /** A removed modifier and the record at the time of Remove, for Undo. */

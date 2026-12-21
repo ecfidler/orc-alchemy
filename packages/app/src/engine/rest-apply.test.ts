@@ -242,7 +242,7 @@ test("the Dawn dialog gives back the numbers of its fields, up to the spent coun
   const sheet = sheetOf(start);
   const [arcane] = dawnUses(sheet);
   const dawn = (back: DawnBack) => applyRest(e, start, sheet, { kind: "dawn", back });
-  expect(dawn(new Map([[arcane?.id ?? "", 5]]))).toEqual({ entity: withSpent(start, [ARCANE_RECOVERY, 0]), status: "Dawn finished." });
+  expect(dawn(new Map([[arcane?.id ?? "", 5]]))).toEqual({ entity: withSpent(start, [ARCANE_RECOVERY, 0]), status: "Dawn recharge finished." });
   // 0 back changes nothing.
   expect(dawn(new Map([[arcane?.id ?? "", 0]])).entity).toEqual(start);
   // A long rest with Dawn and 0 in the field keeps the Dawn use spent.
@@ -254,7 +254,7 @@ test("the Dawn dialog gives back the numbers of its fields, up to the spent coun
 test("a long rest and a Dawn that change nothing keep the record as it is", () => {
   const entity = untouched(setCurrentHitPoints(engine(), wizardWarlock(), null));
   expect(longRest(entity, true, true)).toEqual({ entity, status: "Long rest finished." });
-  expect(applyRest(engine(), entity, sheetOf(entity), { kind: "dawn", back: new Map() })).toEqual({ entity, status: "Dawn finished." });
+  expect(applyRest(engine(), entity, sheetOf(entity), { kind: "dawn", back: new Map() })).toEqual({ entity, status: "Dawn recharge finished." });
 });
 
 test("a long rest at exhaustion level 4: with 'Ate and drank' the hit points go to full; without it, to the halved maximum as a number (ORC-323)", () => {

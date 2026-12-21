@@ -79,7 +79,7 @@ test("Customize on a pack feat makes '<Name> (Custom)', selects it, and keeps th
   expect(field(dialog, "Description").value).toBe("You know skills.");
   // The copy of a pack feat shows each modifier that holds a value.
   expect(within(dialog).getByRole("group", { name: "Skill or Tool Proficiency" })).toBeTruthy();
-  expect(within(dialog).queryByRole("combobox", { name: "Option source (pack)" })).toBeNull();
+  expect(within(dialog).queryByRole("combobox", { name: "Pack to save in" })).toBeNull();
   expect(within(dialog).queryByRole("button", { name: /delete/i })).toBeNull();
   // The note is for a race, and the line of removed picks shows only when a save removes a pick.
   expect(within(dialog).queryByRole("note")).toBeNull();

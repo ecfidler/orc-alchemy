@@ -93,7 +93,8 @@ export function MyContent() {
 
 /**
  * The table of the stored packs: the name, which opens the page of the pack, what the pack holds, the number of its
- * items, the link to its Review uses page when some of its features may have uses, and its On box.
+ * items, the link to its Review interactivity page when some of its features may have interactivity, and its In
+ * characters box.
  */
 function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
@@ -114,22 +115,26 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
                 <Link to={packPath(pack.id)} className="underline">
                   {packName(pack)}
                 </Link>
-                {pack.displayName !== undefined && <div className={ASIDE}>Stored name: {pack.id}</div>}
+                {pack.displayName !== undefined && <div className={ASIDE}>Imported as: {pack.id}</div>}
               </>
             ),
           },
           { key: "content", heading: "Content", cell: (pack) => packContents(pack.id, pack.plugin), hideNarrow: true },
-          { key: "items", heading: "Items", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end", fit: true },
+          { key: "items", heading: "Entries", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end", fit: true },
           {
             key: "uses",
-            heading: "Uses",
+            heading: "Interactivity",
             fit: true,
             cell: (pack) => {
               const count = usesCount(pack.plugin, skippedOf(skipped, pack.id));
               return (
                 count > 0 && (
-                  <Link to={reviewUsesPath(pack.id)} aria-label={`Review uses in ${packName(pack)}`} className="underline">
-                    Review {count}
+                  <Link
+                    to={reviewUsesPath(pack.id)}
+                    aria-label={`Review ${count} ${count === 1 ? "feature" : "features"} in ${packName(pack)}`}
+                    className="underline"
+                  >
+                    Review {count} {count === 1 ? "feature" : "features"}
                   </Link>
                 )
               );
@@ -137,11 +142,11 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
           },
           {
             key: "on",
-            heading: "On",
+            heading: "In characters",
             fit: true,
             cell: (pack) => (
               <Checkbox
-                aria-label={`${packName(pack)} on`}
+                aria-label={`${packName(pack)} in characters`}
                 checked={packOn(pack)}
                 onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(pack.id, on))}
               />
@@ -160,7 +165,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
     <section aria-labelledby="my-content-magic-items" className="mt-8">
       <SectionRule id="my-content-magic-items">Magic items</SectionRule>
       <p className="mt-2 max-w-[720px] text-[15px] text-ink-muted">
-        Magic items come from a dmv-export bundle or the magic item form. They are not in .orcbrew files, because the old app has no magic-item homebrew.
+        Magic items come from a Dungeon Master's Vault export (dmv-export.json) or from the magic item form. .orcbrew files cannot hold them.
       </p>
       <Table
         aria-labelledby="my-content-magic-items"
@@ -171,7 +176,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
           { key: "name", heading: "Name", cell: ({ name }) => name },
           {
             key: "on",
-            heading: "On",
+            heading: "In characters",
             fit: true,
             cell: ({ id, name, enabled }) => (
               <Checkbox aria-label={name} checked={enabled} onCheckedChange={(on) => report(useHomebrew.getState().setMagicItemEnabled(id, on))} />

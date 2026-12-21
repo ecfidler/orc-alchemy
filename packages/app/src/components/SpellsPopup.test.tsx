@@ -94,7 +94,7 @@ test("Eldritch Invocations of warlock-10-drow has the control of its kind, not t
   const invocations = region("Eldritch Invocations");
   expect(screen.queryByRole("button", { name: "Add spells: Eldritch Invocations" })).toBeNull();
   // 5 picks from more than 6 options: the ui Picker, with the picks as tokens and its add button.
-  expect(invocations.getByRole("button", { name: /^Add a choice/ })).toBeTruthy();
+  expect(invocations.getByRole("button", { name: /^Add: Eldritch Invocations/ })).toBeTruthy();
   // The spell selections of the warlock keep the popup.
   for (const name of ["Warlock Cantrips Known", "Warlock Spells Known", "Book of Shadows Cantrips", "Book of Ancient Secrets Rituals"])
     expect(screen.getByRole("button", { name: `Add spells: ${name}` })).toBeTruthy();

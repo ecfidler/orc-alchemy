@@ -268,7 +268,7 @@ function CountText({ count, withClass, prepareMode }: { count: PrepareCount; wit
  * The prepare line of the spell view: for a spell that the user can
  * prepare, the box with "Prepared" or "Not prepared" and the prepare count of
  * its class; for an always-prepared spell, the lock and "Always prepared. It
- * does not count." It works outside prepare mode too. A cantrip and a known
+ * does not count toward your prepared spells." It works outside prepare mode too. A cantrip and a known
  * spell have no line.
  */
 function PrepareLine({
@@ -290,7 +290,7 @@ function PrepareLine({
     return (
       <p className="flex items-center gap-2.5 font-sans text-[13.5px] text-ink-muted">
         <LockIcon />
-        Always prepared. It does not count.
+        Always prepared. It does not count toward your prepared spells.
       </p>
     );
   return (
@@ -430,15 +430,15 @@ function PanelBody({
           </div>
         )}
         {builderHref && (
-          // On a phone the link is the short "Builder", so the bar is one line (ORC-501). Its name stays the full text.
+          // On a phone the link is the short "Edit", so the bar is one line (ORC-501, ORC-573). Its name stays the full text.
           <Link
             to={builderHref}
-            aria-label="Change spells in the builder"
+            aria-label="Edit spells in the builder"
             className="ml-auto underline underline-offset-2 max-[600px]:py-2.5 max-[600px]:whitespace-nowrap"
           >
             <PixelIcon name="pencil" />
-            <span className="max-[600px]:hidden">Change spells in the builder</span>
-            <span className="hidden max-[600px]:inline">Builder</span>
+            <span className="max-[600px]:hidden">Edit spells in the builder</span>
+            <span className="hidden max-[600px]:inline">Edit</span>
           </Link>
         )}
       </div>

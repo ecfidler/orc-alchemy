@@ -191,7 +191,7 @@ test("a sorcerer and a warlock: no count, no button and no boxes", async () => {
   expect(within(dialog).queryByRole("button", { name: "Prepare spells" })).toBeNull();
   expect(within(dialog).queryAllByRole("checkbox")).toEqual([]);
   // The bar has only the builder link.
-  expect(within(dialog).getByRole("link", { name: "Change spells in the builder" })).toBeTruthy();
+  expect(within(dialog).getByRole("link", { name: "Edit spells in the builder" })).toBeTruthy();
 });
 
 test("two classes that prepare: each count has the class name first", async () => {
@@ -263,7 +263,7 @@ test("the first spell, selected at the open, stays selected after its box in the
 test("an always-prepared spell has the lock line; a cantrip has no prepare line", async () => {
   const { dialog } = await renderLive(e2eFile("life-cleric-9"));
   fireEvent.click(row(dialog, "Bless"));
-  expect(view(dialog).textContent).toContain("Always prepared. It does not count.");
+  expect(view(dialog).textContent).toContain("Always prepared. It does not count toward your prepared spells.");
   expect(within(view(dialog)).queryByRole("checkbox")).toBeNull();
   fireEvent.click(row(dialog, "Guidance"));
   expect(within(view(dialog)).queryByRole("checkbox")).toBeNull();

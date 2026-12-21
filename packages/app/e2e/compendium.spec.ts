@@ -64,7 +64,7 @@ test("a filter change moves no part of the list frame, Back leaves the list, and
   expect(await boxes()).toEqual(before);
   await name.fill("zz");
   await expect(count).toHaveText("0 races, 0 subraces");
-  await expect(page.getByText("No races agree with the filters.")).toBeVisible();
+  await expect(page.getByText("No races match. Change the search or clear the filters.")).toBeVisible();
   expect(await boxes()).toEqual(before);
   await name.fill("");
   await pickOption(source, "SRD");
@@ -113,9 +113,9 @@ test("a race opens from its list at its top, its subrace opens from the race, an
   await expect(page).toHaveURL("/compendium/subraces/srd/lightfoot");
   await expect(page.getByRole("heading", { level: 1, name: "Lightfoot" })).toBeVisible();
   // The subrace did not open from the list, so its link back opens the list with no filters.
-  await expect(page.getByRole("link", { name: "Races" })).toHaveAttribute("href", "/compendium/races");
+  await expect(page.getByRole("link", { name: "Back to Races" })).toHaveAttribute("href", "/compendium/races");
   await page.goBack();
-  await page.getByRole("link", { name: "Races" }).click();
+  await page.getByRole("link", { name: "Back to Races" }).click();
   await expect(page).toHaveURL("/compendium/races?source=srd");
   await expect(page.getByRole("combobox", { name: "Source" })).toHaveText("SRD");
   await expect(count).toHaveText("9 races, 4 subraces");
@@ -178,7 +178,7 @@ test("a filter change moves no part of the filter row or the count line of the s
     row: levels.locator("xpath=../.."),
     levels,
     class: page.getByRole("button", { name: /^Class/ }),
-    more: page.getByRole("button", { name: /^More filters/ }),
+    more: page.getByRole("button", { name: /^School and components/ }),
     countLine: count.locator(".."),
   };
   const boxes = async () => {
@@ -195,11 +195,11 @@ test("a filter change moves no part of the filter row or the count line of the s
   await parts.class.click();
   await page.getByRole("menuitemcheckbox", { name: "Wizard" }).click();
   await page.keyboard.press("Escape");
-  await expect(parts.class).toHaveText("Class (1)");
+  await expect(parts.class).toHaveText("Class (1 set)");
   await parts.more.click();
-  await page.getByRole("dialog", { name: "More filters" }).getByRole("checkbox", { name: "Evocation" }).click();
+  await page.getByRole("dialog", { name: "School and components" }).getByRole("checkbox", { name: "Evocation" }).click();
   await page.keyboard.press("Escape");
-  await expect(parts.more).toHaveText("More filters (1)");
+  await expect(parts.more).toHaveText("School and components (1 set)");
   await expect(count).toHaveText("4 spells");
   expect(await boxes()).toEqual(before);
   await page.getByRole("button", { name: "Clear filters" }).click();
@@ -272,11 +272,11 @@ test("a spell far down the filtered table opens its entry, and the link back ret
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.getByRole("heading", { level: 2, name: "Classes" })).toBeVisible();
-  await page.getByRole("link", { name: "Spells" }).click();
+  await page.getByRole("link", { name: "Back to Spells" }).click();
   await expect(page).toHaveURL("/compendium/spells?level=1%2C2&class=wizard");
   await expect(count).toHaveText("58 spells");
   await expect(page.getByRole("button", { name: "2nd" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Class (1)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Class (1 set)" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
   // A filter change keeps the place: the event goes to the chip with no scroll to it.
   await page.getByRole("button", { name: "3rd" }).dispatchEvent("click");

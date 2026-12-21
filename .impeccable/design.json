@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T15:27:18Z",
+  "generatedAt": "2026-12-21T16:27:21Z",
   "title": "Design System: Alchemy 5e",
   "extensions": {
     "colorMeta": {
@@ -657,7 +657,7 @@
       },
       "page-title": {
         "displayName": "Page title",
-        "purpose": "The h1 of a Compendium page: the name of an entry, the name of a list, and \"Compendium\" on the first page. My Content, the page of a pack, Import, the guide to moving from Dungeon Master's Vault, Characters, the homebrew forms, Preferences, the Not found page and the Review uses page have it too."
+        "purpose": "The h1 of a Compendium page: the name of an entry, the name of a list, and \"Compendium\" on the first page. My Content, the page of a pack, Import, the guide to moving from Dungeon Master's Vault, Characters, the homebrew forms, Preferences, the Not found page and the Review interactivity page have it too."
       },
       "entry-heading": {
         "displayName": "Entry heading",
