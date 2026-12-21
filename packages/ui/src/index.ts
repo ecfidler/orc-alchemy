@@ -43,7 +43,7 @@ export { type FlagColor, FlagTab, FlagTabs, type PageWidth, Shell, SkipButton } 
 export { SidePanel, type SidePanelProps } from "./SidePanel.tsx";
 export { SmallPopup, type SmallPopupProps } from "./SmallPopup.tsx";
 export { SplitButton, type SplitButtonItem, type SplitButtonProps } from "./SplitButton.tsx";
-export { LeftMark, leftMarkText, type RailStep, StepRail } from "./StepRail.tsx";
+export { LeftMark, leftMarkText, type RailStep, railMarkWords, StepRail } from "./StepRail.tsx";
 export { NoteCount, StuckNote } from "./StuckNote.tsx";
 export { type ScrollFadeAxis, scrollEdges, useScrollFade } from "./scroll-fade.ts";
 export { type StoredValue, type StoredValueOptions, storedValue, useStoredValue } from "./stored-value.ts";

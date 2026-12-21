@@ -44,6 +44,6 @@ test("a selection heading: Choose 2 in yellow, Remove 1 in red, and Done when no
 test("a step with only picks to remove shows the red mark on the step rail, and its name says so", () => {
   // fighter-3-wizard-2's half-elf has one language too many, which is on the Proficiencies step.
   open(fighter3Wizard2(), "Proficiencies");
-  const proficiencies = within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, remove 1 pick" });
+  const proficiencies = within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, remove 1" });
   expect(within(proficiencies).getByText("Remove 1").dataset.tone).toBe("failed");
 });

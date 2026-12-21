@@ -11,8 +11,8 @@ import { useRepeatsStep, useSectionLevel, useSectionName } from "./builder-conte
 export const Comma = () => <span className="text-[1px] opacity-0">,</span>;
 
 /**
- * A selection's name and its left mark at the right (docs/design/character-builder.md, "Marks, not sentences"): "2
- * left", "Remove 1" or "Done". The mark has a fixed place, so a pick does not move the heading or change its size.
+ * A selection's name and its left mark at the right (docs/design/character-builder.md, "Marks, not sentences"): "Choose
+ * 2", "Remove 1" or "Done". The mark has a fixed place, so a pick does not move the heading or change its size.
  * The mark is a part of the heading text: "Languages, Choose 2". `mark={false}` gives the heading with no mark, for a
  * part that is no selection with picks, such as an inventory list. When the open step has another section of the same
  * name, the name has the sources of the selection (spec, "Text"). `name` replaces the name, for a section that names

@@ -438,7 +438,7 @@ bun run test       # vitest
     tokens. When the X goes and its token stays, the focus goes to the
     token's label button.
   - `AddButton`: a wide ghost button, "+ {label}" on the left, and
-    "{remaining} more" on the right, which describes the button. With
+    "{remaining} options" ("1 option") on the right, which describes the button. With
     `detail`, it shows that text after the label in place of the count,
     and the text describes the button. It gives a ref.
   - `Picker`: some `value`s from a long list of `options` (ListModal
@@ -763,7 +763,8 @@ bun run test       # vitest
     calls `onStepChange` with the value. `left` above 0 shows the number as
     a small tilted yellow note, and `over` above 0 shows a red "Remove 1". The
     marks are hidden from a screen reader, and the name of the button has
-    them in words: "Class, 2 picks left", "Class, remove 1 pick". A
+    them in words: "Class, choose 2", "Class, remove 1"
+    (`railMarkWords`). A
     `dimmed` step has nothing to pick: its number and label have a lighter
     color that keeps 4.5 : 1, and it still opens. Each step keeps the place
     of its mark, also with no mark. The row does not wrap: when it is wider than its
@@ -772,7 +773,7 @@ bun run test       # vitest
     it then has the scroll cue (`useScrollFade` on the inline axis,
     ORC-504). Styles: `src/rail.css`.
   - `LeftMark`: the mark of a selection at the right of its heading.
-    `left` above 0 gives "2 left" as a small tilted yellow note, below 0 gives
+    `left` above 0 gives "Choose 2" as a small tilted yellow note, below 0 gives
     "Remove 1" as a red one, and 0 gives the check icon and "Done" in
     muted text; with `success`, "Done" is green and semibold, for a
     selection that the user completes in a popup, with nothing left to
@@ -781,9 +782,9 @@ bun run test       # vitest
     the mark changes. Put it last in a heading that is a flex row. Its
     text is a part of the heading text: end the name with a comma that does
     not show and stays in the line (not `sr-only`, which a browser reads
-    with a space before it), so a screen reader reads "Languages, 2 left".
+    with a space before it), so a screen reader reads "Languages, Choose 2".
     Styles: `src/rail.css`.
-  - `leftMarkText`: the words of a `LeftMark` as a string: "2 left",
+  - `leftMarkText`: the words of a `LeftMark` as a string: "Choose 2",
     "Remove 1" or "Done". Use it where the words show without the mark,
     for example in a live region.
   - `NoteCount`: an inline count that is only a mark, as on a step

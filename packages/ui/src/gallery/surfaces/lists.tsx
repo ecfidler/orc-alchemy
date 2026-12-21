@@ -275,7 +275,7 @@ function StepRailExamples() {
             Sizes
             <NoteCount>2</NoteCount>
           </Button>
-          <Button aria-label="Colors, remove 1 pick">
+          <Button aria-label="Colors, remove 1">
             Colors
             <NoteCount tone="failed">Remove 1</NoteCount>
           </Button>

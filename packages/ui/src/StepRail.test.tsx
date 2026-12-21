@@ -35,9 +35,9 @@ test("the marks of a step are numbers and red marks, and the name has them in wo
   expect(left.className).toBe("ui-inline-note");
   expect(left.dataset.tone).toBe("act");
   expect(left.getAttribute("aria-hidden")).toBe("true");
-  const cells = screen.getByRole("button", { name: "Cells, remove 1 pick" });
+  const cells = screen.getByRole("button", { name: "Cells, remove 1" });
   expect(within(cells).getByText("Remove 1").dataset.tone).toBe("failed");
-  expect(screen.getByRole("button", { name: "Both, choose 1, remove 3 picks" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Both, choose 1, remove 3" })).toBeTruthy();
   // A step with no picks left has no mark.
   expect(screen.getByRole("button", { name: "Start" }).querySelector(".ui-inline-note")).toBeNull();
 });
@@ -92,7 +92,7 @@ test("the row has the scroll cue on the inline axis: a shade on each side with m
   expect(sides()).toEqual([false, false]);
 });
 
-test("a left mark: n left in yellow, Remove n in red, and a check with Done, in the same box", () => {
+test("a left mark: Choose n in yellow, Remove n in red, and a check with Done, in the same box", () => {
   const { rerender } = render(
     <h3>
       Rows

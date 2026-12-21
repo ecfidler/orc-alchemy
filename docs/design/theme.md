@@ -397,8 +397,8 @@ homebrew forms. They have no game words: the app gives the lists.
   can have another name, for example "Put back {first value}". When the X
   goes and the token stays, the focus goes to the token's name button.
 * **AddButton:** a `wide` button, "+ Add a part" on the left and the number
-  of options that remain ("15 options", or "1 option") on the right (ORC-572). With `detail`, the
-  button shows that text after the label in place of the count: small and
+  of options that remain ("15 options", or "1 option") on the right
+  (ORC-572). With `detail`, the button shows that text after the label in place of the count: small and
   muted, cut with "…", and on a second line that wraps in a button that is
   narrower than 520px.
 * **Picker:** Tokens, in the order of the options, then an AddButton that

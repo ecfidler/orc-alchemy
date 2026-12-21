@@ -3,7 +3,7 @@
 // autosaves. The step rail, the step title, Back and Next, and the left marks
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
-import { Button, ButtonLink, NoteCount, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";
+import { Button, ButtonLink, NoteCount, railMarkWords, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";
 import { cloneElement, Fragment, type ReactElement, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
   type BuilderSelection,
@@ -290,10 +290,7 @@ type ForwardKind = "next" | "sheet" | undefined;
 const forwardKind = (next: BuilderStep | undefined, sheetLink: ReactElement | undefined): ForwardKind => (next ? "next" : sheetLink ? "sheet" : undefined);
 
 /** The name of a step button with its marks in words, as the rail gives it: "Equipment, choose 7". */
-const pickWords = (name: string, toDo: number, tooMany: number) => {
-  const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
-  return [name, toDo > 0 && `choose ${toDo}`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
-};
+const pickWords = (name: string, toDo: number, tooMany: number) => [name, ...railMarkWords(toDo, tooMany)].join(", ");
 
 /**
  * The part of the open step for one of its selections: the ability score control, the starting equipment group (for

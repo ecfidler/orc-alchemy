@@ -4,8 +4,6 @@ import { PixelIcon } from "./Icon.tsx";
 import { InlineNote, NoteCount } from "./StuckNote.tsx";
 import { useScrollFade } from "./scroll-fade.ts";
 
-const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
-
 /** One step of a `StepRail`. */
 export interface RailStep {
   /** The value that `current` and `onStepChange` use. */
@@ -64,13 +62,12 @@ export function StepRail({
         {steps.map((step, i) => {
           const left = step.left ?? 0;
           const over = step.over ?? 0;
-          const words = [left > 0 && `choose ${left}`, over > 0 && `remove ${picks(over)}`].filter(Boolean);
           return (
             <li key={step.value} className="ui-rail-item">
               <Button
                 variant="bare"
                 // The marks in words. A hidden text in the button would get a space before its comma.
-                aria-label={[step.label, ...words].join(", ")}
+                aria-label={[step.label, ...railMarkWords(left, over)].join(", ")}
                 aria-current={step.value === current ? "step" : undefined}
                 data-dimmed={step.dimmed ? "" : undefined}
                 onClick={() => onStepChange(step.value)}
@@ -93,6 +90,12 @@ export function StepRail({
     </nav>
   );
 }
+
+/**
+ * The marks of a rail step in words, for the name of its button: "choose 2" when `left` is above 0, and "remove 1"
+ * when `over` is (ORC-572). The rail and the step buttons of the builder name a step with them: "Class, choose 2".
+ */
+export const railMarkWords = (left: number, over: number) => [...(left > 0 ? [`choose ${left}`] : []), ...(over > 0 ? [`remove ${over}`] : [])];
 
 /**
  * The words of a left mark (LeftMark): "Choose 2" when `left` is above 0,

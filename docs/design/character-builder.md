@@ -126,8 +126,9 @@ The builder does not say in a sentence how many picks are left.[^orc-330]
 * The "Still to do" list and the line "Every choice is made." go.
 * A **left mark** is a yellow inline note that says what to do and how
   many: "Choose 2". Until ORC-572 it said "2 left", which a user who is
-  new to the 5e rules could not read.[^orc-572] It shows on the step in the rail as the number only, and at the right of
-  the heading of each selection.
+  new to the 5e rules could not read.[^orc-572] It shows on the step in
+  the rail as the number only, and at the right of the heading of each
+  selection.
 * A selection with too many picks has a red mark, "Remove 1". The step
   in the rail shows the red mark too.
 * A selection with no pick left shows a check icon and "Done".
