@@ -43,16 +43,19 @@ export function LabelledSelect<T>({
   value,
   options,
   onSelect,
+  placeholder = "Pick a number",
 }: {
   label: string;
   name: string;
   value: unknown;
   options: readonly SelectOption<T>[];
   onSelect: (value: T) => void;
+  /** The text with no value: "Pick a number" for an amount, "Pick a level" for a level (ORC-573). */
+  placeholder?: string;
 }) {
   return (
     <FieldLabel label={label}>
-      <Select<T> aria-label={name} value={value as T} options={options} onValueChange={onSelect} placeholder="-" />
+      <Select<T> aria-label={name} value={value as T} options={options} onValueChange={onSelect} placeholder={placeholder} />
     </FieldLabel>
   );
 }
@@ -102,6 +105,7 @@ export function LevelRows<T>({
               <LabelledSelect
                 label="From level"
                 name={`${name} row ${n} from level`}
+                placeholder="Pick a level"
                 value={step.from}
                 options={LEVELS.filter((l) => l > low && l < high).map((l) => [l, String(l)])}
                 onSelect={(from) => {

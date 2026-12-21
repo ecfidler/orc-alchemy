@@ -754,7 +754,7 @@ Scenarios:
 # The spells table
 
 The spells list is one table.[^orc-383] It is one long list of all the
-spells that agree with the filters. It has no pages.
+spells that match the filters. It has no pages.
 
 ## The columns
 
@@ -818,7 +818,10 @@ spells that agree with the filters. It has no pages.
 * The name box and the source filter are in the heading row, as on each
   list.
 
-The filter row keeps its height and its place when a filter changes.
+The filter row keeps its height and its place when a filter changes. The
+exception is a page narrower than 640px: Class and School and components
+stay on one line, so each takes the width of its text, and a count such as
+"(2 set)" moves School and components to the right (ORC-573).
 
 # The spell entry
 

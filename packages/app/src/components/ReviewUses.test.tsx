@@ -138,7 +138,7 @@ test("a file with no such features shows no count; a file of two packs names eac
   renderAt("/import");
   const list = await screen.findByRole("list", { name: "Suggested interactivity" });
   expect(list.textContent).toBe(`Pack A: ${countLine(REVIEW_ROWS.length)}`);
-  expect(within(list).getByRole("link", { name: "Review interactivity in Pack A" }).getAttribute("href")).toBe("/content/review-interactivity/Pack%20A");
+  expect(within(list).getByRole("link", { name: "Review them in Pack A" }).getAttribute("href")).toBe("/content/review-interactivity/Pack%20A");
 });
 
 test("the import log offers the suggested uses: Add writes what Save on the Review uses page writes, and the hints stay (ORC-424)", async () => {
@@ -202,10 +202,10 @@ test("My Content and the page of the pack show the count and the link for a pack
   await useHomebrew.getState().saveItem("Other", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Other" });
   renderAt("/content");
   // The packs table has the count in the link of the row of the pack.
-  const link = await screen.findByRole("link", { name: `Review interactivity in ${REVIEW_PACK}` });
+  const link = await screen.findByRole("link", { name: `Review ${REVIEW_ROWS.length} features in ${REVIEW_PACK}` });
   expect(link.textContent).toBe(`Review ${REVIEW_ROWS.length} features`);
   expect(link.getAttribute("href")).toBe(PAGE);
-  expect(screen.queryByRole("link", { name: "Review interactivity in Other" })).toBeNull();
+  expect(screen.queryByRole("link", { name: /^Review .* in Other$/ })).toBeNull();
   // The page of the pack has the line of the import log.
   cleanup();
   renderAt(`/content/pack/${encodeURIComponent(REVIEW_PACK)}`);
@@ -480,7 +480,7 @@ test("a skipped row does not come back after a reload, comes back with Show skip
 
   // My Content counts the rows that stay: the hints. The skipped row is not counted.
   renderAt("/content");
-  expect((await screen.findByRole("link", { name: `Review interactivity in ${REVIEW_PACK}` })).textContent).toBe(`Review ${HINTS.length} features`);
+  expect((await screen.findByRole("link", { name: `Review ${HINTS.length} features in ${REVIEW_PACK}` })).textContent).toBe(`Review ${HINTS.length} features`);
 });
 
 test("an unchecked hint row is not skipped after Save; deleting the pack forgets its skipped rows", async () => {

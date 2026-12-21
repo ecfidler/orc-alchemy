@@ -211,9 +211,9 @@ export function stepsText<T>(steps: readonly LevelStep<T>[], text: (value: T) =>
   return `${text(first.value)}${rest.length > 0 ? ` (${rest.join(", ")})` : ""}`;
 }
 
-/** The text of a rest rule: "Short rest", "Long rest (1) from level 10". */
+/** The text of a rest rule: "Short rest", "Long rest: +1 from level 10", as the tags of the sheet (ORC-573). */
 const ruleText = (rule: RestRule, level: number) =>
-  `${REST_NAMES[rule.rest]}${rule.amount === "all" ? "" : ` (${rule.amount})`}${rule.from !== undefined && rule.from > level ? ` from level ${rule.from}` : ""}`;
+  `${REST_NAMES[rule.rest]}${rule.amount === "all" ? "" : `: +${rule.amount}`}${rule.from !== undefined && rule.from > level ? ` from level ${rule.from}` : ""}`;
 
 /**
  * The one line of a resource of the class in a subclass form, such as "Ki points equal to the monk level · Short

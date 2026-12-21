@@ -1045,14 +1045,14 @@ request as this document.[^orc-460]
 * [Resources](homebrew-forms.md#resources): the Resources section of the
   class and subclass forms, the resource card with its fixed fields, the
   button "Add a die, rest rule or fact" and the preview.
-* [Interactivity control](homebrew-forms.md#interactivity-control): the amount "By level"
+* [Uses control](homebrew-forms.md#uses-control): the amount "By level"
   and the proficiency bonus times a number, for a plain use and for a
   resource.
 * [Cost](homebrew-forms.md#cost): the Cost control of a feature card,
   and the cost block of the picks of a selection.
 * The forms get no Group field and no field for a shared count.
 
-# Suggested interactivity
+# Suggested uses
 
 The text rules of the app suggest a plain use, a resource or an option
 for a pack feature. The user saves a suggestion or skips it. The sheet
@@ -1067,7 +1067,7 @@ Homebrew forms spec.
 * [After an import](homebrew-forms.md#after-an-import): the offer counts
   the three kinds, "Add interactivity to the N features" writes them all,
   and the line after the add has an Undo button.[^orc-547]
-* [Review interactivity page](homebrew-forms.md#review-interactivity-page): the resource
+* [Review uses page](homebrew-forms.md#review-uses-page): the resource
   row, the option row, the row that replaces a plain use, and the row of
   a selection.
 

@@ -25,7 +25,7 @@ export function UnresolvedContent({ characterName, unresolved, onRemap }: { char
   return (
     <>
       <p>Missing choices:</p>
-      <ul aria-label={`Unresolved content for ${characterName}`} className="ml-4 list-disc space-y-1">
+      <ul aria-label={`Missing choices for ${characterName}`} className="ml-4 list-disc space-y-1">
         {unresolved.map((u) => {
           const parent = unresolvedParent(u, unresolved);
           return (
@@ -102,7 +102,7 @@ export function OpenCharacterGaps({ characterName }: { characterName: string }) 
   );
   return (
     <StuckNote note={note}>
-      <section aria-label="Unresolved content" className="border border-rule-strong px-2 pb-2">
+      <section aria-label="Missing choices" className="border border-rule-strong px-2 pb-2">
         <UnresolvedContent characterName={characterName} unresolved={unresolved} />
       </section>
     </StuckNote>

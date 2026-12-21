@@ -403,17 +403,17 @@ function SheetPage() {
   );
 }
 
-/**
- * The builder. The hash of the URL names the step, `#spells` (stepHash), and each change of step is an entry of the
- * browser history, so Back and Forward move between the steps (ORC-434). The old `?step=Spells` still opens its step.
- * Its last step links to the sheet.
- */
 /** The old path of the Review interactivity page, content/review-uses/:pack, goes to the new path (ORC-547). */
 function OldReviewPath() {
   const { pack = "" } = useParams();
   return <Navigate to={reviewUsesPath(pack)} replace />;
 }
 
+/**
+ * The builder. The hash of the URL names the step, `#spells` (stepHash), and each change of step is an entry of the
+ * browser history, so Back and Forward move between the steps (ORC-434). The old `?step=Spells` still opens its step.
+ * Its last step links to the sheet.
+ */
 function BuildPage() {
   const [params] = useSearchParams();
   const { pathname, hash } = useLocation();

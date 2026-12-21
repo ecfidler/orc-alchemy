@@ -568,7 +568,7 @@ Interactivity of the feat, Features. The other 14 groups are in the add list.
 
 The one prerequisite picker is always shown, because it holds the race
 prerequisites, which are a common modifier. For "Interactivity of the
-feat" and Features, see [Interactivity on a feat](#interactivity-on-a-feat).
+feat" and Features, see [Uses on a feat](#uses-on-a-feat).
 
 ## Race
 
@@ -701,7 +701,7 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
 Always shown: name, type, rarity, description, base weapon or armor (when it
 applies), base weapon properties (a new weapon only), Attunement, Item
 properties, and Interactivity, the last section (ORC-532, ORC-547). See
-[The Interactivity section of the magic item form](#the-interactivity-section-of-the-magic-item-form).
+[The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form).
 
 Add list (7): Ability scores, Saving throw bonus, Speed bonus, Damage
 resistances, Damage vulnerabilities, Damage immunities, Condition
@@ -728,8 +728,10 @@ Legendary actions.
 The four damage and condition groups are pickers. Languages is a picker
 with search.
 
-Actions / features is the feature list, with the monster types (Passive,
-Action, Legendary Action). The form stores the uses of a monster feature,
+Actions / features is the feature list, with the monster types (Other,
+Action, Legendary Action). Other is no stored type: it holds the traits,
+the reactions and the bonus actions of a monster, thus it is not
+"Passive". The form stores the uses of a monster feature,
 but nothing reads a scaled amount on a monster: the engine resolves a
 scaled amount only for the features of a character.
 
@@ -820,7 +822,7 @@ Scenarios:
   **when** the user saves, **then** the saved record has the features in
   the order of the cards, with no new field.
 
-# Interactivity
+# Uses
 
 The form says "Interactivity" for the uses, the pool, the recharge and the
 cost of a feature (ORC-547).[^orc-547] "Use" stays the unit of a count.
@@ -865,7 +867,7 @@ above 1, and a table by level. The
 has the stored shape and the rule of the sheet. The old app shows the
 amount that the `:frequency` keeps.
 
-## Interactivity control
+## Uses control
 
 A segmented toggle None / Fixed / Scaled / By level, under the label
 "Interactivity".
@@ -924,11 +926,11 @@ your paladin level. A level 5 character gets 25." For an ability: "… with 16
 Wisdom gets 3". No other sentence shows. The preview shows the rest, and
 most users copy content from another source.
 
-## The Interactivity section of the magic item form
+## The Uses section of the magic item form
 
 The magic item form has a section "Interactivity" as its last section, after
 Other modifiers. It always shows (ORC-532). The
-[Inventory spec](inventory.md#the-interactivity-of-an-item) gives the shape of
+[Inventory spec](inventory.md#the-uses-of-an-item) gives the shape of
 the uses of an item and their source.
 
 * The help line under the rule of the section: "A character with this
@@ -969,7 +971,7 @@ cost buttons. Nothing is saved. "Start again" resets the spent counts.
 suggestion, the yellow line of a feature card is under the Uses field,
 with "Use this". The line also writes the options that the rules find.
 The rules are `suggestItemUses` of the port (see
-[Suggested interactivity](#suggested-interactivity)).
+[Suggested uses](#suggested-uses)).
 
 * A hint, with no button, shows when the text names uses but no clear
   amount.
@@ -987,7 +989,7 @@ Scenarios:
   line "Potions and scrolls are consumable. Suggested: Consumable. Use
   this" shows.
 
-## Interactivity on a feat
+## Uses on a feat
 
 * An "Interactivity of the feat" section has Type, the Interactivity
   control and the preview.
@@ -1030,7 +1032,7 @@ look is in the prototype
   * **Level**: the class level that gives the resource.
   * **Description.**
   * **Amount**: the Interactivity control without None. See
-    [Interactivity control](#interactivity-control).
+    [Uses control](#uses-control).
   * **Recharges**: Short rest / Long rest / Dawn. A resource has no
     Turn. It is the first rest rule, and it gives back all.
 * One **Add a die, rest rule or fact** button at the end of the card opens a list: Die,
@@ -1109,7 +1111,7 @@ resource. The forms have no Group field.
   Selections row gives. During the edit it keeps them, so a row that
   changes its type and changes back keeps its costs.
 
-# Suggested interactivity
+# Suggested uses
 
 Most imported features have no uses, because no form wrote them before M9.
 The app reads the text of a feature and suggests uses and a type. It uses
@@ -1122,7 +1124,7 @@ amount and the unit name), "regains … expended charges daily at dawn"
 (Dawn, with all or a roll), "can't be used again until the next dawn" (1
 use, Dawn), and "until N days have passed" (the recharge Other with the
 text). The port tests them against the SRD records. See
-[The Interactivity section of the magic item form](#the-interactivity-section-of-the-magic-item-form)
+[The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form)
 and [Review abilities: Magic items](#review-abilities-magic-items).
 
 ## Rules
@@ -1269,13 +1271,14 @@ the features and the selection picks of one class or subclass together.
 When a feature has no uses and its text gives a suggestion, a yellow line
 is under the Interactivity control: The text says "…". Suggested: 1 use, short rest.
 [Use this]. One click fills the control. The same line shows for a type,
-when the type is Passive.
+when the type is Passive (on a monster: Other).
 
 * The lines are under the Interactivity toggles and above the preview. Uses and type
   each have their own line and their own "Use this" button.
-* For a hint, the line has no button: The text says "…" It may name uses,
-  but no clear amount. Set the uses by hand.
-* Other is no stored type, `""` (the monster's Other) or `:other`.
+* For a hint, the line has no button: The text says "…" The text may
+  describe interactivity, but gives no clear amount. Set it by hand.
+* Passive is the stored `:other`. The monster's Other is no stored type,
+  `""`.
 * The lines show on the monster form too. A type line shows only when the
   type list of the form has that type, so a monster gets no line for a
   bonus action or a reaction.
@@ -1361,7 +1364,7 @@ Scenarios:
 * **When** the user checks one row and clicks Save, **then** that item
   has the uses, and the other rows do not change.
 
-## Review interactivity page
+## Review uses page
 
 * The import log says "N features may have interactivity to set up.", with
   a **Review them** link ("1 feature may have interactivity to set up.

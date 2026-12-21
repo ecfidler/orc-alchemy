@@ -430,7 +430,7 @@ function PanelBody({
           </div>
         )}
         {builderHref && (
-          // On a phone the link is the short "Edit spells", so the bar is one line (ORC-501). Its name stays the full text.
+          // On a phone the link is the short "Edit", so the bar is one line (ORC-501, ORC-573). Its name stays the full text.
           <Link
             to={builderHref}
             aria-label="Edit spells in the builder"

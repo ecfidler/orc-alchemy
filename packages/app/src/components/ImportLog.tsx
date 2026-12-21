@@ -151,7 +151,8 @@ function ChangeText({ change }: { change: Change }) {
         </>
       );
     default:
-      return <>Other automatic fix</>;
+      // A change type with no text of its own shows its data, under the title "Other automatic fixes".
+      return <Code>{JSON.stringify(change)}</Code>;
   }
 }
 
@@ -216,7 +217,7 @@ interface PackUndo {
  * ORC-424). While some features have a suggestion, a note offers to add them all in one step, with a link to review
  * them first and a button that hides the note. The add writes each suggestion to its feature, as Save on the Review
  * uses page writes a checked row, and then a line says how many features got uses. Below is "N features may have
- * uses" for each pack that still has such features, with a link to its Review uses page. The count is of the stored
+ * uses" for each pack that still has such features, with a link to its Review interactivity page. The count is of the stored
  * pack, without its skipped rows. With more than one pack, each line names its pack.
  */
 function SuggestedUses({ result }: { result: LastImport }) {
@@ -254,7 +255,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
     [packs, stored, skipped],
   );
   // The offer counts the features, not the selection rows, and shows while it writes a feature. A pack with only
-  // selection rows has no offer: its line below links to its Review uses page.
+  // selection rows has no offer: its line below links to its Review interactivity page.
   const suggested = found.reduce((sum, { offer }) => sum + offer.counts.features, 0);
   const offered = suggested > 0;
   // The rows of a feature that the offer does not write: the hints, and the rows whose resource row is skipped. As the
@@ -375,7 +376,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
 /**
  * The log of one homebrew import, in the sections of the old app's import
  * log panel: errors, skipped items, the automatic fixes by kind, and the
- * other changes under Advanced details, closed. It also lists the key
+ * other changes under Other automatic fixes, closed. It also lists the key
  * conflicts the import found, and the backgrounds in the loaded packs whose
  * key is not the key of their name. Under the notice, it offers to add the
  * suggested uses of the packs of the file, and says how many features of each

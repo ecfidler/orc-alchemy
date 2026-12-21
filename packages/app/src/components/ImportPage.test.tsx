@@ -241,7 +241,7 @@ test("a bundle's magic items load before its characters, so their keys resolve; 
   const imported = await screen.findByRole("region", { name: "Imported characters" });
   expect(within(imported).getByRole("heading").textContent).toBe("Imported 1 character");
   expect(within(imported).getByText("Loaded 4 magic items")).toBeTruthy();
-  expect(within(imported).queryByRole("list", { name: /^Unresolved content/ })).toBeNull();
+  expect(within(imported).queryByRole("list", { name: /^Missing choices/ })).toBeNull();
   expect(within(imported).getByRole("alert").textContent).toMatch(/^Magic item skipped: Broken Shield: .*type is invalid/);
   expect(useHomebrew.getState().magicItems.map((r) => r.id)).toEqual(["circlet-of-the-hawk", "emberbrand", "pearl-of-stillwater", "wardens-plate"]);
 });
@@ -374,7 +374,7 @@ test("Cancel import stores nothing of the file", async () => {
 // ORC-71: missing content on character import.
 const r8 = () => readFileSync(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"), "utf8");
 const unresolvedKeys = (name = "Unit Seven") =>
-  within(screen.getByRole("list", { name: `Unresolved content for ${name}` }))
+  within(screen.getByRole("list", { name: `Missing choices for ${name}` }))
     .getAllByRole("listitem")
     // The text nodes of the row are "{label}: {key}"; the Remap controls are elements after them.
     .map((li) =>
@@ -392,7 +392,7 @@ function dupB(renames: { contentType: "orcpub.dnd.e5/races" | "orcpub.dnd.e5/sub
 
 async function importR8() {
   choose("Import character file", "r8-unresolved-keys.json", r8());
-  await screen.findByRole("list", { name: "Unresolved content for Unit Seven" });
+  await screen.findByRole("list", { name: "Missing choices for Unit Seven" });
 }
 
 test("a character with unresolved keys lists them; after its pack loads, Check again clears the list", async () => {
@@ -405,7 +405,7 @@ test("a character with unresolved keys lists them; after its pack loads, Check a
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
 
-  await waitFor(() => expect(screen.queryByRole("list", { name: "Unresolved content for Unit Seven" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Missing choices for Unit Seven" })).toBeNull());
   expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
 });
 
@@ -424,7 +424,7 @@ test("Remap gives the option the chosen suggestion, saves the character, and lis
   await pickOption(screen.getByRole("combobox", { name: "Replacement for ironwrought" }), /^Ironwrought.*\(ironwrought-v2/);
   fireEvent.click(remap);
 
-  await waitFor(() => expect(screen.queryByRole("list", { name: "Unresolved content for Unit Seven" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Missing choices for Unit Seven" })).toBeNull());
   const record = (await listCharacters()).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1)!;
   expect(JSON.stringify(record.entity)).toContain("~:ironwrought-v2");
   expect(engine().reconcileMissingContent(record.entity, useHomebrew.getState().homebrew).hasMissing).toBe(false);
@@ -433,7 +433,7 @@ test("Remap gives the option the chosen suggestion, saves the character, and lis
 test("character-test-2 lists its content keys and its other options", async () => {
   renderPage();
   choose("Import character file", "character-test-2.json", readFileSync(join(fixturesDir, "legacy/character-test-2.strict.json"), "utf8"));
-  await screen.findByRole("list", { name: "Unresolved content for Unnamed character" });
+  await screen.findByRole("list", { name: "Missing choices for Unnamed character" });
   expect(unresolvedKeys("Unnamed character")).toEqual([
     "Background: noble",
     "Feat: ritual-caster",
@@ -456,7 +456,7 @@ test("a key under another unresolved key offers no remap until that one resolves
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   await importR8();
 
-  const envoy = within(screen.getByRole("list", { name: "Unresolved content for Unit Seven" }))
+  const envoy = within(screen.getByRole("list", { name: "Missing choices for Unit Seven" }))
     .getAllByRole("listitem")
     .find((li) => li.textContent!.startsWith("Subrace: envoy"))!;
   expect(within(envoy).queryByRole("button", { name: "Remap envoy" })).toBeNull();

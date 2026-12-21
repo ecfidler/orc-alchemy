@@ -292,13 +292,7 @@ export function ResourceCard({
         </Fieldset>
       ))}
       {undo.note}
-      <AddButton
-        ref={addPart}
-        label="Add a die, rest rule or fact"
-        detail="Die, Rest rule, Fact by level"
-        aria-haspopup="dialog"
-        onClick={() => setParts(true)}
-      />
+      <AddButton ref={addPart} label="Add a die, rest rule or fact" aria-haspopup="dialog" onClick={() => setParts(true)} />
       <ListModal
         title="Add a die, rest rule or fact"
         open={parts}

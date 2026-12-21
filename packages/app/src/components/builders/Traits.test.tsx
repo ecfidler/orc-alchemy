@@ -282,7 +282,7 @@ test("the shared list's title and add button; the monster's types: Other stores 
   cleanup();
   const list: FeatureList = {
     types: [
-      ["", "Passive"],
+      ["", "Other"],
       ["~:action", "Action"],
       ["~:legendary-action", "Legendary Action"],
     ],
@@ -292,7 +292,7 @@ test("the shared list's title and add button; the monster's types: Other stores 
   current = { "~:traits": [{ "~:name": "Tail Swipe", "~:type": "~:legendary-action" }] };
   render(<Harness start={current} list={list} />);
   expect(previewSection()).toBe("Features, Traits, and Feats");
-  await choose("Feature 1 type", "Passive");
+  await choose("Feature 1 type", "Other");
   expect(trait()).toEqual({ "~:name": "Tail Swipe" });
   fireEvent.click(screen.getByRole("button", { name: "Add action / feature" }));
   // A feature with no type is empty: no question.

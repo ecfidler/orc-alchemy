@@ -78,7 +78,7 @@ const DICE = [4, 6, 8, 10, 12, 20, 100];
 /** The monster's feature list: its types (Other stores no type), its title and its add button. */
 export const MONSTER_FEATURES: FeatureList = {
   types: [
-    ["", "Passive"],
+    ["", "Other"],
     [tag("action"), "Action"],
     [tag("legendary-action"), "Legendary Action"],
   ],

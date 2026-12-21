@@ -42,18 +42,21 @@ import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** The words of the review link: "Review it" or "Review them". The name of a link that names its pack starts with them. */
+const reviewText = (count: number) => (count === 1 ? "Review it" : "Review them");
+
 /**
  * "N features may have interactivity to set up. Review them", with the link
  * to the pack's page, for the import log and My Content. With namePack, the
- * link is named "Review interactivity in <pack>", for a page that shows more
+ * link is named "Review them in <pack>", for a page that shows more
  * than one pack.
  */
 export function ReviewUsesLink({ pack, count, namePack = false }: { pack: string; count: number; namePack?: boolean }) {
   return (
     <>
       {usesCountText(count)}.{" "}
-      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `Review interactivity in ${pack}` : undefined} className="underline">
-        {count === 1 ? "Review it" : "Review them"}
+      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `${reviewText(count)} in ${pack}` : undefined} className="underline">
+        {reviewText(count)}
       </Link>
     </>
   );

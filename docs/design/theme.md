@@ -1275,7 +1275,7 @@ same row.
 * The page actions come after Save. On the sheet, they are a Rest button
   with the moon icon, a ghost Edit (to the builder) and a ghost Export.
   The action row has no solid button (ORC-485). Rest opens a menu with Short
-  rest, Long rest and Dawn. Narrower than
+  rest, Long rest and Dawn recharge. Narrower than
   720px, the buttons after the save status (Save, Rest, Edit and Export)
   show their labels only, so that the row stays on one line at 390px
   (ORC-318). Narrower than 720px, each button of the row is 40px tall
@@ -1765,8 +1765,9 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   2. **Spells:** Spellcasting.
   3. **Features:** Features & traits, with the rules of
      [Phone layout](#phone-layout).
-  4. **More:** Equipment (with the Gold box), Other proficiencies &
-     languages, Defenses, AC by armor and Notes.
+  4. **Gear & notes:** Equipment (with the Gold box), Other proficiencies &
+     languages, Defenses, AC by armor and Notes. The tab was "More" before
+     ORC-573.
 * A tab with nothing in it does not show. A non-caster has no Spells tab.
 * The sheet always opens on Stats. The app does not remember the tab, and
   the tab is not in the URL.

@@ -604,7 +604,7 @@ Two checkboxes can show, and each is on at the start.
 * **Dawn came during the rest** shows when the character has Dawn uses, a
   resource with a dawn rule, or an item with Dawn uses. A hint under it names one of them: "Uses
   that come back at dawn, such as Arcane Recovery." (ORC-486) The dialog
-  then has the Dawn list (see [Dawn recharge](#dawn-recharge)). When the
+  then has the Dawn list (see [Dawn](#dawn)). When the
   checkbox is off, the list stays in its place and its fields are
   disabled, so the dialog keeps its size.
 
@@ -622,7 +622,7 @@ A long rest does not change inspiration, the conditions, or the uses of
 the groups `round`, `minute` and `hour`. The dialog has no note and no block
 for a character at 0 hit points.
 
-## Dawn recharge
+## Dawn
 
 Dawn is the time when the uses of the group `day` come back. Many magic
 items give back a rolled number of charges, so the app asks for each

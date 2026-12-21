@@ -76,7 +76,7 @@ async function exportEverything(): Promise<string | null> {
 }
 
 /**
- * The Export everything button with its note on the .orcbrew file, as parts of a row that wraps (ORC-484): the note
+ * The "Export all characters and homebrew" button with its note on the .orcbrew file, as parts of a row that wraps (ORC-484): the note
  * and a message of the export each take a line of their own under the row. exportEverything says what it writes.
  */
 export function ExportEverything() {
@@ -94,7 +94,7 @@ export function ExportEverything() {
 }
 
 /**
- * Export everything as the action of an alert note: a link button with no icon, as the other actions of the notes.
+ * "Export all characters and homebrew" as the action of an alert note: a link button with no icon, as the other actions of the notes.
  * Why the export failed, or its notice, goes to the caller, which shows it in the note.
  */
 export function ExportEverythingAction({ label, onMessage }: { label: ReactNode; onMessage: (message: string | null) => void }) {

@@ -89,8 +89,6 @@ export type CostButtonProps = {
   left: number | "unlimited";
   /** The unit, "use" and "uses" by default. */
   unit?: CostUnit;
-  /** The text of the button in place of "{cost} {unit}" (or "Spend {units}…" for a chosen cost). */
-  label?: string;
   /** Gets the amount to spend: the cost, or the number of the popup. An Unlimited resource gets it too. */
   onSpend: (amount: number) => void;
 };
@@ -102,11 +100,11 @@ export type CostButtonProps = {
  * count left) and Spend. When the resource has less than the cost, the
  * button is disabled and keeps its place.
  */
-export function CostButton({ name, cost, left, unit = USE, label, onSpend }: CostButtonProps) {
+export function CostButton({ name, cost, left, unit = USE, onSpend }: CostButtonProps) {
   const disabled = cost !== "choose" && left !== "unlimited" && left < cost;
   const reason = useNotEnough(disabled, unit);
-  if (cost === "choose") return <ChosenCost name={name} left={left} unit={unit} label={label} onSpend={onSpend} />;
-  const text = label ?? `${cost} ${cost === 1 ? unit.one : unit.many}`;
+  if (cost === "choose") return <ChosenCost name={name} left={left} unit={unit} onSpend={onSpend} />;
+  const text = `${cost} ${cost === 1 ? unit.one : unit.many}`;
   return (
     <>
       <Button
@@ -144,19 +142,7 @@ function useNotEnough(disabled: boolean, unit: CostUnit) {
   };
 }
 
-function ChosenCost({
-  name,
-  left,
-  unit,
-  label,
-  onSpend,
-}: {
-  name: string;
-  left: number | "unlimited";
-  unit: CostUnit;
-  label?: string;
-  onSpend: (amount: number) => void;
-}) {
+function ChosenCost({ name, left, unit, onSpend }: { name: string; left: number | "unlimited"; unit: CostUnit; onSpend: (amount: number) => void }) {
   const [open, setOpen] = useState(false);
   const max = left === "unlimited" ? undefined : left;
   const disabled = max !== undefined && max < 1;
@@ -175,7 +161,7 @@ function ChosenCost({
             disabled={disabled}
             focusableWhenDisabled
           >
-            {label ?? `Spend ${unit.many}…`}
+            {`Spend ${unit.many}…`}
           </Button>
         }
       >

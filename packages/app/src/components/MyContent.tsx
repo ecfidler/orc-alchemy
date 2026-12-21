@@ -93,7 +93,8 @@ export function MyContent() {
 
 /**
  * The table of the stored packs: the name, which opens the page of the pack, what the pack holds, the number of its
- * items, the link to its Review uses page when some of its features may have uses, and its On box.
+ * items, the link to its Review interactivity page when some of its features may have interactivity, and its In
+ * characters box.
  */
 function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
@@ -128,7 +129,11 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
               const count = usesCount(pack.plugin, skippedOf(skipped, pack.id));
               return (
                 count > 0 && (
-                  <Link to={reviewUsesPath(pack.id)} aria-label={`Review interactivity in ${packName(pack)}`} className="underline">
+                  <Link
+                    to={reviewUsesPath(pack.id)}
+                    aria-label={`Review ${count} ${count === 1 ? "feature" : "features"} in ${packName(pack)}`}
+                    className="underline"
+                  >
                     Review {count} {count === 1 ? "feature" : "features"}
                   </Link>
                 )

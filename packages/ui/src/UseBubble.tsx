@@ -90,8 +90,8 @@ function openParts({
  * A pool shows the uses left / max. With `onSpentChange`, a minus button
  * ("Spend 1 {title}") and a plus button ("Regain 1 {title}") change the uses
  * left by one, and a click on the number opens a popup with a number field
- * and Spend, Regain and Set. Spend and Regain stop at 0 and at the maximum;
- * Set gives the uses left. The number keeps the width of the largest value.
+ * and Spend, Regain and Set to. Spend and Regain stop at 0 and at the maximum;
+ * Set to gives the uses left. The number keeps the width of the largest value.
  *
  * The resource parts (ORC-469): a `mark` after the name, a `die` after the
  * count, the `unit` under a pool, the `facts` under the text, "Unlimited" in
@@ -249,7 +249,7 @@ function Pool({
 }
 
 /**
- * The popup of a pool: an Amount field, then Spend, Regain and Set. With no
+ * The popup of a pool: an Amount field, then Spend, Regain and Set to. With no
  * number, the popup stays open and a note says so; its space is kept, so the
  * popup keeps its size. Enter in the field does nothing, because the popup
  * has three actions.

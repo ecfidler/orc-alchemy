@@ -234,13 +234,11 @@ test("a cost button shows the cost and the unit, has the name of the option, and
       <CostButton name="Vent" cost={1} left={3} unit={unit} onSpend={onSpend} />
       <CostButton name="Glide" cost={3} left={3} unit={unit} onSpend={onSpend} />
       <CostButton name="Push" cost={1} left={1} onSpend={onSpend} />
-      <CostButton name="Turn" cost={1} left={1} label="1 Spark charge" onSpend={onSpend} />
     </>,
   );
   expect(screen.getByRole("button", { name: "Vent: spend 1 steam point, 3 left" }).textContent).toBe("1 steam point");
   expect(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }).textContent).toBe("3 steam points");
   expect(screen.getByRole("button", { name: "Push: spend 1 use, 1 left" }).textContent).toBe("1 use");
-  expect(screen.getByRole("button", { name: "Turn: spend 1 Spark charge, 1 left" }).textContent).toBe("1 Spark charge");
   fireEvent.click(screen.getByRole("button", { name: "Glide: spend 3 steam points, 3 left" }));
   expect(onSpend).toHaveBeenLastCalledWith(3);
 });
@@ -287,7 +285,7 @@ function openChosen() {
 
 test("a chosen cost opens a popup with a field that starts at 1, spends the number, and closes", () => {
   const onSpend = vi.fn();
-  render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} label="Spend sparks…" onSpend={onSpend} />);
+  render(<CostButton name="Flare" cost="choose" left={3} unit={SPARK} onSpend={onSpend} />);
   expect(screen.getByRole("button", { name: "Flare: spend sparks, 3 left" }).textContent).toBe("Spend sparks…");
   let popup = openChosen();
   const field = within(popup).getByRole("textbox", { name: "Sparks to spend" }) as HTMLInputElement;

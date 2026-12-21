@@ -69,7 +69,7 @@ test.describe("at 390px", () => {
       page.getByRole("button", { name: "Export all" }),
       page.getByRole("checkbox", { name: "Readable layout in exported files" }),
       row.getByRole("link", { name: PACK, exact: true }),
-      row.getByRole("link", { name: `Review interactivity in ${PACK}` }),
+      row.getByRole("link", { name: new RegExp(`^Review \\d+ features? in ${PACK}$`) }),
       row.getByRole("checkbox"),
     ];
     for (const part of content) expect(await tapHeight(part), (await part.textContent()) ?? "").toBeGreaterThanOrEqual(40);
