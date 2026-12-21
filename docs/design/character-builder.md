@@ -1342,14 +1342,15 @@ step.[^orc-506]
   the user removed it, or set its quantity to 0.
 * **Ask first** (the owner's note, ORC-533). A new pick, or a click that
   removes a pick, asks first when the item of the old pick has a change
-  from the Inventory: the quantity, the equipped state, the removal, the
-  notes, uses by hand, or spent uses. The question is the `AlertDialog`
-  of [A change that removes picks](#a-change-that-removes-picks): the
-  title "Change Weapon to Warhammer?", the line "These changes go:" and
-  one row for each item ("Mace", "Quantity 2, notes"), Cancel solid
-  with the focus, and Change as a ghost button. A pick whose item has no
-  change changes at once, as today. The notes stay in the record under
-  the identity of the item, so they show again when the item comes back
+  from the Inventory that the new pick loses: the quantity, the equipped
+  state, the removal, uses by hand, or spent uses. The question is the
+  `AlertDialog` of [A change that removes picks](#a-change-that-removes-picks):
+  the title "Change Weapon to Warhammer?", the line "These changes will
+  be lost:" and one row for each item ("Mace", "Quantity 2, equipped"),
+  Cancel solid with the focus, and Change as a ghost button. A pick whose
+  item has no such change changes at once, as today. The notes are not
+  lost and are not in the list: they stay in the record under the
+  identity of the item, so they show again when the item comes back
   ([Inventory § An item from a starting equipment pick](inventory.md#an-item-from-a-starting-equipment-pick)).
 * **A replace of the first class or the background** keeps the engine
   rule: the fixed starting items of the old one go with their facts. The

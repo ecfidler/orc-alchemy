@@ -580,7 +580,7 @@ the user changed: the quantity, the equipped state and the removal.
   `picked` facts and the uses by hand of the items of the old pick. The
   notes stay in the record under the identity, so they show again when
   the item comes back. The builder asks first when an item of the old
-  pick has a change
+  pick has a change that the new pick loses
   ([Character builder § The starting equipment](character-builder.md#the-starting-equipment)).
 * An item of the fixed starting equipment, such as the Shield of a
   Cleric, is a stored item with a starting flag. It needs none of this.
@@ -1422,7 +1422,8 @@ smallest choice that agrees with the written rules.
     record and come back with the item. The other changes go.
 16. A wrong text in the quantity field or in a coin field is a toast,
     by the page rule "A text that comes and goes".
-17. The new builder texts "Size for carrying" and "These changes go:".
+17. The new builder text "Size for carrying". The owner wrote "These
+    changes will be lost:" (2026-12-21).
 
 # Out of scope
 
