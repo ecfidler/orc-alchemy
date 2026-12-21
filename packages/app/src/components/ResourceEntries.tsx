@@ -1,7 +1,7 @@
 // The resources in the box of "Features & traits" (features-and-traits.md, "The resource control" and "The All tab";
 // ORC-469): the section Resources, with one bubble for each count, and the cost button of an option, also of a slot
 // cost (ORC-470).
-import { CostButton, CostMenu, UseBubble } from "@orc-alchemy/ui";
+import { CostButton, CostMenu, MAX_CIRCLES, UseBubble } from "@orc-alchemy/ui";
 import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -17,7 +17,7 @@ export const RESOURCES_TITLE = "Resources";
 const countProps = ({ resource, count, spent }: ResourceEntry, onUses: SheetPlay["onUses"] | undefined) => {
   if (count.amount === UNLIMITED) return { unlimited: true as const };
   const change = { spent, onSpentChange: onUses && ((next: number) => onUses(count.id, next)) };
-  return count.amount > 8 ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
+  return count.amount > MAX_CIRCLES ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
 };
 
 /**

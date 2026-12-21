@@ -55,4 +55,4 @@ export { TOAST_DURATION, Toast, type ToastAction, type ToastNote, type ToastProp
 export { Toggle, ToggleGroup, type ToggleGroupProps, type ToggleProps } from "./Toggle.tsx";
 export { Token, type TokenProps, Tokens } from "./Token.tsx";
 export { THEME_STORAGE_KEY, type ThemePreference, themeHeadScript, useThemePreference } from "./theme-preference.ts";
-export { UseBubble, type UseBubbleFact, type UseBubbleProps } from "./UseBubble.tsx";
+export { MAX_CIRCLES, UseBubble, type UseBubbleFact, type UseBubbleProps, UseCount, type UseCountProps } from "./UseBubble.tsx";

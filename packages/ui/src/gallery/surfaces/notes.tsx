@@ -1,10 +1,10 @@
-// The gallery sections of the notes (ORC-417): AlertNote, StuckNote, NoteLine and UseBubble.
+// The gallery sections of the notes (ORC-417): AlertNote, StuckNote, NoteLine, UseBubble and UseCount (ORC-561).
 import { useState } from "react";
 import { AlertNote, AlertNotes } from "../../AlertNote.tsx";
 import { Button } from "../../Button.tsx";
 import { NoteLine } from "../../NoteLine.tsx";
 import { StuckNote } from "../../StuckNote.tsx";
-import { UseBubble } from "../../UseBubble.tsx";
+import { UseBubble, UseCount } from "../../UseBubble.tsx";
 import { Example, Examples, type GallerySection } from "../parts.tsx";
 
 function AlertNoteExamples() {
@@ -132,9 +132,33 @@ function UseBubbleExamples() {
   );
 }
 
+/** The count of a line: circles up to the limit, else the number in a pill; a low limit, such as 4, fits a narrow line. */
+function UseCountExamples() {
+  const [candle, setCandle] = useState(0);
+  const [coffee, setCoffee] = useState(0);
+  const [stamps, setStamps] = useState(1);
+  return (
+    <Examples>
+      <Example label="Circles that change" className="w-full max-w-xs">
+        <UseCount title="Candle" uses={1} spent={candle} onSpentChange={setCandle} />
+      </Example>
+      <Example label="At most 4 circles: 4 uses" className="w-full max-w-xs">
+        <UseCount title="Stamps" uses={4} maxCircles={4} spent={stamps} onSpentChange={setStamps} />
+      </Example>
+      <Example label="At most 4 circles: 7 uses show the number" className="w-full max-w-xs">
+        <UseCount title="Coffee" uses={7} maxCircles={4} unit="cups" spent={coffee} onSpentChange={setCoffee} />
+      </Example>
+      <Example label="All spent, read only" className="w-full max-w-xs">
+        <UseCount title="Tickets" uses={10} spent={10} unit="tickets" />
+      </Example>
+    </Examples>
+  );
+}
+
 export const NOTE_SECTIONS: readonly GallerySection[] = [
   { id: "alert-note", title: "Alert note", shows: ["AlertNote", "AlertNotes"], Body: AlertNoteExamples },
   { id: "stuck-note", title: "Stuck note", shows: ["StuckNote"], Body: StuckNoteExamples },
   { id: "note-line", title: "Note line", shows: ["NoteLine"], Body: NoteLineExamples },
   { id: "use-bubble", title: "Use bubble", shows: ["UseBubble"], Body: UseBubbleExamples },
+  { id: "use-count", title: "Use count", shows: ["UseCount"], Body: UseCountExamples },
 ];

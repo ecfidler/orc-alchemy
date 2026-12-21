@@ -196,9 +196,11 @@ export function CharacterSheet({
   // The Inventory popup: open or not, and the item that it opened with. The item stays while the popup closes, so the
   // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
   // the open popup too (ORC-559).
-  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number }>({ open: false });
+  // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
+  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
   const statusItem = play?.statusItem;
   const openStatusItem = statusItem ? () => setInventoryOpen((last) => ({ open: true, at: statusItem, openKey: (last.openKey ?? 0) + 1 })) : undefined;
+  const canAdd = play?.onAddItem !== undefined || play?.onAddCustom !== undefined;
   const equipmentSection = (
     <SheetEquipment
       equipment={equipment}
@@ -206,6 +208,8 @@ export function CharacterSheet({
       columns={equipmentColumns}
       inventory={inventory}
       onOpenInventory={(at) => setInventoryOpen({ open: true, at })}
+      onOpenAdd={canAdd ? () => setInventoryOpen({ open: true, adding: true }) : undefined}
+      controls={play}
     />
   );
 
@@ -275,6 +279,7 @@ export function CharacterSheet({
           inventory={inventory}
           at={inventoryOpen.at}
           openKey={inventoryOpen.openKey}
+          adding={inventoryOpen.adding}
           controls={play}
         />
       )}

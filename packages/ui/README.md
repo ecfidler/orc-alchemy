@@ -592,6 +592,18 @@ bun run test       # vitest
     and action, and hides its text, facts and unit. With `closedHidesTag`,
     as for a resource, a closed bubble hides its tag too. Styles:
     `src/paper.css` and `src/resource.css`.
+  - `UseCount`: the count of a `UseBubble` with no outline, for one line
+    of a list (ORC-561). It takes a `title`, `uses`, `spent`, a `unit`
+    (lower case, for the name of the number), `maxCircles` (`MAX_CIRCLES`
+    by default) and `onSpentChange`. Up to `maxCircles` uses, it shows the
+    circles of `UseBubble`, with the same names and keys. More uses show
+    the uses left in a pill, named "{title}, 5 of 7 {unit} left". With
+    `onSpentChange`, a click on the pill opens the popup of a pool with
+    Spend, Regain and Set to. The pill has no minus and no plus. With no use
+    left, the pill is dashed and muted. Styles: `src/paper.css`.
+  - `MAX_CIRCLES`: 8, the count rule of the use bubble. A count of this
+    many uses or fewer shows circles; a larger count shows a pool. Use it
+    to choose between the `uses` and the `pool` of a `UseBubble`.
   - `ResourceGroup`, `ResourceOption` and `CostButton`: the resource
     control (ORC-469). `ResourceGroup` takes the props of a `UseBubble`
     and `options`, and shows the options below the bubble on a blue line

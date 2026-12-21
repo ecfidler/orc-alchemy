@@ -765,6 +765,15 @@ The outline around a limited-use feature (ORC-146).
   type, as current / max.
 * More than 8 uses show as a pool. A feature with 0 uses or fewer has no
   bubble. It is a plain feature.
+* **The count in a line of the Equipment box** (ORC-561). The line has
+  the count with no outline (`UseCount`). It shows at most 4 circles; the
+  [Inventory spec](inventory.md#a-line-of-the-box) gives the reason. More
+  uses show the uses left in a pill: `--info` outline, `--bubble` fill,
+  Inter 13px, with no minus and no plus. With no use left, the pill is
+  dashed `--ink-muted`.
+* **The Use button** of a consumable item is a small ghost button in the
+  place of the count. At a quantity of 0, it is disabled and keeps its
+  place.
 * When all uses are spent, the outline becomes dashed `--ink-muted` and the
   text greys. There is no cross-out.
 * When the bubble is 380px wide or less, no column is kept free for the
@@ -1349,29 +1358,37 @@ use the same rule: "1d4−1". The builder uses the same rule.
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
   converted to gold pieces. Other treasure stays in the list.
 
-  The gear lines are in one column or in two columns (ORC-498). In one
-  column, the lines wrap beside the Gold box, then run the full width under
-  it. In two columns, the lines go down the first column, then down the
-  second column under the Gold box. The first column has half the lines
-  plus one, because the Gold box is about two lines tall. A list reads
-  down, and the kinds of items (weapons, armor, magic items, gear) stay
-  together. The order in the DOM is the same in the two layouts.
+  The [Inventory spec](inventory.md#the-equipment-box) gives the
+  behaviour of the box: the order of the lines, the scroll after 20
+  lines, and what each door of the footer opens (ORC-561). This section gives
+  the look.
 
-  On the two-column sheet, the [column balance](#column-balance) chooses
-  one or two Equipment columns. The phone tabs and the builder preview in
-  one column always use one Equipment column. In two columns, a long name
-  wraps, and a long word breaks, in the half column of about 143px.
-
-  A custom item of the Equipment step is a gear line as the other items, in
-  the order of the names (ORC-121). A custom item with a blank name shows
-  as "Unnamed item". The quantity follows the name: "Torch ×10" (ORC-485).
-  A quantity of 1 has no count.
-
-  The muted note "(equipped)" shows only on an item that changes a value of
-  the sheet now: the armor and the shield of the row with the check mark in **AC
-  by armor**, when they are equipped. Other equipped items have no note.
-  Each equipped weapon has a row in Attacks, so the note on a weapon tells
-  nothing (ORC-485, ORC-557).
+  * **The group Equipped.** The small label "Equipped" is above the
+    equipped items, and an ink rule is below them.
+  * **A line.** The name and the quantity: "Torch ×10" (ORC-485). At the
+    right end is the count of the uses or the Use button (see
+    [Use bubble](#use-bubble)). On a phone, a line is 40px high, and the
+    name has the dotted line of a [touch mark](#touch-marks). A custom
+    item with a blank name shows as "Unnamed item".
+  * **The columns.** The lines are in one column or in two columns
+    (ORC-498). In one column, the lines wrap beside the Gold box, then
+    run the full width under it. In two columns, the lines go down the
+    first column, then down the second column under the Gold box. The
+    first column has half the lines plus one, because the Gold box is
+    about two lines tall. The order in the DOM is the same in the two
+    layouts. On the two-column sheet, the
+    [column balance](#column-balance) chooses one or two Equipment
+    columns. The phone tabs and the builder preview in one column always
+    use one Equipment column. In two columns, a long name wraps, and a
+    long word breaks, in the half column of about 143px.
+  * **The footer** stays in view below the list. "+ Add item" is the
+    dashed button of "+ Add condition", with the full width of its row
+    and its label at the left. The weight line has "Weight" and
+    "96 / 135 lb."; the mark ("Over capacity") is before the numbers, in
+    `--danger` small caps. The link "Inventory" is at the right of the
+    weight line.
+  * **The Gold box** is a button with the hover ring, and the corner mark
+    on a touch screen.
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.

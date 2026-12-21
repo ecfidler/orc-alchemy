@@ -3,7 +3,7 @@
 // the own counts of options, and the links that open the uses form or go back to the source. The Use button of a
 // consumable item is next to the quantity (UseButton). The controls are those of the resources (ResourceEntries.tsx);
 // a click on a circle, a minus or a plus writes the spent count by its id with onUses, and a cost button with onCost.
-import { Button, CostButton, ResourceGroup, ResourceOption, UseBubble } from "@orc-alchemy/ui";
+import { Button, CostButton, MAX_CIRCLES, ResourceGroup, ResourceOption, UseBubble } from "@orc-alchemy/ui";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import {
@@ -21,14 +21,14 @@ import {
 import type { ItemControls } from "./InventoryItemControls.tsx";
 
 /**
- * The UseBubble props of a count: circles for 8 or fewer, else a pool with Spend, Regain and Set and the unit
- * under the number (features-and-traits.md "The count"). The title of a count with no `name` is its unit: "Charges"
- * for circles, and "Charge" for a pool, whose buttons read "Spend 1 Charge" and "Regain 1 Charge".
+ * The UseBubble props of a count: circles for MAX_CIRCLES or fewer, else a pool with Spend, Regain and Set and the unit
+ * under the number (features-and-traits.md "The count"). The title of a count with no `name` is its unit, "Charges",
+ * for circles and for a pool.
  */
 function bubbleProps(name: string | undefined, count: ItemCount, onUses: ItemControls["onUses"]) {
   const unit = unitOf(count.unit);
-  const pool = count.count > 8;
-  const title = name ?? capitalized(pool ? unit.one : unit.many);
+  const pool = count.count > MAX_CIRCLES;
+  const title = name ?? capitalized(unit.many);
   const change = { spent: spentOf(count), onSpentChange: onUses && ((spent: number) => onUses(count.id, spent)) };
   return { title, tag: count.comesBack ?? undefined, ...(pool ? { pool: count.count, unit: unit.many } : { uses: count.count }), ...change };
 }
@@ -99,14 +99,19 @@ export function InteractivityLinks({ item, onForm, onBack }: { item: InventoryIt
   );
 }
 
-/** The Use button of a consumable item: one click takes 1 from the quantity. At a quantity of 0 it is disabled and keeps its place. */
-export function UseButton({ item, onUseItem }: { item: InventoryItem; onUseItem: NonNullable<ItemControls["onUseItem"]> }) {
+/**
+ * The Use button of a consumable item: one click takes 1 from the quantity. At a quantity of 0 it is disabled and keeps
+ * its place. `small` is for a line of the Equipment box (ORC-561).
+ */
+export function UseButton({ item, onUseItem, small = false }: { item: InventoryItem; onUseItem: NonNullable<ItemControls["onUseItem"]>; small?: boolean }) {
   return (
     <Button
       aria-label={`${USE}: ${item.name}`}
       disabled={item.quantity <= 0}
       focusableWhenDisabled
-      className="self-end max-[600px]:min-h-10"
+      size={small ? "small" : undefined}
+      // In a line, the tap area is 40px high and the button keeps its size, so the line stays 40px high on a phone.
+      className={small ? "ui-tap-area [--ui-tap-inset:-8px_-4px]" : "self-end max-[600px]:min-h-10"}
       onClick={() => onUseItem(item)}
     >
       {USE}

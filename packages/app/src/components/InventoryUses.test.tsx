@@ -62,14 +62,14 @@ const withStaff = (spent = 0) => {
 /** The quantity box of the panel without the quantity field: "Quantity2"; undefined while the uses form is open. */
 const quantity = () => document.querySelector("[data-pane=item] dl")?.textContent;
 
-/** The count of a pool in the panel: "Charge, 10 of 10 charges left". */
-const pool = (left: number, max: number) => panel().getByRole("button", { name: `Charge, ${left} of ${max} charges left` });
+/** The count of a pool in the panel: "Charges, 10 of 10 charges left". */
+const pool = (left: number, max: number) => panel().getByRole("button", { name: `Charges, ${left} of ${max} charges left` });
 
 test("when a character adds a Staff of Fire, its count is 10 charges, its tag is Dawn (1d6 + 4), and it has three options with their costs", () => {
   showPage(withStaff(), playOf);
   openItem("Staff Of Fire");
   expect(pool(10, 10)).toBeTruthy();
-  const count = panel().getByRole("group", { name: "Charge" });
+  const count = panel().getByRole("group", { name: "Charges" });
   // The unit shows under the number, in small capitals by its style: "CHARGES".
   expect(count.querySelector(".ui-use-bubble-unit")?.textContent).toBe("charges");
   // The tag shows in capitals by its style: "DAWN (1D6 + 4)".
@@ -99,9 +99,9 @@ test("given a Staff of Fire with 2 charges left, the Fireball button is disabled
 test("the minus of the pool spends one charge, and the plus gives it back", async () => {
   showPage(withStaff(), playOf);
   openItem("Staff Of Fire");
-  fireEvent.click(panel().getByRole("button", { name: "Spend 1 Charge" }));
+  fireEvent.click(panel().getByRole("button", { name: "Spend 1 Charges" }));
   await waitFor(() => expect(pool(9, 10)).toBeTruthy());
-  fireEvent.click(panel().getByRole("button", { name: "Regain 1 Charge" }));
+  fireEvent.click(panel().getByRole("button", { name: "Regain 1 Charges" }));
   await waitFor(() => expect(pool(10, 10)).toBeTruthy());
   expect(spentCounts(current).has(staffCount)).toBe(false);
 });
@@ -227,7 +227,7 @@ test("an empty form on the Staff of Fire saves no uses by hand: the item has no 
   for (const n of [3, 2, 1]) fireEvent.click(panel().getByRole("button", { name: `Remove option ${n}` }));
   fireEvent.click(panel().getByRole("button", { name: "Save" }));
   await waitFor(() => expect(panel().getByRole("button", { name: "Add interactivity" })).toBeTruthy());
-  expect(panel().queryByRole("group", { name: "Charge" })).toBeNull();
+  expect(panel().queryByRole("group", { name: "Charges" })).toBeNull();
   expect(panel().getByRole("button", { name: "Back to the SRD interactivity" })).toBeTruthy();
 });
 

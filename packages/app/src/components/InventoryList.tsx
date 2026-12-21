@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { countReading, countText, type InventoryGroup, type InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { ListSearch, rowMoves, StickyGroup } from "./list-parts.tsx";
+import { NameWithQuantity, nameWithQuantity } from "./NameWithQuantity.tsx";
 
 /** The attribute that marks a row button, with the identity of its item. */
 export const ITEM_ROW = "data-item-row";
@@ -17,9 +18,6 @@ export const SEARCH = "data-item-search";
 /** The texts of the list. */
 export const NO_ITEMS = "This character has no items.";
 export const NO_MATCH = "No items match.";
-
-/** The name of an item with its quantity: "Dagger ×2". A quantity of 1 has no count. */
-export const nameWithQuantity = (item: InventoryItem) => (item.quantity === 1 ? item.name : `${item.name} ×${item.quantity}`);
 
 /** The tag of a row: "Attuned" or "Left out"; none for the other items. */
 const tagOf = (item: InventoryItem) => (item.leftOut ? "Left out" : item.attuned ? "Attuned" : null);
@@ -107,8 +105,7 @@ function Row({
       className="gap-x-2 py-[5px] pr-1.5 pl-1.5 max-[600px]:min-h-10"
     >
       <span className={`min-w-0 [overflow-wrap:anywhere] ${item.leftOut ? "text-ink-muted" : ""} ${selected ? "font-semibold" : ""}`}>
-        {item.name}
-        {item.quantity !== 1 && <span className="tabular-nums"> ×{item.quantity}</span>}
+        <NameWithQuantity item={item} />
       </span>
       {(item.count || tag) && (
         <span aria-hidden="true" className="flex items-center gap-1.5">

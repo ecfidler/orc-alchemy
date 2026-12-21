@@ -17,7 +17,7 @@ import { customFieldsOf } from "../items/item-adds.ts";
 import { weightLineText } from "../items/weight.ts";
 import { usePhone } from "../state/phone.ts";
 import { CustomItemForm, changeTitle } from "./CustomItemForm.tsx";
-import { InventoryAddPanes, ITEM_PANE, LIST_PANE, PANES } from "./InventoryAddList.tsx";
+import { ADD_SEARCH, InventoryAddPanes, ITEM_PANE, LIST_PANE, PANES } from "./InventoryAddList.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { InventoryItemPanel, PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { InventoryList, ITEM_ROW, SEARCH } from "./InventoryList.tsx";
@@ -34,16 +34,22 @@ export interface InventoryPopupProps {
   at?: string;
   /** A new value shows the item of `at` in the panel of the open popup, with the list of the character (ORC-559). */
   openKey?: number;
+  /** True opens the popup in the list to add from, as "+ Add item" of the Equipment box does (ORC-561). */
+  adding?: boolean;
   /** The handlers of the controls of the panel (InventoryItemPanel); without one, the panel does not show its control. */
   controls?: ItemControls;
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, controls }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, adding, controls }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
-  // The focus at the open: the panel heading when the popup opens with an item, else the search field.
+  // The focus at the open: the panel heading when the popup opens with an item, else the search field; in the list to
+  // add from, its search field.
   const initialFocus = () =>
-    panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ?? panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`) ?? null;
+    panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ??
+    panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`) ??
+    panes.current?.querySelector<HTMLElement>(`[${ADD_SEARCH}] input`) ??
+    null;
   return (
     <Dialog
       open={open}
@@ -56,7 +62,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, con
       initialFocus={initialFocus}
     >
       <SaveNote />
-      <PopupBody inventory={inventory} at={at} openKey={openKey} panes={panes} controls={controls} />
+      <PopupBody inventory={inventory} at={at} openKey={openKey} startAdding={adding} panes={panes} controls={controls} />
     </Dialog>
   );
 }
@@ -137,10 +143,12 @@ function PopupBody({
   inventory,
   at,
   openKey,
+  startAdding = false,
   panes,
   controls = {},
-}: Pick<InventoryPopupProps, "inventory" | "at" | "openKey" | "controls"> & { panes: RefObject<HTMLDivElement> }) {
-  const [adding, setAdding] = useState(false);
+}: Pick<InventoryPopupProps, "inventory" | "at" | "openKey" | "controls"> & { startAdding?: boolean; panes: RefObject<HTMLDivElement> }) {
+  const canAdd = controls.onAddItem !== undefined || controls.onAddCustom !== undefined;
+  const [adding, setAdding] = useState(startAdding && canAdd);
   const [added, setAdded] = useState(0);
   const bar = useRef<HTMLDivElement>(null);
   const [shownKey, setShownKey] = useState(openKey);
@@ -149,7 +157,6 @@ function PopupBody({
     setShownKey(openKey);
     setAdding(false);
   }
-  const canAdd = controls.onAddItem !== undefined || controls.onAddCustom !== undefined;
   // After Done, the focus goes to "+ Add item".
   const wasAdding = useRef(adding);
   useEffect(() => {
@@ -186,7 +193,7 @@ function PopupBody({
         </div>
       )}
       {adding ? (
-        <InventoryAddPanes items={inventory.items} controls={controls} onAdded={() => setAdded((n) => n + 1)} />
+        <InventoryAddPanes items={inventory.items} controls={controls} panes={panes} onAdded={() => setAdded((n) => n + 1)} />
       ) : (
         <ListPanes key={openKey} inventory={inventory} at={at} opened={openKey !== undefined} panes={panes} controls={controls} />
       )}
