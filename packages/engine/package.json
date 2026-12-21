@@ -33,7 +33,8 @@
     "import-srd": "bun scripts/import-srd.ts",
     "import-srd51": "bun scripts/import-srd51.ts",
     "extract-srd-text": "bun scripts/extract-srd-text.ts",
-    "generate-corpus": "bun scripts/generate-corpus.ts"
+    "generate-corpus": "bun scripts/generate-corpus.ts",
+    "diff-report": "bun scripts/diff-report.ts"
   },
   "dependencies": {
     "zod": "4.6.7"
