@@ -24,6 +24,9 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `mutations.ts` has the changes that a builder makes, and `autofill.ts`
     fills the open selections from a seed.
   - `core.test.ts` tests the core on a template that is not D&D.
+- `edn/` is the pure-TypeScript EDN lexer, parser, and printer with exact
+  1-indexed line and column numbers on parse errors, plus `.orcbrew` pack
+  map validation (ORC-125).
 - `format/` is the content format: `schema.ts` (Zod 4) gives the pack and
   record types, `load.ts` is the loader with the version upgrade and the
   reference check, and `keys.ts` is the key scheme. The spec is

@@ -9,6 +9,7 @@ export * from "./core/entity.ts";
 export * from "./core/modifiers.ts";
 export { cascadeCleanup, MutationError, type PreviewResult, type RemovedPick } from "./core/mutations.ts";
 export * from "./core/template.ts";
+export * from "./edn/index.ts";
 export * from "./format/keys.ts";
 export { checkReferences, type IssuePath, type LoadIssue, type LoadOptions, type LoadResult, loadPack, type Upgrade } from "./format/load.ts";
 export * from "./format/schema.ts";
