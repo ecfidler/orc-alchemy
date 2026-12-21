@@ -460,7 +460,54 @@ export const ExhaustionLevel2014 = z.strictObject({
 });
 export type ExhaustionLevel2014 = z.infer<typeof ExhaustionLevel2014>;
 
-/** Placeholder record schema for future 2014 slices (ORC-540, ORC-240, ORC-541). */
+// Spells (ORC-540).
+
+export const SPELL_SCHOOLS_2014 = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] as const;
+export type SpellSchool2014 = (typeof SPELL_SCHOOLS_2014)[number];
+
+export const SpellComponents2014 = z.strictObject({
+  verbal: z.boolean(),
+  somatic: z.boolean(),
+  material: z.boolean(),
+  materialComponent: z.string().min(1).optional(),
+});
+export type SpellComponents2014 = z.infer<typeof SpellComponents2014>;
+
+export const SpellAttackScaling2014 = z.strictObject({
+  mode: z.enum(["dice", "beams"]),
+  perTier: z.int().min(1),
+  tiers: z.array(z.int().min(1)).min(1),
+});
+export type SpellAttackScaling2014 = z.infer<typeof SpellAttackScaling2014>;
+
+export const SpellAttackData2014 = z.strictObject({
+  kind: z.enum(["attack", "save"]),
+  attackType: z.enum(["melee", "ranged"]).optional(),
+  save: Ability.optional(),
+  damage: WeaponDamage2014.optional(),
+  scaling: SpellAttackScaling2014.optional(),
+});
+export type SpellAttackData2014 = z.infer<typeof SpellAttackData2014>;
+
+export const SpellRecord2014 = z.strictObject({
+  key: DmvKey,
+  name: z.string().min(1),
+  level: z.int().min(0).max(9),
+  school: z.enum(SPELL_SCHOOLS_2014),
+  castingTime: z.string().min(1),
+  range: z.string().min(1),
+  components: SpellComponents2014,
+  duration: z.string().min(1),
+  concentration: z.boolean(),
+  ritual: z.boolean(),
+  description: z.string().min(1),
+  higherLevels: z.string().min(1).optional(),
+  classes: z.array(DmvKey),
+  attack: SpellAttackData2014.optional(),
+});
+export type SpellRecord2014 = z.infer<typeof SpellRecord2014>;
+
+/** Placeholder record schema for future 2014 slices (ORC-240, ORC-541). */
 export const FutureRecord2014 = z.looseObject({
   key: DmvKey,
   name: z.string().min(1),
@@ -494,7 +541,7 @@ export const RECORD_SCHEMAS_2014 = {
   subraces: FutureRecord2014,
   backgrounds: FutureRecord2014,
   feats: FutureRecord2014,
-  spells: FutureRecord2014,
+  spells: SpellRecord2014,
   invocations: FutureRecord2014,
   boons: FutureRecord2014,
   monsters: FutureRecord2014,
@@ -527,7 +574,7 @@ export interface Records2014 {
   subraces: FutureRecord2014;
   backgrounds: FutureRecord2014;
   feats: FutureRecord2014;
-  spells: FutureRecord2014;
+  spells: SpellRecord2014;
   invocations: FutureRecord2014;
   boons: FutureRecord2014;
   monsters: FutureRecord2014;

@@ -3,7 +3,8 @@
 // weights (ORC-528), item uses/fixes (ORC-527), and reference catalogs (ORC-539).
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as dmv from "@pubdoor/dmv";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
 import { loadPack2014 } from "../src/format/srd51-load.ts";
@@ -48,12 +49,14 @@ import {
   MAGIC_ITEM_USES,
   REPLACED_ENGINE_FEATURES,
 } from "./srd51-magic-item-uses.ts";
+import { convertSpells } from "./srd51-spells.ts";
 import { parseDmvWeight, SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
-const ENGINE_DIR = resolve(import.meta.dirname, "..");
+const ENGINE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(ENGINE_DIR, "../..");
 const DMV_DIR = resolve(REPO_ROOT, "node_modules/@pubdoor/dmv");
 const DMV_CONTENT_DIR = resolve(DMV_DIR, "dist/content");
+const SPELL_CLASSES_PATH = resolve(REPO_ROOT, "packages/app/src/compendium/srd/spell-classes.json");
 const OUT_PACK = resolve(ENGINE_DIR, "content/srd51.json");
 const OUT_PROVENANCE = resolve(ENGINE_DIR, "content/srd51.provenance.json");
 
@@ -503,6 +506,8 @@ function main(): void {
   const weaponByKey = new Map(weapons.map((w) => [w.key, w]));
   const equipByKey = new Map(equipment.map((e) => [e.key, e]));
   const magicItems = convertMagicItems(readDmvJson("magic-items.json"), armorByKey, weaponByKey, equipByKey);
+  const spellClasses = JSON.parse(readFileSync(SPELL_CLASSES_PATH, "utf8")) as Record<string, string[]>;
+  const spells = convertSpells(readDmvJson("spells.json"), spellClasses);
 
   const pack: Pack2014 = {
     format: FORMAT,
@@ -543,7 +548,7 @@ function main(): void {
     subraces: [],
     backgrounds: [],
     feats: [],
-    spells: [],
+    spells,
     invocations: [],
     boons: [],
     monsters: [],
@@ -572,6 +577,8 @@ function main(): void {
       equipmentConsumed: equipment.filter((e) => e.consumed === true).length,
       languages: languages.length,
       tools: TOOLS_2014.length,
+      spells: spells.length,
+      cantripsWithAttack: spells.filter((s) => s.level === 0 && s.attack !== undefined).length,
     },
   };
 

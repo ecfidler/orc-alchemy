@@ -26,6 +26,7 @@ import { getBuiltIn2014, getSrd51, withSrd51Monsters } from "./built-in.ts";
 import { type Content2014, findRecord2014, type RecordEntry2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014 } from "./equipment.ts";
 import { failedItemPrereqs2014, ITEM_PREREQ_DEPS_2014, magicArmorStats2014, meetsItemPrereqs2014, resolveItemUses } from "./magic-items.ts";
+import { normalizePreparedSpellsMap } from "./spellcasting.ts";
 import { createTemplate2014 } from "./template.ts";
 
 /** Options for evaluating or querying 2014 rules content. */
@@ -155,6 +156,7 @@ function collectCleanValues(values: NonNullable<Entity2014["values"]>): Partial<
   if (values.variantEncumbrance !== undefined) clean.variantEncumbrance = values.variantEncumbrance;
   if (values.mainHandWeapon !== undefined) clean.mainHandWeapon = values.mainHandWeapon;
   if (values.offHandWeapon !== undefined) clean.offHandWeapon = values.offHandWeapon;
+  if (values.preparedSpells !== undefined) clean.preparedSpells = normalizePreparedSpellsMap(values.preparedSpells);
   return clean;
 }
 

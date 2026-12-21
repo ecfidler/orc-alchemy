@@ -20,7 +20,9 @@ export {
   type Built2014,
   CARRY_SIZE_FACTORS,
   type CantripAttack2014,
+  type CantripDamageBonus2014,
   type ClassSpellcasting2014,
+  type ClassSpellEntry2014,
   COIN_GP,
   COIN_KEYS,
   COINS_PER_POUND,
@@ -40,9 +42,11 @@ export {
   type HitPointsMethod2014,
   type InnateSpell2014,
   type InventoryItem2014,
+  type InvocationSpellCost2014,
   type ItemFactOverride2014,
   type ItemUsesEntry2014,
   type ItemUsesSource2014,
+  type KnownMode2014,
   MAX_ABILITY_SCORE,
   MAX_ATTUNED_ITEMS_2014,
   MAX_CHARACTER_LEVEL_2014,
@@ -86,6 +90,7 @@ export {
   resetSrd51ForTest,
   withSrd51Monsters,
 } from "./built-in.ts";
+export { cantripTier2014, computeCantripAttacks2014, DEFAULT_CANTRIP_TIERS_2014 } from "./cantrip-attacks.ts";
 export {
   type AcSummary2014,
   armorValue2014,
@@ -153,4 +158,36 @@ export {
   resolveItemUses,
   resolveMagicItemWeight2014,
 } from "./magic-items.ts";
+export {
+  classPactSlots2014,
+  classSpellSlots2014,
+  highestSpellLevel2014,
+  multiclassCasterLevel2014,
+  PACT_SLOTS_2014,
+  pactSlots2014,
+  SCHEDULES,
+  type SlotContribution2014,
+  SPELL_PROGRESSIONS_2014,
+  type SpellProgression2014,
+  SUBCLASS_SPELL_LEVELS,
+  spellcastingStartLevel2014,
+  spellSlots2014,
+} from "./spell-slots.ts";
+export {
+  buildCantripDamageBonusModifiers2014,
+  buildClassSpellcastingParts2014,
+  buildInnateSpellModifiers2014,
+  type ClassSpellcastingSpec2014,
+  classSpellList2014,
+  getPreparedSpells,
+  type InnateSpellSpec2014,
+  mysticArcanumSelection2014,
+  normalizePreparedSpellsMap,
+  preparedSpellCount2014,
+  SPELL_NUMBER_DEPS_2014,
+  type SpellNumbers2014,
+  setPreparedSpells,
+  spellNumbers2014,
+  togglePreparedSpell,
+} from "./spellcasting.ts";
 export { type AbilityScoreMethod2014, createTemplate2014, setAbilityScores } from "./template.ts";
