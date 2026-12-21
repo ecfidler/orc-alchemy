@@ -170,7 +170,9 @@ export function ListFrame<P extends AddressParts = Record<never, never>>({
           </Button>
         )}
       </div>
-      <div className="mt-2">{index && (rows.length === 0 ? <p>No {type.many} agree with the filters.</p> : children(rows, address, setAddress))}</div>
+      <div className="mt-2">
+        {index && (rows.length === 0 ? <p>No {type.many} match. Change the search or clear the filters.</p> : children(rows, address, setAddress))}
+      </div>
     </>
   );
 }

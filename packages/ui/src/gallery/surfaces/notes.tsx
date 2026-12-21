@@ -11,7 +11,7 @@ function AlertNoteExamples() {
   const [info, setInfo] = useState(true);
   return (
     <Examples stack>
-      <Example label="Act, failed and info, in AlertNotes">
+      <Example label="The tones act (Action needed), failed and info (Note), in AlertNotes">
         <AlertNotes>
           <AlertNote tone="act">
             Two colors are not picked yet.{" "}

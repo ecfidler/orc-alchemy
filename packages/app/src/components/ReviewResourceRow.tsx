@@ -44,7 +44,7 @@ export const ReviewResourceRow = memo(function ReviewResourceRow({
   // its controls dimmed, because a disabled control keeps most of its own colors.
   const body = blocked ? "grid gap-2 opacity-60" : "contents";
   const set = (next: (d: ResourceDraft) => ResourceDraft) => onChange(row.id, (d) => (d.kind === "uses" ? d : next(d)));
-  const tag = row.kind === "resource" && row.line.resource.replacesUses ? "Resource in place of uses" : TAGS[row.kind];
+  const tag = row.kind === "resource" && row.line.resource.replacesUses ? "Resource in place of a use count" : TAGS[row.kind];
   return (
     <Card
       top={

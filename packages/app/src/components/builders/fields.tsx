@@ -204,7 +204,7 @@ export const SPELL_LEVELS: Options = Array.from({ length: 10 }, (_, n) => [n, n 
 /** The abilities as their stored keywords, for a select. */
 export const ABILITY_OPTIONS: Options = ABILITIES.map(([key, name]) => [tag(abilityKey(key)), name]);
 export const TRAIT_TYPES: Options = [
-  [tag("other"), "Other"],
+  [tag("other"), "Passive"],
   [tag("action"), "Action"],
   [tag("b-action"), "Bonus Action"],
   [tag("reaction"), "Reaction"],

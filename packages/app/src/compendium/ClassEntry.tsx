@@ -280,7 +280,7 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
           <FactList rows={view.made.proficiencies} />
           <Part heading="Level table" id={PART_IDS.levelTable}>
             {view.made.table === null ? (
-              <p>The level table could not be made.</p>
+              <p>The level table could not load. Reload the page to try again.</p>
             ) : (
               <LevelTableView name={item.name} table={view.made.table} features={view.features} subclasses={hasSubclasses} />
             )}
@@ -296,7 +296,7 @@ function ClassEntryView({ item, index, view }: { item: CompendiumItem; index: Co
                 <Link to={entryPath(subclass)} className="underline">
                   {subclass.name}
                 </Link>
-                {subclass.source !== "SRD" && <span className="text-ink-muted"> {sourceName(subclass.source)}</span>}
+                {subclass.source !== "SRD" && <span className="text-ink-muted"> ({sourceName(subclass.source)})</span>}
               </li>
             ))}
           </ul>

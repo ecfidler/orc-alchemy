@@ -127,7 +127,7 @@ row to the test.
   Import (ORC-430), the guide to moving from Dungeon Master's Vault
   (ORC-432), Characters (ORC-484), the homebrew forms (ORC-489),
   Preferences and the Not found page (ORC-490), the page of a pack and
-  the Review uses page (ORC-491) have it too. The other pages keep their
+  the Review interactivity page (ORC-491) have it too. The other pages keep their
   titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
@@ -396,7 +396,7 @@ homebrew forms. They have no game words: the app gives the lists.
   a 1.5px border, a 4px `--note` bar on its left and semibold text. Its X
   can have another name, for example "Put back {first value}". When the X
   goes and the token stays, the focus goes to the token's name button.
-* **AddButton:** a `wide` button, "+ Add a part" on the left and the number
+* **AddButton:** a `wide` button, "+ Add a skill" on the left and the number
   of options that remain ("15 options", or "1 option") on the right
   (ORC-572). With `detail`, the button shows that text after the label in place of the count: small and
   muted, cut with "…", and on a second line that wraps in a button that is
@@ -738,6 +738,9 @@ small shadow. Inter 13.5px, weight 500. The color gives the meaning:
 | `--note-red` | Something failed | "Save failed" (Try again) |
 | `--note-blue` | Information | An import summary |
 
+A badge in capitals at the start names the tone: "Action needed" (yellow),
+"Failed" (red) or "Note" (blue) (ORC-573).
+
 Only blue alert notes have a dismiss button.
 
 ## Note line
@@ -745,7 +748,7 @@ Only blue alert notes have a dismiss button.
 A flat yellow line in the flow of a form, for something that the user can
 act on there (ORC-206). `--note` fill, `--note-ink` text, Inter 13.5px. It
 is not tilted, and it has no corner and no shadow. A link button at its
-end is its action. The homebrew forms show suggested uses on it.
+end is its action. The homebrew forms show suggested interactivity on it.
 
 ## Use bubble
 
@@ -757,7 +760,7 @@ The outline around a limited-use feature (ORC-146).
 * The rest type ("Long rest", "Short rest") in small caps in the top right.
   A 2024 feature can have two rules, or a rest that gives back fewer than
   all uses. The tag then names each rest, with the number of uses in
-  parentheses when it is not all: "Short rest (1), Long rest" (ORC-238).
+  after a colon when it is not all: "Short rest: +1, Long rest" (ORC-238, ORC-573).
 * A pool (for example Lay on Hands) shows its number large under the rest
   type, as current / max.
 * More than 8 uses show as a pool. A feature with 0 uses or fewer has no
@@ -788,7 +791,7 @@ The outline around a limited-use feature (ORC-146).
   * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
     is never spent.
   * The rest rules of a 2014 resource are in the tag, as for a 2024
-    feature: "Short rest (4), Long rest". The number in parentheses is
+    feature: "Short rest: +4, Long rest". The number after the colon is
     what the rest gives back, when it is not all. A rule that starts at
     a higher level than the class level does not show.
   * An action, for example a cost button, shows under the rest type.
@@ -808,7 +811,7 @@ The outline around a limited-use feature (ORC-146).
   unit. A closed resource also hides its rest type.
 * **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
   point", "3 points". When less than the cost is left, it is disabled and
-  keeps its place. A cost that the player chooses has the button "Spend…".
+  keeps its place. A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
   It opens a small popup with a number field (1 at first, from 1 to the
   count that is left) and Spend. The popup is on top of the page and does
   not move the layout.
@@ -841,7 +844,7 @@ for the logo, the navigation and the content. The app fills the slots.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
 * **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
-  * "Not saving" has "Export them now", which starts Export everything. A
+  * "Not saving" has "Export them now", which starts Export all characters and homebrew. A
     message of the export shows at the end of the note.
   * "Updated in another tab" has "Reload this page".
   * "Save failed" has "Try again", which saves the pending changes of the
@@ -874,7 +877,7 @@ screen (ORC-428). Ethan chose these rules in a decision round.
   page block holds the alert notes and the page.
   * **Text, 720px:** forms, settings and pages of prose. Home, Import,
     the guide to moving from Dungeon Master's Vault, Preferences, the
-    homebrew forms, Review uses, the first page of the Compendium, a
+    homebrew forms, Review interactivity, the first page of the Compendium, a
     Compendium entry, and Not found.
   * **Standard, 960px:** lists and the sheet. Characters, My Content, a
     pack page, the sheet, the 2024 rules preview, and a Compendium list
@@ -922,7 +925,7 @@ question 5.
   one character have the same title. A character with no name has
   "Unnamed character", as in the Characters list. A Compendium entry has
   the name of the entry ("Fireball - Alchemy 5e"). A pack page has the
-  name of the pack, and Review uses has its h1 ("Review uses: Tome of
+  name of the pack, and Review interactivity has its h1 ("Review interactivity: Tome of
   Tricks - Alchemy 5e").
 * **A homebrew form** has its h1: "New race - Alchemy 5e", "Edit spell:
   Fireball - Alchemy 5e".
@@ -1054,9 +1057,9 @@ page has the Standard width.
 * **The title:** "Characters", a page title.
 * **The action row:** one row that wraps, 16px under the title. In order:
   New character and Random character (buttons), then "Import homebrew and
-  characters" and "Export everything" (links with their icons). The row
+  characters" and "Export all characters and homebrew" (links with their icons). The row
   is aligned on the baseline of its text.
-* **The note of Export everything:** one line of its own under the row,
+* **The note of Export all characters and homebrew:** one line of its own under the row,
   15px, `--ink-muted`, 720px wide at most. A message of the export shows
   on a line under the note.
 * **The list:** 24px under the note, with a 1.5px `--rule-strong` line
@@ -1154,9 +1157,9 @@ the width of the page that the address asked for.
   texts. `docs/design/compendium.md`, "An entry that is not there", gives
   them.
 * **A pack that is not stored** (`/content/pack/<pack>` and
-  `/content/review-uses/<pack>`, ORC-491): the heading is "There is no
+  `/content/review-interactivity/<pack>`, ORC-491): the heading is "There is no
   pack {name}", the text is "The pack was possibly deleted from this
-  browser.", and the button is "Back to My Content". The Review uses page
+  browser.", and the button is "Back to My Content". The Review interactivity page
   of a pack with no rows has the same frame.
 * **A homebrew item that is not there** (`/content/edit/...`, ORC-512):
   the form uses the frame, with no text. The heading is "There is no
@@ -1365,7 +1368,7 @@ use the same rule: "1d4−1". The builder uses the same rule.
   A quantity of 1 has no count.
 
   The muted note "(equipped)" shows only on an item that changes a value of
-  the sheet now: the armor and the shield of the row with the "E" in **AC
+  the sheet now: the armor and the shield of the row with the check mark in **AC
   by armor**, when they are equipped. An AC pick can show a pair that is
   not equipped. Then no item has the note, and the worn armor also has no
   note, because it does not make the AC that shows. Other equipped items
@@ -1375,8 +1378,8 @@ use the same rule: "1d4−1". The builder uses the same rule.
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
 * **AC by armor**, a table of the AC with each armor the character has. The
-  row whose AC shows in the Armor Class box has an "E" in a box and bold text, and
-  the worn pair has the tag "worn". The key "E: shown in AC", in the label
+  row whose AC shows in the Armor Class box has a check mark and bold text, and
+  the worn pair has the tag "worn". The key "✓ In the Armor Class box", in the label
   style, is at the end of the label row (ORC-485).
 
 The last three parts can move under the right column. See
@@ -1744,7 +1747,7 @@ A smaller tap area that a different section gives, for example 24px or
 28px, is for 720px and wider.
 
 The builder, the homebrew forms, My Content, the page of a pack and the
-Review uses page have these tap areas (ORC-488, ORC-489, ORC-491). On My
+Review interactivity page have these tap areas (ORC-488, ORC-489, ORC-491). On My
 Content and the page of a pack, a row of a table is 40px tall, and a link
 of the row has the height of the row as its tap area.
 

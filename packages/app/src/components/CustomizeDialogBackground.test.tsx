@@ -69,7 +69,7 @@ test("Customize on a pack background makes '<Name> (Custom)', selects it by the 
   for (const legend of ["Skill proficiencies", "Languages", "Tool proficiencies", "Starting equipment", "Features"])
     expect(within(dialog).getByRole("group", { name: legend })).toBeTruthy();
   expect(within(dialog).queryByRole("button", { name: "Add a modifier" })).toBeNull();
-  expect(within(dialog).queryByRole("combobox", { name: "Option source (pack)" })).toBeNull();
+  expect(within(dialog).queryByRole("combobox", { name: "Pack to save in" })).toBeNull();
   expect(save(dialog).disabled).toBe(false);
   fireEvent.click(save(dialog));
   await closed();

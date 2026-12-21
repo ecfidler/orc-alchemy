@@ -165,7 +165,7 @@ function HitPointsForm({ onAction, onRefusal }: { onAction: (action: HitPointAct
     <>
       <div className="grid gap-1" onKeyDown={onKeyDown}>
         {field}
-        <p className="text-center font-sans text-[12.5px] leading-snug text-ink-muted">Enter: damage. +8: heal.</p>
+        <p className="text-center font-sans text-[12.5px] leading-snug text-ink-muted">Type a number and press Enter to take damage. Type +8 to heal.</p>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <Button variant="solid" onClick={() => run("damage")} className={POPUP_BUTTON}>

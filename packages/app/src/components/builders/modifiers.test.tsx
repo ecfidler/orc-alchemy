@@ -138,8 +138,8 @@ test("the add button is under the Other modifiers heading, and its description n
 test.each([
   [["Saves"], "Saves"],
   [["Saves", "Speeds", "Languages"], "Saves, Speeds, Languages"],
-  [["Saves", "Speeds", "Languages", "Spells"], "Saves, Speeds, Languages and 1 more"],
-  [["Saves", "Speeds", "Languages", "Spells", "Feats", "Senses"], "Saves, Speeds, Languages and 3 more"],
+  [["Saves", "Speeds", "Languages", "Spells"], "Saves, Speeds, Languages and 1 other modifier"],
+  [["Saves", "Speeds", "Languages", "Spells", "Feats", "Senses"], "Saves, Speeds, Languages and 3 other modifiers"],
 ])("addExamples: %j is %s", (names, text) => {
   expect(addExamples(names)).toBe(text);
 });

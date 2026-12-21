@@ -63,13 +63,13 @@ async function exportEverything(): Promise<string | null> {
   const notices: string[] = [];
   const { quarantined } = useHomebrew.getState();
   if (quarantined.length > 0) {
-    notices.push(`These stored packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
+    notices.push(`These homebrew packs could not be read and are not in the export: ${quarantined.map((q) => q.id).join(", ")}.`);
   }
   if (hasPacks) {
     const orcbrew = exportOrcbrew(orcbrewHomebrew(), { pretty: true });
     if ("invalid" in orcbrew) {
       const names = orcbrew.invalid.map((p) => p.pack).join(", ");
-      notices.push(`all-content.orcbrew was not written: the old app would refuse ${names}. To see why, or to export anyway, use My Content.`);
+      notices.push(`all-content.orcbrew was not written: Dungeon Master's Vault would refuse ${names}. To see why, or to export anyway, use My Content.`);
     } else downloadText(orcbrew.fileName, orcbrew.text, "application/edn");
   }
   return notices.join(" ") || null;
@@ -83,10 +83,10 @@ export function ExportEverything() {
   const [message, setMessage] = useState<string | null>(null);
   return (
     <>
-      <ExportButton label="Export everything" onExport={exportEverything} onMessage={setMessage} />
+      <ExportButton label="Export all characters and homebrew" onExport={exportEverything} onMessage={setMessage} />
       <p className="max-w-[720px] basis-full text-[15px] leading-[1.45] text-ink-muted">
-        With homebrew, Export everything also writes all-content.orcbrew for the old app. That file has no magic items, because the old app has no magic-item
-        homebrew.
+        With homebrew, Export all characters and homebrew also writes all-content.orcbrew for Dungeon Master's Vault. That file has no magic items, because
+        Dungeon Master's Vault has none.
       </p>
       <ExportMessageLine message={message} className="basis-full" />
     </>

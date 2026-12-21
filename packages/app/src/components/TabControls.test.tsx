@@ -84,12 +84,12 @@ test("the plus shows only in the mode; New tab refuses an empty name and a name 
   expect(openTab()).toBe("Combat");
   expect(statusLine()).toBe("The tab Combat is new. It has no entries.");
   expect(saved().userTabs).toEqual([{ id: "user/1", name: "Combat" }]);
-  expect(panel().getByText("This tab has no entries.")).toBeTruthy();
+  expect(panel().getByText("No entries yet. Choose Organize, then add entries.")).toBeTruthy();
   expect(document.activeElement).toBe(box().getByRole("button", { name: "New tab" }));
   // Done ends the mode: the row has only tabs, and the user tab stays.
   click(box().getByRole("button", { name: "Done" }));
   expect(box().queryByRole("button", { name: "New tab" })).toBeNull();
-  expect(panel().getByText("This tab has no entries.")).toBeTruthy();
+  expect(panel().getByText("No entries yet. Choose Organize, then add entries.")).toBeTruthy();
 });
 
 test("Add entries copies an entry at once; it stays in its app tab; Remove takes it away with no question", () => {
@@ -246,7 +246,7 @@ test("Delete of a user tab with entries asks first; an empty one goes at once; t
 
 test("Reset is off with no organization", () => {
   organize();
-  expect(box().getByRole("button", { name: "Reset" })).toHaveAttribute("aria-disabled", "true");
+  expect(box().getByRole("button", { name: "Reset tabs" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("Reset lists the lines that apply, removes the whole key, keeps closed entries and spent uses, and opens All from a user tab", async () => {
@@ -256,7 +256,7 @@ test("Reset lists the lines that apply, removes the whole key, keeps closed entr
   render(<PlaySheet start={start} />);
   click(box().getByRole("button", { name: "Organize" }));
   click(box().getByRole("tab", { name: "Combat" }));
-  const resetButton = box().getByRole("button", { name: "Reset" });
+  const resetButton = box().getByRole("button", { name: "Reset tabs" });
   press(resetButton);
   const ask = within(await screen.findByRole("alertdialog", { name: "Reset Features & traits?" }));
   expect(ask.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
@@ -264,7 +264,7 @@ test("Reset lists the lines that apply, removes the whole key, keeps closed entr
     "Your tab: Combat.",
     "The hidden tab Background shows again.",
   ]);
-  expect(ask.getByText("This removes the organization of this character:")).toBeTruthy();
+  expect(ask.getByText("This undoes your tab changes:")).toBeTruthy();
   expect(ask.getByText("Closed entries and spent uses stay as they are.")).toBeTruthy();
   click(ask.getByRole("button", { name: "Reset" }));
   await act(async () => {});

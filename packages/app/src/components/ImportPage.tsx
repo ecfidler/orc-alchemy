@@ -107,7 +107,7 @@ function HomebrewImport() {
         hint="An .orcbrew file, such as all-content.orcbrew from My Content in Dungeon Master's Vault."
         onFile={onFile}
       />
-      <Checkbox label="Strict: if an item is invalid, import nothing from the file" checked={strict} onCheckedChange={setStrict} className="flex" />
+      <Checkbox label="Import nothing from the file if one item is invalid" checked={strict} onCheckedChange={setStrict} className="flex" />
       {error && <ErrorLine text={error} />}
       {pending && <ConflictResolution key={pending.id} pending={pending} />}
       {lastImport && <ImportLog result={lastImport} />}
@@ -121,7 +121,7 @@ function HomebrewImport() {
           <ul>
             {quarantined.map(({ id, reason }) => (
               <li key={id}>
-                The stored pack {id} could not be read, so it is not used. It is kept in this browser as it is. {reason}
+                The homebrew pack {id} could not be read, so it is not used. It is kept in this browser as it is. {reason}
               </li>
             ))}
           </ul>
@@ -130,7 +130,7 @@ function HomebrewImport() {
       {packs.length > 0 && (
         <>
           <p className="pt-2">
-            These packs are loaded. To enable or disable packs or items, export them, or delete them, use{" "}
+            These homebrew packs are loaded. To enable or disable packs or items, export them, or delete them, use{" "}
             <Link to="/content" className="underline underline-offset-2">
               My Content
             </Link>
@@ -191,10 +191,10 @@ function CharacterImport() {
     try {
       const { name, text } = await read();
       if (step === "bundle" && !isBundleText(text)) {
-        throw new Error("This is not a dmv-export bundle. To import one character, use step 3.");
+        throw new Error("This is not a dmv-export.json file. To import one character, use step 3.");
       }
       if (step === "character" && isBundleText(text)) {
-        throw new Error("This is a dmv-export bundle. Import it in step 2.");
+        throw new Error("This is a dmv-export.json file. Import it in step 2.");
       }
       await loadEngine();
       await restorePacks(); // so each summary builds with the stored packs
@@ -250,10 +250,10 @@ function CharacterImport() {
 
   return (
     <>
-      <section aria-label="Character bundle" className={STEP}>
-        <StepTitle number={2}>Character bundle</StepTitle>
+      <section aria-label="All characters (dmv-export.json)" className={STEP}>
+        <StepTitle number={2}>All characters (dmv-export.json)</StepTitle>
         <FileField
-          label="Import dmv-export bundle"
+          label="Import dmv-export.json"
           accept=".json,application/json"
           hint={
             <>
@@ -261,7 +261,7 @@ function CharacterImport() {
               <Link to="/import/dmv" className="underline underline-offset-2">
                 exporter bookmarklet
               </Link>
-              , or from Export everything in this app. It can hold homebrew and magic items too.
+              , or from Export all characters and homebrew in this app. It can hold homebrew and magic items too.
             </>
           }
           onFile={(file) => importText("bundle", () => textOf(file))}
@@ -272,7 +272,7 @@ function CharacterImport() {
         <StepTitle number={3}>One character</StepTitle>
         <FileField
           label="Import character file"
-          hint="A character file. The old app's public character link downloads a character file with no extension."
+          hint="A character file. The public character link of Dungeon Master's Vault downloads a character file with no extension."
           onFile={(file) => importText("character", () => textOf(file))}
         />
         <p
@@ -281,7 +281,7 @@ function CharacterImport() {
         >
           or
         </p>
-        <FieldLabel label="Paste the character's text">
+        <FieldLabel label="Paste the text of a character file">
           <TextArea value={pasted} onValueChange={setPasted} rows={4} className="font-mono text-xs" />
         </FieldLabel>
         <Button

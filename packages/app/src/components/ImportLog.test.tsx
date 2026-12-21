@@ -25,7 +25,7 @@ afterEach(async () => {
   reloadSkipped();
 });
 
-const OFFER = "Add the suggested uses";
+const OFFER = "Add the suggested interactivity";
 const stored = () => useHomebrew.getState().packs.find((p) => p.id === RESOURCE_REVIEW_PACK)!;
 const importPack = () => useHomebrew.getState().load(`${RESOURCE_REVIEW_PACK}.orcbrew`, resourceReviewOrcbrew());
 
@@ -60,9 +60,9 @@ test("the offer counts the rows it writes, and the three kinds when a suggestion
   expect(suggestedOffer(stored().plugin, []).counts).toEqual({ uses: 1, resources: 4, options: 12, features: 15 });
   renderLog();
   const offer = await screen.findByRole("region", { name: OFFER });
-  expect(within(offer).getByRole("heading").textContent).toBe("15 features have suggested uses");
+  expect(within(offer).getByRole("heading").textContent).toBe("15 features have suggested interactivity");
   expect(offer.textContent).toContain("1 gets a use bubble. 4 are a resource, and 12 are an option of a resource.");
-  expect(within(offer).getByRole("button", { name: "Add the 15 suggested uses" })).toBeTruthy();
+  expect(within(offer).getByRole("button", { name: "Add interactivity to the 15 features" })).toBeTruthy();
 });
 
 test("the kinds sentence leaves out a kind with no rows, and is not there with only plain uses", async () => {
@@ -72,9 +72,9 @@ test("the kinds sentence leaves out a kind with no rows, and is not there with o
   skipAllBut((_row, i) => i === firstResource);
   renderLog();
   let offer = await screen.findByRole("region", { name: OFFER });
-  expect(within(offer).getByRole("heading").textContent).toBe("1 feature has suggested uses");
+  expect(within(offer).getByRole("heading").textContent).toBe("1 feature has suggested interactivity");
   expect(offer.textContent).toContain("on the sheet. 1 is a resource, and 1 is an option of a resource.");
-  expect(within(offer).getByRole("button", { name: OFFER })).toBeTruthy();
+  expect(within(offer).getByRole("button", { name: "Add interactivity to the feature" })).toBeTruthy();
   expect(within(offer).getByRole("link", { name: "Review it first" })).toBeTruthy();
   cleanup();
 
@@ -96,8 +96,8 @@ test("Add writes the uses, the resources and the options; Undo stores the items 
   setSkipped(RESOURCE_REVIEW_PACK, overdrive, []);
   const { changes } = suggestedOffer(before, overdrive);
   const router = renderLog();
-  fireEvent.click(within(await screen.findByRole("region", { name: OFFER })).getByRole("button", { name: "Add the 14 suggested uses" }));
-  expect((await screen.findByText(/^Added uses to/, {}, { timeout: 10_000 })).textContent).toBe("Added uses to 14 features.");
+  fireEvent.click(within(await screen.findByRole("region", { name: OFFER })).getByRole("button", { name: "Add interactivity to the 14 features" }));
+  expect((await screen.findByText(/^Added interactivity to/, {}, { timeout: 10_000 })).textContent).toBe("Added interactivity to 14 features.");
   expect(screen.queryByRole("region", { name: OFFER })).toBeNull();
   // Each changed item is stored as the offer gives it: a resource and an option are in the pack.
   const after = stored().plugin;
@@ -115,11 +115,11 @@ test("Add writes the uses, the resources and the options; Undo stores the items 
   await screen.findByRole("region", { name: OFFER }, { timeout: 10_000 });
   expect(stored().plugin).toEqual(before);
   expect(skippedOf(useSkippedUses.getState(), RESOURCE_REVIEW_PACK)).toEqual(overdrive);
-  expect(screen.queryByText(/^Added uses to/)).toBeNull();
+  expect(screen.queryByText(/^Added interactivity to/)).toBeNull();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
 
   // Add again, leave the page and come back: no Undo.
-  fireEvent.click(screen.getByRole("button", { name: "Add the 14 suggested uses" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add interactivity to the 14 features" }));
   await screen.findByRole("button", { name: "Undo" }, { timeout: 10_000 });
   await router.navigate("/elsewhere");
   await screen.findByText("Elsewhere");

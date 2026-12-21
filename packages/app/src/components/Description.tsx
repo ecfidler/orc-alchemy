@@ -22,11 +22,11 @@ const fieldOf = (key: string): DescriptionField => {
 };
 
 /**
- * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Details", before
+ * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Alignment and player", before
  * these. Each group stays open: no control closes it.
  */
 const GROUPS: { name: string; fields: DescriptionField[] }[] = [
-  { name: "Details", fields: ["player-name", "xps"].map(fieldOf) },
+  { name: "Alignment and player", fields: ["player-name", "xps"].map(fieldOf) },
   { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "image-url"].map(fieldOf) },
   { name: "Personality", fields: ["personality-trait-1", "personality-trait-2", "ideals", "bonds", "flaws"].map(fieldOf) },
   { name: "Backstory", fields: ["description", "faction-name", "faction-image-url"].map(fieldOf) },

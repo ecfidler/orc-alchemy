@@ -89,7 +89,7 @@ export type CostButtonProps = {
   left: number | "unlimited";
   /** The unit, "use" and "uses" by default. */
   unit?: CostUnit;
-  /** The text of the button in place of "{cost} {unit}" (or "Spend…" for a chosen cost). */
+  /** The text of the button in place of "{cost} {unit}" (or "Spend {units}…" for a chosen cost). */
   label?: string;
   /** Gets the amount to spend: the cost, or the number of the popup. An Unlimited resource gets it too. */
   onSpend: (amount: number) => void;
@@ -97,7 +97,7 @@ export type CostButtonProps = {
 
 /**
  * The button of an option that spends from its resource. A fixed cost shows
- * "{cost} {unit}" and one click spends it. A chosen cost shows "Spend…", and
+ * "{cost} {unit}" and one click spends it. A chosen cost shows "Spend {units}…", and
  * a click opens a SmallPopup with a number field (1 at first, from 1 to the
  * count left) and Spend. When the resource has less than the cost, the
  * button is disabled and keeps its place.
@@ -175,7 +175,7 @@ function ChosenCost({
             disabled={disabled}
             focusableWhenDisabled
           >
-            {label ?? "Spend…"}
+            {label ?? `Spend ${unit.many}…`}
           </Button>
         }
       >

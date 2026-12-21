@@ -56,8 +56,8 @@ export function Home() {
         <ul aria-label="Beta information" className="grid gap-1.5 text-[15px]">
           {[
             "Many features are in progress and on the way!",
-            "Community hub for updates tbd...",
-            "Your saved characters and content here are stored solely in your browser. Please use with caution and export as needed.",
+            "A community hub for updates is on the way.",
+            "Your saved characters and content here are stored only in your browser. Clearing the browser data deletes them, so export them often from the Characters page.",
             "For now, I would recommend creating a random character to take a look at the character sheet!",
           ].map((fact) => (
             <li

@@ -64,7 +64,7 @@ test("the summary of the folded block: the slots left of each entry and the tota
     pact: { slotLevel: 2, count: 2, spent: 2 },
   };
   expect(slotSummary(groups)).toEqual({
-    short: "1st 4/4 · 2nd 2/3 · Pact 0/2",
+    short: "Slots left: 1st 4/4 · 2nd 2/3 · Pact 0/2",
     spoken: "1st level 4 of 4 left, 2nd level 2 of 3 left, Pact 0 of 2 left",
   });
   expect(slotSummary({ slots: [], pact: null })).toEqual({ short: "", spoken: "" });

@@ -44,7 +44,7 @@ pages. This document links to them and does not copy them:
 
 * [Compendium spec](compendium.md): the lists and the entries of
   Weapons, Armor, Gear and Magic items.
-* [Homebrew forms spec](homebrew-forms.md): the Uses section of the
+* [Homebrew forms spec](homebrew-forms.md): the Interactivity section of the
   magic item form and the page "Review abilities: Magic items".
 * [Character builder spec](character-builder.md): the Equipment step
   with the Inventory part, and the size control of the race step.
@@ -89,7 +89,7 @@ Do not copy these parts of the prototypes:
 **Custom item**, **Item notes**, **Consumable**, **Unit name**, **Base
 item**, **Item view**, **Total weight**, **Carrying capacity**, **Size
 for the capacity**, **Variant encumbrance** and **Coins**. It also
-defines **Uses**, **Option**, **Use bubble**, **Resource**, **Dawn**,
+defines **Interactivity**, **Uses**, **Option**, **Use bubble**, **Resource**, **Dawn**,
 **Play state** and **Sheet change**.
 
 In this document, the **box** is the Equipment box of the sheet. The
@@ -107,7 +107,7 @@ The **identity** of an item is a term of this spec only. See
   of the data fits 2024. [What 2024 needs](#what-2024-needs) lists the
   rest.
 * The sheet, the builder and the Compendium change. The homebrew magic
-  item form gets a Uses section.
+  item form gets an Interactivity section.
 * The app keeps the SRD 5.1 data of the items that the engine does not
   give (the uses, the consumable items, the missing weights and the gear
   categories) in one place: the 2014 content of the port,
@@ -135,7 +135,7 @@ These rules of the owner come up most often here:
   when the user changes it. The app reads an old value as it is.
 * **One form for one job.** The popup, the Equipment step of the
   builder and the magic item form share the list, the item panel, the
-  list to add from and the uses form. Each is built one time.
+  list to add from and the interactivity form. Each is built one time.
 
 # Items
 
@@ -309,11 +309,15 @@ Scenarios:
   sheet opens, **then** the value stays in the record and the sheet does
   not read it.
 
-# The uses of an item
+# The interactivity of an item
 
-## The parts of the uses
+The interactivity of an item is what it does on the sheet: its count of
+uses, its recharge, and its options with their costs. "Use" stays the
+unit of a count (ORC-547).[^orc-547]
 
-The uses of an item have the shape of a resource, without the amounts by
+## The parts of the interactivity
+
+The interactivity of an item has the shape of a resource, without the amounts by
 level, the die and the facts.[^orc-524]
 
 | Part | What it holds | Example |
@@ -358,7 +362,7 @@ The app reads the shape of the port
 so the record of a homebrew magic item and the facts of a character
 have the same shape as the SRD data.
 
-## The source of the uses
+## The source of the interactivity
 
 The first source in this order that has a value wins.[^orc-527]
 
@@ -371,7 +375,7 @@ The first source in this order that has a value wins.[^orc-527]
 
 * The app reads no count of an item from the engine.
 * Uses by hand take the place of the uses of the source as a whole. The
-  user can go back to the source (see [The uses form](#the-uses-form)).
+  user can go back to the source (see [The interactivity form](#the-interactivity-form)).
 * A change in the magic item form shows on each character that has the
   item. A spent count above the new amount shows as all spent. The
   stored count stays, as for a feature
@@ -387,7 +391,7 @@ other module reads `srd51.json` for items.
 
 | Fact | Field of `srd51.json` | Use |
 |---|---|---|
-| The uses | `uses` | [The source of the uses](#the-source-of-the-uses), order 4 |
+| The uses | `uses` | [The source of the interactivity](#the-source-of-the-interactivity), order 4 |
 | Consumable | `consumed` | [Consumable](#consumable) |
 | The engine entries that the item replaces | `replacesEngineFeatures` | [The entries of an item](#the-entries-of-an-item) |
 | The weight | `weight` | When the engine has no weight: the Shield, the 7 magic shields, 23 tools and kits, 10 musical instruments |
@@ -432,7 +436,7 @@ expect that word (ORC-532).
   Firearm bullet is one of the engine names outside SRD 5.1, and
   `srd51.json` has its record.
   The Healer's kit has 10 uses with no recharge, and is not consumable.
-* The custom item, the magic item form and the uses form have the
+* The custom item, the magic item form and the interactivity form have the
   checkbox "Consumable". The user can mark each item of a character by
   hand.
 * A consumable item has no count. It has a **Use** button in the box,
@@ -523,7 +527,7 @@ holds it, and no Compendium page shows it.
 | Weight of one | Optional, in lb. The total counts it times the quantity. The panel shows "0.5 lb. each" and "1.5 lb. in all". |
 | Cost | Optional, in gp. It never changes the coins. |
 | Notes | Optional plain text. For a custom item it is the only text. |
-| Uses | Optional, with the fields of [The uses form](#the-uses-form), and the checkbox Consumable |
+| Interactivity | Optional, with the fields of [The interactivity form](#the-interactivity-form), and the checkbox Consumable |
 
 * The type line of the panel says "Custom item, gear" or "Custom item,
   treasure".
@@ -823,7 +827,7 @@ The panel shows one item, from the top:
    at the top right ([Equip and Attune](#equip-and-attune)).
 2. The **quantity box**: the quantity, the uses and when they come back
    ("Comes back"). See [The quantity](#the-quantity) and
-   [The uses in the panel](#the-uses-in-the-panel).
+   [The interactivity in the panel](#the-interactivity-in-the-panel).
 3. The facts and the text: [the item view](#the-item-view).
 4. The field "Notes".
 5. The action row: the link to the Compendium at the left, and
@@ -875,43 +879,44 @@ Scenarios:
   the toast says "Type a number of 0 or more."
 * A quantity of 0 keeps the row and disables Use.
 
-## The uses in the panel
+## The interactivity in the panel
 
 * The quantity box shows the count with the count rule, the cost buttons of the
   options, the Use button of a consumable item, and the tag "Comes back"
   with the recharge.
-* Under the count is a link: "Change uses", or "Add uses" on an item with
-  none.
-* When the uses are set by hand, a second link goes back to the source:
-  "Back to the SRD uses" or "Back to the homebrew uses". A custom item
-  has "Remove the uses" in its place.
+* Under the count is a link: "Change interactivity", or "Add
+  interactivity" on an item with none (ORC-547).
+* When the interactivity is set by hand, a second link goes back to the
+  source: "Back to the SRD interactivity" or "Back to the homebrew
+  interactivity". A custom item has "Remove the interactivity" in its
+  place.
 
-## The uses form
+## The interactivity form
 
-* "Change uses" or "Add uses" opens the uses form in the quantity box,
-  in the place of the quantity and the uses. The item text moves
-  down. The form has Save and Cancel at its end.
-* The fields are those of the Uses section of the magic item form,
+* "Change interactivity" or "Add interactivity" opens the interactivity
+  form in the quantity box, in the place of the quantity and the uses.
+  The item text moves down. The form has Save and Cancel at its end.
+* The fields are those of the Interactivity section of the magic item form,
   built one time: "Uses", "Unit name", "Recharges" (Short rest, Long
   rest, Dawn, Turn, None, Other), "When the uses come back" (for Other),
   "Regains" (All, A number, A roll), "Roll", "Consumable", and "Options"
   with "Cost", "Spend…" and "Own uses" for each option, and "+ Add
   option". See
-  [Homebrew forms § The Uses section of the magic item form](homebrew-forms.md#the-uses-section-of-the-magic-item-form).
+  [Homebrew forms § The Interactivity section of the magic item form](homebrew-forms.md#the-interactivity-section-of-the-magic-item-form).
 * Save writes the uses into the facts of the item. The toast says
-  "Staff of Fire: the uses are set by hand."
-* "Back to the SRD uses" removes the uses by hand. The toast says "Staff
-  of Fire: back to the SRD uses." with Undo (page rules, a removal).
+  "Staff of Fire: the interactivity is set by hand."
+* "Back to the SRD interactivity" removes the uses by hand. The toast
+  says "Staff of Fire: back to the SRD interactivity." with Undo (page rules, a removal).
 * The builder has the form too. It has no control that spends a use.
 
 Scenarios:
 
 * **When** the user sets the Staff of Fire to 12 charges and saves,
   **then** the count shows 12 and the toast says "Staff of Fire: the
-  uses are set by hand."
-* **When** the user clicks "Back to the SRD uses", **then** the count
+  interactivity is set by hand."
+* **When** the user clicks "Back to the SRD interactivity", **then** the count
   shows 10 and the toast has an Undo button.
-* **Given** a Lantern with no uses, **when** the user clicks "Add uses",
+* **Given** a Lantern with no uses, **when** the user clicks "Add interactivity",
   **then** the form opens with empty fields.
 
 ## Remove an item
@@ -954,7 +959,7 @@ add from.
   A click on a row shows the item in the panel, with "In the inventory:
   2" and the button "Add to the inventory". The plus at the end of a row
   adds the item with no read.
-* The bar shows a solid "Done" and the count of this visit: "2 added".
+* The bar shows a solid "Done" and the count of this visit: "2 items added" (ORC-573).[^orc-573]
   Done goes back to the list of the character.
 * After an add, the popup stays in the list to add from. The toast says
   "Rope, hempen (50 feet) added." For an item that the character has,
@@ -1150,11 +1155,11 @@ shows [the item view](#the-item-view), the same part as the item panel.
 
 # The magic item form
 
-The magic item form gets a Uses section as its last section, and magic
+The magic item form gets an Interactivity section as its last section, and magic
 items get the page "Review abilities: Magic items" (ORC-532).[^orc-532]
 The home of their rules is the
-[Homebrew forms spec](homebrew-forms.md#the-uses-section-of-the-magic-item-form).
-The section has the fields of [the uses form](#the-uses-form), built
+[Homebrew forms spec](homebrew-forms.md#the-interactivity-section-of-the-magic-item-form).
+The section has the fields of [the interactivity form](#the-interactivity-form), built
 one time, and writes the record keys of [The record](#the-record).
 
 # The Equipment step of the builder
@@ -1329,8 +1334,8 @@ document:
 
 **[Homebrew forms spec](homebrew-forms.md)**
 
-* § Magic item: the Uses section.
-* A new section: the Uses section of the magic item form.
+* § Magic item: the Interactivity section.
+* A new section: the Interactivity section of the magic item form.
 * A new section: the page "Review abilities: Magic items".
 
 **[Character builder spec](character-builder.md)**
@@ -1385,7 +1390,7 @@ order, Linear wins.
    and the switch.
 7. **The Compendium.** Weapons, Armor and Gear. Magic items with the
    homebrew entries.
-8. **The homebrew forms.** The Uses section of the magic item form. The
+8. **The homebrew forms.** The Interactivity section of the magic item form. The
    suggestions and the page "Review abilities: Magic items".
 9. **The last pass.** The phone layout, the keyboard, an end-to-end pass
    and the docs.
@@ -1451,4 +1456,6 @@ smallest choice that agrees with the written rules.
 [^orc-530]: Prototype the Inventory popup, <https://linear.app/orc-alchemy/issue/ORC-530>
 [^orc-531]: Prototype the changes to an item in the Inventory, <https://linear.app/orc-alchemy/issue/ORC-531>
 [^orc-532]: Prototype the Uses section of the magic item form, <https://linear.app/orc-alchemy/issue/ORC-532>
+[^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-533]: The Equipment step of the builder with the Inventory part, <https://linear.app/orc-alchemy/issue/ORC-533>

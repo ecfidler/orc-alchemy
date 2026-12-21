@@ -199,7 +199,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
           <Button
             onClick={arrangeFor}
             disabled={ABILITIES.every((a) => arranged?.[a] === scores[a])}
-            title={`The highest score to the key ability of the ${arrangeName}`}
+            title={`The highest score to the main ability of the ${arrangeName}`}
             className="min-w-0"
           >
             <span className="truncate">Arrange for {arrangeName}</span>
@@ -338,12 +338,12 @@ const tokenText = ({ label, amount }: Increase) => `${bonusStr(amount)} ${label}
  * The increases of one ability, as source tags in an area of a fixed size: two lines of one tag. More than two fold
  * into one tag "+3 more" (foldIncreases). A screen reader gets the whole list. A source tag (SourceTag.tsx) is not a ui
  * Token: it has no X and the lighter rule border (docs/design/theme.md, "Source tag"). With `keyOf`, the name of a
- * class, the first tag is "Key ability": the key ability of that class (ORC-488). It takes one of the two lines.
+ * class, the first tag is "Main ability": the main ability of that class (ORC-488). It takes one of the two lines.
  */
 function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: string }) {
   const room = keyOf ? INCREASE_ROOM - 1 : INCREASE_ROOM;
   const shown = foldIncreases(increases, room);
-  const all = [keyOf && `${keyOf}: key ability`, ...increases.map(tokenText)].filter(Boolean).join(", ");
+  const all = [keyOf && `${keyOf}: main ability`, ...increases.map(tokenText)].filter(Boolean).join(", ");
   return (
     <div
       data-tokens=""
@@ -356,7 +356,7 @@ function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: s
           data-key-ability=""
           className="border border-ink bg-paper-raised px-[5px] font-sans text-[11.5px] leading-[18px] font-semibold whitespace-nowrap text-ink"
         >
-          Key ability
+          Main ability
         </span>
       )}
       {shown.map((increase) => (

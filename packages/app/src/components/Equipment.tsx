@@ -92,7 +92,7 @@ export function AddItems({ lists }: { lists: BuilderSelection[] }) {
         onPick={pick}
         stayOpen
         picked={added}
-        pickedText={(n) => `${n} added`}
+        pickedText={(n) => `${n} ${n === 1 ? "item" : "items"} added`}
         search
         finalFocus={button}
       />

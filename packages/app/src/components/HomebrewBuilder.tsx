@@ -267,7 +267,7 @@ function BuilderForm({
       <FormProblems problems={gate.shown} fields={fields} />
       {!outside && (
         <div>
-          <FieldLabel label="Option source (pack)">
+          <FieldLabel label="Pack to save in">
             <Autocomplete
               value={String(record[OPTION_PACK] ?? "")}
               onValueChange={(pack) => setRecord({ ...record, [OPTION_PACK]: pack })}

@@ -119,7 +119,12 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
       <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{name}</h1>
       <p className="mt-1 text-[15px] text-ink-muted">{packContents(id, plugin)}</p>
       <div className="ui-tap-links mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Checkbox label="On" name={`${name} on`} checked={packOn(pack)} onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(id, on))} />
+        <Checkbox
+          label="In characters"
+          name={`${name} in characters`}
+          checked={packOn(pack)}
+          onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(id, on))}
+        />
         <OrcbrewExport label="Export" pack={id} />
         <PrettyBox />
         <Button icon="trash" onClick={remove} variant="link">
@@ -138,7 +143,7 @@ function Pack({ pack, actions, onDeleting }: { pack: PackRecord; actions: Return
             className="w-full"
           />
         </FieldLabel>
-        {pack.displayName !== undefined && <span className={`pb-[7px] [overflow-wrap:anywhere] ${ASIDE}`}>Stored name: {id}</span>}
+        {pack.displayName !== undefined && <span className={`pb-[7px] [overflow-wrap:anywhere] ${ASIDE}`}>Imported as: {id}</span>}
       </div>
       {error && (
         <p role="alert" className="mt-4 max-w-[720px] text-danger">
@@ -179,13 +184,13 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
   const { id, plugin } = pack;
   const [picked, setPicked] = useState<ContentType | null>(null);
   const items = allPackItems(id, plugin);
-  if (items.length === 0) return <p className="mt-6 text-ink-muted">This pack has no items.</p>;
+  if (items.length === 0) return <p className="mt-6 text-ink-muted">This pack is empty.</p>;
   const options = typeOptions(items);
   // A type whose last item was deleted is no longer an option, so the table shows all the types again.
   const type = options.some(([option]) => option === picked) ? picked : null;
   const shown = type === null ? items : items.filter((item) => item.type === type);
   const onCount = shown.filter(({ type, tagged }) => itemOn(pack, tag(type), tagged)).length;
-  const many = type === null ? "items" : shown[0].many;
+  const many = type === null ? "entries" : shown[0].many;
   const hasFilter = options.length > 2;
   const setShown = (next: boolean) =>
     report(
@@ -207,7 +212,7 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
         </div>
       )}
       <Table
-        aria-label={`Items of ${id}`}
+        aria-label={`Entries of ${id}`}
         className={hasFilter ? "mt-4" : "mt-6"}
         rows={shown}
         rowKey={({ type, key }) => `${type}/${key}`}
@@ -234,8 +239,8 @@ function Items({ pack, links, report, askDelete }: { pack: PackRecord; links: Ma
             fit: true,
             heading: (
               <Checkbox
-                label="On"
-                name={`All ${many} on`}
+                label="In characters"
+                name={`All ${many} in characters`}
                 checked={onCount === shown.length}
                 mixed={onCount > 0 && onCount < shown.length}
                 onCheckedChange={setShown}

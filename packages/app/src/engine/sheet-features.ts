@@ -71,11 +71,11 @@ export function usesDisplay(frequency: { amount?: number | Unlimited | null; uni
 /**
  * The tag of a use bubble: when the uses come back. With 2024 recovery
  * rules, each rest, and the number of uses it gives back when it is not all:
- * "Short rest (1), Long rest".
+ * "Short rest: +1, Long rest".
  */
 export function recoveryTag(uses: Pick<NonNullable<SheetFeature["uses"]>, "recharge" | "recover">): string | undefined {
   if (!uses.recover?.length) return uses.recharge ?? undefined;
-  return uses.recover.map(({ rest, amount }) => (amount === "all" ? rest : `${rest} (${amount})`)).join(", ");
+  return uses.recover.map(({ rest, amount }) => (amount === "all" ? rest : `${rest}: +${amount}`)).join(", ");
 }
 
 /**

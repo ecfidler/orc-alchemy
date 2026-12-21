@@ -353,9 +353,9 @@ test("the improvement or feat: two cards, then a line to the Ability scores step
   await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Feats");
 });
 
-test("a class with no choice at its levels shows: No choice at this level.", async ({ page }) => {
+test("a class with no choice at its levels shows: This class has nothing to choose yet.", async ({ page }) => {
   await classAt(page, "Druid", 1);
-  await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("No choice at this level.");
+  await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("This class has nothing to choose yet.");
 });
 
 test("at 390px, Choose in the modal of the subclass dialog closes the row and gives the focus to its head (ORC-488)", async ({ page }) => {

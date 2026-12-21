@@ -153,7 +153,7 @@ test("the name box and the source filter filter the rows, write the address, and
   fireEvent.change(nameBox(), { target: { value: "zz" } });
   await count("0 races, 0 subraces");
   expect(screen.queryByRole("table")).toBeNull();
-  expect(screen.getByText("No races agree with the filters.")).toBeTruthy();
+  expect(screen.getByText("No races match. Change the search or clear the filters.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("11 races, 6 subraces");
   expect(address(router)).toBe("/compendium/races");
@@ -374,11 +374,11 @@ test("the level chips, the class menu and More filters set the address, the coun
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Warlock" }));
   await count("12 spells");
   expect(screen.getByRole("menuitemcheckbox", { name: "Warlock" }).getAttribute("aria-checked")).toBe("true");
-  expect(classButton.textContent).toBe("Class (1)");
+  expect(classButton.textContent).toBe("Class (1 set)");
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-  // More filters: the school, the components, and the two filters of Any, Yes and No, with the count on its button.
-  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
-  const popup = await screen.findByRole("dialog", { name: "More filters" });
+  // School and components: the school, the components, and the two filters of Any, Yes and No, with the count on its button.
+  fireEvent.click(screen.getByRole("button", { name: "School and components" }));
+  const popup = await screen.findByRole("dialog", { name: "School and components" });
   fireEvent.click(within(popup).getByRole("checkbox", { name: "Evocation" }));
   await count("1 spell");
   fireEvent.click(within(within(popup).getByRole("radiogroup", { name: "Concentration" })).getByRole("radio", { name: "No" }));
@@ -390,7 +390,7 @@ test("the level chips, the class menu and More filters set the address, the coun
   await count("0 spells");
   fireEvent.click(within(popup).getByRole("checkbox", { name: "Material (M)" }));
   await count("1 spell");
-  expect(screen.getByRole("button", { name: "More filters (3)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "School and components (3 set)" })).toBeTruthy();
   expect(address(router)).toBe("/compendium/spells?level=0%2C9&class=warlock&school=evocation&concentration=no&components=v");
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("319 spells");

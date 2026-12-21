@@ -2,7 +2,7 @@
 // "Character sheet"), two columns that become one in a narrow container. Under 720px
 // the sections go in tabs ("Small screens and motion").
 // Each value is a group named by its label, so a screen reader and a test find it by its label.
-import { FramedBox, Label, type Tab, Tabs } from "@orc-alchemy/ui";
+import { FramedBox, Label, PixelIcon, type Tab, Tabs } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { acRowName } from "../engine/ac-pick.ts";
 import type { Edition } from "../engine/edition.ts";
@@ -116,11 +116,13 @@ export function CharacterSheet({
       // The key of the mark, at the end of the label row (ORC-485). The mark has the same text as its name.
       action={
         <span aria-hidden>
-          <Label>E: shown in AC</Label>
+          <Label>
+            <PixelIcon name="check" className="inline-block size-[13px] align-[-2px]" /> In the Armor Class box
+          </Label>
         </span>
       }
     >
-      {/* The row whose AC the Armor Class box shows has an "E" in a box and bold text, and the worn pair has the tag "worn" (ORC-325).
+      {/* The row whose AC the Armor Class box shows has a check mark and bold text, and the worn pair has the tag "worn" (ORC-325).
           The column of the mark and the width of the bold text are kept, so a pick moves no text. */}
       <Table
         caption="Armor class options"
@@ -139,9 +141,9 @@ export function CharacterSheet({
                 <span
                   role="img"
                   aria-label="Shows in the Armor Class box"
-                  className="inline-flex size-[15px] items-center justify-center border-[1.5px] border-ink font-sans text-[10.5px] leading-none font-bold"
+                  className="inline-flex size-[15px] items-center justify-center align-middle leading-none"
                 >
-                  E
+                  <PixelIcon name="check" className="size-[13px]" />
                 </span>
               )}
             </Td>
@@ -205,7 +207,7 @@ export function CharacterSheet({
     { value: "features", label: "Features", color: "green", content: featuresSection },
     {
       value: "more",
-      label: "More",
+      label: "Gear & notes",
       color: "orange",
       content: (
         <div className="grid gap-3">

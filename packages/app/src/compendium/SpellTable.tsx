@@ -80,10 +80,10 @@ function MoreFilters({ address, set }: { address: SpellAddress; set: SetAddress 
     <SmallPopup
       open={open}
       onOpenChange={setOpen}
-      title="More filters"
+      title={count === 0 ? "School and components" : `School and components (${count} set)`}
       trigger={
-        <Button variant="ghost" className="min-w-36">
-          {count === 0 ? "More filters" : `More filters (${count})`}
+        <Button variant="ghost" className="min-w-36 sm:min-w-60">
+          {count === 0 ? "School and components" : `School and components (${count} set)`}
         </Button>
       }
     >
@@ -147,8 +147,9 @@ function YesNo({ name, value, onValueChange }: { name: string; value: string; on
 }
 
 /**
- * The filter row: the level chips, the class menu and More filters. The buttons have a width that their counts do not
- * change, so the row keeps its height and its place when a filter changes. In a narrow page the chips are one row that
+ * The filter row: the level chips, the class menu and School and components. From the sm width, the buttons have a
+ * width that their counts do not change, so the row keeps its height and its place when a filter changes. In a narrow
+ * page the two buttons do not have that room in one line, so they take the width of their text. In a narrow page the chips are one row that
  * scrolls sideways (ORC-409); its padding keeps the focus ring in the box. When the row opens, the line scrolls so that
  * the first picked chip shows at its right edge (ORC-416). The line scrolls only then. A click does not scroll it, and
  * the page does not scroll. The fonts can change the width of the chips, so the line measures again when they load.
@@ -188,7 +189,7 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
       </div>
       <div className="flex items-center gap-2">
         <Menu
-          label={address.class.length === 0 ? "Class" : `Class (${address.class.length})`}
+          label={address.class.length === 0 ? "Class" : `Class (${address.class.length} set)`}
           title="Class"
           items={classes}
           checkedValues={address.class}
@@ -196,7 +197,7 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
           size="normal"
           // The down mark of a select, so the fixed width does not read as an empty box (ORC-414).
           downMark
-          className="min-w-26"
+          className="min-w-26 sm:min-w-34"
         />
         <MoreFilters address={address} set={set} />
       </div>

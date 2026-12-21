@@ -43,16 +43,17 @@ import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
- * "N features may have uses. Review uses", with the link to the pack's
- * page, for the import log and My Content. With namePack, the link is named
- * "Review uses in <pack>", for a page that shows more than one pack.
+ * "N features may have interactivity to set up. Review them", with the link
+ * to the pack's page, for the import log and My Content. With namePack, the
+ * link is named "Review interactivity in <pack>", for a page that shows more
+ * than one pack.
  */
 export function ReviewUsesLink({ pack, count, namePack = false }: { pack: string; count: number; namePack?: boolean }) {
   return (
     <>
       {usesCountText(count)}.{" "}
-      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `Review uses in ${pack}` : undefined} className="underline">
-        Review uses
+      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `Review interactivity in ${pack}` : undefined} className="underline">
+        {count === 1 ? "Review it" : "Review them"}
       </Link>
     </>
   );
@@ -97,7 +98,7 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
 
   const noRows = shown.length === 0 && skippedCount === 0;
   // The page title, also of the frame of a pack with no rows. It is the tab title too (ORC-512).
-  const title = `Review uses: ${pack}`;
+  const title = `Review interactivity: ${pack}`;
   usePageTitle(title);
 
   return (
@@ -105,15 +106,15 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
       {noRows ? (
         // A pack with no rows has the frame of the Not found page: there is nothing to save.
         <MyContentNotFound heading={title}>
-          <p>No features in this pack may have uses.</p>
+          <p>No feature in this pack needs interactivity.</p>
         </MyContentNotFound>
       ) : (
         <>
           <BackToMyContent />
           <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{title}</h1>
           <p className="mt-3">
-            These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not
-            right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
+            These features have no interactivity yet, but their text may describe some, such as uses per rest or a resource. Check the rows to save, and change
+            a suggestion where it is not right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
           </p>
           <WithChoices>
             {({ classes }) => (
@@ -193,7 +194,7 @@ function Rows({
   const someChecked = !allChecked && rows.some((row) => draftOf(row).checked);
   // Changed when a shown row is not as it started. Show skipped is not a change, and a Save starts the rows again.
   const changed = rows.some((row) => drafts[row.id] !== undefined && !sameRecord(drafts[row.id], starts.get(row.id)));
-  const guard = useLeaveGuard(changed, "The uses on this page have changes that are not saved. Leave anyway?");
+  const guard = useLeaveGuard(changed, "The interactivity on this page has changes that are not saved. Leave anyway?");
 
   const change = useCallback(
     (id: string, next: (draft: PageDraft) => PageDraft) => setDrafts((all) => ({ ...all, [id]: next(all[id] ?? starts.get(id)!) })),
@@ -329,7 +330,7 @@ const Row = memo(function Row({
       }
     >
       <Quotes text={String(row.feature["~:description"])} matches={type ? [uses.match, type.suggestion.match] : [uses.match]} />
-      {uses.kind === "hint" && <p className="text-[14.5px] text-ink-muted">The text may name uses, but gives no clear amount. Set the uses by hand.</p>}
+      {uses.kind === "hint" && <p className="text-[14.5px] text-ink-muted">The text may describe interactivity, but gives no clear amount. Set it by hand.</p>}
       {type && (
         <div className="flex">
           <SelectField label="Type" name={`${name} type`} value={draft.choice.type ?? ""} options={row.types} onSelect={setType} />

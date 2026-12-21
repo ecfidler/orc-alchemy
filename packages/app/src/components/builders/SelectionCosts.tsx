@@ -64,7 +64,7 @@ export function SelectionCost({
           name={`${name} picks resource`}
           value={value?.resource ?? null}
           options={resourceOptions(resources, value?.resource)}
-          placeholder="Nothing"
+          placeholder="No cost"
           disabled={disabled}
           onSelect={(resource) =>
             onChange(resource === undefined ? undefined : { resource: String(resource), amount: value?.amount ?? 1, picks: value?.picks ?? {} })

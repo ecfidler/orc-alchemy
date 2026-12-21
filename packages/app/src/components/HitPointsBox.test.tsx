@@ -192,7 +192,7 @@ test("Damage is the solid button; Enter in the Amount field does Damage, and Hea
   render(<CharacterSheet sheet={sheet} play={play} />);
   let popup = await openPopup(hitPointsButton(), "Hit points");
   expect(within(popup).getByRole("button", { name: "Damage" }).dataset.variant).toBe("solid");
-  expect(within(popup).getByText("Enter: damage. +8: heal.")).toBeTruthy();
+  expect(within(popup).getByText("Type a number and press Enter to take damage. Type +8 to heal.")).toBeTruthy();
   fireEvent.change(within(popup).getByRole("textbox", { name: "Amount" }), { target: { value: "7" } });
   fireEvent.keyDown(within(popup).getByRole("textbox", { name: "Amount" }), { key: "Enter" });
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

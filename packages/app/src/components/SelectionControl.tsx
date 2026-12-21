@@ -214,7 +214,7 @@ const listItems = (options: BuilderOption[], unavailable: Map<string, string>, p
 function PickerControl({ selection, options, unavailable }: ControlProps) {
   const { select, deselect, dialog, pending } = usePick(selection);
   const name = useSectionName(selection);
-  const label = ADD_LABELS.find(([tag]) => selection.tags.includes(tag))?.[1] ?? "Add a choice";
+  const label = ADD_LABELS.find(([tag]) => selection.tags.includes(tag))?.[1] ?? `Add: ${name}`;
   const reserve = Math.min(3, Math.max(1, Math.ceil((selection.max ?? 3) / 3)));
   const full = isFull(selection, pending);
   // At the maximum, each option that is not picked and not on its way is locked; a reason that the option has stays.

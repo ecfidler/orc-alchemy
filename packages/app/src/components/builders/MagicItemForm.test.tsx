@@ -61,7 +61,7 @@ async function authorCirclet() {
 test("the form has no option source, and a Save with no name shows the problem and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/magicItem");
   await form("New magic item");
-  expect(screen.queryByLabelText("Option source (pack)")).toBeNull();
+  expect(screen.queryByLabelText("Pack to save in")).toBeNull();
   expect(save().disabled).toBe(false);
   fireEvent.click(save());
   expect(invalid()).toBe(true);
@@ -100,7 +100,7 @@ test("Edit loads the stored item; a save keeps the enabled flag, and a rename re
   await useHomebrew.getState().setMagicItemEnabled("hawk-eye-circlet", false);
   fireEvent.click(screen.getByRole("link", { name: "Edit Hawk Eye Circlet" }));
   await form("Edit magic item");
-  expect(screen.queryByLabelText("Option source (pack)")).toBeNull();
+  expect(screen.queryByLabelText("Pack to save in")).toBeNull();
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Hawk Eye Circlet");
   expect(shown("WIS change")).toBe("Increases by");
   expect(screen.getByLabelText<HTMLInputElement>("WIS value").value).toBe("2");

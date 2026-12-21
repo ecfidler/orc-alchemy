@@ -40,7 +40,7 @@ test("export everything has no preferences in it", async ({ page }) => {
 
   await page.goto("/characters");
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export everything" }).click();
+  await page.getByRole("button", { name: "Export all characters and homebrew" }).click();
   const bundle = JSON.parse(readFileSync(await (await downloading).path(), "utf8"));
   expect(Object.keys(bundle)).toEqual(["format", "version", "exportedFrom", "characters", "magicItems"]);
   expect(bundle.characters).toHaveLength(1);

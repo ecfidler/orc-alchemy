@@ -155,7 +155,7 @@ A change that removes picks asks first.[^orc-333] [^orc-335]
 * The question is the ui `AlertDialog`. Its title names the change:
   "Replace Half-Elf with Dwarf?", "Lower Fighter to level 3?", "Remove
   Rogue?".
-* The body is the line "These picks go:" and a list. Each row has the
+* The body is the line "This removes these picks:" and a list. Each row has the
   step or the level at the left, and the selection and the pick at the
   right: "Proficiencies", "Skills: Perception, Stealth".
 * The buttons are Cancel and the action. The table below gives the
@@ -714,7 +714,7 @@ Each class block has one Hit points section.
   levels with no hit points. It shows with By level, or when a level has
   no hit points.[^orc-351]
 * A typed number counts when it is from 1 to the die. Another number
-  changes nothing. Level 1 of the first class shows "max" in the place
+  changes nothing. Level 1 of the first class shows "max die" in the place
   of the roll button.[^orc-351]
 * The total of a class is the hit points of its levels, and at each
   level the Constitution modifier and the other bonuses of each level,
@@ -1063,15 +1063,15 @@ narrower one. The last bullet of the list below gives the widths.
   2. The base score.
   3. The increases from other sources, as source tags (see the
      [Theme spec](theme.md)): "+2 Race", "+1 Subrace", "+2 Improvement".
-     The box of the key ability of the first class has the tag "Key
-     ability" first, with an ink border, in one of the two places of
+     The box of the key ability of the first class has the tag "Main
+     ability" first (ORC-573), with an ink border, in one of the two places of
      the tag area. The key ability of an SRD class is the first ability
      of its order for the "Arrange for {class}" button: its
      spellcasting ability, or Strength for a Barbarian, a Fighter or a
      Paladin, Dexterity for a Monk, a Ranger or a Rogue.[^orc-505] The
      key ability of a pack class is its spellcasting ability. A pack
      class with no spellcasting ability has no tag. The `title`
-     of the tag area and the text for a screen reader say "Cleric: key
+     of the tag area and the text for a screen reader say "Cleric: main
      ability".[^orc-488]
   4. The total and the modifier, large, on a shaded band at the bottom.
 * The boxes do not move and do not change their size when the method or
@@ -1392,7 +1392,7 @@ section gives what differs in the builder.
 * Each item of a starting pack is its own row in Gear. The fold of a pack
   into one row goes.[^orc-510]
 * Equip and Attune are the box of the item panel.
-* The item panel shows the uses and "Change uses", with no control that
+* The item panel shows the uses and "Change interactivity", with no control that
   spends a use and no Use button.
 * The switch "Variant encumbrance" is under the part. It is off at the
   start ([Inventory § The mark](inventory.md#the-mark)).
@@ -1406,7 +1406,7 @@ Scenarios:
 * **Given** an Explorer's Pack from a pick, **when** the part shows,
   **then** each item of the pack is its own row in Gear.
 * **Given** a Staff of Fire in the part, **when** the panel shows it,
-  **then** it shows the count and "Change uses", and no cost button and
+  **then** it shows the count and "Change interactivity", and no cost button and
   no Use button.
 
 # The Description step
@@ -1431,7 +1431,7 @@ Scenarios:
 
   | Group | Fields, in order |
   |---|---|
-  | Details | Alignment, Player Name, Experience Points |
+  | Alignment and player | Alignment, Player Name, Experience Points |
   | Appearance | Age, Sex, Height, Weight, Hair Color, Eye Color, Skin Color, Image URL |
   | Personality | Personality Trait 1, Personality Trait 2, Ideals, Bonds, Flaws |
   | Backstory | Description/Backstory, Faction Name, Faction Image URL |
@@ -1443,9 +1443,10 @@ Scenarios:
 
 Scenarios of the groups:[^orc-504]
 
-* **When** the step opens, **then** it shows the headings "Details",
-  "Appearance", "Personality" and "Backstory", in this order.
-* **When** the step opens, **then** the group "Details" holds
+* **When** the step opens, **then** it shows the headings "Alignment and
+  player", "Appearance", "Personality" and "Backstory", in this order.
+  The first group was "Details" before ORC-573.[^orc-573]
+* **When** the step opens, **then** the group "Alignment and player" holds
   "Alignment", "Player Name" and "Experience Points", in this order, and
   each other group holds the fields of the table, in its order.
 * **When** a screen reader reads a field of the group "Appearance",
@@ -1619,3 +1620,4 @@ one depends only on parts of the frame.
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>
 [^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

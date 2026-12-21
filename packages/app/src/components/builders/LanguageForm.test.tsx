@@ -72,7 +72,7 @@ test("a new language form opens with no problem; a Save with no name shows the p
 test("the form recreates the Deep Stone language of the drift-04 fixture, Edit loads it back, and a human can learn it", async () => {
   const router = renderAt("/content/new/language");
   await screen.findByRole("textbox", { name: "Name" });
-  type("Option source (pack)", "Drift 04");
+  type("Pack to save in", "Drift 04");
   type("Name", "Deep Stone");
   await saved(router);
 

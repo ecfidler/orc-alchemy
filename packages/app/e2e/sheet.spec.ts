@@ -31,7 +31,7 @@ async function importGolden(page: Page, name: string) {
     magicItems: [readFileSync(join(magicItemsDir, itemsFile), "utf8")],
   };
   await page
-    .getByLabel("Import dmv-export bundle")
+    .getByLabel("Import dmv-export.json")
     .setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bundle)) });
   await page.getByRole("button", { name: readFixture(`${name}.expected.json`)["character-name"], exact: true }).click();
 }

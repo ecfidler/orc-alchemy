@@ -1,7 +1,6 @@
-// The Review uses page (ORC-207, docs/design/homebrew-forms.md, "Review uses
-// page"): the count and the link in the import log and on My Content, the
-// rows and their checkboxes, Save, which writes the checked rows as the form
-// does, and the skipped rows, which stay in this browser only.
+// The Review interactivity page (ORC-207, ORC-547; docs/design/homebrew-forms.md, "Review uses page"): the count and the
+// link in the import log and on My Content, the rows and their checkboxes, Save, which writes the checked rows as the
+// form does, and the skipped rows, which stay in this browser only.
 import "fake-indexeddb/auto";
 import { answerConfirmDialog, confirmDialogOpen, optionNames, warnsBeforeUnload } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -52,9 +51,10 @@ afterEach(async () => {
 const RACES = "~:orcpub.dnd.e5/races";
 const FEATS = "~:orcpub.dnd.e5/feats";
 const LONG = "~:orcpub.dnd.e5.units/long-rest";
-const PAGE = `/content/review-uses/${encodeURIComponent(REVIEW_PACK)}`;
+const PAGE = `/content/review-interactivity/${encodeURIComponent(REVIEW_PACK)}`;
 const SUGGESTIONS = REVIEW_ROWS.filter(([, kind]) => kind === "suggestion").map(([name]) => name);
 const HINTS = REVIEW_ROWS.filter(([, kind]) => kind === "hint").map(([name]) => name);
+const countLine = (n: number) => `${n} features may have interactivity to set up. Review them`;
 
 const importPack = () => useHomebrew.getState().load(REVIEW_PACK_FILE, reviewOrcbrew());
 const stored = () => useHomebrew.getState().packs.find((p) => p.id === REVIEW_PACK)!;
@@ -67,7 +67,7 @@ function renderAt(path: string) {
       { path: "/content", element: <MyContent /> },
       { path: "/content/pack/:pack", element: <PackPage /> },
       { path: "/import", element: <ImportLogPage /> },
-      { path: "/content/review-uses/:pack", element: <ReviewUses /> },
+      { path: "/content/review-interactivity/:pack", element: <ReviewUses /> },
       { path: "/content/edit/:type/:pack/:key", element: <HomebrewBuilder /> },
     ],
     { initialEntries: [path] },
@@ -105,9 +105,9 @@ test("the import log says how many features may have uses, with a Review uses li
   await importPack();
   expect(useHomebrew.getState().lastImport?.packs).toEqual([REVIEW_PACK]);
   const router = renderAt("/import");
-  const list = await screen.findByRole("list", { name: "Suggested uses" });
-  expect(list.textContent).toBe(`${REVIEW_ROWS.length} features may have uses. Review uses`);
-  fireEvent.click(within(list).getByRole("link", { name: "Review uses" }));
+  const list = await screen.findByRole("list", { name: "Suggested interactivity" });
+  expect(list.textContent).toBe(countLine(REVIEW_ROWS.length));
+  fireEvent.click(within(list).getByRole("link", { name: "Review them" }));
   await screen.findByRole("checkbox", { name: "All rows" });
   expect(router.state.location.pathname).toBe(PAGE);
 });
@@ -130,29 +130,29 @@ test("a file with no such features shows no count; a file of two packs names eac
   );
   renderAt("/import");
   await screen.findByRole("region", { name: "Import log" });
-  expect(screen.queryByRole("list", { name: "Suggested uses" })).toBeNull();
+  expect(screen.queryByRole("list", { name: "Suggested interactivity" })).toBeNull();
   cleanup();
 
   await useHomebrew.getState().load("two.orcbrew", toEdn({ "Pack A": reviewPlugin("Pack A"), "Pack B": { [RACES]: {} } }));
   expect(useHomebrew.getState().lastImport?.packs).toEqual(["Pack A", "Pack B"]);
   renderAt("/import");
-  const list = await screen.findByRole("list", { name: "Suggested uses" });
-  expect(list.textContent).toBe(`Pack A: ${REVIEW_ROWS.length} features may have uses. Review uses`);
-  expect(within(list).getByRole("link", { name: "Review uses in Pack A" }).getAttribute("href")).toBe("/content/review-uses/Pack%20A");
+  const list = await screen.findByRole("list", { name: "Suggested interactivity" });
+  expect(list.textContent).toBe(`Pack A: ${countLine(REVIEW_ROWS.length)}`);
+  expect(within(list).getByRole("link", { name: "Review interactivity in Pack A" }).getAttribute("href")).toBe("/content/review-interactivity/Pack%20A");
 });
 
 test("the import log offers the suggested uses: Add writes what Save on the Review uses page writes, and the hints stay (ORC-424)", async () => {
   await importPack();
   renderAt("/import");
-  const offer = await screen.findByRole("region", { name: "Add the suggested uses" });
-  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length} features have suggested uses`);
-  expect(offer.textContent).toContain(`${HINTS.length} more features need a look by hand.`);
+  const offer = await screen.findByRole("region", { name: "Add the suggested interactivity" });
+  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length} features have suggested interactivity`);
+  expect(offer.textContent).toContain(`Set ${HINTS.length} other features by hand on the Review page.`);
   expect(within(offer).getByRole("link", { name: "Review each one first" }).getAttribute("href")).toBe(PAGE);
-  fireEvent.click(within(offer).getByRole("button", { name: `Add the ${SUGGESTIONS.length} suggested uses` }));
-  expect((await screen.findByText(/^Added uses to/, {}, { timeout: 10_000 })).textContent).toBe(`Added uses to ${SUGGESTIONS.length} features.`);
+  fireEvent.click(within(offer).getByRole("button", { name: `Add interactivity to the ${SUGGESTIONS.length} features` }));
+  expect(await screen.findByText(`Added interactivity to ${SUGGESTIONS.length} features.`, {}, { timeout: 10_000 })).toBeTruthy();
   // The offer goes, and the line counts the features that stay: the hints.
-  expect(screen.queryByRole("region", { name: "Add the suggested uses" })).toBeNull();
-  expect(screen.getByRole("list", { name: "Suggested uses" }).textContent).toBe(`${HINTS.length} features may have uses. Review uses`);
+  expect(screen.queryByRole("region", { name: "Add the suggested interactivity" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Suggested interactivity" }).textContent).toBe(countLine(HINTS.length));
   const fromOffer = stored().plugin;
   expect(usesRows(fromOffer).map((row) => row.name)).toEqual(HINTS);
   expect(localStorage.getItem(SKIPPED_USES_KEY)).toBeNull();
@@ -171,11 +171,11 @@ test("the offer leaves out a skipped row, Not now hides it and stores nothing, a
   skipSeaHag();
   const before = stored().plugin;
   renderAt("/import");
-  const offer = await screen.findByRole("region", { name: "Add the suggested uses" });
-  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length - 1} features have suggested uses`);
+  const offer = await screen.findByRole("region", { name: "Add the suggested interactivity" });
+  expect(within(offer).getByRole("heading").textContent).toBe(`${SUGGESTIONS.length - 1} features have suggested interactivity`);
   fireEvent.click(within(offer).getByRole("button", { name: "Not now" }));
-  expect(screen.queryByRole("region", { name: "Add the suggested uses" })).toBeNull();
-  expect(screen.getByRole("list", { name: "Suggested uses" }).textContent).toBe(`${REVIEW_ROWS.length - 1} features may have uses. Review uses`);
+  expect(screen.queryByRole("region", { name: "Add the suggested interactivity" })).toBeNull();
+  expect(screen.getByRole("list", { name: "Suggested interactivity" }).textContent).toBe(countLine(REVIEW_ROWS.length - 1));
   expect(stored().plugin).toBe(before);
   cleanup();
 
@@ -189,11 +189,11 @@ test("the offer leaves out a skipped row, Not now hides it and stores nothing, a
   const count = suggested("Pack A").length + suggested("Pack B").length;
   expect(suggested("Pack B").length).toBeGreaterThan(0);
   renderAt("/import");
-  const both = await screen.findByRole("region", { name: "Add the suggested uses" });
+  const both = await screen.findByRole("region", { name: "Add the suggested interactivity" });
   // With two packs, the lines below the offer are the links to review each pack.
   expect(within(both).queryByRole("link", { name: "Review each one first" })).toBeNull();
-  fireEvent.click(within(both).getByRole("button", { name: `Add the ${count} suggested uses` }));
-  await screen.findByText(`Added uses to ${count} features.`, {}, { timeout: 10_000 });
+  fireEvent.click(within(both).getByRole("button", { name: `Add interactivity to the ${count} features` }));
+  await screen.findByText(`Added interactivity to ${count} features.`, {}, { timeout: 10_000 });
   expect([...suggested("Pack A"), ...suggested("Pack B")]).toEqual([]);
 });
 
@@ -202,15 +202,15 @@ test("My Content and the page of the pack show the count and the link for a pack
   await useHomebrew.getState().saveItem("Other", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Other" });
   renderAt("/content");
   // The packs table has the count in the link of the row of the pack.
-  const link = await screen.findByRole("link", { name: `Review uses in ${REVIEW_PACK}` });
-  expect(link.textContent).toBe(`Review ${REVIEW_ROWS.length}`);
+  const link = await screen.findByRole("link", { name: `Review interactivity in ${REVIEW_PACK}` });
+  expect(link.textContent).toBe(`Review ${REVIEW_ROWS.length} features`);
   expect(link.getAttribute("href")).toBe(PAGE);
-  expect(screen.queryByRole("link", { name: "Review uses in Other" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Review interactivity in Other" })).toBeNull();
   // The page of the pack has the line of the import log.
   cleanup();
   renderAt(`/content/pack/${encodeURIComponent(REVIEW_PACK)}`);
-  expect(await screen.findByText(`${REVIEW_ROWS.length} features may have uses.`, { exact: false })).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Review uses" }).getAttribute("href")).toBe(PAGE);
+  expect(await screen.findByText(`${REVIEW_ROWS.length} features may have interactivity to set up.`, { exact: false })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Review them" }).getAttribute("href")).toBe(PAGE);
 });
 
 test("the page lists the rows by item; a suggestion row starts checked, a hint row unchecked with No suggestion; opening it stores nothing", async () => {
@@ -255,7 +255,7 @@ test("All rows checks every row, and unchecks every row; a hint row becomes chec
   fireEvent.click(all);
   for (const [name] of REVIEW_ROWS) expect(box(name)).not.toBeChecked();
 
-  press("Tidecaller Old Charm Uses", "Fixed");
+  press("Tidecaller Old Charm Interactivity", "Fixed");
   expect(box("Tidecaller Old Charm")).toBeChecked();
   expect(box("Tidecaller Wind Song")).not.toBeChecked();
 });
@@ -271,7 +271,7 @@ test("Save writes :frequency and :type for the checked rows only; every other it
   // The user changes a suggestion, and fills a hint row.
   fireEvent.click(box("Sea Hag Song of Courage"));
   await choose("Sea Hag Song of Courage minimum", "None");
-  press("Tidecaller Old Charm Uses", "Fixed");
+  press("Tidecaller Old Charm Interactivity", "Fixed");
   await choose("Tidecaller Old Charm amount", "3");
   await save();
 
@@ -298,15 +298,15 @@ test("a checked row with no uses stores nothing and counts as unchecked; None un
   const before = stored();
   await openPage();
   // A hint row filled and then emptied is unchecked again.
-  press("Tidecaller Old Charm Uses", "Fixed");
+  press("Tidecaller Old Charm Interactivity", "Fixed");
   expect(box("Tidecaller Old Charm")).toBeChecked();
-  press("Tidecaller Old Charm Uses", "None");
+  press("Tidecaller Old Charm Interactivity", "None");
   expect(box("Tidecaller Old Charm")).not.toBeChecked();
   // All rows checks the hint rows too, with no uses.
   fireEvent.click(screen.getByRole("checkbox", { name: "All rows" }));
   for (const name of HINTS) expect(box(name)).toBeChecked();
   // A suggestion row set to None is unchecked, and writes no type.
-  press("Tidecaller Tidal Surge Uses", "None");
+  press("Tidecaller Tidal Surge Interactivity", "None");
   expect(box("Tidecaller Tidal Surge")).not.toBeChecked();
   // Checked again by hand, it still has no uses.
   fireEvent.click(box("Tidecaller Tidal Surge"));
@@ -332,7 +332,7 @@ test("Show skipped keeps the user's changes to the rows", async () => {
   await openPage();
   await choose("Tidecaller Song of Courage minimum", "None");
   fireEvent.click(box("Tidecaller Tidal Surge"));
-  press("Tidecaller Old Charm Uses", "Fixed");
+  press("Tidecaller Old Charm Interactivity", "Fixed");
   fireEvent.click(screen.getByRole("checkbox", { name: "Show skipped" }));
   expect(box("Sea Hag Tidal Surge")).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox", { name: "Show skipped" }));
@@ -372,13 +372,13 @@ test("a subclass feature's level is named by the class, as in the subclass form"
   plugin["~:orcpub.dnd.e5/subclasses"]["~:deep-path"]["~:class"] = "~:wavecaller";
   await useHomebrew.getState().load(REVIEW_PACK_FILE, toEdn(plugin));
   await openPage();
-  press("Deep Path Warding Hand Uses", "Scaled");
+  press("Deep Path Warding Hand Interactivity", "Scaled");
   const page = await optionNames(screen.getByRole("combobox", { name: "Deep Path Warding Hand equal to" }));
   expect(page).toContain(`Caller of Waves (${REVIEW_PACK}) level × n`);
   cleanup();
   renderAt(`/content/edit/subclass/${encodeURIComponent(REVIEW_PACK)}/deep-path`);
-  await screen.findByRole("group", { name: "Feature 1 Uses" });
-  press("Feature 1 Uses", "Scaled");
+  await screen.findByRole("group", { name: "Feature 1 Interactivity" });
+  press("Feature 1 Interactivity", "Scaled");
   expect(await optionNames(screen.getByRole("combobox", { name: "Feature 1 equal to" }))).toEqual(page);
 });
 
@@ -396,7 +396,7 @@ test("what Save stores for a row equals what the form stores for the same choice
   const pack = "Form Pack";
   await useHomebrew.getState().saveItem(pack, RACES, (reviewPlugin(pack) as Plugin)[RACES]["~:tidecaller"]);
   const router = renderAt(`/content/edit/race/${encodeURIComponent(pack)}/tidecaller`);
-  fireEvent.click(await screen.findByRole("button", { name: "Feature 4 uses: Use this" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Feature 4 interactivity: Use this" }));
   fireEvent.click(screen.getByRole("button", { name: "Feature 4 type: Use this" }));
   const formSave = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
   await waitFor(() => expect(formSave.disabled).toBe(false));
@@ -480,7 +480,7 @@ test("a skipped row does not come back after a reload, comes back with Show skip
 
   // My Content counts the rows that stay: the hints. The skipped row is not counted.
   renderAt("/content");
-  expect((await screen.findByRole("link", { name: `Review uses in ${REVIEW_PACK}` })).textContent).toBe(`Review ${HINTS.length}`);
+  expect((await screen.findByRole("link", { name: `Review interactivity in ${REVIEW_PACK}` })).textContent).toBe(`Review ${HINTS.length} features`);
 });
 
 test("an unchecked hint row is not skipped after Save; deleting the pack forgets its skipped rows", async () => {
@@ -496,18 +496,18 @@ test("an unchecked hint row is not skipped after Save; deleting the pack forgets
 
 test("a pack with no rows says so with a link back; a pack that is not stored says so", async () => {
   await useHomebrew.getState().saveItem("Plain", RACES, { "~:key": "~:plain", "~:name": "Plain", "~:option-pack": "Plain" });
-  renderAt("/content/review-uses/Plain");
-  expect(await screen.findByText("No features in this pack may have uses.")).toBeTruthy();
+  renderAt("/content/review-interactivity/Plain");
+  expect(await screen.findByText("No feature in this pack needs interactivity.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Save/ })).toBeNull();
   cleanup();
-  renderAt("/content/review-uses/Nope");
+  renderAt("/content/review-interactivity/Nope");
   expect(await screen.findByRole("heading", { name: "There is no pack Nope" })).toBeTruthy();
   expect(screen.getByText("The pack was possibly deleted from this browser.")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to My Content" })).toBeTruthy();
 });
 
-const LEAVE = "The uses on this page have changes that are not saved. Leave anyway?";
+const LEAVE = "The interactivity on this page has changes that are not saved. Leave anyway?";
 const back = () => fireEvent.click(screen.getByRole("link", { name: "Back to My Content" }));
 
 test("a changed row asks before the user leaves; Stay keeps it, and a row set back as it started is not a change", async () => {
@@ -548,7 +548,7 @@ test("Leave goes on; after Save and after Show skipped the page leaves without a
 
 test("a pack of 1,104 features shows its 224 rows", { timeout: 60_000 }, async () => {
   await useHomebrew.getState().load("Big Pack.orcbrew", toEdn(bigPlugin()));
-  renderAt("/content/review-uses/Big%20Pack");
+  renderAt("/content/review-interactivity/Big%20Pack");
   await screen.findByRole("checkbox", { name: "All rows" });
   expect(rowsShown()).toHaveLength(224);
   fireEvent.click(box("Race 1 Tidal Surge"));
@@ -560,7 +560,7 @@ test("a pack stored before gets the rows of a resource and its options; Change e
   // The pack as an app before ORC-480 stored it: each item written as it is, with no import.
   for (const [type, of] of Object.entries(resourceReviewPlugin() as Plugin).reverse())
     for (const item of Object.values(of)) await useHomebrew.getState().saveItem(RESOURCE_REVIEW_PACK, type, item);
-  renderAt(`/content/review-uses/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
+  renderAt(`/content/review-interactivity/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
   await screen.findByRole("checkbox", { name: "All rows" });
   const row = (name: string) => box(name).closest(".grid") as HTMLElement;
   expect(
@@ -594,7 +594,7 @@ test("a pack stored before gets the rows of a resource and its options; Change e
 
   // The saved rows are gone; the skipped rows stay skipped after a reload, also Overdrive, whose feature moved.
   reloadSkipped();
-  renderAt(`/content/review-uses/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
+  renderAt(`/content/review-interactivity/${encodeURIComponent(RESOURCE_REVIEW_PACK)}`);
   expect(await screen.findByText("Show skipped (2)")).toBeTruthy();
   for (const name of ["Clockwork Path Cog Reserve", "Tinker Overdrive"]) expect(screen.queryByRole("checkbox", { name })).toBeNull();
 });

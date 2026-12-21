@@ -44,7 +44,11 @@ const sectionTitles = (log: HTMLElement) => Array.from(log.querySelectorAll("sum
 
 test("the page shows the three steps in order: homebrew, bundle, one character", () => {
   renderPage();
-  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["1. Homebrew", "2. Character bundle", "3. One character"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "1. Homebrew",
+    "2. All characters (dmv-export.json)",
+    "3. One character",
+  ]);
 });
 
 test("a chosen pack is listed with its import log, and the list points to My Content", async () => {
@@ -61,18 +65,18 @@ test("a chosen pack is listed with its import log, and the list points to My Con
 
 // ORC-69: each drift fixture's automatic fixes are listed, in the old import log's sections.
 test.each([
-  ["drift-01-nil-nil-pairs", ["Data cleanup (1)"]],
-  ["drift-02-disabled-nil", ["Data cleanup (1)"]],
-  ["drift-03-empty-pack-names", ["Data cleanup (1)", "Advanced details (2)"]],
-  ["drift-04-trailing-commas", ["Data cleanup (1)"]],
-  ["drift-05-unicode", ["Data cleanup (1)"]],
+  ["drift-01-nil-nil-pairs", ["Text and key fixes (1)"]],
+  ["drift-02-disabled-nil", ["Text and key fixes (1)"]],
+  ["drift-03-empty-pack-names", ["Text and key fixes (1)", "Other automatic fixes (2)"]],
+  ["drift-04-trailing-commas", ["Text and key fixes (1)"]],
+  ["drift-05-unicode", ["Text and key fixes (1)"]],
   ["drift-06-missing-names", ["Field fixes (2 items)"]],
   ["drift-07-missing-fields", ["Field fixes (2 items)"]],
   ["drift-08-multi-plugin", []],
   ["drift-09-size-forms", []],
-  ["drift-10-ability-key-forms", ["Data cleanup (3)"]],
-  ["drift-11-skill-options-without-choose", ["Data cleanup (1)"]],
-  ["drift-12-ability-key-places", ["Data cleanup (8)"]],
+  ["drift-10-ability-key-forms", ["Text and key fixes (3)"]],
+  ["drift-11-skill-options-without-choose", ["Text and key fixes (1)"]],
+  ["drift-12-ability-key-places", ["Text and key fixes (8)"]],
 ])("%s imports and its log lists its automatic fixes", async (name, titles) => {
   renderPage();
   choose("Load homebrew file", `${name}.orcbrew`, orcbrew(`${name}.orcbrew`));
@@ -134,7 +138,7 @@ test("progressive by default: an invalid item is skipped and listed, and the res
 
 test("strict: an invalid item stops the whole file, and its log gives the errors", async () => {
   renderPage();
-  fireEvent.click(screen.getByRole("checkbox", { name: /^Strict/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Import nothing from the file/ }));
   choose("Load homebrew file", "p.orcbrew", withInvalidItem);
 
   const log = await screen.findByRole("region", { name: "Import log" });
@@ -155,7 +159,7 @@ test("a stored pack that could not be read shows a warning, and the other packs 
     renderPage(ImportPage);
     const warning = await screen.findByRole("alert", { name: "Unreadable homebrew packs" });
     expect(warning.textContent).toBe(
-      "The stored pack bad could not be read, so it is not used. It is kept in this browser as it is. The record is not a stored pack.",
+      "The homebrew pack bad could not be read, so it is not used. It is kept in this browser as it is. The record is not a stored pack.",
     );
     expect(within(screen.getByRole("list", { name: "Homebrew packs" })).getByRole("listitem", { name: "good" })).toBeTruthy();
   } finally {
@@ -169,7 +173,7 @@ test("a pasted character opens its sheet", async () => {
   renderPage();
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Import pasted character" });
   expect(button.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Paste the character's text"), { target: { value: fighter() } });
+  fireEvent.change(screen.getByLabelText("Paste the text of a character file"), { target: { value: fighter() } });
   fireEvent.click(button);
 
   expect(await screen.findByRole("heading", { name: "Sheet page" })).toBeTruthy();
@@ -177,7 +181,7 @@ test("a pasted character opens its sheet", async () => {
 
 test("pasted text that is not a character says why under step 3", async () => {
   renderPage();
-  fireEvent.change(screen.getByLabelText("Paste the character's text"), { target: { value: "<html>Not found</html>" } });
+  fireEvent.change(screen.getByLabelText("Paste the text of a character file"), { target: { value: "<html>Not found</html>" } });
   fireEvent.click(screen.getByRole("button", { name: "Import pasted character" }));
 
   const step = screen.getByRole("region", { name: "One character" });
@@ -186,10 +190,10 @@ test("pasted text that is not a character says why under step 3", async () => {
 
 test("the bundle step refuses a single character, and points to step 3", async () => {
   renderPage();
-  choose("Import dmv-export bundle", "fighter.json", fighter());
+  choose("Import dmv-export.json", "fighter.json", fighter());
 
-  const step = screen.getByRole("region", { name: "Character bundle" });
-  expect((await within(step).findByRole("alert")).textContent).toBe("This is not a dmv-export bundle. To import one character, use step 3.");
+  const step = screen.getByRole("region", { name: "All characters (dmv-export.json)" });
+  expect((await within(step).findByRole("alert")).textContent).toBe("This is not a dmv-export.json file. To import one character, use step 3.");
 });
 
 test("the character step refuses a bundle, and points to step 2", async () => {
@@ -197,7 +201,7 @@ test("the character step refuses a bundle, and points to step 2", async () => {
   choose("Import character file", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [JSON.parse(fighter())] }));
 
   const step = screen.getByRole("region", { name: "One character" });
-  expect((await within(step).findByRole("alert")).textContent).toBe("This is a dmv-export bundle. Import it in step 2.");
+  expect((await within(step).findByRole("alert")).textContent).toBe("This is a dmv-export.json file. Import it in step 2.");
 });
 
 test("a file with no pack the engine can read shows its error in the log, in place of the earlier file's log", async () => {
@@ -217,7 +221,7 @@ test("a bundle lists its characters, and its packs' log shows under step 1", asy
   const bundle = { format: "dmv-export", version: 1, characters: [JSON.parse(fighter())], homebrew: data };
 
   renderPage();
-  choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify(bundle));
+  choose("Import dmv-export.json", "dmv-export.json", JSON.stringify(bundle));
 
   const imported = await screen.findByRole("region", { name: "Imported characters" });
   expect(within(imported).getByRole("heading").textContent).toBe("Imported 1 character");
@@ -232,7 +236,7 @@ test("a bundle's magic items load before its characters, so their keys resolve; 
   const bundle = { format: "dmv-export", version: 1, characters: [character], magicItems: [edn, invalid] };
 
   renderPage();
-  choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify(bundle));
+  choose("Import dmv-export.json", "dmv-export.json", JSON.stringify(bundle));
 
   const imported = await screen.findByRole("region", { name: "Imported characters" });
   expect(within(imported).getByRole("heading").textContent).toBe("Imported 1 character");
@@ -271,7 +275,7 @@ test("a file with key conflicts stores nothing until each conflict has a choice"
 
   const lineage = within(step).getByRole("group", { name: "races: custom-lineage" });
   expect(
-    within(lineage).getByText("Imported: Custom Lineage (Variant) from duplicate-external-b. Loaded: Custom Lineage from duplicate-external-a."),
+    within(lineage).getByText("Imported: Custom Lineage (Variant) from duplicate-external-b. Already in the app: Custom Lineage from duplicate-external-a."),
   ).toBeTruthy();
   fireEvent.click(within(lineage).getByRole("radio", { name: "Replace the one from duplicate-external-a with the imported one" }));
   expect(apply().textContent).toBe("Choose for each conflict (1 of 4)");
@@ -290,7 +294,7 @@ test("Rename all, then Apply, imports the file with its keys renamed and lists t
   expect(await screen.findByRole("listitem", { name: "duplicate-external-b" })).toBeTruthy();
   expect(screen.queryByRole("region", { name: "Resolve key conflicts" })).toBeNull();
   const log = screen.getByRole("region", { name: "Import log" });
-  expect(sectionTitles(log)).toEqual(["Key renames (4)", "Data cleanup (1)"]);
+  expect(sectionTitles(log)).toEqual(["Key renames (4)", "Text and key fixes (1)"]);
   expect(Array.from(log.querySelectorAll("li"), (li) => li.textContent)).toContain(
     "Renamed key custom-lineage to custom-lineage-duplicate-external-b in duplicate-external-b",
   );
@@ -353,7 +357,7 @@ test("an internal conflict marks the copy that is off, and names the on pack as 
   choose("Load homebrew file", "ab.orcbrew", `{${pack("A")} ${pack("B", ":disabled? true ")}}`);
   const step = await screen.findByRole("region", { name: "Resolve key conflicts" });
 
-  expect(within(step).getByText("In more than one pack of the file: Keen in A; Keen in B (off).")).toBeTruthy();
+  expect(within(step).getByText("In more than one pack of the file: Keen in A; Keen in B (disabled).")).toBeTruthy();
   expect(within(step).getByRole("radio", { name: "Rename the one in B to keen-b" })).toBeTruthy();
   expect(within(step).getByRole("radio", { name: "Skip: keep only the one in A" })).toBeTruthy();
 });
@@ -372,7 +376,13 @@ const r8 = () => readFileSync(join(fixturesDir, "legacy/r8-unresolved-keys.stric
 const unresolvedKeys = (name = "Unit Seven") =>
   within(screen.getByRole("list", { name: `Unresolved content for ${name}` }))
     .getAllByRole("listitem")
-    .map((li) => li.textContent!.split(" (")[0]);
+    // The text nodes of the row are "{label}: {key}"; the Remap controls are elements after them.
+    .map((li) =>
+      [...li.childNodes]
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent)
+        .join(""),
+    );
 
 /** duplicate-external-b, parsed, with its races and subraces renamed as given. */
 function dupB(renames: { contentType: "orcpub.dnd.e5/races" | "orcpub.dnd.e5/subraces"; from: string; to: string }[]) {

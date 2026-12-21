@@ -74,8 +74,8 @@ Do not copy these parts of the prototypes:
 **Feature entry**, **Feature source**, **Resource**, **Cost**, **Plain
 use**, **Shared count**, **Group**, **Option**, **Section**, **Feature
 type**, **Tab item**, **App tab**, **User tab** and **Organization**. It
-also defines **Use bubble**, **Uses**, **Play state**, **Sheet change**
-and **Suggested uses**.
+also defines **Use bubble**, **Uses**, **Interactivity**, **Play state**,
+**Sheet change** and **Suggested interactivity**.
 
 In this document, an **entry** is a feature entry. The **box** is the
 Features & traits box of the sheet. A **pick** is an option that the
@@ -527,8 +527,9 @@ The look is form A of the resource prototype.[^orc-456]
 * **The facts** of the current level are one line below the text, each
   with a small label: "MAX CR 1/2", "LIMIT No flying speed", "LASTS
   2 hours".
-* **The rest rules** are in the tag: "SHORT REST (4), LONG REST". The
-  number in parentheses is what the rest gives back, when it is not all.
+* **The rest rules** are in the tag: "SHORT REST: +4, LONG REST". The
+  number after the plus is what the rest gives back, when it is not all
+  (ORC-573).[^orc-573]
   A rule that starts at a higher level than the class level does not
   show.
 * **Unlimited.** An amount of Unlimited shows the word "Unlimited" in
@@ -547,7 +548,7 @@ The count has the rule of the use bubble
 * 8 or fewer are circles. A click spends one or gives one back.
 * More than 8 are a number, left and maximum, with a minus button and a
   plus button. A click on the number opens the popup with Spend, Regain
-  and Set.
+  and Set to.
 * A number shows the name of its unit below it, in small capitals: "KI
   POINTS". Circles show no unit.
 * The user also spends and regains by hand on the count. This is the
@@ -560,7 +561,8 @@ The count has the rule of the use bubble
 * When the resource has less than the cost, the button is disabled. It
   keeps its place.
 * An option with no cost has no button.
-* **A cost that the player chooses** has the button "Spend…". It opens a
+* **A cost that the player chooses** has the button "Spend <unit>…", with
+  the plural unit of the resource, for example "Spend ki points…". It opens a
   small popup with a number field and the button Spend. The field starts
   at 1 and stops at the count that is left.
 * The cost buttons of a group are in one column at the right.
@@ -619,8 +621,8 @@ dialogs of the
 * **A long rest** applies the long rest rule in the same way. A resource
   with a short rest rule and no long rest rule gets its short rest rule
   at a long rest.
-* **Dawn** applies each dawn rule. The Dawn dialog has one number field
-  for a resource, as for a plain use.
+* **Dawn recharge** applies each dawn rule. The Dawn recharge dialog has
+  one number field, "Regain", for a resource, as for a plain use.
 * A resource has one row in the list "This rest will change", with its
   name and its signed count. A shared count has one row.
 * A stored count of an id that no feature has now does not change.
@@ -635,9 +637,9 @@ the user makes is a user tab.[^orc-454] [^orc-457]
 * The tab names are in small capitals on a rule. The open tab has an ink
   line below it. The row has no flags and no chips.
 * The row is one line. When the tabs do not fit, the last place of the
-  row is a **More** button with a menu. The menu holds the tabs that do
+  row is a **More tabs** button with a menu. The menu holds the tabs that do
   not fit, in the order of the row. When a tab of the menu is open, the
-  More button shows its name. A long menu scrolls.
+  More tabs button shows its name. A long menu scrolls.
 * A tab name is cut at a maximum width of 132px, with three dots. The
   full name shows on hover and is the name that a screen reader reads.
 * A change of the tab puts the list at its start.
@@ -723,7 +725,8 @@ The other tabs have no sections. They show groups.
 * **A pick group** is a heading with its options on a grey line at the
   left. The heading is the name of the selection in bold. It shows no
   count of options.
-* An empty user tab shows the text "This tab has no entries."
+* An empty user tab shows the text "No entries yet. Choose Organize, then
+  add entries."
 
 ## The open tab
 
@@ -910,7 +913,7 @@ the mode.
 * A row of a user tab has the move control, **Rename** and **Delete**.
 * The field **New tab** is below the list, with the button "Add the
   tab".
-* A hidden tab shows only in this dialog. The More menu does not list
+* A hidden tab shows only in this dialog. The More tabs menu does not list
   it.
 * An app tab with no entry is not in the list.
 * **Delete** of a user tab that has entries asks first. The title is
@@ -937,10 +940,10 @@ the mode.
 
 ## Reset
 
-* **Reset** is in the footer in the mode. It is disabled when the
+* **Reset tabs** is in the footer in the mode. It is disabled when the
   character has no organization.
 * It opens a dialog with the title "Reset Features & traits?" and the
-  line "This removes the organization of this character:". A list
+  line "This undoes your tab changes:". A list
   follows, with only the lines that apply:
   * "The order of the entries that you changed. Each tab gets the order
     of the app again."
@@ -1041,15 +1044,15 @@ request as this document.[^orc-460]
 
 * [Resources](homebrew-forms.md#resources): the Resources section of the
   class and subclass forms, the resource card with its fixed fields, the
-  button "Add a part" and the preview.
-* [Uses control](homebrew-forms.md#uses-control): the amount "By level"
+  button "Add a die, rest rule or fact" and the preview.
+* [Interactivity control](homebrew-forms.md#interactivity-control): the amount "By level"
   and the proficiency bonus times a number, for a plain use and for a
   resource.
 * [Cost](homebrew-forms.md#cost): the Cost control of a feature card,
   and the cost block of the picks of a selection.
 * The forms get no Group field and no field for a shared count.
 
-# Suggested uses
+# Suggested interactivity
 
 The text rules of the app suggest a plain use, a resource or an option
 for a pack feature. The user saves a suggestion or skips it. The sheet
@@ -1062,9 +1065,9 @@ Homebrew forms spec.
 * [In the form](homebrew-forms.md#in-the-form): the yellow line of a
   resource and of a cost, with "Use this".
 * [After an import](homebrew-forms.md#after-an-import): the offer counts
-  the three kinds, "Add the N suggested uses" writes them all, and the
-  line after the add has an Undo button.
-* [Review uses page](homebrew-forms.md#review-uses-page): the resource
+  the three kinds, "Add interactivity to the N features" writes them all,
+  and the line after the add has an Undo button.[^orc-547]
+* [Review interactivity page](homebrew-forms.md#review-interactivity-page): the resource
   row, the option row, the row that replaces a plain use, and the row of
   a selection.
 
@@ -1105,7 +1108,7 @@ No prototype shows this layout. ORC-481 built it, with screenshots at
 390px for the review of the owner.[^orc-481]
 
 * The tab row of the box is a second row, below the flag tabs. It keeps
-  its form: names on a rule, one line, and the More menu.
+  its form: names on a rule, one line, and the More tabs menu.
 * The box has no maximum height on a phone, and the list does not scroll
   by itself. The page scrolls.
 * The tab row of the box sticks below the flag tabs. The flag `Tabs`
@@ -1143,7 +1146,7 @@ for circles, pools and popups apply to a resource.
 
 * The tab row is a tab list with manual activation. The Left and Right
   arrow keys, Home and End move the focus between the tabs. Enter or
-  Space opens the tab that has the focus.[^orc-481] The More button is a tab (`role="tab"`) with
+  Space opens the tab that has the focus.[^orc-481] The More tabs button is a tab (`role="tab"`) with
   `aria-haspopup="menu"`, and it is the open tab when the open tab is in
   its menu. The items of its menu are radio menu items
   (`menuitemradio`), and the item of the open tab is checked. The items
@@ -1208,9 +1211,9 @@ these.
 # Changes to other specs
 
 **[Homebrew forms spec](homebrew-forms.md)**, in the same pull request
-as this document: the section Resources, the new amounts in "Uses", the
-section Cost, the new rules in "Suggested uses", and the new rows of the
-Review uses page.
+as this document: the section Resources, the new amounts in
+"Interactivity", the section Cost, the new rules in "Suggested
+interactivity", and the new rows of the Review interactivity page.
 
 **`GLOSSARY.md`**, in the same pull request: the new terms, and the
 entries **Use bubble**, **Uses**, **Suggested uses** and **Entry**
@@ -1344,3 +1347,5 @@ the rule "No layout shift".
 [^orc-466]: Give each feature on the sheet a Feature source, an id, a level, a type and a pick group, <https://linear.app/orc-alchemy/issue/ORC-466>
 [^orc-481]: Features & traits: the phone layout, the end-to-end pass and the docs, <https://linear.app/orc-alchemy/issue/ORC-481>
 [^orc-476]: Pack resources: the stored keys, the reader, and the new amounts of a plain use, <https://linear.app/orc-alchemy/issue/ORC-476>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>

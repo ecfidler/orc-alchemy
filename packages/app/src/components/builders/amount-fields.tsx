@@ -157,7 +157,7 @@ const tableOptions = (stored: TableValue): SelectOption<TableValue>[] => [...num
 /**
  * The kind toggle and the fields of an amount. `kinds` are the segments, such as None / Fixed / Scaled / By level.
  * levelName is the class of a class or subclass form, whose level a level amount counts; else null, the character
- * level. `profTimes`: the "n" select shows for the proficiency bonus too. `lockFirst`: the first row of a table has
+ * level. `profTimes`: the "Times" select shows for the proficiency bonus too. `lockFirst`: the first row of a table has
  * the level of its owner. nameId is the id of the hidden name of the owner, such as "Feature 2", and name is its text.
  */
 export function AmountFields({
@@ -210,8 +210,8 @@ export function AmountFields({
             <LabelledSelect label="Equal to" name={`${name} equal to`} value={base ?? null} options={baseOptions} onSelect={on.base} />
             {showTimes && (
               <LabelledSelect
-                label="n"
-                name={`${name} n`}
+                label="Times"
+                name={`${name} times`}
                 value={view.times ?? NUMBER_DEFAULTS.times}
                 options={numberOptions(TIMES, view.times)}
                 onSelect={(n) => on.number("times", n)}

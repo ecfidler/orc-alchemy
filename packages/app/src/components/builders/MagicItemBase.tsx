@@ -133,7 +133,7 @@ export function NewWeaponDetails({ record, onChange }: Pick<FormProps, "record" 
   const ranged = edit.get(`${W}melee?`) !== true && edit.get(`${W}ranged?`) === true;
   return (
     <Checks
-      legend="Base weapon details"
+      legend="Base weapon properties"
       items={WEAPON_PROPERTIES}
       // As the old toggles: Versatile is a map of its damage dice or absent, and each other property is true or false.
       checked={(key) => (key === "versatile?" ? versatile !== undefined : edit.get(W + key) === true)}

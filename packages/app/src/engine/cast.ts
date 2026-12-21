@@ -185,7 +185,7 @@ export function castChoices(spell: CastSpell, record: SpellRecord | undefined, {
   if (spell.level === 0 || AT_WILL.test(note)) {
     if (!needsConcentration(record)) return { kind: "none" };
     const active = concentration === spell.key;
-    return { kind: "concentrate", active, hint: active ? CONCENTRATING : "This sets the concentration mark and spends nothing." };
+    return { kind: "concentrate", active, hint: active ? CONCENTRATING : "Marks you as concentrating. It spends no spell slot." };
   }
   if (RITUAL.test(note)) return { kind: "none" };
   const preparer = slots.casters.some((caster) => caster.name === spell.source && caster.prepares);

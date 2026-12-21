@@ -176,7 +176,7 @@ test("a wizard 20 shows nine columns, and a wizard 5 shows rows; a warlock has t
   // One entry: a row, though its slots are of the 5th level.
   await expect(block(page).locator("[data-layout=rows]")).toBeVisible();
   await expect(blockSlider(page, "Pact slots, 5th level")).toHaveAttribute("data-shape", "diamond");
-  await expect(block(page).getByRole("button", { name: "Pact 5th, go to 5th level" })).toBeVisible();
+  await expect(block(page).getByRole("button", { name: "Pact (5th), go to 5th level" })).toBeVisible();
   await expect(headingRow(page, "5th level")).toContainText("Pact");
   await importFile(page, "warlock-10-sorcerer-9.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();
@@ -277,7 +277,7 @@ test("on a phone the block is at the top of the list view and of the spell view;
   expect((await block(page).boundingBox())!.y).toBeLessThan((await listPane(page).boundingBox())!.y);
   // The block starts folded on a phone, with the slots left on one line, so the first spell is in the top third (ORC-501).
   await expect(foldButton(page)).toHaveAttribute("aria-expanded", "false");
-  await expect(block(page).locator("[data-slots-summary]")).toHaveText("1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
+  await expect(block(page).locator("[data-slots-summary]")).toHaveText("Slots left: 1st 4/4 · 2nd 3/3 · 3rd 3/3 · 4th 3/3 · 5th 1/1");
   expect((await block(page).locator("[data-slots-summary]").boundingBox())!.height).toBeLessThan(24);
   // The summary shows each level: it is not cut with three dots, and the label is one line.
   expect(

@@ -199,7 +199,7 @@ test("a caster: the spell slot columns under one heading, the link to its spells
     within(subclasses)
       .getAllByRole("listitem")
       .map((li) => li.textContent),
-  ).toEqual(["Life Domain", "Anvil Domain Forge"]);
+  ).toEqual(["Life Domain", "Anvil Domain (Forge)"]);
   expect(href("Anvil Domain")).toBe("/compendium/subclasses/pack/Forge/anvil-domain");
 });
 
@@ -386,7 +386,7 @@ test("a pack class that the engine cannot build: the line in the place of the ta
   });
   renderAt("/compendium/classes/pack/Forge/blank");
   await heading("Blank");
-  expect(await screen.findByText("The level table could not be made.", {}, { timeout: 20_000 })).toBeTruthy();
+  expect(await screen.findByText("The level table could not load. Reload the page to try again.", {}, { timeout: 20_000 })).toBeTruthy();
   expect(screen.getByText("The pack gives no text for this class.")).toBeTruthy();
   expect(screen.queryByRole("table")).toBeNull();
   expect(parts()).toEqual(["Level table"]);

@@ -105,7 +105,7 @@ export function UsesControl({
       <AmountFields
         name={name}
         nameId={nameId}
-        label="Uses"
+        label="Interactivity"
         kinds={appAmounts ? KINDS : USES_KINDS}
         view={usesView(feature)}
         on={on}

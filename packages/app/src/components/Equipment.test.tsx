@@ -128,7 +128,7 @@ test("one Add items modal has a group for each inventory list and a search; a pi
   await notBusy();
   // Longsword was the one row of Weapons, so the group goes too.
   expect(groups()).toEqual(["Magic Weapons"]);
-  expect(dialog.getByRole("status").textContent).toBe("1 added");
+  expect(dialog.getByRole("status").textContent).toBe("1 item added");
   fireEvent.click(dialog.getByRole("button", { name: "Done" }));
   expect(region("Weapons").getByText("Longsword")).toBeTruthy();
   expect(region("Magic Weapons").queryByText("Longsword")).toBeNull();

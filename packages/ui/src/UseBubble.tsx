@@ -263,7 +263,7 @@ function PoolForm({ left, max, onLeft }: { left: number; max: number; onLeft: (l
         <AmountField amount={amount} showLabel={false} max={max} className="ui-use-pool-amount" />
         <Button onClick={() => run("spend")}>Spend</Button>
         <Button onClick={() => run("regain")}>Regain</Button>
-        <Button onClick={() => run("set")}>Set</Button>
+        <Button onClick={() => run("set")}>Set to</Button>
       </div>
       <NoteSpace note={amount.note} />
     </>

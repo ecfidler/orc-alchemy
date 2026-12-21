@@ -186,11 +186,11 @@ name.[^orc-412]
   row of an entry, and the line about the other source.
 * The addresses and the `source` filter value keep the stored name, so a
   link stays good when the display name changes.
-* A dmv-export bundle keeps the display name, with the flags of the
+* A dmv-export.json file keeps the display name, with the flags of the
   pack. An `.orcbrew` export does not have it, because the old app does
   not know it.
 * The other pages (the import page, the builder, the homebrew forms and
-  the Review uses page) show the stored name.
+  the Review interactivity page) show the stored name.
 
 # The content of the Compendium
 
@@ -271,7 +271,7 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
 * The entry of an item that a character does not get shows one line
   under its source. The line names the source that characters use, and
   it links to that entry. For example, on the SRD entry: "Characters
-  use the Wizard of the pack Tome of Tricks."
+  get the Wizard of Tome of Tricks in place of this one." (ORC-573)
 * A link opens the entry of the item that a character gets. See
   [Which entry a link opens](#which-entry-a-link-opens).
 * One pack can hold two items of a type whose names give the same
@@ -456,7 +456,7 @@ user finds an item without its type.[^orc-411]
   index loads, it keeps its height.
 * Below the line there is a group for each type that has a result, in
   the order of the table in [Scope](#scope). A group has the name of the
-  type and its count as a heading.
+  type and its count as a heading: "Spells, 23 matches" (ORC-573).
 * A result is the name, as a link to the entry, and the source. A pact
   boon opens the Warlock entry that shows it. In a group, the names that
   start with the text come first, and then the order is A to Z.
@@ -506,7 +506,8 @@ Homebrew, and each pack that is on and has an item of the type. Homebrew
 shows the items of all packs.
 
 **No items.** When no item agrees with the filters, the place of the
-items shows, for example, "No spells agree with the filters." The count
+items shows, for example, "No spells match. Change the search or clear
+the filters." The count
 line shows 0.
 
 The words of the types in a sentence are: class, subclass, spell, race,
@@ -590,7 +591,8 @@ The look of the frame:
   (`ScrollRestoration`), because the browser gives back the place before
   a long table renders.[^orc-399]
 * The link back has the look of the Back button of a list: a ghost
-  button with the `left` icon. When the entry opened from its list, the
+  button with the `left` icon and the text "Back to {list}", for example
+  "Back to Feats" (ORC-573). When the entry opened from its list, the
   link goes back in the history, so the list keeps its filters and its
   scroll place. Its address is the address of that list.
 * The source row has the label "Source" in the label style, then the
@@ -791,8 +793,8 @@ spells that agree with the filters. It has no pages.
 * **Level** is a row of chips, Cantrip and 1st to 9th, in the filter row. The
   user can pick more than one.[^orc-393] Below 640px wide the label and the
   chips are on one line, and the chips scroll sideways in it. The cut chip
-  at the right edge shows that the line scrolls. Class and More filters
-  are on the next line. Thus at 390 the first row of the table starts at
+  at the right edge shows that the line scrolls. Class and School and
+  components are on the next line. Thus at 390 the first row of the table starts at
   about 440px of 844px.[^orc-409] When the table opens with a picked level,
   for example from a link or from the link back of a spell entry, the line
   scrolls so that the first picked chip, in the order of the chips, shows. A click on a chip does not
@@ -800,15 +802,16 @@ spells that agree with the filters. It has no pages.
 * **Class** is a menu of checkboxes, in the filter row. It lists the
   classes that have a spell list: the eight SRD classes, and each pack
   class with a spell list of its own. The button of the menu shows the
-  count of the picked classes, for example "Class (2)". The button keeps
+  count of the picked classes, for example "Class (2 set)". The button keeps
   its width, with the label at the left and a down mark at the right, as
   on a select.[^orc-414] The menu has checkbox items and stays open after
   a pick.
-* **More filters** is a button in the filter row that opens a popup. The
+* **School and components** is a button in the filter row that opens a popup. The
   popup holds School (checkboxes), Components (the checkboxes Verbal (V),
   Somatic (S) and Material (M)), Concentration and Ritual. Each of the
   last two has the values Any, Yes and No. The button shows the count of
-  these filters that are set.
+  these filters that are set: "School and components (2 set)". It was
+  "More filters" before ORC-573.
 * A spell shows when it agrees with each filter that is set. In one
   filter, one of the picked values is sufficient. Components is
   different: a spell shows when it has each picked component.[^orc-407]
@@ -878,7 +881,8 @@ One column, in the entry frame.[^orc-386] From the top:
 5. **The level table.**
 6. **Subclasses:** the name of the subclass choice as the heading, for
    example "Primal Path", and the subclasses of the class as links. Each
-   link shows the source of a pack subclass after its name. The
+   link shows the source of a pack subclass after its name, in
+   parentheses: "Path of Fury (Tome of Tricks)" (ORC-573). The
    subclasses have no list, so this part is the place to find
    them.[^orc-404] The part is just below the level table, because after
    the table the subclass is what a reader looks for next.[^orc-407]
@@ -1014,7 +1018,8 @@ SRD class has no wait.
   * A build with no commit, such as the dev server, stores nothing.
   * When the browser refuses the store, the entry has its wait again.
 * When the engine cannot make the table, the place of the table shows
-  "The level table could not be made." and the other parts show.
+  "The level table could not load. Reload the page to try again." and
+  the other parts show.
 
 The Compendium needs hooks that take the content of the store. The hooks
 of `ClassDetail.tsx` read the open character.[^orc-381]
@@ -1241,36 +1246,41 @@ A relation and a marked link hold a type and a key, and no source.
 ## My Content
 
 * My Content shows the packs in a table. A row has the name of the pack,
-  what the pack holds, the number of its items, the link to its Review
-  uses page, and its On box.[^orc-423]
+  what the pack holds, the number of its items (the column "Entries"), the
+  link to its Review interactivity page, and its "In characters" box.[^orc-423] [^orc-573]
   * The name is a link to the page of the pack, at
     `/content/pack/{stored name}`.
   * The Content column names only the content types that the pack holds,
     for example "7 spells, 3 subclasses, 2 selections". A type with no
     item is not shown.
-  * The Uses column shows "Review N" when N features of the pack may have
-    uses. Without such features, the cell is empty.
+  * The Interactivity column shows "Review N features" when N features of
+    the pack may have interactivity to set up. Its name for a screen
+    reader is "Review interactivity in {pack}". Without such features, the
+    cell is empty.[^orc-547]
   * Above the table are the "New content" menu, which opens the form of a
-    type, the "Import a file" link, "Export all", and the pretty-print box.
+    type, the "Import a file" link, "Export all", and the box "Readable
+    layout in exported files".
   * "Packs", "Magic items" and "Packs that could not be read" are
     section titles on a rule, as the sections of Preferences.[^orc-491]
-  * The Items, Uses and On columns have the width of their content, so
+  * The Entries, Interactivity and In characters columns have the width of their content, so
     the name and the content of a pack get the rest of the row.
 * The page of a pack has the Back button, the name of the pack as the
-  heading, what the pack holds, its On box, Export, the pretty-print box,
-  "Delete the pack", the "Display name" field, the Review uses line, and the items of the
-  pack in one table.[^orc-423]
-  * A row of the items table has the name, the type, the On box, Edit for
+  heading, what the pack holds, its "In characters" box, Export, the box
+  "Readable layout in exported files", "Delete the pack", the "Display
+  name" field, the Review interactivity line, and the items of the
+  pack in one table.[^orc-423] A pack with no items shows "This pack is
+  empty."
+  * A row of the items table has the name, the type, the "In characters" box, Edit for
     a type with a form, and Delete. The rows are in the order of the
     content types, then by key.
   * A pack with two types or more has a "Type" filter above the table.
     It shows "All types" and each type that the pack holds, with its
     count, and the table shows only the items of the type.[^orc-427]
-  * The On heading has a box for the items that the table shows. It is
+  * The "In characters" heading has a box for the items that the table shows. It is
     checked when all of them are on, and mixed when some are on. A click
     turns all of them on, or off when all are on, in one write. Items
     that the filter hides do not change.
-  * The Type column has one width for each type name, and the On, Edit
+  * The Type column has one width for each type name, and the In characters, Edit
     and Delete columns have the width of their content, at the end of the
     row. Thus no control of a row moves when the filter changes the
     rows.[^orc-491]
@@ -1278,7 +1288,8 @@ A relation and a marked link hold a type and a key, and no source.
     Compendium. The labels "Display name" and "Type" are above their
     controls at each width, as the labels of a form and of the filters
     of a list.
-  * When the old app would refuse an export, the problems and "Export
+  * When Dungeon Master's Vault would refuse an export, the line
+    "Dungeon Master's Vault would refuse this file:", the problems and "Export
     anyway" are on lines of their own under the row of the controls. The
     controls keep their places. The note beside "Export anyway" is 15px
     in `--ink-muted`, as the other notes of the two pages. On My Content,
@@ -1298,7 +1309,7 @@ A relation and a marked link hold a type and a key, and no source.
   pack boons.
 * The item names of a pack that is off are not links. The name of an
   item that is turned off is not a link.[^orc-384]
-* The On box of an item is in its own column, with the name of the item
+* The "In characters" box of an item is in its own column, with the name of the item
   as its accessible name.[^orc-400]
 * The "Display name" field is on the page of the pack.[^orc-412]
   * The field writes the name when the user leaves it or presses Enter.
@@ -1306,10 +1317,12 @@ A relation and a marked link hold a type and a key, and no source.
   * An empty field, or the stored name, removes the display name.
   * The heading of the page, the packs table and the question of the
     Delete button show the display name. When a pack has a display name,
-    the line "Stored name: {stored name}" shows next to the field, and
+    the line "Imported as: {stored name}" shows next to the field, and
     under the name in the packs table.
-* The magic items are in a table below the packs: the name, the On box,
-  Edit and Delete. The magic items and the other types that are not in
+* The magic items are in a table below the packs: the name, the "In
+  characters" box, Edit and Delete. The line above it says: "Magic items
+  come from a Dungeon Master's Vault export (dmv-export.json) or from the
+  magic item form. .orcbrew files cannot hold them." The magic items and the other types that are not in
   the Compendium have no link.
 * An error of an action, for example a write that failed, is a line in
   `--danger` under the row of the controls.[^orc-491] It is not in the
@@ -1332,7 +1345,7 @@ A relation and a marked link hold a type and a key, and no source.
 * A heading that sorts is a button. The column has `aria-sort`.
 * The count line is a live region, so that a filter change is announced.
 * The level chips are toggle buttons with `aria-pressed`. The class menu
-  and the More filters popup use the Menu and the small popup of
+  and the School and components popup use the Menu and the small popup of
   `packages/ui`, with their keys.
 * The box of the level table at 390 can take focus, so that the arrow
   keys scroll it.
@@ -1479,3 +1492,5 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-423]: My Content: the packs and their items in tables, with no empty types, <https://linear.app/orc-alchemy/issue/ORC-423>
 [^orc-427]: Pack page: a type filter on the items, and one box that turns the shown items on or off, <https://linear.app/orc-alchemy/issue/ORC-427>
 [^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>

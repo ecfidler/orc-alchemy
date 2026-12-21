@@ -253,8 +253,9 @@ The 2024 engine has no `.orcbrew` function.
   adapter. The 2024 engine loads in its own chunk, so a 2014 character
   loads no 2024 code. Until the Alchemy 5e milestone, the page `/dev/2024`
   shows the golden characters of the engine on the sheet. It shows only
-  when the 2024 rules preview is on: the Experimental section of
-  Preferences sets the flag `alchemy-dev-2024` in the local storage of
+  when the 2024 rules preview is on: the box "Show the 2024 rules
+  preview page" (ORC-573) in the Experimental section of Preferences
+  sets the flag `alchemy-dev-2024` in the local storage of
   the browser (ORC-238, ORC-308). The open character of the builder and
   the sheet still builds with the 2014 engine only: it reads the tag
   with the Alchemy 5e milestone. Until then, the import refuses a file with
