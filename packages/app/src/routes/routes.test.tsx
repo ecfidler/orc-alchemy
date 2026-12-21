@@ -156,8 +156,8 @@ test("New character opens the builder on Name with the focus in the field, with 
   expect(screen.getByRole("link", { name: "Back to List" }).getAttribute("href")).toBe("/characters");
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Name");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Character name" })));
-  // The Class step shows 1 left.
-  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();
+  // The Class step shows Choose 1.
+  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Class, choose 1" })).toBeTruthy();
 
   openStep("Race");
   await pickIn(section("Race"), "Dwarf");

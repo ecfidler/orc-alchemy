@@ -46,7 +46,7 @@ test("a Cleric with Insight and Religion takes Acolyte: the question lists the t
   await expect(section(page, "Background").getByRole("heading", { level: 3 })).toHaveText(/^Acolyte/);
   await expect(section(page, "Background").getByRole("button", { name: "Change Background" })).toBeFocused();
   // The Cleric picks its 2 skills again, and Acolyte its 2 languages, with no second skill selection.
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 4 picks left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 4");
   await openStep(page, "Proficiencies");
   const skills = section(page, "Skills: Cleric");
   await expect(picksIn(skills)).toHaveCount(0);

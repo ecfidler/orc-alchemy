@@ -31,7 +31,7 @@ test("orc-357 a new wizard adds a cantrip and a 1st-level spell in the popups, a
   await openStep(page, "Spells");
   const cantrips = section(page, "Wizard Cantrips Known");
   const heading = cantrips.getByRole("heading").first();
-  await expect(heading).toHaveAccessibleName("Wizard Cantrips Known, 3 left");
+  await expect(heading).toHaveAccessibleName("Wizard Cantrips Known, Choose 3");
   const before = await boxes(spellParts(page));
 
   // The popup: the heading and the count, the list, the box of a row and the spell view.
@@ -39,28 +39,28 @@ test("orc-357 a new wizard adds a cantrip and a 1st-level spell in the popups, a
   await add.click();
   const popup = page.getByRole("dialog", { name: "Wizard Cantrips Known" });
   const title = popup.getByRole("heading", { level: 2 });
-  await expect(title).toHaveAccessibleName("Wizard Cantrips Known, 3 left");
+  await expect(title).toHaveAccessibleName("Wizard Cantrips Known, Choose 3");
   // The first row has the focus, and the spell view shows its spell.
   await expect(popup.getByRole("button", { name: "Acid Splash, not chosen" })).toBeFocused();
   await expect(popup.getByRole("region", { name: "Acid Splash" })).toBeVisible();
   const rows = [popup.getByRole("button", { name: /^Fire Bolt/ }), popup.getByRole("button", { name: /^Light/ }), title];
   const rowsBefore = await boxes(rows);
   await popup.getByRole("checkbox", { name: "Chosen: Fire Bolt" }).click();
-  await expect(title).toHaveAccessibleName("Wizard Cantrips Known, 2 left");
+  await expect(title).toHaveAccessibleName("Wizard Cantrips Known, Choose 2");
   // A pick moves nothing in the popup either.
   expect(await boxes(rows)).toEqual(rowsBefore);
   // Escape closes the popup, and the focus goes back to the button.
   await page.keyboard.press("Escape");
   await expect(popup).toHaveCount(0);
   await expect(add).toBeFocused();
-  await expect(heading).toHaveAccessibleName("Wizard Cantrips Known, 2 left");
+  await expect(heading).toHaveAccessibleName("Wizard Cantrips Known, Choose 2");
   await expect(cantrips.getByRole("list", { name: "Chosen: Wizard Cantrips Known" })).toHaveText("Fire Bolt");
   expect(await boxes(spellParts(page))).toEqual(before);
 
   await addSpells(page, "Wizard Spells Known", ["Magic Missile"]);
   await expect(section(page, "Wizard Spells Known").getByRole("list", { name: "Chosen: Wizard Spells Known" })).toHaveText("Magic Missile");
   // 2 cantrips and 5 spells left to pick, and 1 spell to prepare (ORC-504).
-  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 8 picks left");
+  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, choose 8");
   expect(await boxes(spellParts(page))).toEqual(before);
   // At the maximum, the other boxes are disabled, with the reason.
   await addSpells(page, "Wizard Cantrips Known", ["Acid Splash", "Light"]);
@@ -125,7 +125,7 @@ test("a pick in a starting equipment selection does not move it, its cards or th
   const armor = section(page, "Armor,");
   const heading = armor.getByRole("heading").first();
   const card = (name: string) => armor.getByRole("button", { name, exact: true });
-  await expect(heading).toHaveAccessibleName("Armor, 1 left");
+  await expect(heading).toHaveAccessibleName("Armor, Choose 1");
   const parts = [armor, heading, card("Chain Mail"), card("Leather Armor, Longbow, 20 Arrows"), section(page, "Equipment Pack,")];
   const before = await boxes(parts);
   await card("Chain Mail").click();
@@ -199,7 +199,7 @@ test("orc-357 on a 390px page, the popup fills the screen with two views, and a 
   await popup.getByRole("button", { name: /^Fire Bolt/ }).click();
   await expect(popup.getByRole("button", { name: "Back to the list" })).toBeFocused();
   await popup.getByRole("region", { name: "Fire Bolt" }).getByRole("checkbox", { name: "Chosen" }).click();
-  await expect(popup.getByRole("heading", { level: 2 })).toHaveAccessibleName("Wizard Cantrips Known, 2 left");
+  await expect(popup.getByRole("heading", { level: 2 })).toHaveAccessibleName("Wizard Cantrips Known, Choose 2");
   await popup.getByRole("button", { name: "Back to the list" }).click();
   await expect(popup.getByRole("button", { name: /^Fire Bolt, chosen/ })).toBeFocused();
   for (const name of ["Prestidigitation", "Acid Splash"]) await popup.getByRole("checkbox", { name: `Chosen: ${name}` }).click();

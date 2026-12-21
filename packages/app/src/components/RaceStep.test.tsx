@@ -36,9 +36,9 @@ async function facts(name: string) {
 
 test("Dragonborn: the block has Draconic Ancestry in Choices with a Choose button, and a pick there makes the step done", async () => {
   open();
-  expect(header()).toBe("Race,1 left");
+  expect(header()).toBe("Race,Choose 1");
   await pickIn(race(), "Dragonborn");
-  expect(header()).toBe("Dragonborn,1 left");
+  expect(header()).toBe("Dragonborn,Choose 1");
   const choices = within(race()).getByRole("region", { name: "Choices" });
   const ancestry = section("Draconic Ancestry");
   expect(choices.contains(ancestry)).toBe(true);
@@ -75,7 +75,7 @@ test("Dwarf with two subraces (a pack subrace): no Subrace fact, the subrace tab
     ]),
   );
   fireEvent.click(within(race()).getByRole("button", { name: "Choose Dwarf" }));
-  await waitFor(() => expect(header()).toBe("Dwarf,1 left"));
+  await waitFor(() => expect(header()).toBe("Dwarf,Choose 1"));
   expect(subracePicks()).toEqual([[]]);
   expect(section("Subrace").querySelector("[data-subrace-text]")).toBeNull();
   await pickIn(section("Subrace"), "Ash Dwarf");

@@ -124,7 +124,7 @@ test("the path of the research: a Cleric with Insight and Religion takes Acolyte
   await expect(section(page, "Background").getByRole("button", { name: "Change Background" })).toBeFocused();
 
   // No dead end: the Cleric picks 2 other skills, and Acolyte its 2 languages.
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 4 picks left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 4");
   await next(page, "Race");
   await pickIn(section(page, "Race"), "Dwarf");
   await next(page, "Ability scores");
@@ -203,11 +203,11 @@ test("the rail is a list of buttons in a nav named Steps; a mark is part of the 
   await expect(nav.getByRole("list").getByRole("listitem")).toHaveCount(10);
   await expect(nav.getByRole("listitem").getByRole("button")).toHaveCount(10);
   await expect(stepButton(page, "Name")).toHaveAttribute("aria-current", "step");
-  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, 1 pick left");
+  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, choose 1");
   await next(page, "Class");
   await expect(stepButton(page, "Class")).toHaveAttribute("aria-current", "step");
   await expect(stepButton(page, "Name")).not.toHaveAttribute("aria-current");
-  await expect(builder(page).getByRole("heading", { name: "Class, 1 left", exact: true })).toBeVisible();
+  await expect(builder(page).getByRole("heading", { name: "Class, Choose 1", exact: true })).toBeVisible();
   // A refusal of the engine shows in the status toast, a live region.
   await expect(page.locator("[data-toast-status]")).toHaveAttribute("role", "status");
 });

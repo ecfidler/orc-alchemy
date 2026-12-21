@@ -399,7 +399,7 @@ test("the prerequisite picker lists the prerequisites, then the races under a he
   renderAt("/content/new/feat");
   const add = await screen.findByRole("button", { name: "Add a prerequisite" });
   // 10 prerequisites and the 9 SRD races.
-  expect(add.textContent).toMatch(/19 more$/);
+  expect(add.textContent).toMatch(/19 options$/);
   fireEvent.click(add);
   const dialog = await screen.findByRole("dialog", { name: "Add a prerequisite" });
   expect(within(dialog).queryByRole("searchbox")).toBeNull();

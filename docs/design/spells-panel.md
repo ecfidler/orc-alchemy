@@ -504,7 +504,7 @@ function and the same count as the panel. Since ORC-437, the section has no
 boxes.[^orc-437] It shows:
 
 * The prepare count of the class, as the left mark at the right of the
-  heading: "1 left", "Done" or "Remove 1" (ORC-488). A class with no
+  heading: "Choose 1", "Done" or "Remove 1" (ORC-488, ORC-572). A class with no
   known limit shows its count as text: "8 prepared".
 * The line "Prepared:" with the names of the prepared spells that count, or
   "None".

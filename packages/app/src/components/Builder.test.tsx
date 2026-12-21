@@ -57,8 +57,8 @@ test("the rail has the ten steps in order, with the number of each, and the open
 test("the name of a step button has its count of picks left", () => {
   open();
   // A barbarian picks 2 skills, on the Proficiencies step, and has no feat to pick.
-  expect(rail().getByRole("button", { name: "Proficiencies, 2 picks left" })).toBeTruthy();
-  expect(rail().getByRole("button", { name: "Race, 1 pick left" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Proficiencies, choose 2" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Race, choose 1" })).toBeTruthy();
   expect(rail().getByRole("button", { name: "Feats" })).toBeTruthy();
 });
 
@@ -136,10 +136,10 @@ test("the last step has a button for each step with picks left, with its mark, a
   open("Description", <a href="/sheet/builder-frame" />);
   const list = within(builder().getByRole("list", { name: "Steps with picks left" }));
   const names = list.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-  expect(names).toContain("Proficiencies, 2 picks left");
+  expect(names).toContain("Proficiencies, choose 2");
   // Alignment is optional: Description is not a step with picks left.
   expect(names.some((name) => name?.startsWith("Description"))).toBe(false);
-  fireEvent.click(list.getByRole("button", { name: "Proficiencies, 2 picks left" }));
+  fireEvent.click(list.getByRole("button", { name: "Proficiencies, choose 2" }));
   expect(title().textContent).toBe("Proficiencies");
   cleanup();
   open("Description", <a href="/sheet/builder-frame" />, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
@@ -168,10 +168,10 @@ test("a step with nothing to pick is dimmed in the rail, still opens, and shows 
 
 test("a selection heading has its left mark, and a pick changes it", async () => {
   open("Race");
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Race,1 left");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Race,Choose 1");
   await pickIn(section("Race"), "Human");
   // The block of the race (ORC-348) has the left mark of the step: the subrace and the variant of the Human are left.
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Human,2 left");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Human,Choose 2");
 });
 
 test("a part in the builder's status toast shows a text in it; outside it the function does nothing", () => {
@@ -271,14 +271,14 @@ test("no selection heading with a mark shows the name of its step again; a scree
   }
   open("Race", undefined, newCharacter(engine()));
   const race = within(section("Race")).getAllByRole("heading")[0];
-  expect([race.textContent, shownName(race)]).toEqual(["Race,1 left", "1 left"]);
+  expect([race.textContent, shownName(race)]).toEqual(["Race,Choose 1", "Choose 1"]);
 });
 
-test("the Class step of a new character shows 1 left in the rail and at its heading, and the first class can be added", async () => {
+test("the Class step of a new character shows Choose 1 in the rail and at its heading, and the first class can be added", async () => {
   open("Class", undefined, newCharacter(engine()));
-  expect(rail().getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Class, choose 1" })).toBeTruthy();
   const classes = builder().getByRole("region", { name: /^Class/ });
-  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,1 left");
+  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,Choose 1");
   // No class block: only the class cards (ORC-349). A wizard needs INT 13 as a multiclass, but not as the first class.
   expect(within(classes).queryByRole("button", { name: "Change Wizard" })).toBeNull();
   await chooseFirstClass("Wizard");

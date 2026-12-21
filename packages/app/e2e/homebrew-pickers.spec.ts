@@ -75,10 +75,10 @@ test("the subrace form: a saving throw picker and the Hit Points toggle", async 
   await page.goto("/content/new/subrace");
   await addModifier(page, "Saving Throw Advantage");
   const add = section(page, "Saving Throw Advantage").getByRole("button", { name: "Add a condition", exact: true });
-  await expect(add).toHaveAccessibleDescription("15 more");
+  await expect(add).toHaveAccessibleDescription("15 options");
   await pick(page, "Saving Throw Advantage", "Add a condition", ["Poisoned", "Charmed"]);
   await expect(tokens(page, "Saving Throw Advantage")).toHaveText(["Charmed", "Poisoned"]);
-  await expect(add).toHaveAccessibleDescription("13 more");
+  await expect(add).toHaveAccessibleDescription("13 options");
   await removeToken(section(page, "Saving Throw Advantage"), "Poisoned");
   await expect(tokens(page, "Saving Throw Advantage")).toHaveText(["Charmed"]);
   await addModifier(page, "Hit Points");
@@ -94,10 +94,10 @@ test("the background form: tool sub-selections and an equipment picker with sear
   await page.getByRole("textbox", { name: "Name" }).fill("Tidewatch");
   const tools = section(page, "Tool proficiencies");
   const addTool = tools.getByRole("button", { name: "Add a tool proficiency", exact: true });
-  await expect(addTool).toHaveAccessibleDescription("6 more");
+  await expect(addTool).toHaveAccessibleDescription("6 options");
   await pickFromPicker(addTool, "Vehicles");
   await pickFromPicker(addTool, "Artisan's tools");
-  await expect(addTool).toHaveAccessibleDescription("4 more");
+  await expect(addTool).toHaveAccessibleDescription("4 options");
   // The blocks are in the fixed order, not in the order of the clicks.
   await expect(tools.locator("[data-sub]")).toHaveText([/^Artisan's tools/, /^Vehicles/]);
   await pick(page, "Artisan's tools", "Add an artisan's tool", ["Smith's Tools", "Brewer's Supplies"]);
@@ -229,9 +229,9 @@ test("the monster form: damage and condition pickers, and a language picker with
   await expect(tokens(page, "Damage resistances")).toHaveText(["Damage from traps", "Cold"]);
   await pick(page, "Damage immunities", "Add a damage immunity", "Poison");
   const conditions = section(page, "Condition immunities").getByRole("button", { name: "Add a condition", exact: true });
-  await expect(conditions).toHaveAccessibleDescription("15 more");
+  await expect(conditions).toHaveAccessibleDescription("15 options");
   await pick(page, "Condition immunities", "Add a condition", ["Poisoned", "Charmed"]);
-  await expect(conditions).toHaveAccessibleDescription("13 more");
+  await expect(conditions).toHaveAccessibleDescription("13 options");
   await section(page, "Languages").getByRole("button", { name: "Add a language", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Add a language" });
   await expect(dialog.getByRole("searchbox", { name: "Search" })).toBeFocused();
@@ -259,11 +259,11 @@ test("the spell form: a new spell is on no class list, and a class picker", asyn
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("group", { name: "Problems of the form" })).toHaveText("1 problem: Add at least one class. ");
   const add = section(page, "Class spell lists").getByRole("button", { name: "Add a class", exact: true });
-  await expect(add).toHaveAccessibleDescription("8 more");
+  await expect(add).toHaveAccessibleDescription("8 options");
   await pick(page, "Class spell lists", "Add a class", ["Wizard", "Druid", "Sorcerer"]);
   await expect(tokens(page, "Class spell lists")).toHaveText(["Druid", "Sorcerer", "Wizard"]);
   await removeToken(section(page, "Class spell lists"), "Sorcerer");
-  await expect(add).toHaveAccessibleDescription("6 more");
+  await expect(add).toHaveAccessibleDescription("6 options");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page).toHaveURL(/\/content$/);
 

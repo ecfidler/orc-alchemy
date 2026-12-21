@@ -217,7 +217,7 @@ function LevelLabel({ children }: { children: string }) {
 
 /**
  * The "Add spells" popup of a spell selection: a wide Dialog with the parts of the Spells panel (SpellPanes). The
- * header has the heading of the selection and its count, as the left mark: "2 left", then a green "Done" when nothing
+ * header has the heading of the selection and its count, as the left mark: "Choose 2", then a green "Done" when nothing
  * is left to pick. A box adds the spell, or removes it, at once; the builder saves it. At the maximum the boxes of the
  * other spells are disabled, with the reason. A selection with no maximum does not disable a box. A spell that the
  * character cannot take has the lock, a dimmed name and its reason. The footer has one "Done" button. Done, the X and
@@ -300,7 +300,7 @@ function PickerBody({
         at={at}
         panes={panes}
         fallback={() => done.current}
-        // A change of the count goes in the live region, with the selection: "Wizard Cantrips Known: 2 left".
+        // A change of the count goes in the live region, with the selection: "Wizard Cantrips Known: Choose 2".
         messages={[`${name}: ${leftMarkText(selection.remaining)}`]}
         marks={mark}
         view={(spell, { record, mark }) => (

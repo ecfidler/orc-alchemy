@@ -497,7 +497,7 @@ Use this table to choose the control for a group.
 
 * The add button is full width, under the tokens. The text is on the left
   ("+ Add a skill"). The number of options that remain is on the right
-  ("15 more").
+  ("15 options").
 * The button opens a modal with the list of options.
 * The modal stays open after a pick. The picked item leaves the list.
 * Done, the X, Esc or a click outside closes the modal. The footer shows
