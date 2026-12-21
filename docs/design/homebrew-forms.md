@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T23:30:00Z }
+generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -700,7 +700,8 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
 
 Always shown: name, type, rarity, description, base weapon or armor (when it
 applies), base weapon details (a new weapon only), Attunement, Item
-properties.
+properties, and Uses, the last section (ORC-532). See
+[The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form).
 
 Add list (7): Ability scores, Saving throw bonus, Speed bonus, Damage
 resistances, Damage vulnerabilities, Damage immunities, Condition
@@ -919,6 +920,69 @@ your paladin level. A level 5 character gets 25." For an ability: "… with 16
 Wisdom gets 3". No other sentence shows. The preview shows the rest, and
 most users copy content from another source.
 
+## The Uses section of the magic item form
+
+The magic item form has a section "Uses" as its last section, after
+Other modifiers. It always shows (ORC-532). The
+[Inventory spec](inventory.md#the-uses-of-an-item) gives the shape of
+the uses of an item and their source.
+
+* The help line under the rule of the section: "A character with this
+  item gains this ability on the sheet. It can be modified by hand in
+  their inventory." (the owner's text).
+* **The fields** are those of the uses form of the Inventory panel,
+  built one time: "Uses" (an amount, or empty), "Unit name", "Recharges"
+  (Short rest, Long rest, Dawn, Turn, None, Other), "When the uses come
+  back" (the text of Other), "Regains" (All, A number, A roll), "Roll",
+  "Consumable", and "Options". An option has a name, and "Cost", "Spend…"
+  or "Own uses". "+ Add option" adds a row. The amount has no Scaled and
+  no By level.
+* An empty Uses field hides the other fields. The form keeps their
+  values until Save.
+* The X of an option removes the row. A note says "Removed the option
+  Fireball." with Undo.
+* One Uses section serves each base item of the magic item.
+* The form has no Weight field and no Cost field. A magic weapon or
+  armor has the weight of its base item.
+* **Save** writes the uses into the item map of the record under the key
+  `orc-alchemy.items/uses`, and Consumable under the key
+  `orc-alchemy.items/consumed`. `validate.magicItem` keeps the keys.
+  Export everything writes them. A change shows on each character that
+  has the item. Uses by hand on a character stay. A spent count above
+  the new amount shows as all spent. The stored count stays.
+* Save is always on (page rules, a control that cannot act).
+
+**The preview** is under the fields. It draws the line of the Equipment
+box ("In the Equipment box") and the entry of the Items tab ("In the
+Items tab"), one below the other. The user can click the circles and the
+cost buttons. Nothing is saved. "Start again" resets the spent counts.
+
+* An item with no uses: "An item with no uses shows its name only."
+* While a field has a problem: "The preview shows the uses when the
+  fields have no problem."
+
+**The suggestion line.** When the item has no uses and its text gives a
+suggestion, the yellow line of a feature card is under the Uses field,
+with "Use this". The line also writes the options that the rules find.
+The rules are `suggestItemUses` of the port (see
+[Suggested uses](#suggested-uses)).
+
+* A hint, with no button, shows when the text names uses but no clear
+  amount.
+* A potion or a scroll with no uses and Consumable off gets the line
+  "Potions and scrolls are consumable. Suggested: Consumable. Use this".
+
+Scenarios:
+
+* **Given** a new magic item with the text "This wand has 7 charges",
+  **when** the form opens, **then** the yellow line suggests 7 charges
+  and "Use this" fills the fields.
+* **When** the user clicks the X of the option Fireball, **then** the row
+  goes and the note says "Removed the option Fireball." with Undo.
+* **Given** a potion with no uses, **when** the form opens, **then** the
+  line "Potions and scrolls are consumable. Suggested: Consumable. Use
+  this" shows.
+
 ## Uses on a feat
 
 * A "Uses of the feat" section has Type, the uses control and the preview.
@@ -1046,6 +1110,15 @@ Most imported features have no uses, because no form wrote them before M9.
 The app reads the text of a feature and suggests uses and a type. It uses
 fixed text rules in the browser, and no AI model. The app never saves a
 suggestion without the user.
+
+The text of a magic item has rules of its own, `suggestItemUses` of the
+port (ORC-527). They read four sentence shapes: "has N charges" (the
+amount and the unit name), "regains … expended charges daily at dawn"
+(Dawn, with all or a roll), "can't be used again until the next dawn" (1
+use, Dawn), and "until N days have passed" (the recharge Other with the
+text). The port tests them against the SRD records. See
+[The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form)
+and [Review abilities: Magic items](#review-abilities-magic-items).
 
 ## Rules
 
@@ -1248,6 +1321,37 @@ when the type is Other.
 * The offer does not block the page, and the user can ignore it.
 * With one feature, the texts are singular: "1 feature has suggested
   uses", "Add the suggested uses" and "Review it first".
+
+## Review abilities: Magic items
+
+The homebrew magic items have a page of their own (ORC-527, ORC-532).
+They are in no pack, so the Review uses page of a pack does not list
+them.
+
+* My Content, in the section of the magic items, shows the line "3 magic
+  items may have active abilities to track during play. Review them"
+  when magic items with no uses have a suggestion. "Review them" opens
+  the page. The import log of a dmv-export bundle with magic items shows
+  the same line.
+* The page title is "Review abilities: Magic items". The text under it:
+  "The text of these magic items may give abilities. Check the abilities
+  in each row, then save. Nothing changes until you save." (the owner's
+  text).
+* The page reads the `magicItems` store. It lists each magic item that
+  has no uses and whose text gives a suggestion or a hint.
+* A row has the rules of a feature row of the Review uses page: the
+  item, the matched sentence, the suggestion in the uses fields of the
+  form, and a checkbox. Save writes the checked rows, as the form does.
+* "Abilities" replaces "uses" in the texts of this page only. The field
+  labels stay. ORC-547 reviews the word in the other texts.
+
+Scenarios:
+
+* **Given** 3 homebrew magic items with no uses whose text gives a
+  suggestion, **when** My Content opens, **then** it shows "3 magic items
+  may have active abilities to track during play. Review them".
+* **When** the user checks one row and clicks Save, **then** that item
+  has the uses, and the other rows do not change.
 
 ## Review uses page
 

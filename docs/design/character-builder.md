@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T23:05:02Z }
+generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -173,6 +173,7 @@ These changes ask:
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
+| A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?" | Change |
 
 When one change is in two rows, the dialog lists the picks of the two
 rows, and the action is Replace.
@@ -297,7 +298,7 @@ step.[^orc-330]
 | 6 | Proficiencies | Skills, expertise, languages and tools from each source |
 | 7 | Feats | The feats |
 | 8 | Spells | The spell selections and the prepared spells |
-| 9 | Equipment | The starting equipment, the inventory and the hands |
+| 9 | Equipment | The starting equipment and the inventory |
 | 10 | Description | Alignment and the other description fields |
 
 * Each button shows the number and the name of the step. The open step
@@ -457,8 +458,8 @@ One rule gives the control of a selection.[^orc-332]
 | 7 options or more, more than one pick | The ui `Picker`, with the picks as tokens |
 | 7 options or more, one pick | A Choose button that opens the ui `ListModal` with the mark "Choose". After the pick, the row shows the pick and a Change button. |
 | A spell selection | Its picks by level and an "Add spells" button that opens a popup with the parts of the Spells panel. See [The Spells and Equipment steps](#the-spells-and-equipment-steps). |
-| An inventory list | One "Add items" button for all the lists, and a table for each list. See [The inventory lists](#the-inventory-lists). |
-| The hands, the prepared spells | As today |
+| An inventory list | The Inventory part. See [The Inventory part](#the-inventory-part). |
+| The prepared spells | As today |
 
 * An option card shows only the name. It is a toggle, as today.
 * In a selection of one pick, a click on another option card changes the
@@ -972,6 +973,15 @@ with the look of the class block.
   the save, the block of the copy has "Edit custom origin", and the
   focus goes to that button.[^orc-348]
 
+## The size for the capacity
+
+The race step has one more field after the pick: "Size you count as
+for carrying capacity" (the owner's text, 2026-12-21), a select of the six SRD sizes (ORC-528, ORC-531). It starts at the size
+of the race, and the record keeps a change. A race with a trait such as
+Powerful Build: the user sets it one step larger. The field is under the
+pick block, with the label style of each other builder field. See
+[Inventory § The size for the capacity](inventory.md#the-size-for-the-capacity).
+
 ## A narrow page
 
 When the part of the step is narrower than 560px, the list has the full
@@ -1191,19 +1201,17 @@ Scenarios of "Already has":[^orc-504]
 # The Spells and Equipment steps
 
 The spell selections of the Spells step have the "Add spells"
-popup.[^orc-357] The inventory lists of the Equipment step have one "Add
-items" list modal, and each list is a table.[^orc-373][^orc-374] The
-hands and the prepared spells stay as today.
+popup.[^orc-357] The Equipment step has the starting equipment and the
+Inventory part (ORC-533, see the
+[Inventory spec](inventory.md#the-equipment-step-of-the-builder)). The
+prepared spells stay as today.
 
 * The steps get the step title, the marks and the rules of this
   document.
 * The empty option of a starting equipment selection shows "None", not
-  the "<none>" of the engine. It is the last card. The selects of the
-  hands show "None" too, first, as the empty value of a
-  select.[^orc-488]
-* The selects of the hands under "Equipped Items" are ui `Select`s with
-  the label style of each other builder field: Inter caps above the
-  select.[^orc-488]
+  the "<none>" of the engine. It is the last card.[^orc-488]
+* The section "Equipped Items" and its selects of the hands go. The app
+  has no weapon hands (ORC-523).
 * The Spells step does not show the paragraph of the old app
   "Except for cantrips, Clerics do not need to select known
   spells...". The Prepared spells section of each class shows the
@@ -1329,80 +1337,75 @@ step.[^orc-506]
   more, the cells are two in a row. A pick that opens a section makes
   its cell taller, so the rows below it move down. The cells above it
   and the cell beside it do not move.
+* **The mark "Removed"** (ORC-533). A picked option card gets the muted
+  mark "Removed" after its name when the Inventory has none of its item:
+  the user removed it, or set its quantity to 0.
+* **Ask first** (the owner's note, ORC-533). A new pick, or a click that
+  removes a pick, asks first when the item of the old pick has a change
+  from the Inventory that the new pick loses: the quantity, the equipped
+  state, the removal, uses by hand, or spent uses. The question is the
+  `AlertDialog` of [A change that removes picks](#a-change-that-removes-picks):
+  the title "Change Weapon to Warhammer?", the line "These changes will
+  be lost:" and one row for each item ("Mace", "Quantity 2, equipped"),
+  Cancel solid with the focus, and Change as a ghost button. A pick whose
+  item has no such change changes at once, as today. The notes are not
+  lost and are not in the list: they stay in the record under the
+  identity of the item, so they show again when the item comes back
+  ([Inventory § An item from a starting equipment pick](inventory.md#an-item-from-a-starting-equipment-pick)).
+* **A replace of the first class or the background** keeps the engine
+  rule: the fixed starting items of the old one go with their facts. The
+  question lists them under "Equipment", beside the picks. An item whose
+  quantity the user changed has lost its starting flag and stays.
+* The step mark counts only the starting picks. The Inventory adds no
+  pick. The summary card does not change.
 
-## The inventory lists
+Scenarios:
 
-The inventory lists are the list selections of the Equipment step:
-Armor, Equipment, Magic Armor, Magic Weapons, Other Magic Items,
-Treasure and Weapons, in the order of the step.
+* **Given** a Cleric whose Mace of the pick "Cleric Weapon" has notes,
+  **when** the user picks Warhammer, **then** the question "Change
+  Weapon to Warhammer?" lists the Mace, and Cancel keeps the Mace.
+* **Given** a Cleric whose Mace has no change, **when** the user picks
+  Warhammer, **then** the pick changes with no question.
+* **Given** a pick whose item the user removed in the Inventory, **when**
+  the step shows, **then** the card of the pick has the mark "Removed".
 
-* One "Add items" button adds to all the lists.[^orc-373] It is an
-  `AddButton` above the first list. The lists have no add control of
-  their own.
-* The button opens one `ListModal` with the title "Add items" and a
-  search field. The modal has a group for each list, in the order of the
-  step. A group has the items that are not in its list yet, A to Z. The
-  search filters the rows of all the groups.
-* A pick adds the item to the list of its group. The picks do not show
-  as tokens in the modal. The item shows in its own list.
-* The modal stays open after a pick, and the picked item leaves it, as
-  the [Picker](homebrew-forms.md#picker) of the homebrew forms. The
-  footer counts the picks since the modal opened: "2 added".
-* A row is busy while its pick is on its way, and the button is busy
-  until the pick shows. A second click on a busy row does nothing.
-* Each list is a `<table>` under its heading, named by the
-  heading.[^orc-374] The header row has the columns Carried, Name,
-  Attuned, Weight, Quantity and Remove. Only the magic lists (Magic
-  Armor, Magic Weapons and Other Magic Items) have the Attuned column.
-  The Remove column has no visible header text, and each row has an X
-  button "Remove Plate".
-* The Carried and Attuned cells have a box. The rule of 3 attuned items
-  stays: at 3, the Attuned box of each item that is not attuned is
-  disabled.
-* The Weight cell shows the weight of one item, for example "65 lb.".
-  The weight comes from the SRD content lists of `@pubdoor/dmv`:
-  weapons, armor, equipment and magic items. The weight of ammunition
-  is for a bundle, for example 1 lb. for 20 arrows, so one arrow shows
-  "0.05 lb.". An item with no weight shows a dash. SRD 5.1 gives the
-  sling no weight, so the sling shows a dash. A magic weapon has the
-  weight of its base weapon, for example 3 lb. for a Flame Tongue
-  longsword (ORC-377). The shield has no weight in the content, so the
-  shield and each magic shield show a dash. Many other magic items
-  have no weight in the content, and show a dash. An item of a
-  homebrew pack also shows a dash. An SRD pack, such as the Explorer's
-  Pack, has the weight of the items in it: 59 lb.[^orc-510]
-* Under the table is the line "Total weight: 66 lb.". The total adds
-  the weight × the quantity of each item with a known weight. An item
-  with a dash does not count. When no item has a known weight, the
-  total is a dash. The total has two decimals or fewer.
-* An item of the fixed starting equipment of a class or a background,
-  such as the Shield of a Cleric, has a muted "Starting" tag after its
-  name. The tag goes when a change of the quantity drops the flags of
-  the starting equipment, as in the old builder.[^orc-506]
-* An item that a starting equipment pick gives, such as the Mace of
-  "Cleric Weapon", is a row of the table of its list, after the stored
-  items, with the "Starting" tag.[^orc-506] When the list also stores
-  the item, the row has the rest of the quantity that the sheet counts.
-  A pack that a pick gives, such as the Explorer's Pack, is one row of
-  the Equipment table, with the quantity 1, in place of a row for each
-  item in it.[^orc-510] The pack is one row only when the table has
-  each item of the pack, and its Carried box is checked when each item
-  of the pack is carried. The sheet lists the items of the pack. So the
-  tables list the same items as the sheet, with a pack in place of its
-  items. The engine adds the item from the pick, so the player
-  changes it with the pick: its Carried box is disabled, its quantity is
-  text, and it has no X. A change of the pick changes the row. The total
-  weight counts the row.
-* The custom items of Equipment and Treasure stay. Each custom item is a
-  row of the same table, after the other items. Its Name cell has its
-  name field, or its name when it comes from starting equipment. Its
-  Weight cell is a dash. The "Add custom item" button is under the
-  table.
-* An empty list folds to one muted line: its name, which is its
-  `<h3>`, and "None yet.".[^orc-506] Equipment and Treasure keep their
-  "Add custom item" button at the right of the line.
-* At 390px the tables fit the page with no side scroll. When a table is
-  wider than the step, it scrolls in its own box.
+## The Inventory part
+
+The Equipment step shows the Inventory part below the group Starting
+equipment (ORC-533). The part is the Inventory popup with no dialog, at
+the height of the popup. The
+[Inventory spec](inventory.md#the-inventory) gives its rules. This
+section gives what differs in the builder.
+
+* The heading "Inventory", an `<h3>` with the rule of a group heading,
+  is above the part.
+* The part has the header boxes Weight, Attuned and Gold, the search and
+  "+ Add item", the list and the item panel. The step opens with the
+  first item in the panel. On a phone, the list and the item are two
+  views in the same box.
+* "+ Add item" opens the list to add from of the Inventory, with "A
+  custom item" first. The "Add items" `ListModal`, the "Add custom item"
+  buttons, the tables, the Carried and Attuned columns, the Starting tag
+  and the line "Total weight" go.[^orc-373][^orc-374][^orc-506]
+* Each item of a starting pack is its own row in Gear. The fold of a pack
+  into one row goes.[^orc-510]
+* Equip and Attune are the box of the item panel.
+* The item panel shows the uses and "Change uses", with no control that
+  spends a use and no Use button.
+* The switch "Variant encumbrance" is under the part. It is off at the
+  start ([Inventory § The mark](inventory.md#the-mark)).
+* At 390px the part fits the page with no side scroll.
+
+Scenarios:
+
+* **When** the Equipment step opens, **then** the Inventory part shows
+  the first item in its panel, and the step has no table and no "Add
+  items" button.
+* **Given** an Explorer's Pack from a pick, **when** the part shows,
+  **then** each item of the pack is its own row in Gear.
+* **Given** a Staff of Fire in the part, **when** the panel shows it,
+  **then** it shows the count and "Change uses", and no cost button and
+  no Use button.
 
 # The Description step
 

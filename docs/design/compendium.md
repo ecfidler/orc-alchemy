@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Compendium spec
-description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of nine types of content, the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
+description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-15T21:07:43Z }
+generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -60,7 +60,7 @@ those rules in words.
 **Compendium** and **Entry**.
 
 In this document, the **source** of an item is the SRD or one stored pack.
-A **type** is one of the nine types of content that the
+A **type** is one of the thirteen types of content that the
 Compendium shows. A **list** is the page that shows all items of one type.
 A **pack that is on** is a stored pack that is enabled. An **item that is
 on** is an item of such a pack that is not turned off in My Content.
@@ -68,8 +68,9 @@ on** is an item of such a pack that is not turned off in My Content.
 # Scope
 
 The first Compendium shows the 2014 content: SRD 5.1 and the packs.[^orc-380]
-It has nine types. The word of a type is its word in an address and in a
-marked link.
+It has thirteen types. The word of a type is its word in an address and
+in a marked link. The four item types come from the
+[Inventory spec](inventory.md#the-compendium-pages) (ORC-526).
 
 | Type | Word | SRD items | Pages |
 |---|---|---|---|
@@ -82,6 +83,10 @@ marked link.
 | Feats | `feats` | 1 | A list and entries |
 | Eldritch invocations | `invocations` | 32 | A list and entries, with no card |
 | Pact boons | `boons` | 3 | None |
+| Weapons | `weapons` | 37 | A list and entries |
+| Armor | `armor` | 13 | A list and entries |
+| Gear | `gear` | 156 | A list and entries |
+| Magic items | `magic-items` | 327 names | A list and entries |
 
 The subclasses have no card on the first page and no list.[^orc-404] A
 subclass has its entry, and the entry of its class links to it. That
@@ -100,6 +105,13 @@ The pact boons have no card on the first page, no list and no
 entry.[^orc-404] The entry of the Warlock shows them, inside its Pact
 Boon feature. See [The class entry](#the-class-entry). The index holds
 them for that entry.
+
+The item types have one row and one entry for each SRD 5.1 item of the
+engine lists. The 20 engine names that SRD 5.1 does not have are not
+in the Compendium (see [The item types](#the-item-types)). The SRD
+counts of the table leave them out. The build reads the counts from the
+data. The Treasure items, the coins and the custom items of a character
+have no type and no entry.
 
 The Compendium shows each type that has a list always, also when the
 type has one SRD item.[^orc-388] The nine ethnic groups of the SRD Human
@@ -216,6 +228,9 @@ Where the index gets the SRD items:
 | Backgrounds | `backgrounds.json` | The SRD text files |
 | Classes | `classes.json` | The SRD text files |
 | Subclasses, feats, invocations, boons | The SRD text files | The SRD text files |
+| Weapons, armor, gear | The content lists of `@pubdoor/dmv`, less the names outside SRD 5.1. The cost, the weight and the gear category come from the item data of the [Inventory spec](inventory.md#the-item-data). | The SRD text files |
+| Magic items | The magic item lists of `@pubdoor/dmv`, one item for each name, less the names outside SRD 5.1 | The engine record |
+| Homebrew magic items | The `magicItems` store, the items that are on | The record |
 
 A test compares the keys of the SRD text files with the options of the
 engine template. Thus each engine item has a text, and each text has an
@@ -247,6 +262,7 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   |---|---|
   | Class, subclass, race, subrace, spell, background | The item of the last pack that is on which has the key, or else the SRD item |
   | Feat, eldritch invocation, pact boon | The SRD item, or else the item of the last pack that is on |
+  | Magic item | The SRD item, or else the homebrew item. A test of the index checks this case with the engine: the engine puts the homebrew items first in its option list, and the SRD item wins in its key map (ORC-526). |
 
   The last pack is the last in the order in which the engine reads the
   packs: the order of the `homebrew` view. A test of the index compares
@@ -294,6 +310,7 @@ The Compendium has these pages.[^orc-384]
 | A list | `/compendium/<type>` | `/compendium/spells` |
 | An SRD entry | `/compendium/<type>/srd/<key>` | `/compendium/spells/srd/fireball` |
 | A pack entry | `/compendium/<type>/pack/<pack name>/<key>` | `/compendium/classes/pack/Tome%20of%20Tricks/artificer` |
+| A homebrew magic item entry | `/compendium/magic-items/homebrew/<key>` | `/compendium/magic-items/homebrew/wand-of-embers` |
 
 * The type word is the word of the table in [Scope](#scope). A type with
   no list has no list address, and a type with no page has no address:
@@ -321,6 +338,10 @@ reload opens the same list.
 | `class` | Spells | Class keys, with commas | `class=wizard,bard` |
 | `school` | Spells | School keys, with commas | `school=evocation` |
 | `material`, `concentration`, `ritual` | Spells | `yes` or `no` | `ritual=yes` |
+| `category` | Gear | Category words, with commas | `category=tool` |
+| `rarity` | Magic items | Rarity words, with commas | `rarity=rare,very-rare` |
+| `type` | Magic items | Magic item type words, with commas | `type=wand,ring` |
+| `attunement` | Magic items | `yes` or `no` | `attunement=yes` |
 
 * The column words for `sort` are `name`, `source`, `level`, `school`
   and `time` (the casting time).
@@ -503,6 +524,10 @@ The class list is a grid of cards. Each other list is a table.
 | Backgrounds | Name, Skills, Source | Name, Source |
 | Feats | Name, Prerequisite, Source | Name, Source |
 | Eldritch invocations | Name, Prerequisite, Source | Name, Source |
+| Weapons | Name, Type, Damage, Properties, Weight, Cost, Source | Name, Damage |
+| Armor | Name, Type, Armor Class, Strength, Stealth, Weight, Cost, Source | Name, Armor Class |
+| Gear | Name, Category, Weight, Cost, Source | Name, Cost |
+| Magic items | Name, Type, Rarity, Attunement, Source | Name, Rarity |
 
 * The name is a link to the entry. No other cell is a link.
 * A name can break after a slash. Thus at 320 the three columns of the
@@ -649,6 +674,7 @@ the numbers are those of the real character.
 | Feat | The prerequisite. The text. For a pack feat, the ability score increases and the traits |
 | Eldritch invocation | The prerequisite. The text. The link to the Warlock, as the fact "Class"[^orc-398] |
 | Pact boon | No entry. The Pact Boon feature of the Warlock entry shows the text |
+| Weapon, armor, gear, magic item | The item view of the [Inventory spec](inventory.md#the-item-view). See [The item types](#the-item-types) |
 
 * A fact is a small heading with its value below it.
 * The table of the spells of a pack subclass has the columns Level and
@@ -667,6 +693,61 @@ the numbers are those of the real character.
   in the words of the feat form.
 * The link to the Warlock opens the entry of the class with the key
   `warlock` that a character gets.
+
+## The item types
+
+The rules of the four item types (ORC-526).[^orc-526]
+
+| Type | Filters | First order |
+|---|---|---|
+| Weapons | Name, Source | The SRD table: simple melee, simple ranged, martial melee, martial ranged, then by name |
+| Armor | Name, Source | The SRD table: light, medium, heavy, shield |
+| Gear | Name, Source, Category | By name |
+| Magic items | Name, Source, Rarity (chips), Type (a menu of checkboxes), Attunement (Any, Yes, No) | By name |
+
+* The filters are the parts of the spells table. Their values are in the
+  address.
+* The column "Type" holds the subtype: the category of a weapon ("Martial
+  melee") or of an armor ("Medium"), or the type of a magic item
+  ("Wand"). It is not the item type of the Inventory.
+* The column "Cost" shows the cost when the data has it, else a dash. A
+  cost never changes the coins of a character.
+* **An entry** shows the item view: the facts and the text of the item.
+  The Inventory panel shows the same part.
+* **A magic item entry is one name**, not one engine option. The engine
+  options of one name have the same description, rarity and attunement.
+  "Weapon, +1" is one entry, and its fact "Base items" lists its
+  weapons. A Longsword +1 of a character links to that entry. The names
+  are those of the engine, so "Armor of Resistance (Acid)" and each Ioun
+  Stone keep their own entries. The address uses the key of the name.
+* **A homebrew magic item** that is on has a row and an entry. Its
+  source reads "Homebrew", and its address is
+  `/compendium/magic-items/homebrew/<key>`. The entry shows the type
+  line, the base items, the attack and damage bonus, the AC bonus and
+  the description. It makes no sentences from the other modifiers. The
+  Edit button opens the magic item form, and the form returns to the
+  entry. A homebrew magic item that is off has no row and no entry.
+* A pack holds no weapons, armor, gear or magic items. Thus the Weapons,
+  Armor and Gear lists show SRD items only.
+* **The 20 engine names outside SRD 5.1** have no row and no entry. The
+  index holds a list of their keys, and a test compares the list with
+  the engine lists. Weapons (3): Firearm, Hand (DMV), Firearm, Burst
+  (DMV), Firearm, Long (DMV). Armor (1): Spiked Armor. Gear (6): Monster
+  Hunter's Pack, Firearm bullet, Wooden Stake, Dragonchess Set,
+  Three-Dragon Ante Set, Purse. Magic items (10 names): Alchemy Jug, Cap
+  of Water Breathing, Cloak of Invisibility, Driftglobe, Gloves of
+  Thievery, Rod of the Pact Keeper +1, +2 and +3, Sending Stones, Weapon
+  of Warning.
+* The Wikipedia link of a weapon in the engine data does not show.
+
+Scenarios:
+
+* **When** the user opens `/compendium/magic-items/srd/weapon-1`,
+  **then** the entry shows the fact "Base items" with each weapon.
+* **When** the user filters Magic items by Attunement "Yes", **then** the
+  address has `attunement=yes` and each row needs attunement.
+* **When** the user opens `/compendium/gear/srd/purse`, **then** the
+  not-found page shows.
 
 # The spells table
 
@@ -942,7 +1023,9 @@ of `ClassDetail.tsx` read the open character.[^orc-381]
 
 The app holds the SRD 5.1 text of eight types: classes, subclasses,
 races, subraces, the background, the feat, eldritch invocations and pact
-boons.[^orc-388] The text of the pact boons is in the file of the
+boons.[^orc-388] It also holds the text of gear, armor and weapon
+properties (ORC-526). The text of a magic item stays in the engine
+package and has no links, as the text of a spell. The text of the pact boons is in the file of the
 Warlock, inside the Pact Boon feature. The engine package `@pubdoor/dmv`
 does not change.
 
@@ -958,7 +1041,10 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
 | `feats.json` | The Grappler |
 | `invocations.json` | The 32 invocations |
 | `spell-classes.json` | The class keys of each SRD spell |
-| `index.json` | The key, the name and the list fields of each SRD item of the eight types |
+| `gear.json` | The SRD text of the gear: 46 items with a paragraph of their own, and the paragraph of each group (for example "Musical instrument") that 46 other items show. 49 items have only facts. |
+| `armor.json` | The SRD sentence of each armor |
+| `weapon-properties.json` | The SRD text of each weapon property, and the special text of the Lance and the Net |
+| `index.json` | The key, the name and the list fields of each SRD item of the types with a text file |
 
 * The decision was one file for each type.[^orc-388] This document
   changes two points. Each class has a file of its own, with its
@@ -1043,7 +1129,11 @@ The SRD text files mark each name that is a link.[^orc-385]
 
 * The form is `[[<type word>:<key>|<text>]]`, for example
   `[[spells:mage-armor|mage armor]]`. The text is what the page shows.
-* The type word is a word of the table in [Scope](#scope).
+* The type word is a word of the table in [Scope](#scope). The item
+  types add four words: `weapons`, `armor`, `gear` and `magic-items`.
+  The build runs the mark script one time on the files that exist, for
+  the names of these types (for example the starting equipment of a
+  class, and the equipment of the Acolyte).
 * A mark has no source. The link opens the item that a character gets.
 * A mark of a pact boon opens a Warlock entry that shows the boon, at
   the Pact Boon feature.[^orc-398] Only the SRD Warlock shows an SRD
@@ -1052,14 +1142,14 @@ The SRD text files mark each name that is a link.[^orc-385]
   so the mark of a pack boon opens the Warlock that a character gets.
   The address ends with `#pact-boon`, so the Pact Boon feature of that
   entry has the id `pact-boon` (`PACT_BOON_ID` of `EntryText.tsx`).
-* A name is marked each time it is the name of an item of the nine types
+* A name is marked each time it is the name of an item of the thirteen types
   and the sentence is about that item. A word that is only the same as a
   name is not marked.
 * A name is not marked in the text of its own entry.
 * The text of a subclass does not mark the name of its class. The link
   back of the subclass entry is that link.[^orc-396]
 * The marks are made by hand, with the help of a script. The script
-  reads a file, finds the names of the items of the nine types, and
+  reads a file, finds the names of the items of the thirteen types, and
   proposes the marks. A person or an agent accepts each mark. The script
   is in `packages/app/scripts/` and it is not part of the app.
 * The text of a pack has no links. The app does not find names in a text
@@ -1340,10 +1430,10 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 # Out of scope
 
 * **2024 content (SRD 5.2.1).**
-* **Entries for magic items, weapons, armor, equipment, monsters,
-  encounters, languages and selections.** Monsters and magic items are
-  the later ticket
-  [Compendium: entries for monsters and magic items](https://linear.app/orc-alchemy/issue/ORC-87/compendium-entries-for-monsters-and-magic-items).
+* **Entries for monsters, encounters, languages and selections.**
+  Monsters are the later ticket
+  [Compendium: entries for monsters](https://linear.app/orc-alchemy/issue/ORC-87).
+  The item types came with the Inventory spec.
 * **Links to entries from the sheet, the Spells panel and the builder.**
   Each entry has its own address, so these links need no change to the
   Compendium.
@@ -1362,6 +1452,7 @@ frame, and the text tickets (5, 7 and 9) are the long ones.
 [^orc-383]: The spells table and the spell entry, <https://linear.app/orc-alchemy/issue/ORC-383/the-spells-table-and-the-spell-entry>
 [^orc-384]: The parts of the Compendium and their addresses, <https://linear.app/orc-alchemy/issue/ORC-384/the-parts-of-the-compendium-and-their-addresses>
 [^orc-385]: What a link between entries is, <https://linear.app/orc-alchemy/issue/ORC-385/what-a-link-between-entries-is>
+[^orc-526]: What the item panel and the Compendium pages show for each kind of item, <https://linear.app/orc-alchemy/issue/ORC-526>
 [^orc-386]: The class list and the class entry with its level table, <https://linear.app/orc-alchemy/issue/ORC-386/the-class-list-and-the-class-entry-with-its-level-table>
 [^orc-388]: The text of an SRD entry, <https://linear.app/orc-alchemy/issue/ORC-388/the-text-of-an-srd-entry>
 [^orc-392]: The format of the SRD text, the entry text reader, and the text of the races, the background and the feat, <https://linear.app/orc-alchemy/issue/ORC-392>

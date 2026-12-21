@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T00:03:58Z }
+generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -170,6 +170,7 @@ The first key of the path gives the kind of the Feature source.
 | `race` | Race | None |
 | `background` | Background | None |
 | `feats` | Feat | The second key of the path, the feat key |
+| `magic-weapons`, `magic-armor` or `other-magic-items` | Item | The identity of the item: the list and the key of the path, for example `other-magic-items/boots-of-levitation` |
 | Each other key, or no path | Other | None |
 
 * A subclass feature has the kind Class and the key of its class. The
@@ -178,8 +179,9 @@ The first key of the path gives the kind of the Feature source.
 * A subrace feature has the kind Race.
 * A feat has the kind Feat, also when a class level or a race gave the
   pick, and when it is a custom feat.
-* A feature of a magic item has the kind Other. This spec keeps it
-  there: the first version has no kind for an item.
+* A feature of a magic item has the kind Item. Its entry is in the
+  Items tab
+  ([Inventory § The entries of an item](inventory.md#the-entries-of-an-item)).
 * The new Breath Weapon action of the engine release has the kind Race.
 
 ## The id of a feature
@@ -597,6 +599,7 @@ sheet, in each tab.
 | A cost from an Unlimited resource | The same text with no count that is left: "<name of the option>: 1 use spent." |
 | A slot cost | "Divine Smite: 2nd-level slot spent, 1 left." |
 | A slot cost with a pact slot | "Divine Smite: pact slot (3rd) spent, 1 left." |
+| A cost of an option of an item | The name of the item first, then the option: "Staff of Fire: Fireball: 3 charges spent, 4 left." |
 
 The text has the full name of the option. A click on a circle, a minus
 button or a plus button shows no text, as today.
@@ -650,6 +653,7 @@ the user makes is a user tab.[^orc-454] [^orc-457]
 | Race | The features of the race and of the subrace. The name is "Species" for a 2024 character. | With one entry or more |
 | Background | The features of the background | With one entry or more |
 | Feats | The features of the feats | With one entry or more |
+| Items | Each item with uses, each consumable item, and each entry with the kind Item | With one row or more |
 | Other | Each entry with the kind Other | With one entry or more |
 
 * The row is in the order of the table.
@@ -658,23 +662,36 @@ the user makes is a user tab.[^orc-454] [^orc-457]
   decides.
 * Each entry is in the All tab and in one other app tab.
 * An app tab keeps its name and cannot be deleted. The user can hide it.
+* **The Items tab** (ORC-529) lists its rows by name. An item with uses
+  is a tab item: a resource with its unit name below the number
+  ("CHARGES"), its recharge as the tag ("DAWN (1D6 + 4)", "7 DAYS"), and
+  its options below it with their cost buttons. It closes and opens as a
+  resource does. A consumable item is a row with its quantity and a Use
+  button. A count is one value: the Equipment box and the tab show the
+  same count. The name of an item opens the Inventory with that item. The
+  [Inventory spec](inventory.md#the-items-tab) has the rules of the
+  uses of an item.
 
 ## The All tab
 
-The All tab keeps the list of today, by type, and gets one more section.
-It has five sections.
+The All tab keeps the list of today, by type, and gets two more
+sections. It has six sections.
 
 1. **Resources**: each resource of the character, with its control and no
    options. The order is the order of the class tabs, then the level,
    then the name. The section does not show for a character with no
    resource.
-2. **Actions**
-3. **Bonus Actions**
-4. **Reactions**
-5. **Features, Traits, and Feats**
+2. **Items** (ORC-529): the rows of the Items tab with a count or a Use
+   button, by name, with no options. The section does not show for a
+   character with no such item. An entry of an item with no count stays
+   in the section of its type. No item gets a feature type.
+3. **Actions**
+4. **Bonus Actions**
+5. **Reactions**
+6. **Features, Traits, and Feats**
 
 * An option is in the section of its type, with its full name and its
-  cost button. The sections 2 to 5 stay sorted by name.
+  cost button. The sections 3 to 6 stay sorted by name.
 * In the All tab, a cost button names the resource and shows no count.
   With a unit name, it shows the unit: "1 ki point". With no unit name,
   it shows the name of the resource: "1 Channel Divinity". A cost that
