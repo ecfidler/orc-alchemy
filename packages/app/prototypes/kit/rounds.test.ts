@@ -82,3 +82,71 @@ describe("readAnswers", () => {
     expect(readAnswers("text")).toEqual(NO_ANSWERS);
   });
 });
+
+describe("a texts question", () => {
+  const texts: Round = {
+    id: "r2",
+    title: "Texts",
+    questions: [
+      {
+        id: "q1",
+        title: "The new texts",
+        options: [],
+        texts: [
+          { id: "help", where: "Help line", text: "Old help." },
+          { id: "title", where: "Page title", text: "Review uses" },
+          { id: "hint", text: "A hint." },
+        ],
+      },
+    ],
+  };
+
+  it("is answered when each text has a choice, and needs no note", () => {
+    const some = { ...NO_ANSWERS, answers: { q1: { texts: { help: { choice: "approve" as const } } } } };
+    expect(counts(texts, some)).toEqual({ done: 0, total: 1, open: 0 });
+    const all = {
+      ...NO_ANSWERS,
+      answers: { q1: { texts: { help: { choice: "approve" as const }, title: { choice: "remove" as const }, hint: { choice: "approve" as const } } } },
+    };
+    expect(counts(texts, all)).toEqual({ done: 1, total: 1, open: 0 });
+  });
+
+  it("approves each text with no answer on Send", () => {
+    const sent = withDefaults(texts, { ...NO_ANSWERS, answers: { q1: { texts: { help: { choice: "change", text: "New help." } } } } });
+    expect(sent.q1?.texts).toEqual({
+      help: { choice: "change", text: "New help." },
+      title: { choice: "approve", byDefault: true },
+      hint: { choice: "approve", byDefault: true },
+    });
+  });
+
+  it("writes the counts, then each changed and removed text", () => {
+    const answers = {
+      q1: {
+        texts: {
+          help: { choice: "change" as const, text: " New help. " },
+          title: { choice: "remove" as const },
+          hint: { choice: "approve" as const, byDefault: true },
+        },
+      },
+    };
+    expect(summaryText(texts, answers)).toBe(
+      'Round r2 is answered.\nTexts\nQ1 The new texts: 1 approved (1 by default), 1 changed, 1 removed\n   Changed, Help line: "New help."\n   Removed, Page title: "Review uses"',
+    );
+  });
+
+  it("keeps only the texts it can show", () => {
+    const read = readRound("r2", { questions: [{ id: "q1", title: "T", texts: [{ id: "a", text: "A" }, { id: "b" }, "c"] }] });
+    expect(read?.questions[0]?.texts).toEqual([{ id: "a", text: "A" }]);
+  });
+});
+
+describe("a texts question with an empty change", () => {
+  it("needs the new text before Send", () => {
+    const round: Round = { id: "r3", title: "T", questions: [{ id: "q1", title: "Texts", options: [], texts: [{ id: "a", text: "A" }] }] };
+    const empty = { ...NO_ANSWERS, answers: { q1: { texts: { a: { choice: "change" as const, text: "  " } } } } };
+    expect(counts(round, empty)).toEqual({ done: 0, total: 1, open: 1 });
+    const written = { ...NO_ANSWERS, answers: { q1: { texts: { a: { choice: "change" as const, text: "B" } } } } };
+    expect(counts(round, written)).toEqual({ done: 1, total: 1, open: 0 });
+  });
+});

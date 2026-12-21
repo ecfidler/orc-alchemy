@@ -493,3 +493,91 @@ body {
   border-radius: 4px;
   background: var(--proto-band);
 }
+
+/* A texts question (ORC-550): one row for each text to approve, change or remove. */
+.proto-texts {
+  display: grid;
+  gap: 6px;
+}
+.proto-text-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.proto-text {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #dde3ef;
+  border-radius: 6px;
+}
+.proto-text[data-choice="approve"] {
+  border-color: #8fb79a;
+  background: #f1f8f3;
+}
+.proto-text[data-choice="change"] {
+  border-color: var(--proto-bg);
+  background: var(--proto-band);
+}
+.proto-text[data-choice="remove"] .proto-text-quote,
+.proto-text[data-choice="change"] .proto-text-quote {
+  text-decoration: line-through;
+  color: #5a6a8a;
+}
+.proto-round .proto-text-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a5a7a;
+}
+.proto-text-where .proto-variant-link {
+  margin: 0;
+  font-weight: 400;
+}
+.proto-text-quote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid #b8c3da;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.proto-text-choices {
+  display: inline-flex;
+  justify-self: start;
+  border: 1px solid var(--proto-bg);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.proto-text-choices button {
+  min-height: 28px;
+  padding: 1px 12px;
+  background: #ffffff;
+  border: 0;
+  color: var(--proto-bg);
+  cursor: pointer;
+}
+.proto-text-choices button + button {
+  border-left: 1px solid var(--proto-bg);
+}
+.proto-text-choices button[aria-pressed="true"] {
+  background: var(--proto-bg);
+  color: var(--proto-fg);
+}
+.proto-text-choices button:disabled {
+  cursor: default;
+}
+.proto-approve-rest {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: #2353b5;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 24px;
+}
