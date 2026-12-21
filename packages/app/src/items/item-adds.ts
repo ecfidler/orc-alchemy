@@ -11,7 +11,7 @@ import { magicItemKey, magicItemName } from "../engine/content.ts";
 import type { Built2014, Engine, StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, changeCustomItem, moveCustomItem, storedItems, storeNewItem, writeWornPair } from "../engine/equipment.ts";
 import { wornPair } from "./equipped.ts";
-import { changeItemFacts, itemFacts, withCustomIds } from "./facts.ts";
+import { changeItemFacts, type ItemUses, itemFacts, withCustomIds } from "./facts.ts";
 import { type CustomList, customIdentity, type ItemList, itemIdentity, MAGIC_LISTS, parseIdentity } from "./identity.ts";
 import type { InventoryItem } from "./inventory.ts";
 import { refOf, setItemQuantity } from "./item-changes.ts";
@@ -193,6 +193,10 @@ export interface CustomFields {
   /** In gp. It never changes the coins. */
   cost?: number;
   notes?: string;
+  /** The uses fields (ORC-560): the uses of the item, in its facts. */
+  uses?: ItemUses;
+  /** The checkbox Consumable; only true is written. */
+  consumable?: boolean;
 }
 
 /** The problem of a blank name. */
@@ -202,7 +206,13 @@ export const NAME_PROBLEM = "Type a name for the item.";
 const vectorOf = (type: CustomFields["type"]): CustomList => (type === "treasure" ? "custom-treasure" : "custom-equipment");
 
 /** The facts of the fields: an empty part goes. */
-const factsOf = (fields: CustomFields) => ({ weight: fields.weight, cost: fields.cost, notes: fields.notes?.trim() ? fields.notes : undefined });
+const factsOf = (fields: CustomFields) => ({
+  weight: fields.weight,
+  cost: fields.cost,
+  notes: fields.notes?.trim() ? fields.notes : undefined,
+  uses: fields.uses,
+  consumable: fields.consumable || undefined,
+});
 
 /** The fields of a custom item of the Inventory, for the form "Change Shrine water". */
 export function customFieldsOf(item: InventoryItem): CustomFields {
@@ -214,6 +224,8 @@ export function customFieldsOf(item: InventoryItem): CustomFields {
     weight: facts.weight,
     cost: facts.cost,
     notes: item.notes,
+    uses: facts.uses,
+    consumable: facts.consumable,
   };
 }
 
@@ -226,8 +238,8 @@ export function addCustom(e: Engine, entity: StrictEntity, fields: CustomFields)
 
 /**
  * Changes a custom item by its identity: the name and the quantity in its element, the other fields in its facts. A
- * change of the type moves the element to the other vector. The id, the other keys of the element and the other facts
- * (the uses) stay.
+ * change of the type moves the element to the other vector. The id and the other keys of the element stay. The uses
+ * fields of the form take the place of the uses and Consumable of the facts (ORC-560).
  */
 export function changeCustom(e: Engine, entity: StrictEntity, identity: string, fields: CustomFields): StrictEntity {
   const ref = refOf(entity, identity);

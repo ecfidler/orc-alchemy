@@ -69,6 +69,8 @@ export interface PageState {
   /** The identity of an added custom item, for "Open". */
   item?: string;
   undo?: RemoveUndo;
+  /** The Undo of another change of an item, as a change of the entity (ORC-560). */
+  revert?: (entity: StrictEntity) => StrictEntity;
 }
 
 /** What the play handlers of a test file get from the sheet page. */
@@ -77,7 +79,7 @@ export interface Page {
   built: Built2014;
   inventory: Inventory;
   /** Writes an entity with the text of its toast, and what the toast keeps; the other parts of the toast go. */
-  set: (entity: StrictEntity, status?: string, keep?: Pick<PageState, "item" | "undo">) => void;
+  set: (entity: StrictEntity, status?: string, keep?: Pick<PageState, "item" | "undo" | "revert">) => void;
   /** Shows a refusal: the toast on the danger red, without the undo. */
   refuse: (text: string) => void;
 }

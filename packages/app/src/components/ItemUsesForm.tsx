@@ -1,0 +1,246 @@
+// The uses form of an item (ORC-560, docs/design/inventory.md "The uses form", and homebrew-forms.md "The Uses section
+// of the magic item form"): the fields, built one time, and the form of the item panel with Save and Cancel. The custom
+// item form has the same fields, and the magic item form takes them too (ORC-568): ItemUsesFields gets the draft, gives
+// the new draft, and shows the problems that the owner found at its save (readUsesDraft).
+//
+// The controls are those of the Resource section of the class form: TextInput fields with FieldLabel, and a
+// SegmentedToggle with LabelAbove for "Recharges" and "Regains".
+import { Button, Checkbox, Field, FieldLabel, Label, SegmentedToggle, TextInput, XButton } from "@orc-alchemy/ui";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import type { InventoryItem } from "../items/inventory.ts";
+import type { UsesByHand } from "../items/item-changes.ts";
+import {
+  consumableToWrite,
+  newOption,
+  OPTION_KINDS,
+  type OptionDraft,
+  type OptionKind,
+  RECHARGES,
+  REGAINS,
+  type RechargeKind,
+  type RegainKind,
+  readUsesDraft,
+  type UsesDraft,
+  type UsesProblems,
+  usesDraft,
+  usesToWrite,
+} from "../items/uses-form.ts";
+import { LabelAbove } from "./builders/amount-fields.tsx";
+import { AddButton } from "./builders/fields.tsx";
+
+/** The text of the button that adds an option row. */
+export const ADD_OPTION = "Add option";
+
+const errorsOf = (problems: UsesProblems, field: string) => (problems[field] ? [problems[field]] : []);
+
+/** A text field with its label above it and its problems below it. */
+function TextPart({
+  label,
+  value,
+  onChange,
+  problems = [],
+  name,
+  width = "short",
+}: {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+  problems?: string[];
+  name?: string;
+  width?: "short" | "normal";
+}) {
+  return (
+    <Field label={name ?? label} errors={problems}>
+      <FieldLabel label={label}>
+        <TextInput aria-label={name} width={width} value={value} onValueChange={onChange} className="max-[600px]:min-h-10" />
+      </FieldLabel>
+    </Field>
+  );
+}
+
+/** One option row: its name, what it has (Cost, Spend… or Own uses), the number, and the X that removes the row. */
+function OptionRow({
+  row,
+  n,
+  onChange,
+  onRemove,
+  problems,
+}: {
+  row: OptionDraft;
+  n: number;
+  onChange: (row: OptionDraft) => void;
+  onRemove: () => void;
+  problems: UsesProblems;
+}) {
+  const nameId = useId();
+  const i = n - 1;
+  return (
+    <div role="group" aria-labelledby={nameId} className="flex flex-wrap items-end gap-x-3 gap-y-2 border-t border-dashed border-rule-strong pt-2">
+      <span id={nameId} hidden>
+        Option {n}
+      </span>
+      <TextPart
+        label="Name"
+        name={`Option ${n} name`}
+        width="normal"
+        value={row.name}
+        onChange={(name) => onChange({ ...row, name })}
+        problems={errorsOf(problems, `option-${i}-name`)}
+      />
+      <SegmentedToggle<OptionKind> aria-labelledby={nameId} options={OPTION_KINDS} value={row.kind} onValueChange={(kind) => onChange({ ...row, kind })} />
+      {row.kind !== "choice" && (
+        <TextPart
+          label={row.kind === "cost" ? "Cost" : "Own uses"}
+          name={`Option ${n} ${row.kind === "cost" ? "cost" : "own uses"}`}
+          value={row.amount}
+          onChange={(amount) => onChange({ ...row, amount })}
+          problems={errorsOf(problems, `option-${i}-amount`)}
+        />
+      )}
+      <XButton aria-label={`Remove option ${n}`} onClick={onRemove} className="mb-1" />
+    </div>
+  );
+}
+
+/**
+ * The fields of the uses of an item: "Uses", "Unit name", "Recharges", "When the uses come back" (for Other),
+ * "Regains", "Roll", "Consumable", and "Options" with "+ Add option". An empty Uses field hides the fields of the count,
+ * and keeps their values. `name` names the toggles: "Staff of Fire".
+ */
+export function ItemUsesFields({
+  name,
+  value,
+  onChange,
+  problems,
+}: {
+  name: string;
+  value: UsesDraft;
+  onChange: (draft: UsesDraft) => void;
+  problems: UsesProblems;
+}) {
+  const nameId = useId();
+  const set = <K extends keyof UsesDraft>(key: K, part: UsesDraft[K]) => onChange({ ...value, [key]: part });
+  const counted = value.amount.trim() !== "" || value.options.some((row) => row.kind === "own");
+  const recovers = value.recharge !== null && value.recharge !== "none";
+  const setOption = (i: number, row: OptionDraft) =>
+    set(
+      "options",
+      value.options.map((other, j) => (j === i ? row : other)),
+    );
+  return (
+    <div className="grid gap-3">
+      <span id={nameId} hidden>
+        {name}
+      </span>
+      <div className="flex flex-wrap gap-x-5 gap-y-3">
+        <TextPart label="Uses" value={value.amount} onChange={(amount) => set("amount", amount)} problems={errorsOf(problems, "amount")} />
+        {value.amount.trim() !== "" && <TextPart label="Unit name" value={value.unit} onChange={(unit) => set("unit", unit)} />}
+      </div>
+      {counted && (
+        <LabelAbove label="Recharges" nameId={nameId}>
+          {(labelledBy) => (
+            <SegmentedToggle<RechargeKind>
+              aria-labelledby={labelledBy}
+              options={RECHARGES}
+              value={value.recharge}
+              onValueChange={(recharge) => set("recharge", recharge)}
+            />
+          )}
+        </LabelAbove>
+      )}
+      {counted && value.recharge === "other" && (
+        <TextPart
+          label="When the uses come back"
+          width="normal"
+          value={value.other}
+          onChange={(other) => set("other", other)}
+          problems={errorsOf(problems, "other")}
+        />
+      )}
+      {counted && recovers && (
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <LabelAbove label="Regains" nameId={nameId}>
+            {(labelledBy) => (
+              <SegmentedToggle<RegainKind>
+                aria-labelledby={labelledBy}
+                options={REGAINS}
+                value={value.regains}
+                onValueChange={(regains) => set("regains", regains)}
+              />
+            )}
+          </LabelAbove>
+          {value.regains === "number" && (
+            <TextPart label="Number" value={value.number} onChange={(number) => set("number", number)} problems={errorsOf(problems, "number")} />
+          )}
+          {value.regains === "roll" && (
+            <TextPart label="Roll" value={value.roll} onChange={(roll) => set("roll", roll)} problems={errorsOf(problems, "roll")} />
+          )}
+        </div>
+      )}
+      <Checkbox label="Consumable" checked={value.consumable} onCheckedChange={(on) => set("consumable", on)} className="flex max-[600px]:min-h-10" />
+      <div className="grid gap-2">
+        <Label>Options</Label>
+        {value.options.map((row, i) => (
+          <OptionRow
+            // The rows have no id. The fields are controlled, so a row that takes the place of a removed row shows its own values.
+            key={i}
+            row={row}
+            n={i + 1}
+            onChange={(next) => setOption(i, next)}
+            onRemove={() =>
+              set(
+                "options",
+                value.options.filter((_, j) => j !== i),
+              )
+            }
+            problems={problems}
+          />
+        ))}
+        <AddButton onClick={() => set("options", [...value.options, newOption()])}>{ADD_OPTION}</AddButton>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The uses form of the item panel, in the quantity box: the fields with the uses of the item, or empty fields for an
+ * item with none, then Save and Cancel. Save writes nothing while a field has a problem. `label` names the form: the
+ * link that opened it.
+ */
+export function ItemUsesForm({
+  item,
+  label,
+  onSave,
+  onCancel,
+}: {
+  item: InventoryItem;
+  label: string;
+  onSave: (change: UsesByHand) => void;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState(() => usesDraft(item.uses, item.consumable ?? false));
+  const [problems, setProblems] = useState<UsesProblems>({});
+  const form = useRef<HTMLFormElement>(null);
+  // The first field gets the focus at the open.
+  useEffect(() => form.current?.querySelector("input")?.focus({ preventScroll: true }), []);
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    const read = readUsesDraft(draft);
+    setProblems(read.problems);
+    if (Object.keys(read.problems).length > 0) return;
+    onSave({ uses: usesToWrite(item.identity, read.uses), consumable: consumableToWrite(item.identity, read.consumable) });
+  };
+  return (
+    <form ref={form} aria-label={label} onSubmit={save} noValidate className="grid gap-3">
+      <ItemUsesFields name={item.name} value={draft} onChange={setDraft} problems={problems} />
+      <div className="mt-1 flex flex-wrap gap-3">
+        <Button type="submit" variant="solid" className="max-[600px]:min-h-10">
+          Save
+        </Button>
+        <Button variant="ghost" className="max-[600px]:min-h-10" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}

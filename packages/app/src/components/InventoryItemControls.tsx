@@ -9,7 +9,22 @@ import { isQuantity, removedParts } from "../items/item-changes.ts";
 
 /** The handlers of the controls of the panel. Without one, the panel does not show its control. */
 export type ItemControls = Partial<
-  Pick<SheetPlay, "onEquip" | "onQuantity" | "onNotes" | "onRemove" | "onRefusal" | "onAddItem" | "onAddCustom" | "onChangeCustom">
+  Pick<
+    SheetPlay,
+    | "onEquip"
+    | "onQuantity"
+    | "onNotes"
+    | "onRemove"
+    | "onRefusal"
+    | "onAddItem"
+    | "onAddCustom"
+    | "onChangeCustom"
+    | "onUses"
+    | "onCost"
+    | "onUseItem"
+    | "onItemUses"
+    | "onItemUsesBack"
+  >
 >;
 
 /** The text of the question of a remove: "Remove Shrine water?". */

@@ -22,7 +22,7 @@ import {
   isEquipped,
   wornPair,
 } from "./equipped.ts";
-import { allItemFacts, type ItemFacts, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
+import { allItemFacts, type ItemFacts, type ItemUses, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import {
   CUSTOM_LISTS,
@@ -37,19 +37,10 @@ import {
   parseIdentity,
   sortItems,
 } from "./identity.ts";
-import { itemUses, itemWeight, rowCount, usesTag } from "./item-data.ts";
+import { itemConsumable, itemUses, itemWeight } from "./item-data.ts";
 import type { Rec } from "./item-lines.ts";
+import { countOf, type ItemCount, type ItemOptionView, itemCountId, optionViews } from "./item-uses.ts";
 import { carryingCapacity, totalWeight, twoDecimals, type WeightMark, weightMark } from "./weight.ts";
-
-/** The count of the uses of a row: what is left of the count, the unit, and when the uses come back. */
-export interface ItemCount {
-  left: number;
-  count: number;
-  /** The name of one unit: "charge"; "use" when the item names none. */
-  unit: string;
-  /** When the uses come back: "Dawn (1d6 + 4)"; null for no recharge. */
-  comesBack: string | null;
-}
 
 /** The link of the panel to the Compendium entry of an item. */
 export interface CompendiumLink {
@@ -81,10 +72,19 @@ export interface InventoryItem {
   view: ViewedItem;
   /** The Notes of the user. */
   notes?: string;
-  /** The facts hold uses that the user set by hand: a remove asks first (inventory.md "Remove an item"). */
+  /**
+   * The facts hold uses or Consumable that the user set by hand: a remove asks first (inventory.md "Remove an item"),
+   * and the panel has the link back to the source. For a custom item, its uses fields.
+   */
   usesByHand?: true;
-  /** The count of the uses; none for an item with no amount. */
+  /** The uses of the first source that has them (inventory.md "The source of the uses"); the start of the uses form. */
+  uses?: ItemUses;
+  /** One use takes 1 from the quantity: the item has a Use button and no count (inventory.md "Consumable"). */
+  consumable?: true;
+  /** The count of the uses; none for an item with no amount, and for a consumable item. */
   count?: ItemCount;
+  /** The options below the count; none for an item with no option. */
+  options?: ItemOptionView[];
   /** The lb of one item; none for an item with no weight. */
   weight?: number;
   /** The link to the Compendium entry; none for an item with no entry. */
@@ -184,12 +184,19 @@ export const builtQuantity = (built: Built2014, list: ItemList, key: string): nu
 /** True when the character has a magic item, or stores one. */
 export const hasMagicItems = (built: Built2014): boolean => MAGIC_LISTS.some((list) => Object.keys(builtInventory(built, list)).length > 0);
 
-/** The count of a row, from its uses, its quantity and its spent count. */
-function countOf(uses: { unit?: string; amount?: number; recharge?: string; recover?: number | string } | undefined, quantity: number, spent: number) {
-  const count = rowCount(uses?.amount, quantity);
-  if (uses === undefined || count === undefined || count <= 0) return undefined;
-  return { left: Math.max(0, count - spent), count, unit: uses.unit?.trim() || "use", comesBack: usesTag(uses) };
+/**
+ * The interactivity of a row (inventory.md "The count" and "Consumable"): its uses, and a count and options with the
+ * quantity of the row, or Consumable, which has no count.
+ */
+function interactivity(identity: string, uses: ItemUses | undefined, consumable: boolean, quantity: number, spent: SpentCounts) {
+  if (consumable) return { consumable: true as const, ...(uses && { uses }) };
+  const count = countOf(uses, quantity, spent, itemCountId(identity));
+  const options = optionViews(uses, identity, quantity, spent);
+  return { ...(uses && { uses }), ...(count && { count }), ...(options.length > 0 && { options }) };
 }
+
+/** True when the facts hold uses or Consumable by hand. */
+const byHand = (facts: ItemFacts) => facts.uses !== undefined || facts.consumable !== undefined;
 
 /**
  * The link to the Compendium entry of an SRD item (inventory.md "The item panel"): "Open in the Compendium", or with
@@ -316,8 +323,8 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     homebrew: record !== undefined || leftOut,
     view: record ? { list, key, record } : { list, key },
     ...(own.notes && { notes: own.notes }),
-    ...(own.uses && { usesByHand: true as const }),
-    ...(usable && { count: countOf(itemUses(list, key, { byHand: own.uses }), quantity, r.spent.get(`item/${identity}`) ?? 0) }),
+    ...(byHand(own) && { usesByHand: true as const }),
+    ...(usable && interactivity(identity, itemUses(list, key, { byHand: own.uses }), itemConsumable(list, key, { byHand: own.consumable }), quantity, r.spent)),
     weight: weightOf(r, list, key, homebrew),
     ...(usable && !record && { link: compendiumLink(list, key, name, r.data.compendiumWords ?? [], r.data.entryNames?.get(key)) }),
     lineKey: key,
@@ -348,8 +355,8 @@ function customRows(r: Reader): InventoryItem[] {
         homebrew: false,
         view: { custom: type === "treasure" ? "treasure" : "gear", facts: own },
         ...(own.notes && { notes: own.notes }),
-        ...(own.uses && { usesByHand: true as const }),
-        count: countOf(own.uses, item.quantity, r.spent.get(`item/${identity}`) ?? 0),
+        ...(byHand(own) && { usesByHand: true as const }),
+        ...interactivity(identity, own.uses, own.consumable ?? false, item.quantity, r.spent),
         weight: own.weight,
         lineKey: `${list}:${place}`,
       };

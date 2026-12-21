@@ -45,7 +45,6 @@ import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
-import type { RemoveUndo } from "../items/item-changes.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
@@ -56,10 +55,13 @@ import {
   addInventoryOption,
   changeCustomInventoryItem,
   changeEquipped,
+  changeItemUses,
   changeNotes,
   changeQuantity,
   changeWornPair,
+  itemUsesBack,
   removeInventoryItem,
+  spendConsumable,
   undoItemRemove,
 } from "./item-changes.ts";
 import { changeWithStatus, type Said } from "./sheet-change.ts";
@@ -259,8 +261,11 @@ function changeOrganization(next: Organization) {
   useCharacter.getState().sheetChange((entity) => setOrganization(engine(), entity, next));
 }
 
-/** What a toast of the sheet keeps with its text: the concentration note, the undo of a cast or a remove, the added item. */
-type StatusParts = { note?: ConcentrationNote; undo?: CastUndo; itemUndo?: RemoveUndo; item?: string };
+/**
+ * What a toast of the sheet keeps with its text: the concentration note, the undo of a cast, the undo of a change of an
+ * item (a remove, a Use, the way back to the source of the uses) as one sheet change, and the added item.
+ */
+type StatusParts = { note?: ConcentrationNote; undo?: CastUndo; itemUndo?: () => void; item?: string };
 
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
@@ -332,12 +337,12 @@ function SheetPage() {
               status: statusText,
               statusKey: status.key,
               statusRefused: status.refused,
-              // The Undo of a remove has no text of its own: the item is back in the list.
+              // The Undo of a change of an item has no text of its own: the item is back as it was.
               onUndo: castUndo
                 ? () => say(undoCast(sheet, castUndo))
                 : itemUndo &&
                   (() => {
-                    undoItemRemove(itemUndo);
+                    itemUndo();
                     say("");
                   }),
               concentrationNote: status.id === openId ? status.note : undefined,
@@ -384,7 +389,17 @@ function SheetPage() {
               },
               onRemove: (item) => {
                 const removed = removeInventoryItem(content, item);
-                if (removed) say(removed.status, { itemUndo: removed.undo });
+                if (removed) say(removed.status, { itemUndo: () => undoItemRemove(removed.undo) });
+              },
+              // A Use and the way back to the source say so, with Undo; a save of the uses form says so (inventory.md "The uses form").
+              onUseItem: (item) => {
+                const used = spendConsumable(item);
+                if (used) say(used.status, { itemUndo: used.undo });
+              },
+              onItemUses: (item, change) => say(changeItemUses(item, change)),
+              onItemUsesBack: (item) => {
+                const back = itemUsesBack(item);
+                say(back.status, { itemUndo: back.undo });
               },
               // An add says so; the toast of a custom item has "Open" (inventory.md "Add an item").
               onAddItem: (option, had) => say(addInventoryOption(content, option, had)),

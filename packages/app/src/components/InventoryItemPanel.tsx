@@ -2,15 +2,18 @@
 // type line with the checkbox "Equipped" or "Attuned" (ORC-557), the quantity box with the uses, the facts and the text
 // of the item view, the Notes, and the action row with the link to the Compendium. The quantity field, the field
 // "Notes" and Remove (ORC-558) are in InventoryItemControls.tsx. A custom item has Edit (ORC-559), which opens its form
-// in place of the panel. The uses controls come in ORC-560.
+// in place of the panel. The count, the cost buttons, Use and the links of the interactivity (ORC-560) are in
+// InventoryItemUses.tsx, and the uses form in ItemUsesForm.tsx.
 import { Button, Checkbox, Label } from "@orc-alchemy/ui";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { Part } from "../compendium/entry-parts.tsx";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
-import { countReading, countText, type InventoryItem, isCoin } from "../items/inventory.ts";
+import { type InventoryItem, isCoin } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
+import { formLink, InteractivityLinks, ItemCountControls, UseButton } from "./InventoryItemUses.tsx";
+import { ItemUsesForm } from "./ItemUsesForm.tsx";
 
 /** The attribute that marks the heading of the panel, which gets the focus when the popup opens with an item. */
 export const PANEL_HEADING = "data-item-heading";
@@ -40,28 +43,49 @@ function BoxPart({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The quantity box: the quantity, the count of the uses, and when the uses come back. With `onQuantity`, the quantity is a field. */
+/**
+ * The quantity box (inventory.md "The quantity" and "The uses in the panel"): the quantity, the Use button of a
+ * consumable item, the count with its options and its recharge in the tag, and the links of the interactivity. With
+ * `onQuantity`, the quantity is a field. With `onItemUses`, a link opens the uses form in place of the quantity and the
+ * count; the item text moves down.
+ */
 function QuantityBox({ item, controls }: { item: InventoryItem; controls: ItemControls }) {
-  const count = item.leftOut ? undefined : item.count;
+  const [form, setForm] = useState<string | null>(null);
+  const { onItemUses, onUseItem } = controls;
+  const usable = !item.leftOut;
+  // The form belongs to its item: another item in the panel shows its quantity box.
+  const formLabel = form === item.identity && onItemUses && usable ? formLink(item) : null;
   return (
-    <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2 rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2.5">
-      <BoxPart label="Quantity">
-        {controls.onQuantity ? (
-          <QuantityField item={item} onQuantity={controls.onQuantity} onRefusal={controls.onRefusal} />
-        ) : (
-          <span className="tabular-nums">{item.quantity}</span>
-        )}
-      </BoxPart>
-      {count && (
-        <BoxPart label="Uses">
-          <span aria-hidden="true" className="tabular-nums">
-            {countText(count)}
-          </span>
-          <span className="sr-only">{countReading(count)}</span>
-        </BoxPart>
+    <div className="mb-4 grid gap-3 rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2.5">
+      {formLabel ? (
+        <ItemUsesForm
+          item={item}
+          label={formLabel}
+          onSave={(change) => {
+            onItemUses?.(item, change);
+            setForm(null);
+          }}
+          onCancel={() => setForm(null)}
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end gap-x-5 gap-y-2">
+            <dl>
+              <BoxPart label="Quantity">
+                {controls.onQuantity ? (
+                  <QuantityField item={item} onQuantity={controls.onQuantity} onRefusal={controls.onRefusal} />
+                ) : (
+                  <span className="tabular-nums">{item.quantity}</span>
+                )}
+              </BoxPart>
+            </dl>
+            {usable && item.consumable && onUseItem && <UseButton item={item} onUseItem={onUseItem} />}
+          </div>
+          {usable && <ItemCountControls item={item} controls={controls} />}
+          {usable && onItemUses && <InteractivityLinks item={item} onForm={() => setForm(item.identity)} onBack={controls.onItemUsesBack} />}
+        </>
       )}
-      {count?.comesBack && <BoxPart label="Comes back">{count.comesBack}</BoxPart>}
-    </dl>
+    </div>
   );
 }
 
