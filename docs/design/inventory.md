@@ -1396,7 +1396,8 @@ The PR of this document lists these choices for the owner. Each is the
 smallest choice that agrees with the written rules.
 
 1. The item data comes from `srd51.json` of the port, not from a data
-   file of the app (the decision card of ORC-534).
+   file of the app. The owner chose this on the decision card of ORC-534
+   (2026-12-21).
 2. Ammunition is Gear, with no equip control.
 3. The id of a custom item is 8 letters and digits, in the key
    `orc-alchemy.items/id` of its element.
