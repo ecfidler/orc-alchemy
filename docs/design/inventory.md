@@ -1422,8 +1422,8 @@ smallest choice that agrees with the written rules.
     record and come back with the item. The other changes go.
 16. A wrong text in the quantity field or in a coin field is a toast,
     by the page rule "A text that comes and goes".
-17. The new builder text "Size for carrying". The owner wrote "These
-    changes will be lost:" (2026-12-21).
+17. The owner wrote the two new builder texts (2026-12-21): "Size you
+    count as for carrying capacity" and "These changes will be lost:".
 
 # Out of scope
 

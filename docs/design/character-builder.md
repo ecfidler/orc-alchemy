@@ -975,8 +975,8 @@ with the look of the class block.
 
 ## The size for the capacity
 
-The race step has one more field after the pick: "Size for carrying",
-a select of the six SRD sizes (ORC-528, ORC-531). It starts at the size
+The race step has one more field after the pick: "Size you count as
+for carrying capacity" (the owner's text, 2026-12-21), a select of the six SRD sizes (ORC-528, ORC-531). It starts at the size
 of the race, and the record keeps a change. A race with a trait such as
 Powerful Build: the user sets it one step larger. The field is under the
 pick block, with the label style of each other builder field. See
