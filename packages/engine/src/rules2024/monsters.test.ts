@@ -152,20 +152,38 @@ describe("Druid Wild Shape forms (SRD 5.2.1 p42)", () => {
     expect(evaluate(druidAt(8), OPTIONS).problems).toEqual([]);
   });
 
-  it("flags CR 1 and Fly Speed forms as prerequisite problems when dropping from level 8 to level 4", () => {
+  it("trims over-max wild-shape-forms on removeLevel and still flags CR 1 and Fly Speed forms on a level 4 Druid", () => {
     let entity = druidAt(8);
     for (let i = 0; i < 4; i++) {
       entity = removeLevel(entity, "srd52:druid", OPTIONS);
     }
     const { built, problems, selections } = evaluate(entity, OPTIONS);
     expect(built.wildShape).toMatchObject({ knownForms: 6, maxChallengeRating: 0.5, flySpeed: false });
-    expect(selections.find((s) => s.key === "wild-shape-forms")?.remaining).toBe(-2);
-    expect(problems).toContainEqual({
+    expect(selections.find((s) => s.key === "wild-shape-forms")?.remaining).toBe(0);
+    expect(built.wildShape?.forms).toHaveLength(6);
+    expect(problems).toEqual([]);
+
+    // A constructed level-4 Druid holding CR 1 (Brown Bear) and Fly Speed (Owl) forms still flags both as prerequisite problems.
+    const invalidLevel4 = structuredClone(withoutForms(druidAt(4)));
+    const druidOption = invalidLevel4.selections.find((s) => s.key === "class")?.options?.find((o) => o.key === "srd52:druid");
+    druidOption?.selections?.push({
+      key: "wild-shape-forms",
+      options: [
+        { key: "srd52-monsters:riding-horse" },
+        { key: "srd52-monsters:spider" },
+        { key: "srd52-monsters:wolf" },
+        { key: "srd52-monsters:rat" },
+        { key: "srd52-monsters:brown-bear" },
+        { key: "srd52-monsters:owl" },
+      ],
+    });
+    const checked = evaluate(invalidLevel4, OPTIONS);
+    expect(checked.problems).toContainEqual({
       kind: "prerequisite",
       path: [...FORMS_PATH, "srd52-monsters:brown-bear"],
       reason: '"Brown Bear" needs: Challenge Rating within your Wild Shape limit',
     });
-    expect(problems).toContainEqual({
+    expect(checked.problems).toContainEqual({
       kind: "prerequisite",
       path: [...FORMS_PATH, "srd52-monsters:owl"],
       reason: '"Owl" needs: Wild Shape allows a Fly Speed',

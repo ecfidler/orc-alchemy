@@ -49,11 +49,21 @@ function listParts(content: Content, record: string, list: string, { abilities, 
   const choice = (name: string, level: number, count: number, uses?: Uses) =>
     selection<Built2024>({
       name,
+      kind: "spell",
+      tags: ["spell", "spells"],
       min: count,
       max: count,
       options: recordsOf(content, "spells")
         .filter(({ record: spell }) => spell.level === level && spell.classes.includes(list))
-        .map(({ reference, record: spell }) => option<Built2024>({ key: reference, name: spell.name, modifiers: [grant(reference, uses)] })),
+        .map(({ reference, record: spell }) =>
+          option<Built2024>({
+            key: reference,
+            name: spell.name,
+            spellLevel: spell.level,
+            ...(spell.description ? { help: spell.description } : {}),
+            modifiers: [grant(reference, uses)],
+          }),
+        ),
     });
   const setAbility = (ability: AbilityKey) => m.put("spellcastingAbilities", slot, ability);
   return {

@@ -2,7 +2,21 @@
 // offers. Port of orcpub.template (template.cljc:37-87).
 
 import type { OptionValue } from "./entity.ts";
-import type { Base, Modifier, OptionModifier } from "./modifiers.ts";
+import type { Base, Modifier, OptionGrant, OptionModifier } from "./modifiers.ts";
+
+interface PrereqFailureSpec {
+  code: string;
+  ability?: string;
+  minimum?: number;
+  required?: string | readonly string[];
+  maxLevel?: number;
+  [key: string]: unknown;
+}
+
+/** Structured failure data for a prerequisite that does not pass. */
+export interface PrereqFailure extends PrereqFailureSpec {
+  label: string;
+}
 
 /**
  * A condition that the built entity must meet (template/option-prereq).
@@ -20,6 +34,8 @@ export interface Prereq<S> {
   stillValid?: (built: S) => boolean;
   /** Hide the option when the condition fails, where a list would show it as unavailable. */
   hideIfFail?: boolean;
+  /** Structured failure data for UI and diagnostics, static or computed from the built entity. */
+  failure?: PrereqFailureSpec | ((built: S) => PrereqFailure);
 }
 
 /** The rules that an option or a grant gives: its modifiers and its selections. */
@@ -30,6 +46,10 @@ export interface Option<S> {
   name: string;
   help?: string;
   order?: number;
+  /** Spell level for spell options (0 for cantrips, 1-9 for leveled spells). */
+  spellLevel?: number;
+  /** Default provenance attached to modifiers carried by this option. */
+  grant?: OptionGrant;
   /** Applied when the option is chosen. */
   modifiers: readonly OptionModifier<S>[];
   /** Opened when the option is chosen. */
@@ -47,6 +67,8 @@ export interface Selection<S> {
   name: string;
   help?: string;
   order?: number;
+  /** Semantic selection kind (e.g. "skill", "language", "spell", "feat"). */
+  kind?: string;
   options: readonly Option<S>[];
   min: number;
   /** null for no maximum. */

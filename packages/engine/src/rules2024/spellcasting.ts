@@ -179,6 +179,8 @@ export function spellbookOption(classRef: string, reference: string, spell: Spel
   return option<Built2024>({
     key: reference,
     name: spell.name,
+    spellLevel: spell.level,
+    ...(spell.description ? { help: spell.description } : {}),
     modifiers: [m.update("spellcasting", (entries) => addToSpellbook(entries, classRef, added), { order: ADD_ORDER })],
     prereqs: [
       slotLevelPrereq(classRef, spell.level),
@@ -239,6 +241,8 @@ function spellOption(classRef: string, kind: ListKind, reference: string, spell:
   return option<Built2024>({
     key: reference,
     name: spell.name,
+    spellLevel: spell.level,
+    ...(spell.description ? { help: spell.description } : {}),
     // After the entry of the class, which the class option pushes.
     modifiers: [
       m.update("spellcasting", (entries) => entries.map((entry) => (entry.class === classRef ? { ...entry, [kind]: [...entry[kind], added] } : entry)), {
@@ -268,11 +272,12 @@ export function leveledSpellSelections(
           selection<Built2024>({
             key,
             name,
+            kind: "spell",
             ref: ["class", classRef, key],
             min: count,
             max: count,
             multiselect: true,
-            tags: ["spells"],
+            tags: ["spell", "spells"],
             options,
             prereq: (built) => (built.classLevels[classRef] ?? 0) === i + 1,
           }),
@@ -316,11 +321,12 @@ export function extraCantripParts(content: Content, classRef: string, count: num
       selection<Built2024>({
         key: "cantrips",
         name: `${record.name} Cantrips`,
+        kind: "spell",
         ref: ["class", classRef, "cantrips"],
         min: count,
         max: count,
         multiselect: true,
-        tags: ["spells"],
+        tags: ["spell", "spells"],
         options: listOptions(content, classRef, "cantrips"),
       }),
     ],
@@ -345,11 +351,12 @@ export function extraSpellListParts(content: Content, recordRef: string, classRe
       selection<Built2024>({
         key: "prepared-spells",
         name: `${record.name} Prepared Spells`,
+        kind: "spell",
         ref: ["class", classRef, "prepared-spells"],
         min: 0,
         max: 0,
         multiselect: true,
-        tags: ["spells"],
+        tags: ["spell", "spells"],
         options,
         prereq: (built) => (entryOf(built, classRef)?.preparedCount ?? 0) > 0,
       }),
@@ -416,6 +423,8 @@ export function alwaysPreparedChoiceParts(
       return option<Built2024>({
         key: reference,
         name: spell.name,
+        spellLevel: spell.level,
+        ...(spell.description ? { help: spell.description } : {}),
         modifiers: [
           m.push(
             "spells",
@@ -439,7 +448,9 @@ export function alwaysPreparedChoiceParts(
 
   return {
     modifiers: [],
-    selections: [selection<Built2024>({ key: keyFromName(name), name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
+    selections: [
+      selection<Built2024>({ key: keyFromName(name), name, kind: "spell", min: count, max: count, multiselect: count > 1, tags: ["spell", "spells"], options }),
+    ],
   };
 }
 

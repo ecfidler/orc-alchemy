@@ -10,6 +10,7 @@ import { selection } from "../../core/template.ts";
 import { ABILITY_KEYS, Ability } from "../../format/schema.ts";
 import { ABILITY_CAP, abilityIncreaseOptions } from "../abilities.ts";
 import { type Built2024, m } from "../built.ts";
+import { grantFor, recordTypeOf } from "../content.ts";
 import { defineHook } from "./hook.ts";
 
 export const abilityScoreIncreaseHook = defineHook({
@@ -28,18 +29,23 @@ export const abilityScoreIncreaseHook = defineHook({
     })
     .refine((args) => args.choose <= new Set(args.abilities).size, "choose is more than the number of abilities"),
   apply: ({ abilities, amount, choose, max }, call) => {
+    const recordType = recordTypeOf(call.content, call.record, "feats");
     // No choice when every ability of the list increases.
     if (choose === abilities.length) {
-      return { modifiers: abilities.map((ability) => m.push("abilityIncreases", { ability, amount, max, source: call.record })), selections: [] };
+      const grant = grantFor(call.content, call.record, recordType, "Ability Score Increase", { grantMode: "fixed" });
+      return { modifiers: abilities.map((ability) => m.push("abilityIncreases", { ability, amount, max, source: call.record }, { grant })), selections: [] };
     }
+    const grant = grantFor(call.content, call.record, recordType, "Ability Score Increase", { grantMode: "picked" });
     return {
       modifiers: [],
       selections: [
         selection<Built2024>({
           name: choose === 1 ? "Ability" : "Abilities",
+          kind: "ability",
+          tags: ["ability"],
           min: choose,
           max: choose,
-          options: abilityIncreaseOptions(abilities, amount, call.record, { max }),
+          options: abilityIncreaseOptions(abilities, amount, call.record, { max, grant }),
         }),
       ],
     };

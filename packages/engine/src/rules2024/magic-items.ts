@@ -27,7 +27,7 @@ function attunementLimitPrereq(reference: string): Prereq<Built2024> {
 /** A magic item record as an option of the Magic Items selection. */
 export function magicItemOption(content: Content, reference: string, record: MagicItemRecord): Option<Built2024> {
   const traits = record.traits ?? [];
-  const context: Context = { record: reference, content, traits, uses: new Map(), via: [] };
+  const context: Context = { record: reference, recordType: "magicItems", content, traits, uses: new Map(), via: [] };
   const effects = effectParts(context, record.effects ?? [], ["effects"]);
   const features = traits.length ? traitFeatures(context, traits) : [];
   const modifiers = [...effects.modifiers, ...features];
@@ -37,6 +37,7 @@ export function magicItemOption(content: Content, reference: string, record: Mag
     return option({
       key: reference,
       name: record.name,
+      ...(record.description ? { help: record.description } : {}),
       modifiers: [m.push("magicItems", reference), ...modifiers],
       selections: effects.selections,
       prereqs,
@@ -49,6 +50,7 @@ export function magicItemOption(content: Content, reference: string, record: Mag
   return option({
     key: reference,
     name: record.name,
+    ...(record.description ? { help: record.description } : {}),
     modifiers: [m.push("magicItems", reference)],
     selections: [
       selection({

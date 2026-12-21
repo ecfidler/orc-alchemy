@@ -157,7 +157,7 @@ describe("level 1", () => {
   });
 
   it("offers 3 Weapon Masteries from the 38 weapons", () => {
-    expect(selections.find((s) => s.key === "weapon-mastery")).toEqual({
+    expect(selections.find((s) => s.key === "weapon-mastery")).toMatchObject({
       key: "weapon-mastery",
       name: "Weapon Mastery",
       path: ["class", "srd52:fighter", "levels", "level-1", "weapon-mastery"],

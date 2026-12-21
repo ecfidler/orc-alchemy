@@ -124,6 +124,8 @@ export function spellbookAlwaysPreparedParts(
       return option<Built2024>({
         key: reference,
         name: spell.name,
+        spellLevel: spell.level,
+        ...(spell.description ? { help: spell.description } : {}),
         modifiers: [
           m.push(
             "spells",
@@ -148,6 +150,6 @@ export function spellbookAlwaysPreparedParts(
 
   return {
     modifiers: [],
-    selections: [selection<Built2024>({ name, min: count, max: count, multiselect: count > 1, tags: ["spells"], options })],
+    selections: [selection<Built2024>({ name, kind: "spell", min: count, max: count, multiselect: count > 1, tags: ["spell", "spells"], options })],
   };
 }

@@ -10,7 +10,7 @@ import { base, RULES } from "./base-rules.ts";
 import { ABILITIES, type AbilityScores, type Built2024, forEachAbility, m } from "./built.ts";
 import { BUILT_IN } from "./built-in.ts";
 import { languageOption } from "./choices.ts";
-import { type Content, recordsOf } from "./content.ts";
+import { type Content, grantFor, recordsOf } from "./content.ts";
 import { armorOptions, carriedItemOptions, shieldOptions, weaponOptions } from "./equipment.ts";
 import { magicItemOptions } from "./magic-items.ts";
 import { backgroundOption, classOption, speciesOption } from "./records.ts";
@@ -63,6 +63,8 @@ const setScores = m.deferred((value) => m.set("baseAbilities", readScores(value)
  */
 const abilityScoreMethods = selection<Built2024>({
   name: "Ability Scores",
+  kind: "ability",
+  tags: ["ability"],
   requireValue: true,
   options: [
     option({
@@ -91,25 +93,39 @@ export function createTemplate(content: Content): Template<Built2024> {
   // Every character knows Common and two languages from the Standard Languages table (SRD 5.2.1 p20).
   const languages = recordsOf(content, "languages")
     .filter(({ reference, record }) => !record.rare && reference !== referenceTo(SRD_PACK, "common"))
-    .map(({ reference, record }) => languageOption(reference, record.name));
+    .map(({ reference, record }) =>
+      languageOption(
+        reference,
+        record.name,
+        [],
+        grantFor(content, reference, "languages", "Standard Languages", { grantKey: `language:${reference}`, grantMode: "picked" }),
+      ),
+    );
 
   return {
     base,
     modifiers: RULES,
     selections: [
       abilityScoreMethods,
-      selection({ name: "Class", min: 1, max: null, multiselect: true, options: classes }),
-      selection({ name: "Species", options: recordsOf(content, "species").map(({ reference, record }) => speciesOption(content, reference, record)) }),
+      selection({ name: "Class", kind: "class", tags: ["class"], min: 1, max: null, multiselect: true, options: classes }),
+      selection({
+        name: "Species",
+        kind: "species",
+        tags: ["species"],
+        options: recordsOf(content, "species").map(({ reference, record }) => speciesOption(content, reference, record)),
+      }),
       selection({
         name: "Background",
+        kind: "background",
+        tags: ["background"],
         options: recordsOf(content, "backgrounds").map(({ reference, record }) => backgroundOption(content, reference, record)),
       }),
-      selection({ name: "Languages", min: 2, max: 2, options: languages }),
-      selection({ name: "Armor", min: 0, options: armorOptions(content) }),
-      selection({ name: "Shield", min: 0, options: shieldOptions(content) }),
-      selection({ name: "Weapons", min: 0, max: null, multiselect: true, options: weaponOptions(content) }),
-      selection({ name: "Equipment", min: 0, max: null, multiselect: true, options: carriedItemOptions(content) }),
-      selection({ name: "Magic Items", min: 0, max: null, multiselect: true, options: magicItemOptions(content) }),
+      selection({ name: "Languages", kind: "language", tags: ["language"], min: 2, max: 2, options: languages }),
+      selection({ name: "Armor", kind: "armor", tags: ["armor"], min: 0, options: armorOptions(content) }),
+      selection({ name: "Shield", kind: "shield", tags: ["shield"], min: 0, options: shieldOptions(content) }),
+      selection({ name: "Weapons", kind: "weapon", tags: ["weapon"], min: 0, max: null, multiselect: true, options: weaponOptions(content) }),
+      selection({ name: "Equipment", kind: "equipment", tags: ["equipment"], min: 0, max: null, multiselect: true, options: carriedItemOptions(content) }),
+      selection({ name: "Magic Items", kind: "magic-item", tags: ["magic-item"], min: 0, max: null, multiselect: true, options: magicItemOptions(content) }),
     ],
   };
 }

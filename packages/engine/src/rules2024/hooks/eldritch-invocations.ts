@@ -60,6 +60,8 @@ function cantripSelection(
     option<Built2024>({
       key: spellRef,
       name: spell.name,
+      spellLevel: spell.level,
+      ...(spell.description ? { help: spell.description } : {}),
       modifiers: [
         m.update(
           "invocations",
@@ -91,7 +93,8 @@ function cantripSelection(
   return selection<Built2024>({
     key: "cantrip",
     name: "Cantrip",
-    tags: ["spells"],
+    kind: "spell",
+    tags: ["spell", "spells"],
     options,
   });
 }
