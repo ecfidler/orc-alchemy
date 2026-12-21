@@ -317,6 +317,15 @@ test("a feature of a magic item has the kind Other and the id other/<name>", () 
   ]);
 });
 
+// ORC-552 (inventory.md "The item data"): the Driftglobe is outside SRD 5.1 and has no record in srd51.json, thus its
+// engine entry stays.
+test("the Daylight entry of a Driftglobe keeps its count of 1 at dawn", () => {
+  const entity = engine().addInventoryItem(strictOf("fighter-1"), "other-magic-items", "driftglobe") as StrictEntity;
+  const daylight = allOf(sheetOf(entity)).filter((f) => f.name === "Driftglobe Emanation (daylight)");
+  expect(daylight).toHaveLength(1);
+  expect(daylight[0]?.uses).toMatchObject({ amount: 1, recharge: "Dawn" });
+});
+
 test("a feature of a custom race from the Customize dialog has the id race/<name>, with no key", async () => {
   const record = (await srdRaceRecord("dwarf"))!;
   const base = withHillDwarf(wizard1());
