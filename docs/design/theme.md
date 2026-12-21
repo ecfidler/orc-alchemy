@@ -397,7 +397,7 @@ homebrew forms. They have no game words: the app gives the lists.
   can have another name, for example "Put back {first value}". When the X
   goes and the token stays, the focus goes to the token's name button.
 * **AddButton:** a `wide` button, "+ Add a part" on the left and the number
-  of options that remain ("15 more") on the right. With `detail`, the
+  of options that remain ("15 options", or "1 option") on the right (ORC-572). With `detail`, the
   button shows that text after the label in place of the count: small and
   muted, cut with "…", and on a second line that wraps in a button that is
   narrower than 520px.
@@ -475,13 +475,13 @@ words.
   does not move. A step with picks left shows the number as an inline
   note after its name. A step with picks to remove shows a red inline
   note, "Remove 1". The name of the button has the marks in words:
-  "Class, 2 picks left". A step with nothing to pick is faded, and it
+  "Class, choose 2". A step with nothing to pick is faded, and it
   still opens. Its text is the muted color mixed 86 percent with the
   paper, at a regular weight, so it keeps 4.5 : 1. Each step keeps the
   place of its mark, also with no mark, so a new mark moves no other
   step (ORC-488). The row does not wrap. When it is wider than its column,
   it scrolls sideways, and the current step scrolls into view.
-* **LeftMark:** the mark at the right of a selection heading: "2 left" as
+* **LeftMark:** the mark at the right of a selection heading: "Choose 2" as
   a yellow inline note, "Remove 1" as a red inline note, or the `check`
   icon and "Done" in muted Inter. The three marks are in one box with a
   fixed height and a minimum width, so the heading keeps its place and
@@ -718,7 +718,7 @@ the same yellow in dark mode.
 * **Inline note:** a small form of the note, in the line of text. The line
   grows to fit it, so it covers nothing. The builder step rail shows its
   count of picks left as an inline note. A selection with picks left
-  has "n left" as an inline note at the right of its heading. A
+  has "Choose n" as an inline note at the right of its heading. A
   selection with no pick left has the `check` icon and "Done" there. See
   [Marks, not sentences](character-builder.md#marks-not-sentences). Too many picks
   is a red (`--note-red`) inline note, on the step rail and in the

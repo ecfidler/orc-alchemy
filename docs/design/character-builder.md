@@ -124,8 +124,9 @@ and after the change.
 The builder does not say in a sentence how many picks are left.[^orc-330]
 
 * The "Still to do" list and the line "Every choice is made." go.
-* A **left mark** is a yellow inline note with a count: "2 left". It
-  shows on the step in the rail as the number only, and at the right of
+* A **left mark** is a yellow inline note that says what to do and how
+  many: "Choose 2". Until ORC-572 it said "2 left", which a user who is
+  new to the 5e rules could not read.[^orc-572] It shows on the step in the rail as the number only, and at the right of
   the heading of each selection.
 * A selection with too many picks has a red mark, "Remove 1". The step
   in the rail shows the red mark too.
@@ -134,7 +135,7 @@ The builder does not say in a sentence how many picks are left.[^orc-330]
 * A selection heading with a mark does not show the name of its step
   again. On the Class, Background and Race steps, the heading of the
   main selection shows only the mark. The name stays in the heading for a screen
-  reader: "Race, 1 left".[^orc-429]
+  reader: "Race, Choose 1".[^orc-429]
 * The rail counts each pick one time, on the step where the player
   makes the pick.
 
@@ -345,7 +346,7 @@ step.[^orc-330]
 * On the last step, a row of buttons above Back and "Go to the sheet"
   names each step that still has picks, with its mark: "Proficiencies
   2", "Equipment 7". A click opens that step. The name of a button has
-  the mark in words, as the rail: "Equipment, 7 picks left". With no
+  the mark in words, as the rail: "Equipment, choose 7". With no
   pick left, the row does not show.[^orc-488]
 * Alignment is an optional field. It is not a pick left: it puts no
   mark on the Description step, and the step does not open first for
@@ -372,11 +373,11 @@ The step that opens:[^orc-333]
 Scenarios of the spells to prepare:[^orc-504]
 
 * **Given** a Life cleric 9 with 8 of 12 spells prepared, **when** the
-  builder shows, **then** the Prepared spells heading says "4 left" and
-  the Spells button of the rail has the name "Spells, 4 picks left".
+  builder shows, **then** the Prepared spells heading says "Choose 4" and
+  the Spells button of the rail has the name "Spells, choose 4".
 * **Given** the same cleric, **when** the user opens Description,
-  **then** the row "Steps with picks left" has the button "Spells, 4
-  picks left".
+  **then** the row "Steps with picks left" has the button "Spells,
+  choose 4".
 * **Given** a wizard with 1 spell in the spellbook and a limit of 3,
   **when** the Spells step counts, **then** it has 1 pick left. **When**
   the wizard prepares the spell, **then** it has 0.
@@ -508,7 +509,7 @@ replaced.
 A new character has no class.[^orc-333] The standard scores stay. It has
 no class equipment.
 
-* The Class step shows the left mark "1 left" and the class cards.
+* The Class step shows the left mark "Choose 1" and the class cards.
 * The sheet, the summary card and the full sheet panel must show a
   character with no class. The class line is empty, the level is empty,
   and the hit points are empty.
@@ -848,7 +849,7 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   Choose button. A click on the row shows the option in the
   panel.[^orc-347]
 * Above the list, the heading of the selection has the left mark:
-  "Background" and "1 left".[^orc-347]
+  "Background" and "Choose 1".[^orc-347]
 * The facts of a race are Ability scores, "Size, speed", Languages,
   Skills, Tools, Weapons, Cantrip, Spells and Subrace, each only when the
   race gives it. Cantrip is a cantrip choice, such as that of the High
@@ -1217,8 +1218,8 @@ prepared spells stay as today.
   spells...". The Prepared spells section of each class shows the
   rule.[^orc-488]
 * The heading of the Prepared spells section of a class has the prepare
-  count as the left mark at its right, as each other selection: "1
-  left", "Done" or "Remove 1". A class with no known limit shows its
+  count as the left mark at its right, as each other selection:
+  "Choose 1", "Done" or "Remove 1". A class with no known limit shows its
   count as text under the heading: "8 prepared".[^orc-488]
 * The Random character prepares spells. After the autofill, each class
   that prepares spells has spells prepared up to its limit, or each
@@ -1264,7 +1265,7 @@ prepared spells stay as today.
   list by level, the spell view, the keyboard rules and the two views of a
   narrow page. The parts are shared code, not a copy.
   * The title is the heading of the selection. The count is at its right,
-    as the left mark: "2 left", "Remove 1", or a green "Done" when
+    as the left mark: "Choose 2", "Remove 1", or a green "Done" when
     nothing is left to pick. A selection with no maximum shows the green
     "Done" when it has its minimum.
   * The list has only the options of the selection, by level, A to Z in a
@@ -1288,7 +1289,7 @@ prepared spells stay as today.
   * The footer has one "Done" button. Done, the X and Escape close the
     popup, and the focus goes back to the control that opened it.
   * A change of the count is in a polite live region: "Wizard Cantrips
-    Known: 2 left".
+    Known: Choose 2".
 * The selections that a picked spell opens are flat sections after the
   selection, with their own headings and marks.
 * The step has no option cards, no level filter and no search for a spell
@@ -1454,8 +1455,8 @@ Scenarios of the groups:[^orc-504]
 # Keyboard and screen reader
 
 * The rail is a list of buttons in a `<nav>` with the label "Steps".
-  The left mark of a step is part of the name of its button: "Class, 2
-  picks left".
+  The left mark of a step is part of the name of its button: "Class,
+  choose 2".
 * A left mark at a heading is in the heading text for a screen reader.
 * A swap of two scores works with the keyboard: Enter or Space on a
   chip picks it up, and Enter or Space on a second chip swaps the two.
@@ -1616,3 +1617,4 @@ one depends only on parts of the frame.
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>
 [^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>
+[^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>

@@ -289,10 +289,10 @@ type ForwardKind = "next" | "sheet" | undefined;
  */
 const forwardKind = (next: BuilderStep | undefined, sheetLink: ReactElement | undefined): ForwardKind => (next ? "next" : sheetLink ? "sheet" : undefined);
 
-/** The name of a step button with its marks in words, as the rail gives it: "Equipment, 7 picks left". */
+/** The name of a step button with its marks in words, as the rail gives it: "Equipment, choose 7". */
 const pickWords = (name: string, toDo: number, tooMany: number) => {
   const picks = (n: number) => (n === 1 ? "1 pick" : `${n} picks`);
-  return [name, toDo > 0 && `${picks(toDo)} left`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
+  return [name, toDo > 0 && `choose ${toDo}`, tooMany > 0 && `remove ${picks(tooMany)}`].filter(Boolean).join(", ");
 };
 
 /**

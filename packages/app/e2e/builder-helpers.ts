@@ -10,7 +10,7 @@ export const STEPS = ["Name", "Class", "Background", "Race", "Ability scores", "
 /** The part of the page that holds the open step: the step title, its sections, Back and Next. */
 export const builder = (page: Page) => page.getByRole("region", { name: "Builder" });
 
-/** A step button of the rail. Its name ends with its count of picks left, when it has some: "Class, 2 picks left". */
+/** A step button of the rail. Its name ends with its count of picks left, when it has some: "Class, choose 2". */
 export const stepButton = (page: Page, name: string) =>
   page.getByRole("navigation", { name: "Steps" }).getByRole("button", { name: new RegExp(`^${name}(, .*)?$`) });
 

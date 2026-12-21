@@ -29,7 +29,7 @@ test("the rail is a nav with a list of buttons: the number and the name, and the
 
 test("the marks of a step are numbers and red marks, and the name has them in words", () => {
   render(<StepRail steps={[...steps, { value: "e", label: "Both", left: 1, over: 3 }]} current="a" onStepChange={() => {}} />);
-  const rows = screen.getByRole("button", { name: "Rows, 2 picks left" });
+  const rows = screen.getByRole("button", { name: "Rows, choose 2" });
   const left = rows.querySelector<HTMLElement>(".ui-inline-note")!;
   expect(left.textContent).toBe("2");
   expect(left.className).toBe("ui-inline-note");
@@ -37,7 +37,7 @@ test("the marks of a step are numbers and red marks, and the name has them in wo
   expect(left.getAttribute("aria-hidden")).toBe("true");
   const cells = screen.getByRole("button", { name: "Cells, remove 1 pick" });
   expect(within(cells).getByText("Remove 1").dataset.tone).toBe("failed");
-  expect(screen.getByRole("button", { name: "Both, 1 pick left, remove 3 picks" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Both, choose 1, remove 3 picks" })).toBeTruthy();
   // A step with no picks left has no mark.
   expect(screen.getByRole("button", { name: "Start" }).querySelector(".ui-inline-note")).toBeNull();
 });
@@ -101,9 +101,9 @@ test("a left mark: n left in yellow, Remove n in red, and a check with Done, in 
   );
   const heading = screen.getByRole("heading");
   // The mark is a part of the heading text.
-  expect(heading.textContent).toBe("Rows2 left");
+  expect(heading.textContent).toBe("RowsChoose 2");
   const box = heading.querySelector(".ui-left-mark")!;
-  expect(within(heading).getByText("2 left").dataset.tone).toBe("act");
+  expect(within(heading).getByText("Choose 2").dataset.tone).toBe("act");
   rerender(
     <h3>
       Rows
@@ -130,5 +130,5 @@ test("a left mark with success marks its box, so that Done is green", () => {
 });
 
 test("leftMarkText gives the words of a left mark", () => {
-  expect([2, -1, 0].map(leftMarkText)).toEqual(["2 left", "Remove 1", "Done"]);
+  expect([2, -1, 0].map(leftMarkText)).toEqual(["Choose 2", "Remove 1", "Done"]);
 });

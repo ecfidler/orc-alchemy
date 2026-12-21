@@ -59,7 +59,7 @@ test("a starting equipment selection has the control of its rule: option cards t
       .map((h) => h.textContent),
   ).toEqual(["Starting equipment"]);
   const weapon = region("Martial Weapon");
-  expect(weapon.getByRole("heading", { level: 4 }).textContent).toBe("Martial Weapon,1 left");
+  expect(weapon.getByRole("heading", { level: 4 }).textContent).toBe("Martial Weapon,Choose 1");
   expect(weapon.getAllByRole("button").map((b) => b.textContent)).toEqual(["Any Martial Weapon", "Greataxe", "None"]);
   fireEvent.click(weapon.getByRole("button", { name: "Any Martial Weapon" }));
   await notBusy();

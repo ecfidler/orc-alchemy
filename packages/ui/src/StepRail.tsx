@@ -29,7 +29,7 @@ export interface RailStep {
  * Each side with more steps past it then has the scroll cue (`useScrollFade`
  * on the inline axis, ORC-504).
  * The marks are hidden from a screen reader, and the name of a button has
- * them in words: "Class, 2 picks left".
+ * them in words: "Class, choose 2".
  */
 export function StepRail({
   label = "Steps",
@@ -64,7 +64,7 @@ export function StepRail({
         {steps.map((step, i) => {
           const left = step.left ?? 0;
           const over = step.over ?? 0;
-          const words = [left > 0 && `${picks(left)} left`, over > 0 && `remove ${picks(over)}`].filter(Boolean);
+          const words = [left > 0 && `choose ${left}`, over > 0 && `remove ${picks(over)}`].filter(Boolean);
           return (
             <li key={step.value} className="ui-rail-item">
               <Button
@@ -95,14 +95,14 @@ export function StepRail({
 }
 
 /**
- * The words of a left mark (LeftMark): "2 left" when `left` is above 0,
+ * The words of a left mark (LeftMark): "Choose 2" when `left` is above 0,
  * "Remove 1" when it is below 0, and "Done" at 0. Use it where the words
  * show without the mark, for example in a live region or a row.
  */
-export const leftMarkText = (left: number) => (left > 0 ? `${left} left` : left < 0 ? `Remove ${-left}` : "Done");
+export const leftMarkText = (left: number) => (left > 0 ? `Choose ${left}` : left < 0 ? `Remove ${-left}` : "Done");
 
 /**
- * The mark of a selection at the right of its heading: "2 left" as a yellow
+ * The mark of a selection at the right of its heading: "Choose 2" as a yellow
  * inline note, "Remove 1" as a red one when `left` is negative, and a check
  * and "Done" at 0. The mark has a fixed place: a box of a fixed height and
  * a minimum width, so the heading does not move or change its size when
@@ -110,7 +110,7 @@ export const leftMarkText = (left: number) => (left > 0 ? `${left} left` : left 
  * name. Its text is a part of the heading text. End the name with a comma
  * that does not show and is in the line (not `sr-only`, which a browser
  * reads with a space before it): a screen reader then reads
- * "Languages, 2 left". With `success`, "Done" is green, for a selection
+ * "Languages, Choose 2". With `success`, "Done" is green, for a selection
  * that the user completes in a popup, with nothing left to pick.
  */
 export function LeftMark({ left, success = false }: { left: number; success?: boolean }) {

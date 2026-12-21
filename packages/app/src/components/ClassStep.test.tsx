@@ -78,7 +78,7 @@ function typeLevel(name: string, level: string) {
 test("a new character picks its first class: a card opens the modal, and Choose picks the class", async () => {
   open(newCharacter(engine()));
   const classes = section("Class");
-  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,1 left");
+  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,Choose 1");
   const cards = [...classes.querySelectorAll("[data-class-card]")];
   expect(cards.map((card) => card.textContent)).toEqual([
     "Barbarian",
@@ -445,7 +445,7 @@ test("a new level gets the average with the method Average, and an empty field, 
   const FIGHTER_2 = ["class", "fighter", "levels", "level-2", "hit-points"];
   // A level that the engine gave no hit points: the class is By level, and its field is empty, with the mark.
   expect(levelHitPoints("Fighter", 2).value).toBe("");
-  expect(within(hitPointsOf("Fighter")).getByText("1 left")).toBeTruthy();
+  expect(within(hitPointsOf("Fighter")).getByText("Choose 1")).toBeTruthy();
   setHitPointsMethod("Fighter", "Average");
   await waitFor(() => expect(stored(FIGHTER_2)).toEqual({ method: "average", value: 6 }));
   fireEvent.click(screen.getByRole("button", { name: "Add a Fighter level" }));
@@ -519,7 +519,7 @@ test("with two classes, a block closes and opens; a closed block shows its left 
   expect(document.getElementById(open_.getAttribute("aria-controls")!)?.hidden).toBe(true);
   // The rogue has its hit points of level 1, its Expertise rows... left: the header shows the sum of its marks.
   const header = block("Rogue").querySelector("h3")!.parentElement!;
-  expect(within(header).getByText(/^\d+ left$/)).toBeTruthy();
+  expect(within(header).getByText(/^Choose \d+$/)).toBeTruthy();
   fireEvent.click(open_);
   expect(screen.getByRole("button", { name: "Close Rogue" }).getAttribute("aria-expanded")).toBe("true");
   expect(within(block("Rogue").querySelector("h3")!.parentElement!).queryByText(/left$/)).toBeNull();

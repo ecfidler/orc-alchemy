@@ -83,7 +83,7 @@ test("after Change, the Cleric skills go before Acolyte comes, and the Cleric pi
   expect(selectionAt("background")?.selected).toEqual(["acolyte"]);
   expect(selectionAt("class/cleric/skill-proficiency")).toMatchObject({ selected: [], remaining: 2 });
   // The step that had the picks shows its new count: the 2 Cleric skills, and the 2 languages of Acolyte.
-  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, 4 picks left" })).toBeTruthy();
+  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, choose 4" })).toBeTruthy();
   // The block of Acolyte takes the place of the list, and the focus goes to its Change button.
   await waitFor(() => expect(document.activeElement).toBe(within(section("Background")).getByRole("button", { name: "Change Background" })));
 });

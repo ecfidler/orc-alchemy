@@ -239,7 +239,7 @@ function MarkHeading({ name, left, success = false }: { name: string; left: numb
     <h3 className="flex w-60 max-w-full items-center gap-2 font-sans text-[13px] font-semibold">
       <span>
         {name}
-        {/* A comma that does not show, so a screen reader reads "Colors, 2 left". */}
+        {/* A comma that does not show, so a screen reader reads "Colors, Choose 2". */}
         <span className="sr-only">,</span>
       </span>
       <span className="flex-1" />
@@ -271,7 +271,7 @@ function StepRailExamples() {
       </Example>
       <Example label="NoteCount: a mark on a button, with the count in words in its name">
         <div className="flex flex-wrap gap-2">
-          <Button aria-label="Sizes, 2 picks left">
+          <Button aria-label="Sizes, choose 2">
             Sizes
             <NoteCount>2</NoteCount>
           </Button>

@@ -28,7 +28,7 @@ const rail = () => within(screen.getByRole("navigation", { name: "Steps" }));
 /** The level and the name of each group heading and section heading of the step, in page order, with no mark. */
 const outline = () =>
   [...screen.getByRole("region", { name: "Builder" }).querySelectorAll("h3, h4")].map(
-    (h) => `${h.tagName} ${h.textContent?.replace(/,(\d+ left|Done|Remove \d+)$/, "")}`,
+    (h) => `${h.tagName} ${h.textContent?.replace(/,(Choose \d+|Done|Remove \d+)$/, "")}`,
   );
 /** The "Already has" Source tags of a group. */
 const alreadyHas = (group: string) => {
@@ -54,7 +54,7 @@ test("a half-elf acolyte: the Skills and Languages groups, what it already has, 
     ).toEqual([...line.querySelectorAll("[data-source-tag]")].map((tag) => tag.textContent));
   }
   // The heading has the left mark in its text.
-  expect(within(section("Languages: Acolyte, Half-Elf")).getByRole("heading").textContent).toBe("Languages: Acolyte, Half-Elf,3 left");
+  expect(within(section("Languages: Acolyte, Half-Elf")).getByRole("heading").textContent).toBe("Languages: Acolyte, Half-Elf,Choose 3");
 });
 
 test("an item that the character has from another source is not available, with that source as the reason", async () => {
@@ -83,7 +83,7 @@ test("a dwarf rogue has a Tools group with the rogue's thieves' tools", () => {
 
 test("the rail counts these picks on the Proficiencies step only, and the Race and Background steps do not show them", () => {
   open("Race", select(["race"], "half-elf"), select(["background"], "acolyte"));
-  expect(rail().getByRole("button", { name: "Proficiencies, 7 picks left" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Proficiencies, choose 7" })).toBeTruthy();
   expect(rail().getByRole("button", { name: "Race" })).toBeTruthy();
   expect(rail().getByRole("button", { name: "Background" })).toBeTruthy();
   // The block of the race (ORC-348) has a line to Proficiencies in place of these sections.

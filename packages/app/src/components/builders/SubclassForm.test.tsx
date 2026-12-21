@@ -216,7 +216,7 @@ test("a class and a subclass authored in the forms are a character's choices, an
   const carvings = screen.getByRole("region", { name: /^Rune Carvings/ });
   // The picks to make are an inline note in the heading.
   // The selection is a choice row of the Class step (ORC-350): its head ends with the open mark.
-  expect(within(carvings).getByRole("heading").textContent).toBe("Rune Carvings,2 left▴");
+  expect(within(carvings).getByRole("heading").textContent).toBe("Rune Carvings,Choose 2▴");
   expect(within(carvings).getByRole("button", { name: "Fire Rune" })).toBeTruthy();
   // Picking the subclass opens its level-3 selection.
   expect(screen.queryByRole("region", { name: /^Frost Gifts/ })).toBeNull();
