@@ -51,7 +51,7 @@ export type PrototypeDefinition = {
   groups: VariantGroup[];
   /**
    * Decision rounds that the build holds, for `proto:dev` and `proto:check`. In an Artifact, the thread writes the
-   * round to the database of the page in place of this (README.md, "Decision rounds").
+   * round to the database of the page in place of this (README.md, "Decision round").
    */
   rounds?: Round[];
 };

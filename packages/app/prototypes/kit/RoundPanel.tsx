@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { type Answer, counts, isAnswered, NO_ANSWERS, OTHER, type Round, type RoundAnswers, type RoundQuestion } from "./rounds.ts";
-import type { SendResult } from "./useRounds.ts";
+import { type Answer, counts, isAnswered, NO_ANSWERS, OTHER, type RoundQuestion } from "./rounds.ts";
+import type { AnswerState, SendResult, useRounds } from "./useRounds.ts";
 
 const SEND_TEXT: Record<SendResult | "sending", string> = {
   sending: "Sending...",
@@ -10,17 +10,20 @@ const SEND_TEXT: Record<SendResult | "sending", string> = {
   "not-saved": "Could not save the answers. They are still on this page: try again.",
 };
 
-type Props = {
-  rounds: Round[];
-  answers: Record<string, (RoundAnswers & { loaded: boolean }) | undefined>;
-  setAnswer: (round: string, question: string, change: Answer) => void;
-  send: (round: Round, anchor: Element) => Promise<SendResult>;
-  saveFailed: boolean;
+type Rounds = ReturnType<typeof useRounds>;
+type SetAnswer = Rounds["setAnswer"];
+
+/** What a link to a variant needs. */
+type VariantLinks = {
   /** The variant on the stage, so that its links show as current. */
   current: string;
   /** The label of each variant, by id. */
   labels: Record<string, string>;
   show: (variant: string) => void;
+};
+
+type Props = Pick<Rounds, "rounds" | "answers" | "setAnswer" | "send" | "notify" | "saveFailed"> & {
+  links: VariantLinks;
   onClose: () => void;
 };
 
@@ -28,7 +31,7 @@ type Props = {
  * The decision round of the prototype beside the variants (ORC-549): the same questions, answers and Send as the
  * Decision Rounds page, and a link from an option or a question to the variant that shows it.
  */
-export function RoundPanel({ rounds, answers, setAnswer, send, saveFailed, current, labels, show, onClose }: Props) {
+export function RoundPanel({ rounds, answers, setAnswer, send, notify, saveFailed, links, onClose }: Props) {
   const unsent = rounds.filter((round) => !answers[round.id]?.submitted);
   const [picked, setPicked] = useState<string | null>(null);
   const round = rounds.find((each) => each.id === picked) ?? unsent[0] ?? rounds[0];
@@ -36,13 +39,15 @@ export function RoundPanel({ rounds, answers, setAnswer, send, saveFailed, curre
   const panel = useRef<HTMLElement>(null);
   if (!round) return null;
 
-  const state = answers[round.id] ?? { ...NO_ANSWERS, loaded: false };
+  const state: AnswerState = answers[round.id] ?? { ...NO_ANSWERS, loaded: false };
   const locked = !state.loaded || state.submitted;
   const { done, total, open } = counts(round, state);
 
-  const onSend = async () => {
+  const run = async (action: Rounds["send"]) => {
+    // Keeps this round on the panel after the send, when the next unsent round would take its place.
+    setPicked(round.id);
     setStatus("sending");
-    setStatus(await send(round, panel.current ?? document.body));
+    setStatus(await action(round, panel.current ?? document.body));
   };
 
   return (
@@ -82,8 +87,21 @@ export function RoundPanel({ rounds, answers, setAnswer, send, saveFailed, curre
           ))}
         </details>
       )}
-      {!state.loaded && <p className="proto-round-note">Loading the saved answers...</p>}
-      {state.submitted && <p className="proto-round-note">You sent this round. The answers below are the record.</p>}
+      {state.failed && <p className="proto-round-note">Could not read the saved answers. Reload the page to try again.</p>}
+      {!state.loaded && !state.failed && <p className="proto-round-note">Loading the saved answers...</p>}
+      {state.submitted && (
+        <div className="proto-round-note">
+          <p>You sent this round. The answers below are the record.</p>
+          {!state.notifiedAt && status !== "sending" && (
+            <p>
+              The thread was not told.{" "}
+              <button type="button" className="proto-variant-link" onClick={() => run(notify)}>
+                Tell the thread
+              </button>
+            </p>
+          )}
+        </div>
+      )}
       <ol className="proto-questions">
         {round.questions.map((question, index) => (
           <QuestionView
@@ -93,9 +111,7 @@ export function RoundPanel({ rounds, answers, setAnswer, send, saveFailed, curre
             question={question}
             answer={state.answers[question.id]}
             locked={locked}
-            current={current}
-            labels={labels}
-            show={show}
+            links={links}
             setAnswer={setAnswer}
           />
         ))}
@@ -106,7 +122,7 @@ export function RoundPanel({ rounds, answers, setAnswer, send, saveFailed, curre
             {done} of {total} answered.{" "}
             {open > 0 ? `${open} open ${open === 1 ? "question needs" : "questions need"} a note.` : "A question with no answer takes the recommendation."}
           </p>
-          <button type="button" className="proto-button solid" disabled={locked || open > 0 || status === "sending"} onClick={onSend}>
+          <button type="button" className="proto-button solid" disabled={locked || open > 0 || status === "sending"} onClick={() => run(send)}>
             Send answers
           </button>
         </div>
@@ -126,13 +142,11 @@ type QuestionProps = {
   question: RoundQuestion;
   answer: Answer | undefined;
   locked: boolean;
-  current: string;
-  labels: Record<string, string>;
-  show: (variant: string) => void;
-  setAnswer: (round: string, question: string, change: Answer) => void;
+  links: VariantLinks;
+  setAnswer: SetAnswer;
 };
 
-function QuestionView({ round, index, question, answer, locked, current, labels, show, setAnswer }: QuestionProps) {
+function QuestionView({ round, index, question, answer, locked, links, setAnswer }: QuestionProps) {
   const name = `proto-${round}-${question.id}`;
   const choices = question.options.length > 0 ? [...question.options, { key: OTHER, label: "Something else", detail: "Say what in the note." }] : [];
   const choose = (key: string) => setAnswer(round, question.id, { choice: key });
@@ -146,7 +160,7 @@ function QuestionView({ round, index, question, answer, locked, current, labels,
         <p className="proto-about">
           See:{" "}
           {question.variants.map((variant) => (
-            <VariantLink key={variant} variant={variant} label={labels[variant]} current={current} show={show} />
+            <VariantLink key={variant} variant={variant} links={links} />
           ))}
         </p>
       )}
@@ -162,7 +176,7 @@ function QuestionView({ round, index, question, answer, locked, current, labels,
                   {option.detail && <small>{option.detail}</small>}
                 </span>
               </label>
-              {"variant" in option && option.variant && <VariantLink variant={option.variant} label={labels[option.variant]} current={current} show={show} />}
+              {"variant" in option && option.variant && <VariantLink variant={option.variant} links={links} />}
             </div>
           ))}
         </div>
@@ -177,7 +191,8 @@ function QuestionView({ round, index, question, answer, locked, current, labels,
   );
 }
 
-function VariantLink({ variant, label, current, show }: { variant: string; label: string | undefined; current: string; show: (variant: string) => void }) {
+function VariantLink({ variant, links: { current, labels, show } }: { variant: string; links: VariantLinks }) {
+  const label = labels[variant];
   if (!label) return null;
   return (
     <button type="button" className="proto-variant-link" aria-current={variant === current ? "true" : undefined} onClick={() => show(variant)}>

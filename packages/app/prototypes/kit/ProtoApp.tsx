@@ -69,11 +69,21 @@ export function ProtoApp({
   const phone = view === "phone" && !narrow;
   const rounds = useRounds(definition.slug, definition.rounds ?? []);
   const [asking, setAsking] = useState<boolean | null>(null);
-  const firstOpen = rounds.rounds.find((round) => rounds.answers[round.id]?.loaded && !rounds.answers[round.id]?.submitted);
+  const { firstOpen } = rounds;
   // The panel opens by itself while a round is not sent, until the viewer opens or closes it.
   const panelOpen = rounds.rounds.length > 0 && (asking ?? !!firstOpen);
   const labels = Object.fromEntries(allVariants(definition).map((each) => [each.id, each.label]));
   const tally = firstOpen ? counts(firstOpen, rounds.answers[firstOpen.id] ?? NO_ANSWERS) : null;
+  const knownRounds = useRef(new Set<string>());
+
+  // A new round that the thread writes while the page is open opens the panel again.
+  const roundIds = rounds.rounds.map((round) => round.id).join("\n");
+  useEffect(() => {
+    const ids = roundIds ? roundIds.split("\n") : [];
+    const fresh = ids.some((id) => !knownRounds.current.has(id));
+    for (const id of ids) knownRounds.current.add(id);
+    if (fresh) setAsking(null);
+  }, [roundIds]);
 
   useEffect(() => {
     if (panelOpen) document.body.dataset.protoPanel = "";
@@ -184,14 +194,21 @@ export function ProtoApp({
               rounds={rounds.rounds}
               answers={rounds.answers}
               setAnswer={rounds.setAnswer}
-              send={rounds.send}
+              send={(round, anchor) => {
+                // The panel stays open after the send, so that the viewer sees the result.
+                setAsking(true);
+                return rounds.send(round, anchor);
+              }}
+              notify={rounds.notify}
               saveFailed={rounds.saveFailed}
-              current={variant.id}
-              labels={labels}
-              show={(id) => {
-                location.hash = hashOf(id);
-                // Below this width the panel covers the page: close it, so that the variant shows.
-                if (!matchMedia(SIDE_BY_SIDE).matches) setAsking(false);
+              links={{
+                current: variant.id,
+                labels,
+                show: (id) => {
+                  location.hash = hashOf(id);
+                  // Below this width the panel covers the page: close it, so that the variant shows.
+                  if (!matchMedia(SIDE_BY_SIDE).matches) setAsking(false);
+                },
               }}
               onClose={() => setAsking(false)}
             />

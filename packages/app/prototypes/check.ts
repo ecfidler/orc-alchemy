@@ -4,8 +4,9 @@
  *   bun run proto:check <name>
  *
  * It opens prototypes/dist/<name>.html in Chromium, shows each variant at 1280px and at 390px, and shows the Phone
- * view of the first variant. When the prototype has a decision round, it checks the Questions panel. It fails on a console error, a page error or an empty variant. It takes no screenshot:
- * screenshot code stays out of the repository (CODING_STANDARDS.md).
+ * view of the first variant. When the prototype has a decision round, it checks the Questions panel. It fails on a
+ * console error, a page error or an empty variant. It takes no screenshot: screenshot code stays out of the repository
+ * (CODING_STANDARDS.md).
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";

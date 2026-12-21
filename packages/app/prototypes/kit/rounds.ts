@@ -1,3 +1,5 @@
+import { cutBytes, NOTE_BYTES } from "./store.ts";
+
 /**
  * The decision round of a prototype (ORC-549): the same shapes as the Decision Rounds page
  * (.claude/skills/decision-rounds/SKILL.md), plus links from an option or a question to the variants.
@@ -82,7 +84,7 @@ export function withDefaults(round: Round, answers: RoundAnswers): Record<string
   return result;
 }
 
-/** The text of the comment that tells the thread the round is answered (the round page's summary). */
+/** The text of the comment that tells the thread the round is answered (the round page's summary), cut to fit a comment. */
 export function summaryText(round: Round, answers: Record<string, Answer>): string {
   const lines = round.questions.map((question, index) => {
     const answer = answers[question.id] ?? {};
@@ -92,7 +94,7 @@ export function summaryText(round: Round, answers: Record<string, Answer>): stri
     if (answer.note?.trim()) line += `\n   Note: ${answer.note.trim()}`;
     return line;
   });
-  return `Round ${round.id} is answered.\n${round.title}\n${lines.join("\n")}`;
+  return cutBytes(`Round ${round.id} is answered.\n${round.title}\n${lines.join("\n")}`, NOTE_BYTES);
 }
 
 /** The rounds newest first, by `order`, then by id. */

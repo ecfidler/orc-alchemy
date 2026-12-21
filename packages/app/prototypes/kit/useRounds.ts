@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Db, loadDb, sendNote } from "./host.ts";
 import { type Answer, mergeRounds, NO_ANSWERS, type Round, type RoundAnswers, readAnswers, readRound, summaryText, withDefaults } from "./rounds.ts";
 
-/** The state of the answers of one round: `loaded` is false until the stored answers are read. */
-type AnswerState = RoundAnswers & { loaded: boolean };
+/**
+ * The state of the answers of one round: `loaded` is false until the stored answers are read. `failed` is true when
+ * the database could not give them: the round then stays locked, so that a save does not write over them.
+ */
+export type AnswerState = RoundAnswers & { loaded: boolean; failed?: boolean };
 
 export type SendResult = "sent" | "copied" | "failed" | "not-saved";
 
@@ -41,6 +44,12 @@ export function useRounds(slug: string, fromDefinition: Round[]) {
   const writes = useRef(Promise.resolve());
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  /** Sets the answers of one round, in the ref at once (for the writes) and in the state. */
+  const put = useCallback((roundId: string, state: AnswerState) => {
+    answersRef.current = { ...answersRef.current, [roundId]: state };
+    setAnswers(answersRef.current);
+  }, []);
+
   useEffect(() => {
     let stop: (() => void) | undefined;
     let live = true;
@@ -70,25 +79,16 @@ export function useRounds(slug: string, fromDefinition: Round[]) {
     if (!ready) return;
     for (const round of rounds) {
       if (answersRef.current[round.id]) continue;
-      const local = { ...readLocal(slug, round.id), loaded: !db };
-      answersRef.current = { ...answersRef.current, [round.id]: local };
-      setAnswers(answersRef.current);
+      put(round.id, { ...readLocal(slug, round.id), loaded: !db });
       if (!db) continue;
       db.doc(`answers/${round.id}`)
         .get()
         .then(
-          (snap) => {
-            const stored = snap.exists ? readAnswers(snap.data()) : readLocal(slug, round.id);
-            answersRef.current = { ...answersRef.current, [round.id]: { ...stored, loaded: true } };
-            setAnswers(answersRef.current);
-          },
-          () => {
-            answersRef.current = { ...answersRef.current, [round.id]: { ...(answersRef.current[round.id] ?? NO_ANSWERS), loaded: true } };
-            setAnswers(answersRef.current);
-          },
+          (snap) => put(round.id, { ...(snap.exists ? readAnswers(snap.data()) : readLocal(slug, round.id)), loaded: true }),
+          () => put(round.id, { ...NO_ANSWERS, loaded: false, failed: true }),
         );
     }
-  }, [ready, db, slug, roundIds]);
+  }, [ready, db, slug, roundIds, put]);
 
   /** Writes the answers of one round, one write at a time, in order. Resolves false when the database refused it. */
   const save = useCallback(
@@ -129,30 +129,38 @@ export function useRounds(slug: string, fromDefinition: Round[]) {
     [save],
   );
 
+  /** Tells the thread that the round is answered, with a comment. Records the time when the comment went. */
+  const notify = useCallback(
+    async (round: Round, anchor: Element): Promise<SendResult> => {
+      const state = answersRef.current[round.id];
+      if (!state?.submitted) return "not-saved";
+      const result = await sendNote(summaryText(round, state.answers), anchor);
+      if (result === "sent") {
+        put(round.id, { ...state, notifiedAt: new Date().toISOString() });
+        await save(round.id);
+      }
+      return result;
+    },
+    [put, save],
+  );
+
   /** Sends a round: each question with no answer takes its recommendation, then a comment tells the thread. */
   const send = useCallback(
     async (round: Round, anchor: Element): Promise<SendResult> => {
       const state = answersRef.current[round.id];
       if (!state?.loaded) return "not-saved";
       clearTimeout(timers.current[round.id]);
-      const sent: AnswerState = { ...state, answers: withDefaults(round, state), submitted: true, submittedAt: new Date().toISOString() };
-      answersRef.current = { ...answersRef.current, [round.id]: sent };
-      setAnswers(answersRef.current);
+      put(round.id, { ...state, answers: withDefaults(round, state), submitted: true, submittedAt: new Date().toISOString() });
       if (!(await save(round.id))) {
-        answersRef.current = { ...answersRef.current, [round.id]: state };
-        setAnswers(answersRef.current);
+        put(round.id, state);
         return "not-saved";
       }
-      const result = await sendNote(summaryText(round, sent.answers), anchor);
-      if (result === "sent") {
-        answersRef.current = { ...answersRef.current, [round.id]: { ...sent, notifiedAt: new Date().toISOString() } };
-        setAnswers(answersRef.current);
-        await save(round.id);
-      }
-      return result;
+      return notify(round, anchor);
     },
-    [save],
+    [put, save, notify],
   );
 
-  return { rounds, answers, setAnswer, send, saveFailed };
+  const firstOpen = rounds.find((round) => (answers[round.id]?.loaded || answers[round.id]?.failed) && !answers[round.id]?.submitted);
+
+  return { rounds, answers, firstOpen, setAnswer, send, notify, saveFailed };
 }

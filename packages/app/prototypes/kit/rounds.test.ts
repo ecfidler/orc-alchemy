@@ -46,6 +46,14 @@ describe("summaryText", () => {
   });
 });
 
+describe("summaryText of a long round", () => {
+  it("cuts the summary to fit a comment, and keeps the first line", () => {
+    const text = summaryText(round, { q2: { note: "é".repeat(5000) } });
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(3800);
+    expect(text.startsWith("Round r1 is answered.\n")).toBe(true);
+  });
+});
+
 describe("mergeRounds", () => {
   it("lets a database round replace a definition round with the same id, newest first", () => {
     const fromDatabase: Round = { ...round, title: "From the thread", order: 2 };
