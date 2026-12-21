@@ -1,8 +1,15 @@
 // The Equipment step (ORC-59): the inventory lists, custom items, hands and
 // attunement, read from the strict entity, and the writes the old builder
-// and sheet make. Only this file knows the Transit keys of the items; the
-// keys of the strict entity are in strict.ts.
+// and sheet make. This file owns the Transit keys of the stored items and of
+// the hands (orcpub.dnd.e5.character.equipment/*). items/facts.ts owns the
+// keys orc-alchemy.items/*, and items/equipped.ts reads the attunement and
+// type keys of the magic item records. The keys of the strict entity are in
+// strict.ts.
+
+import { customElements, customIdOf, newCustomIdFor, type RemovedItem, removeItemFacts, withCustomId, withCustomIds } from "../items/facts.ts";
+import { type CustomList, customIdentity, type ItemList, itemIdentity } from "../items/identity.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
+import { type AcPick, setAcPick } from "./play.ts";
 import { srdList } from "./srd-lists.ts";
 import { KEY, keyOf, MAP_VALUE, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
@@ -13,7 +20,7 @@ const BACKGROUND_STARTING = "~:orcpub.dnd.e5.character.equipment/background-star
 const CLASS_STARTING = "~:orcpub.dnd.e5.character.equipment/class-starting-equipment?";
 
 /** The inventory lists with custom items: "equipment" holds custom-equipment, and "treasure" custom-treasure. */
-export const CUSTOM_VALUES: Record<string, string> = { equipment: "custom-equipment", treasure: "custom-treasure" };
+export const CUSTOM_VALUES: Record<string, CustomList> = { equipment: "custom-equipment", treasure: "custom-treasure" };
 
 /** The value keys of the hands, without their namespace. */
 export type Hand = "worn-armor" | "wielded-shield" | "main-hand-weapon" | "off-hand-weapon";
@@ -34,6 +41,8 @@ export interface Item {
 }
 
 export interface CustomItem {
+  /** The id (orc-alchemy.items/id, ORC-551); null for an item that the old app saved, until the first change of the items. */
+  id: string | null;
   name: string;
   quantity: number;
   equipped: boolean;
@@ -188,11 +197,10 @@ export function hand(entity: StrictEntity, key: Hand): string | null {
 /** The attuned magic item keys. */
 export const attunedItems = (entity: StrictEntity): string[] => ((value(entity, "attuned-magic-items") ?? []) as string[]).map(unkeyword);
 
-const customValues = (entity: StrictEntity, valueKey: string) => (value(entity, valueKey) ?? []) as ItemValue[];
-
 /** The custom items in custom-equipment or custom-treasure. */
-export const customItems = (entity: StrictEntity, valueKey: string): CustomItem[] =>
-  customValues(entity, valueKey).map((item) => ({
+export const customItems = (entity: StrictEntity, valueKey: CustomList): CustomItem[] =>
+  customElements(entity, valueKey).map((item) => ({
+    id: customIdOf(item),
     name: String(item[NAME] ?? ""),
     quantity: Number(item[QUANTITY] ?? 1),
     equipped: item[EQUIPPED] === true,
@@ -217,6 +225,26 @@ export function wield(e: Engine, entity: StrictEntity, key: Hand, itemKey: strin
   return key === "main-hand-weapon" ? e.setValue(next, "off-hand-weapon", "~:none") : next;
 }
 
+/**
+ * Writes the worn pair (ORC-551, inventory.md "Equipped"): worn-armor and wielded-shield, "none" for no item, and
+ * removes orc-alchemy.play/ac-pick.
+ */
+export function writeWornPair(e: Engine, entity: StrictEntity, pair: AcPick): StrictEntity {
+  const next = e.setValue(e.setValue(entity, "worn-armor", `~:${pair.armor ?? "none"}`), "wielded-shield", `~:${pair.shield ?? "none"}`);
+  return setAcPick(e, next, null);
+}
+
+/**
+ * Clears each slot of the stored worn pair that names the item (inventory.md "Remove an item"): writes the pair with
+ * "none" in that slot (writeWornPair). The same entity when no slot names it.
+ */
+export function withoutWorn(e: Engine, entity: StrictEntity, itemKey: string): StrictEntity {
+  const [armor, shield] = [hand(entity, "worn-armor"), hand(entity, "wielded-shield")];
+  if (armor !== itemKey && shield !== itemKey) return entity;
+  const keep = (slot: string | null) => (slot === itemKey || slot === "none" ? null : slot);
+  return writeWornPair(e, entity, { armor: keep(armor), shield: keep(shield) });
+}
+
 /** Adds or removes an item from the attuned magic items. */
 export function setAttuned(e: Engine, entity: StrictEntity, itemKey: string, attuned: boolean) {
   const others = attunedItems(entity).filter((k) => k !== itemKey);
@@ -227,29 +255,47 @@ export function setAttuned(e: Engine, entity: StrictEntity, itemKey: string, att
   );
 }
 
-/** Adds a custom item, as the old "Add Custom Item". */
-export const addCustomItem = (e: Engine, entity: StrictEntity, valueKey: string) =>
-  e.setValue(entity, valueKey, [...customValues(entity, valueKey), { [NAME]: "New Custom Item", [QUANTITY]: 1, [EQUIPPED]: true }]);
+/** Adds a custom item, as the old "Add Custom Item", with a new id (ORC-551). The custom items without an id get one. */
+export function addCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList) {
+  const next = withCustomIds(e, entity);
+  const item = withCustomId({ [NAME]: "New Custom Item", [QUANTITY]: 1, [EQUIPPED]: true }, newCustomIdFor(next));
+  return e.setValue(next, valueKey, [...customElements(next, valueKey), item]);
+}
 
 /**
- * Changes the custom item at index, as the old builder: a name or carried
- * change keeps the other keys; a quantity change keeps only the name and
- * equipped?, so the starting-equipment flags go.
+ * A custom item, as a writer names it: its id, or, for an item that the old app saved with no id, its index in the
+ * vector. The writer first gives an id to each item without one, which keeps the order, so the index still names it.
+ */
+export type CustomItemRef = string | number;
+
+/** The index of the custom item in its vector; -1 when no item has the id or the index. */
+function indexOf(entity: StrictEntity, valueKey: CustomList, ref: CustomItemRef) {
+  const items = customElements(entity, valueKey);
+  if (typeof ref === "number") return ref >= 0 && ref < items.length ? ref : -1;
+  return items.findIndex((item) => customIdOf(item) === ref);
+}
+
+/**
+ * Changes one custom item by its id (ORC-551, inventory.md "The writers keep the id"): the change writes its key, and
+ * the other keys of the element stay, the id with them. The other items do not change.
  */
 export function changeCustomItem(
   e: Engine,
   entity: StrictEntity,
-  valueKey: string,
-  index: number,
+  valueKey: CustomList,
+  ref: CustomItemRef,
   change: { name: string } | { equipped: boolean } | { quantity: number },
 ) {
-  const items = customValues(entity, valueKey).map((item, i) => {
+  const next = withCustomIds(e, entity);
+  const index = indexOf(next, valueKey, ref);
+  if (index < 0) return next;
+  const items = customElements(next, valueKey).map((item, i) => {
     if (i !== index) return item;
     if ("name" in change) return { ...item, [NAME]: change.name };
     if ("equipped" in change) return { ...item, [EQUIPPED]: change.equipped };
-    return { [NAME]: item[NAME], [EQUIPPED]: item[EQUIPPED] === true, [QUANTITY]: change.quantity };
+    return { ...item, [QUANTITY]: change.quantity };
   });
-  return e.setValue(entity, valueKey, items);
+  return e.setValue(next, valueKey, items);
 }
 
 /**
@@ -263,7 +309,7 @@ export function withoutClassStartingEquipment(e: Engine, entity: StrictEntity): 
     for (const [key, item] of storedValues(entity, list)) if (item[CLASS_STARTING] === true) next = e.removeInventoryItem(next, list, key);
   }
   for (const valueKey of Object.values(CUSTOM_VALUES)) {
-    const items = customValues(next, valueKey);
+    const items = customElements(next, valueKey);
     if (items.some((item) => item[CLASS_STARTING] === true))
       next = e.setValue(
         next,
@@ -274,13 +320,38 @@ export function withoutClassStartingEquipment(e: Engine, entity: StrictEntity): 
   return next;
 }
 
-/** Removes the custom items with the name, as the old builder. */
-export const removeCustomItem = (e: Engine, entity: StrictEntity, valueKey: string, name: string) =>
-  e.setValue(
-    entity,
-    valueKey,
-    customValues(entity, valueKey).filter((item) => item[NAME] !== name),
+/**
+ * Removes one custom item by its id (ORC-551): another item with the same name stays. The facts of the item go with
+ * it (removeItemFacts); `facts` holds them for Undo. The other items keep their keys.
+ */
+export function removeCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, ref: CustomItemRef): RemovedItem {
+  const next = withCustomIds(e, entity);
+  const index = indexOf(next, valueKey, ref);
+  if (index < 0) return { entity: next, identity: typeof ref === "string" ? customIdentity(ref) : "", facts: {} };
+  const items = customElements(next, valueKey);
+  const id = customIdOf(items[index]!)!;
+  return removeItemFacts(
+    e,
+    e.setValue(
+      next,
+      valueKey,
+      items.filter((_, i) => i !== index),
+    ),
+    customIdentity(id),
   );
+}
+
+/**
+ * Removes a stored item of an inventory list (inventory.md "Remove an item"). An item removed is no longer attuned, and
+ * a slot of the worn pair that names it gets "none" (withoutWorn). The facts of the item go with it (removeItemFacts);
+ * `facts` holds them for Undo, which gives them back to setItemFacts. The spent count of the item stays.
+ */
+export function removeStoredItem(e: Engine, entity: StrictEntity, list: ItemList, key: string): RemovedItem {
+  let next: StrictEntity = e.removeInventoryItem(withCustomIds(e, entity), list, key);
+  if (attunedItems(next).includes(key)) next = setAttuned(e, next, key, false);
+  next = withoutWorn(e, next, key);
+  return removeItemFacts(e, next, itemIdentity(list, key));
+}
 
 const FRACTIONS: Record<string, number> = { "": 0, "½": 0.5, "¼": 0.25, "/2": 0.5, "/4": 0.25 };
 
