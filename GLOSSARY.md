@@ -30,11 +30,19 @@ resource has the same frame, with its options below it.
 _Avoid_: Pill, chip, tracker, spent-ability bubble
 
 **Uses**:
-How many times a feature can be used before a rest restores it: an amount
-and a rest. The amount is fixed, it scales with the character, or it comes
-from a table by level. In place of a rest, the uses can come back at dawn
-or each turn.
-_Avoid_: Charges, frequency (the stored key only), limited uses
+How many times a feature or an item can be used before a rest restores
+it: an amount and a rest. The amount is fixed, it scales with the
+character, or it comes from a table by level. In place of a rest, the uses
+can come back at dawn or each turn. The uses of an item can also come back
+after a time that only a text names, for example "7 days".
+_Avoid_: Charges (a unit name only), frequency (the stored key only),
+limited uses
+
+**Unit name**:
+The name of one unit of a count, for example "charge", "bead" or "ki
+point". A resource and the uses of an item can have one. With no unit
+name, the unit is "use".
+_Avoid_: Charge type, currency
 
 **Plain use**:
 A feature with only uses: an amount and one recharge, and no options. It
@@ -67,8 +75,8 @@ the Compendium is not the subject.
 _Avoid_: Card, row, item, trait (a trait is one kind of feature)
 
 **Feature source**:
-The class, subclass, race, background or feat that gives a feature to a
-character. A feature with none of these has the source Other. The source
+The class, subclass, race, background, feat or item that gives a feature
+to a character. A feature with none of these has the source Other. The source
 of a Compendium item is a different thing: the SRD or a pack.
 _Avoid_: Origin, source (alone), parent
 
@@ -85,20 +93,21 @@ _Avoid_: Section (a section is a heading of the All tab), folder, cluster
 
 **Option**:
 On the sheet, a feature entry in a group, for example Turn Undead below
-Channel Divinity. It can have a cost. The builder and the engine use the
-word for one choice of a selection. On the sheet, such a choice is a
-pick.
+Channel Divinity, or one named ability below the count of an item, for
+example Fireball below Staff of Fire. It can have a cost. The builder and
+the engine use the word for one choice of a selection. On the sheet, such
+a choice is a pick.
 _Avoid_: Sub-feature, child, ability
 
 **Section**:
-One of the five headings of the All tab of the Features & traits box:
-Resources, Actions, Bonus Actions, Reactions, and Features, Traits, and
-Feats.
+One of the six headings of the All tab of the Features & traits box:
+Resources, Items, Actions, Bonus Actions, Reactions, and Features, Traits,
+and Feats.
 _Avoid_: Group, category, list
 
 **App tab**:
 A tab of the Features & traits box that the app makes: All, one tab for
-each class, Race, Background, Feats and Other. The user can hide one, but
+each class, Race, Background, Feats, Items and Other. The user can hide one, but
 cannot rename or delete it.
 _Avoid_: Default tab, system tab, built-in tab
 
@@ -111,7 +120,7 @@ _Avoid_: Custom tab, favorite, folder
 What a tab of the Features & traits box lists and what the user moves as
 one thing: a feature entry with no group, a group with its options, or a
 resource with its options.
-_Avoid_: Item (alone, an item is a piece of content), row, block
+_Avoid_: Item (an item is a thing in the Inventory), row, block
 
 **Organization**:
 The changes that the user makes to the tabs of the Features & traits box
@@ -246,10 +255,88 @@ A level from 0 to 6 on the character. The app applies its effects on the
 speed and the hit point maximum, and level 6 is death.
 _Avoid_: Fatigue, exhaustion condition
 
-**AC pick**:
-The pair of armor and shield whose AC the sheet shows in place of the AC of
-the worn armor. It does not change the equipment.
-_Avoid_: AC override, equipped armor, loadout
+**Item**:
+A thing that a character has in the Inventory: a weapon, an armor, a
+shield, gear, treasure, a magic item or a custom item. In the docs of the
+Compendium, "item" also means one piece of content of a list.
+_Avoid_: Equipment (the name of the box), possession, object
+
+**Item type**:
+The group of an item: Weapon, Armor, Gear, Magic item or Treasure. The
+user reads the word "Type". It is not the subtype of an item, such as a
+martial melee weapon, a light armor or a wand.
+_Avoid_: Kind, category (the category of gear is its subtype)
+
+**Inventory**:
+The popup with all the items of one character: the list, the item panel
+and the list to add from. The Equipment step of the builder shows the same
+part with no dialog.
+_Avoid_: Items panel, backpack, equipment list
+
+**Equipped**:
+An item that is in use now, so that it changes the sheet: a weapon in use,
+the worn armor and shield, or a magic item. Gear, treasure and a custom
+item cannot be equipped.
+_Avoid_: Carried, in hand, worn (as a state of the Inventory), active
+
+**Attuned**:
+The equipped state of a magic item that needs attunement. The limit is 3,
+and the app marks a character with more.
+_Avoid_: Bonded
+
+**Custom item**:
+An item that the user makes on one character from a typed name. Its type
+is Gear or Treasure. It changes no value of the sheet and it cannot be
+equipped.
+_Avoid_: Homebrew item (a homebrew magic item is content of a form), other
+item
+
+**Item notes**:
+The text of the user on one item of one character. For a custom item it
+is the only text.
+_Avoid_: Description, comment, name
+
+**Consumable**:
+A fact of an item that one use spends: one use takes 1 from the quantity,
+for example a potion.
+_Avoid_: Used up, single-use
+
+**Base item**:
+The weapon or the armor that an option of a magic item is made from, for
+example the Longsword of a Longsword +1.
+_Avoid_: Base type, parent item
+
+**Item view**:
+The part that shows the facts and the text of one item, in a Compendium
+entry and in the item panel of the Inventory.
+_Avoid_: Item card, item detail
+
+**Total weight**:
+The weight of each item of the Inventory times its quantity, with the
+coins at 50 for a pound.
+_Avoid_: Load, encumbrance (a step of the mark)
+
+**Carrying capacity**:
+The Strength score times 15 lb., times the factor of the size for the
+capacity. The sheet marks a total weight above it.
+_Avoid_: Max load, weight limit
+
+**Size for the capacity**:
+The size that the carrying capacity uses. It starts at the size of the
+race, and the user can change it in the builder.
+_Avoid_: Carry size, size override
+
+**Variant encumbrance**:
+A switch of one character that gives the weight mark three steps:
+Encumbered, Heavily encumbered and Over capacity. It changes no value of
+the sheet.
+_Avoid_: Encumbrance rules, realistic weight
+
+**Coins**:
+The five counts of a character: cp, sp, ep, gp and pp. The app changes no
+coin into a different coin. "Gold" is the name of the box that shows their
+worth.
+_Avoid_: Money, currency, wealth
 
 **Step**:
 One part of the character builder, for example Class or Proficiencies. The
@@ -297,8 +384,8 @@ _Avoid_: Accordion, selection row
 **Compendium**:
 The set of reference pages for the SRD content and the homebrew content, and
 its menu item. It has a list for most types of content and an entry for most
-items: the subclasses have entries and no list, and the pact boons show only
-on the entry of the Warlock. It only reads content.
+pieces of content: the subclasses have entries and no list, and the pact
+boons show only on the entry of the Warlock. It only reads content.
 _Avoid_: Browse pages, wiki, library, reference (as the name of the feature)
 
 **Entry**:
