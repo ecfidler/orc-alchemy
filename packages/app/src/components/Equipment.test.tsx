@@ -141,7 +141,10 @@ test("a custom item is added, renamed, counted and removed", () => {
   fireEvent.change(treasure.getByLabelText("Custom item 1 name"), { target: { value: "Ruby" } });
   fireEvent.change(treasure.getByLabelText("Quantity: Ruby"), { target: { value: "3" } });
   fireEvent.click(treasure.getByRole("checkbox", { name: "Carried: Ruby" }));
-  expect(customItems(entity(), "custom-treasure")).toEqual([{ name: "Ruby", quantity: 3, equipped: false, starting: false }]);
+  // The item has an id (ORC-551), and each change writes by it.
+  expect(customItems(entity(), "custom-treasure")).toEqual([
+    { id: expect.stringMatching(/^[a-z0-9]{8}$/), name: "Ruby", quantity: 3, equipped: false, starting: false },
+  ]);
   // The custom item is a row of the table, with its name field in the Name cell and no weight (ORC-374).
   const row = treasure.getAllByRole("row")[1];
   expect([...row.children].map((cell) => cell.textContent)).toEqual(["", "", "—", "", ""]);

@@ -21,6 +21,7 @@ import {
   packContents,
   pickedItems,
   removeCustomItem,
+  removeStoredItem,
   setAttuned,
   setCarried,
   setQuantity,
@@ -28,6 +29,7 @@ import {
   wield,
   withPackWeights,
 } from "../engine/equipment.ts";
+import { isItemList } from "../items/identity.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { BoundedNumberField } from "./AbilityScores.tsx";
 import { SectionGroupProvider } from "./builder-context.tsx";
@@ -274,6 +276,8 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
   const run = useMutation();
   const { weights, packs } = useItemData();
   const list = selection.key;
+  // The Builder shows each selection with the tag equipment here: each is an engine list of the items.
+  const itemList = isItemList(list) ? list : null;
   const customKey = CUSTOM_VALUES[list];
   const items = useMemo(() => storedItems(entity!, list), [entity, list]);
   const custom = useMemo(() => (customKey ? customItems(entity!, customKey) : []), [entity, customKey]);
@@ -340,8 +344,10 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
                   weight={weights.get(item.key) ?? null}
                   quantity={item.quantity}
                   onQuantity={(n) => run((e, entity, opts) => setQuantity(e, entity, list, item.key, n, opts))}
-                  // An item removed is no longer attuned.
-                  onRemove={() => run((e, entity) => setAttuned(e, e.removeInventoryItem(entity, list, item.key), item.key, false))}
+                  // An item removed is no longer attuned, and its facts go with it.
+                  onRemove={() =>
+                    run((e, entity) => (itemList ? removeStoredItem(e, entity, itemList, item.key).entity : e.removeInventoryItem(entity, list, item.key)))
+                  }
                 />
               );
             })}
@@ -360,16 +366,16 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
                       aria-label={`Custom item ${i + 1} name`}
                       width="full"
                       value={item.name}
-                      onValueChange={(name) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { name }))}
+                      onValueChange={(name) => run((e, entity) => changeCustomItem(e, entity, customKey, item.id ?? i, { name }))}
                     />
                   )
                 }
                 carried={item.equipped}
-                onCarried={(equipped) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { equipped }))}
+                onCarried={(equipped) => run((e, entity) => changeCustomItem(e, entity, customKey, item.id ?? i, { equipped }))}
                 weight={null}
                 quantity={item.quantity}
-                onQuantity={(n) => run((e, entity) => changeCustomItem(e, entity, customKey, i, { quantity: n }))}
-                onRemove={() => run((e, entity) => removeCustomItem(e, entity, customKey, item.name))}
+                onQuantity={(n) => run((e, entity) => changeCustomItem(e, entity, customKey, item.id ?? i, { quantity: n }))}
+                onRemove={() => run((e, entity) => removeCustomItem(e, entity, customKey, item.id ?? i).entity)}
               />
             ))}
           </tbody>

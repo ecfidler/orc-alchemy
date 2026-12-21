@@ -9,6 +9,7 @@ import {
   foldPacks,
   itemWeights,
   pickedItems,
+  removeCustomItem,
   setAttuned,
   setCarried,
   setQuantity,
@@ -99,11 +100,36 @@ test("custom items: add, rename, carry and count", () => {
   const e = engine();
   let entity: StrictEntity = e.emptyCharacter();
   entity = addCustomItem(e, entity, "custom-treasure");
-  expect(customItems(entity, "custom-treasure")).toEqual([{ name: "New Custom Item", quantity: 1, equipped: true, starting: false }]);
-  entity = changeCustomItem(e, entity, "custom-treasure", 0, { name: "Ruby" });
-  entity = changeCustomItem(e, entity, "custom-treasure", 0, { equipped: false });
-  entity = changeCustomItem(e, entity, "custom-treasure", 0, { quantity: 3 });
-  expect(customItems(entity, "custom-treasure")).toEqual([{ name: "Ruby", quantity: 3, equipped: false, starting: false }]);
+  const id = customItems(entity, "custom-treasure")[0]!.id!;
+  expect(id).toMatch(/^[a-z0-9]{8}$/);
+  expect(customItems(entity, "custom-treasure")).toEqual([{ id, name: "New Custom Item", quantity: 1, equipped: true, starting: false }]);
+  entity = changeCustomItem(e, entity, "custom-treasure", id, { name: "Ruby" });
+  entity = changeCustomItem(e, entity, "custom-treasure", id, { equipped: false });
+  entity = changeCustomItem(e, entity, "custom-treasure", id, { quantity: 3 });
+  expect(customItems(entity, "custom-treasure")).toEqual([{ id, name: "Ruby", quantity: 3, equipped: false, starting: false }]);
+});
+
+test("the custom item writers write by id and keep the keys that they do not change (ORC-551)", () => {
+  const e = engine();
+  const STARTING = "~:orcpub.dnd.e5.character.equipment/class-starting-equipment?";
+  const NAME = "~:orcpub.dnd.e5.character.equipment/name";
+  const QUANTITY = "~:orcpub.dnd.e5.character.equipment/quantity";
+  const ID = "~:orc-alchemy.items/id";
+  // Two items as the old app saved them, with no id: the index names one until it has an id.
+  let entity: StrictEntity = e.setValue(e.emptyCharacter(), "custom-equipment", [
+    { [NAME]: "Rope", [STARTING]: true },
+    { [NAME]: "Rope", "~:other": 1 },
+  ]);
+  expect(customItems(entity, "custom-equipment").map((item) => item.id)).toEqual([null, null]);
+  entity = changeCustomItem(e, entity, "custom-equipment", 1, { quantity: 2 });
+  const [first, second] = customItems(entity, "custom-equipment").map((item) => item.id!);
+  entity = changeCustomItem(e, entity, "custom-equipment", first!, { quantity: 4 });
+  const stored = (next: StrictEntity) => JSON.parse(JSON.stringify(next))["~:orcpub.entity.strict/values"]["~:orcpub.dnd.e5.character/custom-equipment"] ?? [];
+  const firstElement = { [NAME]: "Rope", [STARTING]: true, [ID]: first, [QUANTITY]: 4 };
+  expect(stored(entity)).toEqual([firstElement, { [NAME]: "Rope", "~:other": 1, [ID]: second, [QUANTITY]: 2 }]);
+  // An id that no item has changes nothing; a remove takes only the item with the id.
+  expect(stored(changeCustomItem(e, entity, "custom-equipment", "zzzzzzzz", { name: "X" }))).toEqual(stored(entity));
+  expect(stored(removeCustomItem(e, entity, "custom-equipment", second!).entity)).toEqual([firstElement]);
 });
 
 test("Dueling: the main hand set by the builder sets the off hand to none, which gives fighter-5 its +2 damage", () => {
