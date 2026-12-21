@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.7.0"
+version: "0.8.0"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -64,6 +64,7 @@ Write each question so that I can answer it without the other questions and with
 - `options` are the real choices, two to four, each with a `label` and a `detail` that says what happens. The page adds "Something else" itself.
 - `recommended` is the `key` of one option, and `why` is one or two sentences.
 - An open question with no fixed choices has an empty `options` list and no `recommended`. I answer it in the note, and the page does not let me send the round without that note.
+- **Texts to approve** (new user-facing texts, labels, help lines) go in a texts question, never as quotes inside `body` (ORC-550). Give an empty `options` list and a `texts` list: one entry for each text, with an `id`, a `where` that names the place ("Help line under the Uses rule"), and the exact `text`. On a prototype page, add `variant` to show where the text is. I approve, change or remove each text; Change opens the text in a field, and I write the new text there. A text with no answer is approved when I send. Do not add `recommended`: approve is the default.
 
 Put facts that more than one question needs in `background`, as short paragraphs.
 
@@ -87,6 +88,16 @@ Add the round to the page with `ArtifactData`, action `set`, collection `rounds`
       ],
       "recommended": "a",
       "why": "The user sees all the options at one time."
+    },
+    {
+      "id": "q2",
+      "title": "The new texts",
+      "options": [],
+      "texts": [
+        { "id": "help", "where": "Help line under the Uses rule", "text": "Each character that has the item gets these uses." },
+        { "id": "review-title", "where": "Title of the Review page", "text": "Review uses: Magic items" }
+      ],
+      "why": "The help line says what the form does not show."
     }
   ]
 }
@@ -155,6 +166,7 @@ Done when the watch is on and the widget card is posted, or the message of two l
 ```
 
 - `choice` is the `key` of an option, or `other`. With `other` or with no `choice`, the note is the answer.
+- A texts question has `texts` in place of `choice`: `{ "help": { "choice": "change", "text": "The new text." }, "review-title": { "choice": "remove" }, "other-id": { "choice": "approve", "byDefault": true } }`. Use a changed text word for word: it is my text.
 - `byDefault: true` means that I sent the round without an answer to that question, so it took the recommendation. Record it as the recommendation.
 - A note beside a choice changes or limits that choice. Read each note.
 - `submitted: false` means that I have not sent the round. Tell me, and wait.

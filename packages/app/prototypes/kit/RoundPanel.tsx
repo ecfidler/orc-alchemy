@@ -1,7 +1,9 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import { type Edge, usePanelSize } from "./panelSize.ts";
-import { type Answer, counts, isAnswered, NO_ANSWERS, OTHER, type RoundQuestion } from "./rounds.ts";
+import { type Answer, counts, isAnswered, isTexts, NO_ANSWERS, OTHER, type RoundQuestion } from "./rounds.ts";
+import { TextsAnswer } from "./TextsAnswer.tsx";
 import type { AnswerState, SendResult, useRounds } from "./useRounds.ts";
+import { VariantLink, type VariantLinks } from "./VariantLink.tsx";
 
 const SEND_TEXT: Record<SendResult | "sending", string> = {
   sending: "Sending...",
@@ -13,15 +15,6 @@ const SEND_TEXT: Record<SendResult | "sending", string> = {
 
 type Rounds = ReturnType<typeof useRounds>;
 type SetAnswer = Rounds["setAnswer"];
-
-/** What a link to a variant needs. */
-type VariantLinks = {
-  /** The variant on the stage, so that its links show as current. */
-  current: string;
-  /** The label of each variant, by id. */
-  labels: Record<string, string>;
-  show: (variant: string) => void;
-};
 
 type Props = Pick<Rounds, "rounds" | "answers" | "setAnswer" | "send" | "notify" | "saveFailed"> & {
   links: VariantLinks;
@@ -200,7 +193,7 @@ function QuestionView({ round, index, question, answer, locked, links, setAnswer
   const choices = question.options.length > 0 ? [...question.options, { key: OTHER, label: "Something else", detail: "Say what in the note." }] : [];
   const choose = (key: string) => setAnswer(round, question.id, { choice: key });
   return (
-    <li className="proto-question" data-answered={isAnswered(answer) ? "" : undefined}>
+    <li className="proto-question" data-answered={isAnswered(question, answer) ? "" : undefined}>
       <h3>
         <span>{index + 1}.</span> {question.title}
       </h3>
@@ -230,22 +223,13 @@ function QuestionView({ round, index, question, answer, locked, links, setAnswer
           ))}
         </div>
       )}
+      {isTexts(question) && <TextsAnswer round={round} question={question} answer={answer} locked={locked} links={links} setAnswer={setAnswer} />}
       {question.why && <p className="proto-why">Why the recommendation: {question.why}</p>}
       <label className="proto-question-note">
-        {choices.length > 0 ? "Note (optional)" : "Your answer"}
+        {choices.length > 0 || isTexts(question) ? "Note (optional)" : "Your answer"}
         <textarea rows={2} value={answer?.note ?? ""} disabled={locked} onChange={(event) => setAnswer(round, question.id, { note: event.target.value })} />
       </label>
       {question.outcome && <p className="proto-outcome">Recorded: {question.outcome}</p>}
     </li>
-  );
-}
-
-function VariantLink({ variant, links: { current, labels, show } }: { variant: string; links: VariantLinks }) {
-  const label = labels[variant];
-  if (!label) return null;
-  return (
-    <button type="button" className="proto-variant-link" aria-current={variant === current ? "true" : undefined} onClick={() => show(variant)}>
-      {variant === current ? `Showing ${label}` : `Show ${label}`}
-    </button>
   );
 }

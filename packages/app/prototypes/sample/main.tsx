@@ -53,6 +53,18 @@ const definition: PrototypeDefinition = {
           options: [],
           variants: ["top", "dialog"],
         },
+        {
+          id: "q3",
+          title: "The new texts",
+          body: "The texts that a user reads in the two new places. Approve, change or remove each one.",
+          options: [],
+          texts: [
+            { id: "placeholder", where: "Field, before you type", text: "Name of the item", variant: "top" },
+            { id: "dialog-title", where: "Title of the dialog", text: "Add an item", variant: "dialog" },
+            { id: "empty", where: "Under an empty list", text: "No items yet. Add one with the field above.", variant: "top" },
+          ],
+          why: "Each text says what to do in a few plain words.",
+        },
       ],
     },
   ],

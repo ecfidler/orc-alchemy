@@ -13,12 +13,27 @@ export type RoundOption = {
   variant?: string;
 };
 
+/** One text that the owner approves, changes or removes, in a texts question. */
+export type RoundText = {
+  id: string;
+  /** Where the user reads the text, for example "Help line under the Uses rule". */
+  where?: string;
+  text: string;
+  /** The variant that shows the text. */
+  variant?: string;
+};
+
 export type RoundQuestion = {
   id: string;
   title: string;
   body?: string;
   /** Two to four choices. An empty list makes an open question: the answer is the note. */
   options: RoundOption[];
+  /**
+   * The texts to approve, one row each (ORC-550). A question with texts has no options: each text is approved,
+   * changed or removed, and a text with no answer is approved by default.
+   */
+  texts?: RoundText[];
   recommended?: string;
   why?: string;
   /** The variants that the question is about, for a question whose options are not variants. */
@@ -38,8 +53,11 @@ export type Round = {
   questions: RoundQuestion[];
 };
 
-/** The answer to one question: the key of an option or "other", and a note. */
-export type Answer = { choice?: string; note?: string; byDefault?: boolean };
+/** The answer to one text of a texts question: the new text goes with "change". */
+export type TextAnswer = { choice: "approve" | "change" | "remove"; text?: string; byDefault?: boolean };
+
+/** The answer to one question: the key of an option or "other", and a note. A texts question has `texts`. */
+export type Answer = { choice?: string; note?: string; byDefault?: boolean; texts?: Record<string, TextAnswer> };
 
 /** The document `answers/<round id>`, as the round page writes it. */
 export type RoundAnswers = {
@@ -54,12 +72,21 @@ export const NO_ANSWERS: RoundAnswers = { answers: {}, submitted: false, submitt
 /** The key of the choice "Something else", which the panel adds to each question with options. */
 export const OTHER = "other";
 
-export function isAnswered(answer: Answer | undefined): boolean {
-  return !!(answer && (answer.choice || answer.note?.trim()));
+/** True for a question whose answer is a choice for each of its texts. */
+export function isTexts(question: RoundQuestion): question is RoundQuestion & { texts: RoundText[] } {
+  return Array.isArray(question.texts) && question.texts.length > 0;
 }
 
+/** True when the question has an answer: a choice or a note, or for a texts question a choice for each text. */
+export function isAnswered(question: RoundQuestion, answer: Answer | undefined): boolean {
+  if (!answer) return false;
+  if (isTexts(question)) return question.texts.every((text) => answer.texts?.[text.id]?.choice);
+  return !!(answer.choice || answer.note?.trim());
+}
+
+/** True when a question with no answer takes a default: its recommendation, or "approve" for each text. */
 function hasRecommendation(question: RoundQuestion) {
-  return question.options.some((option) => option.key === question.recommended);
+  return isTexts(question) || question.options.some((option) => option.key === question.recommended);
 }
 
 /** How many questions have an answer, and how many open questions still need their note. */
@@ -67,7 +94,7 @@ export function counts(round: Round, answers: RoundAnswers) {
   let done = 0;
   let open = 0;
   for (const question of round.questions) {
-    if (isAnswered(answers.answers[question.id])) done++;
+    if (isAnswered(question, answers.answers[question.id])) done++;
     else if (!hasRecommendation(question)) open++;
   }
   return { done, total: round.questions.length, open };
@@ -77,11 +104,39 @@ export function counts(round: Round, answers: RoundAnswers) {
 export function withDefaults(round: Round, answers: RoundAnswers): Record<string, Answer> {
   const result: Record<string, Answer> = { ...answers.answers };
   for (const question of round.questions) {
-    if (!isAnswered(result[question.id]) && hasRecommendation(question)) {
-      result[question.id] = { ...result[question.id], choice: question.recommended!, byDefault: true };
+    const answer = result[question.id];
+    if (isAnswered(question, answer) || !hasRecommendation(question)) continue;
+    if (isTexts(question)) {
+      const texts = { ...answer?.texts };
+      for (const text of question.texts) texts[text.id] ??= { choice: "approve", byDefault: true };
+      result[question.id] = { ...answer, texts };
+    } else {
+      result[question.id] = { ...answer, choice: question.recommended!, byDefault: true };
     }
   }
   return result;
+}
+
+/** The answer line of a texts question: the counts, then one line for each text that is changed or removed. */
+function textsLine(question: RoundQuestion & { texts: RoundText[] }, answer: Answer): string {
+  const all = question.texts.map((text) => ({ text, answer: answer.texts?.[text.id] }));
+  const approved = all.filter((each) => each.answer?.choice === "approve");
+  const byDefault = approved.filter((each) => each.answer?.byDefault).length;
+  const changed = all.filter((each) => each.answer?.choice === "change");
+  const removed = all.filter((each) => each.answer?.choice === "remove");
+  const open = all.length - approved.length - changed.length - removed.length;
+  const parts = [
+    `${approved.length} approved${byDefault ? ` (${byDefault} by default)` : ""}`,
+    ...(changed.length ? [`${changed.length} changed`] : []),
+    ...(removed.length ? [`${removed.length} removed`] : []),
+    ...(open ? [`${open} with no answer`] : []),
+  ];
+  const name = (text: RoundText) => text.where ?? text.id;
+  const details = [
+    ...changed.map((each) => `\n   Changed, ${name(each.text)}: "${each.answer?.text?.trim() ?? ""}"`),
+    ...removed.map((each) => `\n   Removed, ${name(each.text)}: "${each.text.text}"`),
+  ];
+  return `${parts.join(", ")}${details.join("")}`;
 }
 
 /** The text of the comment that tells the thread the round is answered (the round page's summary), cut to fit a comment. */
@@ -89,8 +144,11 @@ export function summaryText(round: Round, answers: Record<string, Answer>): stri
   const lines = round.questions.map((question, index) => {
     const answer = answers[question.id] ?? {};
     const option = question.options.find((each) => each.key === answer.choice);
-    let line = `Q${index + 1} ${question.title}: ${option ? option.label : answer.choice === OTHER ? "Something else" : "(no answer)"}`;
-    if (answer.choice && answer.choice === question.recommended) line += answer.byDefault ? " (recommendation, by default)" : " (recommendation)";
+    let line = `Q${index + 1} ${question.title}: `;
+    if (isTexts(question)) line += textsLine(question, answer);
+    else line += option ? option.label : answer.choice === OTHER ? "Something else" : "(no answer)";
+    if (!isTexts(question) && answer.choice && answer.choice === question.recommended)
+      line += answer.byDefault ? " (recommendation, by default)" : " (recommendation)";
     if (answer.note?.trim()) line += `\n   Note: ${answer.note.trim()}`;
     return line;
   });
@@ -119,7 +177,11 @@ export function readRound(id: string, data: unknown): Round | null {
   if (!Array.isArray(value.questions)) return null;
   const questions = value.questions
     .filter((question): question is RoundQuestion => typeof question?.id === "string" && typeof question.title === "string")
-    .map((question) => ({ ...question, options: Array.isArray(question.options) ? question.options : [] }));
+    .map((question) => {
+      const texts = Array.isArray(question.texts) ? question.texts.filter((text) => typeof text?.id === "string" && typeof text.text === "string") : [];
+      const { texts: _texts, ...rest } = question;
+      return { ...rest, options: Array.isArray(question.options) ? question.options : [], ...(texts.length > 0 && { texts }) };
+    });
   return {
     id,
     title: typeof value.title === "string" ? value.title : id,

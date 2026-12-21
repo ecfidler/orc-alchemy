@@ -82,6 +82,8 @@ A prototype page can hold the decision round of its ticket (ORC-549). The owner 
 questions on one page. The **Questions** panel is at the right of the page. It has the same questions, answers and
 Send as the Decision Rounds page (`.claude/skills/decision-rounds/`), and the answers have the same shape.
 
+- A question with `texts` (ORC-550) lists texts to approve, one row each, with Approve, Change and Remove. A text with
+  `variant` gets a link to the variant that shows it.
 - An option with `variant: "<id>"` gets a link that shows that variant. A question about variants with no options of
   their own, for example an open question, takes `variants: ["<id>", ...]`.
 - The panel floats over the page at the bottom right. It is expanded while a round is not sent. A click on its head

@@ -114,6 +114,18 @@ textarea::placeholder { color: var(--ink-muted); opacity: 1; }
   #toc-toggle[aria-expanded="true"] { border-color: var(--info); background: var(--bubble); }
   .toc button { min-height: 40px; padding-block: 10px; }
 }
+/* A texts question (ORC-550): one row for each text that the owner approves, changes or removes. */
+.texts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.text-row { border: 1px solid var(--rule-strong); border-radius: var(--r-md); padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+.text-row[data-choice="approve"] { border-color: var(--success); box-shadow: inset 3px 0 0 var(--success); }
+.text-row[data-choice="change"] { border-color: var(--info); background: var(--bubble); }
+.text-row[data-choice="change"] blockquote, .text-row[data-choice="remove"] blockquote { text-decoration: line-through; color: var(--ink-muted); }
+.text-row blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--rule-strong); white-space: pre-wrap; }
+.seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--rule-strong); border-radius: var(--r-md); overflow: hidden; }
+.seg button { border: 0; border-radius: 0; min-height: 40px; padding: 8px 16px; }
+.seg button + button { border-left: 1px solid var(--rule-strong); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled[aria-pressed="true"] { background: var(--ink-muted); color: var(--paper); }
 .empty { border: 1px dashed var(--rule-strong); border-radius: var(--r-lg); padding: 28px 18px; color: var(--ink-muted); }
 .err { color: var(--danger); }
 pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px solid var(--rule-strong); padding: 10px; font: 13px/1.5 var(--sans); margin: 0; }
@@ -163,8 +175,19 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   var tocOpen = false;  // a narrow window shows the list of questions only while this is true
 
   function roundState(id) { return state[id] || (state[id] = { answers: {}, submitted: false, loaded: false }); }
-  function isAnswered(a) { return !!(a && (a.choice || (a.note || "").trim())); }
-  function hasRec(q) { return (q.options || []).some(function (o) { return o.key === q.recommended; }); }
+  // A texts question (ORC-550) has a list of texts and no options. Each text is approved, changed or removed.
+  function isTexts(q) { return Array.isArray(q.texts) && q.texts.length > 0; }
+  function isAnswered(a, q) {
+    if (!a) return false;
+    if (q && isTexts(q)) return q.texts.every(function (t) { return a.texts && a.texts[t.id] && a.texts[t.id].choice; });
+    return !!(a.choice || (a.note || "").trim());
+  }
+  // A question with no answer takes a default: its recommendation, or "approve" for each text of a texts question.
+  function hasRec(q) { return isTexts(q) || (q.options || []).some(function (o) { return o.key === q.recommended; }); }
+  function approveRest(q, a, byDefault) {
+    a.texts = a.texts || {};
+    q.texts.forEach(function (t) { if (!a.texts[t.id] || !a.texts[t.id].choice) a.texts[t.id] = byDefault ? { choice: "approve", byDefault: true } : { choice: "approve" }; });
+  }
   function byId(id) { return rounds.filter(function (r) { return r.id === id; })[0]; }
   function round() { return byId(currentId); }
   function hashId() { try { return decodeURIComponent((location.hash || "").slice(1)); } catch (e) { return ""; } }
@@ -195,16 +218,37 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
   function counts(r, s) {
     var n = 0;
     var open = 0;
-    r.questions.forEach(function (q) { if (isAnswered(s.answers[q.id])) n++; else if (!hasRec(q)) open++; });
+    r.questions.forEach(function (q) { if (isAnswered(s.answers[q.id], q)) n++; else if (!hasRec(q)) open++; });
     return { done: n, total: r.questions.length, open: open };
+  }
+
+  // The answer of a texts question: the counts, then a line for each text that is changed or removed.
+  function textsLine(q, a) {
+    var all = q.texts.map(function (t) { return { t: t, a: (a.texts || {})[t.id] }; });
+    var of = function (c) { return all.filter(function (x) { return x.a && x.a.choice === c; }); };
+    var approved = of("approve"), changed = of("change"), removed = of("remove");
+    var byDefault = approved.filter(function (x) { return x.a.byDefault; }).length;
+    var rest = all.length - approved.length - changed.length - removed.length;
+    var parts = [approved.length + " approved" + (byDefault ? " (" + byDefault + " by default)" : "")];
+    if (changed.length) parts.push(changed.length + " changed");
+    if (removed.length) parts.push(removed.length + " removed");
+    if (rest) parts.push(rest + " with no answer");
+    var name = function (t) { return t.where || t.id; };
+    return parts.join(", ")
+      + changed.map(function (x) { return "\n   Changed, " + name(x.t) + ": \"" + (x.a.text || "").trim() + "\""; }).join("")
+      + removed.map(function (x) { return "\n   Removed, " + name(x.t) + ": \"" + x.t.text + "\""; }).join("");
   }
 
   function summaryText(r, s) {
     return r.title + "\n" + r.questions.map(function (q, i) {
       var a = s.answers[q.id] || {};
       var opt = (q.options || []).filter(function (o) { return o.key === a.choice; })[0];
-      var line = "Q" + (i + 1) + " " + q.title + ": " + (opt ? opt.label : a.choice === "other" ? "Something else" : "(no answer)");
-      if (a.choice && a.choice === q.recommended) line += a.byDefault ? " (recommendation, by default)" : " (recommendation)";
+      var line = "Q" + (i + 1) + " " + q.title + ": ";
+      if (isTexts(q)) line += textsLine(q, a);
+      else {
+        line += opt ? opt.label : a.choice === "other" ? "Something else" : "(no answer)";
+        if (a.choice && a.choice === q.recommended) line += a.byDefault ? " (recommendation, by default)" : " (recommendation)";
+      }
       if ((a.note || "").trim()) line += "\n   Note: " + a.note.trim();
       return line;
     }).join("\n");
@@ -232,7 +276,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
 
   // The state of a question in the list: it has an answer, it has none, or it has none and no recommendation to take.
   var STATE_TEXT = { answered: "Answered", none: "Not answered", note: "Needs your note" };
-  function questionState(q, a) { return isAnswered(a) ? "answered" : hasRec(q) ? "none" : "note"; }
+  function questionState(q, a) { return isAnswered(a, q) ? "answered" : hasRec(q) ? "none" : "note"; }
   function questionLabel(q, i) { return (i + 1) + ". " + q.title; }
   function eachTocRow(r, fn) {
     r.questions.forEach(function (q) { var row = $("toc-row-" + q.id); if (row) fn(row, q); });
@@ -344,7 +388,10 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
 
   function send(r, s) {
     r.questions.forEach(function (q) {
-      if (!isAnswered(s.answers[q.id]) && hasRec(q)) s.answers[q.id] = { choice: q.recommended, note: "", byDefault: true };
+      var a = s.answers[q.id];
+      if (isAnswered(a, q) || !hasRec(q)) return;
+      if (isTexts(q)) approveRest(q, a || (s.answers[q.id] = { note: "" }), true);
+      else s.answers[q.id] = { choice: q.recommended, note: (a && a.note) || "", byDefault: true };
     });
     s.submitted = true; s.submittedAt = new Date().toISOString();
     paint();
@@ -377,16 +424,57 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     save(r.id); markCard(q, a); paintBar();
   }
   function markCard(q, a) {
-    var el = $("state-" + q.id); if (el) el.textContent = isAnswered(a) ? STATE_TEXT.answered : "";
+    var el = $("state-" + q.id); if (el) el.textContent = isAnswered(a, q) ? STATE_TEXT.answered : "";
+  }
+
+  // The texts of a texts question: each text with Approve, Change and Remove. Change opens the text in a field, so
+  // that the owner writes the new text in place.
+  function textsList(r, q, a, locked) {
+    var s = roundState(r.id);
+    var wrap = h("div", { class: "field" });
+    var list = h("ol", { class: "texts" });
+    var answerOf = function () { var x = s.answers[q.id] || (s.answers[q.id] = { note: "" }); x.texts = x.texts || {}; delete x.byDefault; return x; };
+    var changed = function () { picked = true; save(r.id); paint(); };
+    q.texts.forEach(function (t) {
+      var ta = (a.texts || {})[t.id] || {};
+      var row = h("li", { class: "text-row", "data-choice": ta.choice || null });
+      if (t.where) row.append(h("span", { class: "label", text: t.where }));
+      row.append(h("blockquote", { text: t.text }));
+      var seg = h("div", { class: "seg", role: "group", "aria-label": "Answer for: " + (t.where || t.text) });
+      [["approve", "Approve"], ["change", "Change"], ["remove", "Remove"]].forEach(function (c) {
+        var bid = "seg-" + r.id + "-" + q.id + "-" + t.id + "-" + c[0];
+        seg.append(h("button", { type: "button", id: bid, "aria-pressed": String(ta.choice === c[0]), disabled: locked, text: c[1], onclick: function () {
+          var x = answerOf();
+          x.texts[t.id] = c[0] === "change" ? { choice: "change", text: (x.texts[t.id] && x.texts[t.id].text) || t.text } : { choice: c[0] };
+          changed();
+          // The paint builds the card again: the focus goes to the new field, or back to the same button.
+          var next = $(c[0] === "change" ? "text-" + r.id + "-" + q.id + "-" + t.id : bid); if (next) next.focus({ preventScroll: true });
+        } }));
+      });
+      row.append(seg);
+      if (ta.choice === "change") {
+        var id = "text-" + r.id + "-" + q.id + "-" + t.id;
+        var field = h("textarea", { id: id, disabled: locked, oninput: function () { var x = answerOf(); x.texts[t.id] = { choice: "change", text: field.value }; picked = true; markCard(q, x); saveSoon(r.id); paintBar(); } });
+        field.value = ta.text || "";
+        row.append(h("div", { class: "field" }, h("label", { class: "label", for: id, text: "New text" }), field));
+      }
+      list.append(row);
+    });
+    wrap.append(list);
+    var rest = q.texts.filter(function (t) { return !((a.texts || {})[t.id] || {}).choice; }).length;
+    if (!locked && rest) wrap.append(h("div", { class: "bulk" }, h("button", { type: "button", text: rest === q.texts.length ? "Approve all" : "Approve the other " + rest,
+      onclick: function () { approveRest(q, answerOf(), false); changed(); } })));
+    return wrap;
   }
 
   function card(r, q, i) {
     var s = roundState(r.id), a = s.answers[q.id] || {}, locked = s.submitted;
     var el = h("section", { class: "q", id: "card-" + q.id, tabindex: "-1", "aria-labelledby": "title-" + q.id });
-    el.append(h("div", { class: "q-head" }, h("h2", { id: "title-" + q.id, text: questionLabel(q, i) }), h("span", { class: "label q-state", id: "state-" + q.id, text: isAnswered(a) ? STATE_TEXT.answered : "" })));
+    el.append(h("div", { class: "q-head" }, h("h2", { id: "title-" + q.id, text: questionLabel(q, i) }), h("span", { class: "label q-state", id: "state-" + q.id, text: isAnswered(a, q) ? STATE_TEXT.answered : "" })));
     if (q.body) el.append(h("p", { text: q.body }));
+    if (isTexts(q)) el.append(textsList(r, q, a, locked));
     var opts = h("div", { class: "opts", role: "radiogroup", "aria-label": q.title });
-    (q.options || []).concat([{ key: "other", label: "Something else", detail: "Say what you want in the note." }]).forEach(function (o) {
+    if (!isTexts(q)) (q.options || []).concat([{ key: "other", label: "Something else", detail: "Say what you want in the note." }]).forEach(function (o) {
       var id = "opt-" + r.id + "-" + q.id + "-" + o.key;
       var input = h("input", { type: "radio", name: "q-" + r.id + "-" + q.id, id: id, disabled: locked, onchange: function () { pick(r, q, o.key); } });
       input.checked = a.choice === o.key;
@@ -394,7 +482,7 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
       if (o.key === q.recommended) label.append(h("span", { class: "tag-rec", text: "Recommended" }));
       opts.append(h("label", { class: "opt", for: id }, input, label, o.detail ? h("span", { class: "opt-detail", text: o.detail }) : null));
     });
-    el.append(opts);
+    if (!isTexts(q)) el.append(opts);
     if (q.why) el.append(h("p", { class: "why" }, h("b", { text: "Why " }), q.why));
     var ta = h("textarea", { id: "note-" + r.id + "-" + q.id, placeholder: "A condition, an exception, or a question back", disabled: locked,
       oninput: function () { var x = s.answers[q.id] || (s.answers[q.id] = {}); x.note = ta.value; delete x.byDefault; picked = true; markCard(q, x); saveSoon(r.id); paintBar(); } });
@@ -422,7 +510,10 @@ pre.copy { white-space: pre-wrap; background: var(--paper-raised); border: 1px s
     }
     if (!s.submitted) kids.push(h("div", { class: "bulk" },
       h("button", { type: "button", text: "Accept all recommendations", onclick: function () {
-        r.questions.forEach(function (q) { var a = s.answers[q.id] || (s.answers[q.id] = { note: "" }); if (!a.choice && hasRec(q)) a.choice = q.recommended; });
+        r.questions.forEach(function (q) {
+          var a = s.answers[q.id] || (s.answers[q.id] = { note: "" });
+          if (isTexts(q)) approveRest(q, a, false); else if (!a.choice && hasRec(q)) a.choice = q.recommended;
+        });
         picked = true; save(r.id); paint(); } }),
       h("span", { text: "Fills each question you have not answered. You can still change one." })));
     r.questions.forEach(function (q, i) { kids.push(card(r, q, i)); });
