@@ -81,6 +81,8 @@ export interface InventoryItem {
   view: ViewedItem;
   /** The Notes of the user. */
   notes?: string;
+  /** The facts hold uses that the user set by hand: a remove asks first (inventory.md "Remove an item"). */
+  usesByHand?: true;
   /** The count of the uses; none for an item with no amount. */
   count?: ItemCount;
   /** The lb of one item; none for an item with no weight. */
@@ -173,6 +175,12 @@ const STRENGTH = "orcpub.dnd.e5.character/str";
 
 const builtInventory = (built: Built2014, list: ItemList) => built[BUILT_LISTS[list]] ?? {};
 
+/** The quantity of the item of the key in the built list; undefined when the build does not list it. */
+export const builtQuantity = (built: Built2014, list: ItemList, key: string): number | undefined => {
+  const value = builtInventory(built, list)[key]?.[QUANTITY];
+  return value === undefined ? undefined : Number(value);
+};
+
 /** True when the character has a magic item, or stores one. */
 export const hasMagicItems = (built: Built2014): boolean => MAGIC_LISTS.some((list) => Object.keys(builtInventory(built, list)).length > 0);
 
@@ -224,8 +232,9 @@ function listRows(r: Reader, list: ItemList): { key: string; quantity: number }[
       ? new Set([...Object.keys(builtInventory(built, "magic-weapons")), ...Object.keys(builtInventory(built, "magic-armor"))])
       : null;
   return [...new Set([...stored.keys(), ...Object.keys(builtItems)])].flatMap((key) => {
-    if (stored.has(key)) return [{ key, quantity: Number(builtItems[key]?.[QUANTITY] ?? stored.get(key)) }];
     const picked = factsOf(r, itemIdentity(list, key)).picked;
+    // A stored item that a pick also gives: the build has the quantity of the pick, thus its picked facts come first.
+    if (stored.has(key)) return [{ key, quantity: picked?.quantity ?? Number(builtItems[key]?.[QUANTITY] ?? stored.get(key)) }];
     if (elsewhere?.has(key) || picked?.removed) return [];
     return [{ key, quantity: picked?.quantity ?? Number(builtItems[key]?.[QUANTITY] ?? 1) }];
   });
@@ -307,6 +316,7 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     homebrew: record !== undefined || leftOut,
     view: record ? { list, key, record } : { list, key },
     ...(own.notes && { notes: own.notes }),
+    ...(own.uses && { usesByHand: true as const }),
     ...(usable && { count: countOf(itemUses(list, key, { byHand: own.uses }), quantity, r.spent.get(`item/${identity}`) ?? 0) }),
     weight: weightOf(r, list, key, homebrew),
     ...(usable && !record && { link: compendiumLink(list, key, name, r.data.compendiumWords ?? [], r.data.entryNames?.get(key)) }),
@@ -333,6 +343,7 @@ function customRows(r: Reader): InventoryItem[] {
         homebrew: false,
         view: { custom: type === "treasure" ? "treasure" : "gear", facts: own },
         ...(own.notes && { notes: own.notes }),
+        ...(own.uses && { usesByHand: true as const }),
         count: countOf(own.uses, item.quantity, r.spent.get(`item/${identity}`) ?? 0),
         weight: own.weight,
         lineKey: `${list}:${place}`,

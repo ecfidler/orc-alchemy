@@ -219,6 +219,12 @@ export function setQuantity(e: Engine, entity: StrictEntity, list: string, key: 
   return e.setField(entity, [list, key], { [EQUIPPED]: item[EQUIPPED] === true, [QUANTITY]: quantity }, content);
 }
 
+/** Sets the quantity of a stored item, as the quantity field of the Inventory (ORC-558): the other keys stay. */
+export function setStoredQuantity(e: Engine, entity: StrictEntity, list: ItemList, key: string, quantity: number): StrictEntity {
+  const item = storedItemValue(entity, list, key);
+  return item === undefined ? entity : e.setField(entity, [list, key], { ...item, [QUANTITY]: quantity });
+}
+
 /** Puts an item key, or "none", in a hand. The main hand also sets the off hand to none, as the old sheet. */
 export function wield(e: Engine, entity: StrictEntity, key: Hand, itemKey: string) {
   const next = e.setValue(entity, key, `~:${itemKey}`);
@@ -351,6 +357,21 @@ export function removeStoredItem(e: Engine, entity: StrictEntity, list: ItemList
   if (attunedItems(next).includes(key)) next = setAttuned(e, next, key, false);
   next = withoutWorn(e, next, key);
   return removeItemFacts(e, next, itemIdentity(list, key));
+}
+
+/** The stored value of an item of an inventory list, with all its keys; undefined when the list does not store the item. */
+export const storedItemValue = (entity: StrictEntity, list: ItemList, key: string): ItemValue | undefined =>
+  storedValues(entity, list).find(([k]) => k === key)?.[1];
+
+/** Stores an item again with its value from storedItemValue, as Undo of a remove does (ORC-558). */
+export function restoreStoredItem(e: Engine, entity: StrictEntity, list: ItemList, key: string, value: ItemValue): StrictEntity {
+  return e.setField(e.addInventoryItem(entity, list, key), [list, key], value);
+}
+
+/** Puts a custom element back in its vector at `index`, as Undo of a remove does (ORC-558). */
+export function restoreCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, index: number, element: Record<string, unknown>): StrictEntity {
+  const items = customElements(entity, valueKey);
+  return e.setValue(entity, valueKey, [...items.slice(0, index), element, ...items.slice(index)]);
 }
 
 const FRACTIONS: Record<string, number> = { "": 0, "½": 0.5, "¼": 0.25, "/2": 0.5, "/4": 0.25 };

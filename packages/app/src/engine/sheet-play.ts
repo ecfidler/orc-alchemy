@@ -22,8 +22,9 @@ export interface SheetPlay extends FeaturesRecord {
   /** True when the text is a refusal, which shows on the danger red (ORC-486). */
   statusRefused?: boolean;
   /**
-   * Undoes the last cast, as one sheet change, after a click on the Undo button of its toast (ORC-502). It is there only
-   * while the text is the text of a cast: the next action, or any other sheet change, takes it away.
+   * Undoes the last cast or the last remove of an item, as one sheet change, after a click on the Undo button of its
+   * toast (ORC-502, ORC-558). It is there only while the text is the text of a cast or of a remove: the next action, or
+   * any other sheet change, takes it away.
    */
   onUndo?: () => void;
   /**
@@ -55,6 +56,12 @@ export interface SheetPlay extends FeaturesRecord {
   onAcPick?: (pick: AcPick) => void;
   /** Checks or clears the checkbox "Equipped" or "Attuned" of an item in the Inventory popup, as one sheet change (ORC-557). */
   onEquip?: (item: InventoryItem, on: boolean) => void;
+  /** Writes the quantity of an item from the quantity field of the item panel, as one sheet change (ORC-558). */
+  onQuantity?: (item: InventoryItem, quantity: number) => void;
+  /** Writes the Notes of an item when the field "Notes" of the item panel loses the focus, as one sheet change (ORC-558). */
+  onNotes?: (item: InventoryItem, notes: string) => void;
+  /** Removes an item after Remove in the item panel, as one sheet change. Its toast has an Undo button (ORC-558). */
+  onRemove?: (item: InventoryItem) => void;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
    * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.

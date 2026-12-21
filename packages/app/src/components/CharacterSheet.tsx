@@ -271,7 +271,7 @@ export function CharacterSheet({
           onOpenChange={(open) => setInventoryOpen((current) => ({ ...current, open }))}
           inventory={inventory}
           at={inventoryOpen.at}
-          onEquip={play?.onEquip}
+          controls={play}
         />
       )}
     </article>

@@ -1,7 +1,8 @@
 // The item panel of the Inventory popup (ORC-556, docs/design/inventory.md "The item panel"), to read: the name and the
 // type line with the checkbox "Equipped" or "Attuned" (ORC-557), the quantity box with the uses, the facts and the text
-// of the item view, the Notes, and the link to the Compendium. The other controls of the panel come in later tickets:
-// the quantity field and Remove (ORC-558), Edit (ORC-559) and the uses controls (ORC-560).
+// of the item view, the Notes, and the action row with the link to the Compendium. The quantity field, the field
+// "Notes" and Remove (ORC-558) are in InventoryItemControls.tsx. The other controls of the panel come in later tickets:
+// Edit (ORC-559) and the uses controls (ORC-560).
 import { Checkbox, Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
@@ -9,6 +10,7 @@ import { Part } from "../compendium/entry-parts.tsx";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
 import { countReading, countText, type InventoryItem, isCoin } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
+import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
 
 /** The attribute that marks the heading of the panel, which gets the focus when the popup opens with an item. */
 export const PANEL_HEADING = "data-item-heading";
@@ -36,13 +38,17 @@ function BoxPart({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** The quantity box: the quantity, the count of the uses, and when the uses come back. */
-function QuantityBox({ item }: { item: InventoryItem }) {
+/** The quantity box: the quantity, the count of the uses, and when the uses come back. With `onQuantity`, the quantity is a field. */
+function QuantityBox({ item, controls }: { item: InventoryItem; controls: ItemControls }) {
   const count = item.leftOut ? undefined : item.count;
   return (
     <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2 rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2.5">
       <BoxPart label="Quantity">
-        <span className="tabular-nums">{item.quantity}</span>
+        {controls.onQuantity ? (
+          <QuantityField item={item} onQuantity={controls.onQuantity} onRefusal={controls.onRefusal} />
+        ) : (
+          <span className="tabular-nums">{item.quantity}</span>
+        )}
       </BoxPart>
       {count && (
         <BoxPart label="Uses">
@@ -63,10 +69,13 @@ export const HOMEBREW_LINE = "Homebrew";
 const homebrewLine = (line: string | undefined) => (line ? `${HOMEBREW_LINE}, ${line.charAt(0).toLowerCase()}${line.slice(1)}` : HOMEBREW_LINE);
 
 /**
- * The panel of one item. `onEquip` is the change of the checkbox "Equipped" or "Attuned" (inventory.md "Equip and
- * Attune"); without it, as on a sheet with no play controls, the panel has no checkbox.
+ * The panel of one item. `controls` are the handlers of its controls: `onEquip` is the change of the checkbox
+ * "Equipped" or "Attuned" (inventory.md "Equip and Attune"), and `onQuantity`, `onNotes` and `onRemove` are the
+ * quantity field, the field "Notes" and Remove. Without a handler, as on a sheet with no play controls, the panel does
+ * not show its control. A left out item has the quantity, the notes and Remove too (inventory.md "A left out item").
  */
-export function InventoryItemPanel({ item, onEquip }: { item: InventoryItem; onEquip?: (item: InventoryItem, on: boolean) => void }) {
+export function InventoryItemPanel({ item, controls = {} }: { item: InventoryItem; controls?: ItemControls }) {
+  const { onEquip, onNotes, onRemove } = controls;
   const { view, quantity } = viewOf(item);
   const headingId = useId();
   // The type line: "Custom item, gear" for a custom item, else the line of the item view. A homebrew item puts
@@ -94,18 +103,26 @@ export function InventoryItemPanel({ item, onEquip }: { item: InventoryItem; onE
       </div>
       {typeLine && <p className="mb-3 italic">{typeLine}</p>}
       {item.leftOut && <p className="mb-3">{LEFT_OUT_NOTE}</p>}
-      <QuantityBox item={item} />
+      <QuantityBox item={item} controls={controls} />
       {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} withoutLine weightDash={!isCoin(item)} />}
-      {item.notes?.trim() && (
-        <Part heading="Notes">
-          <div className="flex flex-col gap-[0.55em] whitespace-pre-line">{item.notes}</div>
-        </Part>
+      {onNotes ? (
+        <NotesField item={item} onNotes={onNotes} />
+      ) : (
+        item.notes?.trim() && (
+          <Part heading="Notes">
+            <div className="flex flex-col gap-[0.55em] whitespace-pre-line">{item.notes}</div>
+          </Part>
+        )
       )}
-      {item.link && (
-        <div className="mt-6 border-t border-rule pt-3 font-sans text-[13.5px]">
-          <Link to={item.link.to} className="underline underline-offset-2 max-[600px]:inline-block max-[600px]:py-2.5">
-            {item.link.text}
-          </Link>
+      {/* The action row: the link to the Compendium at the left, and Remove at the right. */}
+      {(item.link || onRemove) && (
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-rule pt-3 font-sans text-[13.5px]">
+          {item.link && (
+            <Link to={item.link.to} className="underline underline-offset-2 max-[600px]:inline-block max-[600px]:py-2.5">
+              {item.link.text}
+            </Link>
+          )}
+          {onRemove && <RemoveButton item={item} onRemove={onRemove} />}
         </div>
       )}
     </article>

@@ -13,7 +13,9 @@ import {
   setAttuned,
   setCarried,
   setQuantity,
+  setStoredQuantity,
   storedItems,
+  storedItemValue,
   wield,
   withPackWeights,
 } from "./equipment.ts";
@@ -94,6 +96,17 @@ test("a carried change keeps the starting-equipment flags; a quantity change dro
     "orcpub.dnd.e5.character.equipment/equipped?": false,
     "orcpub.dnd.e5.character.equipment/quantity": 2,
   });
+});
+
+test("setStoredQuantity writes the quantity and keeps the other keys of the stored item (ORC-558)", () => {
+  const e = engine();
+  const entity = readJson("fighter-20.strict.json");
+  const before = storedItemValue(entity, "equipment", "clothes-common")!;
+  expect(before["~:orcpub.dnd.e5.character.equipment/background-starting-equipment?"]).toBe(true);
+  const written = setStoredQuantity(e, entity, "equipment", "clothes-common", 4);
+  expect(storedItemValue(written, "equipment", "clothes-common")).toEqual({ ...before, "~:orcpub.dnd.e5.character.equipment/quantity": 4 });
+  // An item that the list does not store: the same entity.
+  expect(setStoredQuantity(e, entity, "equipment", "abacus", 4)).toBe(entity);
 });
 
 test("custom items: add, rename, carry and count", () => {

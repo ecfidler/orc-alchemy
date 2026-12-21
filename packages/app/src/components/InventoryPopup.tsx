@@ -3,6 +3,9 @@
 // the left and the item panel at the right, and no footer. The X, Escape and a click outside close it, and the focus
 // then goes back to the door that opened it. On a phone the list and the item are two views.
 //
+// The panel changes the item through `controls` (ORC-557, ORC-558). When a save fails, the note of the Spells panel shows
+// above the panes.
+//
 // The bar under the header holds "+ Add item" (ORC-559), so it is not there yet. The boxes Weight and Gold open their
 // popups in ORC-564; here they only show their values.
 import { Button, Dialog, Label } from "@orc-alchemy/ui";
@@ -11,8 +14,10 @@ import { ATTUNEMENT_LIMIT, attunedText, OVER_THE_LIMIT } from "../items/equipped
 import { type Inventory, type InventoryItem, inventoryGroups } from "../items/inventory.ts";
 import { weightLineText } from "../items/weight.ts";
 import { usePhone } from "../state/phone.ts";
+import type { ItemControls } from "./InventoryItemControls.tsx";
 import { InventoryItemPanel, PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { InventoryList, ITEM_ROW, SEARCH } from "./InventoryList.tsx";
+import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 
 /** The text of the panel with no item. */
 export const NO_ITEM = "Select an item to read it.";
@@ -23,12 +28,12 @@ export interface InventoryPopupProps {
   inventory: Inventory;
   /** The identity of the item that the panel shows at the open; undefined opens with the list and no item. */
   at?: string;
-  /** The change of the checkbox "Equipped" or "Attuned" of the panel; without it, the panel has no checkbox. */
-  onEquip?: (item: InventoryItem, on: boolean) => void;
+  /** The handlers of the controls of the panel (InventoryItemPanel); without one, the panel does not show its control. */
+  controls?: ItemControls;
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, at, onEquip }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, at, controls }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   // The focus at the open: the panel heading when the popup opens with an item, else the search field.
   const initialFocus = () =>
@@ -44,7 +49,8 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, onEquip }: I
       header={<PopupHeader inventory={inventory} />}
       initialFocus={initialFocus}
     >
-      <PopupBody inventory={inventory} at={at} panes={panes} onEquip={onEquip} />
+      <SaveNote />
+      <PopupBody inventory={inventory} at={at} panes={panes} controls={controls} />
     </Dialog>
   );
 }
@@ -87,8 +93,35 @@ function PopupHeader({ inventory }: { inventory: Inventory }) {
   );
 }
 
+/**
+ * The note of a failed save, above the panes, as in the Spells panel (inventory.md "A failed save"): "Try again" saves
+ * again, and a save that works removes the note. The change stays on the screen. When the note goes with the focus on
+ * its button, the focus goes to the panel heading, or else to the search field.
+ */
+function SaveNote() {
+  const saveFailed = useSaveFailed();
+  const note = useRef<HTMLDivElement>(null);
+  const wasSaveFailed = useRef(saveFailed);
+  const dialog = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (saveFailed) dialog.current = note.current?.closest('[role="dialog"]') ?? null;
+    const removed = wasSaveFailed.current && !saveFailed;
+    wasSaveFailed.current = saveFailed;
+    const active = document.activeElement;
+    if (!removed || (active !== null && active !== document.body)) return;
+    const target = dialog.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ?? dialog.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
+    target?.focus({ preventScroll: true });
+  }, [saveFailed]);
+  if (!saveFailed) return null;
+  return (
+    <div ref={note} className="flex-none px-[18px] pt-2.5 max-[600px]:px-4">
+      <SaveFailedNote />
+    </div>
+  );
+}
+
 /** The two panes. On a phone, an open with an item shows the item view, with "Back to the list". */
-function PopupBody({ inventory, at, panes, onEquip }: Pick<InventoryPopupProps, "inventory" | "at" | "onEquip"> & { panes: RefObject<HTMLDivElement> }) {
+function PopupBody({ inventory, at, panes, controls }: Pick<InventoryPopupProps, "inventory" | "at" | "controls"> & { panes: RefObject<HTMLDivElement> }) {
   const phone = usePhone();
   const { items } = inventory;
   const [query, setQuery] = useState("");
@@ -123,6 +156,23 @@ function PopupBody({ inventory, at, panes, onEquip }: Pick<InventoryPopupProps, 
     if (itemView) panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`)?.focus({ preventScroll: true });
     else rowOf(selectedId)?.focus({ preventScroll: true });
   }, [itemView]);
+  // A remove takes the item and its panel away (inventory.md "Remove an item"). The panel keeps the identity, so an Undo
+  // shows the item again. On a phone the list shows. The focus, which was on Remove or in its question, goes to the
+  // search field once the list shows.
+  const hadItem = useRef(selected !== undefined);
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (hadItem.current && selected === undefined) {
+      refocus.current = true;
+      if (phone) setView("list");
+    }
+    hadItem.current = selected !== undefined;
+    const search = panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
+    const active = document.activeElement;
+    if (!refocus.current || !search || search.closest("[hidden]")) return;
+    refocus.current = false;
+    if (active === null || active === document.body || !active.isConnected) search.focus({ preventScroll: true });
+  });
 
   return (
     <div
@@ -156,7 +206,7 @@ function PopupBody({ inventory, at, panes, onEquip }: Pick<InventoryPopupProps, 
             Back to the list
           </Button>
         )}
-        {selected ? <InventoryItemPanel item={selected} onEquip={onEquip} /> : items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>}
+        {selected ? <InventoryItemPanel item={selected} controls={controls} /> : items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>}
       </div>
     </div>
   );
