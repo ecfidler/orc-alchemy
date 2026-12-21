@@ -1,0 +1,18 @@
+{
+  "sourcePackage": "@pubdoor/dmv",
+  "sourceVersion": "0.6.0",
+  "srd": "SRD 5.1 (CC-BY-4.0)",
+  "counts": {
+    "equipment": 162,
+    "weapons": 40,
+    "armor": 14,
+    "treasure": 11,
+    "magicItems": 799,
+    "magicItemsWithUses": 127,
+    "magicItemsConsumed": 52,
+    "equipmentWithUses": 1,
+    "equipmentConsumed": 17,
+    "languages": 16,
+    "tools": 39
+  }
+}

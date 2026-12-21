@@ -11,11 +11,11 @@ import examplePack from "../format/fixtures/example-pack.json" with { type: "jso
 import { loadPack } from "../format/load.ts";
 import type { Effect, Pack } from "../format/schema.ts";
 import { type Built2024, m } from "./built.ts";
+import { template2024 } from "./built-in.ts";
 import { type Content, findRecord } from "./content.ts";
 import { defineHook, registry } from "./hooks/index.ts";
 import { RecordError } from "./record-values.ts";
 import { backgroundOption, classOption, featOption, subclassOption } from "./records.ts";
-import { template2024 } from "./template.ts";
 import { testPackEnvelope } from "./testing.ts";
 
 /** A pack that loads with no issue. Without `hooks`, the loader does not check the hook names, so the converter must. */

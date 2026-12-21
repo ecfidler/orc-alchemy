@@ -7,12 +7,11 @@ import { fighter } from "../../golden/characters/fighter.ts";
 import { availableSelections, canChoose } from "../core/build.ts";
 import { MutationError } from "../core/mutations.ts";
 import { SRD_MONSTERS_PACK } from "../format/keys.ts";
-import { SRD52 } from "./built-in.ts";
+import { SRD52, template2024 } from "./built-in.ts";
 import { buildCharacter, deselect, type Entity2024, evaluate, getRecord, listRecords, needsMonsters, removeLevel, select } from "./evaluate.ts";
 import { HOOKS } from "./hooks/index.ts";
 import { isMonstersLoaded, loadMonsters, resetMonstersForTest } from "./monsters.ts";
 import { loadContentPack } from "./packs.ts";
-import { template2024 } from "./template.ts";
 import { testClass, testPackFile } from "./testing.ts";
 
 const FORMS_PATH = ["class", "srd52:druid", "wild-shape-forms"] as const;

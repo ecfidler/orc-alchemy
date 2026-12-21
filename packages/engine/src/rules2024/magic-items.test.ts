@@ -6,8 +6,8 @@
 import { describe, expect, it } from "vitest";
 import { availableSelections } from "../core/build.ts";
 import type { StrictOption } from "../core/entity.ts";
+import { template2024 } from "./built-in.ts";
 import { type Entity2024, evaluate, select } from "./evaluate.ts";
-import { template2024 } from "./template.ts";
 import { type Choices, fighterCharacter, levelOptions, twoAndOne, weaponAttackOf } from "./testing.ts";
 
 function attuned(key: string, inner: StrictOption["selections"] = []): StrictOption {

@@ -5,7 +5,8 @@
 // content. The spells, the slots and the casters come from the spell values
 // of Built2024 (ORC-229).
 
-import { BUILT_IN, type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
+import { type Built2024, type Content, findRecord, isProficient, type RecordType, referenceTo, SPEED_KINDS, SRD_PACK } from "@orc-alchemy/engine";
+import { BUILT_IN } from "@orc-alchemy/engine/2024/built-in";
 import type { FeatureSource } from "./feature-identity.ts";
 import { featureId } from "./feature-path.ts";
 import { hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";

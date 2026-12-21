@@ -9,10 +9,10 @@ import { describe, expect, it } from "vitest";
 import pack from "../../content/srd52.json" with { type: "json" };
 import { buildWithContributions, findProblems } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
-import { SRD52 } from "./built-in.ts";
+import { SRD52, template2024 } from "./built-in.ts";
 import type { Entity2024 } from "./evaluate.ts";
 import { loadContentPack } from "./packs.ts";
-import { createTemplate, template2024 } from "./template.ts";
+import { createTemplate } from "./template.ts";
 
 // Standard Array: Str 8, Dex 14, Con 13, Int 15, Wis 12, Cha 10. Con +1.
 const SCORES = { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 };

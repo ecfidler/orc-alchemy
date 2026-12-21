@@ -7,10 +7,10 @@ import { describe, expect, it } from "vitest";
 import { canChoose } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { AbilityScores } from "./built.ts";
+import { template2024 } from "./built-in.ts";
 import { MULTICLASS_MINIMUM, meetsPrimaryAbility, primaryAbilityLabel } from "./class-frame.ts";
 import { type Entity2024, evaluate } from "./evaluate.ts";
 import { multiclassCasterLevel } from "./spell-slots.ts";
-import { template2024 } from "./template.ts";
 import { levelOptions } from "./testing.ts";
 
 const ref = (key: string) => `srd52:${key}`;

@@ -117,9 +117,9 @@ describe("feats", () => {
 });
 
 describe("the facade", () => {
-  it("refuses any edition but 2024", () => {
+  it("refuses an unknown rules edition", () => {
     // @ts-expect-error The type allows only "2024".
-    expect(() => evaluate(character({ level: 1 }), { rules: "2014" })).toThrow("Unsupported rules edition: 2014");
+    expect(() => evaluate(character({ level: 1 }), { rules: "3.5e" })).toThrow("Unsupported rules edition: 3.5e");
   });
 
   it("accepts an empty packs list and rejects an invalid or non-2024 pack", () => {

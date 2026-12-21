@@ -8,7 +8,6 @@ import { option, type Prereq, selection, type Template } from "../core/template.
 import { referenceTo, SRD_PACK } from "../format/keys.ts";
 import { base, RULES } from "./base-rules.ts";
 import { ABILITIES, type AbilityScores, type Built2024, forEachAbility, m } from "./built.ts";
-import { BUILT_IN } from "./built-in.ts";
 import { languageOption } from "./choices.ts";
 import { type Content, grantFor, recordsOf } from "./content.ts";
 import { armorOptions, carriedItemOptions, shieldOptions, weaponOptions } from "./equipment.ts";
@@ -129,6 +128,3 @@ export function createTemplate(content: Content): Template<Built2024> {
     ],
   };
 }
-
-/** The template of the built-in content. */
-export const template2024: Template<Built2024> = createTemplate(BUILT_IN);

@@ -1,0 +1,453 @@
+// Built 2014 (SRD 5.1) character sheet and entity types
+// (docs/design/2014-engine.md, section "The facade and Built2014").
+
+import type { StrictEntity } from "../core/entity.ts";
+import { type GrantSource, modifiersFor } from "../core/modifiers.ts";
+import type { ItemRecharge, ItemRecover, ItemUseOption, ItemUses } from "../format/srd51-schema.ts";
+import type {
+  Ability2014,
+  AbilityScores2014,
+  ArmorClassFormula2014,
+  Coins,
+  HitPointsMethod2014,
+  Size2014,
+  Skill2014,
+  SpecialSpeedKind2014,
+} from "./constants.ts";
+
+export * from "./constants.ts";
+
+/** Partial or full character-level override of an item's uses or consumed flag. */
+export interface ItemFactOverride2014 {
+  uses?:
+    | (Partial<Omit<ItemUses, "options">> & {
+        unit?: string;
+        amount?: number;
+        recharge?: ItemRecharge;
+        recover?: ItemRecover;
+        options?: ItemUseOption[];
+      })
+    | null;
+  consumed?: boolean;
+}
+
+/** Custom inventory item entered directly on a character entity. */
+export interface CustomItemInput2014 {
+  key?: string;
+  name: string;
+  quantity: number;
+  equipped?: boolean;
+  weight?: number;
+  uses?: ItemUses;
+  consumed?: boolean;
+  list?: string;
+}
+
+/** Free values stored on a plain JSON 2014 character entity. */
+export interface EntityValues2014 {
+  name?: string;
+  hitPointsMethod?: HitPointsMethod2014;
+  coins?: Partial<Coins>;
+  carryingSizeOverride?: Size2014 | null;
+  variantEncumbrance?: boolean;
+  customItems?: readonly CustomItemInput2014[];
+  itemFacts?: Readonly<Record<string, ItemFactOverride2014>>;
+  "orc-alchemy.items/facts"?: Readonly<Record<string, ItemFactOverride2014>>;
+  wornArmor?: string | null;
+  wieldedShield?: string | null;
+  mainHandWeapon?: string | null;
+  offHandWeapon?: string | null;
+  attunedItems?: readonly string[];
+}
+
+/** Stored 2014 character entity: plain typed JSON with no Transit tags. */
+export type Entity2014 = StrictEntity<EntityValues2014>;
+
+/** Ability score increase with provenance. */
+export interface AbilityIncrease2014 {
+  ability: Ability2014;
+  amount: number;
+  max: number;
+  source: string;
+  grant?: GrantSource;
+}
+
+/** Ability score minimum floor (for example Gauntlets of Ogre Power). */
+export interface AbilityMinimum2014 {
+  ability: Ability2014;
+  minimum: number;
+  source: string;
+}
+
+/** Boost applied on top of matching ability minimums. */
+export interface AbilityMinimumBoost2014 {
+  ability: Ability2014;
+  amount: number;
+  max: number;
+  sources: readonly string[];
+  source: string;
+}
+
+/** Raw per-level HP roll/average input before applying CON modifier. */
+export interface HitPointRoll2014 {
+  classKey: string;
+  level: number;
+  die: number;
+  base: number;
+}
+
+/** Evaluated per-level HP record including CON modifier and minimum-1 floor. */
+export interface HitPointsLevel2014 {
+  classKey: string;
+  level: number;
+  die: number;
+  base: number;
+  conModifier: number;
+  total: number;
+}
+
+/** One candidate AC option computed for the character. */
+export interface ArmorClassOption2014 {
+  key: string;
+  name: string;
+  armor: string | null;
+  shield: string | null;
+  ac: number;
+}
+
+/** Armor or shield statistics carried or worn by the character. */
+export interface ArmorStats2014 {
+  key: string;
+  name: string;
+  category: "light" | "medium" | "heavy" | "shield";
+  baseAc: number;
+  dexLimit: number | null;
+  strength?: number;
+  stealthDisadvantage?: boolean;
+  magicalAcBonus?: number;
+}
+
+/** Non-armor AC bonus (for example Ring of Protection, Staff of Power, Bracers of Defense). */
+export interface AcBonusEntry2014 {
+  value: number;
+  unarmoredOnly?: boolean;
+  source: string;
+}
+
+/** Weapon statistics carried or wielded by the character. */
+export interface WeaponStats2014 {
+  key: string;
+  name: string;
+  category: "simple" | "martial" | "ammunition";
+  melee: boolean;
+  ranged: boolean;
+  damage?: { count: number; die: number; type: string };
+  versatile?: { count: number; die: number };
+  properties: readonly string[];
+  range?: readonly [number, number];
+  thrownRange?: readonly [number, number];
+  subtype?: string;
+  baseWeapon?: string;
+  magicalAttackBonus?: number;
+  magicalDamageBonus?: number;
+  magicalDamageType?: string;
+  magicalFinesse?: boolean;
+}
+
+/** Unarmed attack granted by a magic item or feature (for example Demon Armor claws). */
+export interface UnarmedAttackEntry2014 {
+  name: string;
+  attackBonus: number;
+  damageBonus: number;
+  damage: { count: number; die: number; type: string };
+  source: string;
+}
+
+/** Computed weapon attack line for the 2014 character sheet. */
+export interface WeaponAttack2014 {
+  key: string;
+  name: string;
+  attackBonus: number;
+  damage: string;
+  damageDice: string;
+  damageModifier: number;
+  versatileDamage?: string;
+  versatileDice?: string;
+  offHandDamage?: string;
+  offHandDamageModifier?: number;
+  damageType: string;
+  properties: readonly string[];
+  range?: readonly [number, number];
+  proficient: boolean;
+  magicBonus: number;
+}
+
+/** Placeholder cantrip attack row populated by ORC-540. */
+export interface CantripAttack2014 {
+  key: string;
+  name: string;
+  source: string;
+  attackBonus?: number;
+  save?: Ability2014;
+  saveDc?: number;
+  damage: string;
+  damageType: string;
+  beams?: number;
+}
+
+/** Supported area shapes for 2014 special attacks. */
+export type SpecialAttackAreaShape2014 = "cone" | "line" | "cube" | "sphere" | "cylinder";
+
+/** Area-of-effect geometry for an area special attack. */
+export interface SpecialAttackAreaGeometry2014 {
+  shape: SpecialAttackAreaShape2014;
+  /** Length, radius, or side dimension in feet. */
+  size: number;
+  /** Width in feet (for example a 5-foot-wide line). */
+  width?: number;
+  /** Height in feet (for example a cylinder). */
+  height?: number;
+  /** Origin range in feet (0 or omitted for self). */
+  range?: number;
+}
+
+interface SpecialAttackBase2014 {
+  key: string;
+  name: string;
+  source: string;
+  damage?: string;
+  damageType?: string;
+  save?: Ability2014;
+  saveDc?: number;
+  halfOnSave?: boolean;
+  text?: string;
+}
+
+export interface MeleeSpecialAttack2014 extends SpecialAttackBase2014 {
+  kind: "melee";
+  attackBonus?: number;
+  reach?: number;
+}
+
+export interface RangedSpecialAttack2014 extends SpecialAttackBase2014 {
+  kind: "ranged";
+  attackBonus?: number;
+  range: readonly [number, number];
+}
+
+export interface AreaSpecialAttack2014 extends SpecialAttackBase2014 {
+  kind: "area";
+  area: SpecialAttackAreaGeometry2014;
+}
+
+/** Typed melee, ranged, or area special attack (for example Breath Weapon). */
+export type SpecialAttack2014 = MeleeSpecialAttack2014 | RangedSpecialAttack2014 | AreaSpecialAttack2014;
+
+/** Action-economy section of a feature on the 2014 sheet. */
+export type FeatureSection2014 = "action" | "bonus-action" | "reaction" | "trait";
+
+/** Evaluated uses attached to a feature. */
+export interface FeatureUses2014 {
+  amount: number | "unlimited";
+  recharge: ItemRecharge;
+}
+
+/** One feature or trait on the 2014 character sheet. */
+export interface Feature2014 {
+  id: string;
+  name: string;
+  text: string;
+  source: string;
+  level?: number;
+  pickGroup?: string;
+  section: FeatureSection2014;
+  uses?: FeatureUses2014;
+}
+
+/** One class or pack resource pool (populated natively in ORC-240). */
+export interface Resource2014 {
+  id: string;
+  name: string;
+  source: string;
+  max: number | "unlimited";
+  recharge: ItemRecharge;
+}
+
+/** Placeholder class spellcasting summary (populated in ORC-540). */
+export interface ClassSpellcasting2014 {
+  classKey: string;
+  ability: Ability2014;
+  saveDc: number;
+  attackBonus: number;
+  knownMode: "schedule" | "all" | "acquire";
+  cantrips: readonly string[];
+  spells: readonly string[];
+  alwaysPrepared: readonly string[];
+  ritualOnly: readonly string[];
+  atWill: readonly string[];
+}
+
+/** Placeholder innate spell entry (populated in ORC-540). */
+export interface InnateSpell2014 {
+  spell: string;
+  source: string;
+  ability: Ability2014;
+  saveDc: number;
+  attackBonus: number;
+  uses?: FeatureUses2014;
+  castNote?: string;
+}
+
+/** Pact Magic slots (populated in ORC-540). */
+export interface PactSlots2014 {
+  count: number;
+  level: number;
+}
+
+/** One inventory row carried by the character. */
+export interface InventoryItem2014 {
+  key: string;
+  name: string;
+  list: string;
+  quantity: number;
+  weight?: number;
+  equipped?: boolean;
+  isPackContainer?: boolean;
+  custom?: boolean;
+  uses?: ItemUses;
+  consumed?: boolean;
+  source?: string;
+  /** Content layer that supplied this item (for 4-level item-uses precedence). */
+  layer?: "built-in" | "pack" | "characterCustom";
+}
+
+/** Precedence source that supplied a resolved `ItemUsesEntry2014`. */
+export type ItemUsesSource2014 = "manual" | "custom" | "homebrew" | "srd";
+
+/** Resolved item uses or consumed record with stable spent IDs (ORC-527). */
+export interface ItemUsesEntry2014 {
+  id: string;
+  list: string;
+  key: string;
+  name: string;
+  uses?: ItemUses;
+  consumed: boolean;
+  source: ItemUsesSource2014;
+  optionIds: readonly string[];
+}
+
+/** Informational encumbrance status (ORC-528). */
+export type EncumbranceStatus2014 = "normal" | "encumbered" | "heavily-encumbered" | "over-capacity";
+
+/** Computed 2014 character sheet returned by `evaluate2014`. */
+export interface Built2014 {
+  // Identity
+  name: string;
+  race: string | null;
+  subrace: string | null;
+  size: Size2014;
+  creatureType: string;
+  background: string | null;
+  alignment: string | null;
+  speed: number;
+  speeds: Readonly<Partial<Record<SpecialSpeedKind2014, number>>>;
+  darkvision: number;
+
+  // Abilities
+  baseAbilities: AbilityScores2014;
+  abilityIncreases: readonly AbilityIncrease2014[];
+  abilityMinimums: readonly AbilityMinimum2014[];
+  abilityMinimumBoosts: readonly AbilityMinimumBoost2014[];
+  abilities: AbilityScores2014;
+  abilityModifiers: AbilityScores2014;
+
+  // Classes, HP, and Hit Dice
+  classes: readonly string[];
+  classLevels: Readonly<Record<string, number>>;
+  subclasses: Readonly<Record<string, string>>;
+  hitDice: Readonly<Record<string, number>>;
+  totalLevel: number;
+  proficiencyBonusModifier: number;
+  proficiencyBonus: number;
+  hitPointsMethod: HitPointsMethod2014;
+  hitPointRolls: readonly HitPointRoll2014[];
+  hitPointsPerLevel: readonly HitPointsLevel2014[];
+  classHitPoints: Readonly<Record<string, number>>;
+  maxHitPoints: number;
+  hitPointDice: Readonly<Record<string, number>>;
+
+  // Proficiencies and defenses
+  savingThrowProficiencies: readonly Ability2014[];
+  saveBonuses: AbilityScores2014;
+  saveAdvantages: readonly { against: string; source: string }[];
+  skillProficiencies: readonly Skill2014[];
+  expertise: readonly Skill2014[];
+  skillBonuses: Readonly<Record<Skill2014, number>>;
+  passivePerception: number;
+  toolProficiencies: readonly string[];
+  weaponProficiencies: readonly string[];
+  armorProficiencies: readonly string[];
+  languages: readonly string[];
+  resistances: readonly string[];
+  immunities: readonly string[];
+  vulnerabilities: readonly string[];
+  conditionImmunities: readonly string[];
+
+  // Armor Class and attacks
+  wornArmor: string | null;
+  wornArmorStats: ArmorStats2014 | null;
+  shield: string | null;
+  shieldStats: ArmorStats2014 | null;
+  carriedArmors: readonly ArmorStats2014[];
+  acBonuses: readonly AcBonusEntry2014[];
+  armorClassFormulas: readonly ArmorClassFormula2014[];
+  armorClassOptions: readonly ArmorClassOption2014[];
+  armorClassFormula: string;
+  baseArmorClass: number;
+  armorClass: number;
+  initiative: number;
+  attacksPerAction: number;
+  twoWeaponFighting: boolean;
+  mainHandWeapon: string | null;
+  offHandWeapon: string | null;
+  weapons: readonly WeaponStats2014[];
+  weaponDamageBonuses: Readonly<Record<string, number>>;
+  unarmedAttacks: readonly UnarmedAttackEntry2014[];
+  weaponAttacks: readonly WeaponAttack2014[];
+  cantripAttacks: readonly CantripAttack2014[];
+  specialAttacks: readonly SpecialAttack2014[];
+
+  // Features and resources
+  features: readonly Feature2014[];
+  resources: readonly Resource2014[];
+
+  // Spellcasting
+  spellcasting: readonly ClassSpellcasting2014[];
+  innateSpells: readonly InnateSpell2014[];
+  spellSlots: readonly number[];
+  pactSlots: PactSlots2014 | null;
+  spellAttackBonus: number;
+  spellSaveDcBonus: number;
+
+  // Equipment, weight, and magic items
+  inventory: readonly InventoryItem2014[];
+  magicItems: readonly string[];
+  /** All requested attuned item keys in entity order (may exceed 3 before capping). */
+  attunedRequests: readonly string[];
+  /** Active attuned magic item keys, capped at `MAX_ATTUNED_ITEMS_2014` (3). */
+  attunedItems: readonly string[];
+  itemUses: readonly ItemUsesEntry2014[];
+  coins: Coins;
+  totalGoldValue: number;
+  totalWeight: number;
+  carryingSizeOverride: Size2014 | null;
+  variantEncumbrance: boolean;
+  carryingCapacity: number;
+  encumbranceStatus: EncumbranceStatus2014;
+}
+
+/** Modifier constructors typed for `Built2014`. */
+export const m2014 = modifiersFor<Built2014>();
+
+/** Standard modifier order for additive adjustments applied after `set` modifiers. */
+export const ADD_ORDER_2014 = 1;
