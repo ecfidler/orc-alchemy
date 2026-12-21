@@ -3,12 +3,16 @@ import { createPortal } from "react-dom";
 import { PhoneFrame } from "./frame.tsx";
 import { keep, type Saved, type ThemeLock } from "./host.ts";
 import { NotePanel } from "./NotePanel.tsx";
+import { RoundPanel } from "./RoundPanel.tsx";
 import { VariantView } from "./state.tsx";
 import { allVariants, hashOf, noteText, type ProtoStore, parseHash } from "./store.ts";
 import { type PrototypeDefinition, THEME_LABEL, type Theme, type Variant, VIEW_LABEL, type View } from "./types.ts";
+import { useRounds } from "./useRounds.ts";
 
 /** The width below which the window is already a phone: the Phone view is not needed (the app's own breakpoint). */
 const NARROW = "(max-width: 719.98px)";
+/** The width from which the Questions panel leaves enough of the page in view (below it, a variant link collapses it). */
+const ROOMY = "(min-width: 1100px)";
 
 function useNarrow() {
   const subscribe = useCallback((listener: () => void) => {
@@ -62,6 +66,22 @@ export function ProtoApp({
   const stage = useRef<HTMLDivElement>(null);
   const narrow = useNarrow();
   const phone = view === "phone" && !narrow;
+  const rounds = useRounds(definition.slug, definition.rounds ?? []);
+  const [asking, setAsking] = useState<boolean | null>(null);
+  const { firstOpen } = rounds;
+  // The panel is expanded by itself while a round is not sent, until the viewer expands or collapses it.
+  const panelExpanded = rounds.rounds.length > 0 && (asking ?? !!firstOpen);
+  const labels = Object.fromEntries(allVariants(definition).map((each) => [each.id, each.label]));
+  const knownRounds = useRef(new Set<string>());
+
+  // A new round that the thread writes while the page is open opens the panel again.
+  const roundIds = rounds.rounds.map((round) => round.id).join("\n");
+  useEffect(() => {
+    const ids = roundIds ? roundIds.split("\n") : [];
+    const fresh = ids.some((id) => !knownRounds.current.has(id));
+    for (const id of ids) knownRounds.current.add(id);
+    if (fresh) setAsking(null);
+  }, [roundIds]);
 
   useEffect(() => themeLock.set(theme), [themeLock, theme]);
 
@@ -157,6 +177,31 @@ export function ProtoApp({
               <NotePanel variantLabel={variant.label} compose={compose} anchor={() => stage.current ?? document.body} onClose={() => setNoting(false)} />
             )}
           </div>
+          {rounds.rounds.length > 0 && (
+            <RoundPanel
+              rounds={rounds.rounds}
+              answers={rounds.answers}
+              setAnswer={rounds.setAnswer}
+              send={(round, anchor) => {
+                // The panel stays expanded after the send, so that the viewer sees the result.
+                setAsking(true);
+                return rounds.send(round, anchor);
+              }}
+              notify={rounds.notify}
+              saveFailed={rounds.saveFailed}
+              links={{
+                current: variant.id,
+                labels,
+                show: (id) => {
+                  location.hash = hashOf(id);
+                  // Below this width the panel covers most of the page: collapse it, so that the variant shows.
+                  if (!matchMedia(ROOMY).matches) setAsking(false);
+                },
+              }}
+              expanded={panelExpanded}
+              onToggle={() => setAsking(!panelExpanded)}
+            />
+          )}
         </>,
         chrome,
       )}

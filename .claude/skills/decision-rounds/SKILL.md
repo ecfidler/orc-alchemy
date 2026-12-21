@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.6.2"
+version: "0.7.0"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -51,9 +51,10 @@ A round from a critique usually has three or four questions. When the round meet
 
 - **Thread cards**: the round has one to three questions, each with two to four short options and no need for a note. Post one decision card for each question. Each answer comes back to you as its own message. Then go to step 5.
 - **Round page**: all other rounds. The page is the Artifact *Decision Rounds*: https://claude.ai/artifact/Eq8BZASrg8dKSy3iLPoQ6H
+- **Prototype page**: the round asks about the variants of a prototype page from the kit (`packages/app/prototypes/`, ORC-549). Put the round on that page, not on the round page, so that I see the variants and answer on one page. Use this form for a round of any size, also for one to three questions. Section "A round on a prototype page" gives the changes to steps 2 to 5.
 - A question about how a control looks gets a prototype first (`prototype` skill). After I see the prototype, put the question on the round.
 
-Done when each question has a form. Steps 2 to 4 are for the round page.
+Done when each question has a form. Steps 2 to 4 are for the round page and the prototype page.
 
 ## 2. Write the round
 
@@ -170,6 +171,17 @@ Done when each question has an answer that you can state in one sentence.
 4. For a round on the page, close the loop on the page. Reply to the comment with one sentence that says the answers are recorded, and resolve it (`ArtifactComments`, actions `reply` and `resolve`). Then stop the watch (`watch` with `on: false`) if you have no other round open.
 
 Done when the tracker and the thread show the same decisions, and the page does too for a round on the page.
+
+## A round on a prototype page
+
+The prototype page has a Questions panel with the same questions, answers and Send as the round page. The data is in the database of the prototype Artifact, not of the round page. Steps 2 to 5 apply, with these changes:
+
+- **Write.** Write the round document to collection `rounds` of the prototype Artifact (`db_write` with the slug of the prototype, or `ArtifactData` with its URL). The page must have the capabilities `db` and `comments` (`declare_capabilities`). Give an option `"variant": "<variant id>"` when a variant shows it. A question whose options are not variants takes `"variants": ["<id>", ...]`. Use only ids of variants on the page: the panel shows no link for an unknown id.
+- **Ask.** Watch the prototype Artifact. The message has the same header, and the link is the URL of the prototype page, with no hash. The panel opens by itself on the round that I have not sent.
+- **Read.** Read `answers/<round id>` in the database of the prototype Artifact. The shape is the same as in step 4.
+- **Record.** Write the `outcome` sentences to the round document in the same database.
+
+A note on a variant (the "Note on this variant" button) also wakes the thread while the round is open. That comment starts with my note, not with "Round", and names the variant. Answer it, and keep the round open.
 
 ## The page
 

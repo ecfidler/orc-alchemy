@@ -79,11 +79,17 @@ export function definitionProblems(definition: PrototypeDefinition): string[] {
     seen.add(variant.id);
   }
   if (seen.size === 0) problems.push("The prototype has no variant.");
+  for (const round of definition.rounds ?? []) {
+    for (const question of round.questions) {
+      const linked = [...(question.variants ?? []), ...question.options.flatMap((option) => (option.variant ? [option.variant] : []))];
+      for (const id of linked) if (!seen.has(id)) problems.push(`Round "${round.id}", question "${question.id}": no variant has the id "${id}".`);
+    }
+  }
   return problems;
 }
 
 /** The most bytes of an Artifact comment, less a margin (the limit is 4 KiB). */
-const NOTE_BYTES = 3800;
+export const NOTE_BYTES = 3800;
 
 /** The text of a note on a variant: what the viewer wrote, then where they were and the state of the variant. */
 export function noteText(input: { definition: PrototypeDefinition; variant: Variant; theme: Theme; view: View; state: VariantState; note: string }): string {
@@ -99,7 +105,8 @@ export function noteText(input: { definition: PrototypeDefinition; variant: Vari
   return cutBytes(lines.join("\n"), NOTE_BYTES);
 }
 
-function cutBytes(text: string, max: number) {
+/** Cuts a text to `max` bytes of UTF-8, with " ..." at the end when it is cut. */
+export function cutBytes(text: string, max: number) {
   const bytes = new TextEncoder().encode(text);
   if (bytes.length <= max) return text;
   return `${new TextDecoder().decode(bytes.slice(0, max - 4)).replace(/\uFFFD+$/, "")} ...`;

@@ -9,9 +9,9 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "e2e": "playwright test",
-    "proto": "bun prototypes/build.ts",
-    "proto:dev": "bun prototypes/build.ts --dev",
-    "proto:check": "bun prototypes/check.ts"
+    "proto": "node prototypes/build.ts",
+    "proto:dev": "node prototypes/build.ts --dev",
+    "proto:check": "node prototypes/check.ts"
   },
   "dependencies": {
     "@orc-alchemy/engine": "workspace:*",

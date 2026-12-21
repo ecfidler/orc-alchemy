@@ -10,7 +10,7 @@ import type { PrototypeDefinition } from "./types.ts";
 /** What `proto:check` reads from the page. */
 declare global {
   interface Window {
-    __proto?: { ready: boolean; variants: string[] };
+    __proto?: { ready: boolean; variants: string[]; rounds: number };
   }
 }
 
@@ -60,6 +60,6 @@ export function mountPrototype(definition: PrototypeDefinition) {
         <ProtoApp definition={definition} store={store} saved={saved} chrome={chrome} themeLock={themeLock} />
       </StrictMode>,
     );
-    window.__proto = { ready: true, variants: allVariants(definition).map((each) => each.id) };
+    window.__proto = { ready: true, variants: allVariants(definition).map((each) => each.id), rounds: definition.rounds?.length ?? 0 };
   });
 }
