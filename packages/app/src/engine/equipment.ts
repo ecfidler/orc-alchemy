@@ -443,21 +443,33 @@ function pounds(weight: unknown): number | null {
 
 let weights: Promise<Map<string, number>> | undefined;
 
+/** The engine list of an SRD magic item, by its type. */
+function magicListOf(item: Record<string, unknown>): ItemList {
+  const type = item["orcpub.dnd.e5.magic-items/type"];
+  return type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
+}
+
 /**
- * The weight in pounds of one of each SRD item with a weight, by key: from the engine's weapon, armor, equipment and
- * magic item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it.
+ * The weight in pounds of one of each SRD item with a weight, by its identity (`equipment/rope-hempen`), because one key
+ * can be in two lists (ORC-564): from the engine's weapon, armor, equipment and magic item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it.
  * A magic weapon has the weight of its base weapon (ORC-377, engine 0.4.2). The map is made once; after a failed
  * load, the next call tries again.
  */
 export function itemWeights(): Promise<Map<string, number>> {
   weights ??= Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), srdList("magic-items")]).then(
-    (lists) => {
+    ([weapons, armor, equipment, magic]) => {
       const map = new Map<string, number>();
-      for (const item of lists.flat()) {
-        const lb = pounds(item.weight);
-        const ammunition = item["orcpub.dnd.e5.weapons/type"] === "ammunition" && typeof item["sell-qty"] === "number";
-        if (lb !== null) map.set(item.key, ammunition ? lb / (item["sell-qty"] as number) : lb);
-      }
+      const read = (items: typeof weapons, listOf: (item: (typeof weapons)[number]) => ItemList) => {
+        for (const item of items) {
+          const lb = pounds(item.weight);
+          const ammunition = item["orcpub.dnd.e5.weapons/type"] === "ammunition" && typeof item["sell-qty"] === "number";
+          if (lb !== null) map.set(itemIdentity(listOf(item), item.key), ammunition ? lb / (item["sell-qty"] as number) : lb);
+        }
+      };
+      read(weapons, () => "weapons");
+      read(armor, () => "armor");
+      read(equipment, () => "equipment");
+      read(magic, magicListOf);
       return map;
     },
     (error) => {

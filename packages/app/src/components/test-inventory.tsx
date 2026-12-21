@@ -46,9 +46,6 @@ export function withItem(entity: StrictEntity, list: string, key: string, on = f
   return setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, on);
 }
 
-/** The info of the items, which the hooks load. */
-export const itemInfo = () => info;
-
 /** What the writes of the items need for an entity: its build and the info of the items. */
 export const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
 

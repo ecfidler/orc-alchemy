@@ -157,23 +157,28 @@ test("Dueling: the main hand set by the builder sets the off hand to none, which
 test("item weights read each weight text of the content as pounds (ORC-374)", async () => {
   const weights = await itemWeights();
   expect({
-    half: weights.get("mirror-steel"),
-    quarter: weights.get("piton"),
-    full: weights.get("waterskin"),
+    half: weights.get("equipment/mirror-steel"),
+    quarter: weights.get("equipment/piton"),
+    full: weights.get("equipment/waterskin"),
     // "1½ lb." for a bundle of 20 bolts.
-    bolt: weights.get("crossbow-bolt"),
-    dash: weights.has("sprig-of-mistletoe"),
+    bolt: weights.get("equipment/crossbow-bolt"),
+    dash: weights.has("equipment/sprig-of-mistletoe"),
   }).toEqual({ half: 0.5, quarter: 0.25, full: 5, bolt: 1.5 / 20, dash: false });
 });
 
 test("item weights include the SRD weapons, and a magic weapon has the weight of its base weapon (ORC-377)", async () => {
   const weights = await itemWeights();
   expect({
-    weapon: weights.get("longsword"),
-    magicWeapon: weights.get("flame-tongue-longsword"),
+    weapon: weights.get("weapons/longsword"),
+    magicWeapon: weights.get("magic-weapons/flame-tongue-longsword"),
     // SRD 5.1 gives the sling no weight.
-    sling: weights.has("sling"),
+    sling: weights.has("weapons/sling"),
   }).toEqual({ weapon: 3, magicWeapon: 3, sling: false });
+});
+
+test("a key in two lists has the weight of each list: the Potion of Healing is gear with a weight and a magic item with none (ORC-564)", async () => {
+  const weights = await itemWeights();
+  expect([weights.get("equipment/potion-of-healing"), weights.get("other-magic-items/potion-of-healing")]).toEqual([0.5, undefined]);
 });
 
 test("the sheet lists the custom equipment and the custom treasure with the items of the content (ORC-121)", () => {

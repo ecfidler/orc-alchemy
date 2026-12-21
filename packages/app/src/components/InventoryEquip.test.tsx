@@ -128,10 +128,10 @@ test("a saved Ring of Protection with its flag on that the list does not name sh
 });
 
 test("gear, treasure and a custom item have no checkbox; a magic item with only text has one", () => {
-  let entity: StrictEntity = addCustomItem(engine(), withItem(fighter(), "equipment", "dice-set"), "custom-equipment");
+  let entity: StrictEntity = addCustomItem(engine(), withItem(withItem(fighter(), "equipment", "dice-set"), "treasure", "gem-50-gp"), "custom-equipment");
   entity = withItem(entity, "other-magic-items", "bag-of-holding");
   show(entity);
-  for (const name of ["Dice Set", "New Custom Item", "Gp"]) {
+  for (const name of ["Dice Set", "New Custom Item", "Gem 50 Gp"]) {
     openItem(name);
     expect(panel().queryByRole("checkbox"), name).toBeNull();
   }

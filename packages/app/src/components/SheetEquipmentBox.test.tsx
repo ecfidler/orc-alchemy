@@ -7,9 +7,10 @@ import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { removeItem, setItemQuantity } from "../items/item-changes.ts";
-import { ADD_ITEM, EQUIPPED, SheetEquipment, WEIGHT } from "./SheetEquipment.tsx";
+import { ADD_ITEM, EQUIPPED, SheetEquipment } from "./SheetEquipment.tsx";
 import { current, dialog, fighter, inventoryFor, inventoryTestHooks, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
 import { sheet } from "./test-sheet.ts";
+import { WEIGHT } from "./WeightPopup.tsx";
 
 inventoryTestHooks();
 
@@ -26,6 +27,7 @@ const playOf = ({ state, set }: Page): Partial<SheetPlay> => ({
   onUses: (id, spent) => set(setFeatureSpent(engine(), state.entity, [], id, spent)),
   onUseItem: (item) => set(setItemQuantity(engine(), state.entity, item.identity, item.quantity - 1)),
   onAddItem: vi.fn(),
+  onCoin: vi.fn(),
   onAddCustom: vi.fn(),
 });
 
@@ -47,7 +49,7 @@ test("given 30 items, the list scrolls in the box with the Gold box, and + Add i
   const footer = box().querySelector<HTMLElement>("[data-equipment-footer]")!;
   expect(scroll.contains(footer)).toBe(false);
   expect(within(footer).getByRole("button", { name: ADD_ITEM })).toBeTruthy();
-  expect(within(footer).getByRole("button", { name: /^Weight.* lb\.$/ })).toBeTruthy();
+  expect(within(footer).getByRole("button", { name: /^Weight, .* lb\./ })).toBeTruthy();
   expect(within(footer).getByRole("button", { name: "Inventory" })).toBeTruthy();
 });
 
@@ -135,7 +137,7 @@ function renderWeight(total: number, capacity: number, mark: "Over capacity" | n
       equipment={sheet.equipment}
       armorClassOptions={[]}
       columns={1}
-      inventory={{ ...inventory, weight: { total, capacity, mark } }}
+      inventory={{ ...inventory, weight: { ...inventory.weight, total, capacity, mark } }}
       onOpenInventory={vi.fn()}
     />,
   );

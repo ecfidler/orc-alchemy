@@ -8,11 +8,10 @@ import { toSheet } from "../engine/sheet.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { changeItemFacts } from "../items/facts.ts";
-import { loadItemViewData } from "../items/ItemView.tsx";
 import type { Inventory } from "../items/inventory.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
-import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, itemInfo, withItem } from "./test-inventory.tsx";
+import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, withItem } from "./test-inventory.tsx";
 
 let gearKeys: string[];
 inventoryTestHooks();
@@ -81,7 +80,7 @@ test("the link Inventory opens the popup with the first item; the groups have he
   showSheet(withItem(fighter(), "weapons", "dagger"));
   fireEvent.click(screen.getByRole("button", { name: "Inventory" }));
   const groups = listGroups();
-  expect(groups.map(([heading]) => heading)).toEqual(["Equipped", "Weapons", "Armor", "Gear", "Treasure"]);
+  expect(groups.map(([heading]) => heading)).toEqual(["Equipped", "Weapons", "Armor", "Gear"]);
   // The equipped Longsword is in Equipped and the Dagger in Weapons.
   expect(groups[0][1]).toContain("Longsword");
   expect(groups[1][1]).toEqual(["Dagger"]);
@@ -107,7 +106,7 @@ test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as
   const inventory = inventoryFor(entity);
   showPopup(inventory, inventory.items[0].identity);
   const weight = inventory.weight;
-  expect(dialog().getByRole("group", { name: "Weight" }).textContent).toBe(`${weight.total} / ${weight.capacity} lb.Weight`);
+  expect(dialog().getByRole("button", { name: /^Weight, / }).textContent).toBe(`${weight.total} / ${weight.capacity} lb.Weight`);
   expect(dialog().getByRole("group", { name: "Attuned" }).textContent).toBe("Over the limit4 / 3Attuned");
   expect(dialog().getByRole("group", { name: "Gold" }).textContent).toBe("15Gold");
 });
@@ -171,15 +170,9 @@ test("given a Dice set, which has no weight, when the panel shows it, then the w
   await waitFor(() => expect(shownFacts().Weight).toBe("—"));
 });
 
-test("a coin is a row of Treasure; its panel has no link and no weight", async () => {
-  const inventory = inventoryFor(fighter());
-  showPopup(inventory, "treasure/gp");
-  expect(listGroups().at(-1)?.[0]).toBe("Treasure");
-  expect(itemPane().querySelector("dl")?.textContent).toBe("Quantity15");
-  // The item view of a coin, once loaded, shows no fact.
-  await act(() => loadItemViewData("treasure", "gp"));
-  expect(shownFacts().Weight).toBeUndefined();
-  expect(within(itemPane()).queryByRole("link")).toBeNull();
+test("the coins are not rows: a character with 15 gp and no gem has no group Treasure (ORC-564)", () => {
+  showPopup(inventoryFor(fighter()));
+  expect(listGroups().map(([heading]) => heading)).not.toContain("Treasure");
 });
 
 test("a homebrew item has the type line Homebrew, and no tag Homebrew", () => {
@@ -195,7 +188,7 @@ test("a homebrew item has the type line Homebrew, and no tag Homebrew", () => {
 });
 
 test("a character with no items, and a panel with no item", async () => {
-  showPopup({ items: [], attunement: { keys: [], count: 0, over: false }, gold: 0, weight: { total: 0, capacity: 150, mark: null }, info: itemInfo() });
+  showPopup({ ...inventoryFor(fighter()), items: [] });
   expect(dialog().getByText("This character has no items.")).toBeTruthy();
   // With the list, the focus is in the search field.
   await waitFor(() => expect(document.activeElement).toBe(dialog().getByRole("textbox", { name: "Search items" })));

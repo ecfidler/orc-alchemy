@@ -1,6 +1,8 @@
 // The play controls of the sheet: the handlers that change the play state, and
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
+
+import type { Coin } from "../items/coins.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
 import type { UsesByHand } from "../items/item-changes.ts";
@@ -60,6 +62,11 @@ export interface SheetPlay extends FeaturesRecord {
   onEquip?: (item: InventoryItem, on: boolean) => void;
   /** Writes the quantity of an item from the quantity field of the item panel, as one sheet change (ORC-558). */
   onQuantity?: (item: InventoryItem, quantity: number) => void;
+  /**
+   * Applies the text that the user typed in a field of the coin popup to the count of a coin, as one sheet change: a new
+   * count, or + or - and an amount. A text that does not apply shows its reason as a refusal (ORC-564).
+   */
+  onCoin?: (coin: Coin, text: string) => void;
   /** Writes the Notes of an item when the field "Notes" of the item panel loses the focus, as one sheet change (ORC-558). */
   onNotes?: (item: InventoryItem, notes: string) => void;
   /** Removes an item after Remove in the item panel, as one sheet change. Its toast has an Undo button (ORC-558). */

@@ -9,7 +9,7 @@ import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { Part } from "../compendium/entry-parts.tsx";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
-import { type InventoryItem, isCoin } from "../items/inventory.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
 import { formLink, InteractivityLinks, ItemCountControls, UseButton } from "./InventoryItemUses.tsx";
@@ -136,7 +136,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
       {typeLine && <p className="mb-3 italic">{typeLine}</p>}
       {item.leftOut && <p className="mb-3">{LEFT_OUT_NOTE}</p>}
       <QuantityBox item={item} controls={controls} />
-      {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} withoutLine weightDash={!isCoin(item)} />}
+      {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} withoutLine weightDash />}
       {onNotes ? (
         <NotesField item={item} onNotes={onNotes} />
       ) : (

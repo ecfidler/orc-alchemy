@@ -56,7 +56,7 @@ const rows = () =>
   dialog()
     .getAllByRole("button")
     .flatMap((row) => (row.hasAttribute("data-item-row") ? [row.getAttribute("aria-label")] : []));
-const weight = () => dialog().getByRole("group", { name: "Weight" }).textContent;
+const weight = () => dialog().getByRole("button", { name: /^Weight, / }).textContent;
 
 /** Types a text in the quantity field, and presses Enter. */
 function typeQuantity(text: string) {

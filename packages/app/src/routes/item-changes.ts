@@ -2,6 +2,7 @@
 // change, which saves at once. Out of routes.tsx so that the route file stays short.
 import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
 import type { AcPick } from "../engine/play.ts";
+import { type Coin, changeCoin } from "../items/coins.ts";
 import { equipPair, type ItemsContext } from "../items/equipped.ts";
 import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "../items/inventory.ts";
 import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "../items/item-adds.ts";
@@ -44,6 +45,19 @@ export function changeWornPair(content: Content, inventory: Inventory, pick: AcP
 /** Writes the quantity of an item, as one sheet change (ORC-558). The change has no toast. */
 export function changeQuantity(item: InventoryItem, quantity: number) {
   useCharacter.getState().sheetChange((entity) => setItemQuantity(engine(), entity, item.identity, quantity));
+}
+
+/**
+ * Applies the typed text of a field of the coin popup to the count that the character has now, as one sheet change
+ * (ORC-564). A count that does not change writes nothing. Returns the text of the refusal; null when the text applies.
+ */
+export function changeCoinCount(content: Content, coin: Coin, text: string): string | null {
+  const { entity, sheetChange } = useCharacter.getState();
+  if (entity === null) return null;
+  const changed = changeCoin(engine(), entity, engine().evaluate(entity, content).built, coin, text);
+  if ("refusal" in changed) return changed.refusal;
+  if (changed.entity !== entity) sheetChange(() => changed.entity);
+  return null;
 }
 
 /** Writes the Notes of an item, as one sheet change (ORC-558). The change has no toast. */

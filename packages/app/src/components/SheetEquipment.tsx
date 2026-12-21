@@ -1,22 +1,26 @@
 // The Equipment box of the character sheet (ORC-561, docs/design/inventory.md "The Equipment box"): the group Equipped
 // first, one line for each item of the Inventory with its count or its Use button, the list that scrolls with the Gold
 // box, and the footer with "+ Add item", the weight line and the link "Inventory". The box has the doors of the
-// Inventory popup (ORC-556): the link "Inventory", the name of each line, "+ Add item", the weight line and the Gold box.
+// Inventory popup (ORC-556): the link "Inventory", the name of each line and "+ Add item". The Gold box opens the coin
+// popup and the weight line the weight popup (ORC-564).
 import { AddChip, Button, FramedBox, Label, UseCount } from "@orc-alchemy/ui";
 import { useId } from "react";
 import type { Sheet, SheetItem } from "../engine/sheet.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
-import { type Inventory, type InventoryItem, isCoin } from "../items/inventory.ts";
+import type { Coins } from "../engine/weight-rules.ts";
+import type { Inventory, InventoryItem } from "../items/inventory.ts";
 import { spentOf, unitOf } from "../items/item-uses.ts";
 import { weightLineText } from "../items/weight.ts";
+import { CoinPopup } from "./CoinPopup.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { UseButton } from "./InventoryItemUses.tsx";
 import { NameWithQuantity } from "./NameWithQuantity.tsx";
+import { BOX_RING } from "./sheet-parts.tsx";
+import { WEIGHT, WeightMarkText, WeightPopup, weightName } from "./WeightPopup.tsx";
 
 /** The texts of the box. */
 export const EQUIPPED = "Equipped";
 export const ADD_ITEM = "Add item";
-export const WEIGHT = "Weight";
 
 /** The most circles of a count in a line of the box. A count of more uses shows its number in a pill (inventory.md "A line of the box"). */
 export const BOX_CIRCLES = 4;
@@ -34,11 +38,9 @@ interface BoxLine {
   item?: InventoryItem;
 }
 
-/** The lines from the Inventory, in the order of the items (inventory.md "The order of the items"). The coins are the Gold box. */
+/** The lines from the Inventory, in the order of the items (inventory.md "The order of the items"). */
 const inventoryLines = (inventory: Inventory): BoxLine[] =>
-  inventory.items
-    .filter((item) => !isCoin(item))
-    .map((item) => ({ key: item.identity, name: item.name, quantity: item.quantity, equipped: item.equipped, item }));
+  inventory.items.map((item) => ({ key: item.identity, name: item.name, quantity: item.quantity, equipped: item.equipped, item }));
 
 /**
  * The lines from the items of the sheet, when there is no Inventory: the equipped items first, then the others, each
@@ -63,6 +65,9 @@ function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["arm
   return [...lines.filter((line) => line.equipped), ...lines.filter((line) => !line.equipped)];
 }
 
+/** The handlers of the box. */
+type BoxControls = Pick<ItemControls, "onUses" | "onUseItem" | "onCoin">;
+
 /** The doors of the Inventory popup in the box. */
 interface Doors {
   /** Opens the popup with the item of the identity in the panel, or with the first item when it is undefined. */
@@ -74,8 +79,8 @@ interface Doors {
 /**
  * The Equipment box of the sheet. With the Inventory, the lines follow the Inventory, so a change of the quantity or a
  * remove of an item of a starting pick shows at once. `columns` is the number of columns of the lines, which the column
- * balance of the sheet chooses (ORC-498). `controls` holds the handlers of the counts and of the Use buttons; without
- * them, as on a read-only sheet, the counts show and take no clicks.
+ * balance of the sheet chooses (ORC-498). `controls` holds the handlers of the counts, of the Use buttons and of the
+ * coins; without them, as on a read-only sheet, the counts show and take no clicks, and the Gold box is not a button.
  */
 export function SheetEquipment({
   equipment,
@@ -95,7 +100,7 @@ export function SheetEquipment({
   onOpenInventory?: (at: string | undefined) => void;
   /** Opens the Inventory popup in the list to add from. Without it, the box has no "+ Add item". */
   onOpenAdd?: () => void;
-  controls?: Pick<ItemControls, "onUses" | "onUseItem">;
+  controls?: BoxControls;
 }) {
   const lines = inventory ? inventoryLines(inventory) : sheetLines(equipment, armorClassOptions);
   const gold = inventory ? inventory.gold : goldOf(equipment.treasure);
@@ -114,7 +119,7 @@ export function SheetEquipment({
         label Equipped, in one column and in two. On a phone the page scrolls, and the box shows all lines.
       */}
       <div data-equipment-scroll="" className="max-h-[calc(20*1.75rem+1.5rem)] overflow-y-auto max-[719px]:max-h-none">
-        <EquipmentList gold={gold} lines={lines} columns={columns} doors={doors} controls={controls} />
+        <EquipmentList gold={gold} coins={inventory?.coins} lines={lines} columns={columns} doors={doors} controls={controls} />
       </div>
       {inventory && <Footer inventory={inventory} doors={doors} />}
     </FramedBox>
@@ -137,8 +142,6 @@ const LAYOUT_CLASSES = {
 
 /** The box around the Gold value. */
 const GOLD_BOX = "mb-1.5 grid min-w-16 rounded-md border-[1.5px] border-rule-strong px-2.5 pt-1 pb-[3px] text-center";
-/** The hover ring of a box that opens something, in place of the focus outline, as on the boxes of the sheet. */
-const RING = "touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--ink)] focus-visible:shadow-[inset_0_0_0_2px_var(--ink)]";
 
 /**
  * The list: the Gold box in the top-right corner, and the lines with the group Equipped first. In one column, the
@@ -148,26 +151,31 @@ const RING = "touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2
  */
 function EquipmentList({
   gold,
+  coins,
   lines,
   columns,
   doors,
   controls,
 }: {
   gold: number;
+  /** The counts for the coin popup; undefined with no Inventory. */
+  coins?: Coins;
   lines: BoxLine[];
   columns: 1 | 2;
   doors?: Doors;
-  controls: Pick<ItemControls, "onUses" | "onUseItem">;
+  controls: BoxControls;
 }) {
   const id = useId();
   const classes = LAYOUT_CLASSES[columns];
   const split = columns === 2 ? firstColumnCount(lines.length) : lines.length;
   const equipped = lines.filter((line) => line.equipped).length;
   const goldText = gold.toLocaleString("en-US");
+  const { onCoin } = controls;
+  const opensCoins = coins !== undefined && onCoin !== undefined;
   // In the button, the name of the button reads the value; out of it, the group of the value has the label as its name.
   const goldValue = (
     <>
-      <span role={doors ? undefined : "group"} aria-labelledby={doors ? undefined : id} className="text-[22px] leading-[1.15] tabular-nums">
+      <span role={opensCoins ? undefined : "group"} aria-labelledby={opensCoins ? undefined : id} className="text-[22px] leading-[1.15] tabular-nums">
         {goldText}
       </span>
       <Label id={id}>Gold</Label>
@@ -178,11 +186,16 @@ function EquipmentList({
   );
   return (
     <div data-equipment-list={columns} className={`text-[14.5px] ${classes.list}`}>
-      {doors ? (
-        // The coin popup is ORC-564. Until it is there, the Gold box opens the Inventory popup with the first item.
-        <Button variant="bare" aria-label={`Gold, ${goldText}`} className={`${GOLD_BOX} ${RING} ${classes.gold}`} onClick={() => doors.open()}>
-          {goldValue}
-        </Button>
+      {opensCoins ? (
+        <CoinPopup
+          coins={coins}
+          onCoin={onCoin}
+          trigger={
+            <Button variant="bare" aria-label={`Gold, ${goldText}`} className={`${GOLD_BOX} ${BOX_RING} ${classes.gold}`}>
+              {goldValue}
+            </Button>
+          }
+        />
       ) : (
         <div className={`${GOLD_BOX} ${classes.gold}`}>{goldValue}</div>
       )}
@@ -206,17 +219,7 @@ function EquipmentList({
  * item. The name opens the popup with its item; on a screen with no hover it has the dotted line of a touch mark. The
  * last line of the group Equipped has the ink rule under it. On a phone, a line is 40px high.
  */
-function Line({
-  line,
-  lastEquipped,
-  doors,
-  controls,
-}: {
-  line: BoxLine;
-  lastEquipped: boolean;
-  doors?: Doors;
-  controls: Pick<ItemControls, "onUses" | "onUseItem">;
-}) {
+function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; lastEquipped: boolean; doors?: Doors; controls: BoxControls }) {
   const { item } = line;
   const { onUses, onUseItem } = controls;
   const count = item?.count;
@@ -256,28 +259,23 @@ function Line({
  */
 function Footer({ inventory, doors }: { inventory: Inventory; doors?: Doors }) {
   const { total, capacity, mark } = inventory.weight;
-  const weight = (
-    <>
-      <span className="font-semibold">{WEIGHT}</span>
-      <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-        {mark && <span className="text-[10.5px] font-semibold tracking-[0.06em] text-danger uppercase">{mark}</span>}
-        <span className="tabular-nums">{weightLineText(total, capacity)}</span>
-      </span>
-    </>
-  );
   return (
     <div data-equipment-footer="" className="mt-1.5 grid gap-1.5 font-sans text-[13px]">
       {doors?.add && <AddChip label={ADD_ITEM} className="w-full text-left max-[719px]:min-h-10" onClick={doors.add} />}
       {/* In a narrow column, the link goes on the next line, at the right. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        {doors ? (
-          // The weight popup is ORC-564. Until it is there, the weight line opens the Inventory popup with the first item.
-          <Button variant="plain" className="flex min-w-0 gap-x-2 text-left max-[719px]:min-h-10" onClick={() => doors.open()}>
-            {weight}
-          </Button>
-        ) : (
-          <span className="flex gap-x-2">{weight}</span>
-        )}
+        <WeightPopup
+          weight={inventory.weight}
+          trigger={
+            <Button variant="plain" aria-label={weightName(inventory.weight)} className="flex min-w-0 gap-x-2 text-left max-[719px]:min-h-10">
+              <span className="font-semibold">{WEIGHT}</span>
+              <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                {mark && <WeightMarkText>{mark}</WeightMarkText>}
+                <span className="tabular-nums">{weightLineText(total, capacity)}</span>
+              </span>
+            </Button>
+          }
+        />
         {doors && (
           <Button variant="link" className="ml-auto max-[719px]:min-h-10" onClick={() => doors.open()}>
             Inventory

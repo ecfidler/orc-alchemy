@@ -8,7 +8,7 @@
 //
 // The bar under the header holds "+ Add item", which changes the panes to the list to add from (ORC-559,
 // InventoryAddList.tsx); there the bar has a solid "Done" and the count of this visit. Edit of a custom item opens its
-// form in place of the panel. The boxes Weight and Gold open their popups in ORC-564; here they only show their values.
+// form in place of the panel. The boxes Weight and Gold open the weight popup and the coin popup (ORC-564).
 import { Button, Dialog, Label } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ATTUNEMENT_LIMIT, attunedText, OVER_THE_LIMIT } from "../items/equipped.ts";
@@ -16,12 +16,15 @@ import { type Inventory, type InventoryItem, inventoryGroups } from "../items/in
 import { customFieldsOf } from "../items/item-adds.ts";
 import { weightLineText } from "../items/weight.ts";
 import { usePhone } from "../state/phone.ts";
+import { CoinPopup } from "./CoinPopup.tsx";
 import { CustomItemForm, changeTitle } from "./CustomItemForm.tsx";
 import { ADD_SEARCH, InventoryAddPanes, ITEM_PANE, LIST_PANE, PANES } from "./InventoryAddList.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { InventoryItemPanel, PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { InventoryList, ITEM_ROW, SEARCH } from "./InventoryList.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
+import { BOX_RING } from "./sheet-parts.tsx";
+import { WEIGHT, WeightPopup, weightName } from "./WeightPopup.tsx";
 
 /** The text of the panel with no item. */
 export const NO_ITEM = "Select an item to read it.";
@@ -58,7 +61,7 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, add
       fill
       footer={false}
       title="Inventory"
-      header={<PopupHeader inventory={inventory} />}
+      header={<PopupHeader inventory={inventory} onCoin={controls?.onCoin} />}
       initialFocus={initialFocus}
     >
       <SaveNote />
@@ -67,39 +70,78 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, add
   );
 }
 
-/** A box of the header: the place of its mark, the value, and the label under it. The mark is text, in the danger colour. */
-function HeaderBox({ label, mark, danger = false, children }: { label: string; mark: string | null; danger?: boolean; children: ReactNode }) {
-  const id = useId();
+const HEADER_BOX =
+  "grid min-w-[92px] justify-items-center rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3 pt-1 pb-[3px] text-center max-[600px]:min-w-0 max-[600px]:px-2";
+
+/** What a box of the header shows. */
+interface HeaderBoxParts {
+  label: string;
+  mark: string | null;
+  danger?: boolean;
+  children: ReactNode;
+}
+
+/** The parts of a box: the place of its mark, the value, and the label under it. The mark is text, in the danger colour. */
+function BoxParts({ label, labelId, mark, danger = false, children }: HeaderBoxParts & { labelId?: string }) {
   return (
-    <div
-      role="group"
-      aria-labelledby={id}
-      className="grid min-w-[92px] justify-items-center rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3 pt-1 pb-[3px] text-center max-[600px]:min-w-0 max-[600px]:px-2"
-    >
+    <>
       {/* The place of the mark is there with no mark, so a mark moves nothing. */}
       <span className="min-h-[17px] font-sans text-[10.5px] leading-[1.6] font-semibold tracking-[0.06em] text-danger uppercase">{mark}</span>
       <span className={`text-[19px] leading-[1.15] tabular-nums max-[600px]:text-[17px] ${danger ? "text-danger" : ""}`}>{children}</span>
-      <Label id={id}>{label}</Label>
+      <Label id={labelId}>{label}</Label>
+    </>
+  );
+}
+
+/** A box of the header that opens nothing. */
+function HeaderBox(props: HeaderBoxParts) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className={HEADER_BOX}>
+      <BoxParts {...props} labelId={id} />
     </div>
   );
 }
 
-/** The header: "Inventory" and the three boxes. */
-function PopupHeader({ inventory }: { inventory: Inventory }) {
-  const { weight, attunement, gold } = inventory;
+/** The header: "Inventory" and the three boxes. Weight and Gold are buttons; with no `onCoin`, Gold only shows its value. */
+function PopupHeader({ inventory, onCoin }: { inventory: Inventory; onCoin?: ItemControls["onCoin"] }) {
+  const { weight, attunement, coins } = inventory;
+  const gold = inventory.gold.toLocaleString("en-US");
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-[600px]:gap-x-2">
       <h2 className="min-w-fit flex-1 text-[26px] leading-[1.1] font-semibold max-[600px]:text-[22px]">Inventory</h2>
       <div className="flex gap-2 max-[600px]:gap-1.5">
-        <HeaderBox label="Weight" mark={weight.mark}>
-          {weightLineText(weight.total, weight.capacity)}
-        </HeaderBox>
+        <WeightPopup
+          weight={weight}
+          trigger={
+            // On a phone, the text is a little to the left, so a long mark stays clear of the touch mark in the corner.
+            <Button variant="bare" aria-label={weightName(weight)} className={`${HEADER_BOX} ${BOX_RING} max-[600px]:pr-3 max-[600px]:pl-1`}>
+              <BoxParts label={WEIGHT} mark={weight.mark}>
+                {weightLineText(weight.total, weight.capacity)}
+              </BoxParts>
+            </Button>
+          }
+        />
         <HeaderBox label="Attuned" mark={attunement.over ? OVER_THE_LIMIT : null} danger={attunement.count > ATTUNEMENT_LIMIT}>
           {attunedText(attunement.count)}
         </HeaderBox>
-        <HeaderBox label="Gold" mark={null}>
-          {gold.toLocaleString("en-US")}
-        </HeaderBox>
+        {onCoin ? (
+          <CoinPopup
+            coins={coins}
+            onCoin={onCoin}
+            trigger={
+              <Button variant="bare" aria-label={`Gold, ${gold}`} className={`${HEADER_BOX} ${BOX_RING}`}>
+                <BoxParts label="Gold" mark={null}>
+                  {gold}
+                </BoxParts>
+              </Button>
+            }
+          />
+        ) : (
+          <HeaderBox label="Gold" mark={null}>
+            {gold}
+          </HeaderBox>
+        )}
       </div>
     </div>
   );

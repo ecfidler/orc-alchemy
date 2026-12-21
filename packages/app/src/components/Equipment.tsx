@@ -147,7 +147,9 @@ function useItemData(): ItemData {
     let live = true;
     Promise.all([itemWeights(), packContents()])
       .then(([weights, packs]) => {
-        loadedData = { weights: withPackWeights(weights, packs), packs };
+        // This table reads a weight by the key alone; itemWeights gives it by the identity "<list>/<key>" (ORC-564).
+        const byKey = new Map([...weights].map(([identity, pounds]) => [identity.slice(identity.indexOf("/") + 1), pounds]));
+        loadedData = { weights: withPackWeights(byKey, packs), packs };
         if (live) setData(loadedData);
       })
       // Offline, the weights show as dashes.

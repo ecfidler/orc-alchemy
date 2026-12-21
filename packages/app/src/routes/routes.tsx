@@ -52,20 +52,7 @@ import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
-import {
-  addCustomInventoryItem,
-  addInventoryOption,
-  changeCustomInventoryItem,
-  changeEquipped,
-  changeItemUses,
-  changeNotes,
-  changeQuantity,
-  changeWornPair,
-  itemUsesBack,
-  removeInventoryItem,
-  spendConsumable,
-  undoItemRemove,
-} from "./item-changes.ts";
+import { itemHandlers } from "./item-handlers.ts";
 import { changeWithStatus, type Said } from "./sheet-change.ts";
 
 type SheetRender = (id: string, sheet: Sheet) => ReactNode;
@@ -382,43 +369,7 @@ function SheetPage() {
                 changeInspiration(on);
                 say("");
               },
-              // The writes of the items need the info of the Inventory: until it loads, the Armor Class box is not a button.
-              // The toast is the toast of an armor swap, or none (inventory.md "Equip and Attune").
-              onAcPick: inventory ? (pick) => say(changeWornPair(content, inventory, pick)) : undefined,
-              onEquip: inventory ? (item, on) => say(changeEquipped(content, inventory, item, on)) : undefined,
-              // The quantity and the notes have no toast; a remove says so, with Undo (inventory.md "Remove an item").
-              onQuantity: (item, quantity) => {
-                changeQuantity(item, quantity);
-                say("");
-              },
-              onNotes: (item, notes) => {
-                changeNotes(item, notes);
-                say("");
-              },
-              onRemove: (item) => {
-                const removed = removeInventoryItem(content, item);
-                if (removed) say(removed.status, { itemUndo: () => undoItemRemove(removed.undo) });
-              },
-              // A Use and the way back to the source say so, with Undo; a save of the uses form says so (inventory.md "The uses form").
-              onUseItem: (item) => {
-                const used = spendConsumable(item);
-                if (used) say(used.status, { itemUndo: used.undo });
-              },
-              onItemUses: (item, change) => say(changeItemUses(item, change)),
-              onItemUsesBack: (item) => {
-                const back = itemUsesBack(item);
-                say(back.status, { itemUndo: back.undo });
-              },
-              // An add says so; the toast of a custom item has "Open" (inventory.md "Add an item").
-              onAddItem: (option, had) => say(addInventoryOption(content, option, had)),
-              onAddCustom: (fields) => {
-                const added = addCustomInventoryItem(fields);
-                say(added.status, { item: added.identity });
-              },
-              onChangeCustom: (item, fields) => {
-                changeCustomInventoryItem(item, fields);
-                say("");
-              },
+              ...itemHandlers(content, inventory, { say, refuse }),
               statusItem,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
