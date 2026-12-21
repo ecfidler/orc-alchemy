@@ -1,5 +1,5 @@
-// @orc-alchemy/engine: the 2024 rules engine. The spec is
-// docs/design/2024-engine.md.
+// @orc-alchemy/engine: the unified 2014 (SRD 5.1) and 2024 (SRD 5.2.1) rules
+// engine. Specs: docs/design/2014-engine.md and docs/design/2024-engine.md.
 
 export { type AutofillOptions, seededRandom, shuffled } from "./core/autofill.ts";
 export { describePrereqFailure, describeSelections } from "./core/availability.ts";
@@ -10,11 +10,76 @@ export * from "./core/modifiers.ts";
 export { cascadeCleanup, MutationError, type PreviewResult, type RemovedPick } from "./core/mutations.ts";
 export * from "./core/template.ts";
 export * from "./edn/index.ts";
+export {
+  addClass,
+  addCoins,
+  buildCharacter,
+  type ChangeSpec,
+  contentFor,
+  deselect,
+  type EvaluateOptions,
+  emptyCharacter,
+  evaluate,
+  getRecord,
+  type HitPointsMethod,
+  isMonstersLoaded,
+  isSrd51Loaded,
+  isSrd52Loaded,
+  itemOptionSpentId,
+  itemSpentId,
+  type LoadResult2014,
+  listRecords,
+  loadMonsters,
+  loadPack2014,
+  loadSrd51,
+  loadSrd52,
+  type MutationOptions,
+  needsMonsters,
+  previewChange,
+  type RulesEdition,
+  removeClass,
+  replaceClass,
+  type Srd51Catalogs,
+  type SuggestedItemUses,
+  select,
+  setAbilityScores,
+  setClassLevel,
+  setCoins,
+  setHitPointsMethod,
+  setLevelHitPoints,
+  setOptionValue,
+  setValue,
+  srd51Catalogs,
+  subtractCoins,
+  suggestItemUses,
+} from "./facade.ts";
 export * from "./format/keys.ts";
 export { checkReferences, type IssuePath, type LoadIssue, type LoadOptions, type LoadResult, loadPack, type Upgrade } from "./format/load.ts";
 export * from "./format/schema.ts";
+export * from "./format/srd51-schema.ts";
+export {
+  type AbilityScoreMethod2014,
+  type ArmorClassOption2014,
+  type Built2014,
+  type Coins,
+  type CoinType,
+  type Content2014,
+  type CustomItemInput2014,
+  type EncumbranceStatus2014,
+  type Entity2014,
+  type EntityValues2014,
+  type EvaluateOptions2014,
+  type Evaluation2014,
+  type InventoryItem2014,
+  type ItemFactOverride2014,
+  type ItemUsesEntry2014,
+  type MutationOptions2014,
+  pruneCharacterCustom2014,
+  type RecordEntry2014,
+  type UnarmedAttackEntry2014,
+  type WeaponAttack2014,
+} from "./rules2014/index.ts";
 export { type ArmorClassFormula, type Built2024, isProficient, SPEED_KINDS, UNARMED_STRIKE } from "./rules2024/built.ts";
-export { BUILT_IN, SRD52 } from "./rules2024/built-in.ts";
 export { type Content, findRecord, grantFor, KEYED_BY_NAME_TYPES, layerOf, pruneCharacterCustom, recordsOf } from "./rules2024/content.ts";
 export {
   type AutofillOptions2024,
@@ -22,42 +87,18 @@ export {
   type AvailableSelection,
   addLevel,
   autofill,
-  buildCharacter,
   type ContentPack,
-  contentFor,
-  deselect,
   type Entity2024,
   type EvaluateOptions2024,
   type Evaluation2024,
-  evaluate,
-  getRecord,
-  listRecords,
   type MutationOptions2024,
-  needsMonsters,
   removeLevel,
   type SelectionSource,
-  select,
-  setOptionValue,
-  setValue,
 } from "./rules2024/evaluate.ts";
 export { defineHook, HOOKS, type Hook, type HookRegistry } from "./rules2024/hooks/index.ts";
-export {
-  addClass,
-  averageHitPoints,
-  type ChangeSpec,
-  emptyCharacter,
-  type HitPointsMethod,
-  MAX_CHARACTER_LEVEL,
-  previewChange,
-  removeClass,
-  replaceClass,
-  setClassLevel,
-  setHitPointsMethod,
-  setLevelHitPoints,
-} from "./rules2024/lifecycle.ts";
+export { averageHitPoints, MAX_CHARACTER_LEVEL } from "./rules2024/lifecycle.ts";
 export { MAX_ATTUNED_ITEMS, magicItemOption } from "./rules2024/magic-items.ts";
-export { isMonstersLoaded, loadMonsters } from "./rules2024/monsters.ts";
 export { type ContentPackOptions, loadContentPack } from "./rules2024/packs.ts";
 export { RecordError } from "./rules2024/record-values.ts";
 export { backgroundOption, classOption, featOption, featSelection, speciesOption, subclassOption } from "./rules2024/records.ts";
-export { createTemplate, POINT_BUDGET, POINT_COSTS, pointCost, STANDARD_ARRAY, template2024 } from "./rules2024/template.ts";
+export { createTemplate, POINT_BUDGET, POINT_COSTS, pointCost, STANDARD_ARRAY } from "./rules2024/template.ts";

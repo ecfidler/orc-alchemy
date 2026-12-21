@@ -6,7 +6,6 @@
 // the record, keeps the others, and reports the record with the path of
 // each bad value.
 
-import type { z } from "zod";
 import { isReference, keyFromName, parseReference } from "./keys.ts";
 import {
   type AnyRecord,
@@ -20,23 +19,9 @@ import {
   type RecordType,
   type Trait,
 } from "./schema.ts";
+import { type IssuePath, isObject, type LoadIssue, toIssues } from "./zod-issues.ts";
 
-/** The path of a value in a pack file or a record: `["feats", 2, "effects", 0, "add"]`. */
-export type IssuePath = (string | number)[];
-
-/** One issue that the loader found. */
-export interface LoadIssue {
-  /** The path of the bad value in the pack file. */
-  path: IssuePath;
-  message: string;
-  /**
-   * What the loader did. `pack`: it refused the whole pack. `record`: it
-   * dropped the record. `effects`: it kept the display layer of the record
-   * and dropped its effects. `none`: it kept the record as it is, for an
-   * unknown field of the pack and for a reference that does not resolve.
-   */
-  dropped: "pack" | "record" | "effects" | "none";
-}
+export type { IssuePath, LoadIssue };
 
 export interface LoadResult {
   /** null when the loader refused the pack. */
@@ -58,28 +43,6 @@ export interface LoadOptions {
 
 /** The upgrades of the real format. Version 1 is the first, so there are none yet. */
 export const UPGRADES: Readonly<Record<number, Upgrade>> = {};
-
-/**
- * The issues of a Zod error as load issues. For a value that matches no
- * branch of a union, the issues of the branch that got furthest stand for
- * the union, so that the path names the bad field.
- */
-function toIssues(issues: readonly z.core.$ZodIssue[], base: IssuePath, dropped: LoadIssue["dropped"]): LoadIssue[] {
-  return issues.flatMap((issue) => {
-    const path = [...base, ...issue.path.map((p) => (typeof p === "symbol" ? String(p) : p))];
-    if (issue.code === "invalid_union" && issue.errors.length > 0) {
-      const depth = (branch: readonly z.core.$ZodIssue[]) =>
-        Math.max(...branch.map((i) => i.path.length + (i.code === "unrecognized_keys" || i.code === "invalid_type" ? 0 : 1)));
-      const best = [...issue.errors].sort((a, b) => depth(b) - depth(a) || a.length - b.length)[0];
-      return toIssues(best, path, dropped);
-    }
-    return [{ path, message: issue.message, dropped }];
-  });
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Each string field named `field` in a tree of effects, with its path. */
 function fieldsNamed(value: unknown, field: string, path: IssuePath): { value: string; path: IssuePath }[] {

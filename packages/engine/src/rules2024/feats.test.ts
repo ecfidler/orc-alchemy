@@ -9,11 +9,10 @@ import { buildWithContributions, canChoose, findProblems } from "../core/build.t
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { Template } from "../core/template.ts";
 import type { Built2024 } from "./built.ts";
-import { BUILT_IN } from "./built-in.ts";
+import { BUILT_IN, template2024 } from "./built-in.ts";
 import { recordsOf } from "./content.ts";
 import type { Entity2024 } from "./evaluate.ts";
 import { featSelection } from "./records.ts";
-import { template2024 } from "./template.ts";
 import { fighterCharacter } from "./testing.ts";
 
 /** The template with one more choice: a feat of any category. */

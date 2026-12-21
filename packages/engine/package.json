@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./2014": "./src/rules2014/index.ts",
+    "./2024": "./src/rules2024/evaluate.ts",
+    "./2024/built-in": "./src/rules2024/built-in.ts",
     "./golden/characters": "./golden/characters/index.ts"
   },
   "imports": {
@@ -12,12 +15,23 @@
       "node": "./src/rules2024/monsters-sync.node.ts",
       "bun": "./src/rules2024/monsters-sync.node.ts",
       "default": "./src/rules2024/monsters-sync.browser.ts"
+    },
+    "#srd51-sync": {
+      "node": "./src/rules2014/srd51-sync.node.ts",
+      "bun": "./src/rules2014/srd51-sync.node.ts",
+      "default": "./src/rules2014/srd51-sync.browser.ts"
+    },
+    "#srd52-sync": {
+      "node": "./src/rules2024/srd52-sync.node.ts",
+      "bun": "./src/rules2024/srd52-sync.node.ts",
+      "default": "./src/rules2024/srd52-sync.browser.ts"
     }
   },
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run",
     "import-srd": "bun scripts/import-srd.ts",
+    "import-srd51": "bun scripts/import-srd51.ts",
     "extract-srd-text": "bun scripts/extract-srd-text.ts",
     "generate-corpus": "bun scripts/generate-corpus.ts"
   },

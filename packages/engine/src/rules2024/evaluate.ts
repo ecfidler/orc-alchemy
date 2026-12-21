@@ -10,13 +10,14 @@ import type { OptionValue, Path, StrictEntity } from "../core/entity.ts";
 import type { Contributions } from "../core/modifiers.ts";
 import * as core from "../core/mutations.ts";
 import { SRD_MONSTERS_PACK, SRD_PACK } from "../format/keys.ts";
+import { validatePackEnvelope } from "../format/pack-validation.ts";
 import type { Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
-import { BUILT_IN, SRD52 } from "./built-in.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
 import type { HitPointsMethod } from "./lifecycle.ts";
 import { withSrdMonsters } from "./monsters.ts";
-import { createTemplate, template2024 } from "./template.ts";
+import { getBuiltIn2024, getSrd52, getTemplate2024 } from "./srd52-loader.ts";
+import { createTemplate } from "./template.ts";
 
 export type { AvailableOption, AvailableSelection, SelectionSource };
 
@@ -46,24 +47,10 @@ export type MutationOptions2024 = EvaluateOptions2024;
 
 const DEFAULT_OPTIONS: EvaluateOptions2024 = { rules: "2024" };
 
+const RESERVED_2024_PACK_IDS = [SRD_PACK, SRD_MONSTERS_PACK] as const;
+
 function validatePack(pack: ContentPack, seen: Set<string>): void {
-  if (!pack || typeof pack !== "object" || pack.rules !== "2024") {
-    const id = pack && typeof pack === "object" && pack.pack && typeof pack.pack === "object" ? pack.pack.id : undefined;
-    const label = typeof id === "string" && id.length > 0 ? `Pack "${id}"` : "Content pack";
-    const rules = pack && typeof pack === "object" ? (pack as { rules?: unknown }).rules : undefined;
-    throw new Error(`${label} has unsupported rules edition: ${String(rules)}`);
-  }
-  const id = pack.pack?.id;
-  if (typeof id !== "string" || id.length === 0) {
-    throw new Error("Content pack must have a non-empty pack.id");
-  }
-  if (id === SRD_PACK || id === SRD_MONSTERS_PACK) {
-    throw new Error(`Homebrew pack cannot use reserved pack id "${id}"`);
-  }
-  if (seen.has(id)) {
-    throw new Error(`Duplicate content pack id "${id}"`);
-  }
-  seen.add(id);
+  validatePackEnvelope(pack, "2024", RESERVED_2024_PACK_IDS, seen);
 }
 
 /** The loaded content for the options: the built-in SRD 5.2.1 pack plus any homebrew packs and characterCustom layer. */
@@ -71,14 +58,14 @@ export function contentFor(options: EvaluateOptions2024 = DEFAULT_OPTIONS): Cont
   if (options.rules !== "2024") throw new Error(`Unsupported rules edition: ${String(options.rules)}`);
   const hasPacks = Boolean(options.packs?.length);
   const hasCustom = options.characterCustom !== undefined;
-  if (!hasPacks && !hasCustom) return BUILT_IN;
+  if (!hasPacks && !hasCustom) return getBuiltIn2024();
   const seen = new Set<string>([SRD_PACK]);
   for (const pack of options.packs ?? []) validatePack(pack, seen);
   if (options.characterCustom) {
     validatePack(options.characterCustom, new Set<string>([SRD_PACK]));
   }
   return {
-    packs: [SRD52, ...(options.packs ?? [])],
+    packs: [getSrd52(), ...(options.packs ?? [])],
     ...(options.characterCustom ? { characterCustom: options.characterCustom } : {}),
   };
 }
@@ -86,7 +73,7 @@ export function contentFor(options: EvaluateOptions2024 = DEFAULT_OPTIONS): Cont
 /** The template for the options. Throws for another edition or an invalid pack. */
 export function templateFor(options: EvaluateOptions2024) {
   const content = contentFor(options);
-  return content === BUILT_IN ? template2024 : createTemplate(content);
+  return content === getBuiltIn2024() ? getTemplate2024() : createTemplate(content);
 }
 
 function contentForRecordType(type: RecordType, options: EvaluateOptions2024): Content {
@@ -115,8 +102,7 @@ export function buildCharacter(entity: Entity2024, options: EvaluateOptions2024 
 }
 
 /**
- * Builds a 2024 character. Throws when options.rules is not "2024": the
- * 2014 rules are in `@pubdoor/dmv`.
+ * Builds a 2024 character. Throws when options.rules is not "2024".
  */
 export function evaluate(entity: Entity2024, options: EvaluateOptions2024): Evaluation2024 {
   const template = templateFor(options);

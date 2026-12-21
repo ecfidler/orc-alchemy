@@ -3,18 +3,16 @@
 // tree mutations).
 
 import { build, canChoose } from "../core/build.ts";
-import { type OptionValue, optionsAt, type Path, removeOption, type StrictOption, type StrictSelection } from "../core/entity.ts";
+import { optionsAt, type Path, removeOption, type StrictOption } from "../core/entity.ts";
 import * as core from "../core/mutations.ts";
 import { MutationError, type PreviewResult } from "../core/mutations.ts";
 import type { Template } from "../core/template.ts";
+import { type ChangeSpec, type HitPointsMethod, replaceClassOptionInPlace, setHitPointsMethodShared, setLevelHitPointsShared } from "../lifecycle-shared.ts";
 import type { Built2024 } from "./built.ts";
 import { averageHitPoints, MAX_CHARACTER_LEVEL } from "./class-frame.ts";
 import { type Entity2024, type MutationOptions2024, templateFor } from "./evaluate.ts";
 
-export { averageHitPoints, MAX_CHARACTER_LEVEL };
-
-/** How Hit Points after level 1 of the first class are chosen. */
-export type HitPointsMethod = "average" | "rolled";
+export { averageHitPoints, type ChangeSpec, type HitPointsMethod, MAX_CHARACTER_LEVEL };
 
 const DEFAULT_OPTIONS: MutationOptions2024 = { rules: "2024" };
 
@@ -80,16 +78,6 @@ export function setClassLevel(entity: Entity2024, classKey: string, level: numbe
   return core.cascadeCleanup(template, entity, next);
 }
 
-function replaceClassOptionInPlace(selections: readonly StrictSelection[], fromIndex: number, replacement: StrictOption): StrictSelection[] {
-  const classSelectionIndex = selections.findIndex((s) => s.key === "class");
-  if (classSelectionIndex < 0) return [...selections];
-  const classSelection = selections[classSelectionIndex];
-  const updatedSelection: StrictSelection = classSelection.options
-    ? { ...classSelection, options: classSelection.options.with(fromIndex, replacement) }
-    : { ...classSelection, option: replacement };
-  return selections.with(classSelectionIndex, updatedSelection);
-}
-
 /**
  * Replaces `fromClassKey` with `toClassKey` in place (preserving position,
  * level count, and `hitPointsMethod`), checking multiclass prerequisites when
@@ -147,41 +135,13 @@ export function removeClass(entity: Entity2024, classKey: string, options: Mutat
  * per-level HP roll values so fixed average HP applies cleanly.
  */
 export function setHitPointsMethod(entity: Entity2024, method: HitPointsMethod): Entity2024 {
-  if (method !== "average" && method !== "rolled") {
-    throw new MutationError(`Unsupported hitPointsMethod: ${String(method)}`);
-  }
-  let next = core.setValue(entity, "hitPointsMethod", method);
-  if (method === "average") {
-    for (const cls of optionsAt(next, ["class"])) {
-      for (const lvl of optionsAt(next, ["class", cls.key, "levels"])) {
-        if (lvl.value !== undefined) {
-          next = core.setOptionValue(next, ["class", cls.key, "levels", lvl.key], undefined);
-        }
-      }
-    }
-  }
-  return next;
+  return setHitPointsMethodShared(entity, method);
 }
 
 /** Sets or clears the rolled Hit Points value for `classKey` at `level`. */
 export function setLevelHitPoints(entity: Entity2024, classKey: string, level: number, hitPoints: number | undefined): Entity2024 {
-  if (!Number.isInteger(level) || level < 1) {
-    throw new MutationError(`Class level must be a positive integer, got ${level}`);
-  }
-  if (hitPoints !== undefined && (!Number.isInteger(hitPoints) || hitPoints < 1)) {
-    throw new MutationError(`Rolled Hit Points must be a positive integer, got ${hitPoints}`);
-  }
-  return core.setOptionValue(entity, ["class", classKey, "levels", `level-${level}`], hitPoints);
+  return setLevelHitPointsShared(entity, classKey, level, hitPoints);
 }
-
-/** Discriminated union of candidate changes supported by `previewChange`. */
-export type ChangeSpec =
-  | { type: "select"; path: Path; optionKey: string; value?: OptionValue }
-  | { type: "deselect"; path: Path; optionKey: string }
-  | { type: "addClass"; classKey: string }
-  | { type: "setClassLevel"; classKey: string; level: number }
-  | { type: "replaceClass"; fromClassKey: string; toClassKey: string }
-  | { type: "removeClass"; classKey: string };
 
 function applyChange(template: Template<Built2024>, entity: Entity2024, change: ChangeSpec, options: MutationOptions2024): Entity2024 {
   switch (change.type) {

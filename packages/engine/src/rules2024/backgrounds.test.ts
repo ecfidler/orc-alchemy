@@ -7,10 +7,9 @@
 import { describe, expect, it } from "vitest";
 import { availableSelections, buildWithContributions, canChoose, findProblems } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
-import { BUILT_IN } from "./built-in.ts";
+import { BUILT_IN, template2024 } from "./built-in.ts";
 import { recordsOf } from "./content.ts";
 import type { Entity2024 } from "./evaluate.ts";
-import { template2024 } from "./template.ts";
 import { twoAndOne } from "./testing.ts";
 
 // Standard Array: Str 8, Dex 14, Con 13, Int 15, Wis 12, Cha 10.

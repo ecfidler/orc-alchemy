@@ -8,10 +8,9 @@
 import { availableSelections } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { Built2024 } from "./built.ts";
-import { SRD52 } from "./built-in.ts";
+import { SRD52, template2024 } from "./built-in.ts";
 import { type ContentPack, type Entity2024, evaluate } from "./evaluate.ts";
 import { loadContentPack } from "./packs.ts";
-import { template2024 } from "./template.ts";
 
 export interface Choices {
   level: number;

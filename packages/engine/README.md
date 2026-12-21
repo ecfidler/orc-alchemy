@@ -1,9 +1,9 @@
 # @orc-alchemy/engine
 
-The 2024 rules engine (Linear project _2024 engine build_). The spec is
-[`docs/design/2024-engine.md`](../../docs/design/2024-engine.md). The
-package is a workspace dependency of `packages/app`. It is not published to
-npm.
+The unified 2014 (SRD 5.1) and 2024 (SRD 5.2.1) rules engine. Its specs are
+[`docs/design/2014-engine.md`](../../docs/design/2014-engine.md) and
+[`docs/design/2024-engine.md`](../../docs/design/2024-engine.md). The package
+is a workspace dependency of `packages/app`. It is not published to npm.
 
 ```bash
 bun run typecheck
@@ -14,6 +14,11 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 
 `src/` layout:
 
+- `index.ts` and `facade.ts` form the unified edition-dispatching facade.
+  Each entry point accepts `{ rules: "2014" | "2024" }` and loads only the
+  content chunk for the requested edition.
+- `lifecycle-shared.ts` holds the edition-neutral `ChangeSpec`,
+  `HitPointsMethod`, and shared class-replacement and Hit Points helpers.
 - `core/` is the generic core. It has no rules content.
   - `entity.ts`, `template.ts`, `modifiers.ts` and `build.ts` port the
     semantics of `entity.cljc`, `template.cljc`, `modifiers.cljc` and
@@ -27,17 +32,36 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - `edn/` is the pure-TypeScript EDN lexer, parser, and printer with exact
   1-indexed line and column numbers on parse errors, plus `.orcbrew` pack
   map validation (ORC-125).
-- `format/` is the content format: `schema.ts` (Zod 4) gives the pack and
-  record types, `load.ts` is the loader with the version upgrade and the
-  reference check, and `keys.ts` is the key scheme. The spec is
-  [`docs/design/2024-content-format.md`](../../docs/design/2024-content-format.md).
-- `rules2024/` is the 2024 rules.
+- `format/` is the content format for both editions:
+  - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
+    `keys.ts` is the 2024 reference key scheme. The spec is
+    [`docs/design/2024-content-format.md`](../../docs/design/2024-content-format.md).
+  - `srd51-schema.ts` (Zod 4) and `srd51-load.ts` validate 2014 (SRD 5.1)
+    content packs with bare DMV keys (Contract C3).
+  - `zod-issues.ts` and `pack-validation.ts` share Zod issue mapping and
+    pack-envelope checks across both loaders.
+- `rules2014/` is the 2014 (SRD 5.1) rules engine (ORC-539).
+  - `constants.ts` and `built.ts` define `Built2014`, `Entity2014`, and pure
+    2014 math helpers. `base-rules.ts` and `combat.ts` compute abilities, Hit
+    Points, Armor Class options, weapon attacks, carrying capacity, coinage,
+    and informational encumbrance.
+  - `built-in.ts` loads `content/srd51.json` and `srd51-monsters` lazily.
+  - `content.ts` resolves records with 3-layer precedence
+    (`characterCustom` > enabled packs > built-in SRD 5.1) and exposes
+    `srd51Catalogs`.
+  - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
+    armor, weapons, gear, treasure, magic items, attunement gating, and
+    4-level item uses.
+  - `template.ts`, `evaluate.ts`, and `lifecycle.ts` build the 2014 template,
+    evaluate `Entity2014`, and run tree and class lifecycle mutations.
+- `rules2024/` is the 2024 (SRD 5.2.1) rules engine.
   - `built.ts` is the built character (`Built2024`). `base-rules.ts` has
     its base and the rules that every character has (`RULES`).
-  - `template.ts` makes the template from the content. `built-in.ts`
-    loads the pack `srd52`.
-  - `evaluate.ts` is the facade: `evaluate`, the mutations and
-    `autofill`.
+  - `template.ts` makes the template from the content. `srd52-loader.ts`
+    loads `srd52.json` lazily, and `built-in.ts` (`@orc-alchemy/engine/2024/built-in`)
+    provides eager `SRD52`, `BUILT_IN`, and `template2024` exports.
+  - `evaluate.ts` and `lifecycle.ts` provide the 2024 facade, mutations,
+    and `autofill`.
   - `content.ts` finds the loaded records by type and reference.
     `records.ts` converts records of the content format to core options,
     and `record-values.ts` compiles their values and conditions.
@@ -47,41 +71,42 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `hooks/` is the hook registry, with one file for each hook.
   - `packs.ts` loads a pack for the engine. It checks the hooks, then
     converts each record and drops the rules that do not convert.
-  - `fighter-levels.test.ts` has the hand-checked values of the Fighter
-    from the spike (ORC-95), and each level from 1 to 20 of the
-    `srd52:fighter` record with Champion (ORC-230). `fighter-choices.test.ts`
-    has the choices, the facade and the mutations of the Fighter. `base-rules.test.ts` has the rules of every character
-    on test classes (ORC-225). `species.test.ts` has the 9 species of the
-    pack at levels 1, 5 and 11 (ORC-226). `feats.test.ts` and
-    `backgrounds.test.ts` have the 17 feats and the 4 backgrounds
-    (ORC-227). `equipment.test.ts` has the attack lines, the armor and the
-    starting equipment of each class and background (ORC-228).
 - `golden/` holds the golden characters: characters with sheet values
   computed by hand from SRD 5.2.1, and the suite that checks them
   (ORC-237). Its README has the rules and the plan of the 14 characters.
 - `srd52/srd52.test.ts` compares the built-in pack with the text of the SRD
   5.2.1 PDF, in `srd52/fixtures/`.
 
-`content/` holds the built-in pack `srd52.json`, the on-demand monsters
-pack `srd52-monsters.json`, their provenance files (`srd52.provenance.json`
-and `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
-`scripts/` makes them and the differential corpus (ORC-98, ORC-224, ORC-236):
+`content/` holds the built-in packs `srd51.json` (SRD 5.1) and `srd52.json`
+(SRD 5.2.1), the on-demand monsters pack `srd52-monsters.json`, their
+provenance files (`srd51.provenance.json`, `srd52.provenance.json`, and
+`srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
+`scripts/` makes them and the differential corpus (ORC-98, ORC-224, ORC-236, ORC-539):
 
 ```bash
-bun run import-srd <5e-srd-api checkout>                      # writes all packs in content/
+bun run import-srd51                                          # writes content/srd51.json and provenance
+bun run import-srd <5e-srd-api checkout>                      # writes 2024 packs in content/
 bun run import-srd <5e-srd-api checkout> --check              # compares a new run with content/
 bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
 bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
 ```
 
-The content format spec, section _The source data_, gives the steps. The
-import runs one time. After that, `content/srd52.json` is the source: the
-rules tickets add the effects to it, and correct it, by hand.
+The 2024 content format spec, section _The source data_, gives the steps for
+`srd52.json`. After that import, `content/srd52.json` is the source: rules
+tickets add effects to it by hand. `content/srd51.json` is regenerated
+deterministically from `@pubdoor/dmv` and the curated SRD 5.1 tables in
+`scripts/srd51-*.ts` with `bun run import-srd51`.
 
 `scripts/generate-corpus.ts` generates the 2014 differential corpus in
 `fixtures/corpus/` (ORC-98). See [`fixtures/README.md`](../../fixtures/README.md)
 for the corpus layout and options.
+
+This work includes material taken from the System Reference Document 5.1
+("SRD 5.1") by Wizards of the Coast LLC and available at
+https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is
+licensed under the Creative Commons Attribution 4.0 International License
+available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 This work includes material from the System Reference Document 5.2.1
 ("SRD 5.2.1") by Wizards of the Coast LLC, available at

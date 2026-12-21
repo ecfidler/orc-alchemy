@@ -9,11 +9,11 @@ import type { z } from "zod";
 import { buildWithContributions, findProblems } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { EquipmentItem } from "../format/schema.ts";
-import { BUILT_IN, SRD52 } from "./built-in.ts";
+import { BUILT_IN, SRD52, template2024 } from "./built-in.ts";
 import { recordsOf } from "./content.ts";
 import type { Entity2024 } from "./evaluate.ts";
 import { loadContentPack } from "./packs.ts";
-import { createTemplate, template2024 } from "./template.ts";
+import { createTemplate } from "./template.ts";
 import { fighterCharacter, testPackFile, twoAndOne } from "./testing.ts";
 
 const srd = (key: string) => `srd52:${key}`;
