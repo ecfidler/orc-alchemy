@@ -30,6 +30,7 @@ export {
   type CoinType,
   type CustomItemInput2014,
   clampAbilityScore,
+  DEFAULT_CANTRIP_TIERS_2014,
   type EncumbranceStatus2014,
   type Entity2014,
   type EntityValues2014,
@@ -67,6 +68,7 @@ export {
   SKILLS_2014,
   type Skill2014,
   SPEED_KINDS_2014,
+  SPELLCASTER_CLASSES_2014,
   type SpecialAttack2014,
   type SpecialAttackAreaGeometry2014,
   type SpecialAttackAreaShape2014,
@@ -90,7 +92,7 @@ export {
   resetSrd51ForTest,
   withSrd51Monsters,
 } from "./built-in.ts";
-export { cantripTier2014, computeCantripAttacks2014, DEFAULT_CANTRIP_TIERS_2014 } from "./cantrip-attacks.ts";
+export { cantripTier2014, computeCantripAttacks2014 } from "./cantrip-attacks.ts";
 export {
   type AcSummary2014,
   armorValue2014,

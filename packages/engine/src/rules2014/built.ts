@@ -469,6 +469,8 @@ export interface Built2014 {
   resources: readonly Resource2014[];
 
   // Spellcasting
+  /** Active class or innate spellcasting sources (cycle-free input for attunement prerequisites). */
+  spellcasterSources: readonly string[];
   spellcasting: readonly ClassSpellcasting2014[];
   innateSpells: readonly InnateSpell2014[];
   preparedSpells: Readonly<Record<string, readonly string[]>>;

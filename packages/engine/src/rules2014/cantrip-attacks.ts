@@ -5,10 +5,8 @@
 
 import type { SpellAttackData2014, SpellRecord2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, CantripAttack2014, CantripDamageBonus2014, ClassSpellcasting2014, InnateSpell2014 } from "./built.ts";
+import { DEFAULT_CANTRIP_TIERS_2014 } from "./constants.ts";
 import { type Content2014, findRecord2014 } from "./content.ts";
-
-/** Standard 2014 cantrip scaling thresholds (levels 1, 5, 11, 17). */
-export const DEFAULT_CANTRIP_TIERS_2014: readonly number[] = [1, 5, 11, 17];
 
 /** Returns the 1-based cantrip scaling tier for `characterLevel` (1 at 1-4, 2 at 5-10, 3 at 11-16, 4 at 17+). */
 export function cantripTier2014(characterLevel: number, tiers: readonly number[] = DEFAULT_CANTRIP_TIERS_2014): number {

@@ -163,13 +163,7 @@ const SPELLCASTING_TEST_PACK = makeTestPack("test-spellcasting", {
         { spell: "darkness", ability: "cha", minLevel: 5, uses: { amount: 1, recharge: "long-rest" } },
       ],
     },
-    {
-      key: "high-elf",
-      name: "High Elf",
-      size: "medium",
-      speed: 30,
-      innateSpells: [{ spell: "fire-bolt", ability: "int", minLevel: 1, atWill: true }],
-    },
+    { key: "high-elf", name: "High Elf", size: "medium", speed: 30, innateSpells: [{ spell: "fire-bolt", ability: "int", minLevel: 1, atWill: true }] },
   ],
   feats: [
     { key: "agonizing-blast", name: "Agonizing Blast", cantripDamageBonuses: [{ spell: "eldritch-blast", ability: "cha", source: "Agonizing Blast" }] },
@@ -181,6 +175,7 @@ const SPELLCASTING_TEST_PACK = makeTestPack("test-spellcasting", {
         { spell: "bless", ability: "wis", minLevel: 1, uses: { amount: 1, recharge: "long-rest" } },
       ],
     },
+    { key: "spell-sniper-fire-bolt", name: "Spell Sniper (Fire Bolt)", innateSpells: [{ spell: "fire-bolt", ability: "cha", minLevel: 1, atWill: true }] },
   ],
 });
 
@@ -541,5 +536,53 @@ describe("Mystic Arcanum across SRD 5.1 and enabled user packs (ORC-494)", () =>
     const list = classSpellList2014(contentFor2014(multiPackOptions), "warlock", 6);
     expect(list.some((s) => s.key === "void-collapse")).toBe(true);
     expect(list.some((s) => s.key === "eldritch-blast")).toBe(true);
+  });
+
+  it("gates Mystic Arcanum modifiers on Warlock class level for imported/un-cleaned entities", () => {
+    const imported = (level: number): Entity2014 => {
+      const levels = Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` }));
+      const warlockSelections = [
+        { key: "levels", options: levels },
+        { key: "mystic-arcanum-6", option: { key: "circle-of-death" } },
+      ];
+      return { selections: [{ key: "class", options: [{ key: "warlock", selections: warlockSelections }] }] };
+    };
+
+    const at5 = evaluate(imported(5), PACK_OPTIONS);
+    expect(at5.built.spellcasting[0].specialSpells.some((s) => s.spell === "circle-of-death")).toBe(false);
+
+    const at11 = evaluate(imported(11), PACK_OPTIONS);
+    expect(at11.problems).toEqual([]);
+    expect(at11.built.spellcasting[0].specialSpells.some((s) => s.spell === "circle-of-death")).toBe(true);
+  });
+});
+
+describe("Magic-item attunement with spellcasting and innate spells (cycle regression)", () => {
+  const attune = (entity: Entity2014, key: string): Entity2014 =>
+    select2014(select2014(entity, ["other-magic-items"], key, PACK_OPTIONS), ["other-magic-items", key, "attuned"], "yes", PACK_OPTIONS);
+
+  it("applies Wand of the War Mage +1 and Robe of the Archmagi bonuses to a Wizard with no DependencyCycleError", () => {
+    let wizard = withClassLevels(makeCharacter({ int: 16 }), [["wizard", 5]]);
+    wizard = attune(attune(wizard, "wand-of-the-war-mage-1"), "robe-of-the-archmagi");
+
+    const { built, problems } = evaluate(wizard, PACK_OPTIONS);
+    expect(problems).toEqual([]);
+    expect(built.attunedItems).toEqual(["wand-of-the-war-mage-1", "robe-of-the-archmagi"]);
+    expect(built.spellcasting[0]).toMatchObject({ attackBonus: 9, saveDc: 16 });
+    expect(built.cantripAttacks[0]).toMatchObject({ key: "fire-bolt", attackBonus: 9 });
+  });
+
+  it("lets a Tiefling Fighter with innate spells attune to Wand of the War Mage +1 and applies +1 to innateSpells and cantripAttacks", () => {
+    let fighter = withClassLevels(makeCharacter({ cha: 14 }), [["fighter", 5]]);
+    fighter = attune(select2014(fighter, ["race"], "tiefling", PACK_OPTIONS), "wand-of-the-war-mage-1");
+
+    const baseEval = evaluate(fighter, PACK_OPTIONS);
+    expect(baseEval.problems).toEqual([]);
+    expect(baseEval.built.attunedItems).toEqual(["wand-of-the-war-mage-1"]);
+    expect(baseEval.built.innateSpells.every((s) => s.attackBonus === 6 && s.saveDc === 13)).toBe(true);
+
+    const cantripEval = evaluate(select2014(fighter, ["feats"], "spell-sniper-fire-bolt", PACK_OPTIONS), PACK_OPTIONS);
+    expect(cantripEval.problems).toEqual([]);
+    expect(cantripEval.built.cantripAttacks).toMatchObject([{ key: "fire-bolt", attackBonus: 6 }]);
   });
 });

@@ -285,6 +285,7 @@ export const base2014: Base<Built2014> = {
   resources: [],
 
   // Spellcasting
+  spellcasterSources: [],
   spellcasting: [],
   innateSpells: [],
   preparedSpells: {},

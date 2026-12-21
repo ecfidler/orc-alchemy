@@ -132,6 +132,7 @@ export function mysticArcanumSelection2014(
   spellLevel: number,
   classKey = "warlock",
   selectionKey = `mystic-arcanum-${spellLevel}`,
+  minClassLevel = spellLevel * 2 - 1,
 ): Selection<Built2014> {
   const title = `Mystic Arcanum (${ordinal(spellLevel)} Level)`;
   const options = recordsOf2014(content, "spells")
@@ -155,7 +156,12 @@ export function mysticArcanumSelection2014(
                 mysticArcanumLevel: spellLevel,
                 castNote: "1/long rest (no spell slot)",
               }),
-            { order: ADD_ORDER_2014, name: title },
+            {
+              deps: ["classLevels"],
+              when: (q) => (q("classLevels")[classKey] ?? 0) >= minClassLevel,
+              order: ADD_ORDER_2014,
+              name: title,
+            },
           ),
         ],
       }),
@@ -258,6 +264,11 @@ export function buildClassSpellcastingParts2014(
 ): { modifiers: Modifier<Built2014>[]; selections: Selection<Built2014>[] } {
   const startLevel = spec.startLevel ?? spellcastingStartLevel2014(spec.progression);
   const modifiers: Modifier<Built2014>[] = [
+    m2014.push("spellcasterSources", classKey, {
+      deps: ["classLevels"],
+      when: (q) => (q("classLevels")[classKey] ?? 0) >= startLevel,
+      name: `${className} Spellcasting`,
+    }),
     m2014.push("spellcasting", (q) => buildClassSpellcastingEntry(content, classKey, spec, q), {
       deps: ["classLevels", "preparedSpells", ...SPELL_NUMBER_DEPS_2014],
       when: (q) => (q("classLevels")[classKey] ?? 0) >= startLevel,
@@ -267,7 +278,7 @@ export function buildClassSpellcastingParts2014(
 
   const selections: Selection<Built2014>[] = (spec.mysticArcanumLevels ?? []).map((spellLevel) => {
     const unlockLevel = spellLevel * 2 - 1;
-    const base = mysticArcanumSelection2014(content, spellLevel, classKey);
+    const base = mysticArcanumSelection2014(content, spellLevel, classKey, `mystic-arcanum-${spellLevel}`, unlockLevel);
     return selection<Built2014>({
       ...base,
       prereq: (built) => (built.classLevels[classKey] ?? 0) >= unlockLevel,
@@ -279,31 +290,38 @@ export function buildClassSpellcastingParts2014(
 
 /** Compiles innate spell specs on a race, feat, or class into `innateSpells` modifiers. */
 export function buildInnateSpellModifiers2014(sourceKey: string, sourceName: string, specs: readonly InnateSpellSpec2014[]): Modifier<Built2014>[] {
-  return specs.map((spec) => {
+  return specs.flatMap((spec) => {
     const minLevel = spec.minLevel ?? 1;
-    return m2014.push(
-      "innateSpells",
-      (q): InnateSpell2014 => {
-        const numbers = spellNumbers2014(q, spec.ability);
-        return {
-          spell: spec.spell,
-          source: sourceKey,
-          ability: spec.ability,
-          saveDc: numbers.saveDc,
-          attackBonus: numbers.attackBonus,
-          ...(spec.castLevel !== undefined ? { castLevel: spec.castLevel } : {}),
-          ...(spec.atWill ? { atWill: true } : {}),
-          ...(spec.ritualOnly ? { ritualOnly: true } : {}),
-          ...(spec.uses ? { uses: spec.uses } : {}),
-          ...(spec.castNote ? { castNote: spec.castNote } : {}),
-        };
-      },
-      {
-        deps: ["totalLevel", ...SPELL_NUMBER_DEPS_2014],
+    return [
+      m2014.push("spellcasterSources", `${sourceKey}:${spec.spell}`, {
+        deps: ["totalLevel"],
         when: (q) => Math.max(1, q("totalLevel")) >= minLevel,
         name: sourceName,
-      },
-    );
+      }),
+      m2014.push(
+        "innateSpells",
+        (q): InnateSpell2014 => {
+          const numbers = spellNumbers2014(q, spec.ability);
+          return {
+            spell: spec.spell,
+            source: sourceKey,
+            ability: spec.ability,
+            saveDc: numbers.saveDc,
+            attackBonus: numbers.attackBonus,
+            ...(spec.castLevel !== undefined ? { castLevel: spec.castLevel } : {}),
+            ...(spec.atWill ? { atWill: true } : {}),
+            ...(spec.ritualOnly ? { ritualOnly: true } : {}),
+            ...(spec.uses ? { uses: spec.uses } : {}),
+            ...(spec.castNote ? { castNote: spec.castNote } : {}),
+          };
+        },
+        {
+          deps: ["totalLevel", ...SPELL_NUMBER_DEPS_2014],
+          when: (q) => Math.max(1, q("totalLevel")) >= minLevel,
+          name: sourceName,
+        },
+      ),
+    ];
   });
 }
 

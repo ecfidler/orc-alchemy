@@ -5,13 +5,12 @@
 // structured attack/save/scaling data for every damage cantrip.
 
 import type { SpellAttackData2014, SpellRecord2014, SpellSchool2014 } from "../src/format/srd51-schema.ts";
+import { DEFAULT_CANTRIP_TIERS_2014, SPELLCASTER_CLASSES_2014 } from "../src/rules2014/constants.ts";
 
 type RawRecord = Record<string, unknown>;
 
-/** The 8 SRD 5.1 spellcasting class keys permitted on built-in 2014 spells. */
-export const SRD51_CASTER_CLASSES = new Set(["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"]);
-
-const STANDARD_CANTRIP_TIERS = [1, 5, 11, 17];
+const SRD51_CASTER_CLASS_SET: ReadonlySet<string> = new Set(SPELLCASTER_CLASSES_2014);
+const STANDARD_CANTRIP_TIERS = [...DEFAULT_CANTRIP_TIERS_2014];
 
 /** Structured attack, save, damage, and scaling metadata for all 10 SRD 5.1 damage cantrips. */
 export const SRD51_CANTRIP_ATTACKS: Readonly<Record<string, SpellAttackData2014>> = {
@@ -219,7 +218,7 @@ function extractComponents(raw: RawRecord, overrideMaterial?: string): SpellReco
 /** Converts all 319 DMV SRD 5.1 spell records and attaches class lists and cantrip attack data. */
 export function convertSpells(rawList: readonly RawRecord[], spellClassesByKey: Readonly<Record<string, readonly string[]>>): SpellRecord2014[] {
   if ("tsunami" in spellClassesByKey) {
-    throw new Error('Non-SRD 5.1 spell "tsunami" must not be present in spell-classes.json');
+    throw new Error('Non-SRD 5.1 spell "tsunami" must not be present in SRD51_SPELL_CLASSES');
   }
 
   return rawList.map((raw): SpellRecord2014 => {
@@ -233,7 +232,7 @@ export function convertSpells(rawList: readonly RawRecord[], spellClassesByKey: 
       throw new Error(`SRD 5.1 spell "${key}" has no class list entry`);
     }
     for (const cls of classes) {
-      if (!SRD51_CASTER_CLASSES.has(cls)) {
+      if (!SRD51_CASTER_CLASS_SET.has(cls)) {
         throw new Error(`SRD 5.1 spell "${key}" references unknown caster class "${cls}"`);
       }
     }

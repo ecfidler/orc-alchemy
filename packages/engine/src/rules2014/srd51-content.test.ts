@@ -16,11 +16,13 @@ import {
   SRD51_TABLE_CITATIONS,
   TEXT_ONLY_MAGIC_ITEMS,
 } from "../../scripts/srd51-magic-item-uses.ts";
-import { REWRITTEN_SRD51_SPELLS, SRD51_CANTRIP_ATTACKS, SRD51_CASTER_CLASSES } from "../../scripts/srd51-spells.ts";
+import { SRD51_SPELL_CLASSES } from "../../scripts/srd51-spell-classes.ts";
+import { REWRITTEN_SRD51_SPELLS, SRD51_CANTRIP_ATTACKS } from "../../scripts/srd51-spells.ts";
 import { SRD51_ARTISANS_TOOL_WEIGHTS, SRD51_MISC_TOOL_WEIGHTS, SRD51_MUSICAL_INSTRUMENT_WEIGHTS } from "../../scripts/srd51-weights.ts";
 import { getRecord, listRecords } from "../facade.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
 import { DMV_KEY_PATTERN, type ItemUseOption, type ItemUses, type Pack2014, SPELL_SCHOOLS_2014 } from "../format/srd51-schema.ts";
+import { SPELLCASTER_CLASSES_2014 } from "./constants.ts";
 import { suggestItemUses } from "./item-uses-suggestions.ts";
 
 const ENGINE_DIR = resolve(import.meta.dirname, "../..");
@@ -467,15 +469,15 @@ describe("SRD 5.1 reference catalogs completeness", () => {
 
 describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
   const spellsByKey = new Map(SRD51.spells.map((s) => [s.key, s]));
+  const casterClasses = new Set<string>(SPELLCASTER_CLASSES_2014);
   const dmvSpells = JSON.parse(readFileSync(resolve(REPO_ROOT, "node_modules/@pubdoor/dmv/dist/content/spells.json"), "utf8")) as { key: string }[];
-  const spellClasses = JSON.parse(readFileSync(resolve(REPO_ROOT, "packages/app/src/compendium/srd/spell-classes.json"), "utf8")) as Record<string, string[]>;
 
   it("contains all 319 SRD 5.1 spells matching @pubdoor/dmv Contract C3 keys 1-to-1 and omits tsunami", () => {
     expect(SRD51.spells).toHaveLength(319);
     const sortKeys = (xs: readonly string[]) => [...xs].sort();
     expect(sortKeys(SRD51.spells.map((s) => s.key))).toEqual(sortKeys(dmvSpells.map((s) => s.key)));
     expect(spellsByKey.has("tsunami")).toBe(false);
-    expect("tsunami" in spellClasses).toBe(false);
+    expect("tsunami" in SRD51_SPELL_CLASSES).toBe(false);
   });
 
   it("resolves every spell across all 8 SRD 5.1 class lists via listRecords and getRecord with bare keys", () => {
@@ -484,7 +486,7 @@ describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
     const listedKeys = new Set(listed.map((entry) => entry.key));
     const seenClasses = new Set<string>();
 
-    for (const [key, expectedClasses] of Object.entries(spellClasses)) {
+    for (const [key, expectedClasses] of Object.entries(SRD51_SPELL_CLASSES)) {
       expect(listedKeys.has(key), `missing "${key}" from listRecords`).toBe(true);
       const record = getRecord("spells", key, { rules: "2014" });
       expect(record?.key).toBe(key);
@@ -492,7 +494,7 @@ describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
       for (const cls of expectedClasses) seenClasses.add(cls);
     }
 
-    expect([...seenClasses].sort()).toEqual([...SRD51_CASTER_CLASSES].sort());
+    expect([...seenClasses].sort()).toEqual([...SPELLCASTER_CLASSES_2014].sort());
   });
 
   it("applies all 10 ORC-277 SRD 5.1 fixes (heroes-feast + 9 rewritten spells)", () => {
@@ -527,7 +529,7 @@ describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
       expect(typeof spell.concentration).toBe("boolean");
       expect(typeof spell.ritual).toBe("boolean");
       expect(spell.classes.length).toBeGreaterThan(0);
-      for (const cls of spell.classes) expect(SRD51_CASTER_CLASSES.has(cls)).toBe(true);
+      for (const cls of spell.classes) expect(casterClasses.has(cls)).toBe(true);
     }
 
     const cantrips = SRD51.spells.filter((s) => s.level === 0);
