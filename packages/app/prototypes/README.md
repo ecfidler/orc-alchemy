@@ -84,8 +84,11 @@ Send as the Decision Rounds page (`.claude/skills/decision-rounds/`), and the an
 
 - An option with `variant: "<id>"` gets a link that shows that variant. A question about variants with no options of
   their own, for example an open question, takes `variants: ["<id>", ...]`.
-- The panel opens by itself while a round is not sent. In a window of 1100px or more, the page moves left to make room.
-  In a narrower window, the panel covers the page, and a link to a variant closes it.
+- The panel floats over the page at the bottom right. It is expanded while a round is not sent. A click on its head
+  collapses it to the head, and a second click expands it. In a window narrower than 1100px, a link to a variant
+  collapses it.
+- The viewer can make the panel larger: drag its left edge, its top edge or the corner between them, or click
+  "Larger" for the size of the window. The browser keeps the size.
 - `proto:check` fails when a link names a variant that is not there, and checks that the panel opens.
 
 A round comes from one of two places:

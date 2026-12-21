@@ -4,7 +4,6 @@ import { PhoneFrame } from "./frame.tsx";
 import { keep, type Saved, type ThemeLock } from "./host.ts";
 import { NotePanel } from "./NotePanel.tsx";
 import { RoundPanel } from "./RoundPanel.tsx";
-import { counts, NO_ANSWERS } from "./rounds.ts";
 import { VariantView } from "./state.tsx";
 import { allVariants, hashOf, noteText, type ProtoStore, parseHash } from "./store.ts";
 import { type PrototypeDefinition, THEME_LABEL, type Theme, type Variant, VIEW_LABEL, type View } from "./types.ts";
@@ -12,8 +11,8 @@ import { useRounds } from "./useRounds.ts";
 
 /** The width below which the window is already a phone: the Phone view is not needed (the app's own breakpoint). */
 const NARROW = "(max-width: 719.98px)";
-/** The width from which the Questions panel goes beside the page, not over it (proto.css). */
-const SIDE_BY_SIDE = "(min-width: 1100px)";
+/** The width from which the Questions panel leaves enough of the page in view (below it, a variant link collapses it). */
+const ROOMY = "(min-width: 1100px)";
 
 function useNarrow() {
   const subscribe = useCallback((listener: () => void) => {
@@ -70,10 +69,9 @@ export function ProtoApp({
   const rounds = useRounds(definition.slug, definition.rounds ?? []);
   const [asking, setAsking] = useState<boolean | null>(null);
   const { firstOpen } = rounds;
-  // The panel opens by itself while a round is not sent, until the viewer opens or closes it.
-  const panelOpen = rounds.rounds.length > 0 && (asking ?? !!firstOpen);
+  // The panel is expanded by itself while a round is not sent, until the viewer expands or collapses it.
+  const panelExpanded = rounds.rounds.length > 0 && (asking ?? !!firstOpen);
   const labels = Object.fromEntries(allVariants(definition).map((each) => [each.id, each.label]));
-  const tally = firstOpen ? counts(firstOpen, rounds.answers[firstOpen.id] ?? NO_ANSWERS) : null;
   const knownRounds = useRef(new Set<string>());
 
   // A new round that the thread writes while the page is open opens the panel again.
@@ -84,11 +82,6 @@ export function ProtoApp({
     for (const id of ids) knownRounds.current.add(id);
     if (fresh) setAsking(null);
   }, [roundIds]);
-
-  useEffect(() => {
-    if (panelOpen) document.body.dataset.protoPanel = "";
-    else delete document.body.dataset.protoPanel;
-  }, [panelOpen]);
 
   useEffect(() => themeLock.set(theme), [themeLock, theme]);
 
@@ -169,11 +162,6 @@ export function ProtoApp({
               <button type="button" className="proto-button solid" aria-expanded={noting} onClick={() => setNoting((open) => !open)}>
                 Note on this variant
               </button>
-              {rounds.rounds.length > 0 && (
-                <button type="button" className="proto-button solid" aria-expanded={panelOpen} onClick={() => setAsking(!panelOpen)}>
-                  Questions{tally ? ` ${tally.done}/${tally.total}` : ""}
-                </button>
-              )}
             </div>
           </header>
           <div className="proto-notes">
@@ -189,13 +177,13 @@ export function ProtoApp({
               <NotePanel variantLabel={variant.label} compose={compose} anchor={() => stage.current ?? document.body} onClose={() => setNoting(false)} />
             )}
           </div>
-          {panelOpen && (
+          {rounds.rounds.length > 0 && (
             <RoundPanel
               rounds={rounds.rounds}
               answers={rounds.answers}
               setAnswer={rounds.setAnswer}
               send={(round, anchor) => {
-                // The panel stays open after the send, so that the viewer sees the result.
+                // The panel stays expanded after the send, so that the viewer sees the result.
                 setAsking(true);
                 return rounds.send(round, anchor);
               }}
@@ -206,11 +194,12 @@ export function ProtoApp({
                 labels,
                 show: (id) => {
                   location.hash = hashOf(id);
-                  // Below this width the panel covers the page: close it, so that the variant shows.
-                  if (!matchMedia(SIDE_BY_SIDE).matches) setAsking(false);
+                  // Below this width the panel covers most of the page: collapse it, so that the variant shows.
+                  if (!matchMedia(ROOMY).matches) setAsking(false);
                 },
               }}
-              onClose={() => setAsking(false)}
+              expanded={panelExpanded}
+              onToggle={() => setAsking(!panelExpanded)}
             />
           )}
         </>,

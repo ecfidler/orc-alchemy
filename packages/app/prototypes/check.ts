@@ -63,7 +63,8 @@ try {
     }
   }
 
-  // The questions of a decision round: the panel opens by itself, and a link to a variant shows that variant.
+  // The questions of a decision round: the panel opens by itself, a link to a variant shows that variant, and the
+  // panel collapses and expands.
   if (await desktop.evaluate(() => window.__proto!.rounds > 0)) {
     const panel = desktop.locator(".proto-round");
     try {
@@ -76,6 +77,10 @@ try {
         if ((await desktop.evaluate(() => location.hash)) === before) problems.push("Questions: a link to a variant does not show it.");
         if (!(await filled(desktop))) problems.push("Questions: the variant of a link shows nothing, or its error.");
       }
+      await panel.locator(".proto-round-toggle").click();
+      if ((await panel.locator(".proto-question").count()) > 0) problems.push("Questions: the panel does not collapse.");
+      await panel.locator(".proto-round-toggle").click();
+      if ((await panel.locator(".proto-question").count()) === 0) problems.push("Questions: the panel does not expand again.");
     } catch {
       problems.push("Questions: the panel of the decision round does not open.");
     }
