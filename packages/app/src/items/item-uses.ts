@@ -21,6 +21,9 @@ export interface ItemCount {
   unit: string;
   /** When the uses come back: "Dawn (1d6 + 4)"; null for no recharge. */
   comesBack: string | null;
+  /** The recharge and what comes back, as the uses have them: the rests read them (item-rest.ts). */
+  recharge?: ItemUses["recharge"];
+  recover?: ItemUses["recover"];
 }
 
 /** An option of an item, below its count: a cost that spends from the count of the item, or its own count. */
@@ -38,10 +41,16 @@ export const itemCountId = (identity: string) => `item/${identity}`;
 export const optionCountId = (identity: string, name: string) => `${itemCountId(identity)}/${nameToKw(name)}`;
 
 /** The count of uses with the quantity of the row and the spent count of its id; undefined for no amount or a count of 0. */
-export function countOf(uses: Pick<ItemUses, "unit" | "amount" | "recharge" | "recover"> | undefined, quantity: number, spent: SpentCounts, id: string) {
+export function countOf(
+  uses: Pick<ItemUses, "unit" | "amount" | "recharge" | "recover"> | undefined,
+  quantity: number,
+  spent: SpentCounts,
+  id: string,
+): ItemCount | undefined {
   const count = rowCount(uses?.amount, quantity);
   if (uses === undefined || count === undefined || count <= 0) return undefined;
-  return { id, left: Math.max(0, count - (spent.get(id) ?? 0)), count, unit: uses.unit?.trim() || "use", comesBack: usesTag(uses) };
+  const { recharge, recover } = uses;
+  return { id, left: Math.max(0, count - (spent.get(id) ?? 0)), count, unit: uses.unit?.trim() || "use", comesBack: usesTag(uses), recharge, recover };
 }
 
 /** The options of an item: each with its cost, or with its own count of uses, which follows the count rule of the item. */

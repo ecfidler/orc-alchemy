@@ -7,9 +7,12 @@ import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { setCurrentHitPoints, setExhaustion, setFeatureUsesSpent } from "../engine/play.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { setSpentSlots, slotLayout } from "../engine/spells.ts";
+import { setSpentCounts } from "../engine/spent.ts";
 import { RestButton } from "./RestButton.tsx";
+import { fighter as fighter20, inventoryTestHooks, itemSheet, withItem } from "./test-inventory.tsx";
 
 beforeAll(() => loadEngine());
+inventoryTestHooks();
 afterEach(cleanup);
 
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1 at 50 of 91 hit points, with two 1st-level slots spent. */
@@ -153,4 +156,56 @@ test("each dialog of a rested fighter says that nothing will change, and Finish 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   }
   expect(onRest.mock.calls.map(([action]) => action.kind)).toEqual(["short", "long"]);
+});
+
+/** fighter-20 with an item in use and its spent count. The fighter has no other Dawn use. */
+function withSpentItem(list: string, key: string, spent: number) {
+  const entity = setSpentCounts(engine(), withItem(fighter20(), list, key, true), new Map([[`item/${list}/${key}`, spent]]));
+  return itemSheet(entity);
+}
+
+test("Given a Staff of Fire with 7 charges spent, when the Dawn dialog opens, then its row shows '1d6 + 4' and the field starts at 7", async () => {
+  const onRest = vi.fn();
+  render(<RestButton sheet={withSpentItem("magic-weapons", "staff-of-fire", 7)} onRest={onRest} />);
+  const dialog = await openRest("Dawn recharge");
+  const field = within(dialog).getByRole("textbox", { name: "Regain: Staff Of Fire" }) as HTMLInputElement;
+  expect(field.value).toBe("7");
+  expect(within(dialog).getByText("1d6 + 4").id).toBe(field.getAttribute("aria-describedby"));
+  fireEvent.change(field, { target: { value: "5" } });
+  // The number stops at the spent count.
+  fireEvent.change(field, { target: { value: "9" } });
+  expect(within(dialog).getByText("1d6 + 4").id).toBe(field.getAttribute("aria-describedby"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
+  expect(onRest.mock.calls).toEqual([[{ kind: "dawn", back: new Map([["item/magic-weapons/staff-of-fire", 7]]) }]]);
+});
+
+test("Given a Wand of Web with 2 charges spent, when the user finishes a long rest with 'Dawn came during the rest' on, then the wand row is in the Dawn list", async () => {
+  const onRest = vi.fn();
+  render(<RestButton sheet={withSpentItem("other-magic-items", "wand-of-web", 2)} onRest={onRest} />);
+  const dialog = await openRest("Long rest");
+  expect(within(dialog).getByRole("checkbox", { name: "Dawn came during the rest" }).getAttribute("aria-checked")).toBe("true");
+  const list = within(within(dialog).getByRole("region", { name: "At dawn" }));
+  expect(list.getByRole("listitem").textContent).toBe("Wand Of Web (2 spent)1d6 + 1Regain");
+  expect((list.getByRole("textbox", { name: "Regain: Wand Of Web" }) as HTMLInputElement).value).toBe("2");
+  expect(changes(dialog)).not.toContain("Wand Of Web");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
+  expect(onRest.mock.calls).toEqual([[{ kind: "long", ate: true, dawn: true, back: new Map([["item/other-magic-items/wand-of-web", 2]]) }]]);
+});
+
+test("the menu has Dawn recharge by an item only, disabled with 'nothing to recharge'; a long rest then shows 'No change' and no roll (ORC-563)", async () => {
+  render(<RestButton sheet={withSpentItem("magic-weapons", "staff-of-fire", 0)} onRest={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Rest" }));
+  const dawn = await screen.findByRole("menuitem", { name: /^Dawn/ });
+  expect([dawn.textContent, dawn.getAttribute("aria-disabled")]).toEqual(["Dawn recharge nothing to recharge", "true"]);
+  fireEvent.click(screen.getByRole("menuitem", { name: "Long rest" }));
+  const list = within(await screen.findByRole("region", { name: "At dawn" }));
+  expect(list.getByRole("listitem").textContent).toBe("Staff Of Fire No change");
+  expect(list.queryByRole("textbox")).toBeNull();
+});
+
+test("an item that replaces an engine entry has one Dawn row (ORC-563)", async () => {
+  render(<RestButton sheet={withSpentItem("other-magic-items", "cape-of-the-mountebank", 1)} onRest={vi.fn()} />);
+  const dialog = await openRest("Dawn recharge");
+  expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(dialog).getByRole("listitem").textContent).toBe("Cape Of The Mountebank (1 spent)Regain");
 });

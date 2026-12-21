@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { FIRE, inventoryTestHooks, itemSheet, WEB, withStaffAndWand } from "../components/test-inventory.tsx";
+import { setUsesByHand } from "../items/item-changes.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import {
   inspiration,
@@ -21,6 +23,7 @@ import { setSpentSlots, slotLayout } from "./spells.ts";
 import { setSpentCounts, spentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
+inventoryTestHooks();
 
 const read = (file: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, file), "utf8"));
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1: 3 d10, 7 d8 and 1 d6, Constitution +1, 91 hit points. */
@@ -279,4 +282,64 @@ test("no rest changes inspiration: a short rest, a long rest and a Dawn keep it 
     ];
     expect(rests.map((rest) => inspiration(rest.entity))).toEqual([on, on, on]);
   }
+});
+
+/** The spent counts after a rest of the sheet with its items. */
+const spentAfter = (entity: StrictEntity, action: Parameters<typeof applyRest>[3]) =>
+  Object.fromEntries(spentCounts(applyRest(engine(), entity, itemSheet(entity), action).entity));
+
+test("Dawn gives back the numbers of the items: a roll above its highest result too and up to the spent count, a number up to its number (ORC-563)", () => {
+  const entity = withStaffAndWand([FIRE, 10], [WEB, 7]);
+  const byHand = (recover: number | string) =>
+    setUsesByHand(engine(), entity, "magic-weapons/staff-of-fire", { uses: { amount: 10, recharge: "dawn", recover }, consumable: undefined });
+  const back = new Map([
+    [FIRE, 8],
+    [WEB, 99],
+  ]);
+  for (const [recover, left] of [
+    ["1d3", 2],
+    [3, 7],
+  ] as const) {
+    expect(dawnStart(dawnUses(itemSheet(byHand(recover)))).get(FIRE)).toBe(3);
+    expect(spentAfter(byHand(recover), { kind: "dawn", back })).toEqual({ [FIRE]: left });
+  }
+});
+
+test("a long rest with Dawn off changes no Dawn item; with it on, the numbers come back (ORC-563)", () => {
+  const entity = withStaffAndWand([FIRE, 7], [WEB, 2]);
+  const back = new Map([
+    [FIRE, 5],
+    [WEB, 2],
+  ]);
+  expect(spentAfter(entity, { kind: "long", ate: true, dawn: false, back })).toEqual({ [FIRE]: 7, [WEB]: 2 });
+  expect(spentAfter(entity, { kind: "long", ate: true, dawn: true, back })).toEqual({ [FIRE]: 2 });
+});
+
+test("a short rest and a long rest give back the item uses of their recharge, with the highest result of a roll (ORC-563)", () => {
+  const byHand = (recharge: string) =>
+    setUsesByHand(engine(), withStaffAndWand([FIRE, 9]), "magic-weapons/staff-of-fire", {
+      uses: { amount: 10, recharge, recover: "1d6" },
+      consumable: undefined,
+    });
+  const short = { kind: "short", dice: [], arcaneRecovery: new Map() } as const;
+  const long = { kind: "long", ate: true, dawn: true, back: new Map() } as const;
+  expect(spentAfter(byHand("short-rest"), short)).toEqual({ [FIRE]: 3 });
+  expect(spentAfter(byHand("short-rest"), long)).toEqual({ [FIRE]: 3 });
+  expect(spentAfter(byHand("long-rest"), short)).toEqual({ [FIRE]: 9 });
+  expect(spentAfter(byHand("long-rest"), long)).toEqual({ [FIRE]: 3 });
+  expect(spentAfter(byHand("7 days"), long)).toEqual({ [FIRE]: 9 });
+});
+
+test("the stored count of a removed item does not change (ORC-563)", () => {
+  const removed = "item/other-magic-items/wand-of-fear";
+  const entity = withStaffAndWand([removed, 4], [`${removed}/fear`, 1], [WEB, 2]);
+  const back = new Map([
+    [WEB, 2],
+    [removed, 4],
+  ]);
+  // Only the count of the Wand of Web goes.
+  const expected = withStaffAndWand([removed, 4], [`${removed}/fear`, 1]);
+  const after = (action: Parameters<typeof applyRest>[3]) => applyRest(engine(), entity, itemSheet(entity), action).entity;
+  expect(after({ kind: "dawn", back })).toEqual(expected);
+  expect(after({ kind: "long", ate: true, dawn: true, back })).toEqual(expected);
 });

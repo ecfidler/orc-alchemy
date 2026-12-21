@@ -25,6 +25,8 @@ export type NumberFieldProps = {
   disabled?: boolean;
   /** The name, when the field is not in a label. */
   "aria-label"?: string;
+  /** The id of a text beside the field that describes it, for example the roll that gives the number. */
+  "aria-describedby"?: string;
   /** A ref to the input element, for example to move the focus to it. */
   inputRef?: Ref<HTMLInputElement>;
   /** Layout classes, for example a width. */
@@ -49,6 +51,7 @@ export function NumberField({
   max,
   disabled = false,
   "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
   inputRef,
   className,
 }: NumberFieldProps) {
@@ -106,6 +109,7 @@ export function NumberField({
       <BaseNumberField.Input
         ref={inputRef}
         aria-label={ariaLabel}
+        aria-describedby={describedBy}
         onKeyDownCapture={onKeyDown}
         className={className ? `ui-number-input ${className}` : "ui-number-input"}
       />
