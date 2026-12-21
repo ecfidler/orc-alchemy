@@ -949,7 +949,7 @@ the uses of an item and their source.
   `orc-alchemy.items/consumed`. `validate.magicItem` keeps the keys.
   Export everything writes them. A change shows on each character that
   has the item. Uses by hand on a character stay. A spent count above
-  the new amount drops to it.
+  the new amount shows as all spent. The stored count stays.
 * Save is always on (page rules, a control that cannot act).
 
 **The preview** is under the fields. It draws the line of the Equipment
@@ -1344,6 +1344,14 @@ them.
   form, and a checkbox. Save writes the checked rows, as the form does.
 * "Abilities" replaces "uses" in the texts of this page only. The field
   labels stay. ORC-547 reviews the word in the other texts.
+
+Scenarios:
+
+* **Given** 3 homebrew magic items with no uses whose text gives a
+  suggestion, **when** My Content opens, **then** it shows "3 magic items
+  may have active abilities to track during play. Review them".
+* **When** the user checks one row and clicks Save, **then** that item
+  has the uses, and the other rows do not change.
 
 ## Review uses page
 

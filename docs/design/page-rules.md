@@ -100,8 +100,8 @@ It is a question for the owner.
 ## Where a value is kept
 
 * A fact about the character is in the character record, and goes with
-  an export: the AC pick, the tabs and the order that the user made
-  (ORC-304, ORC-455).
+  an export: the worn armor, the size for the capacity, the tabs and the
+  order that the user made (ORC-304, ORC-455, ORC-528).
 * A view is kept on the device, and the record does not change: the tab
   that was open last, the fold of a block (ORC-454).
 

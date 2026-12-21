@@ -667,7 +667,8 @@ the user makes is a user tab.[^orc-454] [^orc-457]
   ("CHARGES"), its recharge as the tag ("DAWN (1D6 + 4)", "7 DAYS"), and
   its options below it with their cost buttons. It closes and opens as a
   resource does. A consumable item is a row with its quantity and a Use
-  button. The name of an item opens the Inventory with that item. The
+  button. A count is one value: the Equipment box and the tab show the
+  same count. The name of an item opens the Inventory with that item. The
   [Inventory spec](inventory.md#the-items-tab) has the rules of the
   uses of an item.
 

@@ -1348,8 +1348,9 @@ step.[^orc-506]
   title "Change Weapon to Warhammer?", the line "These changes go:" and
   one row for each item ("Mace", "Quantity 2, notes"), Cancel solid
   with the focus, and Change as a ghost button. A pick whose item has no
-  change changes at once, as today. The notes of an item stay when the
-  pick changes.
+  change changes at once, as today. The notes stay in the record under
+  the identity of the item, so they show again when the item comes back
+  ([Inventory § An item from a starting equipment pick](inventory.md#an-item-from-a-starting-equipment-pick)).
 * **A replace of the first class or the background** keeps the engine
   rule: the fixed starting items of the old one go with their facts. The
   question lists them under "Equipment", beside the picks. An item whose
@@ -1393,6 +1394,17 @@ section gives what differs in the builder.
 * The switch "Variant encumbrance" is under the part. It is off at the
   start ([Inventory § The mark](inventory.md#the-mark)).
 * At 390px the part fits the page with no side scroll.
+
+Scenarios:
+
+* **When** the Equipment step opens, **then** the Inventory part shows
+  the first item in its panel, and the step has no table and no "Add
+  items" button.
+* **Given** an Explorer's Pack from a pick, **when** the part shows,
+  **then** each item of the pack is its own row in Gear.
+* **Given** a Staff of Fire in the part, **when** the panel shows it,
+  **then** it shows the count and "Change uses", and no cost button and
+  no Use button.
 
 # The Description step
 

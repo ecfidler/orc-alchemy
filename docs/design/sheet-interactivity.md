@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: Sheet interactivity spec
-description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the AC pick and the ability highlight - with the record of the play state and the run order of the build tickets.
+description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
 generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
@@ -211,7 +211,7 @@ import.
 | Conditions | `orc-alchemy.play/conditions` | A set of keywords: `{"~#set": ["~:poisoned", "~:prone"]}` | No key: the engine removes the empty set |
 | Exhaustion | `orc-alchemy.play/exhaustion` | An integer from 1 to 6 | `null` |
 | Inspiration | `orc-alchemy.play/inspiration` | `true` | `null` |
-| AC pick (read only since the Inventory spec) | `orc-alchemy.play/ac-pick` | `{"~:armor": "~:chain-mail", "~:shield": null}` | `null`. The app removes it at the next change of the worn pair. |
+| The old AC pick (read only since the Inventory spec) | `orc-alchemy.play/ac-pick` | `{"~:armor": "~:chain-mail", "~:shield": null}` | `null`. The app removes it at the next change of the worn pair. |
 
 Spent spell slots stay under `orcpub.dnd.e5.spells/slots-used`, as
 [The record](spells-panel.md#the-record) of the Spells panel spec says.
@@ -481,7 +481,7 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   icon of the pixel icon set, before its label.
 * It opens a menu: **Short rest**, **Long rest** and **Dawn**. The menu
   has Dawn only when the character has one feature or more with Dawn
-  uses, or a resource with a dawn rule. When nothing that comes back at
+  uses, a resource with a dawn rule, or an item with Dawn uses. When nothing that comes back at
   dawn is spent, Dawn is disabled, with the note "nothing spent"
   (ORC-486).
 * The icon is an addition to the label, as the Theme spec says for each
@@ -516,12 +516,8 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   cleric and a paladin, has one row. The engine features that a resource
   replaces have no row. The resource rows are before the rows of the
   plain uses.
-* **The uses of an item** come back by their recharge, as the uses of a
-  feature do (ORC-524). An item with spent uses has one row, with its
-  name, after the rows of the resources and of the features. An option
-  with its own uses has its own row: "Staff of the Magi: Spell
-  Absorption". An item with the recharge Other, each turn or none has no
-  row. The engine entries that an item replaces have no row. See
+* **The uses of an item** come back too, with rows after the rows of the
+  features. The home of these rules is
   [Inventory § Rests and Dawn](inventory.md#rests-and-dawn).
 * Each dialog is up to 520px wide (the narrow Dialog). At 600px and less
   it fills the screen.
@@ -636,9 +632,8 @@ number.
 * Each field starts at the most that comes back: the spent count of a
   feature, thus all uses come back. For a resource, it is the count that
   its dawn rule gives back. For an item, it is all, its number, or the
-  smaller of the spent count and the highest result of its roll.
-* **A roll.** The row of an item that gives back a roll shows the roll
-  beside the field, for example "1d6 + 4". The app does not roll.
+  smaller of the spent count and the highest result of its roll
+  ([Inventory § Rests and Dawn](inventory.md#rests-and-dawn)).
 * The field stops at that count.
 * A row with no spent use shows "No change" and has no field.
 * In the Dawn dialog, these rows are the list "This rest will change".
@@ -1017,7 +1012,7 @@ The app applies these effects. It rounds down to a whole number, with no
 * On a sheet with no play controls, for example the builder preview, the
   box shows the mark and is not a button.
 
-# AC pick
+# The Show AC for menu
 
 The decisions are in ORC-304, and the look is in ORC-312.[^orc-304] [^orc-312]
 
@@ -1034,14 +1029,14 @@ of ORC-304.
   `wielded-shield`. A pair with no armor or no shield takes off the
   armor or the shield. The toast of an armor swap names the two items.
 * **A saved character.** With no `worn-armor` and no `wielded-shield`, a
-  stored AC pick (`orc-alchemy.play/ac-pick`) is read as the worn pair.
-  At the next change of the armor or the shield, the app writes the worn
-  pair and removes the AC pick. With no pick, the best pair shows, as
-  before, and its armor and shield count as equipped.
+  stored value `orc-alchemy.play/ac-pick` is read as the worn pair. At
+  the next change of the armor or the shield, the app writes the worn
+  pair and removes the value. With no such value, the best pair shows,
+  as before, and its armor and shield count as equipped.
 * The Armor Class box has no caption for the pick.
 * In the table "AC by armor", the row whose AC shows has an "E" in a box and bold
   text. The worn pair has the tag "worn".
-* When a stored AC pick names a pair that is not in the table, the app
+* When the stored value names a pair that is not in the table, the app
   ignores it, with no message. The AC of the worn armor shows.
 * The mark is on the worn row. When no row is worn, the box shows the
   best AC, as the old app does, and the mark is on the first row with
@@ -1053,6 +1048,16 @@ of ORC-304.
   box is not a button. The table shows the same marks.
 * There is no control for a shield in the off hand. The parity test
   keeps `off-hand-weapon: shield` as a known gap.
+
+Scenarios:
+
+* **Given** Chain mail and a Shield equipped, **when** the user picks
+  the row "Leather armor" in the menu, **then** Leather armor and no
+  shield are equipped, the record has `worn-armor` Leather armor, and
+  the toast names the two armors.
+* **Given** the stored value `orc-alchemy.play/ac-pick` and no worn
+  armor, **when** the menu opens, **then** the row of the stored pair is
+  checked.
 
 # Ability highlight
 
@@ -1178,7 +1183,7 @@ and Linear disagree, Linear wins.
     concentration mark and the concentration note (ORC-322).
 11. Exhaustion: the token and its effects (ORC-323).
 12. Inspiration and the ability highlight (ORC-324).
-13. The AC pick (ORC-325).
+13. The AC pick (ORC-325), now the Show AC for menu.
 
 Ticket 1 is first. Tickets 2, 4, 8, 12 and 13 need only ticket 1, so
 they can run at the same time. The project can run beside the 2024

@@ -1044,7 +1044,7 @@ The files are JSON data in `packages/app/src/compendium/srd/`.
 | `gear.json` | The SRD text of the gear: 46 items with a paragraph of their own, and the paragraph of each group (for example "Musical instrument") that 46 other items show. 49 items have only facts. |
 | `armor.json` | The SRD sentence of each armor |
 | `weapon-properties.json` | The SRD text of each weapon property, and the special text of the Lance and the Net |
-| `index.json` | The key, the name and the list fields of each SRD item of the eight types |
+| `index.json` | The key, the name and the list fields of each SRD item of the types with a text file |
 
 * The decision was one file for each type.[^orc-388] This document
   changes two points. Each class has a file of its own, with its
