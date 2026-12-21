@@ -1079,6 +1079,8 @@ opens.
 | Magic item | The SRD line, for example "Wondrous item, rare (requires attunement by a spellcaster)". The fact "Base items" when the name has more than one option. The facts Weight and Cost when the data has them. Then the text from the engine. |
 | Treasure | The name and the quantity. A gem has its Notes. |
 
+* The facts are in a grid of two columns, as the facts of a spell. A
+  fact that holds a list (Contents, Base items) has a row of its own.
 * A fact that an item does not have gets no line.
 * The Wikipedia link of a weapon in the engine data does not show.
 * The cost shows in each place where the data has it. The app keeps no

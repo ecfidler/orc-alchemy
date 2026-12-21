@@ -10,10 +10,11 @@
 import { type ReactNode, useCallback } from "react";
 import { Link } from "react-router";
 import { EntryText } from "../compendium/EntryText.tsx";
-import { FactList, type FactRow, LOAD_PROBLEM, Part, PlainText } from "../compendium/entry-parts.tsx";
+import { type FactRow, LOAD_PROBLEM, Part, PlainText } from "../compendium/entry-parts.tsx";
 import type { CompendiumIndex } from "../compendium/index.ts";
 import { type Block, loadSrdText, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "../compendium/srd-text.ts";
 import { useLoaded } from "../compendium/use-loaded.ts";
+import { Fact } from "../components/SpellView.tsx";
 import { untag, WEAPON_NS } from "../engine/content.ts";
 import { type SrdListName, srdList } from "../engine/srd-lists.ts";
 import type { ItemFacts } from "./facts.ts";
@@ -236,6 +237,23 @@ function withWeightDash(facts: ItemViewModel["facts"]): ItemViewModel["facts"] {
 }
 
 /** What the parts draw besides the model. */
+/** The facts that take the full width of the grid: a list can be long. */
+const WIDE_FACTS: ReadonlySet<string> = new Set(["Contents", "Base items"]);
+
+/** The facts in a grid of two columns, as the facts of a spell (SpellFacts). A list fact has a row of its own. */
+function FactGrid({ rows }: { rows: FactRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <dl className="my-3 grid grid-cols-2 gap-x-[18px] gap-y-2 border-y border-rule-strong py-2.5">
+      {rows.map(([label, value]) => (
+        <Fact key={label} label={label} wide={WIDE_FACTS.has(label)}>
+          {value}
+        </Fact>
+      ))}
+    </dl>
+  );
+}
+
 type PartsProps = Pick<ItemViewProps, "index" | "itemLink" | "withoutLine" | "weightDash">;
 
 /** The parts of a view, in the order of the spec. */
@@ -278,7 +296,7 @@ function ItemViewParts({ model, index, itemLink, withoutLine, weightDash }: Part
   return (
     <>
       {model.line && !withoutLine && <p className="mb-3 italic">{model.line}</p>}
-      <FactList rows={rows} />
+      <FactGrid rows={rows} />
       {model.blocks && <EntryText blocks={model.blocks} index={index} />}
       {model.plain && <PlainText text={model.plain} />}
       {model.properties && (
