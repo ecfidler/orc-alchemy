@@ -27,7 +27,7 @@ import {
   TRACKED_SHEET_FIELDS,
 } from "./diff-compare.ts";
 import { transitToEntity2014 } from "./diff-transit.ts";
-import { DEFAULT_ORCBREW_DIR, loadOrcbrewPacks, REPO_ROOT } from "./generate-corpus.ts";
+import { DEFAULT_ORCBREW_DIR, loadOrcbrewPacks, REPO_ROOT, requireNextArg } from "./generate-corpus.ts";
 
 type SuiteName = "golden" | "legacy" | "corpus";
 type SuiteFilter = "all" | SuiteName;
@@ -105,7 +105,7 @@ export interface RunDiffReportOptions {
   evaluateEngine?: (entity: Entity2014, fixture: FixtureDescriptor) => Evaluation2014;
 }
 
-const KNOWN_CODES: readonly KnownDifferenceCode[] = ["ORC-277", "ORC-494", "ORC-495", "ORC-527", "ORC-528", "tie-break-first-use"];
+const KNOWN_CODES = Object.keys(KNOWN_DIFFERENCE_DESCRIPTIONS) as KnownDifferenceCode[];
 const MAX_SAMPLE_CHARACTERS = 5;
 
 function errorMessage(err: unknown): string {
@@ -170,12 +170,12 @@ function evaluateFixtureOnDmv(
   magicItemsDir: string,
   packCache: Map<string, Record<string, object>>,
   magicItemsCache: Map<string, object[]>,
-): { built?: DmvBuilt2014; error?: CharacterError } {
+): { ok: true; built: DmvBuilt2014 } | { ok: false; error: CharacterError } {
   let importedEntity: object;
   try {
     importedEntity = importDmvCharacter(rawStrict as object).entity;
   } catch (err) {
-    return { error: { suite: fixture.suite, name: fixture.name, engine: "dmv", stage: "import", message: errorMessage(err) } };
+    return { ok: false, error: { suite: fixture.suite, name: fixture.name, engine: "dmv", stage: "import", message: errorMessage(err) } };
   }
 
   try {
@@ -186,9 +186,9 @@ function evaluateFixtureOnDmv(
     if (meta.magicItems) {
       dmvOptions.magicItems = loadMagicItemsEdn(meta.magicItems, magicItemsDir, magicItemsCache);
     }
-    return { built: evaluateDmv(importedEntity, dmvOptions).built };
+    return { ok: true, built: evaluateDmv(importedEntity, dmvOptions).built };
   } catch (err) {
-    return { error: { suite: fixture.suite, name: fixture.name, engine: "dmv", stage: "evaluate", message: errorMessage(err) } };
+    return { ok: false, error: { suite: fixture.suite, name: fixture.name, engine: "dmv", stage: "evaluate", message: errorMessage(err) } };
   }
 }
 
@@ -197,19 +197,32 @@ function evaluateFixtureOnEngine(
   fixture: FixtureDescriptor,
   importEngine: (raw: unknown, fixture: FixtureDescriptor) => Entity2014,
   evaluateEngine: (entity: Entity2014, fixture: FixtureDescriptor) => Evaluation2014,
-): { evaluation?: Evaluation2014; error?: CharacterError } {
+): { ok: true; evaluation: Evaluation2014 } | { ok: false; error: CharacterError } {
   let entity: Entity2014;
   try {
     entity = importEngine(rawStrict, fixture);
   } catch (err) {
-    return { error: { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "import", message: errorMessage(err) } };
+    return { ok: false, error: { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "import", message: errorMessage(err) } };
   }
 
   try {
-    return { evaluation: evaluateEngine(entity, fixture) };
+    return { ok: true, evaluation: evaluateEngine(entity, fixture) };
   } catch (err) {
-    return { error: { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "evaluate", message: errorMessage(err) } };
+    return { ok: false, error: { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "evaluate", message: errorMessage(err) } };
   }
+}
+
+function recordError(errors: CharacterError[], characters: CharacterDiffReport[], error: CharacterError, description?: string): void {
+  errors.push(error);
+  characters.push({
+    suite: error.suite,
+    name: error.name,
+    ...(description ? { description } : {}),
+    diffs: [],
+    intentionalCount: 0,
+    nonIntentionalCount: 0,
+    error,
+  });
 }
 
 function aggregateFieldSummary(characters: readonly CharacterDiffReport[]): {
@@ -277,41 +290,19 @@ export function runDiffReport(options: RunDiffReportOptions = {}): DiffReportRes
       rawStrict = JSON.parse(readFileSync(fixture.strictPath, "utf8"));
       if (fixture.metaPath) meta = JSON.parse(readFileSync(fixture.metaPath, "utf8")) as FixtureMeta;
     } catch (err) {
-      const error: CharacterError = { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "read", message: errorMessage(err) };
-      errors.push(error);
-      characters.push({ suite: fixture.suite, name: fixture.name, diffs: [], intentionalCount: 0, nonIntentionalCount: 0, error });
+      recordError(errors, characters, { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "read", message: errorMessage(err) });
       continue;
     }
 
     const dmvRun = evaluateFixtureOnDmv(rawStrict, meta, fixture, orcbrewDir, magicItemsDir, packCache, magicItemsCache);
-    if (dmvRun.error || !dmvRun.built) {
-      const error = dmvRun.error as CharacterError;
-      errors.push(error);
-      characters.push({
-        suite: fixture.suite,
-        name: fixture.name,
-        ...(meta.description ? { description: meta.description } : {}),
-        diffs: [],
-        intentionalCount: 0,
-        nonIntentionalCount: 0,
-        error,
-      });
+    if (!dmvRun.ok) {
+      recordError(errors, characters, dmvRun.error, meta.description);
       continue;
     }
 
     const engineRun = evaluateFixtureOnEngine(rawStrict, fixture, importEngine, evaluateEngine);
-    if (engineRun.error || !engineRun.evaluation) {
-      const error = engineRun.error as CharacterError;
-      errors.push(error);
-      characters.push({
-        suite: fixture.suite,
-        name: fixture.name,
-        ...(meta.description ? { description: meta.description } : {}),
-        diffs: [],
-        intentionalCount: 0,
-        nonIntentionalCount: 0,
-        error,
-      });
+    if (!engineRun.ok) {
+      recordError(errors, characters, engineRun.error, meta.description);
       continue;
     }
 
@@ -347,7 +338,7 @@ export function runDiffReport(options: RunDiffReportOptions = {}): DiffReportRes
 }
 
 function compactValue(value: unknown, maxLen = 100): string {
-  const json = JSON.stringify(value);
+  const json = JSON.stringify(value) ?? "undefined";
   if (json.length <= maxLen) return json;
   return `${json.slice(0, maxLen - 3)}...`;
 }
@@ -487,14 +478,6 @@ export function writeDiffReport(report: DiffReportResult, outDir: string): void 
   writeFileSync(join(outDir, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
 }
 
-function requireFlagValue(argv: readonly string[], index: number, flag: string): string {
-  const next = argv[index + 1];
-  if (next === undefined || next.startsWith("--")) {
-    throw new Error(`Missing value for ${flag}.`);
-  }
-  return next;
-}
-
 /** Parses CLI flags for `diff-report.ts`. */
 export function parseDiffCliArgs(argv: readonly string[], repoRoot: string = REPO_ROOT): DiffCliOptions {
   let outDir: string | undefined;
@@ -507,13 +490,13 @@ export function parseDiffCliArgs(argv: readonly string[], repoRoot: string = REP
     if (arg === "--quiet") {
       quiet = true;
     } else if (arg === "--out") {
-      outDir = resolve(requireFlagValue(argv, i, "--out"));
+      outDir = resolve(requireNextArg(argv, i, "--out"));
       i++;
     } else if (arg === "--corpus-dir") {
-      corpusDir = resolve(requireFlagValue(argv, i, "--corpus-dir"));
+      corpusDir = resolve(requireNextArg(argv, i, "--corpus-dir"));
       i++;
     } else if (arg === "--suite") {
-      const value = requireFlagValue(argv, i, "--suite");
+      const value = requireNextArg(argv, i, "--suite");
       if (value !== "all" && value !== "golden" && value !== "legacy" && value !== "corpus") {
         throw new Error(`Invalid --suite value "${value}". Expected all, golden, legacy, or corpus.`);
       }

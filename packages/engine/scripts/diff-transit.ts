@@ -2,10 +2,10 @@
 // without calling @pubdoor/dmv (ORC-239).
 
 import type { OptionValue, StrictOption, StrictSelection } from "../src/core/entity.ts";
-import type { CustomItemInput2014, Entity2014, EntityValues2014 } from "../src/rules2014/built.ts";
+import { ABILITIES_2014, type CustomItemInput2014, type Entity2014, type EntityValues2014 } from "../src/rules2014/built.ts";
 import { parseDmvWeight } from "./srd51-weights.ts";
 
-const ABILITY_KEYS: ReadonlySet<string> = new Set(["str", "dex", "con", "int", "wis", "cha"]);
+const ABILITY_KEYS: ReadonlySet<string> = new Set<string>(ABILITIES_2014);
 
 const EQUIPMENT_SELECTION_KEYS: ReadonlySet<string> = new Set([
   "armor",
@@ -56,16 +56,6 @@ function parseQuantityValue(value: unknown, fallback: number, min: number): numb
   return parsed !== undefined && parsed >= min ? parsed : fallback;
 }
 
-function parseWeightValue(value: unknown): number | undefined {
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
-    return parseDmvWeight(trimmed);
-  }
-  return undefined;
-}
-
 function normalizeRecordKeys(raw: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(raw)) {
@@ -112,8 +102,7 @@ function convertEquipmentMapQuantity(raw: Record<string, unknown>): number {
   return 1;
 }
 
-function extractOptionValue(raw: Record<string, unknown>, selectionKey: string): OptionValue | undefined {
-  const normalized = normalizeRecordKeys(raw);
+function extractOptionValue(normalized: Record<string, unknown>, selectionKey: string): OptionValue | undefined {
   const mapValue = normalized["map-value"];
   if (mapValue !== undefined && mapValue !== null && isRecord(mapValue)) {
     if (selectionKey === "ability-scores") return convertAbilityScoreMap(mapValue);
@@ -145,7 +134,7 @@ function convertOption(raw: unknown, selectionKey: string): StrictOption {
   }
 
   const option: StrictOption = { key: stripTransitKeyword(normalized.key) };
-  const value = extractOptionValue(raw, selectionKey);
+  const value = extractOptionValue(normalized, selectionKey);
   if (value !== undefined) option.value = value;
 
   const rawNested = normalized.selections;
@@ -203,7 +192,7 @@ function convertCustomEquipment(raw: unknown): CustomItemInput2014[] | undefined
     const name = typeof normalized.name === "string" ? normalized.name : "";
     const quantity = parseQuantityValue(normalized.quantity, 1, 0);
     const equippedRaw = normalized["equipped?"] ?? normalized.equipped;
-    const weight = parseWeightValue(normalized.weight);
+    const weight = parseDmvWeight(normalized.weight);
     items.push({
       name,
       quantity,

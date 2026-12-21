@@ -34,7 +34,8 @@ export interface ProjectedSheet {
   proficiencyBonus: number;
   classLevels: Record<string, number>;
   totalLevel: number;
-  baseArmorClass: number;
+  unarmoredArmorClass: number;
+  armorClass: number;
   armorClassOptions: { armor: string | null; shield: string | null; ac: number }[];
   maxHitPoints: number;
   hitDice: Record<string, number>;
@@ -71,7 +72,7 @@ export interface ProjectedSheet {
 const FIELDS_BY_GROUP = {
   abilities: ["abilities", "abilityModifiers", "proficiencyBonus"],
   classes: ["classLevels", "totalLevel"],
-  ac: ["baseArmorClass", "armorClassOptions"],
+  ac: ["unarmoredArmorClass", "armorClass", "armorClassOptions"],
   hp: ["maxHitPoints"],
   hitDice: ["hitDice"],
   speeds: ["walk", "fly", "swim", "darkvision"],
@@ -109,10 +110,10 @@ export interface FieldDiff {
 
 export interface KnownDiffContext {
   missingWeightItems: readonly string[];
+  expectedMissingWeightDelta: number;
   isDragonborn: boolean;
   mysticArcanumSpells: readonly string[];
   innateSources: readonly string[];
-  hasItemUses: boolean;
 }
 
 export const TRACKED_SHEET_FIELDS: readonly { group: SheetGroup; field: keyof ProjectedSheet }[] = (
@@ -222,9 +223,7 @@ export function computeDmvTotalWeight(dmv: DmvBuilt2014): number {
 function projectDmvHitDice(dmv: DmvBuilt2014): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const info of Object.values(dmv.levels ?? {})) {
-    if (info["hit-die"] > 0 && info["class-level"] > 0) {
-      counts[`d${info["hit-die"]}`] = (counts[`d${info["hit-die"]}`] ?? 0) + info["class-level"];
-    }
+    if (info["hit-die"] > 0 && info["class-level"] > 0) counts[`d${info["hit-die"]}`] = (counts[`d${info["hit-die"]}`] ?? 0) + info["class-level"];
   }
   return sortedNumberRecord(Object.entries(counts));
 }
@@ -285,20 +284,24 @@ function projectDmvFeaturesAndResources(dmv: DmvBuilt2014): { features: string[]
 function projectDmvSpecialAttacks(dmv: DmvBuilt2014): ProjectedSheet["specialAttacks"] {
   return (dmv.attacks ?? [])
     .map((atk) => {
-      const raw = atk as unknown as Record<string, unknown>;
-      const dieCount = typeof raw["damage-die-count"] === "number" ? raw["damage-die-count"] : undefined;
-      const die = typeof raw["damage-die"] === "number" ? raw["damage-die"] : undefined;
-      const mod = typeof raw["damage-modifier"] === "number" ? raw["damage-modifier"] : 0;
+      const mod = atk["damage-modifier"] ?? 0;
       const signedMod = mod === 0 ? "" : mod > 0 ? `+${mod}` : `${mod}`;
       return {
         name: atk.name,
-        damage: dieCount && die ? `${dieCount}d${die}${signedMod}` : null,
-        damageType: typeof raw["damage-type"] === "string" ? raw["damage-type"] : null,
-        save: typeof raw.save === "string" ? stripNs(raw.save) : null,
-        saveDc: typeof raw["save-dc"] === "number" ? raw["save-dc"] : null,
+        damage: atk["damage-die-count"] && atk["damage-die"] ? `${atk["damage-die-count"]}d${atk["damage-die"]}${signedMod}` : null,
+        damageType: atk["damage-type"] ?? null,
+        save: atk.save ? stripNs(atk.save) : null,
+        saveDc: atk["save-dc"] ?? null,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function projectDmvArmorClass(dmv: DmvBuilt2014): number {
+  const wornArmor = typeof dmv["worn-armor"] === "string" ? dmv["worn-armor"] : null;
+  const wieldedShield = typeof dmv["wielded-shield"] === "string" ? dmv["wielded-shield"] : null;
+  const match = (dmv["armor-class-with-armor"] ?? []).find((o) => o.armor === wornArmor && o.shield === wieldedShield);
+  return match ? match.ac : dmv["armor-class"];
 }
 
 /** Projects a `@pubdoor/dmv` `Built2014` onto the canonical comparable sheet shape. */
@@ -316,7 +319,8 @@ export function projectDmvSheet(dmv: DmvBuilt2014): ProjectedSheet {
     proficiencyBonus: dmv["proficiency-bonus"],
     classLevels: sortedNumberRecord(Object.entries(dmv["class-level"] ?? {})),
     totalLevel: dmv["total-levels"],
-    baseArmorClass: dmv["armor-class"],
+    unarmoredArmorClass: dmv["armor-class"],
+    armorClass: projectDmvArmorClass(dmv),
     armorClassOptions: (dmv["armor-class-with-armor"] ?? []).map((o) => ({ armor: o.armor, shield: o.shield, ac: o.ac })),
     maxHitPoints: dmv["max-hit-points"],
     hitDice: projectDmvHitDice(dmv),
@@ -357,9 +361,8 @@ function projectEngineSpells(engine: EngineBuilt2014): { spellsKnown: ProjectedS
   const mods: Record<string, ProjectedSpellModifier> = {};
   const add = (source: string, key: string) => {
     const norm = normalizeSourceName(source);
-    const id = `${norm}:${key}`;
-    if (seen.has(id)) return;
-    seen.add(id);
+    if (seen.has(`${norm}:${key}`)) return;
+    seen.add(`${norm}:${key}`);
     spellsKnown.push({ source: norm, key });
   };
   for (const sc of engine.spellcasting) {
@@ -373,10 +376,7 @@ function projectEngineSpells(engine: EngineBuilt2014): { spellsKnown: ProjectedS
     if (!(source in mods)) mods[source] = { ability: innate.ability, saveDc: innate.saveDc, attackBonus: innate.attackBonus };
   }
   spellsKnown.sort((a, b) => a.source.localeCompare(b.source) || a.key.localeCompare(b.key));
-  return {
-    spellsKnown,
-    spellModifiers: Object.fromEntries(Object.entries(mods).sort(([a], [b]) => a.localeCompare(b))),
-  };
+  return { spellsKnown, spellModifiers: Object.fromEntries(Object.entries(mods).sort(([a], [b]) => a.localeCompare(b))) };
 }
 
 function projectEngineResources(engine: EngineBuilt2014): ProjectedResource[] {
@@ -388,6 +388,11 @@ function projectEngineResources(engine: EngineBuilt2014): ProjectedResource[] {
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function projectEngineUnarmoredAc(engine: EngineBuilt2014): number {
+  const unarmored = engine.armorClassOptions.filter((o) => o.armor === null && o.shield === null);
+  return unarmored.length > 0 ? Math.max(...unarmored.map((o) => o.ac)) : engine.baseArmorClass;
+}
+
 /** Projects a `packages/engine` `Built2014` onto the canonical comparable sheet shape. */
 export function projectEngineSheet(engine: EngineBuilt2014): ProjectedSheet {
   const { spellsKnown, spellModifiers } = projectEngineSpells(engine);
@@ -397,7 +402,8 @@ export function projectEngineSheet(engine: EngineBuilt2014): ProjectedSheet {
     proficiencyBonus: engine.proficiencyBonus,
     classLevels: sortedNumberRecord(Object.entries(engine.classLevels)),
     totalLevel: engine.totalLevel,
-    baseArmorClass: engine.baseArmorClass,
+    unarmoredArmorClass: projectEngineUnarmoredAc(engine),
+    armorClass: engine.armorClass,
     armorClassOptions: engine.armorClassOptions.map((o) => ({ armor: o.armor, shield: o.shield, ac: o.ac })),
     maxHitPoints: engine.maxHitPoints,
     hitDice: sortedNumberRecord(Object.entries(engine.hitPointDice)),
@@ -436,21 +442,19 @@ export function projectEngineSheet(engine: EngineBuilt2014): ProjectedSheet {
   };
 }
 
-function collectMissingWeightItems(dmv: DmvBuilt2014, engine: EngineBuilt2014): string[] {
-  const keys = new Set<string>(engine.inventory.map((item) => item.key));
-  if (engine.shield) keys.add(engine.shield);
-  for (const inv of [dmv.armor, dmv.equipment, dmv["magic-armor"]]) {
-    if (inv && typeof inv === "object") for (const key of Object.keys(inv)) keys.add(key);
+function collectMissingWeightInfo(engine: EngineBuilt2014): { missingWeightItems: string[]; expectedMissingWeightDelta: number } {
+  const matched = new Set<string>();
+  let expectedDelta = 0;
+  for (const item of engine.inventory) {
+    if (item.custom || item.quantity <= 0) continue;
+    const isMagicShield = DMV_MAGIC_SHIELD_KEYS.has(item.key) && !DMV_MAGIC_ITEM_WEIGHTS.has(item.key);
+    const weight =
+      SRD51_MISSING_ARMOR_WEIGHTS[item.key] ?? SRD51_MISSING_EQUIPMENT_WEIGHTS[item.key] ?? (isMagicShield ? SRD51_MISSING_ARMOR_WEIGHTS.shield : undefined);
+    if (weight === undefined) continue;
+    expectedDelta += weight * item.quantity;
+    matched.add(`${item.key} (${weight} lb.)`);
   }
-  const matched: string[] = [];
-  for (const key of [...keys].sort()) {
-    const w =
-      SRD51_MISSING_ARMOR_WEIGHTS[key] ??
-      (DMV_MAGIC_SHIELD_KEYS.has(key) ? SRD51_MISSING_ARMOR_WEIGHTS.shield : undefined) ??
-      SRD51_MISSING_EQUIPMENT_WEIGHTS[key];
-    if (w !== undefined) matched.push(`${key} (${w} lb.)`);
-  }
-  return matched;
+  return { missingWeightItems: [...matched].sort(), expectedMissingWeightDelta: Math.round(expectedDelta * 1_000_000) / 1_000_000 };
 }
 
 function collectMysticArcanumAndInnate(dmv: DmvBuilt2014): { mysticArcanumSpells: string[]; innateSources: string[] } {
@@ -470,13 +474,14 @@ function collectMysticArcanumAndInnate(dmv: DmvBuilt2014): { mysticArcanumSpells
 /** Extracts context needed for classifying known intentional differences. */
 export function extractKnownDiffContext(dmv: DmvBuilt2014, engine: EngineBuilt2014): KnownDiffContext {
   const { mysticArcanumSpells, innateSources } = collectMysticArcanumAndInnate(dmv);
+  const { missingWeightItems, expectedMissingWeightDelta } = collectMissingWeightInfo(engine);
   const dmvRace = typeof dmv.race === "string" ? dmv.race.toLowerCase() : "";
   return {
-    missingWeightItems: collectMissingWeightItems(dmv, engine),
+    missingWeightItems,
+    expectedMissingWeightDelta,
     isDragonborn: dmvRace.includes("dragonborn") || engine.race === "dragonborn",
     mysticArcanumSpells,
     innateSources,
-    hasItemUses: engine.itemUses.length > 0,
   };
 }
 
@@ -503,10 +508,13 @@ function classifySpellDiff(dmv: unknown, engine: unknown, context: KnownDiffCont
   }
   const mysticSet = new Set(context.mysticArcanumSpells);
   const innateSet = new Set(context.innateSources);
-  if (symDiff.every((entry) => INNATE_RACE_SOURCES.has(entry.source) || innateSet.has(entry.source) || mysticSet.has(entry.key))) {
-    return { code: "ORC-494", reason: "Racial innate spell / Warlock Mystic Arcanum representation fix (ORC-494)." };
-  }
-  return undefined;
+  const engineSources = new Set(engineEntries.map((e) => e.source));
+  const engineKeys = new Set(engineEntries.map((e) => e.key));
+  const matchesOrc494 = symDiff.every((entry) => {
+    const isInnate = INNATE_RACE_SOURCES.has(entry.source) || innateSet.has(entry.source);
+    return (isInnate && engineSources.has(entry.source)) || (mysticSet.has(entry.key) && engineKeys.has(entry.key));
+  });
+  return matchesOrc494 ? { code: "ORC-494", reason: "Racial innate spell / Warlock Mystic Arcanum representation fix (ORC-494)." } : undefined;
 }
 
 function classifySpellModifierDiff(dmv: unknown, engine: unknown): KnownDifferenceTag | undefined {
@@ -514,21 +522,38 @@ function classifySpellModifierDiff(dmv: unknown, engine: unknown): KnownDifferen
   const dmvMap = dmv as Record<string, unknown>;
   const engineMap = engine as Record<string, unknown>;
   const diffKeys = sortedUnique([...Object.keys(dmvMap), ...Object.keys(engineMap)]).filter((k) => JSON.stringify(dmvMap[k]) !== JSON.stringify(engineMap[k]));
-  return diffKeys.length > 0 && diffKeys.every((k) => INNATE_RACE_SOURCES.has(k))
+  return diffKeys.length > 0 && diffKeys.every((k) => INNATE_RACE_SOURCES.has(k) && Object.hasOwn(engineMap, k) && engineMap[k] !== undefined)
     ? { code: "ORC-494", reason: `Racial innate spellcasting modifier fix for ${diffKeys.join(", ")} (ORC-494).` }
     : undefined;
 }
 
-const involvesBreathWeapon = (value: unknown): boolean =>
-  Array.isArray(value) && value.some((item) => typeof item === "object" && item !== null && (item as { name?: unknown }).name === "Breath Weapon");
+function normalizeNamedMap(items: unknown): Map<string, string[]> | undefined {
+  if (!Array.isArray(items)) return undefined;
+  const map = new Map<string, string[]>();
+  for (const item of items) {
+    if (!item || typeof item !== "object" || typeof (item as { name?: unknown }).name !== "string") return undefined;
+    const key = (item as { name: string }).name.trim().toLowerCase();
+    const list = map.get(key) ?? [];
+    list.push(JSON.stringify(item));
+    map.set(key, list);
+  }
+  return map;
+}
 
-function classifyBreathWeaponResourceDiff(dmv: unknown, engine: unknown): KnownDifferenceTag | undefined {
-  if (!Array.isArray(dmv) || !Array.isArray(engine)) return undefined;
-  const mapA = new Map((dmv as ProjectedResource[]).map((r) => [r.name, JSON.stringify(r)]));
-  const mapB = new Map((engine as ProjectedResource[]).map((r) => [r.name, JSON.stringify(r)]));
-  const diffNames = sortedUnique([...mapA.keys(), ...mapB.keys()]).filter((name) => mapA.get(name) !== mapB.get(name));
-  return diffNames.length === 1 && diffNames[0] === "Breath Weapon"
-    ? { code: "ORC-495", reason: "Dragonborn Breath Weapon short-rest recharge fix (ORC-495)." }
+function isBreathWeaponOnlyDiff(dmv: unknown, engine: unknown): boolean {
+  const mapA = normalizeNamedMap(dmv);
+  const mapB = normalizeNamedMap(engine);
+  if (!mapA || !mapB?.has("breath weapon")) return false;
+  const diffNames = sortedUnique([...mapA.keys(), ...mapB.keys()]).filter((name) => JSON.stringify(mapA.get(name)) !== JSON.stringify(mapB.get(name)));
+  return diffNames.length === 1 && diffNames[0] === "breath weapon";
+}
+
+function classifyWeightDiff(dmv: unknown, engine: unknown, context: KnownDiffContext): KnownDifferenceTag | undefined {
+  return typeof dmv === "number" &&
+    typeof engine === "number" &&
+    context.expectedMissingWeightDelta > 0 &&
+    Math.abs(engine - dmv - context.expectedMissingWeightDelta) < 1e-6
+    ? { code: "ORC-528", reason: `Item weights missing from @pubdoor/dmv: ${context.missingWeightItems.join(", ")} (ORC-528).` }
     : undefined;
 }
 
@@ -538,13 +563,13 @@ export function classifyKnownDifference(
   context: KnownDiffContext,
 ): KnownDifferenceTag | undefined {
   if (diff.field === "itemUses") return { code: "ORC-527", reason: "Magic-item charges, uses, and consumed flags resolved natively (ORC-527)." };
-  if (diff.field === "totalWeight" && context.missingWeightItems.length > 0) {
-    return { code: "ORC-528", reason: `Item weights missing from @pubdoor/dmv: ${context.missingWeightItems.join(", ")} (ORC-528).` };
-  }
-  if (diff.field === "specialAttacks" && (context.isDragonborn || involvesBreathWeapon(diff.dmv) || involvesBreathWeapon(diff.engine))) {
+  if (diff.field === "totalWeight") return classifyWeightDiff(diff.dmv, diff.engine, context);
+  if (diff.field === "specialAttacks" && isBreathWeaponOnlyDiff(diff.dmv, diff.engine)) {
     return { code: "ORC-495", reason: "Dragonborn Breath Weapon scaling, save DC, and short-rest recharge fix (ORC-495)." };
   }
-  if (diff.field === "classResources" && context.isDragonborn) return classifyBreathWeaponResourceDiff(diff.dmv, diff.engine);
+  if (diff.field === "classResources" && context.isDragonborn && isBreathWeaponOnlyDiff(diff.dmv, diff.engine)) {
+    return { code: "ORC-495", reason: "Dragonborn Breath Weapon short-rest recharge fix (ORC-495)." };
+  }
   if (diff.field === "cantripAttacks") return { code: "ORC-277", reason: "Structured cantrip attacks derived from SRD 5.1 spell data (ORC-277)." };
   if (diff.field === "spellsKnown") return classifySpellDiff(diff.dmv, diff.engine, context);
   if (diff.field === "spellModifiers") return classifySpellModifierDiff(diff.dmv, diff.engine);
@@ -560,7 +585,6 @@ export function compareBuiltSheets(dmv: DmvBuilt2014, engine: EngineBuilt2014): 
   const projectedEngine = projectEngineSheet(engine);
   const context = extractKnownDiffContext(dmv, engine);
   const diffs: FieldDiff[] = [];
-
   for (const { group, field } of TRACKED_SHEET_FIELDS) {
     const dmvValue = projectedDmv[field];
     const engineValue = projectedEngine[field];

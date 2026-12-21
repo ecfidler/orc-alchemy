@@ -382,7 +382,8 @@ function parseSeedFlag(value: string): number {
   return parsed;
 }
 
-function requireNextArg(argv: readonly string[], index: number, flag: string): string {
+/** Returns the value argument following `flag`, throwing if missing or another flag. */
+export function requireNextArg(argv: readonly string[], index: number, flag: string): string {
   const next = argv[index + 1];
   if (next === undefined || next.startsWith("--")) {
     throw new Error(`Missing value for ${flag}.`);

@@ -214,9 +214,14 @@ jobs:
 
             - name: 2014 engine difference report
               working-directory: packages/engine
+              run: bun run diff-report --out /tmp/diff-report
+
+            - name: Publish difference report summary
+              if: always()
               run: |
-                  bun run diff-report --out /tmp/diff-report
-                  cat /tmp/diff-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+                  if [ -f /tmp/diff-report/summary.md ]; then
+                    cat /tmp/diff-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+                  fi
 
     # The one required check (ORC-513). It passes when each job above passed
     # or was skipped. A job that failed, was cancelled or timed out fails it.

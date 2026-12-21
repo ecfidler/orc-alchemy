@@ -37,6 +37,37 @@ import {
 import { stripTransitKeyword, transitToEntity2014 } from "./diff-transit.ts";
 import { REPO_ROOT } from "./generate-corpus.ts";
 
+const STRICT_SHIELD_ONLY = {
+  "~:orcpub.entity.strict/selections": [
+    {
+      "~:orcpub.entity.strict/key": "~:ability-scores",
+      "~:orcpub.entity.strict/option": {
+        "~:orcpub.entity.strict/key": "~:standard-scores",
+        "~:orcpub.entity.strict/map-value": {
+          "~:orcpub.dnd.e5.character/str": 15,
+          "~:orcpub.dnd.e5.character/dex": 14,
+          "~:orcpub.dnd.e5.character/con": 13,
+          "~:orcpub.dnd.e5.character/int": 12,
+          "~:orcpub.dnd.e5.character/wis": 10,
+          "~:orcpub.dnd.e5.character/cha": 8,
+        },
+      },
+    },
+    {
+      "~:orcpub.entity.strict/key": "~:armor",
+      "~:orcpub.entity.strict/options": [
+        {
+          "~:orcpub.entity.strict/key": "~:shield",
+          "~:orcpub.entity.strict/map-value": {
+            "~:orcpub.dnd.e5.character.equipment/equipped?": true,
+            "~:orcpub.dnd.e5.character.equipment/quantity": 1,
+          },
+        },
+      ],
+    },
+  ],
+};
+
 const tempDirs: string[] = [];
 
 function makeTempDir(): string {
@@ -154,10 +185,10 @@ describe("transitToEntity2014", () => {
 describe("classifyKnownDifference and sheet comparison", () => {
   const emptyContext: KnownDiffContext = {
     missingWeightItems: [],
+    expectedMissingWeightDelta: 0,
     isDragonborn: false,
     mysticArcanumSpells: [],
     innateSources: [],
-    hasItemUses: false,
   };
 
   it("classifies every documented known intentional difference code", () => {
@@ -190,7 +221,10 @@ describe("classifyKnownDifference and sheet comparison", () => {
           group: "spells",
           field: "spellsKnown",
           dmv: [{ source: "tiefling", key: "thaumaturgy" }],
-          engine: [],
+          engine: [
+            { source: "tiefling", key: "thaumaturgy" },
+            { source: "tiefling", key: "hellish-rebuke" },
+          ],
         },
         { ...emptyContext, innateSources: ["tiefling"] },
       ),
@@ -203,9 +237,22 @@ describe("classifyKnownDifference and sheet comparison", () => {
           group: "spells",
           field: "spellsKnown",
           dmv: [{ source: "warlock", key: "foresight" }],
-          engine: [],
+          engine: [{ source: "mystic-arcanum", key: "foresight" }],
         },
         { ...emptyContext, mysticArcanumSpells: ["foresight"] },
+      ),
+      "ORC-494",
+    );
+
+    expectCode(
+      classifyKnownDifference(
+        {
+          group: "spells",
+          field: "spellModifiers",
+          dmv: { tiefling: { ability: "cha", saveDc: 11, attackBonus: 3 } },
+          engine: { tiefling: { ability: "cha", saveDc: 12, attackBonus: 4 } },
+        },
+        { ...emptyContext, innateSources: ["tiefling"] },
       ),
       "ORC-494",
     );
@@ -244,7 +291,7 @@ describe("classifyKnownDifference and sheet comparison", () => {
           dmv: [],
           engine: [{ id: "item/equipment/healers-kit", key: "healers-kit", consumed: false, uses: { amount: 10 } }],
         },
-        { ...emptyContext, hasItemUses: true },
+        emptyContext,
       ),
       "ORC-527",
     );
@@ -252,7 +299,7 @@ describe("classifyKnownDifference and sheet comparison", () => {
     expectCode(
       classifyKnownDifference(
         { group: "carryingCapacity", field: "totalWeight", dmv: 0, engine: 6 },
-        { ...emptyContext, missingWeightItems: ["shield (6 lb.)"] },
+        { ...emptyContext, missingWeightItems: ["shield (6 lb.)"], expectedMissingWeightDelta: 6 },
       ),
       "ORC-528",
     );
@@ -277,40 +324,107 @@ describe("classifyKnownDifference and sheet comparison", () => {
     );
   });
 
-  it("tags Shield 6 lb. weight difference (ORC-528) between DMV and engine on a targeted character carrying a shield", () => {
-    const strictShieldOnly = {
-      "~:orcpub.entity.strict/selections": [
+  it("does not over-classify ORC-528, ORC-495, or ORC-494 when engine data is missing or other items differ", () => {
+    // ORC-528: delta does not match missing-item weight delta even when carrying a shield.
+    expect(
+      classifyKnownDifference(
+        { group: "carryingCapacity", field: "totalWeight", dmv: 130.5, engine: 6 },
+        { ...emptyContext, missingWeightItems: ["shield (6 lb.)"], expectedMissingWeightDelta: 6 },
+      ),
+    ).toBeUndefined();
+
+    // ORC-495: engine has empty specialAttacks / classResources, or another special attack differs on a Dragonborn.
+    expect(
+      classifyKnownDifference(
         {
-          "~:orcpub.entity.strict/key": "~:ability-scores",
-          "~:orcpub.entity.strict/option": {
-            "~:orcpub.entity.strict/key": "~:standard-scores",
-            "~:orcpub.entity.strict/map-value": {
-              "~:orcpub.dnd.e5.character/str": 15,
-              "~:orcpub.dnd.e5.character/dex": 14,
-              "~:orcpub.dnd.e5.character/con": 13,
-              "~:orcpub.dnd.e5.character/int": 12,
-              "~:orcpub.dnd.e5.character/wis": 10,
-              "~:orcpub.dnd.e5.character/cha": 8,
-            },
-          },
+          group: "attacks",
+          field: "specialAttacks",
+          dmv: [{ name: "Breath Weapon", damage: "2d6", damageType: "acid", save: "dex", saveDc: 12 }],
+          engine: [],
         },
+        { ...emptyContext, isDragonborn: true },
+      ),
+    ).toBeUndefined();
+    expect(
+      classifyKnownDifference(
+        {
+          group: "classResources",
+          field: "classResources",
+          dmv: [{ name: "Breath Weapon", max: 1, recharge: "long-rest" }],
+          engine: [],
+        },
+        { ...emptyContext, isDragonborn: true },
+      ),
+    ).toBeUndefined();
+    expect(
+      classifyKnownDifference(
+        {
+          group: "attacks",
+          field: "specialAttacks",
+          dmv: [
+            { name: "Breath Weapon", damage: "2d6", damageType: "acid", save: "dex", saveDc: 12 },
+            { name: "Martial Arts", damage: "1d4", damageType: "bludgeoning", save: null, saveDc: null },
+          ],
+          engine: [{ name: "Breath Weapon", damage: "3d6", damageType: "acid", save: "dex", saveDc: 13 }],
+        },
+        { ...emptyContext, isDragonborn: true },
+      ),
+    ).toBeUndefined();
+
+    // ORC-494: engine has empty spellsKnown or empty spellModifiers.
+    expect(
+      classifyKnownDifference(
+        { group: "spells", field: "spellsKnown", dmv: [{ source: "tiefling", key: "thaumaturgy" }], engine: [] },
+        { ...emptyContext, innateSources: ["tiefling"] },
+      ),
+    ).toBeUndefined();
+    expect(
+      classifyKnownDifference(
+        { group: "spells", field: "spellsKnown", dmv: [{ source: "warlock", key: "foresight" }], engine: [] },
+        { ...emptyContext, mysticArcanumSpells: ["foresight"] },
+      ),
+    ).toBeUndefined();
+    expect(
+      classifyKnownDifference(
+        { group: "spells", field: "spellModifiers", dmv: { tiefling: { ability: "cha", saveDc: 11, attackBonus: 3 } }, engine: {} },
+        { ...emptyContext, innateSources: ["tiefling"] },
+      ),
+    ).toBeUndefined();
+  });
+
+  it("compares unarmoredArmorClass and active armorClass semantically on an armored character", () => {
+    const strictArmored = {
+      ...STRICT_SHIELD_ONLY,
+      "~:orcpub.entity.strict/selections": [
+        ...STRICT_SHIELD_ONLY["~:orcpub.entity.strict/selections"].slice(0, 1),
         {
           "~:orcpub.entity.strict/key": "~:armor",
           "~:orcpub.entity.strict/options": [
-            {
-              "~:orcpub.entity.strict/key": "~:shield",
-              "~:orcpub.entity.strict/map-value": {
-                "~:orcpub.dnd.e5.character.equipment/equipped?": true,
-                "~:orcpub.dnd.e5.character.equipment/quantity": 1,
-              },
-            },
+            { "~:orcpub.entity.strict/key": "~:chain-mail", "~:orcpub.entity.strict/map-value": { "~:orcpub.dnd.e5.character.equipment/quantity": 1 } },
+            { "~:orcpub.entity.strict/key": "~:shield", "~:orcpub.entity.strict/map-value": { "~:orcpub.dnd.e5.character.equipment/quantity": 1 } },
           ],
         },
       ],
+      "~:orcpub.entity.strict/values": {
+        "~:orcpub.dnd.e5.character/worn-armor": "~:chain-mail",
+        "~:orcpub.dnd.e5.character/wielded-shield": "~:shield",
+      },
     };
+    const dmvBuilt = evaluateDmv(importDmvCharacter(strictArmored).entity).built;
+    const engineBuilt = evaluate(transitToEntity2014(strictArmored), { rules: "2014" }).built;
+    const projectedDmv = projectDmvSheet(dmvBuilt);
+    const projectedEngine = projectEngineSheet(engineBuilt);
 
-    const dmvBuilt = evaluateDmv(importDmvCharacter(strictShieldOnly).entity).built;
-    const engineBuilt = evaluate(transitToEntity2014(strictShieldOnly), { rules: "2014" }).built;
+    expect(projectedDmv.unarmoredArmorClass).toBe(12);
+    expect(projectedEngine.unarmoredArmorClass).toBe(12);
+    expect(projectedDmv.armorClass).toBe(18);
+    expect(projectedEngine.armorClass).toBe(18);
+    expect(compareBuiltSheets(dmvBuilt, engineBuilt).filter((d) => d.field === "unarmoredArmorClass" || d.field === "armorClass")).toEqual([]);
+  });
+
+  it("tags Shield 6 lb. weight difference (ORC-528) between DMV and engine on a targeted character carrying a shield", () => {
+    const dmvBuilt = evaluateDmv(importDmvCharacter(STRICT_SHIELD_ONLY).entity).built;
+    const engineBuilt = evaluate(transitToEntity2014(STRICT_SHIELD_ONLY), { rules: "2014" }).built;
 
     expect(computeDmvTotalWeight(dmvBuilt)).toBe(0);
     expect(engineBuilt.totalWeight).toBe(6);
@@ -322,6 +436,7 @@ describe("classifyKnownDifference and sheet comparison", () => {
 
     const ctx = extractKnownDiffContext(dmvBuilt, engineBuilt);
     expect(ctx.missingWeightItems).toContain("shield (6 lb.)");
+    expect(ctx.expectedMissingWeightDelta).toBe(6);
 
     const diffs = compareBuiltSheets(dmvBuilt, engineBuilt);
     const weightDiff = diffs.find((d) => d.field === "totalWeight");
@@ -334,20 +449,13 @@ describe("classifyKnownDifference and sheet comparison", () => {
 
 describe("parseDiffCliArgs and discoverFixtures", () => {
   it("parses defaults and explicit CLI flags and rejects invalid flags", () => {
-    expect(parseDiffCliArgs([], "/repo")).toEqual({
-      corpusDir: resolve("/repo", "fixtures/corpus"),
-      suite: "all",
-      quiet: false,
-    });
-
-    const parsed = parseDiffCliArgs(["--out", "/tmp/report", "--corpus-dir", "/tmp/corpus", "--suite", "golden", "--quiet"], "/repo");
-    expect(parsed).toEqual({
+    expect(parseDiffCliArgs([], "/repo")).toEqual({ corpusDir: resolve("/repo", "fixtures/corpus"), suite: "all", quiet: false });
+    expect(parseDiffCliArgs(["--out", "/tmp/report", "--corpus-dir", "/tmp/corpus", "--suite", "golden", "--quiet"], "/repo")).toEqual({
       outDir: resolve("/tmp/report"),
       corpusDir: resolve("/tmp/corpus"),
       suite: "golden",
       quiet: true,
     });
-
     expect(() => parseDiffCliArgs(["--suite", "invalid"])).toThrow(/Invalid --suite/);
     expect(() => parseDiffCliArgs(["--out"])).toThrow(/Missing value/);
     expect(() => parseDiffCliArgs(["--bogus"])).toThrow(/Unknown argument/);
@@ -363,7 +471,7 @@ describe("parseDiffCliArgs and discoverFixtures", () => {
 });
 
 describe("2014 difference report end-to-end (ORC-239 scenarios)", () => {
-  it("evaluates all 85 golden, legacy, and corpus characters cleanly, exits 0, tags ORC-528 on fighter-1, and writes --out files", () => {
+  it("evaluates all 85 golden, legacy, and corpus characters cleanly, exits 0, prints per-character and grouped summaries, and writes --out files", () => {
     const outDir = makeTempDir();
     const { exitCode, stdout, stderr, report } = executeDiffCli(["--out", outDir]);
 
@@ -395,29 +503,42 @@ describe("2014 difference report end-to-end (ORC-239 scenarios)", () => {
     expect(coveredGroups).toEqual(new Set(expectedGroups));
     expect(report.fieldSummary).toHaveLength(TRACKED_SHEET_FIELDS.length);
 
-    // Real character carrying a shield (fighter-1) prints ORC-528 and exits 0.
     const fighter1: CharacterDiffReport | undefined = report.characters.find((c) => c.suite === "golden" && c.name === "fighter-1");
     expect(fighter1).toBeDefined();
-    const fighter1Weight = fighter1?.diffs.find((d) => d.field === "totalWeight");
-    expect(fighter1Weight?.intentional?.code).toBe("ORC-528");
     expect(stdout).toContain("[golden/fighter-1]");
-    expect(stdout).toContain("ORC-528");
+    expect(stdout).toContain("Grouped by sheet field:");
 
-    // Verify --out directory contents: 85 character reports + summary.md + report.json.
     expect(existsSync(join(outDir, "summary.md"))).toBe(true);
     expect(existsSync(join(outDir, "report.json"))).toBe(true);
     const charFiles = readdirSync(join(outDir, "characters")).sort();
     expect(charFiles).toHaveLength(85);
     expect(charFiles).toContain("golden-fighter-1.md");
-
-    const summaryMd = readFileSync(join(outDir, "summary.md"), "utf8");
-    expect(summaryMd).toContain("ORC-528");
-    expect(summaryMd).toContain("85/85");
-
+    expect(readFileSync(join(outDir, "summary.md"), "utf8")).toContain("85/85");
     const parsedJson = JSON.parse(readFileSync(join(outDir, "report.json"), "utf8")) as DiffReportResult;
     expect(parsedJson.totalCharacters).toBe(85);
     expect(parsedJson.errors).toEqual([]);
   }, 60_000);
+
+  it("prints ORC-528 and exits 0 end-to-end for a Shield-carrying corpus character with a genuine +6 lb. delta (Scenario 4)", () => {
+    const tempCorpusDir = makeTempDir();
+    const outDir = makeTempDir();
+    writeFileSync(join(tempCorpusDir, "shield-bearer.strict.json"), `${JSON.stringify(STRICT_SHIELD_ONLY)}\n`, "utf8");
+    writeFileSync(join(tempCorpusDir, "shield-bearer.meta.json"), '{"name":"shield-bearer","orcbrew":[]}\n', "utf8");
+
+    const { exitCode, stdout, stderr, report } = executeDiffCli(["--suite", "corpus", "--corpus-dir", tempCorpusDir, "--out", outDir]);
+
+    expect(exitCode).toBe(0);
+    expect(stderr).toBe("");
+    expect(report.errors).toEqual([]);
+    expect(report.characters).toHaveLength(1);
+    const weightDiff = report.characters[0]?.diffs.find((d) => d.field === "totalWeight");
+    expect(weightDiff?.dmv).toBe(0);
+    expect(weightDiff?.engine).toBe(6);
+    expect(weightDiff?.intentional?.code).toBe("ORC-528");
+    expect(stdout).toContain("[corpus/shield-bearer]");
+    expect(stdout).toContain("ORC-528");
+    expect(readFileSync(join(outDir, "summary.md"), "utf8")).toContain("ORC-528");
+  }, 30_000);
 
   it("exits non-zero and names the failing character and error when evaluate() throws", () => {
     const failingName = "srd-fighter-1-half-elf";
