@@ -43,7 +43,7 @@ export const fighter = (): StrictEntity => strictOf("fighter-20");
 /** Adds an item to a stored list, with its flag on or off. */
 export function withItem(entity: StrictEntity, list: string, key: string, on = false): StrictEntity {
   const e = engine();
-  return setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, on);
+  return setCarried(e.addInventoryItem(entity, list, key) as StrictEntity, list, key, on);
 }
 
 /** What the writes of the items need for an entity: its build and the info of the items. */

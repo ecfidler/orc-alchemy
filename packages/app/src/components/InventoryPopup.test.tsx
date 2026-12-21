@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, setCarried } from "../engine/equipment.ts";
+import { addNamedCustomItem, setCarried } from "../engine/equipment.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
@@ -102,7 +102,7 @@ test("the search: dag shows the Dagger only, and the X clears it", () => {
 test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as text past the limit", () => {
   let entity = fighter();
   for (const key of ["ring-of-protection", "cloak-of-protection", "pearl-of-power"])
-    entity = setCarried(engine(), engine().addInventoryItem(entity, "other-magic-items", key) as StrictEntity, "other-magic-items", key, true);
+    entity = setCarried(engine().addInventoryItem(entity, "other-magic-items", key) as StrictEntity, "other-magic-items", key, true);
   const inventory = inventoryFor(entity);
   showPopup(inventory, inventory.items[0].identity);
   const weight = inventory.weight;
@@ -114,7 +114,6 @@ test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as
 test("a row shows the quantity, the blue mark of the uses and the tag Attuned; the mark reads in words", () => {
   const e = engine();
   let entity: StrictEntity = setCarried(
-    e,
     e.addInventoryItem(fighter(), "other-magic-items", "wand-of-web") as StrictEntity,
     "other-magic-items",
     "wand-of-web",
@@ -136,7 +135,7 @@ test("a row shows the quantity, the blue mark of the uses and the tag Attuned; t
 
 test("the item panel of a custom item: the type line, the notes one time, and no link", () => {
   const e = engine();
-  let entity = addCustomItem(e, fighter(), "custom-equipment");
+  let entity = addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity;
   const [, id] = JSON.stringify(entity).match(/"~:orc-alchemy.items\/id":"(\w+)"/) ?? [];
   entity = changeItemFacts(e, entity, `custom/${id}`, { weight: 0.5, notes: "Water from the shrine." });
   showPopup(inventoryFor(entity), `custom/${id}`);
@@ -163,6 +162,8 @@ test("the item panel from the top: the name, the type line, the quantity box, th
   expect(follows(box, facts)).toBe(true);
   // The item view leaves out its own line.
   expect(within(itemPane()).getAllByText("Simple melee weapon")).toHaveLength(1);
+  // The parts of the item are one level under its name.
+  expect(await within(itemPane()).findByRole("heading", { level: 4, name: "Properties" })).toBeTruthy();
 });
 
 test("given a Dice set, which has no weight, when the panel shows it, then the weight is a dash", async () => {

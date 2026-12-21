@@ -509,7 +509,7 @@ bun run test       # vitest
       an ink label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
-      (or 3 or 4). With `id`, a section or a table can take its name from
+      (or 3, 4 or 5). With `id`, a section or a table can take its name from
       the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above

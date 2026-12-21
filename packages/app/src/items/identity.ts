@@ -31,9 +31,6 @@ const LIST_TYPES: Record<ItemList, ItemType> = {
 /** The engine lists of the items, in the order of their types. */
 export const ITEM_LISTS = Object.keys(LIST_TYPES) as ItemList[];
 
-/** True when the text is the name of an engine list of the items. */
-export const isItemList = (list: string): list is ItemList => Object.hasOwn(LIST_TYPES, list);
-
 /** The magic item lists. */
 export const MAGIC_LISTS: readonly ItemList[] = ["magic-weapons", "magic-armor", "other-magic-items"];
 

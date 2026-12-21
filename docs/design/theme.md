@@ -491,8 +491,7 @@ words.
 The [Compendium spec](compendium.md) adds one part (ORC-390). It has no
 game words. The lists, the spells table and the level table use it.
 
-* **Table:** a real `<table>` with the look of the inventory tables of
-  the Equipment step. The column headings are Inter 12.5px bold, at the
+* **Table:** a real `<table>`. The column headings are Inter 12.5px bold, at the
   bottom of the heading rows. A body row is 15px Newsreader, with a
   `--rule` hairline above it and 4px padding. The first cell of each row
   is the row heading, in the body weight. A number column is at the

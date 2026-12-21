@@ -4,7 +4,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, changeCustomItem, customItems, hand } from "../engine/equipment.ts";
+import { addNamedCustomItem, changeCustomItem, customItems, hand } from "../engine/equipment.ts";
 import { setWornPair } from "../items/equipped.ts";
 import { allItemFacts, setItemFacts, withCustomIds } from "../items/facts.ts";
 import { customIdentity } from "../items/identity.ts";
@@ -19,7 +19,7 @@ afterEach(() => useStorage.setState({ failed: false }));
 /** Adds the custom item "Shrine water", with notes when `notes` is given. */
 function withShrineWater(entity: StrictEntity, notes?: string): StrictEntity {
   const e = engine();
-  let next: StrictEntity = addCustomItem(e, entity, "custom-equipment");
+  let next: StrictEntity = addNamedCustomItem(e, entity, "custom-equipment", "New Custom Item", 1).entity;
   const id = customItems(next, "custom-equipment").at(-1)!.id!;
   next = changeCustomItem(e, next, "custom-equipment", id, { name: "Shrine water" });
   return notes === undefined ? next : setItemFacts(e, next, customIdentity(id), { notes, weight: 1 });

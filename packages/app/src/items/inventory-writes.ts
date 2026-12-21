@@ -1,11 +1,13 @@
-// The handlers of the controls of the Inventory popup on the sheet page (ORC-557, ORC-558, ORC-559): each one writes one sheet
-// change, which saves at once. Out of routes.tsx so that the route file stays short.
+// The writes of the Inventory to the open character (ORC-557, ORC-558, ORC-559): each one applies a pure change of the items
+// (item-changes.ts, item-adds.ts, coins.ts) as one sheet change, which saves at once. item-handlers.ts gives them to the page.
 import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
 import type { AcPick } from "../engine/play.ts";
-import { type Coin, changeCoin } from "../items/coins.ts";
-import { equipPair, type ItemsContext } from "../items/equipped.ts";
-import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "../items/inventory.ts";
-import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "../items/item-adds.ts";
+import { useCharacter } from "../state/character.ts";
+import { changeWith, changeWithStatus } from "../state/sheet-change.ts";
+import { type Coin, changeCoin } from "./coins.ts";
+import { equipPair, type ItemsContext } from "./equipped.ts";
+import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "./inventory.ts";
+import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "./item-adds.ts";
 import {
   type RemoveUndo,
   removedToast,
@@ -16,10 +18,8 @@ import {
   type UsesByHand,
   undoRemove,
   usesByHandOf,
-} from "../items/item-changes.ts";
-import { backToast, removedInteractivityToast, setByHandToast, usedToast } from "../items/item-uses.ts";
-import { useCharacter } from "../state/character.ts";
-import { changeWith, changeWithStatus } from "./sheet-change.ts";
+} from "./item-changes.ts";
+import { backToast, removedInteractivityToast, setByHandToast, usedToast } from "./item-uses.ts";
 
 /** What the writes of the items need for the entity of a sheet change: its build with the content, and the info of the Inventory. */
 const itemsContext = (entity: StrictEntity, content: Content, inventory: Inventory): ItemsContext => ({

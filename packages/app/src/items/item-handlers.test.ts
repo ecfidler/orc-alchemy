@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
-import { coinsOf } from "../items/inventory.ts";
 import { useCharacter } from "../state/character.ts";
+import { coinsOf } from "./inventory.ts";
 import { itemHandlers } from "./item-handlers.ts";
 
 const content = { homebrew: undefined, magicItems: undefined };

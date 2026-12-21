@@ -326,7 +326,7 @@ test("the entries of the Staff of the Magi and of the Boots of Speed have no cou
     ["other-magic-items", "boots-of-speed"],
   ]) {
     const e = engine();
-    const entity = setCarried(e, e.addInventoryItem(strictOf("fighter-1"), list, key) as StrictEntity, list, key, true);
+    const entity = setCarried(e.addInventoryItem(strictOf("fighter-1"), list, key) as StrictEntity, list, key, true);
     const entries = allOf(sheetOf(entity)).filter((f) => f.source.kind === "item");
     expect(entries.map((f) => [f.source, f.uses])).toEqual([[{ kind: "item", key: `${list}/${key}` }, undefined]]);
     expect(entries[0]?.text).not.toBe("");

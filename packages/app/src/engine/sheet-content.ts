@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { type PackResources, readPackResources } from "../resources/pack-resources.ts";
 import { isMap, LANGUAGE_TYPE, MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, packItems, untag, WEAPON_NS } from "./content.ts";
 import type { Content } from "./engine.ts";
-import { bonusStr, capitalized } from "./sheet-text.ts";
+import { bonusStr, capitalized, keyToName } from "./sheet-text.ts";
 import { type SrdListName, srdList } from "./srd-lists.ts";
 
 /** The damage dice of a weapon: "1d8 slashing", and "1d10" in two hands. */
@@ -200,6 +200,9 @@ export const preloadSheetContent = (): Promise<void> =>
     () => undefined,
     (error) => console.error(error),
   );
+
+/** The name of an SRD item that is not a magic item, by its key, from the loaded lists; before they load, the name made from the key. */
+export const itemName = (key: string): string => loadedContent.get("base")?.itemNames.get(key) ?? keyToName(key);
 
 /** The SRD content that the character needs: with the magic item list when it carries a magic weapon, magic armor or another magic item. */
 const srdKindOf = (built: Built2014): SrdKind =>

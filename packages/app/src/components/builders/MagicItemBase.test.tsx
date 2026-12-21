@@ -1,24 +1,13 @@
 // The tests of the base weapon or armor section of the magic item form (MagicItemBase.tsx).
 import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine } from "../../engine/engine.ts";
-import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
-import { Builder } from "../Builder.tsx";
+import { addRowNames, openAddList, openEquipment, searchAll } from "../test-builder-inventory.tsx";
 import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, choose, pick, shown, tokens, unpick } from "./test-picks.ts";
-
-/** The names of the rows of the Magic Weapons group of the "Add items" modal of the Equipment step that match the search. */
-async function magicWeapons(search: string): Promise<string[]> {
-  fireEvent.click(screen.getByRole("button", { name: /^Add items/ }));
-  const dialog = within(await screen.findByRole("dialog", { name: "Add items" }));
-  fireEvent.change(dialog.getByRole("searchbox"), { target: { value: search } });
-  return within(dialog.getByRole("list", { name: "Magic Weapons" }))
-    .getAllByRole("button")
-    .map((row) => row.getAttribute("aria-label")!);
-}
 
 beforeAll(() => loadEngine());
 
@@ -51,10 +40,10 @@ test("a weapon stores its base weapons, and Any replaces the others", async () =
 
   // The engine expands it into one magic weapon for each base weapon.
   cleanup();
-  useCharacter.getState().load("homebrew-magic-weapon", engine().emptyCharacter());
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Equipment/ }));
-  expect(await magicWeapons("Flame Blade")).toHaveLength(2);
+  await openEquipment(engine().emptyCharacter());
+  await openAddList();
+  searchAll("Flame Blade");
+  expect(addRowNames()).toContain("Flame Blade, 2 base items, Homebrew");
 }, 20_000);
 
 test("the base select has Any, Specific and New weapon; the specific list has the kinds, then the weapons by name, with search", async () => {
@@ -155,10 +144,10 @@ test("a Custom base weapon stores the old details, and another base weapon remov
 
   // The engine offers the item under its own key, with no base weapon.
   cleanup();
-  useCharacter.getState().load("homebrew-custom-weapon", engine().emptyCharacter());
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Equipment/ }));
-  expect(await magicWeapons("Bone Club")).toEqual(["Bone Club"]);
+  await openEquipment(engine().emptyCharacter());
+  await openAddList();
+  searchAll("Bone Club");
+  expect(addRowNames()).toContain("Bone Club, Homebrew");
   cleanup();
 
   // As the old save, Versatile without its dice is not stored. All, or a base weapon, removes the details.

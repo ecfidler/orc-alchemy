@@ -93,8 +93,13 @@ test("a Rogue with Expertise replaced with a Fighter: the question names the ski
   await openStep(page, "Class");
   await changeClass(page, "Rogue", "Fighter");
   const question = page.getByRole("alertdialog", { name: "Replace Rogue with Fighter?" });
-  await expect(question.getByRole("term")).toHaveText(["Proficiencies"]);
-  await expect(question.getByRole("definition")).toHaveText(["Skills: Stealth, Perception", "Expertise: Stealth, Perception"]);
+  await expect(question.getByRole("term")).toHaveText(["Proficiencies", "Equipment"]);
+  await expect(question.getByRole("definition")).toHaveText([
+    "Skills: Stealth, Perception",
+    "Expertise: Stealth, Perception",
+    // The fixed starting items of the Rogue (ORC-565).
+    "Starting equipment: Dagger ×2, Leather, Thieves' Tools",
+  ]);
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(question).toBeHidden();
   await openStep(page, "Proficiencies");

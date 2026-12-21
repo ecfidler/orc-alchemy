@@ -145,6 +145,9 @@ export interface InventoryData {
   raceSize?: (raceKey: string) => Size | undefined;
 }
 
+/** The size of a character with no race, or with a race whose record has no size. */
+export const DEFAULT_SIZE: Size = "medium";
+
 /** The built inventory of each engine list. other-magic-items is the built "magic-items". */
 const BUILT_LISTS: Record<ItemList, "weapons" | "armor" | "equipment" | "treasure" | "magic-weapons" | "magic-armor" | "magic-items"> = {
   weapons: "weapons",
@@ -170,6 +173,9 @@ const QUANTITY = "orcpub.dnd.e5.character.equipment/quantity";
 const STRENGTH = "orcpub.dnd.e5.character/str";
 
 const builtInventory = (built: Built2014, list: ItemList) => built[BUILT_LISTS[list]] ?? {};
+
+/** The keys of the items that the build has in the list. */
+export const builtKeys = (built: Built2014, list: ItemList): string[] => Object.keys(builtInventory(built, list));
 
 /** The quantity of the item of the key in the built list; undefined when the build does not list it. */
 export const builtQuantity = (built: Built2014, list: ItemList, key: string): number | undefined => {
@@ -367,7 +373,7 @@ function customRows(r: Reader): InventoryItem[] {
 }
 
 /** True for a coin: cp, sp, ep, gp or pp in the treasure list. */
-const isCoin = (list: ItemList, key: string) => list === "treasure" && Object.hasOwn(COIN_GP, key);
+export const isCoin = (list: ItemList, key: string) => list === "treasure" && Object.hasOwn(COIN_GP, key);
 
 /** The five counts of the coins in the treasure rows; 0 for a coin that is not there. */
 function countCoins(r: RowReader): Coins {
@@ -399,7 +405,7 @@ export function inventoryOf(entity: StrictEntity, built: Built2014, data: Invent
   const coins = countCoins(r);
   const racePick = originPick(rootOf(entity), "race");
   const race = racePick && keyOf(racePick);
-  const size = itemSize(entity) ?? (race === undefined ? undefined : data.raceSize?.(race)) ?? "medium";
+  const size = itemSize(entity) ?? (race === undefined ? undefined : data.raceSize?.(race)) ?? DEFAULT_SIZE;
   return {
     items: sortItems(items),
     attunement: r.attuned,

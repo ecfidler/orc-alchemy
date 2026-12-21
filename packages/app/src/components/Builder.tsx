@@ -4,7 +4,7 @@
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
 import { Button, ButtonLink, NoteCount, railMarkWords, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";
-import { cloneElement, Fragment, type ReactElement, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, type ReactElement, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
   type BuilderSelection,
   type BuilderStep,
@@ -23,13 +23,14 @@ import { choiceSelections, isSubraceChoice } from "../engine/race-step.ts";
 import { CUSTOM_KEY } from "../engine/selection-control.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { AbilityIncreases, AbilityScores } from "./AbilityScores.tsx";
+import { BuilderInventory } from "./BuilderInventory.tsx";
 import { BuilderStatusToast, OpenStepProvider, SectionLevelProvider, StepFrameProvider } from "./builder-context.tsx";
+import { CarrySize } from "./CarrySize.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { ClassStep } from "./ClassStep.tsx";
 import { customizableFor } from "./CustomizeDialog.tsx";
 import { useCustomOrigin } from "./CustomOriginDialog.tsx";
 import { Description } from "./Description.tsx";
-import { AddItems, Hands, Inventory, StartingEquipment } from "./Equipment.tsx";
 import { FeatPick, isFeatSelection } from "./FeatPick.tsx";
 import { MainPick, mainPickParts } from "./MainPick.tsx";
 import { NameStep } from "./NameStep.tsx";
@@ -38,6 +39,7 @@ import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { SelectionControl } from "./SelectionControl.tsx";
 import { NoSpellsLines, PreparedSpells, SpellStepSelection } from "./Spells.tsx";
+import { StartingEquipment, startingPicksOf } from "./StartingEquipment.tsx";
 import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
 import { Heading } from "./selection-heading.tsx";
 
@@ -53,7 +55,6 @@ const EMPTY_LINE: Partial<Record<StepName, string>> = {
   Proficiencies: "This character has no proficiency to pick.",
   Feats: "This character has no feat to pick.",
   Spells: "This character has no spell to pick.",
-  Equipment: "This character has no equipment to pick.",
 };
 
 interface BuilderProps {
@@ -180,7 +181,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
                     {step.name === NAME_STEP && <NameStep autoFocus={focusName.current} onEnter={() => go(CLASS_STEP)} />}
                     {/* A class that prepares from its whole list can have no spell to pick, and still spells to prepare. */}
                     {step.name === SPELLS_STEP && <PreparedSpells />}
-                    {step.name === EQUIPMENT_STEP && <Hands lists={step.selections.filter(isList)} />}
+                    {step.name === EQUIPMENT_STEP && <BuilderInventory />}
                     <StepFoot
                       open={open}
                       back={back}
@@ -294,34 +295,22 @@ const pickWords = (name: string, toDo: number, tooMany: number) => [name, ...rai
 
 /**
  * The part of the open step for one of its selections: the ability score control, the starting equipment group (for
- * the first starting equipment selection, ORC-506), an inventory list, a spell selection, or the control of the
- * selection. Null for a selection that another part shows.
+ * the first starting equipment selection, ORC-506), a spell selection, or the control of the selection. Null for a
+ * selection that another part shows, such as the inventory lists of the engine, which the Inventory part shows (ORC-565).
  */
 function stepSection(step: BuilderStep, selection: BuilderSelection): ReactNode {
   // A class and a background can have starting equipment with the same key.
   const key = JSON.stringify(selection.actualPath);
   if (selection.key === "ability-scores") return <AbilityScores key={key} selection={selection} />;
-  // The starting equipment picks are one group under one heading, above the tables (ORC-506).
-  if (step.name === EQUIPMENT_STEP && !isList(selection)) {
-    const starting = step.selections.filter((s) => !isList(s));
-    if (selection !== starting[0]) return null;
-    return <StartingEquipment key="starting-equipment" picks={starting} section={(pick) => <Selection selection={pick} />} />;
+  // The starting equipment picks are one group under one heading, above the Inventory (ORC-506).
+  if (step.name === EQUIPMENT_STEP) {
+    if (selection !== startingPicksOf(step.selections)[0]) return null;
+    return <StartingEquipment key="starting-equipment" selections={step.selections} section={(pick) => <Selection selection={pick} />} />;
   }
-  if (isList(selection))
-    return (
-      <Fragment key={key}>
-        {/* One "Add items" button for all the inventory lists, above the first (ORC-373). */}
-        {selection === step.selections.find(isList) && <AddItems lists={step.selections.filter(isList)} />}
-        <Inventory selection={selection} />
-      </Fragment>
-    );
   if (step.name === SPELLS_STEP) return <SpellStepSelection key={key} selection={selection} />;
   if (step.name === DESCRIPTION_STEP && isAlignment(selection)) return null;
   return <Selection key={key} selection={selection} />;
 }
-
-/** An inventory list, such as Armor: top-level equipment, not a starting equipment choice. */
-const isList = (selection: BuilderSelection) => selection.actualPath.length === 1 && selection.tags.includes("equipment");
 
 /**
  * A selection's control, then the selections its selected options open, as flat sections after it, each with its own
@@ -352,6 +341,7 @@ function Options({ selection }: { selection: BuilderSelection }) {
   // The background and the race are a list with a detail panel, and then a block with their choices in it (ORC-347,
   // ORC-348). The one subrace of a race is a fact of its panel, not a row of Choices (choiceSelections).
   if (mainPick) {
+    const race = selection.key === "race" ? selection.options.find((o) => o.selected) : undefined;
     const choices = opened.flatMap(choiceSelections).map(section);
     return (
       <>
@@ -363,6 +353,7 @@ function Options({ selection }: { selection: BuilderSelection }) {
           fixedRow={origin?.row}
           choices={choices.length > 0 ? <SectionLevelProvider level={4}>{choices}</SectionLevelProvider> : undefined}
         />
+        {race && <CarrySize raceKey={race.key} />}
         {origin?.dialog}
       </>
     );

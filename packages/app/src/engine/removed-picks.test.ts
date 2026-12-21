@@ -225,10 +225,12 @@ test("a tool and an expertise selection have the name of their kind in a row, an
   // The tool choice and the tool that it opens have one name and one source: one row.
   expect(plan(monk, { kind: "replace-class", from: "monk", to: "fighter" }).question?.rows).toEqual([
     { place: "Proficiencies", selection: "Tools", picks: ["Artisans Tools", "Smith's Tools"] },
+    { place: "Equipment", selection: "Starting equipment", picks: ["Dart ×10"] },
   ]);
   const rogue = character("rogue", [[["class", "rogue", "expertise"], "two-skills"]]);
   expect(plan(rogue, { kind: "replace-class", from: "rogue", to: "fighter" }).question?.rows).toEqual([
     { place: "Proficiencies", selection: "Expertise", picks: ["Two Skills"] },
+    { place: "Equipment", selection: "Starting equipment", picks: ["Dagger ×2", "Leather", "Thieves Tools"] },
   ]);
 });
 
@@ -313,7 +315,11 @@ test("a different background with fewer language picks: the last picks over its 
   expect(question).toEqual({
     title: "Replace Acolyte with Sage?",
     action: "Replace",
-    rows: [{ place: "Proficiencies", selection: "Languages", picks: ["Goblin"] }],
+    rows: [
+      { place: "Proficiencies", selection: "Languages", picks: ["Goblin"] },
+      // The fixed starting items of the Acolyte (ORC-565); the names are from the keys, as no content list is loaded.
+      { place: "Equipment", selection: "Starting equipment", picks: ["Clothes Common", "Pouch", "Incense ×5", "Vestements"] },
+    ],
   });
 });
 
@@ -332,6 +338,7 @@ test("a Rogue with Expertise replaced with a Fighter: the Expertise row names th
   expect(question?.rows).toEqual([
     { place: "Proficiencies", selection: "Skills", picks: ["Stealth", "Perception"] },
     { place: "Proficiencies", selection: "Expertise", picks: ["Stealth", "Perception"] },
+    { place: "Equipment", selection: "Starting equipment", picks: ["Dagger ×2", "Leather", "Thieves Tools"] },
   ]);
   expect(removed).toEqual(
     expect.arrayContaining([

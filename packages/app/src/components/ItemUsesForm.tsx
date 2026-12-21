@@ -52,7 +52,7 @@ function TextPart({
   return (
     <Field label={name ?? label} errors={problems}>
       <FieldLabel label={label}>
-        <TextInput aria-label={name} width={width} value={value} onValueChange={onChange} className="max-[600px]:min-h-10" />
+        <TextInput aria-label={name} width={width} value={value} onValueChange={onChange} className="max-[719px]:min-h-10" />
       </FieldLabel>
     </Field>
   );
@@ -177,7 +177,7 @@ export function ItemUsesFields({
           )}
         </div>
       )}
-      <Checkbox label="Consumable" checked={value.consumable} onCheckedChange={(on) => set("consumable", on)} className="flex max-[600px]:min-h-10" />
+      <Checkbox label="Consumable" checked={value.consumable} onCheckedChange={(on) => set("consumable", on)} className="flex max-[719px]:min-h-10" />
       <div className="grid gap-2">
         <Label>Options</Label>
         {value.options.map((row, i) => (
@@ -234,10 +234,10 @@ export function ItemUsesForm({
     <form ref={form} aria-label={label} onSubmit={save} noValidate className="grid gap-3">
       <ItemUsesFields name={item.name} value={draft} onChange={setDraft} problems={problems} />
       <div className="mt-1 flex flex-wrap gap-3">
-        <Button type="submit" variant="solid" className="max-[600px]:min-h-10">
+        <Button type="submit" variant="solid" className="max-[719px]:min-h-10">
           Save
         </Button>
-        <Button variant="ghost" className="max-[600px]:min-h-10" onClick={onCancel}>
+        <Button variant="ghost" className="max-[719px]:min-h-10" onClick={onCancel}>
           Cancel
         </Button>
       </div>

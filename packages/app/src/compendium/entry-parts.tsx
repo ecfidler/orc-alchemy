@@ -5,6 +5,7 @@ import { ButtonLink, SectionRule } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { editPath, type FromEntry } from "../components/HomebrewBuilder.tsx";
+import { useItemPartLevel } from "../components/item-headings.ts";
 import { Fact } from "../components/SpellView.tsx";
 import { isMap } from "../engine/content.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
@@ -81,11 +82,12 @@ export const PAGE_TITLE = "text-[28px] leading-[1.2] font-[560]";
 /** The classes of the name of a feature or a trait in an entry: Newsreader 19px semibold, above the 17px text and below the 20px section title (ORC-439). */
 export const ENTRY_HEADING = "text-[19px] leading-[1.3] font-semibold";
 
-/** A part of an entry, with its name as a heading. The id is the place that a link on the page opens. */
+/** A part of an entry, with its name as a heading: an h2, or in the Inventory one level under the name of the item. The id is the place that a link on the page opens. */
 export function Part({ heading, id, children }: { heading: string; id?: string; children: ReactNode }) {
+  const level = useItemPartLevel() ?? 2;
   return (
     <section id={id} className="mt-6 scroll-mt-4">
-      <SectionRule>{heading}</SectionRule>
+      <SectionRule level={level}>{heading}</SectionRule>
       <div className="mt-3">{children}</div>
     </section>
   );

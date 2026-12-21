@@ -14,6 +14,7 @@ import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
 import { formLink, InteractivityLinks, ItemCountControls, UseButton } from "./InventoryItemUses.tsx";
 import { ItemUsesForm } from "./ItemUsesForm.tsx";
+import { useItemHeadingLevel } from "./item-headings.ts";
 
 /** The attribute that marks the heading of the panel, which gets the focus when the popup opens with an item. */
 export const PANEL_HEADING = "data-item-heading";
@@ -104,6 +105,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
   const { onEquip, onNotes, onRemove } = controls;
   const { view, quantity } = viewOf(item);
   const headingId = useId();
+  const Heading = `h${useItemHeadingLevel()}` as const;
   // The type line: "Custom item, gear" for a custom item, else the line of the item view. A homebrew item puts
   // "Homebrew" first, as "Homebrew, wand, rare", in the form of "Custom item, gear".
   const viewLine = useItemLine(view);
@@ -112,13 +114,13 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
   return (
     <article aria-labelledby={headingId}>
       <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h3 id={headingId} tabIndex={-1} {...{ [PANEL_HEADING]: "" }} className={PANEL_HEADING_CLASS}>
+        <Heading id={headingId} tabIndex={-1} {...{ [PANEL_HEADING]: "" }} className={PANEL_HEADING_CLASS}>
           {item.name}
-        </h3>
+        </Heading>
         {item.leftOut && <BoxTag>Left out</BoxTag>}
         {/* A custom item has Edit at the top right (inventory.md "The item panel"). */}
         {onEdit && "custom" in item.view && (
-          <Button variant="ghost" size="small" className="ml-auto self-center max-[600px]:min-h-10" onClick={onEdit}>
+          <Button variant="ghost" size="small" className="ml-auto self-center max-[719px]:min-h-10" onClick={onEdit}>
             Edit
           </Button>
         )}
@@ -129,7 +131,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
             name={`${control}: ${item.name}`}
             checked={item.equipped}
             onCheckedChange={(on) => onEquip?.(item, on)}
-            className="ml-auto flex self-center font-sans text-[14px] max-[600px]:min-h-10"
+            className="ml-auto flex self-center font-sans text-[14px] max-[719px]:min-h-10"
           />
         )}
       </div>
@@ -150,7 +152,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
       {(item.link || onRemove) && (
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-rule pt-3 font-sans text-[13.5px]">
           {item.link && (
-            <Link to={item.link.to} className="underline underline-offset-2 max-[600px]:inline-block max-[600px]:py-2.5">
+            <Link to={item.link.to} className="underline underline-offset-2 max-[719px]:inline-block max-[719px]:py-2.5">
               {item.link.text}
             </Link>
           )}

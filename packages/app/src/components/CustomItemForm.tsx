@@ -10,6 +10,7 @@ import { isQuantity } from "../items/item-changes.ts";
 import { readUsesDraft, type UsesProblems, usesDraft } from "../items/uses-form.ts";
 import { PANEL_HEADING_CLASS } from "./InventoryItemPanel.tsx";
 import { ItemUsesFields } from "./ItemUsesForm.tsx";
+import { useItemHeadingLevel } from "./item-headings.ts";
 
 /** The title of the form that adds a custom item. */
 export const CUSTOM_ITEM = "Custom item";
@@ -43,6 +44,7 @@ export interface CustomItemFormProps {
 /** The form. Its heading gets the focus at the open, as the heading of the panel. */
 export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: CustomItemFormProps) {
   const headingId = useId();
+  const Heading = `h${useItemHeadingLevel()}` as const;
   const typeId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -84,12 +86,12 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
 
   return (
     <form aria-labelledby={headingId} onSubmit={save} noValidate className="grid gap-3">
-      <h3 ref={heading} id={headingId} tabIndex={-1} className={PANEL_HEADING_CLASS}>
+      <Heading ref={heading} id={headingId} tabIndex={-1} className={PANEL_HEADING_CLASS}>
         {title}
-      </h3>
+      </Heading>
       <Field label="Name" errors={errors("name")}>
         <FieldLabel label="Name">
-          <TextInput width="full" value={name} onValueChange={setName} className="max-[600px]:min-h-10" />
+          <TextInput width="full" value={name} onValueChange={setName} className="max-[719px]:min-h-10" />
         </FieldLabel>
       </Field>
       <div className="grid gap-1">
@@ -97,26 +99,26 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
           <Label>Type</Label>
         </span>
         <RadioGroup aria-labelledby={typeId} value={type} onValueChange={(value) => setType(value === "treasure" ? "treasure" : "gear")} className="flex gap-5">
-          <Radio value="gear" label="Gear" className="max-[600px]:min-h-10" />
-          <Radio value="treasure" label="Treasure" className="max-[600px]:min-h-10" />
+          <Radio value="gear" label="Gear" className="max-[719px]:min-h-10" />
+          <Radio value="treasure" label="Treasure" className="max-[719px]:min-h-10" />
         </RadioGroup>
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-3">
         <Field label="Quantity" errors={errors("quantity")}>
           <FieldLabel label="Quantity">
             <span onFocus={selectOnFocus}>
-              <NumberField min={0} value={quantity} onValueChange={setQuantity} className="w-16 text-center max-[600px]:min-h-10" />
+              <NumberField min={0} value={quantity} onValueChange={setQuantity} className="w-16 text-center max-[719px]:min-h-10" />
             </span>
           </FieldLabel>
         </Field>
         <Field label="Weight of one" errors={errors("weight")}>
           <FieldLabel label="Weight of one, lb.">
-            <TextInput width="short" value={weight} onValueChange={setWeight} className="max-[600px]:min-h-10" />
+            <TextInput width="short" value={weight} onValueChange={setWeight} className="max-[719px]:min-h-10" />
           </FieldLabel>
         </Field>
         <Field label="Cost" errors={errors("cost")}>
           <FieldLabel label="Cost, gp">
-            <TextInput width="short" value={cost} onValueChange={setCost} className="max-[600px]:min-h-10" />
+            <TextInput width="short" value={cost} onValueChange={setCost} className="max-[719px]:min-h-10" />
           </FieldLabel>
         </Field>
       </div>
@@ -125,10 +127,10 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
       </FieldLabel>
       <ItemUsesFields name={name.trim() || title} value={uses} onChange={setUses} problems={usesProblems} />
       <div className="mt-2 flex flex-wrap gap-3">
-        <Button type="submit" variant="solid" className="max-[600px]:min-h-10">
+        <Button type="submit" variant="solid" className="max-[719px]:min-h-10">
           {submit}
         </Button>
-        <Button variant="ghost" className="max-[600px]:min-h-10" onClick={onCancel}>
+        <Button variant="ghost" className="max-[719px]:min-h-10" onClick={onCancel}>
           Cancel
         </Button>
       </div>

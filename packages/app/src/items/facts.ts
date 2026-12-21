@@ -220,14 +220,14 @@ export function removeItemFacts(e: Engine, entity: StrictEntity, identity: strin
 }
 
 /**
- * Removes the picked facts and the uses by hand of the items of an old starting equipment pick, when the user changes
- * the pick in the builder (inventory.md "An item from a starting equipment pick"). The notes and the other parts stay.
+ * Removes the picked facts, the uses by hand and Consumable by hand of the items of an old starting equipment pick, when
+ * the user changes the pick in the builder (inventory.md "An item from a starting equipment pick"). The notes and the other parts stay.
  */
 export function withoutPickFacts(e: Engine, entity: StrictEntity, identities: Iterable<string>) {
   const all = new Map(allItemFacts(entity));
   for (const identity of identities) {
     const facts = all.get(identity);
-    if (facts) all.set(identity, { ...facts, picked: undefined, uses: undefined });
+    if (facts) all.set(identity, { ...facts, picked: undefined, uses: undefined, consumable: undefined });
   }
   return writeAllFacts(e, entity, all);
 }

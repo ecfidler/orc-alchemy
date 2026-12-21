@@ -1,9 +1,9 @@
 // The handlers of the item controls (ORC-564): the Equipment box, the Inventory popup and the menu of the Armor Class
-// box. Each one writes one sheet change (item-changes.ts) and gives the text of its toast to the page. The page owns
-// the toast, thus a page other than the sheet can use the same handlers.
+// box. Each one writes one sheet change (inventory-writes.ts) and gives the text of its toast to the page. The page owns
+// the toast, thus the sheet and the builder use the same handlers.
 import type { Content } from "../engine/engine.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import type { Inventory } from "../items/inventory.ts";
+import type { Inventory } from "./inventory.ts";
 import {
   addCustomInventoryItem,
   addInventoryOption,
@@ -18,7 +18,7 @@ import {
   removeInventoryItem,
   spendConsumable,
   undoItemRemove,
-} from "./item-changes.ts";
+} from "./inventory-writes.ts";
 
 /** What the toast of an item change keeps: the undo, as one sheet change, and the identity of an added item, for "Open". */
 export interface ItemToastParts {

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { acMenu } from "../engine/ac-pick.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, attunedItems, customItems, hand, removeStoredItem, setCarried, storedItems, writeWornPair } from "../engine/equipment.ts";
+import { addNamedCustomItem, attunedItems, customItems, hand, removeStoredItem, setCarried, storedItems, writeWornPair } from "../engine/equipment.ts";
 import { acPick, setAcPick } from "../engine/play.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
@@ -254,7 +254,7 @@ test("gear and treasure have no equip control; a change of the items gives each 
   expect(isEquipped(ctxOf(gear), "equipment", "clothes-common")).toBe(false);
   expect(storedItems(gear, "equipment").find((item) => item.key === "clothes-common")!.equipped).toBe(true);
   expect(customItems(gear, "custom-equipment")[0]!.id).toMatch(/^[a-z0-9]{8}$/);
-  expect(customItems(addCustomItem(e, fighter(), "custom-equipment"), "custom-equipment")[0]!.id).not.toBeNull();
+  expect(customItems(addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity, "custom-equipment")[0]!.id).not.toBeNull();
 });
 
 test("a saved Armor of Resistance with its flag on beside worn Plate is attuned and equipped, as the sheet; after another armor is equipped it is not", () => {
@@ -350,7 +350,7 @@ test("the remove of the stored worn Plate clears the armor of the worn pair; the
 
 test("a stored Shield +1 with its flag off is not in the worn pair: the best pair and the AC pick leave it out, and a stored slot that names it is empty", () => {
   const e = engine();
-  const entity = setCarried(e, e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
+  const entity = setCarried(e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
   const ctx = ctxOf(entity);
   // The engine lists the Shield +1 whatever its flag, and its row has the best AC.
   expect(ctx.built["armor-class-with-armor"]?.some((row) => row.shield === "shield-1")).toBe(true);
@@ -365,7 +365,7 @@ test("a stored Shield +1 with its flag off is not in the worn pair: the best pai
 
 test("with nothing stored, the Armor Class box shows the best pair that can be worn, and its armor and shield are the equipped ones", () => {
   const e = engine();
-  const entity = setCarried(e, e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
+  const entity = setCarried(e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
   const ctx = ctxOf(entity);
   const sheet = toSheet(ctx.built, entity);
   const shown = sheet.armorClassOptions.filter((option) => option.shown);
