@@ -2,13 +2,23 @@
 // orcpub.entity (entity.cljc:423-621 and :711-759), with the problems of the
 // 2024 engine added.
 
-import { type ChoiceTree, chosenPaths, type FlatOption, flattenOptions, optionsAt, type Path, pathKey, type StrictEntity } from "./entity.ts";
-import { type Applied, applyModifiers, type Base, type Modifier } from "./modifiers.ts";
+import { type ChoiceTree, chosenPaths, type FlatOption, flattenOptions, optionsAt, type Path, pathKey, type StrictEntity, startsWithPath } from "./entity.ts";
+import { type Applied, applyModifiers, type Base, type GrantSource, type Modifier, type ModifierGrant, type OptionGrant } from "./modifiers.ts";
+import { compareOptionalNumberAscLast } from "./order.ts";
 import type { Option, Prereq, Selection, Template } from "./template.ts";
+
+/** One contributing source of an offered selection or merged ref pool. */
+export interface SelectionSource {
+  path: string[];
+  name: string;
+  min: number;
+  max: number | null;
+}
 
 /** A selection that the entity's choices make active, with its place in the tree. */
 export interface ActiveSelection<S> extends Selection<S> {
   path: string[];
+  sources?: SelectionSource[];
 }
 
 /** Where the choices of a selection are stored (entity/actual-path). */
@@ -81,6 +91,13 @@ function templateOptions<S>(selections: readonly ActiveSelection<S>[]): Map<stri
   return options;
 }
 
+function mergeGrant(optionGrant: OptionGrant | undefined, modifierGrant: ModifierGrant | undefined, path: readonly string[]): GrantSource | undefined {
+  if (!optionGrant && !modifierGrant) return undefined;
+  const merged: ModifierGrant = { ...optionGrant, ...modifierGrant } as ModifierGrant;
+  const choicePath = modifierGrant?.choicePath?.length ? modifierGrant.choicePath : path;
+  return { ...merged, choicePath };
+}
+
 /**
  * The modifiers of every chosen option, in the order of the entity
  * (entity/collect-modifiers-2). Each modifier gets the path of its option
@@ -95,7 +112,12 @@ export function collectModifiers<S>(flatOptions: readonly FlatOption[], selectio
   return flatOptions.flatMap(({ path, value }) => {
     const option = options.get(pathKey(path));
     if (!option) return [];
-    const sourced = (modifier: Modifier<S>): Modifier<S> => ({ ...modifier, source: path, name: modifier.name ?? option.name });
+    const sourced = (modifier: Modifier<S>): Modifier<S> => {
+      const grant = mergeGrant(option.grant, modifier.grant, path);
+      return grant
+        ? { ...modifier, source: path, name: modifier.name ?? option.name, grant }
+        : { ...modifier, source: path, name: modifier.name ?? option.name };
+    };
     return option.modifiers.flatMap((modifier) => {
       if (!("deferred" in modifier)) return [sourced(modifier)];
       const optionValue = value ?? modifier.defaultValue;
@@ -117,23 +139,48 @@ export function build<S>(entity: StrictEntity<NoInfer<S>>, template: Template<S>
   return buildWithContributions(entity, template).built;
 }
 
+function compareMergedOptions<S>(a: Option<S>, b: Option<S>): number {
+  return (
+    compareOptionalNumberAscLast(a.order, b.order) || compareOptionalNumberAscLast(a.spellLevel, b.spellLevel) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+  );
+}
+
+function mergeTags<S>(selections: readonly ActiveSelection<S>[]): string[] {
+  const tags: string[] = [];
+  const seen = new Set<string>();
+  for (const s of selections) {
+    for (const tag of s.tags) {
+      if (seen.has(tag)) continue;
+      seen.add(tag);
+      tags.push(tag);
+    }
+  }
+  return tags;
+}
+
 /**
  * Selections with the same ref as one selection: the counts add up and
- * the options merge, sorted by key (entity/combine-ref-selections). The
+ * the options merge deterministically (entity/combine-ref-selections). The
  * pool is a multiselect when it takes more than one choice. The result
- * takes its other fields from the first of them.
+ * merges tags, preserves the first defined kind, and records every member
+ * in `sources`.
  */
 function combineRefSelections<S>(selections: readonly ActiveSelection<S>[]): ActiveSelection<S> {
   const options = new Map<string, Option<S>>();
   for (const selection of selections) for (const option of selection.options) if (!options.has(option.key)) options.set(option.key, option);
   const max = selections.every((s) => s.max !== null) ? selections.reduce((sum, s) => sum + (s.max ?? 0), 0) : null;
+  const kind = selections.find((s) => s.kind !== undefined)?.kind;
+  const sources: SelectionSource[] = selections.map((s) => ({ path: s.path, name: s.name, min: s.min, max: s.max }));
   return {
     ...selections[0],
+    ...(kind !== undefined ? { kind } : {}),
+    tags: mergeTags(selections),
+    sources,
     min: selections.reduce((sum, s) => sum + s.min, 0),
     max,
     // Two single-selects in one pool take two choices.
     multiselect: selections.some((s) => s.multiselect) || max === null || max > 1,
-    options: [...options.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+    options: [...options.values()].sort(compareMergedOptions),
   };
 }
 
@@ -154,7 +201,10 @@ export function availableSelections<S>(entity: ChoiceTree, built: S, template: T
   const combined: ActiveSelection<S>[] = [];
   for (const selection of qualified) {
     if (!selection.ref) {
-      combined.push(selection);
+      combined.push({
+        ...selection,
+        sources: [{ path: selection.path, name: selection.name, min: selection.min, max: selection.max }],
+      });
       continue;
     }
     const pool = pools.get(pathKey(selection.ref));
@@ -207,8 +257,6 @@ export interface Problem {
   reason: string;
 }
 
-const startsWith = (path: Path, prefix: Path) => prefix.length <= path.length && prefix.every((key, i) => key === path[i]);
-
 /**
  * The problems of the entity's choices, in the order of the entity. Below
  * an unknown choice, the choices are not reported again.
@@ -221,7 +269,7 @@ export function findProblems<S>(entity: ChoiceTree, built: S, template: Template
   const unknown: string[][] = [];
 
   for (const { path } of flatOptions) {
-    if (unknown.some((prefix) => startsWith(path, prefix))) continue;
+    if (unknown.some((prefix) => startsWithPath(path, prefix))) continue;
     const option = options.get(pathKey(path));
     const selectionPath = path.slice(0, -1);
     const selection = selections.find((s) => samePath(actualPath(s), selectionPath));

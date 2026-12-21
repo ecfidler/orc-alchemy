@@ -30,6 +30,7 @@ export const metamagicHook = defineHook({
           option<Built2024>({
             key: reference,
             name: record.name,
+            ...(record.description ? { help: record.description } : {}),
             modifiers: [m.push("metamagic", reference)],
           }),
         ),

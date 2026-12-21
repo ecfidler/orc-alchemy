@@ -95,3 +95,108 @@ export function optionsAt(entity: ChoiceTree, path: Path): StrictOption[] {
   }
   return [];
 }
+
+function updateChildOption(selection: StrictSelection, optionKey: string, transform: (option: StrictOption) => StrictOption | null): StrictSelection | null {
+  if (selection.option) {
+    if (selection.option.key !== optionKey) return null;
+    const next = transform(selection.option);
+    return next ? { ...selection, option: next } : null;
+  }
+  if (selection.options) {
+    const at = selection.options.findIndex((o) => o.key === optionKey);
+    if (at < 0) return null;
+    const next = transform(selection.options[at]);
+    return next ? { ...selection, options: selection.options.with(at, next) } : null;
+  }
+  return null;
+}
+
+function remapInSelections(selections: readonly StrictSelection[], path: Path, fromKey: string, toKey: string): StrictSelection[] | null {
+  if (path.length === 0) return null;
+  const [key, optionKey, ...rest] = path;
+  const index = selections.findIndex((s) => s.key === key);
+  if (index < 0) return null;
+
+  if (path.length === 1) {
+    const next = updateChildOption(selections[index], fromKey, (opt) => ({ ...opt, key: toKey }));
+    return next ? selections.with(index, next) : null;
+  }
+  if (rest.length === 0) return null;
+
+  const next = updateChildOption(selections[index], optionKey, (opt) => {
+    if (!opt.selections) return null;
+    const updated = remapInSelections(opt.selections, rest, fromKey, toKey);
+    return updated ? { ...opt, selections: updated } : null;
+  });
+  return next ? selections.with(index, next) : null;
+}
+
+/**
+ * Renames chosen option `fromKey` to `toKey` in the selection at `selectionPath`,
+ * preserving its `value` and nested `selections` in place. Returns `entity` unchanged
+ * if `fromKey === toKey` or `fromKey` is not chosen at `selectionPath`.
+ */
+export function remapOption<E extends ChoiceTree>(entity: E, selectionPath: Path, fromKey: string, toKey: string): E {
+  if (fromKey === toKey || selectionPath.length === 0) return entity;
+  const updated = remapInSelections(entity.selections, selectionPath, fromKey, toKey);
+  return updated ? { ...entity, selections: updated } : entity;
+}
+
+function removeFromLeaf(selection: StrictSelection, optionKey: string): { changed: boolean; next: StrictSelection | null } {
+  if (selection.option) {
+    if (selection.option.key !== optionKey) return { changed: false, next: selection };
+    return { changed: true, next: null };
+  }
+  if (selection.options) {
+    const nextOptions = selection.options.filter((o) => o.key !== optionKey);
+    if (nextOptions.length === selection.options.length) return { changed: false, next: selection };
+    return { changed: true, next: nextOptions.length === 0 ? null : { key: selection.key, options: nextOptions } };
+  }
+  return { changed: false, next: selection };
+}
+
+function removeInSelections(selections: readonly StrictSelection[], path: Path, optionKey: string): StrictSelection[] | null {
+  if (path.length === 0) return null;
+  const [key, parentOptionKey, ...rest] = path;
+  const index = selections.findIndex((s) => s.key === key);
+  if (index < 0) return null;
+
+  if (path.length === 1) {
+    const leaf = removeFromLeaf(selections[index], optionKey);
+    if (!leaf.changed) return null;
+    return leaf.next ? selections.with(index, leaf.next) : selections.toSpliced(index, 1);
+  }
+  if (rest.length === 0) return null;
+
+  const next = updateChildOption(selections[index], parentOptionKey, (opt) => {
+    if (!opt.selections) return null;
+    const updated = removeInSelections(opt.selections, rest, optionKey);
+    if (!updated) return null;
+    if (updated.length === 0) {
+      const { selections: _empty, ...withoutSelections } = opt;
+      return withoutSelections;
+    }
+    return { ...opt, selections: updated };
+  });
+  return next ? selections.with(index, next) : null;
+}
+
+/**
+ * Removes chosen option `optionKey` at `selectionPath` and prunes any empty
+ * parent selection containers. Returns `entity` unchanged if not present.
+ */
+export function removeOption<E extends ChoiceTree>(entity: E, selectionPath: Path, optionKey: string): E {
+  if (selectionPath.length === 0) return entity;
+  const updated = removeInSelections(entity.selections, selectionPath, optionKey);
+  return updated ? { ...entity, selections: updated } : entity;
+}
+
+/** Returns true when `path` begins with `prefix`. */
+export function startsWithPath(path: Path, prefix: Path): boolean {
+  return prefix.length <= path.length && prefix.every((key, i) => path[i] === key);
+}
+
+/** Returns all flattened chosen options whose `path` starts with `prefixPath`. */
+export function picksUnder(entity: ChoiceTree, prefixPath: Path): FlatOption[] {
+  return flattenOptions(entity).filter((option) => startsWithPath(option.path, prefixPath));
+}

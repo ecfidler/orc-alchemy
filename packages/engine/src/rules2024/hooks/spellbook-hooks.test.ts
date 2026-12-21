@@ -250,7 +250,7 @@ describe("spellbook, spellbook-spells, memorize-spell, and spellbook-always-prep
     expect(level3.built.spellcasting[0].spellbook?.count).toBe(5);
     expect(level3.built.spellcasting[0].spellbook?.spells.map((s) => s.spell)).toContain("test:blast");
     const savantChoice = level3.selections.find((s) => s.key === "school-savant");
-    expect(savantChoice?.options.map((o) => o.key)).toEqual(["test:blast", "test:bolt", "test:nova"]);
+    expect(savantChoice?.options.map((o) => o.key)).toEqual(["test:bolt", "test:blast", "test:nova"]);
     // Duplicate spell already in base spellbook fails notAlready.
     const dup = buildMage(3, { book: ["bolt", "rite", "mist", "veil"], savant: ["bolt"], prepared: ["bolt"] });
     expect(dup.problems.map((p) => p.reason)).toEqual(['"bolt" needs: Not in your spellbook already', '"bolt" needs: Not in your spellbook already']);

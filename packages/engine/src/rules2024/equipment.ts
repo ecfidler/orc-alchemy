@@ -13,7 +13,7 @@ import { type Option, type OptionParts, option, type Prereq, type Selection, sel
 import { parseReference, referenceTo, SRD_PACK } from "../format/keys.ts";
 import type { EquipmentItem, EquipmentOption, Records } from "../format/schema.ts";
 import { ADD_ORDER, type ArmorStats, type Built2024, isProficient, m, type WeaponStats } from "./built.ts";
-import { type Content, findRecord, recordsOf } from "./content.ts";
+import { type Content, findRecord, layerOf, recordsOf } from "./content.ts";
 
 type EquipmentRecord = Records["equipment"];
 
@@ -30,6 +30,7 @@ export function armorOptions(content: Content): Option<Built2024>[] {
     return option<Built2024>({
       key: reference,
       name: record.name,
+      ...(record.description ? { help: record.description } : {}),
       modifiers: [
         m.set("wornArmor", reference),
         m.set("wornArmorStats", stats),
@@ -60,6 +61,7 @@ export function shieldOptions(content: Content): Option<Built2024>[] {
     option<Built2024>({
       key: reference,
       name: record.name,
+      ...(record.description ? { help: record.description } : {}),
       modifiers: [
         m.set("shield", true),
         m.add("armorClass", record.armor?.base ?? 0, { deps: ["armorTraining"], when: (q) => q("armorTraining").includes("shield") }),
@@ -78,8 +80,15 @@ export const weaponRecords = (content: Content) => equipmentOf(content, (record)
  * the damage types of the rules.
  */
 function damageTypeOf(content: Content, weapon: string, key: string): string {
+  const resolved = layerOf(content, key, "damageTypes");
+  if (resolved.layer === "characterCustom" && content.characterCustom) {
+    return referenceTo(content.characterCustom.pack.id, resolved.recordKey);
+  }
   const own = referenceTo(parseReference(weapon).pack, key);
   if (findRecord(content, "damageTypes", own)) return own;
+  if (resolved.layer === "pack" && resolved.packId) {
+    return referenceTo(resolved.packId, resolved.recordKey);
+  }
   return recordsOf(content, "damageTypes").find(({ record }) => record.key === key)?.reference ?? referenceTo(SRD_PACK, key);
 }
 
@@ -93,7 +102,12 @@ export function weaponStatsOf(content: Content, reference: string, record: Equip
 export function weaponOptions(content: Content): Option<Built2024>[] {
   return weaponRecords(content).map(({ reference, record }) => {
     const stats = weaponStatsOf(content, reference, record);
-    return option<Built2024>({ key: reference, name: record.name, modifiers: [m.push("weapons", stats)] });
+    return option<Built2024>({
+      key: reference,
+      name: record.name,
+      ...(record.description ? { help: record.description } : {}),
+      modifiers: [m.push("weapons", stats)],
+    });
   });
 }
 
@@ -106,6 +120,7 @@ export function carriedItemOptions(content: Content): Option<Built2024>[] {
     option<Built2024>({
       key: reference,
       name: record.name,
+      ...(record.description ? { help: record.description } : {}),
       modifiers: [
         m.deferred(
           (value) => m.push("inventory", { item: reference, quantity: typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 1 }),
@@ -149,6 +164,7 @@ export function weaponMasterySelection(
         option<Built2024>({
           key: reference,
           name: record.name,
+          ...(record.description ? { help: record.description } : {}),
           modifiers: [m.push("weaponMasteries", reference)],
           prereqs: proficient ? [weaponProficiency(reference, record)] : [],
         }),

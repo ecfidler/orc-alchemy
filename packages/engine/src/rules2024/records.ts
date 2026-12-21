@@ -24,8 +24,8 @@ import type {
 } from "../format/schema.ts";
 import { backgroundAbilitySelection, notTakenAlready } from "./abilities.ts";
 import { ADD_ORDER, type Built2024, type FeatCategory, type Feature, m, type Size } from "./built.ts";
-import { classLevelModifiers, classMulticlassPrereqs, classProficiencyParts, maxTotalLevelPrereq, toolParts } from "./class-frame.ts";
-import { type Content, findRecord, recordsOf } from "./content.ts";
+import { classLevelModifiers, classMulticlassPrereqs, classProficiencyParts, MAX_CHARACTER_LEVEL, maxTotalLevelPrereq, toolParts } from "./class-frame.ts";
+import { type Content, findRecord, grantFor, recordsOf } from "./content.ts";
 import { startingEquipmentSelection } from "./equipment.ts";
 import { buildInvocationOption } from "./hooks/eldritch-invocations.ts";
 import { HOOKS } from "./hooks/index.ts";
@@ -46,6 +46,7 @@ import { SHEET_VALUES, type SheetValueKind } from "./sheet-values.ts";
 /** Where a conversion is: the record, its traits, and the content. */
 export interface Context {
   record: string;
+  recordType?: string;
   content: Content;
   traits: readonly (Trait & { level?: number })[];
   /** The uses that `uses` effects give to traits, by trait key. */
@@ -56,6 +57,8 @@ export interface Context {
   featSpellList?: string;
   /** True in the effects of an option of a `selection` effect. */
   inOption?: true;
+  /** The name of the enclosing `selection` effect, used as default featureName on option grants. */
+  selectionName?: string;
   /** The class level of the `levels` entry being converted, when inside `levels`. */
   atLevel?: number;
 }
@@ -70,6 +73,24 @@ function merge(...parts: Parts[]): Parts {
   return { modifiers: parts.flatMap((p) => p.modifiers), selections: parts.flatMap((p) => p.selections) };
 }
 
+const GRANT_CATEGORIES: Partial<Record<string, string>> = {
+  skillProficiencies: "skill",
+  toolProficiencies: "tool",
+  weaponProficiencies: "weapon",
+  armorTraining: "armor",
+  languages: "language",
+};
+
+function grantForPush(context: Context, target: string, effect: Extract<Effect, { set: string } | { add: string } | { push: string }>) {
+  const grantCategory = GRANT_CATEGORIES[target];
+  if (grantCategory === undefined && target !== "abilityIncreases") return undefined;
+  const grantKey = grantCategory && typeof effect.value === "string" ? `${grantCategory}:${effect.value}` : undefined;
+  return grantFor(context.content, context.record, context.recordType ?? "record", effect.name ?? context.selectionName, {
+    grantMode: context.inOption ? "picked" : "fixed",
+    ...(grantKey !== undefined ? { grantKey } : {}),
+  });
+}
+
 function changeModifier(context: Context, effect: Extract<Effect, { set: string } | { add: string } | { push: string }>, path: IssuePath): Modifier<Built2024> {
   const [word, name] = "set" in effect ? (["set", effect.set] as const) : "add" in effect ? (["add", effect.add] as const) : (["push", effect.push] as const);
   const target = sheetValue(context, [...path, word], name);
@@ -81,7 +102,8 @@ function changeModifier(context: Context, effect: Extract<Effect, { set: string 
     throw new RecordError(context.record, [...path, "value"], `"${target}" is a ${kind}, and the value is a ${value.kind}`);
   const when = effect.when ? compileCondition(context, effect.when, [...path, "when"]) : undefined;
   const deps = unique([...value.deps, ...(when?.deps ?? [])]) as Key<Built2024>[];
-  const options = { deps, name: effect.name, when: when && ((q: Reader<Built2024>) => when.get(fromReader(q))) };
+  const grant = word === "push" ? grantForPush(context, target, effect) : undefined;
+  const options = { deps, name: effect.name, when: when && ((q: Reader<Built2024>) => when.get(fromReader(q))), ...(grant ? { grant } : {}) };
   const get = (q: Reader<Built2024>) => value.get(fromReader(q));
   const key = target as never;
   if (word === "set") {
@@ -189,7 +211,7 @@ function singleEffect(context: Context, effect: Effect, at: IssuePath): Parts {
   if ("grantFeat" in effect) return grantFeatEffect(context, effect.grantFeat, at);
   if ("selection" in effect) {
     const { key, name, choose, from } = effect.selection;
-    const options = from.map((o, j) => selectionOption(context, o, [...at, "selection", "from", j]));
+    const options = from.map((o, j) => selectionOption({ ...context, selectionName: name }, o, [...at, "selection", "from", j]));
     return { modifiers: [], selections: [selection({ key, name, min: choose, max: choose, multiselect: choose > 1, options })] };
   }
   return hookEffect(context, effect, at);
@@ -224,10 +246,10 @@ function recordParts(
   content: Content,
   reference: string,
   record: FeatRecord | SpeciesRecord | BackgroundRecord,
-  { via = [], featSpellList }: Pick<Partial<Context>, "via" | "featSpellList"> = {},
+  { via = [], featSpellList, recordType }: Pick<Partial<Context>, "via" | "featSpellList" | "recordType"> = {},
 ): Parts {
   const traits = record.traits ?? [];
-  const context: Context = { record: reference, content, traits, uses: new Map(), via, featSpellList };
+  const context: Context = { record: reference, recordType, content, traits, uses: new Map(), via, featSpellList };
   const effects = effectParts(context, record.effects ?? [], ["effects"]);
   return merge(effects, { modifiers: traitFeatures(context, traits), selections: [] });
 }
@@ -259,7 +281,7 @@ export function featParts(
       };
   return merge(
     { modifiers: [m.push("feats", { key: reference, name: feat.name, category: feat.category })], selections: [] },
-    recordParts(content, reference, shown, { via, featSpellList }),
+    recordParts(content, reference, shown, { via, featSpellList, recordType: "feats" }),
     description,
   );
 }
@@ -267,9 +289,10 @@ export function featParts(
 /** An Eldritch Invocation record as an option. `via` is the chain of records that offer the choice. */
 export function invocationOption(content: Content, reference: string, record: InvocationRecord, classRef = "", via: readonly string[] = []): Option<Built2024> {
   const trait: Trait = { key: record.key, name: record.name, text: record.description ?? "" };
-  const context: Context = { record: reference, content, traits: [trait], uses: new Map(), via };
+  const context: Context = { record: reference, recordType: "invocations", content, traits: [trait], uses: new Map(), via };
   const effects = effectParts(context, record.effects ?? [], ["effects"]);
-  return buildInvocationOption(content, reference, record, classRef, effects, traitFeatures(context, [trait]));
+  const built = buildInvocationOption(content, reference, record, classRef, effects, traitFeatures(context, [trait]));
+  return record.description ? { ...built, help: record.description } : built;
 }
 
 /**
@@ -277,11 +300,12 @@ export function invocationOption(content: Content, reference: string, record: In
  * that is not repeatable can be taken once (SRD 5.2.1 p87).
  */
 export function featOption(content: Content, reference: string, feat: FeatRecord, via: readonly string[] = []): Option<Built2024> {
-  const context: Context = { record: reference, content, traits: feat.traits ?? [], uses: new Map(), via };
+  const context: Context = { record: reference, recordType: "feats", content, traits: feat.traits ?? [], uses: new Map(), via };
   const prereqs = (feat.prerequisites ?? []).map((p, i) => prerequisite(context, p, ["prerequisites", i]));
   return option({
     key: reference,
     name: feat.name,
+    ...(feat.description ? { help: feat.description } : {}),
     ...featParts(content, reference, feat, { via }),
     prereqs: feat.repeatable ? prereqs : [...prereqs, notTakenAlready(reference)],
   });
@@ -296,6 +320,7 @@ export function featOption(content: Content, reference: string, feat: FeatRecord
 export function featSelection(content: Content, name: string, categories?: readonly FeatCategory[], via: readonly string[] = []): Selection<Built2024> {
   return selection({
     name,
+    kind: "feat",
     tags: ["feat"],
     options: recordsOf(content, "feats")
       .filter(({ record }) => !categories || categories.includes(record.category))
@@ -323,13 +348,14 @@ export function speciesOption(content: Content, reference: string, species: Spec
   return option({
     key: reference,
     name: species.name,
+    ...(species.description ? { help: species.description } : {}),
     ...merge(
       {
         modifiers: [m.set("species", reference), m.set("creatureType", species.creatureType), m.set("speed", species.speed)],
         selections: [],
       },
       sizeParts,
-      recordParts(content, reference, species),
+      recordParts(content, reference, species, { recordType: "species" }),
     ),
   });
 }
@@ -348,18 +374,27 @@ function startingEquipmentParts(content: Content, reference: string, record: Cla
 export function backgroundOption(content: Content, reference: string, background: BackgroundRecord): Option<Built2024> {
   const feat = findRecord(content, "feats", background.feat);
   if (!feat) throw new RecordError(reference, ["feat"], `no feat "${background.feat}" is loaded`);
+  const bgGrant = grantFor(content, reference, "backgrounds", background.name);
   return option({
     key: reference,
     name: background.name,
+    ...(background.description ? { help: background.description } : {}),
     ...merge(
       {
-        modifiers: [m.set("background", reference), ...background.skills.map((skill) => m.push("skillProficiencies", skill))],
-        selections: [backgroundAbilitySelection(background.abilityScores, reference)],
+        modifiers: [
+          m.set("background", reference),
+          ...background.skills.map((skill) =>
+            m.push("skillProficiencies", skill, {
+              grant: grantFor(content, reference, "backgrounds", background.name, { grantKey: `skill:${skill}`, grantMode: "fixed" }),
+            }),
+          ),
+        ],
+        selections: [backgroundAbilitySelection(background.abilityScores, reference, bgGrant)],
       },
-      toolParts(content, reference, "Tool", background.tool),
+      toolParts(content, reference, "Tool", background.tool, { recordType: "backgrounds", featureName: background.name }),
       featParts(content, background.feat, feat, { featSpellList: background.featSpellList }),
       startingEquipmentParts(content, reference, background),
-      recordParts(content, reference, background),
+      recordParts(content, reference, background, { recordType: "backgrounds" }),
     ),
   });
 }
@@ -372,7 +407,7 @@ export function backgroundOption(content: Content, reference: string, background
  */
 export function subclassOption(content: Content, reference: string, subclass: SubclassRecord): Option<Built2024> {
   const classRef = subclass.class;
-  const context: Context = { record: reference, content, traits: subclass.features ?? [], uses: new Map(), via: [] };
+  const context: Context = { record: reference, recordType: "subclasses", content, traits: subclass.features ?? [], uses: new Map(), via: [] };
   const atLevel = (level: number) => (q: Reader<Built2024>) => (q("classLevels")[classRef] ?? 0) >= level;
   const gate = (level: number, modifier: OptionModifier<Built2024>): OptionModifier<Built2024> => {
     if ("deferred" in modifier) throw new RecordError(reference, ["levels"], "a level effect cannot need the value of its option");
@@ -404,9 +439,11 @@ export function subclassOption(content: Content, reference: string, subclass: Su
     };
   });
   const features = traitFeatures(context, subclass.features ?? []).map((modifier, i) => gate(subclass.features?.[i].level ?? 1, modifier));
+  const help = subclass.summary ?? subclass.description;
   return option({
     key: reference,
     name: subclass.name,
+    ...(help ? { help } : {}),
     modifiers: [
       m.update("subclasses", (current) => ({ ...current, [classRef]: reference })),
       ...own.modifiers,
@@ -430,9 +467,6 @@ function classColumnsModifier(reference: string, record: ClassRecord): OptionMod
   );
 }
 
-/** The highest class level. */
-const MAX_LEVEL = 20;
-
 /**
  * A class as an option of the class selection. The engine makes the class
  * frame from the typed fields. The frame has the Hit Point Die, the saving
@@ -446,7 +480,7 @@ const MAX_LEVEL = 20;
  * 5.2.1 p24).
  */
 export function classOption(content: Content, reference: string, record: ClassRecord): Option<Built2024> {
-  const context: Context = { record: reference, content, traits: record.features ?? [], uses: new Map(), via: [] };
+  const context: Context = { record: reference, recordType: "classes", content, traits: record.features ?? [], uses: new Map(), via: [] };
   const own = effectParts(context, record.effects ?? [], ["effects"]);
   // The effects of each level first, so that `uses` effects reach the features of their traits.
   const levelEffects = (record.levels ?? []).map((entry, i) => ({
@@ -457,7 +491,7 @@ export function classOption(content: Content, reference: string, record: ClassRe
   const subclasses = recordsOf(content, "subclasses").filter(({ record: subclass }) => subclass.class === reference);
   const totalLevelCap = maxTotalLevelPrereq();
 
-  const levels = Array.from({ length: MAX_LEVEL }, (_, i) => {
+  const levels = Array.from({ length: MAX_CHARACTER_LEVEL }, (_, i) => {
     const level = i + 1;
     const parts = merge(EMPTY, ...levelEffects.filter((entry) => entry.level === level).map((entry) => entry.parts));
     const subclassChoice =
@@ -485,6 +519,7 @@ export function classOption(content: Content, reference: string, record: ClassRe
   return option({
     key: reference,
     name: record.name,
+    ...(record.description ? { help: record.description } : {}),
     prereqs: classMulticlassPrereqs(content, reference, record),
     ...merge(
       {

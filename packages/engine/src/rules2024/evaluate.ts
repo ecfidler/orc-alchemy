@@ -4,17 +4,8 @@
 // is the engine's own `Built2024`.
 
 import { autofill as autofillCore } from "../core/autofill.ts";
-import {
-  actualPath,
-  availableSelections,
-  build,
-  buildWithContributions,
-  countRemaining,
-  findProblems,
-  hasActiveSelectionTag,
-  type Problem,
-  selectedKeys,
-} from "../core/build.ts";
+import { type AvailableOption, type AvailableSelection, describeSelections } from "../core/availability.ts";
+import { build, buildWithContributions, findProblems, hasActiveSelectionTag, type Problem, type SelectionSource } from "../core/build.ts";
 import type { OptionValue, Path, StrictEntity } from "../core/entity.ts";
 import type { Contributions } from "../core/modifiers.ts";
 import * as core from "../core/mutations.ts";
@@ -23,35 +14,14 @@ import type { Pack, Records, RecordType } from "../format/schema.ts";
 import type { Built2024 } from "./built.ts";
 import { BUILT_IN, SRD52 } from "./built-in.ts";
 import { type Content, findRecord, recordsOf } from "./content.ts";
+import type { HitPointsMethod } from "./lifecycle.ts";
 import { withSrdMonsters } from "./monsters.ts";
 import { createTemplate, template2024 } from "./template.ts";
 
-/** A stored 2024 character: the choices, and the free values. The `rules` tag is on its envelope, not here. */
-export type Entity2024 = StrictEntity<Pick<Built2024, "name">>;
+export type { AvailableOption, AvailableSelection, SelectionSource };
 
-/**
- * One selection that the character can make now. The shape is the
- * `AvailableSelection` of the 2014 facade (`@pubdoor/dmv` 0.4.0), so the
- * builder reads both engines the same way. A `ref` pool is one entry.
- */
-export interface AvailableSelection {
-  key: string;
-  name: string;
-  path: string[];
-  /** The path where the selection's choices are stored. It differs from `path` for a ref selection. */
-  actualPath: string[];
-  min: number;
-  max: number | null;
-  /** Positive when the selection needs more choices, negative when it has too many. */
-  remaining: number;
-  optionCount: number;
-  /** The keys of the chosen options. */
-  selected: string[];
-  ref?: string[];
-  multiselect?: true;
-  sequential?: true;
-  requireValue?: true;
-}
+/** A stored 2024 character: the choices, and the free values. The `rules` tag is on its envelope, not here. */
+export type Entity2024 = StrictEntity<{ name: string; hitPointsMethod?: HitPointsMethod }>;
 
 /** A content pack of the user, from `loadContentPack`. */
 export type ContentPack = Pack;
@@ -60,6 +30,8 @@ export interface EvaluateOptions2024 {
   rules: "2024";
   /** The homebrew packs of the user. The built-in content is always present. */
   packs?: readonly ContentPack[];
+  /** Character-scoped custom content layer, taking precedence over packs and built-in SRD. */
+  characterCustom?: ContentPack;
 }
 
 export interface Evaluation2024 {
@@ -94,17 +66,25 @@ function validatePack(pack: ContentPack, seen: Set<string>): void {
   seen.add(id);
 }
 
-/** The loaded content for the options: the built-in SRD 5.2.1 pack plus any homebrew packs. */
+/** The loaded content for the options: the built-in SRD 5.2.1 pack plus any homebrew packs and characterCustom layer. */
 export function contentFor(options: EvaluateOptions2024 = DEFAULT_OPTIONS): Content {
   if (options.rules !== "2024") throw new Error(`Unsupported rules edition: ${String(options.rules)}`);
-  if (!options.packs?.length) return BUILT_IN;
+  const hasPacks = Boolean(options.packs?.length);
+  const hasCustom = options.characterCustom !== undefined;
+  if (!hasPacks && !hasCustom) return BUILT_IN;
   const seen = new Set<string>([SRD_PACK]);
-  for (const pack of options.packs) validatePack(pack, seen);
-  return { packs: [SRD52, ...options.packs] };
+  for (const pack of options.packs ?? []) validatePack(pack, seen);
+  if (options.characterCustom) {
+    validatePack(options.characterCustom, new Set<string>([SRD_PACK]));
+  }
+  return {
+    packs: [SRD52, ...(options.packs ?? [])],
+    ...(options.characterCustom ? { characterCustom: options.characterCustom } : {}),
+  };
 }
 
 /** The template for the options. Throws for another edition or an invalid pack. */
-function templateFor(options: EvaluateOptions2024) {
+export function templateFor(options: EvaluateOptions2024) {
   const content = contentFor(options);
   return content === BUILT_IN ? template2024 : createTemplate(content);
 }
@@ -141,27 +121,12 @@ export function buildCharacter(entity: Entity2024, options: EvaluateOptions2024 
 export function evaluate(entity: Entity2024, options: EvaluateOptions2024): Evaluation2024 {
   const template = templateFor(options);
   const { built, contributions } = buildWithContributions<Built2024>(entity, template);
-
-  const selections = availableSelections(entity, built, template).map((selection): AvailableSelection => {
-    const selected = selectedKeys(entity, selection);
-    return {
-      key: selection.key,
-      name: selection.name,
-      path: selection.path,
-      actualPath: [...actualPath(selection)],
-      min: selection.min,
-      max: selection.max,
-      remaining: countRemaining(entity, selection),
-      optionCount: selection.options.length,
-      selected,
-      ...(selection.ref ? { ref: [...selection.ref] } : {}),
-      ...(selection.multiselect ? { multiselect: true as const } : {}),
-      ...(selection.sequential ? { sequential: true as const } : {}),
-      ...(selection.requireValue ? { requireValue: true as const } : {}),
-    };
-  });
-
-  return { built, selections, problems: findProblems(entity, built, template), contributions };
+  return {
+    built,
+    selections: describeSelections(entity, built, template),
+    problems: findProblems(entity, built, template),
+    contributions,
+  };
 }
 
 // The mutations. Each takes an entity and returns a new one. A path is the

@@ -31,6 +31,29 @@ export function isDerived<S>(value: unknown): value is Derived<S, unknown> {
   return typeof value === "object" && value !== null && DERIVED in value;
 }
 
+/** Where a piece of content came from, ordered from lowest to highest precedence. */
+export type ContentLayer = "built-in" | "pack" | "characterCustom";
+
+/** Full provenance for a rule grant recorded on a contribution. */
+export interface GrantSource {
+  layer: ContentLayer;
+  packId?: string;
+  recordType?: string;
+  recordKey?: string;
+  featureName?: string;
+  choicePath: readonly string[];
+  /** Optional collision key for fixed-vs-picked proficiency deduplication, e.g. "skill:perception". */
+  grantKey?: string;
+  /** Whether the grant is fixed or comes from a picked selection option. */
+  grantMode?: "fixed" | "picked";
+}
+
+/** Grant provenance declared on an option before the build fills in `choicePath`. */
+export type OptionGrant = Omit<GrantSource, "choicePath">;
+
+/** Grant provenance declared on a modifier, with an optional explicit `choicePath`. */
+export type ModifierGrant = OptionGrant & { choicePath?: readonly string[] };
+
 /**
  * One change to one key (modifiers/mod-f). `apply` returns the new value of
  * `key` from its current value and the dependencies.
@@ -48,6 +71,8 @@ export interface Modifier<S> {
   readonly name?: string;
   /** The path of the chosen option that carries the modifier. The build sets it. */
   readonly source?: readonly string[];
+  /** Provenance metadata propagated onto each resulting contribution. */
+  readonly grant?: ModifierGrant;
 }
 
 /**
@@ -66,6 +91,7 @@ export interface ModifierOptions<S> {
   when?: (q: Reader<S>) => boolean;
   order?: number;
   name?: string;
+  grant?: ModifierGrant;
 }
 
 type KeysOfType<S, T> = { [K in Key<S>]: S[K] extends T ? K : never }[Key<S>];
@@ -85,7 +111,7 @@ function resolve<S, T>(value: Computed<S, T>, q: Reader<S>): T {
 export function modifiersFor<S>() {
   /** Replaces or updates a key (modifiers/modifier). */
   function update<K extends Key<S>>(key: K, apply: (current: S[K], q: Reader<S>) => S[K], options: ModifierOptions<S> = {}): Modifier<S> {
-    return { key, deps: options.deps ?? [], apply, when: options.when, order: options.order, name: options.name };
+    return { key, deps: options.deps ?? [], apply, when: options.when, order: options.order, name: options.name, grant: options.grant };
   }
 
   return {
@@ -185,6 +211,8 @@ export interface Contribution<T = unknown> {
   from: T;
   /** The value after the change. */
   to: T;
+  /** Structured grant provenance when the modifier or option provides it. */
+  grant?: GrantSource;
 }
 
 /** For each key that modifiers changed, the changes in the order they applied. */
@@ -250,8 +278,13 @@ export function applyModifiers<S>(base: Base<S>, modifiers: readonly Modifier<S>
     const to = modifier.apply(from as never, q);
     state.set(modifier.key, to);
     cache.clear();
+    const source = modifier.source ?? [];
+    const contribution: Contribution = { name, source, from, to };
+    if (modifier.grant) {
+      contribution.grant = { ...modifier.grant, choicePath: modifier.grant.choicePath ?? source };
+    }
     contributions[modifier.key] ??= [];
-    contributions[modifier.key].push({ name, source: modifier.source ?? [], from, to });
+    contributions[modifier.key].push(contribution);
   }
 
   const built: Record<string, unknown> = {};

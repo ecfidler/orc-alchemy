@@ -8,7 +8,8 @@
 import { availableSelections } from "../core/build.ts";
 import type { StrictOption, StrictSelection } from "../core/entity.ts";
 import type { Built2024 } from "./built.ts";
-import { type Entity2024, evaluate } from "./evaluate.ts";
+import { SRD52 } from "./built-in.ts";
+import { type ContentPack, type Entity2024, evaluate } from "./evaluate.ts";
 import { loadContentPack } from "./packs.ts";
 import { template2024 } from "./template.ts";
 
@@ -152,6 +153,15 @@ export const levelOptions = (n: number, choicesAt?: (level: number) => StrictSel
 /** Loads a test pack with `classes` and optional extra record groups. */
 export function loadTestPack(classes: unknown[], extra: Record<string, unknown[]> = {}) {
   return loadContentPack(testPackFile({ classes, ...extra }));
+}
+
+/** Loads a validated test pack against SRD 5.2 and optional extra packs, throwing on any load issue. */
+export function makePack(id: string, body: Record<string, unknown>, extraPacks: readonly ContentPack[] = []): ContentPack {
+  const loaded = loadContentPack({ ...testPackEnvelope(id), ...body }, { packs: [SRD52, ...extraPacks] });
+  if (!loaded.pack || loaded.issues.length > 0) {
+    throw new Error(`Pack "${id}" failed to load: ${loaded.issues.map((i) => i.message).join("; ")}`);
+  }
+  return loaded.pack;
 }
 
 /** A minimal spell record for tests. Defaults to an Evocation Action spell with a verbal component. */
