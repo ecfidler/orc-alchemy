@@ -1,0 +1,387 @@
+// The Inventory of a character (ORC-556, docs/design/inventory.md "The Inventory"): each item with what the list and
+// the panel of the popup show, in the order of the box and the popup, and the values of the header boxes Weight,
+// Attuned and Gold. A pure model: the caller gives the loaded data (use-inventory.ts).
+
+import { MAGIC_ITEM_NS, magicItemName, nameToKw, untag } from "../engine/content.ts";
+import type { Built2014, StrictEntity } from "../engine/engine.ts";
+import { customItems, storedItems } from "../engine/equipment.ts";
+import type { AcPick } from "../engine/play.ts";
+import { UNNAMED_ITEM } from "../engine/sheet-text.ts";
+import { type SpentCounts, spentCounts } from "../engine/spent.ts";
+import { COIN_GP } from "../engine/srd51-items.ts";
+import { keyOf, originPick, rootOf } from "../engine/strict.ts";
+import type { Coins, WeightRules } from "../engine/weight-rules.ts";
+import { type Attunement, attunement, type ItemInfoOf, type ItemsContext, isEquipped, wornPair } from "./equipped.ts";
+import { allItemFacts, type ItemFacts, itemSize, type Size, variantEncumbrance } from "./facts.ts";
+import type { ViewedItem } from "./ItemView.tsx";
+import {
+  type CustomList,
+  customIdentity,
+  customType,
+  ITEM_LISTS,
+  type ItemList,
+  type ItemType,
+  itemIdentity,
+  listType,
+  MAGIC_LISTS,
+  sortItems,
+} from "./identity.ts";
+import { itemUses, itemWeight, rowCount, usesTag } from "./item-data.ts";
+import type { Rec } from "./item-lines.ts";
+import { carryingCapacity, totalWeight, twoDecimals, type WeightMark, weightMark } from "./weight.ts";
+
+/** The count of the uses of a row: what is left of the count, the unit, and when the uses come back. */
+export interface ItemCount {
+  left: number;
+  count: number;
+  /** The name of one unit: "charge"; "use" when the item names none. */
+  unit: string;
+  /** When the uses come back: "Dawn (1d6 + 4)"; null for no recharge. */
+  comesBack: string | null;
+}
+
+/** The link of the panel to the Compendium entry of an item. */
+export interface CompendiumLink {
+  to: string;
+  text: string;
+}
+
+/** One item of the Inventory, with what the list and the panel show. */
+export interface InventoryItem {
+  /** The identity (identity.ts). A custom item that the old app saved has no id yet: then `custom/<vector>:<place>`. */
+  identity: string;
+  name: string;
+  type: ItemType;
+  quantity: number;
+  /** In use now: the item is in the group Equipped. Only a weapon, an armor or shield, or a magic item. */
+  equipped: boolean;
+  /** One of the attuned items of the attunement. */
+  attuned: boolean;
+  /** A homebrew magic item whose content is off or deleted (inventory.md "A left out item"). */
+  leftOut: boolean;
+  /** A homebrew magic item. */
+  homebrew: boolean;
+  /** What the item view draws. */
+  view: ViewedItem;
+  /** The Notes of the user. */
+  notes?: string;
+  /** The count of the uses; none for an item with no amount. */
+  count?: ItemCount;
+  /** The lb of one item; none for an item with no weight. */
+  weight?: number;
+  /** The link to the Compendium entry; none for an item with no entry. */
+  link?: CompendiumLink;
+  /** The key of its line in the Equipment box of the sheet (SheetItem.key): the content key, or `<vector>:<place>`. */
+  lineKey: string;
+}
+
+/** The weight of the header box: the total, the capacity, and the mark. */
+export interface InventoryWeight {
+  total: number;
+  capacity: number;
+  mark: WeightMark | null;
+}
+
+/** The Inventory: the items in the order of the box and the popup, and the values of the header boxes. */
+export interface Inventory {
+  items: InventoryItem[];
+  attunement: Attunement;
+  /** The worth of all coins in gp, to two decimals. */
+  gold: number;
+  weight: InventoryWeight;
+}
+
+/** What the Inventory needs, besides the character and its build. */
+export interface InventoryData {
+  info: ItemInfoOf;
+  /** The name of a content key: "crossbow-light" to "Crossbow, light". */
+  itemName: (key: string) => string;
+  /** The records of the homebrew magic items, by key. */
+  homebrew?: ReadonlyMap<string, Rec>;
+  /** The lb of one SRD item by key, from the engine lists (itemWeights). The item data of srd51.json wins over it. */
+  engineWeights?: ReadonlyMap<string, number>;
+  /** The name of the Compendium entry of an SRD magic item, when it is not the name of the item: "Weapon, +1". */
+  entryNames?: ReadonlyMap<string, string>;
+  /** The type words of the Compendium that have entries: an item of another type has no link. */
+  compendiumWords?: readonly string[];
+  /** The weight rules of the port (engine/weight-rules.ts). */
+  rules: WeightRules;
+  /** The size of a race by its key, from the record of the race; undefined when the record has none. */
+  raceSize?: (raceKey: string) => Size | undefined;
+}
+
+/** The built inventory of each engine list. other-magic-items is the built "magic-items". */
+const BUILT_LISTS: Record<ItemList, "weapons" | "armor" | "equipment" | "treasure" | "magic-weapons" | "magic-armor" | "magic-items"> = {
+  weapons: "weapons",
+  armor: "armor",
+  "magic-weapons": "magic-weapons",
+  "magic-armor": "magic-armor",
+  "other-magic-items": "magic-items",
+  equipment: "equipment",
+  treasure: "treasure",
+};
+
+/** The type word of the Compendium entries of each engine list; Treasure has no entry. */
+const COMPENDIUM_WORDS: Partial<Record<ItemList, string>> = {
+  weapons: "weapons",
+  armor: "armor",
+  equipment: "gear",
+  "magic-weapons": "magic-items",
+  "magic-armor": "magic-items",
+  "other-magic-items": "magic-items",
+};
+
+const QUANTITY = "orcpub.dnd.e5.character.equipment/quantity";
+const STRENGTH = "orcpub.dnd.e5.character/str";
+
+const builtInventory = (built: Built2014, list: ItemList) => built[BUILT_LISTS[list]] ?? {};
+
+/** True when the character has a magic item, or stores one. */
+export const hasMagicItems = (built: Built2014): boolean => MAGIC_LISTS.some((list) => Object.keys(builtInventory(built, list)).length > 0);
+
+/** The count of a row, from its uses, its quantity and its spent count. */
+function countOf(uses: { unit?: string; amount?: number; recharge?: string; recover?: number | string } | undefined, quantity: number, spent: number) {
+  const count = rowCount(uses?.amount, quantity);
+  if (uses === undefined || count === undefined || count <= 0) return undefined;
+  return { left: Math.max(0, count - spent), count, unit: uses.unit?.trim() || "use", comesBack: usesTag(uses) };
+}
+
+/**
+ * The link to the Compendium entry of an SRD item (inventory.md "The item panel"): "Open in the Compendium", or with
+ * the name of the entry when it is not the name of the item. None when the Compendium has no entries of its type.
+ */
+export function compendiumLink(list: ItemList, key: string, name: string, words: readonly string[], entryName?: string): CompendiumLink | undefined {
+  const word = COMPENDIUM_WORDS[list];
+  if (word === undefined || !words.includes(word)) return undefined;
+  const entry = entryName ?? name;
+  return {
+    to: `/compendium/${word}/srd/${encodeURIComponent(entryName === undefined ? key : nameToKw(entryName))}`,
+    text: entry === name ? "Open in the Compendium" : `Open "${entry}" in the Compendium`,
+  };
+}
+
+/** What the readers of the rows share. */
+interface Reader {
+  ctx: ItemsContext;
+  pair: AcPick;
+  attuned: Attunement;
+  facts: Map<string, ItemFacts>;
+  spent: SpentCounts;
+  data: InventoryData;
+}
+
+/** The facts of an item; {} for none. */
+const factsOf = (r: Reader, identity: string): ItemFacts => r.facts.get(identity) ?? {};
+
+/**
+ * The keys of an engine list with the quantity of each row: the stored items and the items of the built list, without
+ * a removed item of a starting equipment pick. A magic weapon or a magic armor is not one of the other magic items, also
+ * when the built "magic-items" has it. The quantity of an item of a pick can be changed in its facts.
+ */
+function listRows(r: Reader, list: ItemList): { key: string; quantity: number }[] {
+  const { entity, built } = r.ctx;
+  const builtItems = builtInventory(built, list);
+  const stored = new Map(storedItems(entity, list).map((item) => [item.key, item.quantity]));
+  const elsewhere =
+    list === "other-magic-items"
+      ? new Set([...Object.keys(builtInventory(built, "magic-weapons")), ...Object.keys(builtInventory(built, "magic-armor"))])
+      : null;
+  return [...new Set([...stored.keys(), ...Object.keys(builtItems)])].flatMap((key) => {
+    if (stored.has(key)) return [{ key, quantity: Number(builtItems[key]?.[QUANTITY] ?? stored.get(key)) }];
+    const picked = factsOf(r, itemIdentity(list, key)).picked;
+    if (elsewhere?.has(key) || picked?.removed) return [];
+    return [{ key, quantity: picked?.quantity ?? Number(builtItems[key]?.[QUANTITY] ?? 1) }];
+  });
+}
+
+/** The subtypes of a magic weapon or armor that name a group of base items, or no base, as the engine reads them. */
+const GROUP_SUBTYPES = ["all", "other", "axe", "sword", "staff", "light", "medium", "heavy"];
+
+/** The one base item of a homebrew magic weapon or armor whose subtypes name one item key; undefined for none or more. */
+function oneBase(record: Rec): string | undefined {
+  const raw = record[`~:${MAGIC_ITEM_NS}subtypes`];
+  const subtypes = (Array.isArray(raw) ? raw : []).map(untag);
+  return subtypes.length === 1 && !GROUP_SUBTYPES.includes(subtypes[0]) ? subtypes[0] : undefined;
+}
+
+/** The list of the base items of a magic weapon or armor list. */
+const baseListOf = (list: ItemList): "weapons" | "armor" | undefined => (list === "magic-weapons" ? "weapons" : list === "magic-armor" ? "armor" : undefined);
+
+/** A homebrew magic item of a row: its record, if the row has its own name, and the key of its base weapon or armor. */
+interface HomebrewOf {
+  record: Rec;
+  ownName: boolean;
+  base?: { list: "weapons" | "armor"; key: string };
+}
+
+/**
+ * The homebrew magic item of a row. The engine keys a homebrew weapon or armor with one base by the key of the item,
+ * and one with more bases by "<key>-<base>", named "<item>, <base>". A row of that form is of the homebrew item when
+ * the engine names it so, or when its base is a weapon or armor with a weight.
+ */
+function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefined {
+  const homebrew = r.data.homebrew;
+  if (!MAGIC_LISTS.includes(list) || homebrew === undefined) return undefined;
+  const baseList = baseListOf(list);
+  const record = homebrew.get(key);
+  if (record !== undefined) {
+    const base = baseList && oneBase(record);
+    return { record, ownName: true, ...(baseList && base && { base: { list: baseList, key: base } }) };
+  }
+  if (baseList === undefined) return undefined;
+  const name = r.data.itemName(key);
+  const isBase = (base: string) => itemWeight(baseList, base, r.data.engineWeights?.get(base)) !== undefined;
+  let found: { own: string; record: Rec } | undefined;
+  for (const [own, other] of homebrew) {
+    if (!key.startsWith(`${own}-`) || own.length <= (found?.own.length ?? -1)) continue;
+    if (name.startsWith(`${magicItemName(other)}, `) || isBase(key.slice(own.length + 1))) found = { own, record: other };
+  }
+  if (found === undefined) return undefined;
+  return { record: found.record, ownName: false, base: { list: baseList, key: key.slice(found.own.length + 1) } };
+}
+
+/** The lb of one item of a row: a homebrew magic weapon or armor has the weight of its base item, and treasure none. */
+function weightOf(r: Reader, list: ItemList, key: string, homebrew: HomebrewOf | undefined): number | undefined {
+  if (list === "treasure") return undefined;
+  const [weightList, weightKey] = homebrew?.base ? [homebrew.base.list, homebrew.base.key] : [list, key];
+  return itemWeight(weightList, weightKey, r.data.engineWeights?.get(weightKey));
+}
+
+/** The row of an SRD item, a homebrew magic item, an item of a pick, or a coin. */
+function engineItem(r: Reader, list: ItemList, key: string, quantity: number): InventoryItem {
+  const identity = itemIdentity(list, key);
+  const own = factsOf(r, identity);
+  const magic = MAGIC_LISTS.includes(list);
+  // The engine leaves out a stored magic item whose content is off or deleted.
+  const leftOut = magic && !Object.hasOwn(builtInventory(r.ctx.built, list), key);
+  const homebrew = homebrewOf(r, list, key);
+  const record = homebrew?.record;
+  const name = (homebrew?.ownName && magicItemName(homebrew.record)) || r.data.itemName(key);
+  const usable = !leftOut;
+  return {
+    identity,
+    name,
+    type: listType(list),
+    quantity,
+    equipped: usable && isEquipped(r.ctx, list, key, r.pair),
+    attuned: magic && usable && r.attuned.keys.includes(key),
+    leftOut,
+    homebrew: record !== undefined || leftOut,
+    view: record ? { list, key, record } : { list, key },
+    ...(own.notes && { notes: own.notes }),
+    ...(usable && { count: countOf(itemUses(list, key, { byHand: own.uses }), quantity, r.spent.get(`item/${identity}`) ?? 0) }),
+    weight: weightOf(r, list, key, homebrew),
+    ...(usable && !record && { link: compendiumLink(list, key, name, r.data.compendiumWords ?? [], r.data.entryNames?.get(key)) }),
+    lineKey: key,
+  };
+}
+
+/** The rows of the custom items. A custom item that the old app saved has no id, thus no facts yet. */
+function customRows(r: Reader): InventoryItem[] {
+  return (["custom-equipment", "custom-treasure"] as const satisfies readonly CustomList[]).flatMap((list) =>
+    customItems(r.ctx.entity, list).map((item, place): InventoryItem => {
+      const identity = item.id === null ? `custom/${list}:${place}` : customIdentity(item.id);
+      const own = item.id === null ? {} : factsOf(r, identity);
+      const type = customType(list);
+      return {
+        identity,
+        name: item.name.trim() || UNNAMED_ITEM,
+        type,
+        quantity: item.quantity,
+        equipped: false,
+        attuned: false,
+        leftOut: false,
+        homebrew: false,
+        view: { custom: type === "treasure" ? "treasure" : "gear", facts: own },
+        ...(own.notes && { notes: own.notes }),
+        count: countOf(own.uses, item.quantity, r.spent.get(`item/${identity}`) ?? 0),
+        weight: own.weight,
+        lineKey: `${list}:${place}`,
+      };
+    }),
+  );
+}
+
+/** True for the row of a coin: cp, sp, ep, gp or pp in the treasure list. */
+const isCoinKey = (list: ItemList, key: string) => list === "treasure" && Object.hasOwn(COIN_GP, key);
+
+/** True for the row of a coin. A coin has no entry and no weight of its own: the total counts the coins one time. */
+export const isCoin = (item: Pick<InventoryItem, "identity">): boolean => {
+  const [list, key] = item.identity.split("/");
+  return isCoinKey(list as ItemList, key ?? "");
+};
+
+/**
+ * The Inventory of a character. Each coin with a count is a row of Treasure; the Gold box shows the worth of the coins,
+ * and the weight counts them with the coin rule of the port.
+ */
+export function inventoryOf(entity: StrictEntity, built: Built2014, data: InventoryData): Inventory {
+  const ctx: ItemsContext = { entity, built, info: data.info };
+  const pair = wornPair(entity, built);
+  const r: Reader = { ctx, pair, attuned: attunement(ctx, pair), facts: allItemFacts(entity), spent: spentCounts(entity), data };
+  const items: InventoryItem[] = [];
+  const coins: Coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
+  let gold = 0;
+  for (const list of ITEM_LISTS) {
+    for (const { key, quantity } of listRows(r, list)) {
+      if (isCoinKey(list, key)) {
+        if (quantity <= 0) continue;
+        coins[key as keyof Coins] += quantity;
+        gold += COIN_GP[key] * quantity;
+      }
+      items.push(engineItem(r, list, key, quantity));
+    }
+  }
+  items.push(...customRows(r));
+  const strength = built.abilities[STRENGTH] ?? 10;
+  const racePick = originPick(rootOf(entity), "race");
+  const race = racePick && keyOf(racePick);
+  const size = itemSize(entity) ?? (race === undefined ? undefined : data.raceSize?.(race)) ?? "medium";
+  const total = totalWeight(items, data.rules.coinWeight(coins));
+  const status = data.rules.encumbrance({ totalWeight: total, strength, effectiveSize: size, variantEncumbrance: variantEncumbrance(entity) });
+  return {
+    items: sortItems(items),
+    attunement: r.attuned,
+    gold: twoDecimals(gold),
+    weight: { total, capacity: carryingCapacity(strength, size, data.rules), mark: weightMark(status) },
+  };
+}
+
+// The list of the popup (inventory.md "The list").
+
+/** A group of the list: "Equipped", then the item types. */
+export interface InventoryGroup {
+  heading: string;
+  items: InventoryItem[];
+}
+
+const TYPE_HEADINGS: Record<ItemType, string> = { weapon: "Weapons", armor: "Armor", "magic-item": "Magic items", gear: "Gear", treasure: "Treasure" };
+
+/** The heading of the group of an item. */
+const headingOf = (item: InventoryItem) => (item.equipped ? "Equipped" : TYPE_HEADINGS[item.type]);
+
+/**
+ * The groups of the list, from the items in their order, and with a search the items whose name has the text. The
+ * group Equipped is first, then Weapons, Armor, Magic items, Gear and Treasure. An empty group is not in the list.
+ */
+export function inventoryGroups(items: readonly InventoryItem[], query = ""): InventoryGroup[] {
+  const text = query.trim().toLocaleLowerCase();
+  const groups: InventoryGroup[] = [];
+  for (const item of items) {
+    if (text !== "" && !item.name.toLocaleLowerCase().includes(text)) continue;
+    const heading = headingOf(item);
+    const last = groups.at(-1);
+    if (last?.heading === heading) last.items.push(item);
+    else groups.push({ heading, items: [item] });
+  }
+  return groups;
+}
+
+/** The mark of a count: "7 / 10". */
+export const countText = (count: ItemCount) => `${count.left} / ${count.count}`;
+
+/** A unit with its number: "1 charge", "10 charges". */
+const unitWord = (unit: string, n: number) => (n === 1 ? unit : `${unit}s`);
+
+/** How a count reads to a screen reader: "7 of 10 charges left". */
+export const countReading = (count: ItemCount) => `${count.left} of ${count.count} ${unitWord(count.unit, count.count)} left`;

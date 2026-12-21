@@ -180,3 +180,29 @@ test("the view shows no weight or cost before the item data loads", async () => 
   expect(box.textContent).toBe("");
   expect(await screen.findByText("6 lb.")).toBeTruthy();
 });
+
+describe("the props of the Inventory panel", () => {
+  test("withoutLine leaves out the line, and the facts stay", async () => {
+    const box = show({ item: { list: "weapons", key: "longsword" }, withoutLine: true });
+    await screen.findByText("1d8 slashing");
+    expect(screen.queryByText("Martial melee weapon")).toBeNull();
+    expect(box.querySelector("p.italic")).toBeNull();
+  });
+
+  test("weightDash: an item with no weight shows Weight —, before the cost; the Compendium shows no Weight line", async () => {
+    const panel = show({ item: { list: "equipment", key: "dice-set" }, weightDash: true });
+    await screen.findByText("Cost");
+    expect(Object.keys(shownFacts(panel))).toEqual(["Weight", "Cost"]);
+    expect(shownFacts(panel).Weight).toBe("—");
+    cleanup();
+    const compendium = show({ item: { list: "equipment", key: "dice-set" } });
+    await screen.findByText("Cost");
+    expect(shownFacts(compendium).Weight).toBeUndefined();
+  });
+
+  test("weightDash keeps the weight of an item that has one", async () => {
+    const panel = show({ item: { list: "armor", key: "shield" }, weightDash: true });
+    await screen.findByText("6 lb.");
+    expect(shownFacts(panel).Weight).toBe("6 lb.");
+  });
+});

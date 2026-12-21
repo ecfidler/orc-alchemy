@@ -618,7 +618,7 @@ Scenarios:
 * **Given** 20 arrows (1 lb.), a Shield (6 lb.) and 100 gp, **when** the
   weight popup opens, **then** Items is "7 lb.", Coins is "2 lb." and
   Total is "9 lb."
-* **Given** a Lute, **when** the panel shows it, **then** the weight is
+* **Given** a Dice set, **when** the panel shows it, **then** the weight is
   a dash and the total does not change.
 
 ## The carrying capacity
@@ -834,7 +834,9 @@ The panel shows one item, from the top:
    "Remove", a ghost button, at the right.
 
 * The type line says if the item is a custom item ("Custom item, gear")
-  or a homebrew item ("Homebrew").
+  or a homebrew item. A homebrew item shows "Homebrew", then the line of
+  the item view with a lowercase first letter: "Homebrew, wand, rare". A
+  homebrew item with no record shows "Homebrew".
 * **The link** is "Open in the Compendium". When the entry has a
   different name, it names the entry: 'Open "Weapon, +1" in the
   Compendium'. The link opens the entry in the same tab. An item with no

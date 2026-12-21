@@ -55,6 +55,10 @@ export interface ItemViewProps {
   index?: CompendiumIndex;
   /** The address of the entry of an item in the contents of a pack; undefined, or no function, gives the plain name. */
   itemLink?: (list: ItemList, key: string) => string | undefined;
+  /** Leaves out the line: the panel of the Inventory draws the type line under its heading (useItemLine). */
+  withoutLine?: boolean;
+  /** An item with no weight shows "Weight —", as the panel of the Inventory does. Without it, the item has no Weight line. */
+  weightDash?: boolean;
 }
 
 /** One line of a pack's contents. */
@@ -220,9 +224,24 @@ export function customItemViewModel(type: "gear" | "treasure", facts: ItemFacts,
 /** The text of a contents line: "Torch × 10" for more than one. */
 const contentsText = (line: PackLine) => (line.quantity > 1 ? `${line.name} × ${line.quantity}` : line.name);
 
+/** The weight of an item with none: a dash. */
+export const NO_WEIGHT = "—";
+
+/** The facts with "Weight —" when they have no weight: before the cost, else last. */
+function withWeightDash(facts: ItemViewModel["facts"]): ItemViewModel["facts"] {
+  if (facts.some(([label]) => label === "Weight")) return facts;
+  const cost = facts.findIndex(([label]) => label === "Cost");
+  const at = cost === -1 ? facts.length : cost;
+  return [...facts.slice(0, at), ["Weight", NO_WEIGHT], ...facts.slice(at)];
+}
+
+/** What the parts draw besides the model. */
+type PartsProps = Pick<ItemViewProps, "index" | "itemLink" | "withoutLine" | "weightDash">;
+
 /** The parts of a view, in the order of the spec. */
-function ItemViewParts({ model, index, itemLink }: { model: ItemViewModel; index?: CompendiumIndex; itemLink?: ItemViewProps["itemLink"] }) {
-  const rows: FactRow[] = model.facts.map(([label, value]) => [
+function ItemViewParts({ model, index, itemLink, withoutLine, weightDash }: PartsProps & { model: ItemViewModel }) {
+  const facts = weightDash ? withWeightDash(model.facts) : model.facts;
+  const rows: FactRow[] = facts.map(([label, value]) => [
     label,
     Array.isArray(value) ? (
       <span key={label} className="flex flex-col">
@@ -258,7 +277,7 @@ function ItemViewParts({ model, index, itemLink }: { model: ItemViewModel; index
   }
   return (
     <>
-      {model.line && <p className="mb-3 italic">{model.line}</p>}
+      {model.line && !withoutLine && <p className="mb-3 italic">{model.line}</p>}
       <FactList rows={rows} />
       {model.blocks && <EntryText blocks={model.blocks} index={index} />}
       {model.plain && <PlainText text={model.plain} />}
@@ -271,28 +290,37 @@ function ItemViewParts({ model, index, itemLink }: { model: ItemViewModel; index
   );
 }
 
+/** The loaded data of the view of an SRD or homebrew item; nothing for a custom item or with no item. */
+function useItemViewData(item: ViewedItem | undefined) {
+  const srd = item === undefined || "custom" in item ? undefined : item;
+  const load = useCallback(() => (srd === undefined ? Promise.reject() : loadItemViewData(srd.list, srd.key, srd.record)), [srd]);
+  return useLoaded(srd && itemIdentity(srd.list, srd.key), load);
+}
+
+/**
+ * The line of an item, as the view draws it: "Martial melee weapon", "Custom item, gear". Undefined while the data of
+ * an SRD or homebrew item loads, for an item with no line, and with no item.
+ */
+export function useItemLine(item: ViewedItem | undefined): string | undefined {
+  const { value: data } = useItemViewData(item);
+  if (item === undefined) return undefined;
+  if ("custom" in item) return customItemViewModel(item.custom, item.facts).line;
+  return data && itemViewModel(item.list, item.key, data).line;
+}
+
 /** The view of an SRD or homebrew item: nothing until its data loads, and the load problem when it does not. */
-function LoadedItemView({
-  list,
-  itemKey,
-  record,
-  quantity,
-  notes,
-  index,
-  itemLink,
-}: Omit<ItemViewProps, "item"> & { list: ItemList; itemKey: string; record?: Rec }) {
-  const load = useCallback(() => loadItemViewData(list, itemKey, record), [list, itemKey, record]);
-  const { value: data, failed } = useLoaded(itemIdentity(list, itemKey), load);
+function LoadedItemView({ item, quantity, notes, ...parts }: Omit<ItemViewProps, "item"> & { item: Extract<ViewedItem, { list: ItemList }> }) {
+  const { value: data, failed } = useItemViewData(item);
   if (failed) return LOAD_PROBLEM;
   if (data === undefined) return null;
-  return <ItemViewParts model={itemViewModel(list, itemKey, data, quantity, notes)} index={index} itemLink={itemLink} />;
+  return <ItemViewParts model={itemViewModel(item.list, item.key, data, quantity, notes)} {...parts} />;
 }
 
 /**
  * The facts and the text of an item, for each item type. The name and the parts of a character are not a part of the
  * view. The top part is a column; the frame gives the width.
  */
-export function ItemView({ item, quantity, notes, index, itemLink }: ItemViewProps): ReactNode {
-  if ("custom" in item) return <ItemViewParts model={customItemViewModel(item.custom, item.facts, quantity)} />;
-  return <LoadedItemView list={item.list} itemKey={item.key} record={item.record} quantity={quantity} notes={notes} index={index} itemLink={itemLink} />;
+export function ItemView({ item, quantity, notes, ...parts }: ItemViewProps): ReactNode {
+  if ("custom" in item) return <ItemViewParts model={customItemViewModel(item.custom, item.facts, quantity)} {...parts} />;
+  return <LoadedItemView item={item} quantity={quantity} notes={notes} {...parts} />;
 }
