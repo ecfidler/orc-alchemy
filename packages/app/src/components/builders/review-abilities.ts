@@ -82,7 +82,7 @@ export function abilityProblems(entries: readonly { row: AbilityRow; draft: Abil
 export function abilityItems(records: readonly MagicItemRecord[], entries: readonly { row: AbilityRow; draft: AbilityDraft }[]): object[] {
   return entries.map(({ row, draft }) => {
     const record = records.find(({ id }) => id === row.id);
-    if (record === undefined) throw new Error(`${row.name} is no longer in My Content. Nothing was saved. Reload the page and check the rows again.`);
+    if (record === undefined) throw new Error(`${row.name} is no longer in My Content. Nothing was saved. Reload the page.`);
     const { uses, consumable } = readUsesDraft(draft.uses);
     const { ok, problems, item } = engine().validate.magicItem(withHomebrewUses(record.item as ItemRecord, uses, consumable));
     if (!ok) throw new Error(`${row.name}: ${problems.map((problem) => problemText(problem.path.join(" "), problem)).join(" ")}`);

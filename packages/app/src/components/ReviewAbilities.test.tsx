@@ -289,9 +289,7 @@ test("an item that was deleted since the rows were read is an error", async () =
   const { magicItems: records } = useHomebrew.getState();
   const entries = abilityRows(records).map((row) => ({ row, draft: startAbility(row, false) }));
   expect(abilityItems(records, entries)).toHaveLength(3);
-  expect(() => abilityItems(records.slice(1), entries)).toThrow(
-    "Horn of Dawn is no longer in My Content. Nothing was saved. Reload the page and check the rows again.",
-  );
+  expect(() => abilityItems(records.slice(1), entries)).toThrow("Horn of Dawn is no longer in My Content. Nothing was saved. Reload the page.");
 });
 
 test("the delete of an item forgets its skipped row", async () => {
