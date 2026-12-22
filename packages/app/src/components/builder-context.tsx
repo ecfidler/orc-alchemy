@@ -11,7 +11,7 @@ import { featSectionNames, type PickSource, pickSources, sectionNames, type TopS
 /**
  * Shows a text in the status toast of the builder page (spec, "No layout shift"): a text that comes and goes, for
  * example the result of an action or a refusal of the engine. Each call shows the text again, also the same text. ""
- * hides it. A refusal has the tone "error", which shows on the danger red (ORC-372). `action` is the button of the text,
+ * hides it. A refusal has the tone "error", which shows on a red note (ORC-372). `action` is the button of the text,
  * such as Undo of a removed item (ORC-565); the next text drops it.
  */
 type Say = (text: string, tone?: ToastTone, action?: ToastAction) => void;
@@ -22,7 +22,7 @@ export const useBuilderStatus = () => useContext(BuilderStatus);
 
 /**
  * The status toast of the builder page (ui `Toast`), for the texts that `useBuilderStatus` gives in `children`. It is
- * at the bottom of the screen and takes no space in the page. Its text is a polite live region (role status).
+ * at the top of the screen and takes no space in the page. Its text is a polite live region (role status).
  */
 export function BuilderStatusToast({ children }: { children: ReactNode }) {
   // Each text has a new key, so the toast shows a text that is the same as the last one again.

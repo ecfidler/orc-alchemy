@@ -1,6 +1,6 @@
 // The status toast of the sheet page (ORC-326, docs/design/sheet-interactivity.md
 // "The status toast"): the text of the last action, and the concentration note
-// after Damage with a concentration mark (ORC-322). It is at the bottom of the
+// after Damage with a concentration mark (ORC-322). It is at the top of the
 // screen and takes no space in the sheet, so a text that comes and goes moves
 // nothing. The route gives the text and the note in the play props. The text
 // of a cast has an Undo button (ORC-502).
@@ -29,7 +29,7 @@ export function StatusToast({
       note={
         note && {
           text: concentrationNoteText(name, note.dc),
-          action: { label: "Dismiss", name: "Dismiss the concentration note", onClick: play.onDismissNote },
+          dismiss: { name: "Dismiss the concentration note", onClick: play.onDismissNote },
         }
       }
     />

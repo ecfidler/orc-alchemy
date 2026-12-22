@@ -284,7 +284,9 @@ for (const [name, width, height] of [
   });
 }
 
-test("the buttons of the toast have a tap area 40px high on a phone, and the toast keeps its size, on the sheet and in the builder", async ({ page }) => {
+test("the buttons of the toast have a tap area 40px high on a phone, and the toast keeps its size, on the sheet and in the builder (ORC-578)", async ({
+  page,
+}) => {
   await openSheet(page, 390);
   await flagTab(page, "Gear & notes").click();
   await openPopup(page);
@@ -297,8 +299,9 @@ test("the buttons of the toast have a tap area 40px high on a phone, and the toa
     await expect(undo).toBeVisible();
     await expect.poll(() => status.evaluate((element) => element.getAnimations().length)).toBe(0);
     expect(await smallControls(toast(page))).toEqual([]);
-    expect((await status.boundingBox())!.height).toBeLessThan(40);
-    expect((await undo.boundingBox())!.height).toBeLessThan(28);
+    // One or two lines of text fit beside the buttons in the 80px of the note, with 2.4px more for a second line.
+    expect((await status.boundingBox())!.height).toBeLessThan(84);
+    expect((await undo.boundingBox())!.height).toBeCloseTo(40, 0);
   };
   await check();
   await undo.click();

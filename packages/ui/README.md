@@ -482,7 +482,8 @@ bun run test       # vitest
     example from a ListModal. The "+" is not a part of its name.
   - `XButton` takes `size="small"` (24px), as in a token, and `busy`:
     `aria-busy` and the pressed look while its action is on its way.
-    `Token` passes its `busy` to its X.
+    `Token` passes its `busy` to its X. With `icon` it draws the `x` pixel
+    icon in place of the two lines, as on the Toast (ORC-578).
   - Styles for these: `src/picker.css`.
   - The paper patterns (`src/Paper.tsx`). They have no game meaning. A box
     that holds content is a group named by its label. In a box that shows
@@ -822,35 +823,38 @@ bun run test       # vitest
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
     `dismissName` names the dismiss button of an info note, "Dismiss" by
     default.
-  - `Toast`: a region fixed at the bottom centre of the screen, 16px
-    above the bottom edge and the safe area, in a portal at the end of the
+  - `Toast`: one or two sticky notes at the top centre of the screen, 16px
+    below the top edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes
-    moves nothing. It shows one `status` text on the small popup surface,
-    and above it one `note` (`ToastNote`: `text` and an `action` with
-    `label`, an optional `name` and `onClick`) in the note yellow, with a
-    small ghost `Button` for the action. Give a new `statusKey` with each
+    moves nothing. It shows one `status` text on a blue note,
+    and above it one yellow `note` (`ToastNote`: `text`, and `dismiss` with
+    `name` and `onClick` for an X that closes it, or an `action` with
+    `label`, an optional `name` and `onClick` for a ghost `Button` that does
+    something else, for example "Try again"). Give a new `statusKey` with each
     text, also the same text: the toast shows it again and starts the
     time again. The text hides after `duration` (`TOAST_DURATION`, 6000
     ms), with a short fade; "" hides it at once. Only its buttons take
     taps: a tap on the text or the note goes to the page under it
     (ORC-486). It does not hide while the pointer is on a button of the
     toast or the focus is in it; the time starts again when they leave.
-    The note stays until the owner takes it away. After the note's
-    action, the focus goes back to where it was before it went
+    After a click on a button of the toast, a pointer that has not moved
+    does not hold it.
+    The note stays until the owner takes it away. After a click on
+    a button of the note, the focus goes back to where it was before it went
     into the toast. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
-    names the note region. The status has an X ("Dismiss the message")
-    at its right end, out of the live region: it hides the text at once,
-    and the focus goes back as after the note's action. The status can
+    names the note region. The status has the same X ("Dismiss the message")
+    at the middle of its right side, out of the live region: it hides the text at once,
+    and the focus goes back as after a click on the note. The status can
     have one `action` (`ToastAction`, as the note's action), for example
-    "Undo": a small `Button` before the X, out of the live region, that
+    "Undo": a `Button` before the X, out of the live region, that
     comes and goes with the text. After its click the focus goes back as
     after the X. Give a new `statusKey` with the text that the action
     gives. `tone="error"`
-    (`ToastTone`) shows a refusal on the danger red. The status and the
-    note are at least 320px wide (ORC-372). On a phone it keeps a 16px
-    gutter and a long text wraps. It is above a modal dialog and under a
+    (`ToastTone`) shows a refusal on a red note. Each note is 640px wide, or
+    the screen less a 16px gutter on each side, and 80px high or more
+    (ORC-578). A long text wraps. It is above a modal dialog and under a
     small popup or a menu, but a refusal (`tone="error"`) is above them,
     because it comes from a popup that is still open. With
     `prefers-reduced-motion: reduce` it does

@@ -141,7 +141,7 @@ test("a typed name adds a custom item; Open of its toast shows it in the panel, 
   expect(document.activeElement?.textContent).toBe("Shrine water");
   expect(screen.queryByRole("button", { name: "Open" })).toBeNull();
 
-  // Another text takes the button away: here a refusal, on the danger red.
+  // Another text takes the button away: here a refusal, on a red note.
   await openAddList();
   searchAll("Bell");
   fireEvent.click(inventoryPart().getAllByRole("button", { name: "Add Bell" })[0]!);

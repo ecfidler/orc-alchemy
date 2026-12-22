@@ -231,8 +231,8 @@ test("with play, the status text and the concentration note show in the toast, n
   expect(screen.getByRole("article").querySelector("[role=status]")).toBeNull();
   expect(toast.querySelector("[data-toast-status]")?.textContent).toBe("24 damage.");
   const note = screen.getByRole("status", { name: "Concentration note" });
-  expect(note.textContent).toBe("Concentration on Bless: Constitution save, DC 12. Dismiss");
-  fireEvent.click(within(note).getByRole("button", { name: "Dismiss the concentration note" }));
+  expect(note.textContent).toBe("Concentration on Bless: Constitution save, DC 12.");
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss the concentration note" }));
   expect(onDismissNote).toHaveBeenCalledOnce();
 });
 

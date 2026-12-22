@@ -33,7 +33,7 @@ const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i
  * preview, there is no button and the names are plain text.
  * `play`: the play controls (docs/design/sheet-interactivity.md): the handlers that change the play state, one for each
  * control, and the text of the status toast. With it, the Hit points box has its two buttons and popups, the Hit dice
- * box is a button with its popup, the sheet has the status toast at the bottom of the screen with the concentration
+ * box is a button with its popup, the sheet has the status toast at the top of the screen with the concentration
  * note (ORC-326), the Conditions and statuses box has its X buttons and its Add condition menu, the Armor Class box opens the menu
  * of the AC pick, and the use bubbles of
  * "Features & traits" change the spent uses, and the cost buttons of the resource options spend (ORC-469). Without it, as in the builder preview and the
@@ -279,7 +279,7 @@ export function CharacterSheet({
           </div>
         </div>
       )}
-      {/* The status toast takes no space in the sheet: it is at the bottom of the screen (ORC-326). A read-only sheet has none. */}
+      {/* The status toast takes no space in the sheet: it is at the top of the screen (ORC-326, ORC-578). A read-only sheet has none. */}
       {play && <StatusToast play={play} onOpen={openStatusItem} />}
       {inventory && (
         <InventoryPopup

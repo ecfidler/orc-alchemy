@@ -100,7 +100,7 @@
 @layer components {
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
   the window at each width. The bar is in the flow at the end of the form, so it hides nothing there. A control that
-  gets the focus scrolls clear of the bar, and the toast shows above it. */
+  gets the focus scrolls clear of the bar. */
   /* The height of the bar with one row: a 30px button (40px under 720px), 12px above and below it, and the 1px rule.
   A change to the padding of the bar or to the height of a button changes these numbers. */
   :root[data-forms] {
@@ -115,10 +115,6 @@
     padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px));
     background: var(--paper);
     border-top: 1px solid var(--rule-strong);
-  }
-  /* Only while a bar shows: the Review uses page of a pack with no rows has the mark and no bar. */
-  :root[data-forms]:has([data-form-bar]) .ui-toast {
-    bottom: calc(var(--form-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
   }
   /* The toast has its own sizes and tap areas (toast.css of @orc-alchemy/ui), thus these rules leave its buttons. */
   @media (max-width: 719px) {
@@ -212,8 +208,7 @@
     }
     /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
     area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The
-    labels stay on one line, so the bar keeps the height of the place after the step. The toast of the builder shows
-    above the bar. */
+    labels stay on one line, so the bar keeps the height of the place after the step. */
     :root[data-builder] [data-builder-bar] {
       align-items: center;
       box-sizing: border-box;
@@ -222,9 +217,6 @@
     }
     :root[data-builder] [data-builder-bar] .ui-button {
       white-space: nowrap;
-    }
-    :root[data-builder] .ui-toast {
-      bottom: calc(var(--builder-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
     }
   }
 }

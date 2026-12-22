@@ -192,12 +192,12 @@ components:
     backgroundColor: "{colors.flag-yellow}"
     textColor: "{colors.flag-ink}"
   toast-status:
-    backgroundColor: "{colors.paper-raised}"
-    textColor: "{colors.ink}"
-    padding: "8px 40px 8px 14px"
+    backgroundColor: "{colors.note-blue}"
+    textColor: "{colors.note-ink}"
+    padding: "16px 52px 16px 24px"
   toast-status-error:
-    backgroundColor: "{colors.danger}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.note-red}"
+    textColor: "{colors.note-ink}"
 ---
 
 # Design System: Alchemy 5e

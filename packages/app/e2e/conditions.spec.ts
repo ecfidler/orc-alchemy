@@ -6,7 +6,7 @@
 // disadvantage marks of the saves, skills and Attacks (ORC-500).
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { aboveBox, concentrationNote, layout, layoutOf, openWithValues, pauseClock, statusLine, storedValues, vitals } from "./play-helpers.ts";
+import { aboveBox, concentrationNote, layout, layoutOf, openWithValues, pauseClock, statusLine, storedValues, toast, vitals } from "./play-helpers.ts";
 
 /** Life cleric 9: Bless needs concentration. The record has no race, so its speed is 0. */
 const CLERIC = join(import.meta.dirname, "life-cleric-9.strict.json");
@@ -215,7 +215,7 @@ test("a cast that needs concentration shows the mark as the first token; its X e
   await expect.poll(async () => CONCENTRATION in (await storedValues(page))).toBe(false);
 });
 
-test("after Damage with a mark, the yellow note in the toast gives the DC and moves nothing; Dismiss and the next action remove it", async ({ page }) => {
+test("after Damage with a mark, the yellow note in the toast gives the DC and moves nothing; its X and the next action remove it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.install();
   await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
@@ -223,17 +223,17 @@ test("after Damage with a mark, the yellow note in the toast gives the DC and mo
   await expect(concentrationNote(page)).toHaveText("");
   await hitPointsAct(page, "24", "Damage");
   await expect(statusLine(page)).toHaveText("24 damage.");
-  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12. Dismiss");
+  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12.");
   expect(await layout(page)).toEqual(before);
-  // The clock stops, so that the status text does not hide with the time before the check after Dismiss.
+  // The clock stops, so that the status text does not hide with the time before the check after the X.
   await pauseClock(page);
-  await concentrationNote(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
+  await toast(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
   await expect(concentrationNote(page)).toHaveText("");
   await expect(statusLine(page)).toHaveText("24 damage.");
   await page.clock.resume();
   // Damage does not end the concentration. A small hit gives DC 10; the next action takes the note away.
   await hitPointsAct(page, "3", "Damage");
-  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10. Dismiss");
+  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10.");
   await hitPointsAct(page, "3", "Heal");
   await expect(concentrationNote(page)).toHaveText("");
   await expect.poll(async () => (await storedValues(page))[CONCENTRATION]).toBe("~:bless");
@@ -248,15 +248,15 @@ test("at 390px the note in the toast wraps inside the screen, with a 16px gutter
   const panelLayout = () => layoutOf(vitals(page), "[hidden]");
   const before = await panelLayout();
   await hitPointsAct(page, "24", "Damage");
-  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12. Dismiss");
+  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12.");
   await expect(concentrationNote(page).locator("> *")).toBeVisible();
   // The note wraps to a second line, and stays in the screen.
   const note = (await concentrationNote(page).locator("> *").boundingBox())!;
-  expect(note.height).toBeGreaterThan(40);
+  expect(note.height).toBeGreaterThan(80);
   expect(note.x).toBeGreaterThanOrEqual(16 - 0.5);
   expect(note.x + note.width).toBeLessThanOrEqual(390 - 16 + 0.5);
   expect(await panelLayout()).toEqual(before);
-  await concentrationNote(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
+  await toast(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
   await expect(concentrationNote(page)).toHaveText("");
   expect(await panelLayout()).toEqual(before);
 });
@@ -300,12 +300,12 @@ test("a cast and a change of the spent slots are the next action: they take the 
   await page.clock.install();
   await openSheet(page, CLERIC, { [CONCENTRATION]: "~:bless" });
   await hitPointsAct(page, "3", "Damage");
-  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10. Dismiss");
+  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10.");
   await castBless(page);
   await expect(concentrationNote(page)).toHaveText("");
   await expect(statusLine(page)).toHaveText("Cast Bless. 1st-level slots −1 (3 left).");
   await hitPointsAct(page, "3", "Damage");
-  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10. Dismiss");
+  await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 10.");
   // The clock stops, so that the status text does not hide with the time before the last check.
   await pauseClock(page);
   await page.getByRole("slider", { name: "1st-level slots" }).locator(".ui-slot-circle").first().click();

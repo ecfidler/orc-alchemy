@@ -109,7 +109,7 @@ export interface Page {
   inventory: Inventory;
   /** Writes an entity with the text of its toast, and what the toast keeps; the other parts of the toast go. */
   set: (entity: StrictEntity, status?: string, keep?: Pick<PageState, "item" | "undo" | "revert">) => void;
-  /** Shows a refusal: the toast on the danger red, without the undo. */
+  /** Shows a refusal: the toast on a red note, without the undo. */
   refuse: (text: string) => void;
 }
 

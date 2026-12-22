@@ -23,7 +23,7 @@ export interface SheetPlay extends FeaturesRecord {
   status: string;
   /** Changes with each action, so that the toast also shows and reads out a text that is the same as the last one. */
   statusKey?: number;
-  /** True when the text is a refusal, which shows on the danger red (ORC-486). */
+  /** True when the text is a refusal, which shows on a red note (ORC-486). */
   statusRefused?: boolean;
   /**
    * Undoes the last cast or the last remove of an item, as one sheet change, after a click on the Undo button of its
@@ -99,9 +99,9 @@ export interface SheetPlay extends FeaturesRecord {
   statusItem?: string;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
-   * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.
+   * The next action removes it, and so does its X, which calls `onDismissNote`.
    */
   concentrationNote?: ConcentrationNote | null;
-  /** Takes the concentration note away after a click on its Dismiss button (ORC-326). */
+  /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
 }

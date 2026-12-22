@@ -280,8 +280,8 @@ function SheetPage() {
   // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
-  // the next action, or its Dismiss button, removes it (ORC-322).
-  // A refusal (ORC-486), for example an empty Amount field, shows on the danger red and keeps the note of the last action.
+  // the next action, or its X, removes it (ORC-322).
+  // A refusal (ORC-486), for example an empty Amount field, shows on a red note and keeps the note of the last action.
   // The text of a cast keeps what the cast changed, for its Undo button (ORC-502), and the text of the remove of an item
   // keeps the item (ORC-558). Each other action takes it away.
   const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; refused?: boolean } & StatusParts>({

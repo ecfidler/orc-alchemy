@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T21:39:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T20:11:43Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -140,35 +140,34 @@ A cast in the Spells panel uses the same toast, and so does a cost button
 of a resource option
 ([Features and traits](features-and-traits.md#the-status-toast)).
 
-* The toast is at the bottom centre of the screen, 16px above the bottom
-  edge and above the safe area of a phone. It is over the page and takes
-  no space in it, so a text that comes and goes moves nothing. The
+* The toast is at the top centre of the screen, 16px below the top edge
+  and below the safe area of a phone.[^orc-578] It is over the page and
+  takes no space in it, so a text that comes and goes moves nothing. The
   vitals panel has no status line and no reserved space for one.
-* The text is on a plain surface: the paper, an ink border and the
-  shadow of the small popup. A long text wraps. On a phone the toast
-  keeps a 16px gutter on each side.
-* The toast is at least 320px wide, or the width of the screen less the
-  gutters when that is less. The text starts at the left.[^orc-372]
-* The text has an X at its right end, with the name "Dismiss the
+* The text is on a blue sticky note with a folded corner. The
+  [Theme spec](theme.md#controls) gives the look, the size and the
+  colors. A long text wraps.
+* The text has an X at the middle of its right side, with the name "Dismiss the
   message". The X hides the text at once, and the focus goes back to
   where it was before it went into the toast. The next action shows its text again. The X is
   out of the live region, so a screen reader does not read it with the
-  text. The concentration note keeps its own Dismiss button.
+  text. The concentration note has the same X, with the name "Dismiss the
+  concentration note".
 * The text of a cast also has an **Undo** button, before the X. It shows
   and hides with the text. It is out of the live region too. See
   [Undo a cast](#undo-a-cast).[^orc-502]
-* A refusal shows on the danger red, with the paper color for the text
-  and the X. On the sheet, a refusal is the note of a field in a popup or
+* A refusal shows on a red sticky note.[^orc-372] On the sheet, a refusal is the note of a field in a popup or
   a rest dialog: an Amount with no number, or a roll that is not valid.
   The popup or the dialog stays open, and it has no note line of its own
   (ORC-486). An action with nothing to do says nothing. The builder uses
   the same toast for its refusals.
-* Only the X, the Undo button and the Dismiss button take a tap. A tap or a click on the
+* Only the X of each note and the Undo button take a tap. A tap or a click on the
   text or on the note goes through to the page under it, so the toast
   never blocks a control (ORC-486).
 * The text hides after 6 seconds. It does not hide while the focus is
   on the toast, or the pointer is on its X or its Undo button. The time starts again when
-  they leave.
+  they leave. After a click on a button of the toast, a pointer that has not
+  moved does not hold the text, also when an X comes under it.
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -184,6 +183,19 @@ of a resource option
 * It fades in and out. With `prefers-reduced-motion: reduce` it does
   not move or fade.
 * The text is a polite live region that is always in the page.
+
+Scenarios:
+
+* **When** the user takes 24 damage, **then** the toast says "24 damage."
+  at the top centre, 16px below the top edge, and nothing in the sheet
+  moves.
+* **Given** a concentration on Bless, **when** the user takes 24 damage,
+  **then** the note "Concentration on Bless: Constitution save, DC 12."
+  shows above the text.
+* **When** 6 seconds go by with no focus and no pointer on the toast,
+  **then** the text hides and the concentration note stays.
+* **When** the user clicks Damage with no number, **then** the popup stays
+  open and the toast shows the refusal on a red note.
 
 # The record
 
@@ -335,15 +347,14 @@ has one field and the buttons **Set temp HP** and **Remove**.
 When the character has a concentration mark, a yellow note line shows
 after Damage. It gives the DC of the Constitution save: 10, or half the
 damage if that is higher, rounded down. Example: "Concentration on
-Bless: Constitution save, DC 10." The note has a Dismiss button.
+Bless: Constitution save, DC 10." The note has an X.
 
 * The note shows in [the status toast](#the-status-toast), above the
-  text of the action.[^orc-326] It is a yellow sticky note with a folded
-  corner. It takes no space in the sheet, so it moves nothing.
-* The note does not hide with the time. It stays until Dismiss, or until
+  text of the action.[^orc-326] It is a yellow sticky note. It takes no space in the sheet, so it moves nothing.
+* The note does not hide with the time. It stays until its X, or until
   the next action. Each action that ends the mark, for example the X of
   the mark or a long rest, is a next action.
-* After Dismiss, the focus goes back to where it was
+* After a click on the X, the focus goes back to where it was
   before it went into the toast.
 * The app does not roll the save.
 * Damage or Set HP that takes the hit points to 0 ends the
@@ -1115,8 +1126,8 @@ circles apply to each group of circles here.
   the page, also while the Spells panel is open, so a screen reader
   reads each new text, also a text that is the same as the last one.
 * The concentration note has the status role and the name
-  "Concentration note". Its Dismiss button is a Tab stop. The toast is
-  at the end of the page, so Dismiss comes after the last control of the
+  "Concentration note". Its X is a Tab stop. The toast is
+  at the end of the page, so the X comes after the last control of the
   sheet.
 * The Stable tag and the Dead label are in the name of the Death saves
   box.
@@ -1142,7 +1153,7 @@ The changes are in the same pull request as this document.
   hit points get captions. The Hit points box has two parts. The Hit
   dice box is a button. The death save circles change. The vitals panel
   gets the Conditions and statuses box. The sheet page gets the status
-  toast at the bottom of the screen (ORC-326).
+  toast at the top of the screen (ORC-326, ORC-578).
 * **Use bubble:** the "Look only" rule goes. The app records uses. A
   pool gets its minus and plus buttons. The unit `day` shows as "Dawn".
 * **Paper patterns:** the rule "No layout shift" for play state.
@@ -1232,4 +1243,5 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
 [^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
+[^orc-578]: Status toast: larger sticky notes at the top of the screen, <https://linear.app/orc-alchemy/issue/ORC-578>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
