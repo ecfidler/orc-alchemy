@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T01:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T03:04:39Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -545,7 +545,7 @@ holds it, and no Compendium page shows it.
   only a name comes back from the engine with the quantity 0.
 * **The writers keep the id.** The app writes each change of a custom
   item by its id, and keeps the keys of the element that it does not
-  change. `changeCustomItem` and `removeCustomItem` of today change.
+  change.
 
 Scenarios:
 
@@ -755,8 +755,10 @@ the look.
 * **The weight line** is always there: "Weight" and "96 / 135 lb." The
   mark is before the numbers ([The mark](#the-mark)). A click on the line
   opens the weight popup.
-* **The link "Inventory"** in the footer opens the popup with the first
-  item in the panel.
+* **The link "Inventory"** is at the end of the label row, below the
+  weight line. It opens the popup with the first item in the panel. The
+  weight line keeps one line with a mark, thus the box keeps its height
+  when the mark comes or goes, and when the Inventory loads (ORC-570).
 * **The Gold box** is a button with the hover ring, and the corner mark
   on a touch screen. It opens the coin popup.
 
@@ -787,7 +789,9 @@ The Inventory is a popup with all the items of the character.[^orc-530]
 
 * The frame is the wide dialog of the Spells panel: a header, a bar, the
   list at the left and the panel at the right, with no footer. The X,
-  Esc and a click outside close it.
+  Esc and a click outside close it. In a narrow popup with two panes the
+  list gives way first: it is 240px to 340px wide, and the panel keeps
+  290px.
 * The doors:
 
 | Door | The popup opens with |
@@ -949,7 +953,7 @@ The rule is [Page rules § A removal](page-rules.md#a-removal).
   water removed." with Undo.
 * An item with Notes or uses by hand asks first. The dialog title is
   "Remove Shrine water?", the list starts "These go with the item:" and
-  names "The notes" and "The uses that you set by hand". Cancel is the
+  names "The notes" and "The interactivity that you set by hand". Cancel is the
   solid button with the focus.
 * The facts of the item go with it, and Undo brings them back. The spent
   count stays in the record.
@@ -985,14 +989,19 @@ add from.
   Done goes back to the list of the character.
 * After an add, the popup stays in the list to add from. The toast says
   "Rope, hempen added." For an item that the character has,
-  the add takes 1 more: "Dagger added. The character has 3."
+  the add takes 1 more: "Dagger added. The character has 3." A new item
+  is not equipped.
+* A search shows at most 50 item rows. When it finds more, the line "Type
+  more to see more items." is after the rows.
 * **Magic items** have one row for each name, not for each engine option.
   A name with more than one option ("Weapon, +1") has no plus. Its row
   shows the count of base items: "15 base items". Its panel has the
   field "Base item". "Add to the inventory" stores the engine option of
   that base item.
 * The homebrew magic items that are on are rows of Magic items, with the
-  tag "Homebrew".
+  tag "Homebrew". A homebrew item with the key of an SRD item has no row
+  of its own: the row is the SRD item, which the character gets
+  ([The source of the uses](#the-source-of-the-uses)).
 * The engine items outside SRD 5.1 are rows of their type, with no link
   in their panel.
 * **A typed name.** When the search has text, the first row is the text
@@ -1280,9 +1289,27 @@ The missing costs of the SRD weapons, armor and gear go into
 * The popup is a dialog with a name, "Inventory". The focus goes to the
   search field when the popup opens with the list, and to the panel
   heading when it opens with an item. Esc closes it, and the focus goes
-  back to the door.
+  back to the door. In a search field with text, Esc clears the text
+  first.
 * The list is a list of buttons, in groups with headings. Arrow keys
   move between rows. Enter shows the item in the panel.
+* When a click takes its own control away, the focus stays in the popup.
+  It moves only when no element has it:
+
+  | The click | The focus goes to |
+  | --- | --- |
+  | Save or Cancel of the uses form, or the link back to the source | The link that opens the uses form |
+  | Save or Cancel of the form of a custom item | Edit |
+  | "Add to the inventory" or Cancel of the form of a new custom item | The search field "Search all items" |
+  | The row of a type in the list to add from | The first row of the type |
+  | "All types" | The row of that type |
+  | Remove | The search field "Search items" |
+
+* These moves do not need a lost focus. "Done" gives the focus to
+  "+ Add item". Undo and the X of the toast give the focus back to the
+  element that had it before. On a phone, an item that opens gives it to its heading.
+  "Back to the list" gives it to the row of the item, and in the list to
+  add from to the search field.
 * The checkbox "Equipped" or "Attuned" has the name of the item in its
   name: "Equipped: Longsword".
 * A count reads as "7 of 10 charges left". A cost button reads its text.
@@ -1385,15 +1412,19 @@ document:
 goes, and [Page rules](page-rules.md#where-a-value-is-kept) gets a
 different example.
 
-These specs change with the code, in the build tickets:
+The build tickets of the box and of Equip changed this spec with the
+code:
 
-* **[Theme spec](theme.md)**, § Equipment and § Use bubble: the group
-  Equipped, the limit of 4 circles for a count in a line of the box
-  beside the rule of 8 circles of the Features list, the Use button,
-  the footer of the box, "Gear" in place of "Other", and the note
-  "(equipped)" that goes. § Left column: "Each carried weapon has a row
-  in Attacks" becomes "Each equipped weapon", and the sentence on the AC
-  pick goes. The build tickets of the box and of Equip make the change.
+* **[Theme spec](theme.md)**, § Use bubble: the limit of 4 circles for a
+  count in a line of the box, beside the rule of 8 circles of the
+  Features list, and the Use button. § Left column, the item Equipment:
+  the group Equipped and the footer of the box. The note "(equipped)",
+  the sentence on the AC pick and the sentence "Each carried weapon has a
+  row in Attacks" are gone. [Equipped](#equipped) gives the rule for the
+  weapons in Attacks.
+
+This spec changes with the code of the port:
+
 * **[2014 engine spec](2014-engine.md):** the port takes the decisions of
   this map that its spec does not have. A ticket of the 2014 port lists
   them: no weapon hands, attune past the limit with the effects on, the

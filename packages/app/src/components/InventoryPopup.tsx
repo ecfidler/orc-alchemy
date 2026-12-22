@@ -61,11 +61,16 @@ export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, add
   );
 }
 
-/** The header: "Inventory" and the three boxes. */
+/**
+ * The header: "Inventory" and the three boxes. On a phone the title has a row of its own with the X, and the boxes have
+ * the full width below it (`data-title-row` of the Dialog), thus long marks do not change the height.
+ */
 function PopupHeader({ inventory, onCoin }: { inventory: Inventory; onCoin?: ItemControls["onCoin"] }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 max-[600px]:gap-x-2">
-      <h2 className="min-w-fit flex-1 text-[26px] leading-[1.1] font-semibold max-[600px]:text-[22px]">Inventory</h2>
+    <div data-title-row="" className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+      <h2 className="min-w-fit flex-1 text-[26px] leading-[1.1] font-semibold max-[600px]:basis-full max-[600px]:text-[22px] max-[600px]:leading-8">
+        Inventory
+      </h2>
       <InventoryBoxes inventory={inventory} onCoin={onCoin} />
     </div>
   );

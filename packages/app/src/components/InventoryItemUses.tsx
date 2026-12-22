@@ -24,14 +24,14 @@ import type { ItemControls } from "./InventoryItemControls.tsx";
 /**
  * The UseBubble props of a count: circles for MAX_CIRCLES or fewer, else a pool with Spend, Regain and Set and the unit
  * under the number (features-and-traits.md "The count"). The title of a count with no `name` is its unit, "Charges",
- * for circles and for a pool.
+ * for circles and for a pool. A screen reader reads the circles with the unit: "2 of 3 charges left".
  */
 export function itemBubbleProps(name: string | undefined, count: ItemCount, onUses: ItemControls["onUses"]) {
   const unit = unitOf(count.unit);
   const pool = count.count > MAX_CIRCLES;
   const title = name ?? capitalized(unit.many);
   const change = { spent: spentOf(count), onSpentChange: onUses && ((spent: number) => onUses(count.id, spent)) };
-  return { title, tag: count.comesBack ?? undefined, ...(pool ? { pool: count.count, unit: unit.many } : { uses: count.count }), ...change };
+  return { title, tag: count.comesBack ?? undefined, unit: unit.many, ...(pool ? { pool: count.count } : { uses: count.count }), ...change };
 }
 
 /** The cost button of an option: "3 charges", or "Spend…" for a chosen cost. Disabled, in its place, with too few uses. */
@@ -79,19 +79,26 @@ export function ItemCountControls({ item, controls }: { item: InventoryItem; con
 /** True when an item has interactivity: a count, an option or Consumable. */
 export const hasInteractivity = (item: InventoryItem) => item.count !== undefined || (item.options?.length ?? 0) > 0 || item.consumable === true;
 
+/** The attribute that marks the link that opens the uses form, which gets the focus when the form closes. */
+export const FORM_LINK = "data-uses-form-link";
 /** The text of the link that opens the uses form: "Change interactivity", or "Add interactivity" on an item with none. */
 export const formLink = (item: InventoryItem) => (hasInteractivity(item) ? CHANGE_INTERACTIVITY : ADD_INTERACTIVITY);
+
+/** The text of the link back to the source, for uses set by hand; for a custom item, the text of the remove. Null for no link. */
+export function backLinkText(item: InventoryItem): string | null {
+  if ("custom" in item.view) return hasInteractivity(item) ? REMOVE_INTERACTIVITY : null;
+  return item.usesByHand ? backLink(item.homebrew) : null;
+}
 
 /**
  * The links under the count: the link that opens the uses form, and when the uses are set by hand the link back to the
  * source, "Back to the SRD interactivity". A custom item has "Remove the interactivity" in its place.
  */
 export function InteractivityLinks({ item, onForm, onBack }: { item: InventoryItem; onForm: () => void; onBack?: (item: InventoryItem) => void }) {
-  const custom = "custom" in item.view;
-  const back = custom ? hasInteractivity(item) && REMOVE_INTERACTIVITY : item.usesByHand && backLink(item.homebrew);
+  const back = backLinkText(item);
   return (
     <div className="ui-tap-links flex flex-wrap gap-x-5 gap-y-1 font-sans text-[13.5px]">
-      <Button variant="link" onClick={onForm}>
+      <Button {...{ [FORM_LINK]: "" }} variant="link" onClick={onForm}>
         {formLink(item)}
       </Button>
       {back && onBack && (
@@ -110,12 +117,12 @@ export function InteractivityLinks({ item, onForm, onBack }: { item: InventoryIt
 export function UseButton({ item, onUseItem, small = false }: { item: InventoryItem; onUseItem: NonNullable<ItemControls["onUseItem"]>; small?: boolean }) {
   return (
     <Button
-      aria-label={`${USE}: ${item.name}`}
+      aria-label={`${USE} ${item.name}`}
       disabled={item.quantity <= 0}
       focusableWhenDisabled
       size={small ? "small" : undefined}
       // In a line, the tap area is 40px high and the button keeps its size, so the line stays 40px high on a phone.
-      className={small ? "ui-tap-area [--ui-tap-inset:-8px_-4px]" : "self-end max-[719px]:min-h-10"}
+      className={small ? "ui-tap-area [--ui-tap-inset:-11px_0_-11px_-8px]" : "self-end max-[719px]:min-h-10"}
       onClick={() => onUseItem(item)}
     >
       {USE}

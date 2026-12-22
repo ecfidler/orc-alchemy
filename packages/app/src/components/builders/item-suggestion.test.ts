@@ -37,3 +37,22 @@ test("a text with no clear amount is a hint, and a text with no uses is nothing"
   expect(readItemText("It is old. It has a number of charges.")).toMatchObject({ kind: "hint", quote: "It has a number of charges." });
   expect(readItemText("A plain ring.")).toBeNull();
 });
+
+test("the quote and the matches have the plain text of a marked description", () => {
+  const reading = readItemText(
+    "**Charges. The wand** has **7 charges**: [*fireball*](https://example.com/a_b) (3 charges), or light. A snake_case word, a snake__case word, 2 * 3 and 2 ** 3. It __glows__.",
+  )!;
+  expect(reading.quote).toBe("The wand has 7 charges: fireball (3 charges), or light.");
+  expect(reading.description).toBe(
+    "Charges. The wand has 7 charges: fireball (3 charges), or light. A snake_case word, a snake__case word, 2 * 3 and 2 ** 3. It glows.",
+  );
+  const phrases = reading.matches.map(({ phrase }) => reading.description.slice(phrase.start, phrase.end));
+  expect(phrases).toEqual(["has 7 charges"]);
+  for (const { sentence, quote } of reading.matches) expect(reading.description.slice(sentence.start, sentence.end)).toBe(quote);
+});
+
+test("a name in emphasis is still an option, and the quote has no marks", () => {
+  const reading = readItemText("It has 7 charges for these spells\n**Fireball** (3 charges)");
+  expect(reading).toMatchObject({ kind: "suggestion", quote: "It has 7 charges for these spells Fireball (3 charges)" });
+  expect(reading?.kind === "suggestion" && reading.draft.options.map((row) => row.name)).toEqual(["Fireball"]);
+});

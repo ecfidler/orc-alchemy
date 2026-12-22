@@ -84,18 +84,36 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: var(--ui-modal-head-gap);
     padding-right: 12px;
+    --ui-modal-head-gap: 12px;
+    --ui-modal-x-size: 30px;
   }
   .ui-modal-own-head {
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* On a phone the X is a 44px target. */
-  @media (max-width: 600px) {
+  /* Under 720px the X is a 44px target. */
+  @media (max-width: 719.98px) {
+    .ui-modal-head:where([data-x]) {
+      --ui-modal-x-size: 44px;
+    }
     .ui-modal-x {
-      width: 44px;
-      height: 44px;
+      width: var(--ui-modal-x-size);
+      height: var(--ui-modal-x-size);
+    }
+  }
+  /*
+   * On a phone, an owner's header with `data-title-row` has its title in a row of its own. The X is in that row, at the
+   * top, and the rows below the title go under the X, to the end of the header.
+   */
+  @media (max-width: 600px) {
+    .ui-modal-own-head > [data-title-row] {
+      margin-right: calc(-1 * (var(--ui-modal-x-size) + var(--ui-modal-head-gap)));
+    }
+    .ui-modal-own-head:has(> [data-title-row]) + .ui-modal-x {
+      align-self: flex-start;
+      margin-top: -6px;
     }
   }
   .ui-modal-body {

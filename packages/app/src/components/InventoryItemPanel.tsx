@@ -5,19 +5,22 @@
 // in place of the panel. The count, the cost buttons, Use and the links of the interactivity (ORC-560) are in
 // InventoryItemUses.tsx, and the uses form in ItemUsesForm.tsx.
 import { Button, Checkbox, Label } from "@orc-alchemy/ui";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Part } from "../compendium/entry-parts.tsx";
 import { ItemView, type ItemViewProps, useItemLine } from "../items/ItemView.tsx";
 import type { InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
-import { formLink, InteractivityLinks, ItemCountControls, UseButton } from "./InventoryItemUses.tsx";
+import { backLinkText, FORM_LINK, formLink, InteractivityLinks, ItemCountControls, UseButton } from "./InventoryItemUses.tsx";
 import { ItemUsesForm } from "./ItemUsesForm.tsx";
 import { useItemHeadingLevel } from "./item-headings.ts";
+import { useFocusReturn } from "./list-parts.tsx";
 
 /** The attribute that marks the heading of the panel, which gets the focus when the popup opens with an item. */
 export const PANEL_HEADING = "data-item-heading";
+/** The attribute that marks Edit of a custom item, which gets the focus back when its form closes. */
+export const PANEL_EDIT = "data-item-edit";
 /** The classes of the heading of a panel: the item panel, the panel of a row to add, and the form of a custom item. */
 export const PANEL_HEADING_CLASS = "text-[26px] leading-[1.15] font-semibold outline-none max-[600px]:text-[22px]";
 
@@ -59,8 +62,15 @@ function QuantityBox({ item, controls }: { item: InventoryItem; controls: ItemCo
   const usable = !item.leftOut;
   // The form belongs to its item: another item in the panel shows its quantity box.
   const formLabel = form === item.identity && onItemUses && usable ? formLink(item) : null;
+  // Save and Cancel go with the form, and the link back to the source goes with its click: the focus then goes to the
+  // link that opens the form.
+  const box = useRef<HTMLDivElement>(null);
+  // Only for the same item: another item in the panel takes them away too, and moves no focus.
+  const link = (of: string) => (of === item.identity ? box.current?.querySelector<HTMLElement>(`[${FORM_LINK}]`) : null);
+  useFocusReturn(formLabel && item.identity, link);
+  useFocusReturn(backLinkText(item) && item.identity, link);
   return (
-    <div className="mb-4 grid gap-3 rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2.5">
+    <div ref={box} className="mb-4 grid gap-3 rounded-md border-[1.5px] border-rule-strong bg-paper-raised px-3.5 py-2.5">
       {formLabel ? (
         <ItemUsesForm
           item={item}
@@ -123,7 +133,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
         {item.leftOut && <BoxTag>Left out</BoxTag>}
         {/* A custom item has Edit at the top right (inventory.md "The item panel"). */}
         {onEdit && "custom" in item.view && (
-          <Button variant="ghost" size="small" className="ml-auto self-center max-[719px]:min-h-10" onClick={onEdit}>
+          <Button {...{ [PANEL_EDIT]: "" }} variant="ghost" size="small" className="ml-auto self-center max-[719px]:min-h-10" onClick={onEdit}>
             Edit
           </Button>
         )}

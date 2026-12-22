@@ -767,10 +767,14 @@ The rules of the four item types (ORC-526).[^orc-526]
   `/compendium/magic-items/homebrew/<key>`. The entry shows the type
   line, the base items, the attack and damage bonus, the AC bonus and
   the description. The bonuses have the labels of the form, for example
-  "Magical attack bonus". One base item has the label "Base item". It
-  makes no sentences from the other modifiers. The Edit button opens the
-  magic item form, and the form returns to the entry. A homebrew magic
-  item that is off has no row and no entry.
+  "Magical attack bonus". One base item has the label "Base item". A
+  weapon that the form makes as a "New weapon" has no base item. It
+  shows the facts Damage and Properties, as an SRD weapon does (the
+  owner, 2026-12-22). A range with no Ammunition and no Thrown reads
+  "Range (20/60)". The entry makes no sentences from the other
+  modifiers. The Edit button opens the magic item form, and the form
+  returns to the entry. A homebrew magic item that is off has no row and
+  no entry.
 * A pack holds no weapons, armor, gear or magic items. Thus the Weapons,
   Armor and Gear lists show SRD items only.
 * **The 20 engine names outside SRD 5.1** have no row and no entry. The
@@ -790,6 +794,9 @@ Scenarios:
   **then** the entry shows the fact "Base items" with each weapon.
 * **When** the user filters Magic items by Attunement "Yes", **then** the
   address has `attunement=yes` and each row needs attunement.
+* **Given** a homebrew "New weapon" with 2d6 fire damage and Reach,
+  **when** its entry or its panel in the Inventory opens, **then** it
+  shows Damage "2d6 fire" and Properties "Reach".
 * **When** the user opens `/compendium/gear/srd/purse`, **then** the
   not-found page shows.
 

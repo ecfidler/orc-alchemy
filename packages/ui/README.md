@@ -252,9 +252,13 @@ bun run test       # vitest
     show in a footer row with no Cancel, which does not scroll with the
     body (ORC-367). A wide dialog with `footer={false}` takes no `actions`. With `size="wide"`, the owner can then give a `header` in
     place of the title row: the `title` does not show, and it still names
-    the dialog. In a dialog with `footer={false}`, the focus goes to the
+    the dialog. When the first element of the `header` has the attribute
+    `data-title-row`, its title takes a full row of its own at 600px and
+    less: the X is in that row, and the rows below the title go to the end
+    of the header, under the X. The owner makes the title fill the row. In a
+    dialog with `footer={false}`, the focus goes to the
     first control of the body when the body has one, else to the first
-    action of the footer row; else the X gets the focus. At 600px and less the X is 44px. When `initialFocus` gives
+    action of the footer row; else the X gets the focus. Under 720px the X is 44px. When `initialFocus` gives
     null or its ref is empty, the focus goes as by default, also to a
     control that the body shows later. The backdrop is the list modal's
     ink wash. A wide dialog with `fill` is the height of the window less
@@ -518,7 +522,8 @@ bun run test       # vitest
       draws 12px circles closer together. `shape="diamond"` draws each
       circle as a diamond of the same size, with the same rules, to set
       one group apart from others. Without `onChange` it takes no clicks,
-      and it is an image named "{label}: {marked} of {count}". With
+      and it is an image named "{label}: {marked} of {count}", or as
+      the owner's `countName` says. With
       `onChange(marked)`, the user changes it by the rule "one more, one
       less": a click on an empty circle gives `marked + 1`, and a click on
       a marked circle gives `marked - 1`. The owner sets the new `marked`.
@@ -569,7 +574,8 @@ bun run test       # vitest
     uses and takes no clicks. With `onSpentChange(spent)`, the owner
     stores the count and sets the new `spent`: the circles are
     `SlotCircles` with the slash mark and the rule "one more, one less",
-    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent"; a
+    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent", or
+    with a `unit` "{title}, 1 of 3 {unit} left"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button
     ("Regain 1 {title}"), and a click on its number, named "{title}, 5 of
     7 left" or with a `unit` "{title}, 5 of 7 {unit} left" in lower case
@@ -581,7 +587,8 @@ bun run test       # vitest
     circles. The resource parts (ORC-469): `mark` (small caps after the
     name, not part of the group name), `die` (a small square mark after
     the circles, "d10"), `unit` (small caps under the number of a pool;
-    circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
+    circles show no unit; with a `unit`, a count that takes no clicks reads
+    "{title}, 2 of 3 {unit} left" too, for circles and for a pool), `facts` (`UseBubbleFact[]`, each `{ label,
     value }`, one line under the text), `unlimited` (the word "Unlimited"
     in place of the count; never spent), `tag` as a list (joined with
     commas: "Short rest: +4, Long rest"), and `action` (a control under
@@ -594,7 +601,8 @@ bun run test       # vitest
     `src/paper.css` and `src/resource.css`.
   - `UseCount`: the count of a `UseBubble` with no outline, for one line
     of a list (ORC-561). It takes a `title`, `uses`, `spent`, a `unit`
-    (lower case, for the name of the number), `maxCircles` (`MAX_CIRCLES`
+    (lower case, for the reading of the circles and the name of the
+    number: "{title}, 5 of 7 {unit} left"), `maxCircles` (`MAX_CIRCLES`
     by default) and `onSpentChange`. Up to `maxCircles` uses, it shows the
     circles of `UseBubble`, with the same names and keys. More uses show
     the uses left in a pill, named "{title}, 5 of 7 {unit} left". With

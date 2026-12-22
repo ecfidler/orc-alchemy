@@ -15,8 +15,6 @@ export interface AbilityRow {
   /** The key of the item. The skipped rows (state/skipped-uses.ts) use it. */
   id: string;
   name: string;
-  /** The description, which the matches of the reading point into. */
-  text: string;
   reading: ItemSuggestion | ItemHint;
 }
 
@@ -36,7 +34,7 @@ function rowOf({ id, item }: MagicItemRecord): AbilityRow | null {
   if (uses?.amount !== undefined || uses?.options?.length || homebrewConsumable(item)) return null;
   const text = (item as ItemRecord)[tag(`${MAGIC_ITEM_NS}description`)];
   const reading = typeof text === "string" ? readItemText(text) : null;
-  return reading && { id, name: magicItemName(item).trim() || id || "Unnamed magic item", text: String(text), reading };
+  return reading && { id, name: magicItemName(item).trim() || id || "Unnamed magic item", reading };
 }
 
 /** The rows of the stored magic items, on or off, in their order in My Content. The row of an item object is worked out once. */

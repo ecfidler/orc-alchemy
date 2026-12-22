@@ -221,7 +221,7 @@ const Row = memo(function Row({
   problems: UsesProblems;
   onChange: (id: string, next: (draft: AbilityDraft) => AbilityDraft) => void;
 }) {
-  const { id, name, text, reading } = row;
+  const { id, name, reading } = row;
   const hint = reading.kind === "hint";
   return (
     <Card
@@ -238,7 +238,7 @@ const Row = memo(function Row({
         </>
       }
     >
-      <Quotes text={text} matches={reading.matches} />
+      <Quotes text={reading.description} matches={reading.matches} />
       {hint && <p className="text-[14.5px] text-ink-muted">The text may describe abilities, but gives no clear amount. Set them by hand.</p>}
       <ItemUsesFields name={name} nameAll value={draft.uses} onChange={(uses) => onChange(id, () => ({ checked: isFilled(uses), uses }))} problems={problems} />
     </Card>

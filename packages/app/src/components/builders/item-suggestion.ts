@@ -3,13 +3,15 @@
 // that say it, the uses fields of the suggestion, and its words. A pure model: the form draws the yellow lines, and the
 // page Review abilities can draw a row (ORC-569).
 import { plural } from "../../compendium/list.ts";
-import { type ItemUsesReading, readItemUses } from "../../engine/item-uses-text.ts";
+import { emphasisMarks, type ItemUsesReading, readItemUses } from "../../engine/item-uses-text.ts";
 import type { ItemUses } from "../../items/facts.ts";
 import { type UsesDraft, usesDraft } from "../../items/uses-form.ts";
 import { matchOf, type Span, sentences, type TextMatch } from "./suggestion-text.ts";
 
 /** Where the text says it. */
 interface ItemTextQuote {
+  /** The description without its marks (plainText). The matches point into it. */
+  description: string;
   /** Each phrase with its sentence, in the order of the text. */
   matches: TextMatch[];
   /** The sentences of the phrases, joined with " … " when they are apart. */
@@ -40,6 +42,33 @@ function joinedSpans(text: string, spans: Span[]): Span[] {
   return joined;
 }
 
+/** A link of Markdown, `[<text>](<address>)`, with its text as the group. */
+const MARKDOWN_LINK = /\[([^[\]]+)\]\([^()\s]*\)/g;
+
+/**
+ * The text without the marks of emphasis and of links, and `placeOf`: the place in it of a place in the text as given.
+ * The marks come from the whole text, because a sentence can hold only one mark of a pair.
+ */
+function plainText(text: string): { plain: string; placeOf: (at: number) => number } {
+  const hidden = new Set<number>();
+  const hide = (start: number, end: number) => {
+    for (let i = start; i < end; i++) hidden.add(i);
+  };
+  for (const { start, end } of emphasisMarks(text)) hide(start, end);
+  for (const link of text.matchAll(MARKDOWN_LINK)) {
+    // "[" before the text, and "](" with the address and ")" after it.
+    hide(link.index, link.index + 1);
+    hide(link.index + 1 + link[1].length, link.index + link[0].length);
+  }
+  let plain = "";
+  const places: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    places.push(plain.length);
+    if (!hidden.has(i)) plain += text[i];
+  }
+  return { plain, placeOf: (at) => places[at] ?? plain.length };
+}
+
 type SuggestedUses = Extract<ItemUsesReading, { kind: "suggestion" }>["uses"];
 
 /** The suggested uses in the shape of the app. The unit "use" is the default, thus it is no name. */
@@ -65,16 +94,18 @@ const suggestedWords = ({ unit, amount, recharge, recover, options }: SuggestedU
 export function readItemText(text: string): ItemSuggestion | ItemHint | null {
   const reading = readItemUses(text);
   if (reading === null) return null;
-  const sentenceSpans = sentences(text);
-  const matches = reading.spans.map((phrase) => matchOf(text, sentenceSpans, phrase));
+  // The rules read the marks, as in a list of options, and the user reads the text without them.
+  const { plain, placeOf } = plainText(text);
+  const sentenceSpans = sentences(plain);
+  const matches = reading.spans.map(({ start, end }) => matchOf(plain, sentenceSpans, { start: placeOf(start), end: placeOf(end) }));
   const quote = joinedSpans(
-    text,
+    plain,
     matches.map((match) => match.sentence),
   )
-    .map(({ start, end }) => text.slice(start, end).replace(/\s+/g, " "))
+    .map(({ start, end }) => plain.slice(start, end).replace(/\s+/g, " "))
     .join(" … ");
-  if (reading.kind === "hint") return { kind: "hint", matches, quote };
-  return { kind: "suggestion", matches, quote, draft: usesDraft(appUses(reading.uses), false), text: suggestedWords(reading.uses) };
+  if (reading.kind === "hint") return { kind: "hint", description: plain, matches, quote };
+  return { kind: "suggestion", description: plain, matches, quote, draft: usesDraft(appUses(reading.uses), false), text: suggestedWords(reading.uses) };
 }
 
 /** True for a type that one use takes away: a potion or a scroll. */

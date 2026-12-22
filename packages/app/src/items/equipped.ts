@@ -22,6 +22,7 @@ import { attunedItems, hand, pickedItems, setCarried, storedItems, withoutWorn, 
 import { type AcPick, acPick } from "../engine/play.ts";
 import { changeItemFacts, itemFacts, type RemovedItem, setItemFacts, withCustomIds } from "./facts.ts";
 import { type ItemList, itemIdentity, MAGIC_LISTS } from "./identity.ts";
+import { needsAttunement } from "./item-lines.ts";
 
 /** The attunement limit. Attune always works; more attuned items than this are over the limit. */
 export const ATTUNEMENT_LIMIT = 3;
@@ -47,12 +48,11 @@ const keywordOf = (record: Record<string, unknown>, key: string) => {
 
 /**
  * The info of an item from its content record: an SRD record of the engine lists (armor.json, magic-items.json), or a
- * homebrew magic item. An item needs attunement when its list `orcpub.dnd.e5.magic-items/attunement` has a value.
+ * homebrew magic item. It needs attunement when its line says so (needsAttunement), as in the Compendium.
  */
 export function itemInfo(record: Record<string, unknown>): ItemInfo {
-  const attunement = part(record, "orcpub.dnd.e5.magic-items/attunement");
   const shield = ["type", "base-armor", "orcpub.dnd.e5.magic-items/item-subtype", "key"].some((key) => keywordOf(record, key) === "shield");
-  return { attunement: Array.isArray(attunement) && attunement.length > 0, shield };
+  return { attunement: needsAttunement(record), shield };
 }
 
 /**

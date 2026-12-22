@@ -43,7 +43,7 @@ const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i
  * (ORC-472). Without it, as in the builder preview and the 2024 sheet, the open tab is not kept.
  * `edition`: the rules of the character, "2014" by default. A 2024 sheet has the tab Species and no group.
  * `inventory`: the Inventory of the character (ORC-556). With it, the Equipment box has the doors of the Inventory
- * popup, and the sheet holds the popup. Without it, as in the builder preview and the 2024 sheet, the box has no door.
+ * popup, and the sheet holds the popup. Without it, as in the 2024 sheet, the box has no door.
  */
 export function CharacterSheet({
   sheet,

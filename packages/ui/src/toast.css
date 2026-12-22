@@ -170,6 +170,34 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * Under 720px each button has a tap area 40px high (ORC-570), and the toast keeps its size. The area is 8px above and
+   * below the 24px button; the padding of the note has the place of it, because the clip-path clips a tap too. The X
+   * draws its cross with its pseudo-elements, thus the button itself is 40px high, with the cross at the same place.
+   */
+  @media (max-width: 719.98px) {
+    .ui-toast .ui-button {
+      min-height: 24px;
+    }
+    .ui-toast-note-paper > .ui-button {
+      position: relative;
+    }
+    .ui-toast .ui-button::after {
+      content: "";
+      position: absolute;
+      inset: -9px -1px;
+    }
+    .ui-toast-line > .ui-toast-x {
+      top: -3px;
+      height: 40px;
+    }
+    /* No box on hover: it would show the tap area. */
+    .ui-toast-line > .ui-toast-x:hover {
+      background: transparent;
+      border-color: transparent;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .ui-toast-status,
     .ui-toast-status:where([data-leaving]),

@@ -175,6 +175,8 @@ export interface SlotCirclesProps {
   onChange?: (marked: number) => void;
   /** With `onChange`: the state that a screen reader reads after the label. "{marked} of {count}" by default. */
   valueText?: (marked: number, count: number) => string;
+  /** Without `onChange`: the full name of the count, in place of "{label}: {marked} of {count}". */
+  countName?: string;
   /** "vertical" puts the circles in a column, the first at the top. The arrow keys stay the same. */
   orientation?: "horizontal" | "vertical";
   /**
@@ -188,7 +190,8 @@ export interface SlotCirclesProps {
 /**
  * A row of `count` plain circles, or diamonds with `shape="diamond"`. The
  * first `marked` circles fill solid in `color`. Without `onChange` it shows
- * a count and takes no clicks; its name is "{label}: {marked} of {count}".
+ * a count and takes no clicks; its name is "{label}: {marked} of {count}",
+ * or the `countName`.
  * With `mark="slash"` a marked circle stays empty and gets a slash.
  *
  * With `onChange` the user changes it, by the rule "one more, one less": a
@@ -212,6 +215,7 @@ export function SlotCircles({
   mark = "fill",
   onChange,
   valueText = defaultValueText,
+  countName,
   orientation = "horizontal",
   copy = false,
 }: SlotCirclesProps) {
@@ -236,7 +240,7 @@ export function SlotCircles({
   };
   if (!onChange) {
     return (
-      <span role="img" aria-label={`${label}: ${marked} of ${count}`} {...common}>
+      <span role="img" aria-label={countName ?? `${label}: ${marked} of ${count}`} {...common}>
         {circles}
       </span>
     );

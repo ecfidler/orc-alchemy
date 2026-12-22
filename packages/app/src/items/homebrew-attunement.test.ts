@@ -4,8 +4,9 @@ import { expect, test } from "vitest";
 import { MI, magicItem, subtypes } from "../compendium/test-magic-items.ts";
 import { fighter, inventoryFor, inventoryTestHooks, withItem } from "../components/test-inventory.tsx";
 import { engine, type StrictEntity } from "../engine/engine.ts";
+import { itemInfo } from "./equipped.ts";
 import { equipInventoryItem } from "./inventory.ts";
-import type { Rec } from "./item-lines.ts";
+import { needsAttunement, type Rec } from "./item-lines.ts";
 
 inventoryTestHooks();
 
@@ -24,6 +25,21 @@ test("the checkbox of a homebrew item is Attuned when its record requires attune
   const id = "other-magic-items/ember-ring";
   expect(rowOf(entity, storedItem("Ember Ring", "ring", ATTUNEMENT), id)).toMatchObject({ homebrew: true, control: "Attuned", attuned: true });
   expect(rowOf(entity, storedItem("Ember Ring", "ring"), id)).toMatchObject({ homebrew: true, control: "Equipped", attuned: false });
+});
+
+test("itemInfo and the Compendium agree on each form of the attunement; true requires attunement", () => {
+  for (const [value, needs] of [
+    [true, true],
+    [["~:any"], true],
+    [["~:wizard"], true],
+    [[], false],
+    [false, false],
+    [undefined, false],
+  ]) {
+    const record = magicItem("Ember Ring", "ring", { [`${MI}attunement`]: value });
+    expect(itemInfo(record).attunement, String(value)).toBe(needs);
+    expect(needsAttunement(record), String(value)).toBe(needs);
+  }
 });
 
 test("the row of each base item of a homebrew weapon has the attunement of the record", () => {

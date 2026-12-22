@@ -119,17 +119,29 @@ test("given 3 Potions of Healing, Use takes 1: the quantity is 2 and the toast s
   openItem("Potion Of Healing");
   // A consumable item has no count.
   expect(panel().queryByRole("group", { name: "Uses" })).toBeNull();
-  fireEvent.click(panel().getByRole("button", { name: "Use: Potion Of Healing" }));
+  fireEvent.click(panel().getByRole("button", { name: "Use Potion Of Healing" }));
   await waitFor(() => expect(quantity()).toBe("Quantity2"));
   expect(screen.getByText("Potion Of Healing: 1 used, 2 left.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(quantity()).toBe("Quantity3"));
 });
 
+test("given a Potion of healing in Gear and one in Magic items, Use of the magic potion does not change the quantity of the gear potion", async () => {
+  const entity = withQuantity(withQuantity(fighter(), "equipment", "potion-of-healing", 2), "other-magic-items", "potion-of-healing", 3);
+  const { container } = showPage(entity, playOf);
+  const quantityOf = (identity: string) => container.querySelector(`[data-equipment-line="${identity}"]`)?.textContent;
+  const gear = quantityOf("equipment/potion-of-healing");
+  expect(gear).toContain("×2");
+  const line = container.querySelector<HTMLElement>('[data-equipment-line="other-magic-items/potion-of-healing"]')!;
+  fireEvent.click(within(line).getByRole("button", { name: /^Use / }));
+  await waitFor(() => expect(quantityOf("other-magic-items/potion-of-healing")).toContain("×2"));
+  expect(quantityOf("equipment/potion-of-healing")).toBe(gear);
+});
+
 test("given a quantity of 0, the row stays and the Use button is disabled", () => {
   showPage(withQuantity(fighter(), "other-magic-items", "potion-of-healing", 0), playOf);
   openItem("Potion Of Healing");
-  const use = panel().getByRole("button", { name: "Use: Potion Of Healing" });
+  const use = panel().getByRole("button", { name: "Use Potion Of Healing" });
   expect(use.getAttribute("aria-disabled") ?? use.getAttribute("disabled")).not.toBeNull();
 });
 
@@ -144,7 +156,7 @@ test("when the user sets the Staff of Fire to 12 charges and saves, the count sh
   // The form opens with the uses of the item, in place of the quantity and the count.
   expect(within(form).getByRole<HTMLInputElement>("textbox", { name: "Uses" }).value).toBe("10");
   expect(within(form).getByRole<HTMLInputElement>("textbox", { name: "Roll" }).value).toBe("1d6 + 4");
-  expect(within(form).getByRole<HTMLInputElement>("textbox", { name: "Option 2 name" }).value).toBe("Fireball");
+  expect(within(form).getByRole<HTMLInputElement>("textbox", { name: "Name, option 2" }).value).toBe("Fireball");
   expect(quantity()).toBeUndefined();
   type("Uses", "12");
   fireEvent.click(within(form).getByRole("button", { name: "Save" }));
@@ -152,6 +164,26 @@ test("when the user sets the Staff of Fire to 12 charges and saves, the count sh
   expect(screen.getByText("Staff Of Fire: the interactivity is set by hand.")).toBeTruthy();
   expect(allItemFacts(current).get(STAFF)?.uses?.amount).toBe(12);
   expect(allItemFacts(current).get(STAFF)?.uses?.options).toHaveLength(3);
+});
+
+test("a focus that is on another element when the uses form closes stays there, and a later render does not move it", async () => {
+  showPage(withStaff(), playOf);
+  openItem("Staff Of Fire");
+  const link = () => panel().getByRole("button", { name: "Change interactivity" });
+  fireEvent.click(link());
+  const search = dialog().getByRole("textbox", { name: "Search items" });
+  search.focus();
+  fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(search);
+  search.blur();
+  fireEvent.click(panel().getByRole("button", { name: "Spend 1 Charges" }));
+  await waitFor(() => expect(pool(9, 10)).toBeTruthy());
+  expect(document.activeElement).not.toBe(link());
+  // With the focus in the form, it goes to the link.
+  fireEvent.click(link());
+  panel().getByRole("button", { name: "Cancel" }).focus();
+  fireEvent.click(panel().getByRole("button", { name: "Cancel" }));
+  expect(document.activeElement).toBe(link());
 });
 
 test("when the user clicks Back to the SRD interactivity, the count shows 10, and Undo gives the uses by hand back", async () => {
@@ -175,7 +207,7 @@ test("given a Lantern with no uses, Add interactivity opens the form with empty 
   expect(within(form).getByRole<HTMLInputElement>("textbox", { name: "Uses" }).value).toBe("");
   expect(within(form).queryByRole("textbox", { name: "Unit name" })).toBeNull();
   expect(within(form).getByRole("checkbox", { name: "Consumable" }).getAttribute("aria-checked")).toBe("false");
-  expect(within(form).queryByRole("textbox", { name: "Option 1 name" })).toBeNull();
+  expect(within(form).queryByRole("textbox", { name: "Name, option 1" })).toBeNull();
   fireEvent.click(within(form).getByRole("button", { name: "Cancel" }));
   expect(quantity()).toBe("Quantity1");
 });
@@ -248,7 +280,7 @@ test("the form of a custom item has the uses fields: a save writes the uses and 
   await waitFor(() => expect(panel().getByText("Custom item, gear")).toBeTruthy());
   expect(itemFacts(current, added.identity)).toMatchObject({ uses: { amount: 2, unit: "sip" }, consumable: true });
   // A consumable item has a Use button and no count.
-  expect(panel().getByRole("button", { name: "Use: Shrine water" })).toBeTruthy();
+  expect(panel().getByRole("button", { name: "Use Shrine water" })).toBeTruthy();
 });
 
 test("a custom item with uses has Remove the interactivity, with Undo", async () => {

@@ -140,7 +140,11 @@ describe("the amount and the recharge", () => {
     ["It can't be used again until you finish a long or short rest.", 1, "short-rest"],
     ["It can't be used again until you finish a long rest.", 1, "long-rest"],
     ["You can use it to jump. A creature that you hit three times falls. It can't be used again until the next dawn.", 1, "dawn"],
-  ])("reads the number of uses in the sentence of the cooldown: %s", (text, amount, recharge) => {
+    ["You can use this property three times. It can't be used again until the next dawn.", 3, "dawn"],
+    ["You can cast fly from it twice. The ring can't be used again until you finish a long rest.", 2, "long-rest"],
+    ["You can use this property three times. It can't be used again until 7 days have passed.", 3, "7 days"],
+    ["You can use the bell three times. It is loud. It can't be used again until the next dawn.", 1, "dawn"],
+  ])("reads the number of uses in the sentence of the cooldown, or in the one before it: %s", (text, amount, recharge) => {
     expect(suggestItemUses(text)).toEqual({ unit: "use", amount, recharge, recover: "all" });
   });
 });

@@ -101,6 +101,21 @@ test("the search: dag shows the Dagger only, and the X clears it", () => {
   expect(document.activeElement).toBe(search);
 });
 
+test("a search does not change the item in the panel, and with no match the list says No items match.", () => {
+  const inventory = inventoryFor(withItem(fighter(), "weapons", "dagger"));
+  showPopup(inventory, inventory.items[0].identity);
+  const name = panelHeading()?.textContent;
+  expect(name).not.toBe("Dagger");
+  const search = dialog().getByRole("textbox", { name: "Search items" });
+  fireEvent.change(search, { target: { value: "dag" } });
+  expect(panelHeading()?.textContent).toBe(name);
+  expect(dialog().queryByText("No items match.")).toBeNull();
+  fireEvent.change(search, { target: { value: "zzz" } });
+  expect(dialog().getByText("No items match.")).toBeTruthy();
+  expect(listGroups()).toEqual([]);
+  expect(panelHeading()?.textContent).toBe(name);
+});
+
 test("the header boxes: Weight, Attuned and Gold, and the mark Over the limit as text past the limit", () => {
   let entity = fighter();
   for (const key of ["ring-of-protection", "cloak-of-protection", "pearl-of-power"])
@@ -131,8 +146,8 @@ test("a row shows the quantity, the blue mark of the uses and the tag Attuned; t
   expect(document.querySelector("[data-pane=item] dl")?.textContent).toBe("Quantity1");
   const count = within(document.querySelector<HTMLElement>("[data-pane=item]")!).getByRole("group", { name: "Charges" });
   expect(count.textContent).toContain("Dawn (1d6 + 1)");
-  // With no play controls, the circles show the spent uses and take no clicks.
-  expect(within(count).getByRole("img", { name: "Charges uses spent: 0 of 7" })).toBeTruthy();
+  // With no play controls, the circles show the count and take no clicks.
+  expect(within(count).getByRole("img", { name: "Charges, 7 of 7 charges left" })).toBeTruthy();
 });
 
 test("the item panel of a custom item: the type line, the notes one time, and no link", () => {
@@ -230,7 +245,7 @@ test("on a phone the list and the item are two views, with Back to the list", as
   expect(panelHeading()?.textContent).toBe(inventory.items[2].name);
 });
 
-test("the builder preview has no door", () => {
+test("a sheet with no Inventory (the 2024 sheet) has no door", () => {
   const entity = fighter();
   inRouter(<CharacterSheet sheet={toSheet(built(entity), entity)} preview />);
   expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();

@@ -250,6 +250,8 @@ export async function addItems(page: Page, ...items: (string | [name: string, ba
     const [name, base] = typeof item === "string" ? [item, null] : item;
     await part.getByRole("textbox", { name: "Search all items" }).fill(name);
     // The row of the typed name is first, and it can have the same name.
+    // The rows of the items come after it, so wait for one: else the click adds a custom item.
+    await expect(part.locator('[data-add-row]:not([data-add-row="typed"])').first()).toBeVisible();
     if (base === null)
       await part
         .getByRole("button", { name: `Add ${name}`, exact: true })

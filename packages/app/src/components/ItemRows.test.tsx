@@ -93,10 +93,10 @@ test("a consumable item is one line with its quantity and Use; at 0 the row stay
   const line = () => box().getByRole("tabpanel").querySelector<HTMLElement>(`[data-item-row="${POTION}"]`)!;
   expect(line().textContent).toBe("Potion Of HealingUse");
   expect(within(line()).queryByRole("button", { name: /, open$/ })).toBeNull();
-  fireEvent.click(within(line()).getByRole("button", { name: "Use: Potion Of Healing" }));
+  fireEvent.click(within(line()).getByRole("button", { name: "Use Potion Of Healing" }));
   await waitFor(() => expect(line().textContent).toBe("Potion Of Healing ×0Use"));
   expect(screen.getByText("Potion Of Healing: 1 used, 0 left.")).toBeTruthy();
-  expect(within(line()).getByRole("button", { name: "Use: Potion Of Healing" }).getAttribute("aria-disabled")).toBe("true");
+  expect(within(line()).getByRole("button", { name: "Use Potion Of Healing" }).getAttribute("aria-disabled")).toBe("true");
 });
 
 test("an item with options and no count is a heading with its options, and an own count of an option is its own bubble", () => {
