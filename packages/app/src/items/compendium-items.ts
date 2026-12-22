@@ -4,8 +4,10 @@
 
 import type { ItemList } from "./identity.ts";
 
-/** The type words of the item types in the Compendium. */
-export type ItemWord = "weapons" | "armor" | "gear" | "magic-items";
+/** The item types of the Compendium, by the word of each in an address, in the order of the Scope table of the spec. */
+export const ITEM_WORDS = ["weapons", "armor", "gear", "magic-items"] as const;
+
+export type ItemWord = (typeof ITEM_WORDS)[number];
 
 const LIST_WORDS: Partial<Record<ItemList, ItemWord>> = {
   weapons: "weapons",

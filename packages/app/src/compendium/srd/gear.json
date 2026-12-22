@@ -18,7 +18,7 @@
       "key": "holy-symbol",
       "name": "Holy Symbol",
       "text": [
-        "A holy symbol is a representation of a god or pantheon. It might be an [[gear:amulet|amulet]] depicting a symbol representing a deity, the same symbol carefully engraved or inlaid as an [[gear:emblem|emblem]] on a [[armor:shield|shield]], or a tiny box holding a fragment of a sacred relic. Appendix PH-B \"Fantasy-Historical Pantheons\" lists the symbols commonly associated with many gods in the multiverse. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] can use a holy symbol as a spellcasting focus. To use the symbol in this way, the caster must hold it in hand, wear it visibly, or bear it on a [[armor:shield|shield]]."
+        "A holy symbol is a representation of a god or pantheon. It might be an [[gear:amulet|amulet]] depicting a symbol representing a deity, the same symbol carefully engraved or inlaid as an [[gear:emblem|emblem]] on a [[armor:shield|shield]], or a tiny box holding a fragment of a sacred relic. Appendix PH-B \"Fantasy-Historical Pantheons\" lists the symbols commonly associated with many gods in the multiverse. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] can use a [[gear:holy-symbol|holy symbol]] as a spellcasting focus. To use the symbol in this way, the caster must hold it in hand, wear it visibly, or bear it on a [[armor:shield|shield]]."
       ]
     },
     {
@@ -685,7 +685,7 @@
     {
       "key": "spellbook",
       "name": "Spellbook",
-      "text": ["Essential for wizards, a spellbook is a leather-bound tome with 100 blank vellum pages suitable for recording spells."]
+      "text": ["Essential for [[classes:wizard|wizards]], a spellbook is a leather-bound tome with 100 blank vellum pages suitable for recording spells."]
     },
     {
       "key": "spikes-iron",

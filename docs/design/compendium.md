@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T00:43:45Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -169,6 +169,8 @@ Each row and each entry shows its source.
   display name when it has one. See
   [The display name of a pack](#the-display-name-of-a-pack). It is not
   the `option-pack` field of the item, which can differ.
+* The source of a homebrew magic item reads "Homebrew". A magic item is
+  in no pack.
 
 ## The display name of a pack
 
@@ -262,11 +264,22 @@ hold the same key.[^orc-381] The Compendium does not hide one of them.
   |---|---|
   | Class, subclass, race, subrace, spell, background | The item of the last pack that is on which has the key, or else the SRD item |
   | Feat, eldritch invocation, pact boon | The SRD item, or else the item of the last pack that is on |
-  | Magic item | The SRD item, or else the homebrew item. A test of the index checks this case with the engine: the engine puts the homebrew items first in its option list, and the SRD item wins in its key map (ORC-526). |
+  | Magic item | The SRD item for each engine option that the SRD also has, or else the homebrew item |
 
   The last pack is the last in the order in which the engine reads the
   packs: the order of the `homebrew` view. A test of the index compares
-  the rule of each type with the engine.
+  the rule of each type with the engine. A link by key to a magic item
+  opens the SRD entry when the SRD has the key.
+
+  A homebrew magic item can have more than one engine option. Its entry
+  shows the line below only when the SRD has all its options. The line
+  names the SRD entry with the first of them. For example, a homebrew
+  "Longsword +1" names "Weapon, +1".
+
+  One exception is a homebrew item with the name of a magic item outside
+  SRD 5.1, for example "Alchemy Jug". When the engine has all its options,
+  a character gets the engine item. The homebrew entry shows no line,
+  because the Compendium has no entry of the engine item to link to.
 
 * The entry of an item that a character does not get shows one line
   under its source. The line names the source that characters use, and
@@ -323,9 +336,11 @@ The Compendium has these pages.[^orc-384]
 * The pages are in the router of `packages/app/src/routes/routes.tsx`.
   The code of the Compendium pages, the index and the SRD text files are
   chunks of their own. The code of the pages loads only when a Compendium
-  page opens. The Inventory of a character also loads the index, for the
-  links of [the item view](inventory.md#the-item-view), and the text of
-  the item that it shows.
+  page opens. The Inventory of a character loads the text of the item
+  that it shows. It loads the index only for an item with links in
+  [the item view](inventory.md#the-item-view): a pack with contents, or a
+  text with a marked link. The links are plain text until the index is
+  there.
 
 ## The filters of a list are in its address
 
@@ -367,7 +382,9 @@ are three cases.[^orc-422] In the texts below,
 the address, or the display name of a pack that has one.
 
 * **An SRD address with a key that does not exist.** The heading is
-  "This entry is not in the Compendium". The page has no other text.
+  "This entry is not in the Compendium". The page has no other text. The
+  address of a homebrew magic item that is off, or that the browser does
+  not have, shows the same page.
 * **A pack address whose pack is not in the index**, because the browser
   does not have the pack or because the pack is off. A link of another
   person to their homebrew content gives this case. The heading is "The
@@ -493,7 +510,10 @@ From the top:
    640px wide (the `sm` breakpoint) they are on one row, and each takes
    half of the width.[^orc-409]
 3. **The filter row.** The spells, gear and magic items lists have
-   one. The row of the gear list is the menu Category.
+   one. The row of the gear list is the menu Category. The row of the
+   magic items list is the chips Rarity, the menu Type, and Attunement
+   with the values Any, Yes and No. At 390 the chips are one line that
+   scrolls sideways, as the level chips of the spells.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
    example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
@@ -507,7 +527,7 @@ ignores case, and it finds the text anywhere in the name.
 
 **The source filter** is a select with these values: All sources, SRD,
 Homebrew, and each pack that is on and has an item of the type. Homebrew
-shows the items of all packs.
+shows the items of all packs and the homebrew magic items.
 
 **No items.** When no item agrees with the filters, the place of the
 items shows, for example, "No spells match. Change the search or clear
@@ -555,6 +575,8 @@ The class list is a grid of cards. Each other list is a table.
   races. It has the label and no indent.
 * A cell of a weapon, an armor or a gear item shows a dash when the data
   has no value for it.
+* The Attunement cell of a magic item is "Yes" or "No". A homebrew magic
+  item with no type or no rarity has an empty cell.
 * The Ability scores cell is short, for example "Dex +2, Int +1".
 * The Speed cell is, for example, "30 ft."
 * A click on the heading Name or Source sorts the table by
@@ -579,8 +601,8 @@ Each entry is a page of its own. From the top:
    entry is "Races", as a link to the races list.[^orc-404]
 2. **The name** of the item as the heading. A class entry of an SRD class
    shows the class icon before the name.
-3. **The source**, and for a pack item the Edit button at the right of
-   the same row.
+3. **The source**, and for a homebrew item the Edit button at the right
+   of the same row.
 4. **The line about the other source**, only when a character does not
    get this item. See
    [Two items with the same key](#two-items-with-the-same-key).
@@ -641,7 +663,8 @@ The look of the frame:
 ## The Edit button
 
 The Edit button of a homebrew entry opens the homebrew form of the item,
-`content/edit/:type/:pack/:key`.[^orc-385]
+`content/edit/:type/:pack/:key`.[^orc-385] The form of a homebrew magic
+item, which is in no pack, has the address `content/edit/magicItem/:key`.
 
 * Save and Cancel of the form return to the entry. When the save changes
   the key of the item, the form returns to the entry at the new address.
@@ -734,13 +757,18 @@ The rules of the four item types (ORC-526).[^orc-526]
   weapons. A Longsword +1 of a character links to that entry. The names
   are those of the engine, so "Armor of Resistance (Acid)" and each Ioun
   Stone keep their own entries. The address uses the key of the name.
+  The entry shows the weight and the cost only when they are the same for
+  each option of the name. When a name in "Base items" has a comma, for
+  example "Crossbow, light", semicolons divide the names.
 * **A homebrew magic item** that is on has a row and an entry. Its
   source reads "Homebrew", and its address is
   `/compendium/magic-items/homebrew/<key>`. The entry shows the type
   line, the base items, the attack and damage bonus, the AC bonus and
-  the description. It makes no sentences from the other modifiers. The
-  Edit button opens the magic item form, and the form returns to the
-  entry. A homebrew magic item that is off has no row and no entry.
+  the description. The bonuses have the labels of the form, for example
+  "Magical attack bonus". One base item has the label "Base item". It
+  makes no sentences from the other modifiers. The Edit button opens the
+  magic item form, and the form returns to the entry. A homebrew magic
+  item that is off has no row and no entry.
 * A pack holds no weapons, armor, gear or magic items. Thus the Weapons,
   Armor and Gear lists show SRD items only.
 * **The 20 engine names outside SRD 5.1** have no row and no entry. The
@@ -1337,7 +1365,10 @@ A relation and a marked link hold a type and a key, and no source.
 * The magic items are in a table below the packs: the name, the "In
   characters" box, Edit and Delete. The line above it says: "Magic items
   come from a Dungeon Master's Vault export (dmv-export.json) or from the
-  magic item form. .orcbrew files cannot hold them." The magic items and the other types that are not in
+  magic item form. .orcbrew files cannot hold them." The name of a magic
+  item that is on is a link to its entry, at
+  `/compendium/magic-items/homebrew/{key}`. The name of a magic item that
+  is off is not a link. The items of the types that are not in
   the Compendium have no link.
 * An error of an action, for example a write that failed, is a line in
   `--danger` under the row of the controls.[^orc-491] It is not in the

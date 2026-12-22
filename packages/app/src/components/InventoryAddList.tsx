@@ -14,10 +14,8 @@
 import { Button, Label, ListRow, Select } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { itemLinkIn } from "../compendium/EntryText.tsx";
-import { type CompendiumIndex, TYPES } from "../compendium/index.ts";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
-import { compendiumLink, type InventoryItem } from "../items/inventory.ts";
+import { compendiumLink, homebrewLink, type InventoryItem } from "../items/inventory.ts";
 import {
   ADD_TYPES,
   type AddOption,
@@ -52,9 +50,6 @@ const ADD_ROW = "data-add-row";
 /** The attribute of the search field "Search all items". */
 export const ADD_SEARCH = "data-add-search";
 
-/** The type words of the Compendium today: an item of another type has no link. */
-const ENTRY_WORDS: readonly string[] = TYPES.map((type) => type.word);
-
 /** The rows of the start view. */
 const CUSTOM_ROW = "A custom item";
 /** The row of a typed name: '"shrine water" as a custom item'. */
@@ -69,15 +64,12 @@ type Shown = { row: AddRow } | { custom: string } | null;
  */
 export function InventoryAddPanes({
   items,
-  index,
   controls,
   onAdded,
   panes,
   twoViews,
 }: {
   items: readonly InventoryItem[];
-  /** The index of the Compendium, for the links of the item view. Without it, they show as text. */
-  index?: CompendiumIndex;
   controls: ItemControls;
   onAdded: () => void;
   /** The ref of the element of the panes, for the frame that holds them. */
@@ -137,7 +129,6 @@ export function InventoryAddPanes({
             key={shown.row.id}
             row={shown.row}
             items={items}
-            index={index}
             onAdd={(option) => {
               addOption(option);
               if (twoViews) show(null);
@@ -303,17 +294,20 @@ export const inTheInventory = (have: number) => `In the inventory: ${have}`;
 
 /**
  * The panel of a row: the name, the type line, "In the inventory: 2", the field "Base item" of a magic item with more
- * base items, the item view, the link to the Compendium, and "Add to the inventory". A homebrew item and an engine item
- * outside SRD 5.1 have no link.
+ * base items, the item view, the link to the Compendium, and "Add to the inventory". An engine item outside SRD 5.1 has no
+ * link.
  */
-function AddPanel({ row, items, index, onAdd }: { row: AddRow; items: readonly InventoryItem[]; index?: CompendiumIndex; onAdd: (option: AddOption) => void }) {
+function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly InventoryItem[]; onAdd: (option: AddOption) => void }) {
   const headingId = useId();
   const Heading = `h${useItemHeadingLevel()}` as const;
   const [key, setKey] = useState(row.options[0]!.key);
   const option = row.options.find((o) => o.key === key) ?? row.options[0]!;
   const view: ViewedItem = row.record ? { list: option.list, key: option.key, record: row.record } : { list: option.list, key: option.key };
   const line = useItemLine(view);
-  const link = row.homebrew ? undefined : compendiumLink(option.list, option.key, option.name, ENTRY_WORDS, row.name === option.name ? undefined : row.name);
+  // The row of a magic item is its name, and so is the entry.
+  const link = row.record
+    ? homebrewLink(row.record, row.name)
+    : compendiumLink(option.list, option.key, row.name, row.name === option.name ? undefined : row.name);
   return (
     <article aria-labelledby={headingId}>
       <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -330,7 +324,7 @@ function AddPanel({ row, items, index, onAdd }: { row: AddRow; items: readonly I
           <Select aria-label="Base item" value={option.key} onValueChange={setKey} options={row.options.map((o) => [o.key, o.base] as [string, string])} />
         </label>
       )}
-      <ItemView key={option.key} item={view} index={index} itemLink={itemLinkIn(index)} withoutLine weightDash />
+      <ItemView key={option.key} item={view} weight={option.weight} loadIndex withoutLine weightDash />
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-rule pt-3 font-sans text-[13.5px]">
         {link && (
           <Link to={link.to} className="underline underline-offset-2 max-[719px]:inline-block max-[719px]:py-2.5">

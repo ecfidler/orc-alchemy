@@ -1,8 +1,7 @@
-// The Inventory of the open character (ORC-556), for the sheet page and the Equipment step of the builder: the model of inventory.ts with the data that it
-// needs, loaded one time. Null until the character and the data are there. Also the size of a race, which the Race step
-// of the builder reads too (ORC-565).
+// The Inventory of the open character (ORC-556), for the sheet page and the Equipment step of the builder: the model of
+// inventory.ts with the data that it needs, loaded one time. Null until the character and the data are there. Also the
+// size of a race, which the Race step of the builder reads too (ORC-565).
 import { useEffect, useMemo, useState } from "react";
-import { TYPES } from "../compendium/index.ts";
 import { isMap, magicItemKey, tag, untag } from "../engine/content.ts";
 import { packItemByOptionKey } from "../engine/custom.ts";
 import { RACE_TYPE } from "../engine/custom-origin.ts";
@@ -37,7 +36,14 @@ const loads = new Map<boolean, Promise<LoadedData>>();
 function loadData(withMagic: boolean): Promise<LoadedData> {
   let load = loads.get(withMagic);
   if (load === undefined) {
-    load = Promise.all([srdList("armor"), withMagic ? srdList("magic-items") : [], srdList("races"), itemWeights(), loadWeightRules(), loadItemData()]).then(
+    load = Promise.all([
+      srdList("armor"),
+      withMagic ? srdList("magic-items") : [],
+      srdList("races"),
+      itemWeights(withMagic),
+      loadWeightRules(),
+      loadItemData(),
+    ]).then(
       ([armor, magicItems, races, engineWeights, rules]) => ({ armor, magicItems, races, engineWeights, rules }),
       (error) => {
         loads.delete(withMagic);
@@ -48,9 +54,6 @@ function loadData(withMagic: boolean): Promise<LoadedData> {
   }
   return load;
 }
-
-/** The type words of the Compendium today. */
-const ENTRY_WORDS: readonly string[] = TYPES.map((type) => type.word);
 
 /** The size of a race by its key; undefined for a race whose record has none, or that has no record. */
 type RaceSizeOf = (raceKey: string) => Size | undefined;
@@ -139,7 +142,6 @@ export function useInventory(): Inventory | null {
       ...fixed,
       itemName: (key) => sheetContent?.itemNames.get(key) ?? keyToName(key),
       homebrew,
-      compendiumWords: ENTRY_WORDS,
       raceSize,
     });
   }, [entity, built, fixed, homebrew, sheetContent, raceSize]);

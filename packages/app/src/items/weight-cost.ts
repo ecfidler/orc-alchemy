@@ -9,6 +9,9 @@ import { costText, enginePounds, field, type Rec, weightText } from "./item-line
 /** The text of a fact that an item does not have, where the place of the fact stays: a dash. */
 export const NO_VALUE = "—";
 
+/** True for an engine record with the weapon type `ammunition`: ammunition, which is gear, and magic ammunition such as Arrow +1. */
+export const isAmmunition = (record: Rec): boolean => untag(field(record, `${WEAPON_NS}type`)) === "ammunition";
+
 /**
  * The weight and the cost of an item: the item data, else the engine fact. An item sold in a bundle (the engine
  * `sell-qty`) shows the cost of the bundle, as the SRD table gives it: "4 cp for 20". Ammunition shows the weight of the
@@ -17,8 +20,8 @@ export const NO_VALUE = "—";
  */
 export function weightAndCost(list: ItemList, key: string, record: Rec | undefined): { weight?: string; cost?: string } {
   const bundle = typeof record?.["sell-qty"] === "number" && record["sell-qty"] > 1 ? record["sell-qty"] : 1;
-  // Magic ammunition, such as Arrow +1, has no category: its engine record has the weapon type.
-  const ammunition = itemData(list, key)?.category === "ammunition" || (record !== undefined && untag(field(record, `${WEAPON_NS}type`)) === "ammunition");
+  // Magic ammunition has no category: its engine record has the weapon type.
+  const ammunition = itemData(list, key)?.category === "ammunition" || (record !== undefined && isAmmunition(record));
   const forBundle = bundle > 1 ? ` for ${bundle.toLocaleString("en-US")}` : "";
   const enginePound = enginePounds(record?.weight);
   const weight = itemWeight(list, key, enginePound === undefined || !ammunition ? enginePound : enginePound / bundle);

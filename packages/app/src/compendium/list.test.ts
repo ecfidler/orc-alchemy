@@ -49,12 +49,27 @@ const index = () =>
     },
     Tome: { ...plugin("races", [packItem("gnoll", "Gnoll")]), ...plugin("subraces", [packItem("ash", "Ash Gnoll", { "~:race": "~:gnoll" })]) },
   });
-const label = (item: CompendiumItem) => `${item.name} ${item.source === "SRD" ? "SRD" : item.source.pack}`;
+const label = (item: CompendiumItem) => `${item.name} ${sourceName(item.source)}`;
 const pick = (q: string, source: string) =>
   index()
     .items("races")
     .filter((item) => matches(item, q, source))
     .map(label);
+
+test("a homebrew magic item: its source, its address, and the source filter, which has no option of its own for it (ORC-567)", () => {
+  const items = makeIndex(srd, undefined, {}, [{ "~:orcpub.dnd.e5.magic-items/name": "Wand of Embers" }]).items("magic-items");
+  const wand = items.at(-1)!;
+  expect(sourceName(wand.source)).toBe("Homebrew");
+  expect(entryPath(wand)).toBe("/compendium/magic-items/homebrew/wand-of-embers");
+  expect(sourceOptions(items)).toEqual([
+    ["", "All sources"],
+    ["srd", "SRD"],
+    ["homebrew", "Homebrew"],
+  ]);
+  expect(items.filter((item) => matches(item, "", "homebrew"))).toEqual([wand]);
+  expect(matches(wand, "", "srd")).toBe(false);
+  expect(matches(wand, "", "pack:Reef")).toBe(false);
+});
 
 test("the name box finds the text anywhere in the name, in any case", () => {
   expect(pick("ELF", "")).toEqual(["Elf SRD", "Half-Elf SRD", "Elf Reef"]);
@@ -67,7 +82,7 @@ test("the search of the first page: the names of each type that have the text, t
   expect(found("ELF")).toEqual(["spells: Alter Self SRD, Disguise Self SRD", "races: Elf SRD, Elf Reef, Half-Elf SRD", "subraces: High Elf SRD"]);
   // A type with no list (the subraces) and the packs are in the search.
   expect(found(" gnoll ")).toEqual(["races: Gnoll Tome", "subraces: Ash Gnoll Tome"]);
-  expect(found("fireb")).toEqual(["spells: Fireball SRD, Delayed Blast Fireball SRD"]);
+  expect(found("fireb")).toEqual(["spells: Fireball SRD, Delayed Blast Fireball SRD", "magic-items: Necklace of Fireballs SRD, Wand of Fireballs SRD"]);
   expect(found("pact of the")).toEqual(["boons: Pact of the Blade SRD, Pact of the Chain SRD, Pact of the Tome SRD"]);
   expect(found("zzz")).toEqual([]);
   expect(found("  ")).toEqual([]);
@@ -238,7 +253,7 @@ describe("the spells table (ORC-393)", () => {
     const address = readAddress(parts(index), new URLSearchParams(query));
     return index.items("spells").filter((item) => spellFilter(index)(item, address));
   };
-  const names = (items: CompendiumItem[]) => items.map((item) => `${item.name} ${item.source === "SRD" ? "SRD" : item.source.pack}`);
+  const names = (items: CompendiumItem[]) => items.map((item) => `${item.name} ${sourceName(item.source)}`);
 
   test("the class filter lists the SRD casters and each pack class with a list of its own", () => {
     expect(classOptions(spells())).toEqual([

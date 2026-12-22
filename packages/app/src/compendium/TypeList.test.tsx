@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
+import { MI, magicItem } from "./test-magic-items.ts";
 
 type Rec = Record<string, unknown>;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
@@ -101,11 +102,11 @@ test("the search box of the first page: the results by type in the place of the 
   const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 
   fireEvent.change(box, { target: { value: "kin" } });
-  await count("8 names");
+  await count("16 names");
   expect(address(router)).toBe("/compendium?q=kin");
   expect(screen.queryByRole("list", { name: "Types" })).toBeNull();
   // A subrace has no list, but it has an entry. The source is after the name.
-  expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Spells", "Subraces", "Gear"]);
+  expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Spells", "Subraces", "Gear", "Magic items"]);
   expect(group("Subraces")).toEqual(["Deep KinReef", "Odd KinReef"]);
   expect(group("Gear")).toEqual(["WaterskinSRD"]);
   expect(link("Deep Kin")).toBe("/compendium/subraces/pack/Reef/deep-kin");
@@ -318,6 +319,72 @@ test("the gear: the columns, and the filter Category with its address and its co
   cleanup();
   renderAt("/compendium/armor?category=tool");
   await count("13 armor items");
+});
+
+test("the magic items: the columns, a homebrew item, and the filters Rarity, Type and Attunement with their address (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems([magicItem("Aa Wand", "wand", { [`${MI}rarity`]: "~:artifact" }), magicItem("Ab Ring", "ring")]);
+  const router = renderAt("/compendium/magic-items");
+  await count("329 magic items");
+  expect(columns()).toEqual(["Name", "Type -", "Rarity", "Attunement -", "Source -"]);
+  // The first order is by name. A rarity that the homebrew item does not give is an empty cell.
+  expect(rows().slice(0, 3)).toEqual(["Aa Wand|Wand|Artifact|No|Homebrew", "Ab Ring|Ring||No|Homebrew", "Adamantine Armor|Armor|Uncommon|No|SRD"]);
+  expect(screen.getByRole("link", { name: "Aa Wand" }).getAttribute("href")).toBe("/compendium/magic-items/homebrew/aa-wand");
+  expect(screen.getByRole("link", { name: "Weapon, +1" }).getAttribute("href")).toBe("/compendium/magic-items/srd/weapon-1");
+  expect(await optionNames(sourceFilter())).toEqual(["All sources", "SRD", "Homebrew"]);
+  const chips = within(screen.getByRole("group", { name: "Rarity" })).getAllByRole("button");
+  expect(chips.map((chip) => chip.textContent)).toEqual(["Common", "Uncommon", "Rare", "Very rare", "Legendary", "Varies", "Artifact"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Very rare" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rare" }));
+  expect(address(router)).toBe("/compendium/magic-items?rarity=rare%2Cvery-rare");
+  const type = screen.getByRole("button", { name: "Type" });
+  fireEvent.click(type);
+  const names = (await screen.findAllByRole("menuitemcheckbox")).map((item) => item.textContent);
+  expect(names).toEqual(["Armor", "Potion", "Ring", "Rod", "Scroll", "Wand", "Weapon", "Wondrous item"]);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Wand" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ring" }));
+  expect(type.textContent).toBe("Type (2 set)");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Attunement" })).getByRole("radio", { name: "Yes" }));
+  expect(address(router)).toBe("/compendium/magic-items?rarity=rare%2Cvery-rare&type=ring%2Cwand&attunement=yes");
+  await waitFor(() => expect(rows().length).toBeGreaterThan(5));
+  for (const row of rows()) expect(row).toMatch(/\|(Ring|Wand)\|(Rare|Very rare)\|Yes\|SRD$/);
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await count("329 magic items");
+  expect(address(router)).toBe("/compendium/magic-items");
+  cleanup();
+
+  // An address with the filters, with a word that the list does not know. Another list ignores the parts.
+  renderAt("/compendium/magic-items?source=homebrew&rarity=artifact,shiny&attunement=no");
+  await count("1 magic item");
+  expect(screen.getByRole("button", { name: "Artifact" }).getAttribute("aria-pressed")).toBe("true");
+  cleanup();
+  renderAt("/compendium/armor?attunement=yes&type=wand&rarity=rare");
+  await count("13 armor items");
+
+  // An item that is off has no row.
+  cleanup();
+  await useHomebrew.getState().setMagicItemEnabled("aa-wand", false);
+  renderAt("/compendium/magic-items");
+  await count("328 magic items");
+  for (const key of ["aa-wand", "ab-ring"]) await act(() => useHomebrew.getState().removeMagicItem(key));
+});
+
+test("the address of a homebrew magic item that is off or absent, and the address with another type (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems([magicItem("Wand of Embers", "wand")]);
+  await useHomebrew.getState().setMagicItemEnabled("wand-of-embers", false);
+  for (const path of ["/compendium/magic-items/homebrew/wand-of-embers", "/compendium/magic-items/homebrew/nope", "/compendium/magic-items/srd/alchemy-jug"]) {
+    cleanup();
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: "This entry is not in the Compendium" }), path).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to magic items" }).getAttribute("href")).toBe("/compendium/magic-items");
+  }
+  for (const path of ["/compendium/spells/homebrew/fireball", "/compendium/nope/homebrew/x"]) {
+    cleanup();
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" }), path).toBeTruthy();
+  }
+  await useHomebrew.getState().removeMagicItem("wand-of-embers");
 });
 
 test("an item outside SRD 5.1 has no entry (ORC-566)", async () => {

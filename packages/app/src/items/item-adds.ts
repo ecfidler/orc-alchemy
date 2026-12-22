@@ -13,7 +13,7 @@ import { addNamedCustomItem, changeCustomItem, moveCustomItem, storedItems, stor
 import { wornPair } from "./equipped.ts";
 import { changeItemFacts, type ItemUses, itemFacts, withCustomIds } from "./facts.ts";
 import { type CustomList, customIdentity, type ItemList, itemIdentity, MAGIC_LISTS, parseIdentity } from "./identity.ts";
-import type { InventoryItem } from "./inventory.ts";
+import { homebrewWeight, type InventoryItem } from "./inventory.ts";
 import { refOf, setItemQuantity } from "./item-changes.ts";
 import { magicItemBaseName, type Rec } from "./item-lines.ts";
 
@@ -35,6 +35,8 @@ export interface AddOption {
   name: string;
   /** The name of the base item: "Club" for "Club +1" of "Weapon, +1". */
   base: string;
+  /** The lb of one of a homebrew magic item, whose record has no weight: that of its base item, as in the Inventory. */
+  weight?: number;
 }
 
 /** A row of the list to add from. */
@@ -66,11 +68,12 @@ function baseOf(name: string, option: { key: string; name: string }, record: Rec
   return option.name.startsWith(`${name}, `) ? option.name.slice(name.length + 2) : option.name;
 }
 
-/** What the rows of a magic item need: the SRD records by key, the homebrew items, and the names of the base items. */
+/** What the rows of a magic item need: the SRD records by key, the homebrew items, the names of the base items, and the weights of the engine lists. */
 interface MagicSource {
   srd: ReadonlyMap<string, Rec>;
   own: readonly { key: string; name: string; record: Rec }[];
   baseNames: ReadonlyMap<string, string>;
+  engineWeights?: ReadonlyMap<string, number>;
 }
 
 /** Puts an engine option of a magic item in the row of its name: a new row for the first option of a name. */
@@ -84,21 +87,35 @@ function addMagicOption(source: MagicSource, groups: Map<string, AddRow>, list: 
   const found = groups.get(id);
   const group = found ?? { id, type: "magic-item" as const, name, options: [], homebrew: item !== undefined, ...(item && { record: item.record }) };
   groups.set(id, group);
-  group.options.push({ list, key: option.key, name: option.name, base: baseOf(name, option, record, source.baseNames) });
+  const weight = item && homebrewWeight(list, option.key, item.record, source.engineWeights);
+  group.options.push({
+    list,
+    key: option.key,
+    name: option.name,
+    base: baseOf(name, option, record, source.baseNames),
+    ...(weight !== undefined && { weight }),
+  });
   return found ? undefined : group;
 }
 
 /**
  * The rows of the list to add from: the options of the item lists of the template. `magicRecords` are the SRD magic
  * item records, for the name of each engine option; `homebrew` the records of the homebrew magic items. A homebrew
- * option is keyed by the key of its item, or "<key>-<base>".
+ * option is keyed by the key of its item, or "<key>-<base>". `engineWeights` are the weights of the engine lists
+ * (itemWeights), for the weight of the base item of a homebrew option.
  */
-export function addRows(shape: readonly ShapeList[], magicRecords: readonly Rec[], homebrew: readonly Rec[]): AddRow[] {
+export function addRows(
+  shape: readonly ShapeList[],
+  magicRecords: readonly Rec[],
+  homebrew: readonly Rec[],
+  engineWeights?: ReadonlyMap<string, number>,
+): AddRow[] {
   const options = (list: string) => shape.find((selection) => selection.key === list)?.options ?? [];
   const source: MagicSource = {
     srd: new Map(magicRecords.map((record) => [String(record.key), record])),
     own: homebrew.map((record) => ({ key: magicItemKey(record), name: magicItemName(record), record })).filter((item) => item.key !== ""),
     baseNames: new Map([...options("weapons"), ...options("armor")].map((option) => [option.key, option.name])),
+    engineWeights,
   };
   const rows: AddRow[] = [];
   const groups = new Map<string, AddRow>();

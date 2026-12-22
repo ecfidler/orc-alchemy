@@ -7,6 +7,7 @@
 
 import { customElements, customIdOf, newCustomIdFor, type RemovedItem, removeItemFacts, withCustomId, withCustomIds } from "../items/facts.ts";
 import { type CustomList, customIdentity, type ItemList, itemIdentity } from "../items/identity.ts";
+import { magicItemList } from "../items/item-lines.ts";
 import type { Built2014, Engine, StrictEntity } from "./engine.ts";
 import { AC_PICK, type AcPick, setAcPick, stored } from "./play.ts";
 import { srdList } from "./srd-lists.ts";
@@ -359,22 +360,19 @@ function pounds(weight: unknown): number | null {
   return match[2]?.startsWith("/") ? whole * FRACTIONS[match[2]] : whole + FRACTIONS[match[2] ?? ""];
 }
 
-let weights: Promise<Map<string, number>> | undefined;
-
-/** The engine list of an SRD magic item, by its type. */
-function magicListOf(item: Record<string, unknown>): ItemList {
-  const type = item["orcpub.dnd.e5.magic-items/type"];
-  return type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
-}
+const weights = new Map<boolean, Promise<Map<string, number>>>();
 
 /**
  * The weight in pounds of one of each SRD item with a weight, by its identity (`equipment/rope-hempen`), because one key
- * can be in two lists (ORC-564): from the engine's weapon, armor, equipment and magic item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it.
- * A magic weapon has the weight of its base weapon (ORC-377, engine 0.4.2). The map is made once; after a failed
- * load, the next call tries again.
+ * can be in two lists (ORC-564): from the engine's weapon, armor, equipment and magic item lists. The weight of
+ * ammunition is for its bundle, for example 20 arrows, so one piece has a part of it. A magic weapon has the weight of
+ * its base weapon (ORC-377, engine 0.4.2). Without `withMagic`, the large magic item list does not load, and the map has
+ * no magic item. Each map is made once; after a failed load, the next call tries again.
  */
-export function itemWeights(): Promise<Map<string, number>> {
-  weights ??= Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), srdList("magic-items")]).then(
+export function itemWeights(withMagic = true): Promise<Map<string, number>> {
+  const made = weights.get(withMagic);
+  if (made !== undefined) return made;
+  const load = Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), withMagic ? srdList("magic-items") : []]).then(
     ([weapons, armor, equipment, magic]) => {
       const map = new Map<string, number>();
       const read = (items: typeof weapons, listOf: (item: (typeof weapons)[number]) => ItemList) => {
@@ -387,13 +385,14 @@ export function itemWeights(): Promise<Map<string, number>> {
       read(weapons, () => "weapons");
       read(armor, () => "armor");
       read(equipment, () => "equipment");
-      read(magic, magicListOf);
+      read(magic, magicItemList);
       return map;
     },
     (error) => {
-      weights = undefined;
+      weights.delete(withMagic);
       throw error;
     },
   );
-  return weights;
+  weights.set(withMagic, load);
+  return load;
 }

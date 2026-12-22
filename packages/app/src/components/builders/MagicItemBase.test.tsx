@@ -3,10 +3,11 @@ import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
+import { MI } from "../../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { addRowNames, openAddList, openEquipment, searchAll } from "../test-builder-inventory.tsx";
-import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
+import { form, group, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, choose, pick, shown, tokens, unpick } from "./test-picks.ts";
 
 beforeAll(() => loadEngine());

@@ -1,18 +1,11 @@
-import type { ContentItem } from "@pubdoor/dmv";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { srdList } from "../engine/srd-lists.ts";
 import { loadSrd51Pack } from "../engine/srd51-items.ts";
 import type { ItemUses } from "./facts.ts";
-import type { ItemList } from "./identity.ts";
 import { itemConsumable, itemCost, itemData, itemUses, itemWeight, loadItemData, rowCount, usesTag } from "./item-data.ts";
+import { magicItemList, type Rec } from "./item-lines.ts";
 
 beforeAll(() => loadItemData());
-
-/** The engine list of an engine magic item, by its magic item type. */
-const magicList = (item: ContentItem): ItemList => {
-  const type = (item as Record<string, unknown>)["orcpub.dnd.e5.magic-items/type"];
-  return type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
-};
 
 /** The identities of the engine items, as the app reads the engine content. */
 async function engineIdentities(): Promise<Set<string>> {
@@ -21,7 +14,7 @@ async function engineIdentities(): Promise<Set<string>> {
     ...weapons.map((item) => `weapons/${item.key}`),
     ...armor.map((item) => `armor/${item.key}`),
     ...equipment.map((item) => `equipment/${item.key}`),
-    ...magic.map((item) => `${magicList(item)}/${item.key}`),
+    ...magic.map((item) => `${magicItemList(item as Rec)}/${item.key}`),
   ]);
 }
 
@@ -50,7 +43,7 @@ describe("the scenarios of the item data", () => {
     for (const key of keys) {
       const engineItem = magic.find((item) => item.key === key);
       expect(engineItem, key).toBeDefined();
-      const list = magicList(engineItem!);
+      const list = magicItemList(engineItem as Rec);
       // No record: no uses, no consumable and no engine entry that the item replaces.
       expect(itemData(list, key), key).toBeUndefined();
       expect(itemUses(list, key), key).toBeUndefined();

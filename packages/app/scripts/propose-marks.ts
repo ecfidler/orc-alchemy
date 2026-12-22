@@ -7,12 +7,10 @@
 // Run it from packages/app:  bun scripts/propose-marks.ts src/compendium/srd/races.json
 
 import { readFileSync } from "node:fs";
+import { loadTypeItems } from "../src/compendium/item-types.ts";
 import index from "../src/compendium/srd/index.json";
 import { MARKED_LINK } from "../src/compendium/srd-text.ts";
-import { nameToKw } from "../src/engine/content.ts";
 import { srdList } from "../src/engine/srd-lists.ts";
-import { type ItemWord, outsideSrd } from "../src/items/compendium-items.ts";
-import { magicItemBaseName, type Rec } from "../src/items/item-lines.ts";
 
 const file = process.argv[2];
 if (file === undefined) {
@@ -31,29 +29,19 @@ function forms(name: string): string[] {
   return /^(crossbow bolt|sling bullet)$/i.test(short) ? [...words, short.split(" ")[1]!] : words;
 }
 
-const ITEM_LISTS = { weapons: "weapons", armor: "armor", gear: "equipment" } as const;
+/** The names of an item of a type in a sentence. An armor has "leather armor" for "Leather"; a magic item has only its name. */
+function sentenceNames(word: string, name: string): string[] {
+  if (word === "magic-items") return [name];
+  return word === "armor" ? [name, `${name} armor`] : forms(name);
+}
 
-/** The names of an armor in a sentence: the name, and "leather armor" for "Leather". */
-const armorForms = (name: string) => [name, `${name} armor`];
-
-/** Each SRD item of each type as a mark, by its name. A magic item has the name and the key of its entry, one for all its engine options. */
+/** Each SRD item of each type as a mark, by its name. */
 const names: { word: string; key: string; name: string; item?: boolean }[] = [
   ...Object.entries(index).flatMap(([word, items]) => items.map((item) => ({ word, key: item.key, name: item.name }))),
   ...(await srdList("spells")).map((spell) => ({ word: "spells", key: spell.key, name: spell.name })),
-  ...(
-    await Promise.all(
-      Object.entries(ITEM_LISTS).map(async ([word, list]) =>
-        (
-          await srdList(list)
-        )
-          .filter(({ key }) => !outsideSrd(word as ItemWord, key))
-          .flatMap(({ key, name }) => (word === "armor" ? armorForms(name) : forms(name)).map((form) => ({ word, key, name: form, item: true }))),
-      ),
-    )
-  ).flat(),
-  ...[...new Set((await srdList("magic-items")).map((item) => magicItemBaseName(item as Rec)))]
-    .filter((name) => !outsideSrd("magic-items", nameToKw(name)))
-    .map((name) => ({ word: "magic-items", key: nameToKw(name), name, item: true })),
+  ...Object.entries(await loadTypeItems()).flatMap(([word, items]) =>
+    items.flatMap(({ key, name }) => sentenceNames(word, name).map((form) => ({ word, key, name: form, item: true }))),
+  ),
 ];
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The pattern of a name, with either apostrophe. The name of an item can be in the plural: "longswords", "torches". */

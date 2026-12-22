@@ -1,13 +1,12 @@
 // Test helpers for the tests of the Inventory popup (ORC-556 to ORC-559): the hooks that load the item data, the
 // fighter-20 fixture with an added item, the Inventory of an entity, the parts of the popup, and the sheet page with its
 // state, to which each test file gives its own play handlers.
-// The popup reads the stored packs for its links, so the tests need a browser store.
+// The item view reads the stored packs for its links, so the tests need a browser store.
 import "fake-indexeddb/auto";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll } from "vitest";
-import { TYPES } from "../compendium/index.ts";
 import { type Built2014, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { itemWeights, setCarried } from "../engine/equipment.ts";
 import { type Sheet, toSheet } from "../engine/sheet.ts";
@@ -54,7 +53,7 @@ export const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: e
 
 /** The Inventory of an entity, as the sheet page reads it. */
 export const inventoryFor = (entity: StrictEntity, built: Built2014 = engine().evaluate(entity).built): Inventory =>
-  inventoryOf(entity, built, { info, itemName: keyToName, engineWeights, rules, compendiumWords: TYPES.map((type) => type.word) });
+  inventoryOf(entity, built, { info, itemName: keyToName, engineWeights, rules });
 
 /** The sheet of an entity with its item rows, as the sheet page gives it to the rests. */
 export function itemSheet(entity: StrictEntity): Sheet {

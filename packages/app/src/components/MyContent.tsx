@@ -3,6 +3,7 @@
 import { Button, ButtonLink, Checkbox, Menu, SectionRule, Table } from "@orc-alchemy/ui";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { entryPath } from "../compendium/list.ts";
 import { allPackItems, magicItemName, packContents } from "../engine/content.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -22,7 +23,7 @@ import {
   useActions,
   useRestoredPacks,
 } from "./content-parts.tsx";
-import { BUILDERS, packPath } from "./HomebrewBuilder.tsx";
+import { BUILDERS, magicItemEditPath, packPath } from "./HomebrewBuilder.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 
 /** The items of the New content menu: the name of each form, and the name of one item of its type. */
@@ -158,7 +159,7 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   );
 }
 
-/** The stored magic items in a table, each with its On box, Edit and Delete. */
+/** The stored magic items in a table, each with its On box, Edit and Delete. The name of an item that is on is a link to its Compendium entry. */
 function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; report: Report; askDelete: AskDelete }) {
   const named = items.map((record) => ({ ...record, name: magicItemName(record.item) || record.id }));
   return (
@@ -173,7 +174,19 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
         rows={named}
         rowKey={({ id }) => id}
         columns={[
-          { key: "name", heading: "Name", cell: ({ name }) => name },
+          {
+            key: "name",
+            heading: "Name",
+            // The Compendium has no entry for an item with no name, whose key is empty.
+            cell: ({ id, name, enabled }) =>
+              enabled && id !== "" ? (
+                <Link to={entryPath({ type: "magic-items", source: "Homebrew", key: id })} className="underline">
+                  {name}
+                </Link>
+              ) : (
+                name
+              ),
+          },
           {
             key: "on",
             heading: "In characters",
@@ -186,7 +199,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
             key: "edit",
             heading: <span className="sr-only">Edit</span>,
             fit: true,
-            cell: ({ id, name }) => <EditLink to={`/content/edit/magicItem/${encodeURIComponent(id)}`} name={name} />,
+            cell: ({ id, name }) => <EditLink to={magicItemEditPath(id)} name={name} />,
           },
           {
             key: "delete",

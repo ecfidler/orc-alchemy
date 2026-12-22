@@ -61,17 +61,27 @@ export function TypeList() {
 }
 
 /**
- * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), in the
- * entry frame (Entry.tsx). An item that the index does not have shows the not-found page once the index is there, with a
- * link to the list of the type, or to the first page for a type with no list.
+ * The entry of a homebrew magic item (`/compendium/magic-items/homebrew/<key>`, ORC-567). Only the magic items have this
+ * address: another type word is the not-found page.
  */
-export function Entry() {
+export function HomebrewEntry() {
+  if (useParams().type !== "magic-items") return <PageNotFound to="/compendium" back="Back to Compendium" />;
+  return <Entry homebrew />;
+}
+
+/**
+ * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), or with
+ * `homebrew` the entry of a homebrew magic item, in the entry frame (Entry.tsx). An item that the index does not have
+ * shows the not-found page once the index is there, with a link to the list of the type, or to the first page for a type
+ * with no list.
+ */
+export function Entry({ homebrew = false }: { homebrew?: boolean }) {
   const { type: word, pack, key = "" } = useParams();
   const index = useIndex();
   const type = entryTypeOf(word);
   if (type === undefined) return <PageNotFound to="/compendium" back="Back to Compendium" />;
   if (index === undefined) return null;
-  const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
+  const item = index.item(type.word, homebrew ? "Homebrew" : pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
     // The list that shows the items of the type, or else the first page.
     const list = listOf(type.word);
@@ -82,9 +92,9 @@ export function Entry() {
 }
 
 /**
- * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address has the
- * heading alone. A pack address says which of the two is absent: the pack, as for a link of another person to their
- * homebrew content, or the item in a pack that is on.
+ * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address, and the address
+ * of a homebrew magic item, has the heading alone. A pack address says which of the two is absent: the pack, as for a
+ * link of another person to their homebrew content, or the item in a pack that is on.
  */
 function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: string; on: boolean }; to: string; back: string }) {
   if (pack === undefined) return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;

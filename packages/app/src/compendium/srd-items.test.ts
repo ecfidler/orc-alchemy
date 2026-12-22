@@ -5,10 +5,10 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { nameToKw } from "../engine/content.ts";
 import { srdList } from "../engine/srd-lists.ts";
-import { type ItemWord, KEYS_OUTSIDE_SRD } from "../items/compendium-items.ts";
+import { ITEM_WORDS, KEYS_OUTSIDE_SRD } from "../items/compendium-items.ts";
 import { magicItemBaseName, PROPERTY_KEYS, type Rec } from "../items/item-lines.ts";
 import names from "./fixtures/srd-5.1-item-names.json";
-import { loadSrd, MARK_WORDS, makeIndex, type TypeWord } from "./index.ts";
+import { loadSrd, makeIndex, TYPES, type TypeWord } from "./index.ts";
 import { loadSrdText, MARKED_LINK, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "./srd-text.ts";
 
 let gear: SrdGear;
@@ -35,10 +35,18 @@ describe("the engine names outside SRD 5.1 (ORC-566)", () => {
     }
   });
 
+  test("the magic items: each name of the engine list that is not in the list of names is in the index, 327 names", async () => {
+    const outside = KEYS_OUTSIDE_SRD["magic-items"];
+    const engine = [...new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))))];
+    const items = makeIndex(await loadSrd(), undefined).items("magic-items");
+    expect(items.map((item) => item.key)).toEqual(engine.filter((key) => !outside.includes(key)));
+    expect(items).toHaveLength(327);
+  });
+
   test("the magic items have the key of the name in the engine list, and there are 20 names in all", async () => {
     const names = new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))));
     for (const key of KEYS_OUTSIDE_SRD["magic-items"]) expect(names, key).toContain(key);
-    const counts = (["weapons", "armor", "gear", "magic-items"] satisfies ItemWord[]).map((word) => new Set(KEYS_OUTSIDE_SRD[word]).size);
+    const counts = ITEM_WORDS.map((word) => new Set(KEYS_OUTSIDE_SRD[word]).size);
     expect(counts).toEqual([3, 1, 6, 10]);
   });
 });
@@ -98,17 +106,17 @@ test("each name of the three files is in the SRD 5.1 text", () => {
   expect(gear.items.filter((item) => item.name === undefined)).toEqual(gear.items.filter((item) => item.group !== undefined));
 });
 
-test("each marked link has a mark word and a key of its type, and not the key of its own item", async () => {
+test("each marked link has a type word and a key of its type, and an item does not mark its own key", async () => {
   const index = makeIndex(await loadSrd(), undefined);
-  // The magic items have no entries until ORC-567: a mark has the key of the name in the engine list.
-  const magicItems = new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))));
+  const words = TYPES.map((type) => type.word);
+  const groupKeys = new Set(gear.groups.map((group) => group.key));
   const items: { key: string }[] = [...gear.groups, ...gear.items, ...armor, ...weaponProperties.properties, ...weaponProperties.special];
   const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
   expect(marks.length).toBeGreaterThan(0);
   for (const { word, key, own } of marks) {
-    expect(MARK_WORDS, `${word}:${key}`).toContain(word);
-    const known = word === "magic-items" ? magicItems.has(key) : index.item(word as TypeWord, "SRD", key) !== undefined;
-    expect(known, `${word}:${key}`).toBe(true);
-    expect(key, `${word}:${key}`).not.toBe(own);
+    expect(words, `${word}:${key}`).toContain(word);
+    expect(index.item(word as TypeWord, "SRD", key), `${word}:${key}`).toBeDefined();
+    // The text of a group shows on the entry of each of its items, and the view takes the mark of the own item out.
+    if (!groupKeys.has(own)) expect(key, `${word}:${key}`).not.toBe(own);
   }
 });

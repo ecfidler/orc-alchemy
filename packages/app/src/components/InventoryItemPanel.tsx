@@ -7,10 +7,8 @@
 import { Button, Checkbox, Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
-import { itemLinkIn } from "../compendium/EntryText.tsx";
 import { Part } from "../compendium/entry-parts.tsx";
-import type { CompendiumIndex } from "../compendium/index.ts";
-import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
+import { ItemView, type ItemViewProps, useItemLine } from "../items/ItemView.tsx";
 import type { InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { type ItemControls, NotesField, QuantityField, RemoveButton } from "./InventoryItemControls.tsx";
@@ -29,10 +27,13 @@ export const LEFT_OUT_NOTE = "The homebrew item of this entry is off or deleted.
 /**
  * What the item view gets. The panel shows the Notes of the user, so the view does not: the facts of a custom item go
  * without their notes, and a gem gets no `notes`. The quantity goes only to a custom item, for "1.5 lb. in all"; the
- * quantity box shows it, so a Treasure item does not get it again.
+ * quantity box shows it, so a Treasure item does not get it again. The weight is for a homebrew item, which has that of
+ * its base item.
  */
-const viewOf = (item: InventoryItem): { view: ViewedItem; quantity?: number } =>
-  "custom" in item.view ? { view: { ...item.view, facts: { ...item.view.facts, notes: undefined } }, quantity: item.quantity } : { view: item.view };
+const viewOf = (item: InventoryItem): Pick<ItemViewProps, "item" | "quantity" | "weight"> =>
+  "custom" in item.view
+    ? { item: { ...item.view, facts: { ...item.view.facts, notes: undefined } }, quantity: item.quantity }
+    : { item: item.view, weight: item.weight };
 
 /** A part of the quantity box: a small label above its value. */
 function BoxPart({ label, children }: { label: string; children: ReactNode }) {
@@ -103,25 +104,14 @@ const homebrewLine = (line: string | undefined) => (line ? `${HOMEBREW_LINE}, ${
  * quantity field, the field "Notes" and Remove. Without a handler, as on a sheet with no play controls, the panel does
  * not show its control. A left out item has the quantity, the notes and Remove too (inventory.md "A left out item").
  */
-export function InventoryItemPanel({
-  item,
-  index,
-  controls = {},
-  onEdit,
-}: {
-  item: InventoryItem;
-  /** The index of the Compendium, for the links of the item view. Without it, they show as text. */
-  index?: CompendiumIndex;
-  controls?: ItemControls;
-  onEdit?: () => void;
-}) {
+export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: InventoryItem; controls?: ItemControls; onEdit?: () => void }) {
   const { onEquip, onNotes, onRemove } = controls;
-  const { view, quantity } = viewOf(item);
+  const view = viewOf(item);
   const headingId = useId();
   const Heading = `h${useItemHeadingLevel()}` as const;
   // The type line: "Custom item, gear" for a custom item, else the line of the item view. A homebrew item puts
   // "Homebrew" first, as "Homebrew, wand, rare", in the form of "Custom item, gear".
-  const viewLine = useItemLine(view);
+  const viewLine = useItemLine(view.item);
   const typeLine = item.homebrew ? homebrewLine(viewLine) : viewLine;
   const control = onEquip ? item.control : null;
   return (
@@ -151,7 +141,7 @@ export function InventoryItemPanel({
       {typeLine && <p className="mb-3 italic">{typeLine}</p>}
       {item.leftOut && <p className="mb-3">{LEFT_OUT_NOTE}</p>}
       <QuantityBox item={item} controls={controls} />
-      {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} index={index} itemLink={itemLinkIn(index)} withoutLine weightDash />}
+      {!item.leftOut && <ItemView key={item.identity} {...view} loadIndex withoutLine weightDash />}
       {onNotes ? (
         <NotesField item={item} onNotes={onNotes} />
       ) : (

@@ -333,7 +333,10 @@ test("the first page of the Compendium shows the types that have a card as links
   const cards = within(screen.getByRole("list", { name: "Types" })).getAllByRole("listitem");
   const link = (card: HTMLElement) => within(card).getByRole("link");
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
-    ["Classes", "Spells", "Races", "Backgrounds", "Feats", "Weapons", "Armor", "Gear"].map((name) => [name, `/compendium/${name.toLowerCase()}`]),
+    ["Classes", "Spells", "Races", "Backgrounds", "Feats", "Weapons", "Armor", "Gear", "Magic items"].map((name) => [
+      name,
+      `/compendium/${name.toLowerCase().replace(" ", "-")}`,
+    ]),
   );
   await waitFor(() => expect(cards[1].textContent).toBe("Spells319319 SRD"));
   expect(cards[4].textContent).toBe("Feats21 SRD1 homebrew");

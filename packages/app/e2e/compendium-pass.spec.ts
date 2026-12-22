@@ -2,6 +2,7 @@
 // with items that have the keys of SRD items, a pack that is off, and a pack with missing fields. One test goes through
 // each page at the desktop width, and one test opens each page at 390.
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
@@ -12,7 +13,18 @@ const TRICKS = `{:orcpub.dnd.e5/feats {:grappler {:key :grappler :name "Grappler
  :orcpub.dnd.e5/races {:dwarf {:key :dwarf :name "Dwarf" :option-pack "Tricks" :size :medium :speed 25}}
  :orcpub.dnd.e5/boons {:pact-of-the-tide {:key :pact-of-the-tide :name "Pact of the Tide" :option-pack "Tricks" :description "The sea answers you."}}}`;
 
-/** Loads the public pack, the pack with missing fields, the Tricks pack and warlock-test-content, and turns the last one off in My Content. */
+/** The four homebrew magic items of the fixture, as a bundle of the app (ORC-567). */
+const MAGIC_ITEMS = JSON.stringify({
+  format: "dmv-export",
+  version: 1,
+  characters: [],
+  magicItems: [readFileSync(join(import.meta.dirname, "../../../fixtures/magic-items/custom-items.edn"), "utf8")],
+});
+
+/**
+ * Loads the public pack, the pack with missing fields, the Tricks pack, warlock-test-content and the homebrew magic
+ * items, and turns warlock-test-content off in My Content.
+ */
 async function loadPacks(page: Page) {
   await page.goto("/import");
   const input = page.getByLabel("Load homebrew file");
@@ -23,6 +35,8 @@ async function loadPacks(page: Page) {
   }
   await input.setInputFiles({ name: "Tricks.orcbrew", mimeType: "text/plain", buffer: Buffer.from(TRICKS) });
   await expect(log).toContainText("Import log: Tricks.orcbrew");
+  await page.getByLabel("Import dmv-export bundle").setInputFiles({ name: "items.json", mimeType: "application/json", buffer: Buffer.from(MAGIC_ITEMS) });
+  await expect(page.getByText("Loaded 4 magic items")).toBeVisible();
   await page.goto("/content");
   const off = page.getByRole("checkbox", { name: "warlock-test-content in characters" });
   await off.click();
@@ -41,8 +55,8 @@ const noSideScroll = async (page: Page) => expect(await page.evaluate(() => docu
 
 /**
  * The rules of a table list: the Back button is a link, the count line is a live region, the table has column headings,
- * the first cell of each row is the row heading, and the headings that sort are buttons, with aria-sort on the sorted one. The first order of the weapons and the armor
- * is the order of the SRD table, which no heading shows (`sorted: 0`).
+ * the first cell of each row is the row heading, and the headings that sort are buttons, with aria-sort on the sorted
+ * one. The first order of the weapons and the armor is the order of the SRD table, which no heading shows (`sorted: 0`).
  */
 async function checkTableList(page: Page, name: string, count: string, { back = "Back to Compendium", sorted = 1 } = {}) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -105,6 +119,7 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
     "Weapons3737 SRD",
     "Armor1313 SRD",
     "Gear156156 SRD",
+    "Magic items331327 SRD4 homebrew",
   ]);
   for (const card of await cards.all()) await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByText(/This work includes material taken from the System Reference Document 5\.1/)).toBeVisible();
@@ -197,28 +212,27 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page.getByText("Prerequisite")).toBeVisible();
   await expect(page.getByText(/Characters get the/)).toHaveCount(0);
 
-  // The item types (ORC-566): the lists, the filter Category, an entry with a link in its contents, and the not-found page
-  // of an item outside SRD 5.1.
+  // The item types (ORC-566, ORC-567): each list, a link in the contents of a pack, and a homebrew magic item, whose form
+  // returns to its entry. The unit tests of the lists and the entries have the filters and the facts.
   await page.goto("/compendium/weapons");
   await checkTableList(page, "Weapons", "37 weapons", { sorted: 0 });
-  await page.getByRole("link", { name: "Longsword" }).click();
-  await expect(page.getByText("Martial melee weapon")).toBeVisible();
   await page.goto("/compendium/armor");
   await checkTableList(page, "Armor", "13 armor items", { sorted: 0 });
-  await page.getByRole("link", { name: "Shield" }).click();
-  await expect(page.getByText("Armor Class", { exact: true })).toBeVisible();
   await page.goto("/compendium/gear");
   await checkTableList(page, "Gear", "156 gear items");
-  await page.getByRole("button", { name: "Category" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Equipment pack" }).click();
-  await page.keyboard.press("Escape");
-  await expect(page).toHaveURL("/compendium/gear?category=pack");
-  await expect(page.locator("span[aria-live=polite]")).toHaveText("7 gear items");
   await page.getByRole("link", { name: "Explorer's Pack" }).click();
   await page.getByRole("link", { name: "Torch × 10" }).click();
   await expect(page).toHaveURL("/compendium/gear/srd/torch");
-  await page.goto("/compendium/gear/srd/purse");
-  await expect(page.getByRole("heading", { level: 1, name: "This entry is not in the Compendium" })).toBeVisible();
+  await page.goto("/compendium/magic-items");
+  await checkTableList(page, "Magic items", "331 magic items");
+  await page.getByRole("link", { name: "Emberbrand" }).click();
+  await expect(page).toHaveURL("/compendium/magic-items/homebrew/emberbrand");
+  await expect(page.getByText("SourceHomebrew")).toBeVisible();
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page).toHaveURL("/content/edit/magicItem/emberbrand");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL("/compendium/magic-items/homebrew/emberbrand");
+  await expect(page.getByRole("heading", { level: 1, name: "Emberbrand" })).toBeVisible();
 
   // The pack class with missing fields: the wait line of its level table is a status region, then the table shows.
   await page.goto("/compendium/classes/pack/drift-07-missing-fields/unnamed-class");
@@ -266,6 +280,7 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/weapons", "Weapons", ["Name", "Damage"]],
     ["/compendium/armor", "Armor", ["Name", "Armor Class"]],
     ["/compendium/gear", "Gear", ["Name", "Cost"]],
+    ["/compendium/magic-items", "Magic items", ["Name", "Rarity"]],
   ] as const) {
     await page.goto(path);
     const headings = page.getByRole("table", { name }).getByRole("columnheader");
@@ -290,6 +305,8 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/weapons/srd/net", "Net"],
     ["/compendium/armor/srd/plate", "Plate"],
     ["/compendium/gear/srd/explorers-pack", "Explorer's Pack"],
+    ["/compendium/magic-items/srd/weapon-1", "Weapon, +1"],
+    ["/compendium/magic-items/homebrew/emberbrand", "Emberbrand"],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

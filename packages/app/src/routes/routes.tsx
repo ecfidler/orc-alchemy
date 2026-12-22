@@ -440,7 +440,7 @@ function BuildPage() {
 /** The title of the Characters page: its h1 and its tab title. */
 const CHARACTERS = "Characters";
 
-const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry") => () =>
+const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry" | "HomebrewEntry") => () =>
   import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[name] }));
 
 /**
@@ -516,7 +516,7 @@ export const routes: RouteObject[] = [
             ),
           },
           // The Compendium (ORC-391): its pages, the index and the SRD files are chunks of their own. The pages load only
-          // when a Compendium page opens. The index and the text of an item also load for the Inventory.
+          // when a Compendium page opens. The Inventory loads the text of an item, and the index for an item with links.
           {
             path: "compendium",
             lazy: compendium("CompendiumLayout"),
@@ -526,9 +526,11 @@ export const routes: RouteObject[] = [
                 handle: page("text", "Compendium"),
                 lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
               },
-              // The spells table has eight columns, so it takes the full column; the other lists are standard.
+              // The spells table is a wide table, so it takes the full column. The other lists are standard (theme.md, Page
+              // widths).
               { path: ":type", handle: page(({ type }) => (type === "spells" ? "full" : "standard")), lazy: compendium("TypeList") },
               { path: ":type/srd/:key", handle: page("text"), lazy: compendium("Entry") },
+              { path: ":type/homebrew/:key", handle: page("text"), lazy: compendium("HomebrewEntry") },
               { path: ":type/pack/:pack/:key", handle: page("text"), lazy: compendium("Entry") },
             ],
           },

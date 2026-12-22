@@ -1,7 +1,7 @@
 // The filters, the sort and the address of a list (ORC-394, docs/design/compendium.md "A list" and "The filters of a
 // list are in its address"), with no React: the list frame and its tests read this module.
 
-import { type CompendiumIndex, type CompendiumItem, type CompendiumType, type Source, TYPES } from "./index.ts";
+import { type CompendiumIndex, type CompendiumItem, type CompendiumType, isPack, type Source, TYPES } from "./index.ts";
 
 /**
  * One part of the query string of a list, such as `q`. A list reads each part that it knows and ignores the others.
@@ -85,7 +85,10 @@ export const sortPart = (columns: readonly string[], first = "name"): AddressPar
   write: ({ column, reverse }) => `${reverse ? "-" : ""}${column}`,
 });
 
-/** The sort by the first order of a list that is not the order by name, such as the weapons. No heading shows it, and it is not in the address. */
+/**
+ * The sort by the first order of a list that is not the order by name, such as the weapons. No heading shows it, and it
+ * is not in the address.
+ */
 export const FIRST_ORDER = "first";
 
 /** The sort of a list as the table part has it. */
@@ -94,14 +97,18 @@ export const tableSort = ({ column, reverse }: ListSort) => ({ column, direction
 /** A count with its word, such as "1 race" or "4 subraces". */
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** The text of a source in a row: "SRD", or the name of the pack: its display name, or its stored name when it has none (ORC-412). */
-export const sourceName = (source: Source) => (source === "SRD" ? "SRD" : (source.name ?? source.pack));
+/**
+ * The text of a source in a row: "SRD", "Homebrew" for a homebrew magic item, or the name of the pack: its display name,
+ * or its stored name when it has none (ORC-412).
+ */
+export const sourceName = (source: Source) => (isPack(source) ? (source.name ?? source.pack) : source);
 
 /** The address of the entry of an item. */
-export const entryPath = (item: Pick<CompendiumItem, "type" | "source" | "key">) =>
-  item.source === "SRD"
-    ? `/compendium/${item.type}/srd/${encodeURIComponent(item.key)}`
-    : `/compendium/${item.type}/pack/${encodeURIComponent(item.source.pack)}/${encodeURIComponent(item.key)}`;
+export const entryPath = (item: Pick<CompendiumItem, "type" | "source" | "key">) => {
+  const { source } = item;
+  const from = isPack(source) ? `pack/${encodeURIComponent(source.pack)}` : source === "SRD" ? "srd" : "homebrew";
+  return `/compendium/${item.type}/${from}/${encodeURIComponent(item.key)}`;
+};
 
 /**
  * The key of an item in a table. One pack can hold two items of a type whose names give one engine key, so the two have
@@ -109,9 +116,12 @@ export const entryPath = (item: Pick<CompendiumItem, "type" | "source" | "key">)
  */
 export const itemId = (item: CompendiumItem) => `${entryPath(item)} ${item.packKey ?? ""}`;
 
-/** The options of the source filter: All sources (""), SRD, Homebrew, and each pack that is on and has an item of the type, in the order of the packs. */
+/**
+ * The options of the source filter: All sources (""), SRD, Homebrew, and each pack that is on and has an item of the type,
+ * in the order of the packs. Homebrew shows the items of all packs and the homebrew magic items.
+ */
 export function sourceOptions(items: readonly CompendiumItem[]): [value: string, label: string][] {
-  const packs = new Map(items.flatMap((item) => (item.source === "SRD" ? [] : [[item.source.pack, sourceName(item.source)]])));
+  const packs = new Map(items.flatMap((item) => (isPack(item.source) ? [[item.source.pack, sourceName(item.source)]] : [])));
   return [["", "All sources"], ["srd", "SRD"], ["homebrew", "Homebrew"], ...[...packs].map(([pack, name]): [string, string] => [`pack:${pack}`, name])];
 }
 
@@ -120,7 +130,7 @@ export function matches(item: CompendiumItem, q: string, source: string): boolea
   if (!item.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
   if (source === "srd") return item.source === "SRD";
   if (source === "homebrew") return item.source !== "SRD";
-  if (source.startsWith("pack:")) return item.source !== "SRD" && item.source.pack === source.slice("pack:".length);
+  if (source.startsWith("pack:")) return isPack(item.source) && item.source.pack === source.slice("pack:".length);
   return true;
 }
 

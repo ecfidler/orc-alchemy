@@ -2,7 +2,7 @@
 // with the name box and the source filter, an optional filter row, the count line, and the place of the items. The
 // classes list (cards) and the spells list (a filter row and more address parts) use the same frame.
 
-import { Button, ButtonLink, FieldLabel, Menu, Select, TextInput } from "@orc-alchemy/ui";
+import { Button, ButtonLink, FieldLabel, Select, TextInput } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { PAGE_TITLE } from "./entry-parts.tsx";
@@ -78,41 +78,6 @@ export function useBoxText(q: string, write: (text: string) => void): [string, (
   return [text, onText];
 }
 
-/** A value added to a list of values, or taken out of it. */
-export const toggled = (values: readonly string[], value: string) => (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
-
-/**
- * A filter of a filter row with some values of a list: a menu of checkboxes with the count of its values in its label,
- * such as "Class (2 set)". `className` gives a width that the count does not change, so that the row keeps its place.
- */
-export function FilterMenu({
-  name,
-  items,
-  values,
-  onValuesChange,
-  className,
-}: {
-  name: string;
-  items: [value: string, label: string][];
-  values: readonly string[];
-  onValuesChange: (values: readonly string[]) => void;
-  className: string;
-}) {
-  return (
-    <Menu
-      label={values.length === 0 ? name : `${name} (${values.length} set)`}
-      title={name}
-      items={items}
-      checkedValues={values}
-      onPick={(value) => onValuesChange(toggled(values, value))}
-      size="normal"
-      // The down mark of a select, so the fixed width does not read as an empty box (ORC-414).
-      downMark
-      className={className}
-    />
-  );
-}
-
 export type Setter<P extends AddressParts> = (change: Partial<AddressValues<P>>) => void;
 
 export interface ListFrameProps<P extends AddressParts> {
@@ -135,7 +100,7 @@ export interface ListFrameProps<P extends AddressParts> {
   families?: Families;
   /** The text of the count line for the rows. The default is the count and the word of the type, such as "12 feats". */
   count?: (rows: readonly CompendiumItem[]) => string;
-  /** The filter row, under the heading row. The spells list and the gear list have one. */
+  /** The filter row, under the heading row. The spells, the gear and the magic items have one. */
   filterRow?: (address: AddressValues<P>, set: Setter<P>) => ReactNode;
   /** The items that agree with the filters, in the order of the index. There is at least one. */
   children: (rows: CompendiumItem[], address: AddressValues<P>, set: Setter<P>) => ReactNode;

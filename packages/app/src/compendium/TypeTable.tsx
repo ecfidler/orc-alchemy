@@ -1,16 +1,17 @@
-// The lists of the types that are tables (ORC-394, ORC-566, docs/design/compendium.md "The lists of the types"), in the
-// list frame. The spells table is ORC-393. The subclasses and the pact boons have no list, and the races list shows the
-// subraces under their races (ORC-404).
+// The lists of the types that are tables (ORC-394, ORC-566, ORC-567, docs/design/compendium.md "The lists of the
+// types"), in the list frame. The spells table is ORC-393. The subclasses and the pact boons have no list, and the races
+// list shows the subraces under their races (ORC-404).
 
 import { Label, Table, type TableColumn } from "@orc-alchemy/ui";
-import { Fragment, useMemo } from "react";
+import { Fragment, type ReactNode, useMemo } from "react";
 import { Link, useLocation } from "react-router";
 import { NO_VALUE } from "../items/weight-cost.ts";
 import type { FromList } from "./Entry.tsx";
 import type { CompendiumIndex, CompendiumItem, CompendiumType, ListFields, TypeWord } from "./index.ts";
-import { gearCategories, type ItemColumns } from "./item-types.ts";
-import { FilterMenu, ListFrame, type Setter } from "./ListFrame.tsx";
+import { gearCategories, type ItemColumns, magicRarities, magicTypes, type Option } from "./item-types.ts";
+import { ListFrame, type Setter } from "./ListFrame.tsx";
 import {
+  type AddressParts,
   type AddressValues,
   entryPath,
   type Families,
@@ -23,8 +24,10 @@ import {
   sortValue,
   sourceName,
   tableSort,
+  wordPart,
   wordsPart,
 } from "./list.ts";
+import { ChipFilter, FilterMenu, YesNo } from "./list-filters.tsx";
 
 /** The types that this module draws. */
 type TableType = Exclude<TypeWord, "classes" | "spells" | "subclasses" | "subraces" | "boons">;
@@ -108,20 +111,60 @@ const COLUMNS: Record<TableType, Column[]> = {
     source(true),
   ],
   gear: [name, itemText("category", "Category", true), weight, cost(), source(true)],
+  // A homebrew item can have no type and no rarity: the cell is empty, as for a field that a pack does not give.
+  "magic-items": [name, text("subtype", "Type", true), text("rarity", "Rarity"), text("attunement", "Attunement", true), source(true)],
 };
 
 /** The types whose first order is not the order by name: the items have a place in the order of the SRD table. */
 const SRD_ORDER: ReadonlySet<TypeWord> = new Set(["weapons", "armor"]);
 
-/** The parts of the address of a table: the words of the columns that sort, and the categories of the gear list. A list with no categories ignores the part. */
-const partsOf = (word: TypeWord, categories: readonly string[]) => ({
-  sort: sortPart(["name", "source"], SRD_ORDER.has(word) ? FIRST_ORDER : "name"),
-  category: wordsPart(categories),
-});
-type Parts = ReturnType<typeof partsOf>;
+const wordsOf = (options: Option[]) => wordsPart(options.map(([word]) => word));
 
-const inCategory = (item: CompendiumItem, { category }: AddressValues<Parts>) =>
-  category.length === 0 || (item.categoryWord !== undefined && category.includes(item.categoryWord));
+const oneOf = (picked: readonly string[], word: string | undefined) => picked.length === 0 || (word !== undefined && picked.includes(word));
+
+const FILTER_ROW = "mt-4 flex flex-wrap items-center gap-x-4 gap-y-2";
+
+/** The filters of a table: their parts of the address, whether an item agrees with them, and the filter row. */
+interface Filters<P extends AddressParts = AddressParts> {
+  parts: P;
+  agrees(item: CompendiumItem, address: AddressValues<P>): boolean;
+  row(address: AddressValues<P>, set: Setter<P>): ReactNode;
+}
+
+/** Filters of any parts, whose types agree inside `filters`. */
+const filtersOf = <P extends AddressParts>(filters: Filters<P>) => filters as unknown as Filters;
+
+/** The filters of each table that has them, from the items of the type; with no item while the index loads. */
+const FILTERS: Partial<Record<TableType, (items: readonly CompendiumItem[]) => Filters>> = {
+  gear(items) {
+    const categories = gearCategories(items);
+    return filtersOf({
+      parts: { category: wordsOf(categories) },
+      agrees: (item, { category }) => oneOf(category, item.categoryWord),
+      row: ({ category }, set) => (
+        <div className={FILTER_ROW}>
+          <FilterMenu name="Category" items={categories} values={category} onValuesChange={(values) => set({ category: values })} className="min-w-42" />
+        </div>
+      ),
+    });
+  },
+  "magic-items"(items) {
+    const [rarities, types] = [magicRarities(items), magicTypes(items)];
+    return filtersOf({
+      parts: { rarity: wordsOf(rarities), type: wordsOf(types), attunement: wordPart(["yes", "no"]) },
+      agrees: (item, { rarity, type, attunement }) =>
+        oneOf(rarity, item.rarityWord) && oneOf(type, item.typeWord) && (attunement === "" || item.attunementWord === attunement),
+      row: ({ rarity, type, attunement }, set) => (
+        // At 390 the menu and the radios are on one line below the chips.
+        <div className={`${FILTER_ROW} max-sm:gap-x-2`}>
+          <ChipFilter name="Rarity" items={rarities} values={rarity} onValuesChange={(values) => set({ rarity: values })} />
+          <FilterMenu name="Type" items={types} values={type} onValuesChange={(values) => set({ type: values })} className="min-w-32" />
+          <YesNo name="Attunement" value={attunement} onValueChange={(value) => set({ attunement: value })} inline />
+        </div>
+      ),
+    });
+  },
+};
 
 /** The count line of the races list: the races, then the subraces, such as "9 races, 4 subraces". */
 function raceCount(rows: readonly CompendiumItem[]) {
@@ -132,8 +175,8 @@ function raceCount(rows: readonly CompendiumItem[]) {
 /**
  * The list of a type that is a table, not the classes or the spells: the frame, and the table of the items that agree
  * with the filters, in the order of the sort. The races list has the subraces also: each one is the row under the race
- * that a character gets for its key, and a filter or a sort does not put the two apart. The gear list has the filter
- * Category in a filter row.
+ * that a character gets for its key, and a filter or a sort does not put the two apart. The gear list and the
+ * magic items list have a filter row.
  */
 export function TypeTable({ type, index }: { type: CompendiumType; index: CompendiumIndex | undefined }) {
   const word = type.word as TableType;
@@ -146,24 +189,11 @@ export function TypeTable({ type, index }: { type: CompendiumType; index: Compen
     const columns = [raceName(families), ...COLUMNS.races.slice(1)];
     return { columns, frame: { items: [...index.items("races"), ...index.items("subraces")], families, count: raceCount } };
   }, [word, index]);
-  // The categories that the SRD items have.
-  const categories = useMemo(() => (word === "gear" && index !== undefined ? gearCategories(index.items("gear")) : []), [word, index]);
+  const filters = useMemo(() => FILTERS[word]?.(index?.items(word) ?? []), [word, index]);
   // The frame asks for parts that stay the same between renders.
-  const parts = useMemo(
-    () =>
-      partsOf(
-        word,
-        categories.map(([category]) => category),
-      ),
-    [word, categories],
-  );
-  const categoryRow = ({ category }: AddressValues<Parts>, set: Setter<Parts>) => (
-    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <FilterMenu name="Category" items={categories} values={category} onValuesChange={(values) => set({ category: values })} className="min-w-42" />
-    </div>
-  );
+  const parts = useMemo(() => ({ sort: sortPart(["name", "source"], SRD_ORDER.has(word) ? FIRST_ORDER : "name"), ...filters?.parts }), [word, filters]);
   return (
-    <ListFrame type={type} index={index} parts={parts} filter={inCategory} filterRow={word === "gear" ? categoryRow : undefined} {...family?.frame}>
+    <ListFrame type={type} index={index} parts={parts} filter={filters?.agrees} filterRow={filters?.row} {...family?.frame}>
       {(rows, { sort }, set) => (
         <Table
           aria-label={type.name}
