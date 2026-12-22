@@ -2,6 +2,7 @@
 // docs/design/sheet-interactivity.md "Feature uses").
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { showFeatures } from "./play-helpers.ts";
 
 /**
  * A cleric 6 / paladin 3 / rogue 1 / wizard 1: one Channel Divinity resource, shared by the cleric (2 uses) and the
@@ -14,9 +15,7 @@ async function openMulticlass(page: Page) {
   await page.getByLabel("Import character file").setInputFiles(MULTICLASS);
   await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
   await page.evaluate(() => document.fonts.ready);
-  // A narrow sheet has the features in a tab.
-  const tab = page.getByRole("tab", { name: "Features" });
-  if (await tab.isVisible()) await tab.click();
+  await showFeatures(page);
 }
 
 const features = (page: Page) => page.getByRole("group", { name: "Features & traits" });

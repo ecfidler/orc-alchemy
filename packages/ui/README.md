@@ -252,9 +252,13 @@ bun run test       # vitest
     show in a footer row with no Cancel, which does not scroll with the
     body (ORC-367). A wide dialog with `footer={false}` takes no `actions`. With `size="wide"`, the owner can then give a `header` in
     place of the title row: the `title` does not show, and it still names
-    the dialog. In a dialog with `footer={false}`, the focus goes to the
+    the dialog. When the first element of the `header` has the attribute
+    `data-title-row`, its title takes a full row of its own at 600px and
+    less: the X is in that row, and the rows below the title go to the end
+    of the header, under the X. The owner makes the title fill the row. In a
+    dialog with `footer={false}`, the focus goes to the
     first control of the body when the body has one, else to the first
-    action of the footer row; else the X gets the focus. At 600px and less the X is 44px. When `initialFocus` gives
+    action of the footer row; else the X gets the focus. Under 720px the X is 44px. When `initialFocus` gives
     null or its ref is empty, the focus goes as by default, also to a
     control that the body shows later. The backdrop is the list modal's
     ink wash. A wide dialog with `fill` is the height of the window less
@@ -509,7 +513,7 @@ bun run test       # vitest
       an ink label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
-      (or 3 or 4). With `id`, a section or a table can take its name from
+      (or 3, 4 or 5). With `id`, a section or a table can take its name from
       the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above
@@ -518,7 +522,8 @@ bun run test       # vitest
       draws 12px circles closer together. `shape="diamond"` draws each
       circle as a diamond of the same size, with the same rules, to set
       one group apart from others. Without `onChange` it takes no clicks,
-      and it is an image named "{label}: {marked} of {count}". With
+      and it is an image named "{label}: {marked} of {count}", or as
+      the owner's `countName` says. With
       `onChange(marked)`, the user changes it by the rule "one more, one
       less": a click on an empty circle gives `marked + 1`, and a click on
       a marked circle gives `marked - 1`. The owner sets the new `marked`.
@@ -569,7 +574,8 @@ bun run test       # vitest
     uses and takes no clicks. With `onSpentChange(spent)`, the owner
     stores the count and sets the new `spent`: the circles are
     `SlotCircles` with the slash mark and the rule "one more, one less",
-    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent"; a
+    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent", or
+    with a `unit` "{title}, 1 of 3 {unit} left"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button
     ("Regain 1 {title}"), and a click on its number, named "{title}, 5 of
     7 left" or with a `unit` "{title}, 5 of 7 {unit} left" in lower case
@@ -581,7 +587,8 @@ bun run test       # vitest
     circles. The resource parts (ORC-469): `mark` (small caps after the
     name, not part of the group name), `die` (a small square mark after
     the circles, "d10"), `unit` (small caps under the number of a pool;
-    circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
+    circles show no unit; with a `unit`, a count that takes no clicks reads
+    "{title}, 2 of 3 {unit} left" too, for circles and for a pool), `facts` (`UseBubbleFact[]`, each `{ label,
     value }`, one line under the text), `unlimited` (the word "Unlimited"
     in place of the count; never spent), `tag` as a list (joined with
     commas: "Short rest: +4, Long rest"), and `action` (a control under
@@ -592,6 +599,19 @@ bun run test       # vitest
     and action, and hides its text, facts and unit. With `closedHidesTag`,
     as for a resource, a closed bubble hides its tag too. Styles:
     `src/paper.css` and `src/resource.css`.
+  - `UseCount`: the count of a `UseBubble` with no outline, for one line
+    of a list (ORC-561). It takes a `title`, `uses`, `spent`, a `unit`
+    (lower case, for the reading of the circles and the name of the
+    number: "{title}, 5 of 7 {unit} left"), `maxCircles` (`MAX_CIRCLES`
+    by default) and `onSpentChange`. Up to `maxCircles` uses, it shows the
+    circles of `UseBubble`, with the same names and keys. More uses show
+    the uses left in a pill, named "{title}, 5 of 7 {unit} left". With
+    `onSpentChange`, a click on the pill opens the popup of a pool with
+    Spend, Regain and Set to. The pill has no minus and no plus. With no use
+    left, the pill is dashed and muted. Styles: `src/paper.css`.
+  - `MAX_CIRCLES`: 8, the count rule of the use bubble. A count of this
+    many uses or fewer shows circles; a larger count shows a pool. Use it
+    to choose between the `uses` and the `pool` of a `UseBubble`.
   - `ResourceGroup`, `ResourceOption` and `CostButton`: the resource
     control (ORC-469). `ResourceGroup` takes the props of a `UseBubble`
     and `options`, and shows the options below the bubble on a blue line
@@ -696,7 +716,14 @@ bun run test       # vitest
     "{name}, open" or "{name}, closed" (`chevronName`). The chevron points
     right when closed and down when open. `ClosingName` puts its children
     in a `ChevronButton` when it has `onOpenChange`, else shows them as
-    they are. `ClosesProps` is `{ open?, onOpenChange? }`. Two classes
+    they are. `ClosesProps` is `{ open?, onOpenChange?, onOpenPopup? }`.
+    With `onOpenPopup` (ORC-562), on `UseBubble`, `ResourceGroup` and
+    `GroupPart` too, the name is a button of its own that opens a dialog
+    (`aria-haspopup="dialog"`), beside a button with the chevron alone,
+    which keeps the name "{name}, open" or "{name}, closed". On a screen
+    with no hover the name has a dotted line under it. The class
+    `ui-touch-underline` gives this line to a `Button`, and
+    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Two classes
     let an app row match these rows: in an element with `data-closes`,
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
@@ -793,6 +820,8 @@ bun run test       # vitest
     one. It is hidden from a screen reader, so give the count in words
     too, for example in the name of the button. Styles: `src/paper.css`.
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
+    `dismissName` names the dismiss button of an info note, "Dismiss" by
+    default.
   - `Toast`: one or two sticky notes at the top centre of the screen, 16px
     below the top edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes
@@ -866,6 +895,18 @@ bun run test       # vitest
   or a state of one, add it to a section: `src/gallery/gallery.test.tsx`
   fails for a component with no section. Use the page to try a control by
   hand and to take a screenshot of a control alone.
+  - `Gallery({ sections? })`: `sections` are sections of the app. They
+    come after the sections of the package (ORC-555). The package cannot
+    import the parts of the app, thus the app gives them. The sections
+    of the app can have 5e words. The sections of the package stay free
+    of them.
+  - `GallerySection`: the type of a section: `id`, the anchor of the
+    section; `title`; `shows`, the names of the parts that it shows; and
+    `Body`, the component that draws it.
+  - `Example({ label, children, className? })`: one state of a part, with
+    a small label above it, for example "Disabled".
+  - `Examples({ children, stack? })`: the examples of a section in a row
+    that wraps. `stack` puts them in a column, for wide examples.
 - `./testing`: test helpers for Vitest with Testing Library. An app that
   uses them installs `@testing-library/react` (an optional peer).
   - `answerConfirmDialog(answer)`: waits for the confirm dialog, clicks

@@ -8,8 +8,10 @@ import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import type { FeatureSource, SheetFeatureGroup } from "../engine/feature-identity.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import { clericPaladin, sheetOf, singleClass } from "../resources/test-characters.ts";
-import { type AppTab, allSections, appTabs, shortName, type TabItem, type TabSheet } from "./tabs.ts";
+import { allRowIds } from "./closing.ts";
+import { type AppTab, allSections, appTabs, itemName, shortName, type TabItem, type TabSheet } from "./tabs.ts";
 
 beforeAll(() => loadEngine());
 
@@ -26,7 +28,9 @@ const show = (item: TabItem) =>
     ? `resource ${item.id}`
     : item.kind === "pick"
       ? `pick ${item.name}: ${item.options.map((o) => o.name).join(", ")}`
-      : item.feature.name;
+      : item.kind === "item"
+        ? `item ${item.id}: ${item.options.map((o) => o.id).join(", ")}`
+        : item.feature.name;
 
 test("a cleric 6 / paladin 4 has the tabs All, Cleric, Paladin, Race, Background, and a Channel Divinity group with the shared count in each class tab", () => {
   const sheet = sheetOf(withRaceAndBackground(clericPaladin()));
@@ -54,7 +58,7 @@ test("a cleric 6 / paladin 4 has the tabs All, Cleric, Paladin, Race, Background
   expect(cleric.options.every((o) => o.group?.id === cleric.id)).toBe(true);
   expect(cleric.options.map((o) => o.name)).toEqual(cleric.options.map((o) => o.name).sort((a, b) => a.localeCompare(b)));
   // Each entry is in one tab other than All; the replaced engine feature is not an entry.
-  const entries = tabs.flatMap((t) => t.items.flatMap((item) => (item.kind === "entry" ? [item.feature] : item.options)));
+  const entries = tabs.flatMap((t) => t.items.flatMap((item) => (item.kind === "entry" ? [item.feature] : item.kind === "item" ? [] : item.options)));
   const { resources, sections } = allSections(sheet);
   const allEntries = sections.flatMap(([, list]) => list);
   expect(entries.map((f) => f.id).sort()).toEqual(allEntries.map((f) => f.id).sort());
@@ -144,6 +148,54 @@ test("the Feats tab is by feat, with the entries of one feat together by name; R
   ]);
   expect(tab(tabs, "feats").items.map(show)).toEqual(["Alert", "Mobile", "Mobile: Dash", "Tough"]);
   expect(tab(tabs, "race").items.map(show)).toEqual(["Darkvision", "Trance"]);
+});
+
+/** The rows of a sheet: a staff with a count and options, a blade with an own count and no count, and potions. */
+const ITEMS = [
+  {
+    identity: "magic-weapons/luck-blade",
+    name: "Luck Blade",
+    options: [{ name: "Luck", count: { id: "x", left: 1, count: 1, unit: "use", comesBack: "Dawn" } }],
+  },
+  { identity: "other-magic-items/potion-of-healing", name: "Potion of Healing", quantity: 3, consumable: true },
+  {
+    identity: "magic-weapons/staff-of-fire",
+    name: "Staff of Fire",
+    count: { id: "item/magic-weapons/staff-of-fire", left: 10, count: 10, unit: "charge", comesBack: "Dawn (1d6 + 4)" },
+    options: [
+      { name: "Fireball", cost: 3 },
+      { name: "Wall of Fire", cost: 4 },
+    ],
+  },
+] as InventoryItem[];
+
+test("the Items tab comes after Feats and before Other, with the item rows and the entries of items together by name (ORC-562)", () => {
+  const boots = { kind: "item" as const, key: "other-magic-items/boots-of-levitation" };
+  const sheet = {
+    ...sheetWith([], [feature("Oddity", { kind: "other" }), feature("Alert", { kind: "feat", key: "alert" }), feature("Boots of Levitation", boots)]),
+    items: ITEMS,
+  };
+  const tabs = appTabs(sheet, "2014");
+  expect(tabIds(tabs)).toEqual([
+    ["all", "All"],
+    ["feats", "Feats"],
+    ["items", "Items"],
+    ["other", "Other"],
+  ]);
+  expect(tab(tabs, "items").items.map(show)).toEqual([
+    "Boots of Levitation",
+    "item item/magic-weapons/luck-blade: item/magic-weapons/luck-blade/luck",
+    "item item/other-magic-items/potion-of-healing: ",
+    "item item/magic-weapons/staff-of-fire: item/magic-weapons/staff-of-fire/fireball, item/magic-weapons/staff-of-fire/wall-of-fire",
+  ]);
+  expect(tab(tabs, "items").items.map(itemName)).toEqual(["Boots of Levitation", "Luck Blade", "Potion of Healing", "Staff of Fire"]);
+  // The section Items of the All tab has the rows with a count or a Use button; the entry stays in the section of its type.
+  const all = allSections(sheet);
+  expect(all.items.map((row) => row.item.name)).toEqual(["Potion of Healing", "Staff of Fire"]);
+  expect(Object.fromEntries(all.sections).traits.map((f) => f.name)).toContain("Boots of Levitation");
+  // Close all closes an item row, but no consumable item and no option of an item.
+  const closed = allRowIds(all, tabs).filter((id) => id.startsWith("item/magic-weapons") || id.includes("potion"));
+  expect(closed.sort()).toEqual(["item/magic-weapons/luck-blade", "item/magic-weapons/staff-of-fire"]);
 });
 
 test("the tab row: the highest class level first, a tie by the order of the builder, empty tabs hidden", () => {

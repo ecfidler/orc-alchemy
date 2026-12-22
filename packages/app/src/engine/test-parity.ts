@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { type Method, type Scores, setBaseScores } from "./abilities.ts";
 import { DESCRIPTION_FIELDS, setDescription } from "./description.ts";
-import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { type Hand, setAttuned, setCarried, setQuantity, storedItems, wield } from "./equipment.ts";
+import { type Content, type Engine, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
+import { type Hand, setAttuned, setCarried, storedItems } from "./equipment.ts";
 import { ABILITIES } from "./sheet-text.ts";
 import { setPrepared } from "./spells.ts";
 
@@ -34,6 +34,18 @@ const DESCRIPTION = DESCRIPTION_FIELDS.map((field) => field.key);
 // The Main hand control sets the off hand to none, so the main hand goes first.
 const HANDS: Hand[] = ["worn-armor", "wielded-shield", "main-hand-weapon", "off-hand-weapon"];
 const INVENTORY = ["weapons", "armor", "equipment", "treasure", "magic-weapons", "magic-armor", "other-magic-items"];
+
+// The goldens come from the old app, whose controls write these two values in another way than the Inventory (ORC-565):
+// the app has no weapon hands (ORC-523), and its quantity field keeps each other key but the starting flags (setStoredQuantity).
+/** Puts an item key, or "none", in a hand. The main hand also sets the off hand to none, as the old sheet. */
+function wield(e: Engine, entity: StrictEntity, key: Hand, itemKey: string) {
+  const next = e.setValue(entity, key, `~:${itemKey}`);
+  return key === "main-hand-weapon" ? e.setValue(next, "off-hand-weapon", "~:none") : next;
+}
+/** Sets the quantity of a stored item, as the old builder: it keeps only equipped?, so the starting-equipment flags go. */
+function setQuantity(e: Engine, entity: StrictEntity, list: string, item: { key: string; equipped: boolean }, quantity: number, content: Content) {
+  return e.setField(entity, [list, item.key], { [EQUIPPED]: item.equipped, [QUANTITY]: quantity }, content);
+}
 
 type Option = { [KEY]: string; [SELECTIONS]?: Selection[]; [MAP]?: object; [INT]?: number };
 type Selection = { [KEY]: string; [OPTIONS]?: Option[]; [OPTION]?: Option };
@@ -128,14 +140,14 @@ function rebuild(golden: Entity, opts: Content) {
       const base = Object.fromEntries(ABILITIES.map((a) => [a, scores[`${CHARACTER}${a}`]])) as Scores;
       set(setBaseScores(entity, unkeyword(options[0][KEY]) as Method, base, opts));
     } else if (path.length === 0 && INVENTORY.includes(key)) {
-      // The Add list, then the quantity and Carried controls.
+      // The add, then the quantity and the equipped state.
       for (const o of options) {
         const itemKey = unkeyword(o[KEY]);
         const want = (o[MAP] ?? {}) as Record<string, unknown>;
         const stored = () => storedItems(entity, key).find((item) => item.key === itemKey);
         if (!stored()) set(e.addInventoryItem(entity, key, itemKey));
-        if (stored()!.quantity !== Number(want[QUANTITY] ?? 1)) set(setQuantity(e, entity, key, itemKey, Number(want[QUANTITY] ?? 1), opts));
-        if (stored()!.equipped !== (want[EQUIPPED] === true)) set(setCarried(e, entity, key, itemKey, want[EQUIPPED] === true, opts));
+        if (stored()!.quantity !== Number(want[QUANTITY] ?? 1)) set(setQuantity(e, entity, key, stored()!, Number(want[QUANTITY] ?? 1), opts));
+        if (stored()!.equipped !== (want[EQUIPPED] === true)) set(setCarried(entity, key, itemKey, want[EQUIPPED] === true));
       }
     } else {
       for (const o of options) pick(at, o);
@@ -184,7 +196,7 @@ function rebuild(golden: Entity, opts: Content) {
     if (!(hand in values)) continue;
     const item = unkeyword(values[hand] as string);
     // The Off hand list offers only the weapons that can be dual-wielded, as
-    // Hands in Equipment.tsx reads them from the sheet's weaponAttacks.
+    // the old sheet did.
     const offHandOk = () => e.evaluate(entity, opts).built["weapon-modifiers"]?.[item]?.["dual-wield?"] === true;
     if (hand === "off-hand-weapon" && !offHandOk()) skipped.push(hand);
     else set(wield(e, entity, hand, item));

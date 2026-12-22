@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
+generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -175,7 +175,7 @@ These changes ask:
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
-| A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?" | Change |
+| A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?", "Remove Mace?" | Change, Remove |
 
 When one change is in two rows, the dialog lists the picks of the two
 rows, and the action is Replace.
@@ -1339,32 +1339,39 @@ step.[^orc-506]
   more, the cells are two in a row. A pick that opens a section makes
   its cell taller, so the rows below it move down. The cells above it
   and the cell beside it do not move.
-* **The mark "Removed"** (ORC-533). A picked option card gets the muted
-  mark "Removed" after its name when the Inventory has none of its item:
-  the user removed it, or set its quantity to 0.
+* **The mark "Removed"** (ORC-533). A picked option card gets the mark
+  "Removed" under its name when the Inventory has none of its item: the
+  user removed it, or set its quantity to 0. Each card of the group keeps
+  the line of the mark, so the mark moves nothing. A pick of a list has
+  the mark beside its Change button, and a pick of a picker has the line
+  "Removed: Mace" under the picks.
 * **Ask first** (the owner's note, ORC-533). A new pick, or a click that
   removes a pick, asks first when the item of the old pick has a change
   from the Inventory that the new pick loses: the quantity, the equipped
   state, the removal, uses by hand, or spent uses. The question is the
   `AlertDialog` of [A change that removes picks](#a-change-that-removes-picks):
   the title "Change Weapon to Warhammer?", the line "These changes will
-  be lost:" and one row for each item ("Mace", "Quantity 2, equipped"),
-  Cancel solid with the focus, and Change as a ghost button. A pick whose
-  item has no such change changes at once, as today. The notes are not
+  be lost:" and one row for each item with what the user changed ("Mace",
+  "Quantity 2, not equipped"), Cancel solid with the focus, and Change as
+  a ghost button. A click that removes a pick has the title "Remove
+  Mace?" and the button Remove. A pick whose item has no such change
+  changes at once, as today. The notes are not
   lost and are not in the list: they stay in the record under the
   identity of the item, so they show again when the item comes back
   ([Inventory § An item from a starting equipment pick](inventory.md#an-item-from-a-starting-equipment-pick)).
 * **A replace of the first class or the background** keeps the engine
   rule: the fixed starting items of the old one go with their facts. The
-  question lists them under "Equipment", beside the picks. An item whose
+  question lists them under "Equipment", beside the picks. When no pick
+  goes, a fixed item opens the question only when the user changed it, its
+  notes too, because the notes of a fixed item go with it. An item whose
   quantity the user changed has lost its starting flag and stays.
 * The step mark counts only the starting picks. The Inventory adds no
   pick. The summary card does not change.
 
 Scenarios:
 
-* **Given** a Cleric whose Mace of the pick "Cleric Weapon" has notes,
-  **when** the user picks Warhammer, **then** the question "Change
+* **Given** a Cleric whose Mace of the pick "Cleric Weapon" has the
+  quantity 2, **when** the user picks Warhammer, **then** the question "Change
   Weapon to Warhammer?" lists the Mace, and Cancel keeps the Mace.
 * **Given** a Cleric whose Mace has no change, **when** the user picks
   Warhammer, **then** the pick changes with no question.
@@ -1383,8 +1390,9 @@ section gives what differs in the builder.
   is above the part.
 * The part has the header boxes Weight, Attuned and Gold, the search and
   "+ Add item", the list and the item panel. The step opens with the
-  first item in the panel. On a phone, the list and the item are two
-  views in the same box.
+  first item in the panel. On a phone, and when the part is less than
+  560px wide, the list and the item are two views in the same box, and
+  the step opens with the list.
 * "+ Add item" opens the list to add from of the Inventory, with "A
   custom item" first. The "Add items" `ListModal`, the "Add custom item"
   buttons, the tables, the Carried and Attuned columns, the Starting tag

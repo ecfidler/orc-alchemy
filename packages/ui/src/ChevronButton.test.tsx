@@ -1,7 +1,7 @@
 // Tests of the chevron that closes and opens a row (ORC-473), and of the closed forms of the rows that take it.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { ChevronButton } from "./ChevronButton.tsx";
 import { GroupPart } from "./GroupPart.tsx";
 import { ResourceGroup, ResourceOption } from "./Resource.tsx";
@@ -96,4 +96,32 @@ test("a closed group part shows only its heading, and its chevron opens it", () 
   expect(group.textContent).toBe("Ways to brew");
   fireEvent.click(screen.getByRole("button", { name: "Ways to brew, closed" }));
   expect(group.textContent).toBe("Ways to brewSteep");
+});
+
+test("with onOpenPopup the name is a button beside the chevron: it opens something, and only the chevron closes the row", () => {
+  const onOpenPopup = vi.fn();
+  const onOpenChange = vi.fn();
+  const closes = { onOpenPopup, onOpenChange };
+  const { rerender } = render(<ResourceGroup title="Lamp" uses={2} {...closes} options={<ResourceOption name="Dim" />} />);
+  const name = screen.getByRole("button", { name: "Lamp" });
+  expect(name.getAttribute("aria-haspopup")).toBe("dialog");
+  fireEvent.click(name);
+  expect(onOpenPopup).toHaveBeenCalledTimes(1);
+  expect(onOpenChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Lamp, open" }));
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+  expect(onOpenPopup).toHaveBeenCalledTimes(1);
+  // The bubble keeps its name.
+  expect(screen.getByRole("group", { name: "Lamp" })).toBeTruthy();
+  rerender(
+    <GroupPart heading="Lamps" open={false} {...closes}>
+      <p>Dim</p>
+    </GroupPart>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Lamps" }));
+  expect(onOpenPopup).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Lamps, closed" })).toBeTruthy();
+  // Without a chevron the name is the one button.
+  rerender(<UseBubble title="Lamp" uses={2} onOpenPopup={onOpenPopup} />);
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });

@@ -100,7 +100,7 @@ export interface ListFrameProps<P extends AddressParts> {
   families?: Families;
   /** The text of the count line for the rows. The default is the count and the word of the type, such as "12 feats". */
   count?: (rows: readonly CompendiumItem[]) => string;
-  /** The filter row, under the heading row. Only the spells list has one. */
+  /** The filter row, under the heading row. The spells, the gear and the magic items have one. */
   filterRow?: (address: AddressValues<P>, set: Setter<P>) => ReactNode;
   /** The items that agree with the filters, in the order of the index. There is at least one. */
   children: (rows: CompendiumItem[], address: AddressValues<P>, set: Setter<P>) => ReactNode;

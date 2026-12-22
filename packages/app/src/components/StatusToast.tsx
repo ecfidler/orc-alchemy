@@ -9,7 +9,14 @@ import { concentrationNoteText } from "../engine/conditions.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
-export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "onUndo" | "concentrationNote" | "onDismissNote"> }) {
+export function StatusToast({
+  play,
+  onOpen,
+}: {
+  play: Pick<SheetPlay, "status" | "statusKey" | "statusRefused" | "onUndo" | "concentrationNote" | "onDismissNote">;
+  /** The button "Open" of the add of a custom item, which opens the item in the Inventory popup (ORC-559). */
+  onOpen?: () => void;
+}) {
   const note = play.concentrationNote ?? null;
   const name = useMarkName(note?.spell ?? "");
   return (
@@ -17,7 +24,7 @@ export function StatusToast({ play }: { play: Pick<SheetPlay, "status" | "status
       status={play.status}
       statusKey={play.statusKey ?? 0}
       tone={play.statusRefused ? "error" : "status"}
-      action={play.onUndo ? { label: "Undo", onClick: play.onUndo } : null}
+      action={play.onUndo ? { label: "Undo", onClick: play.onUndo } : onOpen ? { label: "Open", onClick: onOpen } : null}
       noteName="Concentration note"
       note={
         note && {

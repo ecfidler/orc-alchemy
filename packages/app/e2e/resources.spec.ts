@@ -8,7 +8,7 @@
 // Devotion, the Fiend), each with the standard scores of 15 and a character name.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { layoutOf, openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { layoutOf, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -19,9 +19,7 @@ const PALADIN_WARLOCK = file("paladin-5-warlock-5");
 
 async function open(page: Page, character: string) {
   await openWithValues(page, character);
-  // A narrow sheet has the features in a tab.
-  const tab = page.getByRole("tab", { name: "Features" });
-  if (await tab.isVisible()) await tab.click();
+  await showFeatures(page);
 }
 
 const features = (page: Page) => page.getByRole("group", { name: "Features & traits" });

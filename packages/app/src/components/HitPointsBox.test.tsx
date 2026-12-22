@@ -29,8 +29,6 @@ const sheet: Sheet = {
   passivePerception: 10,
   skills: [],
   armorClass: 16,
-  wornArmorClass: 16,
-  acPick: null,
   armorClassOptions: [],
   maxHitPoints: 44,
   baseMaxHitPoints: 44,

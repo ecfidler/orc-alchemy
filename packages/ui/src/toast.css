@@ -136,7 +136,7 @@
     margin: 0;
   }
 
-  /* A tap area 40px high for each button of the toast (docs/design/theme.md, "Small screens and motion"). */
+  /* A tap area 40px high for each button of the toast (ORC-570, docs/design/theme.md, "Small screens and motion"). */
   @media (max-width: 719.98px) {
     .ui-toast .ui-button {
       min-height: 40px;

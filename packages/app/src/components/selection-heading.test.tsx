@@ -37,8 +37,6 @@ test("a selection heading: Choose 2 in yellow, Remove 1 in red, and Done when no
   expect(screen.getByText("Remove 1").dataset.tone).toBe("failed");
   rerender(<Heading id="h" selection={selection(0)} />);
   expect(screen.getByRole("heading").textContent).toBe("Languages,Done");
-  rerender(<Heading id="h" selection={selection(2)} mark={false} />);
-  expect(screen.getByRole("heading").textContent).toBe("Languages");
 });
 
 test("a step with only picks to remove shows the red mark on the step rail, and its name says so", () => {

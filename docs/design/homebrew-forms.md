@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
+generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -942,8 +942,13 @@ the uses of an item and their source.
   "Consumable", and "Options". An option has a name, and "Cost", "Spend…"
   or "Own uses". "+ Add option" adds a row. The amount has no Scaled and
   no By level.
-* An empty Uses field hides the other fields. The form keeps their
-  values until Save.
+* An empty Uses field hides Unit name, Recharges and Regains. Consumable
+  and Options stay, because an item can have only options. The form keeps
+  the hidden values until Save. Recharges and Regains stay while an option
+  has its own uses. The own uses of an option follow the two fields. When
+  the stored values of an option differ from those of the item, the option
+  keeps its values. When the item has no amount and no recharge, the fields
+  start with the recharge of the first option that has its own uses.
 * The X of an option removes the row. A note says "Removed the option
   Fireball." with Undo.
 * One Interactivity section serves each base item of the magic item.
@@ -969,7 +974,7 @@ cost buttons. Nothing is saved. "Start again" resets the spent counts.
 **The suggestion line.** When the item has no uses and its text gives a
 suggestion, the yellow line of a feature card is under the Uses field,
 with "Use this". The line also writes the options that the rules find.
-The rules are `suggestItemUses` of the port (see
+The rules are `readItemUses` of the port (see
 [Suggested uses](#suggested-uses)).
 
 * A hint, with no button, shows when the text names uses but no clear
@@ -1117,12 +1122,32 @@ The app reads the text of a feature and suggests uses and a type. It uses
 fixed text rules in the browser, and no AI model. The app never saves a
 suggestion without the user.
 
-The text of a magic item has rules of its own, `suggestItemUses` of the
-port (ORC-527). They read four sentence shapes: "has N charges" (the
-amount and the unit name), "regains … expended charges daily at dawn"
-(Dawn, with all or a roll), "can't be used again until the next dawn" (1
-use, Dawn), and "until N days have passed" (the recharge Other with the
-text). The port tests them against the SRD records. See
+The text of a magic item has rules of its own, `readItemUses` of the
+port (ORC-527). They read five sentence shapes:
+
+* "has N charges": the amount and the unit name.
+* "regains … charges" at dawn or at the end of a rest: Dawn, Short rest or
+  Long rest. What comes back is all, a number or a roll.
+* "can't be used again until the next dawn": Dawn, with 1 use or the number
+  of uses that the sentence gives.
+* "can't be used again until N days have passed": 1 use or the number of
+  uses that the sentence gives, and the recharge Other with the text.
+* "can't be used again until you finish a … rest": Short rest or Long rest,
+  with 1 use or the number of uses that the sentence gives. "A short or long
+  rest" is Short rest.
+
+When the sentence of "can't be used again" gives no number, the sentence
+directly before it can: "You can use this property three times. It can't
+be used again until …" is 3 uses (ORC-570).
+
+A quote of the text shows it without the marks of Markdown emphasis and
+links (ORC-570).
+
+A text with two different amounts of charges, or with charges that come
+back at another time, gives a hint. The reader also gives the options
+("fireball (3 charges)", "1 or more of its charges to cast the … spell"), a
+hint for a text with no clear amount, and the place in the text. The port
+tests the rules against the SRD records. See
 [The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form)
 and [Review abilities: Magic items](#review-abilities-magic-items).
 
@@ -1351,6 +1376,16 @@ them.
 * A row has the rules of a feature row of the Review interactivity page: the
   item, the matched sentence, the suggestion in the uses fields of the
   form, and a checkbox. Save writes the checked rows, as the form does.
+* The route is `/content/review-abilities`. The number in the line counts
+  the magic items with a suggestion that are not skipped. A hint alone
+  gives no line.
+* The import result shows the line only when a magic item of the file has
+  a suggestion. The number is of all stored magic items, as the page lists
+  them.
+* A magic item with Consumable on has no row.
+* The skipped rows are in `localStorage` under a key of their own,
+  `skipped-magic-items`, by item key. Delete and a rename forget the
+  skipped row of the item.
 * "Abilities" replaces "uses" in the texts of this page only. The field
   labels stay. In the other texts, ORC-547 changed the word to
   "Interactivity".

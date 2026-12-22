@@ -23,15 +23,20 @@ export function numberOptions(values: number[], stored: unknown, text: (n: numbe
 /**
  * A visible label above a control that is not a form field, such as a
  * toggle group. The control is named by `nameId` (the id of the hidden name of the
- * feature, such as "Feature 2") and the label: "Feature 2 Uses".
+ * feature, such as "Feature 2") and the label: "Feature 2 Uses". A control with a
+ * name of its own is the children as they are, with no `nameId`.
  */
-export function LabelAbove({ label, nameId, children }: { label: string; nameId: string; children: (labelledBy: string) => ReactNode }) {
-  const id = `${nameId}-${label.replace(/\W+/g, "-")}`;
+export function LabelAbove({
+  label,
+  nameId,
+  children,
+}: { label: string } & ({ nameId: string; children: (labelledBy: string) => ReactNode } | { nameId?: undefined; children: ReactNode })) {
+  const id = nameId === undefined ? undefined : `${nameId}-${label.replace(/\W+/g, "-")}`;
   return (
     // The label's weight is that of a FieldLabel, as on the selects beside it.
     <div className="grid content-start justify-items-start gap-[3px] [&>.ui-label]:font-medium">
       <Label id={id}>{label}</Label>
-      {children(`${nameId} ${id}`)}
+      {typeof children === "function" ? children(`${nameId} ${id}`) : children}
     </div>
   );
 }

@@ -50,7 +50,9 @@ test("importing fighter-1 opens its sheet, and at 1440px its two columns end nea
   // go under the right column. The column bottoms are then nearer than the height of the tallest movable part.
   await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "2");
   const equipment = page.getByRole("group", { name: "Equipment", exact: true });
-  const lineLefts = await equipment.locator("p").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
+  // The lines render again when the items of the Inventory load, and a line that is gone has its left edge at 0.
+  await expect(equipment.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
+  const lineLefts = await equipment.locator("li").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
   expect(lineLefts).toBe(2);
   const column = (name: string) =>
     page.getByRole("group", { name, exact: true }).evaluate((group) => group.closest("[data-sheet-column]")?.getAttribute("data-sheet-column"));
@@ -188,7 +190,7 @@ for (const width of [1440, 1024, 800, 390, 360]) {
     await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
     const tabs = width < 760 ? await page.getByRole("tab").allTextContents() : [];
     for (const tab of tabs.length > 0 ? tabs : [null]) {
-      if (tab) await page.getByRole("tab", { name: tab }).click();
+      if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab ?? "sheet"} tab`).toBeLessThanOrEqual(width);
     }
   });

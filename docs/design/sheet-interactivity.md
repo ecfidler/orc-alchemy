@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
+generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -646,7 +646,8 @@ number. The menu item and the dialog are "Dawn recharge" (ORC-573).
   its dawn rule gives back. For an item, it is all, its number, or the
   smaller of the spent count and the highest result of its roll
   ([Inventory § Rests and Dawn](inventory.md#rests-and-dawn)).
-* The field stops at that count.
+* The field stops at that count. For a roll of an item, it stops at the
+  spent count.
 * A row with no spent use shows "No change" and has no field.
 * In the Dawn recharge dialog, these rows are the list "This rest will change".
 

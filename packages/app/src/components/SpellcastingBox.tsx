@@ -232,7 +232,7 @@ function SlotRow({ name, small, narrow, groups, children }: { name: string; smal
 function SpellName({ spell, onOpen }: { spell: ListedSpell; onOpen: OpenSpells | undefined }) {
   if (!onOpen) return <span className="whitespace-normal">{spell.name}</span>;
   return (
-    <Button variant="plain" className="touch-underline whitespace-normal" onClick={() => onOpen({ key: spell.key, source: spell.source })}>
+    <Button variant="plain" className="ui-touch-underline whitespace-normal" onClick={() => onOpen({ key: spell.key, source: spell.source })}>
       {spell.name}
     </Button>
   );

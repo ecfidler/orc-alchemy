@@ -22,6 +22,7 @@ import { attunedItems, hand, pickedItems, setCarried, storedItems, withoutWorn, 
 import { type AcPick, acPick } from "../engine/play.ts";
 import { changeItemFacts, itemFacts, type RemovedItem, setItemFacts, withCustomIds } from "./facts.ts";
 import { type ItemList, itemIdentity, MAGIC_LISTS } from "./identity.ts";
+import { needsAttunement } from "./item-lines.ts";
 
 /** The attunement limit. Attune always works; more attuned items than this are over the limit. */
 export const ATTUNEMENT_LIMIT = 3;
@@ -47,18 +48,17 @@ const keywordOf = (record: Record<string, unknown>, key: string) => {
 
 /**
  * The info of an item from its content record: an SRD record of the engine lists (armor.json, magic-items.json), or a
- * homebrew magic item. An item needs attunement when its list `orcpub.dnd.e5.magic-items/attunement` has a value.
+ * homebrew magic item. It needs attunement when its line says so (needsAttunement), as in the Compendium.
  */
 export function itemInfo(record: Record<string, unknown>): ItemInfo {
-  const attunement = part(record, "orcpub.dnd.e5.magic-items/attunement");
   const shield = ["type", "base-armor", "orcpub.dnd.e5.magic-items/item-subtype", "key"].some((key) => keywordOf(record, key) === "shield");
-  return { attunement: Array.isArray(attunement) && attunement.length > 0, shield };
+  return { attunement: needsAttunement(record), shield };
 }
 
 /**
- * The info of each item from the content records: `armor` for the list armor, and `magicItems` (the SRD magic items
- * and the homebrew magic items) for the three magic lists. An item with no record needs no attunement, and only the
- * key "shield" is a shield.
+ * The info of each item from the records of the engine lists: `armor` for the list armor, and `magicItems` for the
+ * three magic lists. A homebrew record has no key, thus the Inventory finds it (inventoryOf) and reads it with
+ * itemInfo. An item with no record needs no attunement, and only the key "shield" is a shield.
  */
 export function itemInfoOf(armor: readonly Record<string, unknown>[], magicItems: readonly Record<string, unknown>[]): ItemInfoOf {
   const byKey = (records: readonly Record<string, unknown>[]) =>
@@ -80,6 +80,9 @@ export interface ItemsContext {
   built: Built2014;
   info: ItemInfoOf;
 }
+
+/** What the readers of the equipped state need: the character and its build, with no info of the items. */
+type StateContext = Pick<ItemsContext, "entity" | "built">;
 
 // The worn pair.
 
@@ -107,10 +110,21 @@ const isRemovedArmor = (entity: StrictEntity, key: string | null) =>
 const isUnflaggedMagic = (entity: StrictEntity, key: string | null) =>
   key !== null && storedItems(entity, "magic-armor").some((item) => item.key === key && !item.equipped);
 
-/** True when the armor or the shield of the key cannot be in the worn pair: a removed pick, or a magic one with its flag off. */
-const isOutOfPair = (entity: StrictEntity, key: string | null) => isRemovedArmor(entity, key) || isUnflaggedMagic(entity, key);
-
 const samePair = (a: AcPick, b: AcPick) => a.armor === b.armor && a.shield === b.shield;
+
+/**
+ * The rows of the table "AC by armor" and of the menu "Show AC for": the rows of the engine without the rows with a
+ * removed armor or shield of a starting equipment pick (inventory.md "An item from a starting equipment pick").
+ */
+export const acTableRows = (entity: StrictEntity, built: Built2014): readonly AcRow[] =>
+  (built["armor-class-with-armor"] ?? []).filter((row) => !isRemovedArmor(entity, row.armor) && !isRemovedArmor(entity, row.shield));
+
+/**
+ * The rows of the table that can be the worn pair: the rows of acTableRows without the rows with a stored magic armor
+ * or shield whose flag is off. The rows are the same objects as the rows of acTableRows.
+ */
+export const wearableAcRows = (entity: StrictEntity, rows: readonly AcRow[]): readonly AcRow[] =>
+  rows.filter((row) => !isUnflaggedMagic(entity, row.armor) && !isUnflaggedMagic(entity, row.shield));
 
 /**
  * The worn pair (inventory.md "How the app reads a saved character"): worn-armor and wielded-shield, when one of them
@@ -123,7 +137,7 @@ export function wornPair(entity: StrictEntity, built: Built2014): WornPair {
   const [armor, shield] = [hand(entity, "worn-armor"), hand(entity, "wielded-shield")];
   const slot = (key: string | null) => (key === "none" || isUnflaggedMagic(entity, key) ? null : key);
   if (armor !== null || shield !== null) return { armor: slot(armor), shield: slot(shield), from: "stored" };
-  const rows: readonly AcRow[] = (built["armor-class-with-armor"] ?? []).filter((row) => !isOutOfPair(entity, row.armor) && !isOutOfPair(entity, row.shield));
+  const rows = wearableAcRows(entity, acTableRows(entity, built));
   const pick = acPick(entity);
   if (pick !== null && rows.some((row) => samePair(row, pick))) return { ...pick, from: "ac-pick" };
   const best = Math.max(built["armor-class"], ...rows.map((row) => row.ac));
@@ -145,7 +159,7 @@ const storedItem = (entity: StrictEntity, list: ItemList, key: string) => stored
  * in the worn pair. A removed item of a pick and the items of Gear and Treasure, which have no equip control, are never
  * equipped.
  */
-export function isEquipped(ctx: ItemsContext, list: ItemList, key: string, pair: AcPick = wornPair(ctx.entity, ctx.built)): boolean {
+export function isEquipped(ctx: StateContext, list: ItemList, key: string, pair: AcPick = wornPair(ctx.entity, ctx.built)): boolean {
   if (list === "equipment" || list === "treasure" || isRemovedPick(ctx.entity, list, key)) return false;
   const item = storedItem(ctx.entity, list, key);
   if (list === "armor" || (list === "magic-armor" && !item)) return pair.armor === key || pair.shield === key;
@@ -153,7 +167,7 @@ export function isEquipped(ctx: ItemsContext, list: ItemList, key: string, pair:
 }
 
 /** The keys of the items of a list: the stored items, then the items that the starting equipment picks give, without the removed ones. */
-const listKeys = (ctx: ItemsContext, list: ItemList) => [
+const listKeys = (ctx: StateContext, list: ItemList) => [
   ...new Set([
     ...storedItems(ctx.entity, list).map((item) => item.key),
     ...pickedItems(ctx.built, ctx.entity, list).flatMap((item) => (isRemovedPick(ctx.entity, list, item.key) ? [] : [item.key])),
@@ -161,7 +175,7 @@ const listKeys = (ctx: ItemsContext, list: ItemList) => [
 ];
 
 /** The keys of the weapons and magic weapons in use: the Attacks table lists only these (inventory.md "Equipped"). */
-export function weaponsInUse(ctx: ItemsContext): Set<string> {
+export function weaponsInUse(ctx: StateContext): Set<string> {
   return new Set((["weapons", "magic-weapons"] as const).flatMap((list) => listKeys(ctx, list).filter((key) => isEquipped(ctx, list, key))));
 }
 
@@ -214,9 +228,9 @@ function followFlags(e: Engine, ctx: ItemsContext, pair?: AcPick): StrictEntity 
 }
 
 /** Sets the stored flag of an item, when it is stored and the flag is not the same. */
-function setFlag(e: Engine, entity: StrictEntity, list: ItemList, key: string, on: boolean) {
+function setFlag(entity: StrictEntity, list: ItemList, key: string, on: boolean) {
   const item = storedItem(entity, list, key);
-  return item && item.equipped !== on ? setCarried(e, entity, list, key, on) : entity;
+  return item && item.equipped !== on ? setCarried(entity, list, key, on) : entity;
 }
 
 /** The list of an armor or a shield of the pair: magic-armor when the character has it there, else armor. */
@@ -232,8 +246,7 @@ const armorListOf = (ctx: ItemsContext, key: string): ItemList =>
 export function setWornPair(e: Engine, ctx: ItemsContext, pair: AcPick): EquipChange {
   const old = wornPair(ctx.entity, ctx.built);
   let entity = writeWornPair(e, withCustomIds(e, ctx.entity), pair);
-  for (const item of storedItems(entity, "magic-armor"))
-    entity = setFlag(e, entity, "magic-armor", item.key, item.key === pair.armor || item.key === pair.shield);
+  for (const item of storedItems(entity, "magic-armor")) entity = setFlag(entity, "magic-armor", item.key, item.key === pair.armor || item.key === pair.shield);
   entity = followFlags(e, withEntity(ctx, entity), pair);
   const swapped = (slot: "armor" | "shield") => old[slot] !== null && pair[slot] !== null && old[slot] !== pair[slot];
   const off = swapped("armor") ? old.armor : swapped("shield") ? old.shield : null;
@@ -248,7 +261,7 @@ function equipArmor(e: Engine, ctx: ItemsContext, list: ItemList, key: string, o
   const pair = wornPair(ctx.entity, ctx.built);
   const slot = ctx.info(list, key).shield ? "shield" : "armor";
   if (on || pair[slot] === key) return setWornPair(e, ctx, { armor: pair.armor, shield: pair.shield, [slot]: on ? key : null });
-  const entity = setFlag(e, withCustomIds(e, ctx.entity), list, key, false);
+  const entity = setFlag(withCustomIds(e, ctx.entity), list, key, false);
   return { entity: followFlags(e, withEntity(ctx, entity), pair), replaced: null };
 }
 
@@ -263,7 +276,7 @@ export function setEquipped(e: Engine, ctx: ItemsContext, list: ItemList, key: s
   if (isArmorList(list)) return equipArmor(e, ctx, list, key, on);
   let entity = withCustomIds(e, ctx.entity);
   if (list === "equipment" || list === "treasure") return { entity, replaced: null };
-  if (storedItem(entity, list, key)) entity = setFlag(e, entity, list, key, on);
+  if (storedItem(entity, list, key)) entity = setFlag(entity, list, key, on);
   else {
     // An item from a pick is equipped by default, so the facts hold only "not equipped".
     const picked = { ...itemFacts(entity, itemIdentity(list, key)).picked, equipped: on ? undefined : false };
@@ -279,8 +292,40 @@ export function setEquipped(e: Engine, ctx: ItemsContext, list: ItemList, key: s
  */
 export function setAttunedItem(e: Engine, ctx: ItemsContext, list: ItemList, key: string, on: boolean): EquipChange {
   if (isArmorList(list)) return equipArmor(e, ctx, list, key, on);
-  const entity = setFlag(e, withCustomIds(e, ctx.entity), list, key, on);
+  const entity = setFlag(withCustomIds(e, ctx.entity), list, key, on);
   return { entity: followFlags(e, withEntity(ctx, entity)), replaced: null };
+}
+
+/** The name of an item by its list and key, as the toast names it. */
+export type ItemNameOf = (list: ItemList, key: string) => string;
+
+/** A change of the items with the text of its toast: the toast of an armor swap, or "" for none. */
+export interface EquipResult extends EquipChange {
+  status: string;
+}
+
+/** The text of the toast of a change: the item of `equipped` in place of the replaced one, or "" when no item was replaced. */
+const statusOf = (change: EquipChange, equipped: { list: ItemList; key: string } | null, nameOf: ItemNameOf) =>
+  change.replaced && equipped ? swapToast(nameOf(equipped.list, equipped.key), nameOf(change.replaced.list, change.replaced.key)) : "";
+
+/**
+ * The checkbox "Equipped" or "Attuned" of the item panel (inventory.md "Equip and Attune"): equips, unequips, attunes or
+ * ends the attunement of the item (setEquipped). The toast is the toast of an armor swap, or none.
+ */
+export function equipItem(e: Engine, ctx: ItemsContext, list: ItemList, key: string, on: boolean, nameOf: ItemNameOf): EquipResult {
+  const change = setEquipped(e, ctx, list, key, on);
+  return { ...change, status: statusOf(change, { list, key }, nameOf) };
+}
+
+/**
+ * A pick in the menu "Show AC for" (sheet-interactivity.md "The Show AC for menu"): equips the armor and the shield of
+ * the row (setWornPair). The toast of an armor swap names the item of the pair in the slot of the replaced item.
+ */
+export function equipPair(e: Engine, ctx: ItemsContext, pair: AcPick, nameOf: ItemNameOf): EquipResult {
+  const change = setWornPair(e, ctx, pair);
+  const { replaced } = change;
+  const key = replaced === null ? null : ctx.info(replaced.list, replaced.key).shield ? pair.shield : pair.armor;
+  return { ...change, status: statusOf(change, key === null ? null : { list: armorListOf(ctx, key), key }, nameOf) };
 }
 
 /**

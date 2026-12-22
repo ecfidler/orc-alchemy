@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { FIRE, fighter as fighter20, inventoryTestHooks, itemSheet, WEB, withStaffAndWand } from "../components/test-inventory.tsx";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { setConcentration, setCurrentHitPoints, setDeathSaves, setExhaustion, setFeatureUsesSpent, setHitDiceSpent, setTempHitPoints } from "./play.ts";
 import {
@@ -11,6 +12,7 @@ import {
   dawnChangesNothing,
   dawnReserve,
   dawnStart,
+  dawnStop,
   dawnUses,
   hitDiceBack,
   hitPointsAfter,
@@ -37,6 +39,7 @@ import { setSpentSlots, slotLayout } from "./spells.ts";
 import { setSpentCounts } from "./spent.ts";
 
 beforeAll(() => loadEngine());
+inventoryTestHooks();
 
 const read = (file: string): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, file), "utf8"));
 /** Cleric 6 / paladin 3 / rogue 1 / wizard 1: 3 d10, 7 d8 and 1 d6, Constitution +1, 91 hit points; Channel Divinity of two classes. */
@@ -517,4 +520,42 @@ test("at 0 hit points a long rest has no note and no block: the usual rows, and 
     expect(longRestChangesNothing(rest, { ate: true, dawn: true, back: new Map() })).toBe(false);
     expect([longRestPicks(rest), longRestReserve(rest)]).toEqual([false, false]);
   }
+});
+
+test("the uses of the items have their rows after the features; the Dawn field of an item starts at the highest roll and stops at the spent count (ORC-563)", () => {
+  const plainSheet = itemSheet(withStaffAndWand([FIRE, 7], [WEB, 2]));
+  const sheet = {
+    ...plainSheet,
+    features: { ...plainSheet.features, traits: [feature("Cape", "day", 1, 1), feature("Boots", "long-rest", 1, 1)] },
+  };
+  const uses = dawnUses(sheet);
+  expect(uses.map(({ name, spent, back, roll }) => [name, spent, back, roll])).toEqual([
+    ["Cape", 1, 1, undefined],
+    ["Staff Of Fire", 7, 7, "1d6 + 4"],
+    ["Wand Of Web", 2, 2, "1d6 + 1"],
+  ]);
+  expect(longRest(sheet).dawn).toEqual(uses);
+  // A Dawn use is not a row of the long rest.
+  expect(longRest(sheet).uses.map((use) => use.name)).toEqual(["Boots"]);
+  // A field above its start and below the spent count is valid; above the spent count it stops there.
+  const more = uses.map((use) => (use.id === FIRE ? { ...use, back: 5 } : use));
+  expect(validBack(more, new Map([[FIRE, 6]])).get(FIRE)).toBe(6);
+  expect(validBack(more, new Map([[FIRE, 9]])).get(FIRE)).toBe(7);
+  expect(more.map(dawnStop)).toEqual([1, 7, 2]);
+});
+
+test("a roll of an item that gives back 0 keeps its Dawn field while a use is spent, and has the row 'No change' at a rest (ORC-563)", () => {
+  const zero = { id: FIRE, name: "Staff", spent: 3, back: 0, stop: 3, roll: "1d4 − 4" };
+  expect(dawnReserve([zero])).toBe(true);
+  expect(dawnChangesNothing([zero], dawnStart([zero]))).toBe(true);
+  expect(dawnChangesNothing([zero], new Map([[FIRE, 1]]))).toBe(false);
+  expect(dawnReserve([{ ...zero, spent: 0, stop: 0 }])).toBe(false);
+  const rested = longRest(sheetOf(setCurrentHitPoints(engine(), fighter(), null)));
+  expect(longRestReserve({ ...rested, dawn: [zero] })).toBe(true);
+  expect(plain(longRestRows({ ...rested, uses: [zero] }, { ate: true }))).toEqual([{ label: "Staff", change: null }]);
+});
+
+test("the Rest menu has Dawn when only an item has Dawn uses, spent or not (ORC-563)", () => {
+  expect(restKinds(sheetOf(fighter20()))).toEqual(["short", "long"]);
+  expect(restKinds(itemSheet(withStaffAndWand()))).toEqual(["short", "long", "dawn"]);
 });

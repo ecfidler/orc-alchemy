@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
+generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -340,7 +340,8 @@ homebrew forms. They have no game words: the app gives the lists.
   the Spells panel (ORC-270). The owner can then give its own header in
   place of the title row; the title still names the dialog for a screen
   reader. The footer is optional. A wide Dialog with no footer closes
-  with an X in its header, 44px at 600px and less (ORC-284). A Dialog of
+  with an X in its header. Under 720px the X of each Dialog is 44px
+  (ORC-284, ORC-570). A Dialog of
   another size can have no footer too, for content to read, such as the
   About modal of the builder (ORC-347). Such a Dialog can still have a
   footer row with only the owner's actions and no Cancel, for example
@@ -495,8 +496,7 @@ words.
 The [Compendium spec](compendium.md) adds one part (ORC-390). It has no
 game words. The lists, the spells table and the level table use it.
 
-* **Table:** a real `<table>` with the look of the inventory tables of
-  the Equipment step. The column headings are Inter 12.5px bold, at the
+* **Table:** a real `<table>`. The column headings are Inter 12.5px bold, at the
   bottom of the heading rows. A body row is 15px Newsreader, with a
   `--rule` hairline above it and 4px padding. The first cell of each row
   is the row heading, in the body weight. A number column is at the
@@ -769,12 +769,29 @@ The outline around a limited-use feature (ORC-146).
   type, as current / max.
 * More than 8 uses show as a pool. A feature with 0 uses or fewer has no
   bubble. It is a plain feature.
+* **The count in a line of the Equipment box** (ORC-561). The line has
+  the count with no outline (`UseCount`). It shows at most 4 circles; the
+  [Inventory spec](inventory.md#a-line-of-the-box) gives the reason. More
+  uses show the uses left in a pill: `--info` outline, `--bubble` fill,
+  Inter 13px, with no minus and no plus. With no use left, the pill is
+  dashed `--ink-muted`.
+* **The Use button** of a consumable item is a small ghost button in the
+  place of the count. At a quantity of 0, it is disabled and keeps its
+  place.
 * When all uses are spent, the outline becomes dashed `--ink-muted` and the
   text greys. There is no cross-out.
 * When the bubble is 380px wide or less, no column is kept free for the
   rest type (ORC-176). The name and the text use the full width, and the
   circles and the rest type share the line under the name. An action, for
   example a cost button, is on that line too, beside the rest type.
+* Under 720px, the unit and the rest type of a pool in such a bubble are
+  in two lines beside the number, thus the rest type does not wrap
+  (ORC-570). A pool with an action keeps the one line.
+* When the bubble of a pool is 240px wide or less, at each window width,
+  the parts go below each other (ORC-570). The pool is under the name.
+  The unit, the rest type and the action are below it, and go on more
+  lines when they do not fit on one. The text is last. A bubble with
+  circles keeps its one line.
 * **Recorded.** The app records spent uses. A click on a circle is a sheet
   change. A pool has a minus button and a plus button beside its number,
   and a click on the number opens a popup. A feature with the unit `turn`
@@ -808,7 +825,8 @@ The outline around a limited-use feature (ORC-146).
   cost button under its rest type. When the group is 380px wide or less,
   the cost button of an open option goes on the line below its text, at
   the right (ORC-481). The group is a CSS container, so this also
-  applies in a narrow desktop column.
+  applies in a narrow desktop column. Under 720px, an open option with no
+  text keeps its cost button beside its name (ORC-570).
 * **Closed bubble** (ORC-473). With a chevron before the name, a bubble
   can close. A closed bubble keeps its name, its mark, its count, its die,
   its rest type and its action, and hides its text, its facts and its
@@ -1353,31 +1371,38 @@ use the same rule: "1d4−1". The builder uses the same rule.
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
   converted to gold pieces. Other treasure stays in the list.
 
-  The gear lines are in one column or in two columns (ORC-498). In one
-  column, the lines wrap beside the Gold box, then run the full width under
-  it. In two columns, the lines go down the first column, then down the
-  second column under the Gold box. The first column has half the lines
-  plus one, because the Gold box is about two lines tall. A list reads
-  down, and the kinds of items (weapons, armor, magic items, gear) stay
-  together. The order in the DOM is the same in the two layouts.
+  The [Inventory spec](inventory.md#the-equipment-box) gives the
+  behaviour of the box: the order of the lines, the scroll after 20
+  lines, and what each door of the footer opens (ORC-561). This section gives
+  the look.
 
-  On the two-column sheet, the [column balance](#column-balance) chooses
-  one or two Equipment columns. The phone tabs and the builder preview in
-  one column always use one Equipment column. In two columns, a long name
-  wraps, and a long word breaks, in the half column of about 143px.
-
-  A custom item of the Equipment step is a gear line as the other items, in
-  the order of the names (ORC-121). A custom item with a blank name shows
-  as "Unnamed item". The quantity follows the name: "Torch ×10" (ORC-485).
-  A quantity of 1 has no count.
-
-  The muted note "(equipped)" shows only on an item that changes a value of
-  the sheet now: the armor and the shield of the row with the check mark in **AC
-  by armor**, when they are equipped. An AC pick can show a pair that is
-  not equipped. Then no item has the note, and the worn armor also has no
-  note, because it does not make the AC that shows. Other equipped items
-  have no note. Each carried weapon has a row in Attacks, equipped or not,
-  so the note on a weapon tells nothing (ORC-485).
+  * **The group Equipped.** The small label "Equipped" is above the
+    equipped items, and an ink rule is below them.
+  * **A line.** The name and the quantity: "Torch ×10" (ORC-485). At the
+    right end is the count of the uses or the Use button (see
+    [Use bubble](#use-bubble)). On a phone, a line is 40px high, and the
+    name has the dotted line of a [touch mark](#touch-marks). A custom
+    item with a blank name shows as "Unnamed item".
+  * **The columns.** The lines are in one column or in two columns
+    (ORC-498). In one column, the lines wrap beside the Gold box, then
+    run the full width under it. In two columns, the lines go down the
+    first column, then down the second column under the Gold box. The
+    first column has half the lines plus one, because the Gold box is
+    about two lines tall. The order in the DOM is the same in the two
+    layouts. On the two-column sheet, the
+    [column balance](#column-balance) chooses one or two Equipment
+    columns. The phone tabs and the builder preview in one column always
+    use one Equipment column. In two columns, a long name wraps, and a
+    long word breaks, in the half column of about 143px.
+  * **The footer** stays in view below the list. "+ Add item" is the
+    dashed button of "+ Add condition", with the full width of its row
+    and its label at the left. The weight line has "Weight" and
+    "96 / 135 lb."; the mark ("Over capacity") is before the numbers, in
+    `--danger` small caps. The line stays one line. The link "Inventory"
+    is at the end of the label row, thus the box has the same height with
+    a mark and with none (ORC-570).
+  * **The Gold box** is a button with the hover ring, and the corner mark
+    on a touch screen.
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
@@ -1390,7 +1415,7 @@ The last three parts can move under the right column. See
 [Column balance](#column-balance).
 
 The [Sheet interactivity spec](sheet-interactivity.md) has the rules for
-the ability highlight, inspiration and the AC pick.
+the ability highlight, inspiration and the Show AC for menu.
 
 ## Column balance
 
@@ -1555,12 +1580,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     fit go in a **More** menu at the end of the row. When the open tab is
     in the menu, the More button shows its name. A name is cut at 132px
     with three dots, and its title is the full name.
-  * **The All tab** has five sections, each with a small caps heading on a
-    rule: Resources (one bubble for each count), Actions, Bonus Actions,
-    Reactions, and Features, Traits, and Feats.
+  * **The All tab** has six sections, each with a small caps heading on a
+    rule: Resources (one bubble for each count), Items, Actions, Bonus
+    Actions, Reactions, and Features, Traits, and Feats.
   * **The other tabs** are a tab for each class, Race (Species in 2024),
-    Background, Feats and Other. A tab with no entry does not show. In a
-    class tab, a resource shows as a resource group, with its options on
+    Background, Feats, Items and Other. A tab with no entry does not show.
+    In a class tab, a resource shows as a resource group, with its options on
     the blue line (see [Use bubble](#use-bubble)). A pick group has the
     name of the selection in bold, and its options below it on a 1.5px
     `--rule-strong` line at the left. An option below a group heading has
@@ -1577,6 +1602,10 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     closed entry shows its name, its type mark, its uses, its rest type and its cost
     button. A closed resource shows its name and its count only. A closed
     pick group shows only its heading. A closed option is one line.
+    When the name opens something, as the name of an item opens the
+    Inventory (ORC-562), the name is a button of its own, and the chevron
+    alone closes the row. On a screen with no hover, that name has the
+    dotted touch mark.
   * **The box height.** On a wide sheet the box is at most the height of
     the window, and at least 400px. The tab row stays at the top and the
     footer at the bottom, and only the list between them scrolls. The
@@ -1734,6 +1763,9 @@ mouse, the sheet does not change.
 * **Condition names and Death saves:** the same dotted line under the
   name of each condition token that opens its rules, and under the words
   "Death saves" of the box label (ORC-486).
+* **Item names:** the same dotted line under the name of an item in the
+  Equipment box and in Features & traits, which opens the Inventory
+  (ORC-562).
 
 ## Not on the sheet in M8
 
@@ -1837,9 +1869,11 @@ behaviour: which rows stick, what scrolls, the footer row and the dialogs.
   `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
 * A resource group and a group part are CSS containers. When one is
   380px wide or less, the cost button of an open option goes on the line
-  below its text, at the right. A closed option stays one line.
+  below its text, at the right. A closed option stays one line, and so
+  does an open option with no text.
 * In a use bubble of 380px or less, the cost button is on the line under
-  the name, beside the rest type ([Use bubble](#use-bubble)).
+  the name, beside the rest type. The unit and the rest type of a pool
+  are in two lines beside its number ([Use bubble](#use-bubble)).
 * The Organize rows keep their form.
 
 # Build order

@@ -4,6 +4,8 @@
 // second sheet. Numbers stay numbers and components format them; only the
 // ready-to-print feature and attack text is formatted here.
 import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
+import { acTableRows, isEquipped, weaponsInUse, wearableAcRows, wornPair } from "../items/equipped.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetWithResources } from "../resources/sheet-resources.ts";
 import { acShown } from "./ac-pick.ts";
@@ -12,8 +14,6 @@ import { CUSTOM_VALUES, customItems } from "./equipment.ts";
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
 import { type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
 import {
-  type AcPick,
-  acPick,
   type Condition,
   concentration,
   conditions,
@@ -218,12 +218,8 @@ export interface Sheet {
   /** All 18 skills, sorted by name. */
   skills: SheetSkill[];
 
-  /** The AC that the Armor Class box shows: the AC of the AC pick, or else `wornArmorClass` (ORC-325). */
+  /** The AC that the Armor Class box shows: the AC of the worn pair; with none, or no match, the best combination (ORC-557). */
   armorClass: number;
-  /** The worn armor and wielded shield's AC; with neither, or no match, the best combination. */
-  wornArmorClass: number;
-  /** The AC pick when it names a row of `armorClassOptions`; null without one, or for a pair that is not in the table (play state). */
-  acPick: AcPick | null;
   armorClassOptions: ArmorClassOption[];
   /** The hit point maximum that shows: the engine value, halved from exhaustion level 4 (ORC-323). */
   maxHitPoints: number;
@@ -281,6 +277,11 @@ export interface Sheet {
   features: { actions: SheetFeature[]; bonusActions: SheetFeature[]; reactions: SheetFeature[]; traits: SheetFeature[] };
   /** The resources of a 2014 character, with their spent counts (ORC-469). A sheet without them has no resource. */
   resources?: SheetResources;
+  /**
+   * The items with a count, with options or with Consumable, by name: the item rows of "Features & traits" (ORC-562).
+   * sheetWithItems (items/sheet-items.ts) adds them on the sheet page. A sheet without an Inventory has none.
+   */
+  items?: InventoryItem[];
 
   equipment: {
     weapons: SheetItem[];
@@ -404,18 +405,17 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
   const abilityKey = (ability: Ability) => `orcpub.dnd.e5.character/${ability}` as const;
   const skillProfs = built["skill-profs"] ?? {};
   const expertise = built["skill-expertise"] ?? [];
-  const acOptions = built["armor-class-with-armor"] ?? [];
-  const wornArmor = (built["worn-armor"] as string | null | undefined) ?? null;
-  const wieldedShield = (built["wielded-shield"] as string | null | undefined) ?? null;
-  // As the old app: with nothing worn or wielded, the best combination; otherwise the worn one. The AC pick can show
-  // another row (ORC-325). "none", which the builder's <none> stores, is no armor or no shield.
-  const noneToNull = (key: string | null) => (key === "none" ? null : key);
-  const ac = acShown(
-    acOptions,
-    wornArmor === null && wieldedShield === null ? null : { armor: noneToNull(wornArmor), shield: noneToNull(wieldedShield) },
-    built["armor-class"],
-    acPick(entity),
-  );
+  // The rows of the table "AC by armor" and of the menu "Show AC for", without a removed armor or shield of a pick.
+  const acOptions = acTableRows(entity, built);
+  const inUse = weaponsInUse({ entity, built });
+  // As the old app: with no worn pair, the best combination; otherwise the worn one. The worn pair is the stored one, or
+  // else a stored AC pick of a saved character (inventory.md "How the app reads a saved character", ORC-557). The best
+  // pair is the one of wornPair, which leaves out the armor and shields that cannot be worn.
+  const pair = wornPair(entity, built);
+  const ac = acShown(acOptions, pair, built["armor-class"], wearableAcRows(entity, acOptions));
+  // An armor or a shield is equipped by the worn pair, not by the stored flag that the old app wrote (ORC-557).
+  const wornState = (list: "armor" | "magic-armor", items: SheetItem[]) =>
+    items.map((item) => ({ ...item, equipped: isEquipped({ entity, built }, list, item.key, pair) }));
   const text = (key: string) => blankToNull(built[key]);
   const classes = built.classes.map((key) => {
     const levels = built.levels[key];
@@ -473,8 +473,6 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
     })),
 
     armorClass: ac.ac,
-    wornArmorClass: ac.wornAc,
-    acPick: ac.pick,
     armorClassOptions: acOptions.map(({ armor, shield, ac: value }, i) => ({
       armor: armor === null ? null : namedItem(armor),
       shield: shield === null ? null : namedItem(shield),
@@ -498,9 +496,10 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
     darkvision: built.darkvision ?? 0,
 
     numberOfAttacks: built["number-of-attacks"],
+    // The engine lists each carried weapon; the Attacks table lists only the equipped ones (inventory.md "Equipped").
     weaponAttacks: byName(
       Object.entries(built["weapon-modifiers"] ?? {}).flatMap(([key, modifiers]) => {
-        if (modifiers === null) return [];
+        if (modifiers === null || !inUse.has(key)) return [];
         const offHandDamageModifier = offHandModifier(modifiers);
         return [
           {
@@ -532,8 +531,11 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
 
     equipment: {
       weapons: toItems(itemName, built.weapons),
-      armor: toItems(itemName, built.armor),
-      magicItems: toItems(itemName, built["magic-weapons"], built["magic-armor"], built["magic-items"]),
+      armor: wornState("armor", toItems(itemName, built.armor)),
+      magicItems: byName([
+        ...toItems(itemName, built["magic-weapons"], built["magic-items"]),
+        ...wornState("magic-armor", toItems(itemName, built["magic-armor"])),
+      ]),
       other: withCustomItems("equipment", built.equipment),
       treasure: withCustomItems("treasure", built.treasure),
     },

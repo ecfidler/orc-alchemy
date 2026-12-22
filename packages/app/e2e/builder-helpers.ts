@@ -1,7 +1,7 @@
 // Helpers for the e2e specs that make a new character in the builder (ORC-342): a new character has no class, and
 // it opens on the Name step.
 import { join } from "node:path";
-import { notBusy, pickFromPicker } from "@orc-alchemy/ui/testing/playwright";
+import { notBusy, pickFromPicker, pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The ten steps of the builder, in the order of the rail. */
@@ -231,4 +231,61 @@ export async function addSpells(page: Page, name: string, names: string[]) {
   for (const spell of names) await popup.getByRole("checkbox", { name: `Chosen: ${spell}`, exact: true }).click();
   await popup.getByRole("button", { name: "Done", exact: true }).click();
   await expect(popup).toHaveCount(0);
+}
+
+/** The Inventory part of the Equipment step (ORC-565). Its Vitest twin is in src/components/test-builder-inventory.tsx. */
+export const inventoryPart = (page: Page) => builder(page).getByRole("region", { name: "Inventory", exact: true });
+
+/** The item panel of the Inventory part. */
+export const itemPanel = (page: Page) => inventoryPart(page).locator('[data-pane="item"]');
+
+/**
+ * Adds one of each item from the list to add from of the Inventory part, and goes back to the list of the character. An
+ * item with a base item, such as ["Weapon, +1", "Longsword"], has no plus: its panel has the field "Base item".
+ */
+export async function addItems(page: Page, ...items: (string | [name: string, base: string])[]) {
+  const part = inventoryPart(page);
+  await part.getByRole("button", { name: "Add item", exact: true }).click();
+  for (const item of items) {
+    const [name, base] = typeof item === "string" ? [item, null] : item;
+    await part.getByRole("textbox", { name: "Search all items" }).fill(name);
+    // The row of the typed name is first, and it can have the same name.
+    // The rows of the items come after it, so wait for one: else the click adds a custom item.
+    await expect(part.locator('[data-add-row]:not([data-add-row="typed"])').first()).toBeVisible();
+    if (base === null)
+      await part
+        .getByRole("button", { name: `Add ${name}`, exact: true })
+        .last()
+        .click();
+    else {
+      await part
+        .locator('[data-add-row]:not([data-add-row="typed"])')
+        .and(part.getByRole("button", { name: new RegExp(`^${escapeRegExp(name)},`) }))
+        .click();
+      await pickOption(part.getByRole("combobox", { name: "Base item" }), base);
+      await part.getByRole("button", { name: "Add to the inventory" }).click();
+    }
+  }
+  await expect(part.getByText(`${items.length} ${items.length === 1 ? "item" : "items"} added`, { exact: true })).toBeVisible();
+  await part.getByRole("button", { name: "Done", exact: true }).click();
+}
+
+/** Shows an item of the Inventory part in its panel. On a narrow page, the list shows first. */
+export async function showItem(page: Page, name: string) {
+  const part = inventoryPart(page);
+  const back = part.getByRole("button", { name: "Back to the list" });
+  if (await back.isVisible()) await back.click();
+  await part
+    .locator("[data-item-row]")
+    .and(part.getByRole("button", { name: new RegExp(`^${escapeRegExp(name)}(,| ×|$)`) }))
+    .click();
+  await expect(itemPanel(page).getByRole("heading", { level: 4, name, exact: true })).toBeVisible();
+}
+
+/** Checks the box "Equipped" or "Attuned" of an item in the Inventory part. */
+export async function equipItem(page: Page, name: string) {
+  await showItem(page, name);
+  await itemPanel(page)
+    .getByRole("checkbox", { name: new RegExp(`^(Equipped|Attuned): ${escapeRegExp(name)}$`) })
+    .check();
 }

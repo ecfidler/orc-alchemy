@@ -37,6 +37,16 @@ export const storedValues = (page: Page) =>
       }),
   );
 
+/**
+ * Waits for the sheet, and shows its features. A narrow sheet has them in a tab. On a wide sheet this waits for the
+ * Inventory button, which comes with the items: the parts of the sheet take their final places then.
+ */
+export async function showFeatures(page: Page) {
+  const tab = page.getByRole("tab", { name: "Features", exact: true });
+  await expect(tab.or(page.getByRole("button", { name: "Inventory", exact: true }))).toBeVisible();
+  if (await tab.isVisible()) await tab.click();
+}
+
 /** The vitals panel of the sheet: the shaded panel with the Hit points box. */
 export const vitals = (page: Page) => page.locator(".ui-panel").filter({ has: page.getByRole("button", { name: /^Hit points, / }) });
 

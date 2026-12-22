@@ -70,6 +70,11 @@ interface BuilderBase {
   Form: ComponentType<FormProps>;
   /** The record as the frame checks and saves it, when it differs from the record of the form: a cleanup at Save. */
   toStore?: (record: ItemRecord) => ItemRecord;
+  /**
+   * The problems of the record as typed, before toStore, that stop its save: a value of a field that the stored record
+   * cannot hold (ORC-568). A stable function.
+   */
+  recordProblems?: (record: ItemRecord) => Problem[];
 }
 
 export const DAMAGE_TYPES = [
@@ -410,9 +415,9 @@ export function Help({ children }: { children: ReactNode }) {
 }
 
 /** A full-width "Add x" button under a list. The "+" is not a part of its name. */
-export function AddButton({ onClick, children }: { onClick: () => void; children: string }) {
+export function AddButton({ onClick, name, children }: { onClick: () => void; name?: string; children: string }) {
   return (
-    <Button wide onClick={onClick} className="mt-[10px]">
+    <Button wide aria-label={name} onClick={onClick} className="mt-[10px]">
       <PixelIcon name="plus" />
       {children}
     </Button>

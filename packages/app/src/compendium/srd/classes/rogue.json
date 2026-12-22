@@ -14,11 +14,11 @@
       },
       {
         "lead": "Weapons:",
-        "text": "Simple weapons, hand crossbows, longswords, rapiers, shortswords"
+        "text": "Simple weapons, [[weapons:crossbow-hand|hand crossbows]], [[weapons:longsword|longswords]], [[weapons:rapier|rapiers]], [[weapons:shortsword|shortswords]]"
       },
       {
         "lead": "Tools:",
-        "text": "Thieves’ tools"
+        "text": "[[gear:thieves-tools|Thieves’ tools]]"
       }
     ],
     "skills": "Choose four from Acrobatics, Athletics, Deception, Insight, Intimidation, Investigation, Perception, Performance, Persuasion, Sleight of Hand, and Stealth",
@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) a rapier or (b) a shortsword",
-          "(a) a shortbow and quiver of 20 arrows or (b) a shortsword",
-          "(a) a burglar’s pack, (b) a dungeoneer’s pack, or (c) an explorer’s pack",
-          "(a) Leather armor, two daggers, and thieves’ tools"
+          "(a) a [[weapons:rapier|rapier]] or (b) a [[weapons:shortsword|shortsword]]",
+          "(a) a [[weapons:shortbow|shortbow]] and [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]] or (b) a [[weapons:shortsword|shortsword]]",
+          "(a) a [[gear:burglars-pack|burglar’s pack]], (b) a [[gear:dungeoneers-pack|dungeoneer’s pack]], or (c) an [[gear:explorers-pack|explorer’s pack]]",
+          "(a) [[armor:leather|Leather armor]], two [[weapons:dagger|daggers]], and [[gear:thieves-tools|thieves’ tools]]"
         ]
       }
     ]
@@ -64,8 +64,8 @@
       "name": "Expertise",
       "level": 1,
       "text": [
-        "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with thieves’ tools. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.",
-        "At 6th level, you can choose two more of your proficiencies (in skills or with thieves’ tools) to gain this benefit."
+        "At 1st level, choose two of your skill proficiencies, or one of your skill proficiencies and your proficiency with [[gear:thieves-tools|thieves’ tools]]. Your proficiency bonus is doubled for any ability check you make that uses either of the chosen proficiencies.",
+        "At 6th level, you can choose two more of your proficiencies (in skills or with [[gear:thieves-tools|thieves’ tools]]) to gain this benefit."
       ]
     },
     {
@@ -170,7 +170,7 @@
           "name": "Fast Hands",
           "level": 3,
           "text": [
-            "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your thieves’ tools to disarm a trap or open a lock, or take the Use an Object action."
+            "Starting at 3rd level, you can use the bonus action granted by your Cunning Action to make a Dexterity (Sleight of Hand) check, use your [[gear:thieves-tools|thieves’ tools]] to disarm a trap or open a lock, or take the Use an Object action."
           ]
         },
         {

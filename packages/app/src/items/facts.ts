@@ -12,7 +12,7 @@
 import { isMap, tag, untag } from "../engine/content.ts";
 import type { Engine, StrictEntity } from "../engine/engine.ts";
 import { escapeKey, stored, unescapeKey } from "../engine/play.ts";
-import { type CustomList, newCustomId } from "./identity.ts";
+import { CUSTOM_LISTS, type CustomList, newCustomId } from "./identity.ts";
 
 /** The keys, as setValue takes them. */
 const FACTS = "orc-alchemy.items/facts";
@@ -20,7 +20,6 @@ const SIZE = "orc-alchemy.items/size";
 const VARIANT_ENCUMBRANCE = "orc-alchemy.items/variant-encumbrance";
 /** The key of the id in an element of custom-equipment or custom-treasure, as Transit writes it. */
 const ID = tag("orc-alchemy.items/id");
-const CUSTOM_LISTS: readonly CustomList[] = ["custom-equipment", "custom-treasure"];
 
 /** The recharge of the uses: a rest, each turn, none, or another string, which is the text of Other ("7 days"). */
 export type Recharge = "short-rest" | "long-rest" | "dawn" | "turn" | "none" | (string & {});
@@ -76,7 +75,7 @@ export type Size = (typeof SIZES)[number];
 // for an empty value, which the write leaves out.
 
 /** The object without its undefined values; undefined when none stays. */
-function compact<T extends object>(value: T): T | undefined {
+export function compact<T extends object>(value: T): T | undefined {
   const kept = Object.fromEntries(Object.entries(value).filter(([, part]) => part !== undefined));
   return Object.keys(kept).length > 0 ? (kept as T) : undefined;
 }
@@ -102,7 +101,8 @@ function readOption(value: unknown): ItemOption | undefined {
   return compact({ name, cost, uses }) as ItemOption;
 }
 
-function readUses(value: unknown): ItemUses | undefined {
+/** The uses from their stored map; undefined for a value with no valid part. The record of a homebrew item has them too (homebrew-uses.ts). */
+export function readUses(value: unknown): ItemUses | undefined {
   if (!isMap(value)) return undefined;
   const options = Array.isArray(value[tag("options")]) ? (value[tag("options")] as unknown[]).flatMap((o) => readOption(o) ?? []) : [];
   return compact({
@@ -116,7 +116,8 @@ function readUses(value: unknown): ItemUses | undefined {
 
 const writeRecover = (recover: Recover | undefined) => (typeof recover === "string" ? writeText(recover) : recover);
 
-function writeUses(uses: ItemUses | undefined) {
+/** The stored map of the uses; undefined for none. */
+export function writeUses(uses: ItemUses | undefined) {
   if (uses === undefined) return undefined;
   const options = (uses.options ?? []).flatMap((option) => {
     if (!option.name) return [];
@@ -221,14 +222,14 @@ export function removeItemFacts(e: Engine, entity: StrictEntity, identity: strin
 }
 
 /**
- * Removes the picked facts and the uses by hand of the items of an old starting equipment pick, when the user changes
- * the pick in the builder (inventory.md "An item from a starting equipment pick"). The notes and the other parts stay.
+ * Removes the picked facts, the uses by hand and Consumable by hand of the items of an old starting equipment pick, when
+ * the user changes the pick in the builder (inventory.md "An item from a starting equipment pick"). The notes and the other parts stay.
  */
 export function withoutPickFacts(e: Engine, entity: StrictEntity, identities: Iterable<string>) {
   const all = new Map(allItemFacts(entity));
   for (const identity of identities) {
     const facts = all.get(identity);
-    if (facts) all.set(identity, { ...facts, picked: undefined, uses: undefined });
+    if (facts) all.set(identity, { ...facts, picked: undefined, uses: undefined, consumable: undefined });
   }
   return writeAllFacts(e, entity, all);
 }
@@ -250,31 +251,64 @@ const takenIds = (entity: StrictEntity) => new Set(CUSTOM_LISTS.flatMap((list) =
 /** A custom item element with the id, and the other keys as they were. */
 export const withCustomId = (element: Record<string, unknown>, id: string) => ({ ...element, [ID]: id });
 
+/** Numbers from 0 to 1, as Math.random, from a seed text: the same text gives the same numbers (FNV-1a, then mulberry32). */
+function seeded(text: string): () => number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
- * Gives an id to each custom item that has none, and to the second of two items with one id. The order and the other
- * keys of the elements stay. The same entity when each item has its own id.
+ * The id that withCustomIds gives to each custom item with no id, and to the second of two items with one id, by vector
+ * and by place in the vector. The id comes from the vector, the place and the element, so the same entity always plans the same
+ * ids: the Inventory names an item that the old app saved by the id that its first write gives it, and the panel keeps
+ * the item after that write (ORC-559).
  */
-export function withCustomIds(e: Engine, entity: StrictEntity): StrictEntity {
+export function plannedCustomIds(entity: StrictEntity): Map<CustomList, Map<number, string>> {
   const taken = takenIds(entity);
   const seen = new Set<string>();
-  let next = entity;
+  const planned = new Map<CustomList, Map<number, string>>();
   for (const list of CUSTOM_LISTS) {
-    const elements = customElements(next, list);
-    let changed = false;
-    const fixed = elements.map((element) => {
+    const places = new Map<number, string>();
+    customElements(entity, list).forEach((element, place) => {
       const id = customIdOf(element);
       if (id !== null && !seen.has(id)) {
         seen.add(id);
-        return element;
+        return;
       }
-      const fresh = newCustomId(taken);
+      const fresh = newCustomId(taken, seeded(`${list}:${place}:${JSON.stringify(element)}`));
       taken.add(fresh);
       seen.add(fresh);
-      changed = true;
-      return withCustomId(element, fresh);
+      places.set(place, fresh);
     });
-    if (changed) next = e.setValue(next, list, fixed);
+    if (places.size > 0) planned.set(list, places);
   }
+  return planned;
+}
+
+/**
+ * Gives an id to each custom item that has none, and to the second of two items with one id: the id of
+ * plannedCustomIds. The order and the other keys of the elements stay. The same entity when each item has its own id.
+ */
+export function withCustomIds(e: Engine, entity: StrictEntity): StrictEntity {
+  const planned = plannedCustomIds(entity);
+  if (planned.size === 0) return entity;
+  let next = entity;
+  for (const [list, places] of planned)
+    next = e.setValue(
+      next,
+      list,
+      customElements(next, list).map((element, place) => {
+        const fresh = places.get(place);
+        return fresh === undefined ? element : withCustomId(element, fresh);
+      }),
+    );
   return next;
 }
 

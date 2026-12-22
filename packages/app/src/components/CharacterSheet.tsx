@@ -9,9 +9,11 @@ import type { Edition } from "../engine/edition.ts";
 import type { OpenSpells, Sheet, SpendSlots } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import type { Inventory } from "../items/inventory.ts";
 import { AbilitiesBlock, useAbilityHighlight } from "./AbilitiesBlock.tsx";
 import { AttacksBox } from "./AttacksBox.tsx";
 import { FeaturesBox, hasFeatures } from "./FeaturesBox.tsx";
+import { InventoryPopup } from "./InventoryPopup.tsx";
 import { SheetEquipment } from "./SheetEquipment.tsx";
 import { SheetHeader } from "./SheetHeader.tsx";
 import { SpellcastingBox } from "./SpellcastingBox.tsx";
@@ -40,6 +42,8 @@ const paragraphs = (text: string) => text.split("\n").map((line, i) => <p key={i
  * `characterId`: the id of the stored character. The box "Features & traits" keeps its open tab in localStorage by it
  * (ORC-472). Without it, as in the builder preview and the 2024 sheet, the open tab is not kept.
  * `edition`: the rules of the character, "2014" by default. A 2024 sheet has the tab Species and no group.
+ * `inventory`: the Inventory of the character (ORC-556). With it, the Equipment box has the doors of the Inventory
+ * popup, and the sheet holds the popup. Without it, as in the 2024 sheet, the box has no door.
  */
 export function CharacterSheet({
   sheet,
@@ -49,6 +53,7 @@ export function CharacterSheet({
   play,
   characterId,
   edition = "2014",
+  inventory,
 }: {
   sheet: Sheet;
   preview?: boolean;
@@ -57,6 +62,7 @@ export function CharacterSheet({
   play?: SheetPlay;
   characterId?: string;
   edition?: Edition;
+  inventory?: Inventory | null;
 }) {
   const { spellcasting, equipment, details } = sheet;
   const article = useRef<HTMLElement>(null);
@@ -75,6 +81,11 @@ export function CharacterSheet({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+  // The Inventory popup: open or not, and the item that it opened with. The item stays while the popup closes, so the
+  // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
+  // the open popup too (ORC-559).
+  // "+ Add item" of the box opens the popup in the list to add from (ORC-561).
+  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number; adding?: boolean }>({ open: false });
   const tabbed = narrow && !preview;
   const highlight = useAbilityHighlight();
   const defenses: [string, string[]][] = [
@@ -97,8 +108,17 @@ export function CharacterSheet({
   const attacksSection = <AttacksBox sheet={sheet} edition={edition} />;
   // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
   // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
+  // The name of an item row opens the Inventory with the item (ORC-562).
   const featuresSection = hasFeatures(sheet) && (
-    <FeaturesBox key={characterId} sheet={sheet} edition={edition} characterId={characterId} play={play} scrolls={!narrow} />
+    <FeaturesBox
+      key={characterId}
+      sheet={sheet}
+      edition={edition}
+      characterId={characterId}
+      play={play}
+      scrolls={!narrow}
+      onOpenItem={inventory ? (at) => setInventoryOpen({ open: true, at }) : undefined}
+    />
   );
   const proficienciesSection = proficiencies.some(([, values]) => values.length > 0) && (
     <FramedBox label="Other proficiencies & languages">
@@ -187,7 +207,20 @@ export function CharacterSheet({
   const layoutKey = preview ? sheet : `${characterId}|${sheet.classes.map((sheetClass) => sheetClass.level).join(",")}`;
   const { moved, equipmentColumns } = useBalancedColumns(leftColumn, rightColumn, movableKeys, layoutKey, !narrow);
   // The balance also chooses one or two columns for the Equipment list. The phone tabs and the narrow preview keep one.
-  const equipmentSection = <SheetEquipment equipment={equipment} armorClassOptions={sheet.armorClassOptions} columns={equipmentColumns} />;
+  const statusItem = play?.statusItem;
+  const openStatusItem = statusItem ? () => setInventoryOpen((last) => ({ open: true, at: statusItem, openKey: (last.openKey ?? 0) + 1 })) : undefined;
+  const canAdd = play?.onAddItem !== undefined || play?.onAddCustom !== undefined;
+  const equipmentSection = (
+    <SheetEquipment
+      equipment={equipment}
+      armorClassOptions={sheet.armorClassOptions}
+      columns={equipmentColumns}
+      inventory={inventory}
+      onOpenInventory={(at) => setInventoryOpen({ open: true, at })}
+      onOpenAdd={canAdd ? () => setInventoryOpen({ open: true, adding: true }) : undefined}
+      controls={play}
+    />
+  );
 
   // The phone layout (ORC-173): under 720px the sections go in tabs, without the empty ones.
   const tabs: Tab[] = [
@@ -247,7 +280,18 @@ export function CharacterSheet({
         </div>
       )}
       {/* The status toast takes no space in the sheet: it is at the top of the screen (ORC-326, ORC-578). A read-only sheet has none. */}
-      {play && <StatusToast play={play} />}
+      {play && <StatusToast play={play} onOpen={openStatusItem} />}
+      {inventory && (
+        <InventoryPopup
+          open={inventoryOpen.open}
+          onOpenChange={(open) => setInventoryOpen((current) => ({ ...current, open }))}
+          inventory={inventory}
+          at={inventoryOpen.at}
+          openKey={inventoryOpen.openKey}
+          adding={inventoryOpen.adding}
+          controls={play}
+        />
+      )}
     </article>
   );
 }

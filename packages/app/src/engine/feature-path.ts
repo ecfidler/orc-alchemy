@@ -2,6 +2,7 @@
 // the option that gave a feature in the field `option-path`. This module is the only code that reads it: it gives
 // the Feature source, the id, the level and, for a pick, the selection of the feature.
 import type { AvailableSelection, Built2014, Feature } from "@pubdoor/dmv";
+import { itemIdentity, MAGIC_LISTS } from "../items/identity.ts";
 import { selectionLevel } from "../resources/srd-resources.ts";
 import type { FeatureSource, SheetFeatureGroup } from "./feature-identity.ts";
 import { keyToName } from "./sheet-text.ts";
@@ -65,13 +66,17 @@ export function featureSource(path: readonly string[] | undefined, context: Path
   if (first === "feats" && key) return { kind: "feat", key };
   if (first === "race") return { kind: "race" };
   if (first === "background") return { kind: "background" };
+  const list = MAGIC_LISTS.find((name) => name === first);
+  if (list && key) return { kind: "item", key: itemIdentity(list, key) };
   return { kind: "other" };
 }
 
 /**
  * The id of a feature (features-and-traits.md, "The id of a feature"): `class/<class key>/<name>`,
  * `feat/<feat key>/<name>`, `race/<name>`, `background/<name>` or `other/<name>`. `name` is the full name that the
- * engine gives. The 2024 mapping makes its ids with this function too.
+ * engine gives. A feature of an item keeps the form `other/<name>`, so that its spent count and its closed state in a
+ * record stay valid (ORC-562). Its place stays only in a user tab, because an app tab has its own order
+ * (`orders[tab.id]`). The 2024 mapping makes its ids with this function too.
  */
 export function featureId(source: FeatureSource, name: string): string {
   switch (source.kind) {
@@ -79,6 +84,8 @@ export function featureId(source: FeatureSource, name: string): string {
       return `class/${source.key}/${name}`;
     case "feat":
       return `feat/${source.key}/${name}`;
+    case "item":
+      return `other/${name}`;
     default:
       return `${source.kind}/${name}`;
   }

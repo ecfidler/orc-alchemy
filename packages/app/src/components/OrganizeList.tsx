@@ -87,10 +87,13 @@ export function OrganizeList({
     if (item.kind === "entry") return undefined;
     const group = itemName(item);
     const shown = item.options.map((option) => option.id);
-    const rows: MoveListItem[] = item.options.map((option) => {
-      const name = shortName(option.name, group);
-      return { id: option.id, name, content: <RowName name={name} feature={option} /> };
-    });
+    const rows: MoveListItem[] =
+      item.kind === "item"
+        ? item.options.map(({ id, name }) => ({ id, name, content: <RowName name={name} /> }))
+        : item.options.map((option) => {
+            const name = shortName(option.name, group);
+            return { id: option.id, name, content: <RowName name={name} feature={option} /> };
+          });
     const onMove = (move: MoveListMove) => {
       onChange(moveOption(organization, item.id, shown, move.from, move.to));
       onSaid(movedText(rows[move.from].name, move, rows.length));

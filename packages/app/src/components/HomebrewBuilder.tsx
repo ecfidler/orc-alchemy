@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { TYPES } from "../compendium/index.ts";
 import { entryPath } from "../compendium/list.ts";
-import { DEFAULT_PACK, itemAt, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
+import { DEFAULT_PACK, itemAt, magicItemKey, magicItemName, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
 import { flash } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type FormDraft, magicItemDraftId, newDraftId, packItemDraftId } from "../storage/form-drafts.ts";
@@ -64,6 +64,9 @@ export function editPath(contentType: string, pack: string, key: string): string
   const builder = Object.keys(BUILDERS).find((name) => BUILDERS[name].contentType === contentType);
   return builder && `/content/edit/${builder}/${encodeURIComponent(pack)}/${encodeURIComponent(key)}`;
 }
+
+/** The address of the form of a homebrew magic item, which is in no pack, by its key. */
+export const magicItemEditPath = (key: string) => `/content/edit/magicItem/${encodeURIComponent(key)}`;
 
 /** The address of the page of a pack on My Content (ORC-423). */
 export const packPath = (pack: string) => `/content/pack/${encodeURIComponent(pack)}`;
@@ -209,7 +212,9 @@ function BuilderForm({
     packs.find((p) => p.id === fromPack),
     fromPack,
   );
-  const storedName = String(initial[tag("name")] ?? "").trim();
+  // The type outside packs is the magic item, whose name has its own key.
+  const nameOf = (item: ItemRecord) => (outside ? magicItemName(item) : String(item[tag("name")] ?? "")).trim();
+  const storedName = nameOf(initial);
   // The title names the stored item; it does not change while the name field changes. It is the tab title too (ORC-512).
   const title = `${editing ? "Edit" : "New"} ${one}${editing && storedName !== "" ? `: ${storedName}` : ""}`;
   usePageTitle(title);
@@ -224,14 +229,18 @@ function BuilderForm({
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
       await formDraft.remove();
-      const name = String(item[tag("name")] ?? "").trim() || `the ${one}`;
+      const name = nameOf(item) || `the ${one}`;
       flash(outside ? `Saved ${name}.` : `Saved ${name} in ${optionPack}.`);
       // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
       // an entry, open the entry of the saved item. A pact boon has no entry, so
       // its form returns to the place that it opened from.
-      const type = TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
+      // The one type outside the packs is the magic item, whose key comes from its name: a rename opens the entry at the
+      // new address. A save keeps the item on or off. The entry of an item that is off is the page of an entry that is
+      // not there, as for a pack item in a pack that is off.
+      const type = builder.contentType && TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
       const key = builder.contentType && optionKeyOf(builder.contentType, item);
       if (from === undefined) navigate(fromPack === undefined || outside ? "/content" : packPath(optionPack));
+      else if (outside) navigate(entryPath({ type: "magic-items", source: "Homebrew", key: magicItemKey(item) }));
       else navigate(type && key ? entryPath({ type: type.word, source: { pack: optionPack }, key }) : from);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

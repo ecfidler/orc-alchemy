@@ -23,8 +23,8 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
     <div ref={vitals} className="grid">
       <ShadedPanel className="@container/vitals">
         <div className="flex justify-evenly gap-2">
-          {/* With play, the box is a button that opens the menu "Show AC for" (ORC-325, ORC-486). A pick changes only the number. */}
-          <RowBox label="Armor Class" shield menu={play ? armorClassMenu(sheet, play) : undefined}>
+          {/* With play, the box is a button that opens the menu "Show AC for" (ORC-325, ORC-486). A pick equips its pair (ORC-557). */}
+          <RowBox label="Armor Class" shield menu={armorClassMenu(sheet, play)}>
             {sheet.armorClass}
           </RowBox>
           <RowBox label="Initiative" besideShield>
@@ -108,14 +108,24 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
   );
 }
 
-/** The menu of the Armor Class box: "Worn armor", then each row of the table "AC by armor" (ORC-325). */
-function armorClassMenu(sheet: Sheet, play: SheetPlay): RowBoxMenu {
-  const { entries, checked, pickOf } = acMenu(sheet.armorClassOptions, sheet.wornArmorClass, sheet.acPick !== null);
+/**
+ * The menu of the Armor Class box: each row of the table "AC by armor" (ORC-325, ORC-557). None without play or with no
+ * row: then the box is not a button. Until the handler is there (the Inventory data loads), the rows are disabled, so
+ * the box does not change from a box to a button after the page shows (sheet-interactivity.md "No layout shift").
+ */
+function armorClassMenu(sheet: Sheet, play: SheetPlay | undefined): RowBoxMenu | undefined {
+  if (!play || sheet.armorClassOptions.length === 0) return undefined;
+  const onAcPick = play.onAcPick;
+  const { entries, checked, pickOf } = acMenu(sheet.armorClassOptions);
   return {
     name: acBoxName(sheet.armorClass),
     title: AC_MENU_TITLE,
     items: entries.map((entry) => [entry.value, entry.text, entry.note] as const),
     checked,
-    onPick: (value) => play.onAcPick(pickOf(value)),
+    disabledValues: onAcPick ? undefined : entries.map((entry) => entry.value),
+    onPick: (value) => {
+      const pick = pickOf(value);
+      if (pick) onAcPick?.(pick);
+    },
   };
 }
