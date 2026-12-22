@@ -3,19 +3,29 @@
 // Attuned and Gold. A pure model: the caller gives the loaded data (use-inventory.ts).
 
 import { MAGIC_ITEM_NS, magicItemName, nameToKw, untag } from "../engine/content.ts";
-import type { Built2014, StrictEntity } from "../engine/engine.ts";
+import type { Built2014, Engine, StrictEntity } from "../engine/engine.ts";
 import { customItems, storedItems } from "../engine/equipment.ts";
 import type { AcPick } from "../engine/play.ts";
-import { UNNAMED_ITEM } from "../engine/sheet-text.ts";
+import { keyToName, UNNAMED_ITEM } from "../engine/sheet-text.ts";
 import { type SpentCounts, spentCounts } from "../engine/spent.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
 import { keyOf, originPick, rootOf } from "../engine/strict.ts";
 import type { Coins, WeightRules } from "../engine/weight-rules.ts";
-import { type Attunement, attunement, type ItemInfoOf, type ItemsContext, isEquipped, wornPair } from "./equipped.ts";
-import { allItemFacts, type ItemFacts, itemSize, type Size, variantEncumbrance } from "./facts.ts";
+import {
+  type Attunement,
+  attunement,
+  type EquipResult,
+  equipItem,
+  type ItemInfoOf,
+  type ItemNameOf,
+  type ItemsContext,
+  isEquipped,
+  wornPair,
+} from "./equipped.ts";
+import { allItemFacts, type ItemFacts, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import {
-  type CustomList,
+  CUSTOM_LISTS,
   customIdentity,
   customType,
   ITEM_LISTS,
@@ -24,6 +34,7 @@ import {
   itemIdentity,
   listType,
   MAGIC_LISTS,
+  parseIdentity,
   sortItems,
 } from "./identity.ts";
 import { itemUses, itemWeight, rowCount, usesTag } from "./item-data.ts";
@@ -48,7 +59,7 @@ export interface CompendiumLink {
 
 /** One item of the Inventory, with what the list and the panel show. */
 export interface InventoryItem {
-  /** The identity (identity.ts). A custom item that the old app saved has no id yet: then `custom/<vector>:<place>`. */
+  /** The identity (identity.ts). A custom item that the old app saved has no id yet: then the id that it gets (plannedCustomIds). */
   identity: string;
   name: string;
   type: ItemType;
@@ -57,6 +68,11 @@ export interface InventoryItem {
   equipped: boolean;
   /** One of the attuned items of the attunement. */
   attuned: boolean;
+  /**
+   * The checkbox of the panel (inventory.md "Equip and Attune"): "Attuned" for a magic item that needs attunement,
+   * "Equipped" for another weapon, armor, shield or magic item; null for gear, treasure, a custom item and a left out item.
+   */
+  control: EquipControl | null;
   /** A homebrew magic item whose content is off or deleted (inventory.md "A left out item"). */
   leftOut: boolean;
   /** A homebrew magic item. */
@@ -65,6 +81,8 @@ export interface InventoryItem {
   view: ViewedItem;
   /** The Notes of the user. */
   notes?: string;
+  /** The facts hold uses that the user set by hand: a remove asks first (inventory.md "Remove an item"). */
+  usesByHand?: true;
   /** The count of the uses; none for an item with no amount. */
   count?: ItemCount;
   /** The lb of one item; none for an item with no weight. */
@@ -74,6 +92,9 @@ export interface InventoryItem {
   /** The key of its line in the Equipment box of the sheet (SheetItem.key): the content key, or `<vector>:<place>`. */
   lineKey: string;
 }
+
+/** The checkbox of the item panel: its label. */
+export type EquipControl = "Equipped" | "Attuned";
 
 /** The weight of the header box: the total, the capacity, and the mark. */
 export interface InventoryWeight {
@@ -89,6 +110,24 @@ export interface Inventory {
   /** The worth of all coins in gp, to two decimals. */
   gold: number;
   weight: InventoryWeight;
+  /** The info of the items, for the writes of Equip and Attune and of the menu "Show AC for". */
+  info: ItemInfoOf;
+}
+
+/** The name of an item of the Inventory by its list and key, for a toast; the name from the key for an item that is not there. */
+export const inventoryNameOf =
+  (inventory: Inventory): ItemNameOf =>
+  (list, key) =>
+    inventory.items.find((item) => item.identity === itemIdentity(list, key))?.name ?? keyToName(key);
+
+/**
+ * The change of the checkbox "Equipped" or "Attuned" of an item of the Inventory (equipItem), with its toast; null for
+ * an item with no checkbox. `ctx` is the character of the change, with the info of the Inventory.
+ */
+export function equipInventoryItem(e: Engine, ctx: ItemsContext, inventory: Inventory, item: InventoryItem, on: boolean): EquipResult | null {
+  const parts = item.control === null ? null : parseIdentity(item.identity);
+  if (parts === null || !("list" in parts)) return null;
+  return equipItem(e, ctx, parts.list, parts.key, on, inventoryNameOf(inventory));
 }
 
 /** What the Inventory needs, besides the character and its build. */
@@ -135,6 +174,12 @@ const QUANTITY = "orcpub.dnd.e5.character.equipment/quantity";
 const STRENGTH = "orcpub.dnd.e5.character/str";
 
 const builtInventory = (built: Built2014, list: ItemList) => built[BUILT_LISTS[list]] ?? {};
+
+/** The quantity of the item of the key in the built list; undefined when the build does not list it. */
+export const builtQuantity = (built: Built2014, list: ItemList, key: string): number | undefined => {
+  const value = builtInventory(built, list)[key]?.[QUANTITY];
+  return value === undefined ? undefined : Number(value);
+};
 
 /** True when the character has a magic item, or stores one. */
 export const hasMagicItems = (built: Built2014): boolean => MAGIC_LISTS.some((list) => Object.keys(builtInventory(built, list)).length > 0);
@@ -187,8 +232,9 @@ function listRows(r: Reader, list: ItemList): { key: string; quantity: number }[
       ? new Set([...Object.keys(builtInventory(built, "magic-weapons")), ...Object.keys(builtInventory(built, "magic-armor"))])
       : null;
   return [...new Set([...stored.keys(), ...Object.keys(builtItems)])].flatMap((key) => {
-    if (stored.has(key)) return [{ key, quantity: Number(builtItems[key]?.[QUANTITY] ?? stored.get(key)) }];
     const picked = factsOf(r, itemIdentity(list, key)).picked;
+    // A stored item that a pick also gives: the build has the quantity of the pick, thus its picked facts come first.
+    if (stored.has(key)) return [{ key, quantity: picked?.quantity ?? Number(builtItems[key]?.[QUANTITY] ?? stored.get(key)) }];
     if (elsewhere?.has(key) || picked?.removed) return [];
     return [{ key, quantity: picked?.quantity ?? Number(builtItems[key]?.[QUANTITY] ?? 1) }];
   });
@@ -265,10 +311,12 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     quantity,
     equipped: usable && isEquipped(r.ctx, list, key, r.pair),
     attuned: magic && usable && r.attuned.keys.includes(key),
+    control: !usable || list === "equipment" || list === "treasure" ? null : magic && r.ctx.info(list, key).attunement ? "Attuned" : "Equipped",
     leftOut,
     homebrew: record !== undefined || leftOut,
     view: record ? { list, key, record } : { list, key },
     ...(own.notes && { notes: own.notes }),
+    ...(own.uses && { usesByHand: true as const }),
     ...(usable && { count: countOf(itemUses(list, key, { byHand: own.uses }), quantity, r.spent.get(`item/${identity}`) ?? 0) }),
     weight: weightOf(r, list, key, homebrew),
     ...(usable && !record && { link: compendiumLink(list, key, name, r.data.compendiumWords ?? [], r.data.entryNames?.get(key)) }),
@@ -276,11 +324,16 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
   };
 }
 
-/** The rows of the custom items. A custom item that the old app saved has no id, thus no facts yet. */
+/**
+ * The rows of the custom items. A custom item that the old app saved has no id, thus no facts yet. Its identity has the
+ * id that its first write gives it (plannedCustomIds), so the panel keeps the item after that write. A copy of a stored
+ * id gets a planned id too, so that the two items have two identities.
+ */
 function customRows(r: Reader): InventoryItem[] {
-  return (["custom-equipment", "custom-treasure"] as const satisfies readonly CustomList[]).flatMap((list) =>
+  const planned = plannedCustomIds(r.ctx.entity);
+  return CUSTOM_LISTS.flatMap((list) =>
     customItems(r.ctx.entity, list).map((item, place): InventoryItem => {
-      const identity = item.id === null ? `custom/${list}:${place}` : customIdentity(item.id);
+      const identity = customIdentity(planned.get(list)?.get(place) ?? item.id!);
       const own = item.id === null ? {} : factsOf(r, identity);
       const type = customType(list);
       return {
@@ -290,10 +343,12 @@ function customRows(r: Reader): InventoryItem[] {
         quantity: item.quantity,
         equipped: false,
         attuned: false,
+        control: null,
         leftOut: false,
         homebrew: false,
         view: { custom: type === "treasure" ? "treasure" : "gear", facts: own },
         ...(own.notes && { notes: own.notes }),
+        ...(own.uses && { usesByHand: true as const }),
         count: countOf(own.uses, item.quantity, r.spent.get(`item/${identity}`) ?? 0),
         weight: own.weight,
         lineKey: `${list}:${place}`,
@@ -344,6 +399,7 @@ export function inventoryOf(entity: StrictEntity, built: Built2014, data: Invent
     attunement: r.attuned,
     gold: twoDecimals(gold),
     weight: { total, capacity: carryingCapacity(strength, size, data.rules), mark: weightMark(status) },
+    info: data.info,
   };
 }
 

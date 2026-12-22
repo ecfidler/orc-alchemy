@@ -1,6 +1,8 @@
 // The play controls of the sheet: the handlers that change the play state, and
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
+import type { InventoryItem } from "../items/inventory.ts";
+import type { AddOption, CustomFields } from "../items/item-adds.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";
@@ -21,8 +23,9 @@ export interface SheetPlay extends FeaturesRecord {
   /** True when the text is a refusal, which shows on the danger red (ORC-486). */
   statusRefused?: boolean;
   /**
-   * Undoes the last cast, as one sheet change, after a click on the Undo button of its toast (ORC-502). It is there only
-   * while the text is the text of a cast: the next action, or any other sheet change, takes it away.
+   * Undoes the last cast or the last remove of an item, as one sheet change, after a click on the Undo button of its
+   * toast (ORC-502, ORC-558). It is there only while the text is the text of a cast or of a remove: the next action, or
+   * any other sheet change, takes it away.
    */
   onUndo?: () => void;
   /**
@@ -47,8 +50,30 @@ export interface SheetPlay extends FeaturesRecord {
   onConditions: (action: ConditionAction) => void;
   /** Sets inspiration (true) or removes it (false) after a click on the Inspiration box, as one sheet change (ORC-324). */
   onInspiration: (on: boolean) => void;
-  /** Writes the AC pick after a pick in the menu of the Armor Class box, as one sheet change; null is "Worn armor" (ORC-325). */
-  onAcPick: (pick: AcPick | null) => void;
+  /**
+   * Equips the armor and the shield of a row after a pick in the menu "Show AC for" of the Armor Class box, as one sheet
+   * change (ORC-557). Without it, as before the info of the items loads, the box is not a button.
+   */
+  onAcPick?: (pick: AcPick) => void;
+  /** Checks or clears the checkbox "Equipped" or "Attuned" of an item in the Inventory popup, as one sheet change (ORC-557). */
+  onEquip?: (item: InventoryItem, on: boolean) => void;
+  /** Writes the quantity of an item from the quantity field of the item panel, as one sheet change (ORC-558). */
+  onQuantity?: (item: InventoryItem, quantity: number) => void;
+  /** Writes the Notes of an item when the field "Notes" of the item panel loses the focus, as one sheet change (ORC-558). */
+  onNotes?: (item: InventoryItem, notes: string) => void;
+  /** Removes an item after Remove in the item panel, as one sheet change. Its toast has an Undo button (ORC-558). */
+  onRemove?: (item: InventoryItem) => void;
+  /**
+   * Adds one of an item from the list to add from, as one sheet change (ORC-559). `had` is the quantity that the
+   * character has of it. The toast says "Dagger added." or "Dagger added. The character has 3.".
+   */
+  onAddItem?: (option: AddOption, had: number) => void;
+  /** Adds a custom item, as one sheet change (ORC-559). Its toast has the button "Open", which opens it in the panel. */
+  onAddCustom?: (fields: CustomFields) => void;
+  /** Saves the form "Change Shrine water" of a custom item, as one sheet change (ORC-559). The change has no toast. */
+  onChangeCustom?: (item: InventoryItem, fields: CustomFields) => void;
+  /** The identity of the item that the button "Open" of the toast opens in the Inventory popup (ORC-559); none for no button. */
+  statusItem?: string;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
    * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.

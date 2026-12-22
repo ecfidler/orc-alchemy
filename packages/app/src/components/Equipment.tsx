@@ -397,12 +397,18 @@ export function Inventory({ selection }: { selection: BuilderSelection }) {
  */
 export function Hands({ lists }: { lists: BuilderSelection[] }) {
   const id = useId();
-  const { entity, sheet } = useOpenCharacter();
+  const { entity, built, sheet } = useOpenCharacter();
   const run = useMutation();
-  if (!sheet) return null;
+  if (!sheet || !built) return null;
   const { armorClassOptions, equipment, weaponAttacks } = sheet;
   const all = [...equipment.weapons, ...equipment.armor, ...equipment.magicItems];
-  const carried = new Set(all.filter((item) => item.equipped).map((item) => item.key));
+  // The carried flag of the build, not the sheet's equipped state, which for an armor or a shield is the worn pair
+  // (ORC-557). The builder step keeps the old meaning until its rebuild (ORC-565).
+  const carried = new Set(
+    [built.weapons, built.armor, built["magic-weapons"], built["magic-armor"], built["magic-items"]].flatMap((inventory) =>
+      Object.entries(inventory ?? {}).flatMap(([key, item]) => (item["orcpub.dnd.e5.character.equipment/equipped?"] === true ? [key] : [])),
+    ),
+  );
   const nameOf = (key: string) => lists.flatMap((l) => l.options).find((o) => o.key === key)?.name ?? all.find((item) => item.key === key)?.name ?? key;
   const keysOf = (keys: (string | undefined)[]) => [...new Set(keys)].filter((key) => key !== undefined && carried.has(key)) as string[];
   const armor = keysOf(armorClassOptions.map((o) => o.armor?.key));

@@ -194,8 +194,11 @@ export function CharacterSheet({
   const { moved, equipmentColumns } = useBalancedColumns(leftColumn, rightColumn, movableKeys, layoutKey, !narrow);
   // The balance also chooses one or two columns for the Equipment list. The phone tabs and the narrow preview keep one.
   // The Inventory popup: open or not, and the item that it opened with. The item stays while the popup closes, so the
-  // popup does not change during its close.
-  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string }>({ open: false });
+  // popup does not change during its close. The button "Open" of a toast gives a new `openKey`, which shows the item in
+  // the open popup too (ORC-559).
+  const [inventoryOpen, setInventoryOpen] = useState<{ open: boolean; at?: string; openKey?: number }>({ open: false });
+  const statusItem = play?.statusItem;
+  const openStatusItem = statusItem ? () => setInventoryOpen((last) => ({ open: true, at: statusItem, openKey: (last.openKey ?? 0) + 1 })) : undefined;
   const equipmentSection = (
     <SheetEquipment
       equipment={equipment}
@@ -264,13 +267,15 @@ export function CharacterSheet({
         </div>
       )}
       {/* The status toast takes no space in the sheet: it is at the bottom of the screen (ORC-326). A read-only sheet has none. */}
-      {play && <StatusToast play={play} />}
+      {play && <StatusToast play={play} onOpen={openStatusItem} />}
       {inventory && (
         <InventoryPopup
           open={inventoryOpen.open}
           onOpenChange={(open) => setInventoryOpen((current) => ({ ...current, open }))}
           inventory={inventory}
           at={inventoryOpen.at}
+          openKey={inventoryOpen.openKey}
+          controls={play}
         />
       )}
     </article>

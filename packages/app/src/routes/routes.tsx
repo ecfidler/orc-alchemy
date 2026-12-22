@@ -32,24 +32,37 @@ import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import { engine } from "../engine/engine.ts";
 import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
+import { type DeathSaves, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import type { RemoveUndo } from "../items/item-changes.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
+import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
 import { useStorage } from "../storage/characters.ts";
+import {
+  addCustomInventoryItem,
+  addInventoryOption,
+  changeCustomInventoryItem,
+  changeEquipped,
+  changeNotes,
+  changeQuantity,
+  changeWornPair,
+  removeInventoryItem,
+  undoItemRemove,
+} from "./item-changes.ts";
+import { changeWithStatus, type Said } from "./sheet-change.ts";
 
 /**
  * Opens the character at the route's :id, and renders children once it is
@@ -165,27 +178,6 @@ function prepareSpell(spell: SpellRef, prepared: boolean) {
   useCharacter.getState().sheetChange((entity) => setPrepared(engine(), entity, spell.source, spell.key, prepared));
 }
 
-/** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast (ORC-502). */
-interface Said {
-  status: string;
-  note?: ConcentrationNote;
-  undo?: CastUndo;
-}
-
-/**
- * Applies `apply` as one sheet change: it saves at once. Returns the text of
- * the status toast that `apply` gives, its concentration note, and its undo.
- */
-function changeWithStatus(apply: (entity: StrictEntity) => { entity: StrictEntity } & Said): Said {
-  let said: Said = { status: "" };
-  useCharacter.getState().sheetChange((entity) => {
-    const { entity: next, ...rest } = apply(entity);
-    said = rest;
-    return next;
-  });
-  return said;
-}
-
 /**
  * Applies an action of the Hit points popups as one sheet change, which
  * writes the hit points, the temporary hit points and the death saves
@@ -248,11 +240,6 @@ function changeInspiration(on: boolean) {
   useCharacter.getState().sheetChange((entity) => setInspiration(engine(), entity, on));
 }
 
-/** Writes the AC pick, or removes it for null, as a sheet change: it saves at once (ORC-325). It never writes the worn armor or shield. */
-function changeAcPick(pick: AcPick | null) {
-  useCharacter.getState().sheetChange((entity) => setAcPick(engine(), entity, pick));
-}
-
 /**
  * Writes the spent uses of a feature or of a resource count by its id as a sheet change: it saves at once (ORC-316,
  * ORC-467, ORC-469). The features and the resource counts of the sheet are for the move of a record saved before
@@ -272,11 +259,15 @@ function changeOrganization(next: Organization) {
   useCharacter.getState().sheetChange((entity) => setOrganization(engine(), entity, next));
 }
 
+/** What a toast of the sheet keeps with its text: the concentration note, the undo of a cast or a remove, the added item. */
+type StatusParts = { note?: ConcentrationNote; undo?: CastUndo; itemUndo?: RemoveUndo; item?: string };
+
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
   const entity = useCharacter((state) => state.entity);
   // The items of the character, for the Inventory popup (ORC-556).
   const inventory = useInventory();
+  const content = useCharacterContent();
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
   // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
@@ -291,24 +282,24 @@ function SheetPage() {
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
   // the next action, or its Dismiss button, removes it (ORC-322).
   // A refusal (ORC-486), for example an empty Amount field, shows on the danger red and keeps the note of the last action.
-  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502). Each other action takes it away.
-  const [status, setStatus] = useState<{
-    id: string | undefined;
-    text: string;
-    key: number;
-    note?: ConcentrationNote;
-    refused?: boolean;
-    undo?: CastUndo;
-  }>({ id: undefined, text: "", key: 0 });
+  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502), and the text of the remove of an item
+  // keeps the item (ORC-558). Each other action takes it away.
+  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; refused?: boolean } & StatusParts>({
+    id: undefined,
+    text: "",
+    key: 0,
+  });
   const statusText = status.id === openId ? status.text : "";
-  const castUndo = status.id === openId && status.text !== "" ? status.undo : undefined;
-  const say = (text: string, note?: ConcentrationNote, undo?: CastUndo) => setStatus((last) => ({ id: openId, text, key: last.key + 1, note, undo }));
-  const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true, undo: undefined }));
+  const noUndo = { undo: undefined, itemUndo: undefined, item: undefined };
+  // The undo and the item of the toast stay only while the toast of this character shows its text.
+  const { undo: castUndo, itemUndo, item: statusItem } = statusText !== "" ? status : noUndo;
+  const say = (text: string, parts: StatusParts = {}) => setStatus((last) => ({ id: openId, text, key: last.key + 1, ...parts }));
+  const refuse = (text: string) => setStatus((last) => ({ ...last, ...noUndo, id: openId, text, key: last.key + 1, refused: true }));
   // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note and the
-  // undo of a cast away.
-  const dropNote = () => setStatus((last) => ({ ...last, note: undefined, undo: undefined }));
+  // undo away.
+  const dropNote = () => setStatus((last) => ({ ...last, ...noUndo, note: undefined }));
   // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
-  const hideText = () => setStatus((last) => ({ ...last, id: openId, text: "", key: last.key + 1, refused: false, undo: undefined }));
+  const hideText = () => setStatus((last) => ({ ...last, ...noUndo, id: openId, text: "", key: last.key + 1, refused: false }));
   const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
     spendSlots(sheet, group, spent);
     dropNote();
@@ -341,13 +332,20 @@ function SheetPage() {
               status: statusText,
               statusKey: status.key,
               statusRefused: status.refused,
-              onUndo: castUndo && (() => say(undoCast(sheet, castUndo))),
+              // The Undo of a remove has no text of its own: the item is back in the list.
+              onUndo: castUndo
+                ? () => say(undoCast(sheet, castUndo))
+                : itemUndo &&
+                  (() => {
+                    undoItemRemove(itemUndo);
+                    say("");
+                  }),
               concentrationNote: status.id === openId ? status.note : undefined,
               onDismissNote: dropNote,
               onRefusal: refuse,
               onHitPoints: (action) => {
                 const { status: text, note } = changeHitPoints(sheet, action);
-                say(text, note);
+                say(text, { note });
               },
               onHitDice: (action) => say(changeHitDice(sheet, action)),
               // A change of the circles is the next action, so it takes the text of the last one away.
@@ -371,11 +369,34 @@ function SheetPage() {
                 changeInspiration(on);
                 say("");
               },
-              // The number in the box is the result, so the toast says nothing (sheet-interactivity.md, "Text of a change").
-              onAcPick: (pick) => {
-                changeAcPick(pick);
+              // The writes of the items need the info of the Inventory: until it loads, the Armor Class box is not a button.
+              // The toast is the toast of an armor swap, or none (inventory.md "Equip and Attune").
+              onAcPick: inventory ? (pick) => say(changeWornPair(content, inventory, pick)) : undefined,
+              onEquip: inventory ? (item, on) => say(changeEquipped(content, inventory, item, on)) : undefined,
+              // The quantity and the notes have no toast; a remove says so, with Undo (inventory.md "Remove an item").
+              onQuantity: (item, quantity) => {
+                changeQuantity(item, quantity);
                 say("");
               },
+              onNotes: (item, notes) => {
+                changeNotes(item, notes);
+                say("");
+              },
+              onRemove: (item) => {
+                const removed = removeInventoryItem(content, item);
+                if (removed) say(removed.status, { itemUndo: removed.undo });
+              },
+              // An add says so; the toast of a custom item has "Open" (inventory.md "Add an item").
+              onAddItem: (option, had) => say(addInventoryOption(content, option, had)),
+              onAddCustom: (fields) => {
+                const added = addCustomInventoryItem(fields);
+                say(added.status, { item: added.identity });
+              },
+              onChangeCustom: (item, fields) => {
+                changeCustomInventoryItem(item, fields);
+                say("");
+              },
+              statusItem,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
               onClosed: changeClosed,
@@ -396,7 +417,7 @@ function SheetPage() {
               concentration={sheet.concentration}
               onCast={(action) => {
                 const { status: text, undo } = castSpell(sheet, action);
-                say(text, undefined, undo);
+                say(text, { undo });
               }}
               uses={featureUses(sheet)}
             />

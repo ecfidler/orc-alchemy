@@ -25,7 +25,7 @@ test.each(srdGolden)("toSheet(%s) maps without throwing", (name) => {
 
 test("fighter-20", () => {
   const built = builtOf("fighter-20");
-  const sheet = toSheet(built, {});
+  const sheet = toSheet(built, strictOf("fighter-20"));
 
   expect(sheet.name).toBe(built["character-name"]);
   expect(sheet.classes).toEqual([{ key: "fighter", name: "Fighter", level: 20, hitDie: 10, subclass: "Champion" }]);
@@ -42,7 +42,6 @@ test("fighter-20", () => {
   expect(sheet.armorClassOptions.filter((o) => o.worn || o.shown)).toEqual([
     { armor: { key: "plate", name: "Plate" }, shield: { key: "shield", name: "Shield" }, ac: 20, worn: true, shown: true },
   ]);
-  expect([sheet.wornArmorClass, sheet.acPick]).toEqual([20, null]);
   expect(sheet.maxHitPoints).toBe(built["max-hit-points"]);
   expect(sheet.proficiencyBonus).toBe(built["proficiency-bonus"]);
   expect(sheet.initiative).toBe(built.initiative);
@@ -194,20 +193,18 @@ test("inspiration shows only for a stored true (ORC-324)", () => {
   expect([toSheet(builtOf("fighter-1"), {}).inspiration, shown(true), shown(false), shown("true")]).toEqual([false, true, false, false]);
 });
 
-test("the AC pick shows the AC of its row and marks the row; a pair that is not in the table is ignored (ORC-325)", () => {
+test("with no worn pair stored, a stored AC pick is the worn pair; a pair that is not in the table is ignored (ORC-325, ORC-557)", () => {
   const withPick = (pick: unknown) => toSheet(builtOf("fighter-20"), { "~:orcpub.entity.strict/values": { "~:orc-alchemy.play/ac-pick": pick } });
   const marks = (sheet: ReturnType<typeof toSheet>) => sheet.armorClassOptions.flatMap((o, i) => (o.worn || o.shown ? [[i, o.worn, o.shown]] : []));
   const picked = withPick({ "~:armor": "~:chain-mail", "~:shield": null });
-  expect([picked.armorClass, picked.wornArmorClass, picked.acPick]).toEqual([16, 20, { armor: "chain-mail", shield: null }]);
-  expect(marks(picked)).toEqual([
-    [1, false, true],
-    [2, true, false],
-  ]);
+  expect([picked.armorClass, marks(picked)]).toEqual([16, [[1, true, true]]]);
   const unarmored = withPick({ "~:armor": null, "~:shield": null });
-  expect([unarmored.armorClass, unarmored.acPick]).toEqual([13, { armor: null, shield: null }]);
+  expect(unarmored.armorClass).toBe(13);
+  expect(marks(unarmored)).toEqual([[unarmored.armorClassOptions.findIndex((o) => o.armor === null && o.shield === null), true, true]]);
+  // A pair that is not in the table: the best pair shows, as with no pick, and no row is worn.
   for (const pick of [{ "~:armor": "~:leather", "~:shield": null }, { "~:armor": "~:plate", "~:shield": "~:buckler" }, "~:plate"]) {
     const ignored = withPick(pick);
-    expect([ignored.armorClass, ignored.wornArmorClass, ignored.acPick, marks(ignored)], JSON.stringify(pick)).toEqual([20, 20, null, [[2, true, true]]]);
+    expect([ignored.armorClass, marks(ignored)], JSON.stringify(pick)).toEqual([20, [[2, false, true]]]);
   }
 });
 
@@ -223,7 +220,13 @@ test("with nothing worn or wielded, AC is the best combination, as in the old ap
 
 test("armor or a shield set to none counts as none, as in the old app", () => {
   const built = builtOf("fighter-1");
-  const ac = (worn: string | null, shield: string | null) => toSheet({ ...built, "worn-armor": worn, "wielded-shield": shield }, {}).armorClass;
+  // The worn pair is the stored one: the strict entity holds worn-armor and wielded-shield as keywords.
+  const stored = (key: string | null) => (key === null ? undefined : `~:${key}`);
+  const ac = (worn: string | null, shield: string | null) =>
+    toSheet(
+      { ...built, "worn-armor": worn, "wielded-shield": shield },
+      { "~:orcpub.entity.strict/values": { "~:orcpub.dnd.e5.character/worn-armor": stored(worn), "~:orcpub.dnd.e5.character/wielded-shield": stored(shield) } },
+    ).armorClass;
   const option = (armor: string | null, shield: string | null) => built["armor-class-with-armor"].find((o) => o.armor === armor && o.shield === shield)!.ac;
   expect(ac("none", "shield")).toBe(option(null, "shield"));
   expect(ac("chain-mail", "none")).toBe(option("chain-mail", null));

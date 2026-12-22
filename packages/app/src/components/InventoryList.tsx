@@ -3,10 +3,11 @@
 //
 // As the list of the Spells panel (SpellList.tsx), it is a list of buttons with a roving tabindex, under real headings.
 // The arrow keys, Home and End move the focus between the rows; Enter or a click shows the item in the panel.
-import { Button, Label, ListRow, TextInput } from "@orc-alchemy/ui";
-import { type KeyboardEvent, useId, useRef } from "react";
+import { ListRow } from "@orc-alchemy/ui";
+import { useRef } from "react";
 import { countReading, countText, type InventoryGroup, type InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
+import { ListSearch, rowMoves, StickyGroup } from "./list-parts.tsx";
 
 /** The attribute that marks a row button, with the identity of its item. */
 export const ITEM_ROW = "data-item-row";
@@ -16,14 +17,6 @@ export const SEARCH = "data-item-search";
 /** The texts of the list. */
 export const NO_ITEMS = "This character has no items.";
 export const NO_MATCH = "No items match.";
-
-/** The moves of the arrow keys, Home and End, from the row at `at` of `count` rows. */
-const MOVES: Record<string, (at: number, count: number) => number> = {
-  ArrowDown: (at, count) => Math.min(count - 1, at + 1),
-  ArrowUp: (at) => Math.max(0, at - 1),
-  Home: () => 0,
-  End: (_, count) => count - 1,
-};
 
 /** The name of an item with its quantity: "Dagger ×2". A quantity of 1 has no count. */
 export const nameWithQuantity = (item: InventoryItem) => (item.quantity === 1 ? item.name : `${item.name} ×${item.quantity}`);
@@ -50,59 +43,11 @@ export interface InventoryListProps {
 
 export function InventoryList({ empty, groups, query, onQueryChange, selected, tabStop, onPick, onFocusRow }: InventoryListProps) {
   const rowsBox = useRef<HTMLDivElement>(null);
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const move = MOVES[event.key];
-    const row = (event.target as HTMLElement).closest<HTMLElement>(`[${ITEM_ROW}]`);
-    if (!move || row === null) return;
-    const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(`[${ITEM_ROW}]`)];
-    event.preventDefault();
-    rows[move(rows.indexOf(row), rows.length)]?.focus();
-  };
-  // In the search field: Down and Enter go to the first row. Escape clears a field with text, and does not close the
-  // popup; a second Escape closes it.
-  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape" && query !== "") {
-      event.preventDefault();
-      event.stopPropagation();
-      onQueryChange("");
-      return;
-    }
-    if (event.key !== "ArrowDown" && event.key !== "Enter") return;
-    const first = rowsBox.current?.querySelector<HTMLElement>(`[${ITEM_ROW}]`);
-    if (!first) return;
-    event.preventDefault();
-    first.focus();
-  };
   return (
     <>
-      {/* The search field scrolls with the list. With text, a clear button is over its right end, outside the label. */}
-      <div className="relative pt-3 pb-1" {...{ [SEARCH]: "" }}>
-        <label className="grid gap-1">
-          <Label>Search items</Label>
-          <TextInput
-            width="full"
-            value={query}
-            onValueChange={onQueryChange}
-            onKeyDown={onSearchKeyDown}
-            className={`max-[600px]:min-h-10 ${query ? "pr-10" : ""}`}
-          />
-        </label>
-        {query && (
-          <Button
-            variant="plain"
-            icon="x"
-            aria-label="Clear the search"
-            className="absolute right-px bottom-[5px] h-8 w-9 justify-center max-[600px]:h-10"
-            onClick={(event) => {
-              onQueryChange("");
-              // The focus goes back to the field, as the button goes.
-              event.currentTarget.parentElement?.querySelector("input")?.focus();
-            }}
-          />
-        )}
-      </div>
+      <ListSearch label="Search items" mark={SEARCH} query={query} onQueryChange={onQueryChange} rows={rowsBox} rowAttribute={ITEM_ROW} />
       {empty ? <p className="py-3">{NO_ITEMS}</p> : groups.length === 0 && <p className="py-3">{NO_MATCH}</p>}
-      <div ref={rowsBox} onKeyDown={onKeyDown}>
+      <div ref={rowsBox} onKeyDown={rowMoves(ITEM_ROW)}>
         {groups.map((group) => (
           <ItemGroup key={group.heading} group={group} selected={selected} tabStop={tabStop} onPick={onPick} onFocusRow={onFocusRow} />
         ))}
@@ -119,21 +64,14 @@ function ItemGroup({
   onPick,
   onFocusRow,
 }: Pick<InventoryListProps, "selected" | "tabStop" | "onPick" | "onFocusRow"> & { group: InventoryGroup }) {
-  const headingId = useId();
   return (
-    <div role="group" aria-labelledby={headingId}>
-      <h3 id={headingId} className="sticky top-0 z-[2] border-b-[1.5px] border-ink bg-paper pt-3.5 pb-[3px]">
-        <Label>{group.heading}</Label>
-      </h3>
-      {/* role="list": without bullets, Safari does not name a ul as a list. */}
-      <ul role="list">
-        {group.items.map((item) => (
-          <li key={item.identity}>
-            <Row item={item} selected={item.identity === selected} tabStop={item.identity === tabStop} onPick={onPick} onFocusRow={onFocusRow} />
-          </li>
-        ))}
-      </ul>
-    </div>
+    <StickyGroup heading={group.heading}>
+      {group.items.map((item) => (
+        <li key={item.identity}>
+          <Row item={item} selected={item.identity === selected} tabStop={item.identity === tabStop} onPick={onPick} onFocusRow={onFocusRow} />
+        </li>
+      ))}
+    </StickyGroup>
   );
 }
 

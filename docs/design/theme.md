@@ -1369,11 +1369,9 @@ use the same rule: "1d4−1". The builder uses the same rule.
 
   The muted note "(equipped)" shows only on an item that changes a value of
   the sheet now: the armor and the shield of the row with the check mark in **AC
-  by armor**, when they are equipped. An AC pick can show a pair that is
-  not equipped. Then no item has the note, and the worn armor also has no
-  note, because it does not make the AC that shows. Other equipped items
-  have no note. Each carried weapon has a row in Attacks, equipped or not,
-  so the note on a weapon tells nothing (ORC-485).
+  by armor**, when they are equipped. Other equipped items have no note.
+  Each equipped weapon has a row in Attacks, so the note on a weapon tells
+  nothing (ORC-485, ORC-557).
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
@@ -1386,7 +1384,7 @@ The last three parts can move under the right column. See
 [Column balance](#column-balance).
 
 The [Sheet interactivity spec](sheet-interactivity.md) has the rules for
-the ability highlight, inspiration and the AC pick.
+the ability highlight, inspiration and the Show AC for menu.
 
 ## Column balance
 

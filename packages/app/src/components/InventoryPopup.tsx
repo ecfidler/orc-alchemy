@@ -3,16 +3,25 @@
 // the left and the item panel at the right, and no footer. The X, Escape and a click outside close it, and the focus
 // then goes back to the door that opened it. On a phone the list and the item are two views.
 //
-// The bar under the header holds "+ Add item" (ORC-559), so it is not there yet. The boxes Weight and Gold open their
-// popups in ORC-564; here they only show their values.
+// The panel changes the item through `controls` (ORC-557, ORC-558). When a save fails, the note of the Spells panel shows
+// above the panes.
+//
+// The bar under the header holds "+ Add item", which changes the panes to the list to add from (ORC-559,
+// InventoryAddList.tsx); there the bar has a solid "Done" and the count of this visit. Edit of a custom item opens its
+// form in place of the panel. The boxes Weight and Gold open their popups in ORC-564; here they only show their values.
 import { Button, Dialog, Label } from "@orc-alchemy/ui";
-import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ATTUNEMENT_LIMIT, attunedText, OVER_THE_LIMIT } from "../items/equipped.ts";
 import { type Inventory, type InventoryItem, inventoryGroups } from "../items/inventory.ts";
+import { customFieldsOf } from "../items/item-adds.ts";
 import { weightLineText } from "../items/weight.ts";
 import { usePhone } from "../state/phone.ts";
+import { CustomItemForm, changeTitle } from "./CustomItemForm.tsx";
+import { InventoryAddPanes, ITEM_PANE, LIST_PANE, PANES } from "./InventoryAddList.tsx";
+import type { ItemControls } from "./InventoryItemControls.tsx";
 import { InventoryItemPanel, PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { InventoryList, ITEM_ROW, SEARCH } from "./InventoryList.tsx";
+import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 
 /** The text of the panel with no item. */
 export const NO_ITEM = "Select an item to read it.";
@@ -23,10 +32,14 @@ export interface InventoryPopupProps {
   inventory: Inventory;
   /** The identity of the item that the panel shows at the open; undefined opens with the list and no item. */
   at?: string;
+  /** A new value shows the item of `at` in the panel of the open popup, with the list of the character (ORC-559). */
+  openKey?: number;
+  /** The handlers of the controls of the panel (InventoryItemPanel); without one, the panel does not show its control. */
+  controls?: ItemControls;
 }
 
 /** The popup. The body mounts at each open, so its state (the search, the item, the phone view) is new at each open. */
-export function InventoryPopup({ open, onOpenChange, inventory, at }: InventoryPopupProps) {
+export function InventoryPopup({ open, onOpenChange, inventory, at, openKey, controls }: InventoryPopupProps) {
   const panes = useRef<HTMLDivElement>(null);
   // The focus at the open: the panel heading when the popup opens with an item, else the search field.
   const initialFocus = () =>
@@ -42,7 +55,8 @@ export function InventoryPopup({ open, onOpenChange, inventory, at }: InventoryP
       header={<PopupHeader inventory={inventory} />}
       initialFocus={initialFocus}
     >
-      <PopupBody inventory={inventory} at={at} panes={panes} />
+      <SaveNote />
+      <PopupBody inventory={inventory} at={at} openKey={openKey} panes={panes} controls={controls} />
     </Dialog>
   );
 }
@@ -85,10 +99,112 @@ function PopupHeader({ inventory }: { inventory: Inventory }) {
   );
 }
 
-/** The two panes. On a phone, an open with an item shows the item view, with "Back to the list". */
-function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string | undefined; panes: RefObject<HTMLDivElement> }) {
+/**
+ * The note of a failed save, above the panes, as in the Spells panel (inventory.md "A failed save"): "Try again" saves
+ * again, and a save that works removes the note. The change stays on the screen. When the note goes with the focus on
+ * its button, the focus goes to the panel heading, or else to the search field.
+ */
+function SaveNote() {
+  const saveFailed = useSaveFailed();
+  const note = useRef<HTMLDivElement>(null);
+  const wasSaveFailed = useRef(saveFailed);
+  const dialog = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (saveFailed) dialog.current = note.current?.closest('[role="dialog"]') ?? null;
+    const removed = wasSaveFailed.current && !saveFailed;
+    wasSaveFailed.current = saveFailed;
+    const active = document.activeElement;
+    if (!removed || (active !== null && active !== document.body)) return;
+    const target = dialog.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`) ?? dialog.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
+    target?.focus({ preventScroll: true });
+  }, [saveFailed]);
+  if (!saveFailed) return null;
+  return (
+    <div ref={note} className="flex-none px-[18px] pt-2.5 max-[600px]:px-4">
+      <SaveFailedNote />
+    </div>
+  );
+}
+
+/** The text of the count of the adds of this visit: "2 added". */
+export const addedText = (count: number) => `${count} added`;
+
+/**
+ * The bar and the two panes. On a phone, an open with an item shows the item view, with "Back to the list". In the
+ * list to add from, the panes are InventoryAddPanes.
+ */
+function PopupBody({
+  inventory,
+  at,
+  openKey,
+  panes,
+  controls = {},
+}: Pick<InventoryPopupProps, "inventory" | "at" | "openKey" | "controls"> & { panes: RefObject<HTMLDivElement> }) {
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState(0);
+  const bar = useRef<HTMLDivElement>(null);
+  const [shownKey, setShownKey] = useState(openKey);
+  // "Open" of a toast: the list of the character, with the item in the panel.
+  if (openKey !== shownKey) {
+    setShownKey(openKey);
+    setAdding(false);
+  }
+  const canAdd = controls.onAddItem !== undefined || controls.onAddCustom !== undefined;
+  // After Done, the focus goes to "+ Add item".
+  const wasAdding = useRef(adding);
+  useEffect(() => {
+    if (wasAdding.current && !adding) bar.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    wasAdding.current = adding;
+  }, [adding]);
+  return (
+    <>
+      {canAdd && (
+        <div
+          ref={bar}
+          className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-panel px-[18px] py-2 font-sans text-[13px] max-[600px]:px-4 max-[600px]:py-1"
+        >
+          {adding ? (
+            <>
+              <Button size="small" variant="solid" className="px-2.5 max-[600px]:min-h-10" onClick={() => setAdding(false)}>
+                Done
+              </Button>
+              {added > 0 && <span className="tabular-nums">{addedText(added)}</span>}
+            </>
+          ) : (
+            <Button
+              size="small"
+              icon="plus"
+              className="max-[600px]:min-h-10"
+              onClick={() => {
+                setAdded(0);
+                setAdding(true);
+              }}
+            >
+              Add item
+            </Button>
+          )}
+        </div>
+      )}
+      {adding ? (
+        <InventoryAddPanes items={inventory.items} controls={controls} onAdded={() => setAdded((n) => n + 1)} />
+      ) : (
+        <ListPanes key={openKey} inventory={inventory} at={at} opened={openKey !== undefined} panes={panes} controls={controls} />
+      )}
+    </>
+  );
+}
+
+/** The two panes of the list of the character. `opened`: "Open" of a toast shows the item, and its heading gets the focus. */
+function ListPanes({
+  inventory,
+  at,
+  opened,
+  panes,
+  controls,
+}: Pick<InventoryPopupProps, "inventory" | "at" | "controls"> & { opened: boolean; panes: RefObject<HTMLDivElement> }) {
   const phone = usePhone();
   const { items } = inventory;
+  const [editing, setEditing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(at ?? null);
   const [focused, setFocused] = useState<string | null>(null);
@@ -111,6 +227,7 @@ function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only at the open.
   useLayoutEffect(() => {
     if (!itemView) rowOf(selectedId)?.scrollIntoView?.({ block: "nearest" });
+    if (opened) panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`)?.focus({ preventScroll: true });
   }, []);
   // A change of the view: the item view gives its heading the focus; back in the list, the row of the item gets it.
   const wasItemView = useRef(itemView);
@@ -121,18 +238,27 @@ function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string 
     if (itemView) panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`)?.focus({ preventScroll: true });
     else rowOf(selectedId)?.focus({ preventScroll: true });
   }, [itemView]);
+  // A remove takes the item and its panel away (inventory.md "Remove an item"). The panel keeps the identity, so an Undo
+  // shows the item again. On a phone the list shows. The focus, which was on Remove or in its question, goes to the
+  // search field once the list shows.
+  const hadItem = useRef(selected !== undefined);
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (hadItem.current && selected === undefined) {
+      refocus.current = true;
+      if (phone) setView("list");
+    }
+    hadItem.current = selected !== undefined;
+    const search = panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
+    const active = document.activeElement;
+    if (!refocus.current || !search || search.closest("[hidden]")) return;
+    refocus.current = false;
+    if (active === null || active === document.body || !active.isConnected) search.focus({ preventScroll: true });
+  });
 
   return (
-    <div
-      ref={panes}
-      className="grid min-h-0 flex-1 grid-cols-[minmax(240px,340px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[600px]:grid-cols-[minmax(0,1fr)]"
-    >
-      <div
-        ref={list}
-        data-pane="list"
-        hidden={itemView}
-        className="col-start-1 row-start-1 min-h-0 scroll-pt-12 overflow-y-auto border-r border-rule-strong pr-4 pb-10 pl-[18px] max-[600px]:border-r-0 max-[600px]:px-4"
-      >
+    <div ref={panes} className={PANES}>
+      <div ref={list} data-pane="list" hidden={itemView} className={LIST_PANE}>
         <InventoryList
           empty={items.length === 0}
           groups={groups}
@@ -144,17 +270,28 @@ function PopupBody({ inventory, at, panes }: { inventory: Inventory; at: string 
           onFocusRow={(item) => setFocused(item.identity)}
         />
       </div>
-      <div
-        data-pane="item"
-        hidden={phone && !itemView}
-        className="col-start-2 row-start-1 min-h-0 overflow-y-auto pt-[18px] pr-[22px] pb-10 pl-[26px] max-[600px]:col-start-1 max-[600px]:px-4"
-      >
+      <div data-pane="item" hidden={phone && !itemView} className={ITEM_PANE}>
         {itemView && (
           <Button variant="link" icon="left" className="mb-3 font-sans text-[13px] max-[600px]:min-h-10" onClick={() => setView("list")}>
             Back to the list
           </Button>
         )}
-        {selected ? <InventoryItemPanel item={selected} /> : items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>}
+        {selected && editing === selected.identity && controls?.onChangeCustom ? (
+          <CustomItemForm
+            title={changeTitle(selected.name)}
+            start={customFieldsOf(selected)}
+            submit="Save"
+            onSubmit={(fields) => {
+              controls.onChangeCustom?.(selected, fields);
+              setEditing(null);
+            }}
+            onCancel={() => setEditing(null)}
+          />
+        ) : selected ? (
+          <InventoryItemPanel item={selected} controls={controls} onEdit={controls?.onChangeCustom && (() => setEditing(selected.identity))} />
+        ) : (
+          items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>
+        )}
       </div>
     </div>
   );
