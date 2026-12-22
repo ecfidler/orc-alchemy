@@ -115,7 +115,7 @@ export function UseButton({ item, onUseItem, small = false }: { item: InventoryI
       focusableWhenDisabled
       size={small ? "small" : undefined}
       // In a line, the tap area is 40px high and the button keeps its size, so the line stays 40px high on a phone.
-      className={small ? "ui-tap-area [--ui-tap-inset:-8px_-4px]" : "self-end max-[600px]:min-h-10"}
+      className={small ? "ui-tap-area [--ui-tap-inset:-8px_-4px]" : "self-end max-[719px]:min-h-10"}
       onClick={() => onUseItem(item)}
     >
       {USE}

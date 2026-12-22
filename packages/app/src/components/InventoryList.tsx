@@ -102,7 +102,7 @@ function Row({
       aria-label={label}
       onClick={() => onPick(item)}
       onFocus={() => onFocusRow(item)}
-      className="gap-x-2 py-[5px] pr-1.5 pl-1.5 max-[600px]:min-h-10"
+      className="gap-x-2 py-[5px] pr-1.5 pl-1.5 max-[719px]:min-h-10"
     >
       <span className={`min-w-0 [overflow-wrap:anywhere] ${item.leftOut ? "text-ink-muted" : ""} ${selected ? "font-semibold" : ""}`}>
         <NameWithQuantity item={item} />

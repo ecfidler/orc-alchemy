@@ -93,7 +93,7 @@ export const PROFICIENCIES_STEP: StepName = "Proficiencies";
 /** The step of the feats (ORC-352). Each feat selection names its sources in its heading. */
 export const FEATS_STEP: StepName = "Feats";
 
-/** The step of the starting equipment and the inventory lists. */
+/** The step of the starting equipment and the Inventory. */
 export const EQUIPMENT_STEP: StepName = "Equipment";
 
 /** The step of Alignment and the other description fields, the last step (ORC-352). */
@@ -115,15 +115,15 @@ export interface BuilderStep {
   /**
    * The step has nothing to pick for this character: no selection, or only
    * selections that allow no pick and have none, such as the feats of a
-   * character with no feat to take. Name and Description are never empty,
+   * character with no feat to take. Name, Equipment and Description are never empty,
    * because they hold fields. Spells is not empty when a class of the
    * character prepares spells, because it has spells to prepare.
    */
   empty: boolean;
 }
 
-// The steps that hold fields, so they are never empty. Name has no selection.
-const FIELD_STEPS: StepName[] = ["Name", "Description"];
+// The steps that hold fields, so they are never empty. Name has no selection, and Equipment has the Inventory.
+const FIELD_STEPS: StepName[] = ["Name", "Equipment", "Description"];
 
 // A selection with one of these tags shows on the step with it, at any depth
 // in the tree, as the old builder moves a class's starting equipment

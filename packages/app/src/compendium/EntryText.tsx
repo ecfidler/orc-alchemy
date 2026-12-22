@@ -5,6 +5,7 @@
 import { Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useId } from "react";
 import { Link } from "react-router";
+import { useItemPartLevel } from "../components/item-headings.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 import { type Block, MARKED_LINK } from "./srd-text.ts";
@@ -83,6 +84,7 @@ const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
 function BlockView({ block, index, headingId, labelId }: { block: Block; index?: CompendiumIndex; headingId: string; labelId?: string }) {
+  const Heading = `h${useItemPartLevel() ?? 4}` as const;
   if (typeof block === "string") {
     return (
       <p>
@@ -110,9 +112,9 @@ function BlockView({ block, index, headingId, labelId }: { block: Block; index?:
   }
   if ("heading" in block) {
     return (
-      <h4 id={headingId} className="font-semibold">
+      <Heading id={headingId} className="font-semibold">
         <Marked text={block.heading} index={index} />
-      </h4>
+      </Heading>
     );
   }
   const { columns, rows } = block.table;

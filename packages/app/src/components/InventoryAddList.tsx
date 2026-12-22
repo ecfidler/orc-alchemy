@@ -31,18 +31,21 @@ import {
 } from "../items/item-adds.ts";
 import { itemData, itemDataLoaded } from "../items/item-data.ts";
 import { useAddRows } from "../items/use-add-rows.ts";
-import { usePhone } from "../state/phone.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { CUSTOM_ITEM, CustomItemForm, newCustomFields } from "./CustomItemForm.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { HOMEBREW_LINE, PANEL_HEADING, PANEL_HEADING_CLASS } from "./InventoryItemPanel.tsx";
+import { useItemHeadingLevel } from "./item-headings.ts";
 import { ListSearch, rowMoves, StickyGroup } from "./list-parts.tsx";
 
-/** The classes of the two panes of the popup, which the list of the character and the list to add from share. */
-export const PANES = "grid min-h-0 flex-1 grid-cols-[minmax(240px,340px)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] max-[600px]:grid-cols-[minmax(0,1fr)]";
-export const LIST_PANE =
-  "col-start-1 row-start-1 min-h-0 scroll-pt-12 overflow-y-auto border-r border-rule-strong pr-4 pb-10 pl-[18px] max-[600px]:border-r-0 max-[600px]:px-4";
-export const ITEM_PANE = "col-start-2 row-start-1 min-h-0 overflow-y-auto pt-[18px] pr-[22px] pb-10 pl-[26px] max-[600px]:col-start-1 max-[600px]:px-4";
+// The classes of the two panes, which the list of the character and the list to add from share. With `twoViews`, as on a
+// phone, one pane shows at a time, in the full width.
+export const panesGrid = (twoViews: boolean) =>
+  `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${twoViews ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(240px,340px)_minmax(0,1fr)]"}`;
+export const listPane = (twoViews: boolean) =>
+  `col-start-1 row-start-1 min-h-0 scroll-pt-12 overflow-y-auto pb-10 ${twoViews ? "px-4" : "border-r border-rule-strong pr-4 pl-[18px]"}`;
+export const itemPane = (twoViews: boolean) =>
+  `row-start-1 min-h-0 overflow-y-auto pt-[18px] pb-10 ${twoViews ? "col-start-1 px-4" : "col-start-2 pr-[22px] pl-[26px]"}`;
 
 /** The attribute that marks a row button of the list to add from, with its id. */
 const ADD_ROW = "data-add-row";
@@ -62,31 +65,31 @@ type Shown = { row: AddRow } | { custom: string } | null;
 
 /**
  * The two panes of the list to add from: the list at the left, the item or the form of a custom item at the right. On a
- * phone they are two views. `onAdded` counts each add of this visit, for "2 added" in the bar.
+ * phone they are two views. `onAdded` counts each add of this visit, for "2 items added" in the bar.
  */
 export function InventoryAddPanes({
   items,
   controls,
   onAdded,
-  panes: panesRef,
+  panes,
+  twoViews,
 }: {
   items: readonly InventoryItem[];
   controls: ItemControls;
   onAdded: () => void;
-  /** The ref of the element of the panes, for the popup that holds them; else the panes keep their own ref. */
-  panes?: RefObject<HTMLDivElement>;
+  /** The ref of the element of the panes, for the frame that holds them. */
+  panes: RefObject<HTMLDivElement>;
+  /** True when the list and the item are two views, as on a phone. */
+  twoViews: boolean;
 }) {
-  const phone = usePhone();
   const rows = useAddRows();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<AddType | null>(null);
   const [shown, setShown] = useState<Shown>(null);
   const [itemView, setItemView] = useState(false);
-  const ownPanes = useRef<HTMLDivElement>(null);
-  const panes = panesRef ?? ownPanes;
   const show = (next: Shown) => {
     setShown(next);
-    if (phone) setItemView(next !== null);
+    if (twoViews) setItemView(next !== null);
   };
   const addOption = (option: AddOption) => {
     controls.onAddItem?.(option, haveOption(items, option));
@@ -100,13 +103,13 @@ export function InventoryAddPanes({
   // The focus goes to the search field when the list shows, and to the heading of the panel in the item view.
   useLayoutEffect(() => {
     const target = itemView
-      ? panes.current?.querySelector<HTMLElement>(`[data-pane=item] [${PANEL_HEADING}], [data-pane=item] h3`)
+      ? panes.current?.querySelector<HTMLElement>(`[data-pane=item] [${PANEL_HEADING}], [data-pane=item] :is(h3, h4)`)
       : panes.current?.querySelector<HTMLElement>(`[${ADD_SEARCH}] input`);
     target?.focus({ preventScroll: true });
   }, [itemView, panes]);
   return (
-    <div ref={panes} className={PANES}>
-      <div data-pane="list" hidden={phone && itemView} className={LIST_PANE}>
+    <div ref={panes} className={panesGrid(twoViews)}>
+      <div data-pane="list" hidden={twoViews && itemView} className={listPane(twoViews)}>
         <AddList
           rows={rows}
           items={items}
@@ -120,9 +123,9 @@ export function InventoryAddPanes({
           onAddCustom={(name) => addCustom(newCustomFields(name))}
         />
       </div>
-      <div data-pane="item" hidden={phone && !itemView} className={ITEM_PANE}>
-        {phone && itemView && (
-          <Button variant="link" icon="left" className="mb-3 font-sans text-[13px] max-[600px]:min-h-10" onClick={() => show(null)}>
+      <div data-pane="item" hidden={twoViews && !itemView} className={itemPane(twoViews)}>
+        {twoViews && itemView && (
+          <Button variant="link" icon="left" className="mb-3 font-sans text-[13px] max-[719px]:min-h-10" onClick={() => show(null)}>
             Back to the list
           </Button>
         )}
@@ -133,7 +136,7 @@ export function InventoryAddPanes({
             items={items}
             onAdd={(option) => {
               addOption(option);
-              if (phone) show(null);
+              if (twoViews) show(null);
             }}
           />
         )}
@@ -196,7 +199,7 @@ function AddList({ rows, items, query, onQueryChange, view, onView, shown, onSho
     onClick,
     onFocus: () => setFocused(id),
     currentLook: "tint" as const,
-    className: "gap-x-2 py-[5px] pr-1.5 pl-1.5 max-[600px]:min-h-10",
+    className: "gap-x-2 py-[5px] pr-1.5 pl-1.5 max-[719px]:min-h-10",
   });
   const plus = (id: string, name: string, onClick: () => void) => (
     <Button
@@ -204,7 +207,7 @@ function AddList({ rows, items, query, onQueryChange, view, onView, shown, onSho
       icon="plus"
       aria-label={`Add ${name}`}
       tabIndex={id === tabStop ? 0 : -1}
-      className="h-8 w-9 flex-none justify-center max-[600px]:h-10"
+      className="h-8 w-9 flex-none justify-center max-[719px]:h-10"
       onClick={onClick}
     />
   );
@@ -229,7 +232,7 @@ function AddList({ rows, items, query, onQueryChange, view, onView, shown, onSho
     <>
       <ListSearch label="Search all items" mark={ADD_SEARCH} query={query} onQueryChange={onQueryChange} rows={box} rowAttribute={ADD_ROW} />
       {typed === "" && view !== null && (
-        <Button variant="link" icon="left" className="mt-2 font-sans text-[13px] max-[600px]:min-h-10" onClick={() => onView(null)}>
+        <Button variant="link" icon="left" className="mt-2 font-sans text-[13px] max-[719px]:min-h-10" onClick={() => onView(null)}>
           All types
         </Button>
       )}
@@ -301,6 +304,7 @@ export const inTheInventory = (have: number) => `In the inventory: ${have}`;
  */
 function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly InventoryItem[]; onAdd: (option: AddOption) => void }) {
   const headingId = useId();
+  const Heading = `h${useItemHeadingLevel()}` as const;
   const [key, setKey] = useState(row.options[0]!.key);
   const option = row.options.find((o) => o.key === key) ?? row.options[0]!;
   const view: ViewedItem = row.record ? { list: option.list, key: option.key, record: row.record } : { list: option.list, key: option.key };
@@ -310,9 +314,9 @@ function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly Inventor
   return (
     <article aria-labelledby={headingId}>
       <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <h3 id={headingId} tabIndex={-1} {...{ [PANEL_HEADING]: "" }} className={PANEL_HEADING_CLASS}>
+        <Heading id={headingId} tabIndex={-1} {...{ [PANEL_HEADING]: "" }} className={PANEL_HEADING_CLASS}>
           {row.name}
-        </h3>
+        </Heading>
         {row.homebrew && <BoxTag>{HOMEBREW_LINE}</BoxTag>}
       </div>
       {line && <p className="mb-3 italic">{line}</p>}
@@ -326,11 +330,11 @@ function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly Inventor
       <ItemView key={option.key} item={view} withoutLine weightDash />
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-rule pt-3 font-sans text-[13.5px]">
         {link && (
-          <Link to={link.to} className="underline underline-offset-2 max-[600px]:inline-block max-[600px]:py-2.5">
+          <Link to={link.to} className="underline underline-offset-2 max-[719px]:inline-block max-[719px]:py-2.5">
             {link.text}
           </Link>
         )}
-        <Button variant="solid" className="ml-auto max-[600px]:min-h-10" onClick={() => onAdd(option)}>
+        <Button variant="solid" className="ml-auto max-[719px]:min-h-10" onClick={() => onAdd(option)}>
           Add to the inventory
         </Button>
       </div>

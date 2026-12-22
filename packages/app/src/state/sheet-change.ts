@@ -1,9 +1,9 @@
-// The sheet change with the text of its status toast, which the handlers of the sheet page share. Out of routes.tsx so
-// that the route file stays short (ORC-558).
+// The sheet change with the text of its status toast, which the handlers of the sheet page and
+// the writes of the Inventory (items/inventory-writes.ts) share (ORC-558).
 import type { CastUndo } from "../engine/cast-apply.ts";
 import type { ConcentrationNote } from "../engine/conditions.ts";
 import type { StrictEntity } from "../engine/engine.ts";
-import { useCharacter } from "../state/character.ts";
+import { useCharacter } from "./character.ts";
 
 /** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast (ORC-502). */
 export interface Said {

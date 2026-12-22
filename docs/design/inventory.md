@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T21:36:23Z }
+generated: { by: claude-code/agent, at: 2026-12-22T01:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -581,11 +581,19 @@ the user changed: the quantity, the equipped state and the removal.
 * The weight counts the quantity that the row shows. A removed item does
   not count.
 * When the user changes the pick in the builder, the app removes the
-  `picked` facts and the uses by hand of the items of the old pick. The
+  `picked` facts, the uses and Consumable by hand, and the spent uses of
+  the items that the character no longer has. A lost armor or shield
+  leaves the worn pair, and a lost magic item is no longer attuned. An
+  item that a different pick still gives keeps its changes. The
   notes stay in the record under the identity, so they show again when
   the item comes back. The builder asks first when an item of the old
   pick has a change that the new pick loses
   ([Character builder § The starting equipment](character-builder.md#the-starting-equipment)).
+* The same clean-up happens when the class or the background of the pick
+  is replaced, and when a save of the Customize dialog drops the pick. The
+  Customize dialog asks no second question: it names the picks that go.
+* A change of a pick hides the toast of a removed item, so its Undo does
+  not bring back an item or a change that went with the pick.
 * An item of the fixed starting equipment, such as the Shield of a
   Cleric, is a stored item with a starting flag. It needs none of this.
 * Each item of a starting pack is its own row.
@@ -639,7 +647,10 @@ Scenarios:
 * A race with a trait such as Powerful Build: the user sets the size one
   step larger, one time.
 * The character record keeps the choice, and it goes with an export.
-  With no choice stored, the size of the race applies.
+  With no choice stored, the size of the race applies. A choice equal to
+  the size of the race is not stored, so the field follows a new race.
+* The field is disabled until the races load. When they cannot load, the
+  field starts empty, and the record keeps each choice.
 * The sheet and the popup have no size control. The owner put it in the
   builder, because the user sets it one time (ORC-531).
 
@@ -655,6 +666,12 @@ Scenarios:
   times). The size factor applies to the three limits.
 * The mark changes no value of the sheet: no speed and no roll. The text
   of the rule says what each step does.
+* The text under the switch is: "An optional rule. Carrying over 5 times
+  your Strength score in pounds drops your speed by 10 feet. Carrying
+  over 10 times your Strength score drops it by 20 feet, and gives you
+  disadvantage on ability checks, attack rolls and saving throws that
+  use Strength, Dexterity or Constitution. The sheet shows a mark beside
+  the weight. It does not change your speed or your rolls."
 * The switch changes nothing for the Strength column of the armor.
 * The app uses `computeEncumbranceStatus2014` of the port for the step.
 

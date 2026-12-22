@@ -10,14 +10,27 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useMemo, useRef
 import { type BuilderSelection, pickName } from "../engine/builder.ts";
 import { type Choice, useBuilderChoices } from "../engine/builder-choices.ts";
 import { tag } from "../engine/content.ts";
-import { builtInText, CUSTOM_PACK, copyKeyOf, customName, formRecord, isCustomCopy, optionOrigin, type SavedCopy, saveCopy } from "../engine/custom.ts";
+import {
+  builtInText,
+  CUSTOM_PACK,
+  characterContent,
+  copyKeyOf,
+  customName,
+  formRecord,
+  isCustomCopy,
+  optionOrigin,
+  type SavedCopy,
+  saveCopy,
+} from "../engine/custom.ts";
 import { srdBackgroundRecord, withCopyStartingEquipment } from "../engine/custom-background.ts";
 import { addedHeldElsewhere, heldElsewhereOrNone, slotValueName } from "../engine/custom-origin.ts";
 import { srdRaceCopy } from "../engine/custom-race.ts";
 import { withPickedSubrace } from "../engine/custom-subrace.ts";
-import type { Built2014, Content, ContentType, StrictEntity } from "../engine/engine.ts";
+import { type Built2014, type Content, type ContentType, engine, type StrictEntity } from "../engine/engine.ts";
+import { withoutLostItems } from "../items/starting-picks.ts";
 import { useCharacter, useOpenCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
+import { useBuilderStatus } from "./builder-context.tsx";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
 import { FormProblems, useCheckedRecord, useShownProblems } from "./builders/checked-form.tsx";
 import { featBuilder } from "./builders/FeatForm.tsx";
@@ -334,6 +347,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useCharacter((state) => state.custom);
   const { built } = useOpenCharacter();
+  const say = useBuilderStatus();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The key of the button to give the focus to when the dialog closes. A save changes the button's key.
@@ -435,7 +449,13 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     // A pick under the original that does not resolve under the copy goes, so the sheet does not ask to load content for it.
     const next = saved(item);
     const { key } = next;
-    const entity = customizable.afterSave?.(next.entity, key, session.initial, item, next.content) ?? next.entity;
+    const after = customizable.afterSave?.(next.entity, key, session.initial, item, next.content) ?? next.entity;
+    // A starting equipment pick that the copy does not offer goes with the changes of its items from the Inventory (ORC-565).
+    const { entity: old, custom: oldCustom } = useCharacter.getState();
+    const before = old && { engine: engine(), entity: old, content: characterContent(useHomebrew.getState().content, oldCustom) };
+    const entity = before ? withoutLostItems({ before, after, afterContent: next.content }) : after;
+    // The Undo of the toast would write the old facts of those items back.
+    if (entity !== after) say("");
     useCharacter.getState().updateWithCustom(next.custom, () => entity);
     focusKey.current = key;
     setSession({ ...session, open: false });

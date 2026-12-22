@@ -228,9 +228,9 @@ function followFlags(e: Engine, ctx: ItemsContext, pair?: AcPick): StrictEntity 
 }
 
 /** Sets the stored flag of an item, when it is stored and the flag is not the same. */
-function setFlag(e: Engine, entity: StrictEntity, list: ItemList, key: string, on: boolean) {
+function setFlag(entity: StrictEntity, list: ItemList, key: string, on: boolean) {
   const item = storedItem(entity, list, key);
-  return item && item.equipped !== on ? setCarried(e, entity, list, key, on) : entity;
+  return item && item.equipped !== on ? setCarried(entity, list, key, on) : entity;
 }
 
 /** The list of an armor or a shield of the pair: magic-armor when the character has it there, else armor. */
@@ -246,8 +246,7 @@ const armorListOf = (ctx: ItemsContext, key: string): ItemList =>
 export function setWornPair(e: Engine, ctx: ItemsContext, pair: AcPick): EquipChange {
   const old = wornPair(ctx.entity, ctx.built);
   let entity = writeWornPair(e, withCustomIds(e, ctx.entity), pair);
-  for (const item of storedItems(entity, "magic-armor"))
-    entity = setFlag(e, entity, "magic-armor", item.key, item.key === pair.armor || item.key === pair.shield);
+  for (const item of storedItems(entity, "magic-armor")) entity = setFlag(entity, "magic-armor", item.key, item.key === pair.armor || item.key === pair.shield);
   entity = followFlags(e, withEntity(ctx, entity), pair);
   const swapped = (slot: "armor" | "shield") => old[slot] !== null && pair[slot] !== null && old[slot] !== pair[slot];
   const off = swapped("armor") ? old.armor : swapped("shield") ? old.shield : null;
@@ -262,7 +261,7 @@ function equipArmor(e: Engine, ctx: ItemsContext, list: ItemList, key: string, o
   const pair = wornPair(ctx.entity, ctx.built);
   const slot = ctx.info(list, key).shield ? "shield" : "armor";
   if (on || pair[slot] === key) return setWornPair(e, ctx, { armor: pair.armor, shield: pair.shield, [slot]: on ? key : null });
-  const entity = setFlag(e, withCustomIds(e, ctx.entity), list, key, false);
+  const entity = setFlag(withCustomIds(e, ctx.entity), list, key, false);
   return { entity: followFlags(e, withEntity(ctx, entity), pair), replaced: null };
 }
 
@@ -277,7 +276,7 @@ export function setEquipped(e: Engine, ctx: ItemsContext, list: ItemList, key: s
   if (isArmorList(list)) return equipArmor(e, ctx, list, key, on);
   let entity = withCustomIds(e, ctx.entity);
   if (list === "equipment" || list === "treasure") return { entity, replaced: null };
-  if (storedItem(entity, list, key)) entity = setFlag(e, entity, list, key, on);
+  if (storedItem(entity, list, key)) entity = setFlag(entity, list, key, on);
   else {
     // An item from a pick is equipped by default, so the facts hold only "not equipped".
     const picked = { ...itemFacts(entity, itemIdentity(list, key)).picked, equipped: on ? undefined : false };
@@ -293,7 +292,7 @@ export function setEquipped(e: Engine, ctx: ItemsContext, list: ItemList, key: s
  */
 export function setAttunedItem(e: Engine, ctx: ItemsContext, list: ItemList, key: string, on: boolean): EquipChange {
   if (isArmorList(list)) return equipArmor(e, ctx, list, key, on);
-  const entity = setFlag(e, withCustomIds(e, ctx.entity), list, key, on);
+  const entity = setFlag(withCustomIds(e, ctx.entity), list, key, on);
   return { entity: followFlags(e, withEntity(ctx, entity)), replaced: null };
 }
 

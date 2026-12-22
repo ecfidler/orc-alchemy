@@ -1,10 +1,11 @@
 // Tests of the Inventory model (ORC-556, docs/design/inventory.md "The Inventory", "The order of the items" and "The
 // count"): the rows, the groups of the list, the header values and the link rule, from a saved character.
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, itemWeights, setCarried, setQuantity } from "../engine/equipment.ts";
+import { addNamedCustomItem, itemWeights, setCarried, setStoredQuantity } from "../engine/equipment.ts";
 import { loadSheetContent } from "../engine/sheet-content.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { setSpentCounts } from "../engine/spent.ts";
@@ -12,7 +13,8 @@ import { srdList } from "../engine/srd-lists.ts";
 import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
 import { type ItemInfoOf, itemInfoOf } from "./equipped.ts";
 import { changeItemFacts, customElements, customIdOf } from "./facts.ts";
-import { compendiumLink, countReading, countText, type InventoryData, inventoryGroups, inventoryOf, isCoin } from "./inventory.ts";
+import type { ItemList } from "./identity.ts";
+import { compendiumLink, countReading, countText, type InventoryData, inventoryGroups, inventoryOf } from "./inventory.ts";
 import { setItemNotes } from "./item-changes.ts";
 import { loadItemData } from "./item-data.ts";
 import type { Rec } from "./item-lines.ts";
@@ -35,17 +37,17 @@ const data = (): InventoryData => ({ info, itemName: keyToName, engineWeights, r
 const inventory = (entity: StrictEntity, extra: Partial<InventoryData> = {}) => inventoryOf(entity, engine().evaluate(entity).built, { ...data(), ...extra });
 
 /** Adds an item to a stored list, as the Equipment step does. */
-function withItem(entity: StrictEntity, list: string, key: string, quantity = 1) {
+function withItem(entity: StrictEntity, list: ItemList, key: string, quantity = 1) {
   const e = engine();
   // The engine adds an item as equipped; the user takes it out of use.
-  const added = setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, false);
-  return quantity === 1 ? added : setQuantity(e, added, list, key, quantity);
+  const added = setCarried(e.addInventoryItem(entity, list, key) as StrictEntity, list, key, false);
+  return quantity === 1 ? added : setStoredQuantity(added, list, key, quantity);
 }
 
 test("the groups: Equipped first in the order of the box, then the types, with no empty group", () => {
   const groups = inventoryGroups(inventory(fighter()).items);
   // The chain mail of the pick is not worn: it is in Armor.
-  expect(groups.map((group) => group.heading)).toEqual(["Equipped", "Armor", "Gear", "Treasure"]);
+  expect(groups.map((group) => group.heading)).toEqual(["Equipped", "Armor", "Gear"]);
   const equipped = groups[0].items.map((item) => item.identity);
   // Weapons, then armor and shield, then magic items; by name in each type.
   expect(equipped.indexOf("weapons/longsword")).toBeLessThan(equipped.indexOf("armor/plate"));
@@ -68,18 +70,29 @@ test("the search keeps the items whose name has the text, in their groups", () =
   expect(inventoryGroups(inventory(entity).items, "zzz")).toEqual([]);
 });
 
-test("each coin with a count is a Treasure row with no link and no weight; the total counts the coins one time", () => {
-  const inv = inventory(fighter(), { compendiumWords: ["weapons", "armor", "gear", "magic-items"] });
-  const gp = inv.items.find((item) => item.identity === "treasure/gp");
-  expect(gp).toMatchObject({ type: "treasure", quantity: 15, weight: undefined, link: undefined });
-  expect(isCoin(gp!)).toBe(true);
-  expect(inventoryGroups(inv.items).at(-1)).toMatchObject({ heading: "Treasure", items: [gp] });
+test("the coins are the five counts, not rows, and a gem stays a row of Treasure; the total counts the coins one time (ORC-564)", () => {
+  const inv = inventory(withItem(fighter(), "treasure", "gem-50-gp"));
+  expect(inv.coins).toEqual({ cp: 0, sp: 0, ep: 0, gp: 15, pp: 0 });
+  expect(inv.items.filter((item) => item.type === "treasure").map((item) => item.identity)).toEqual(["treasure/gem-50-gp"]);
   expect(inv.gold).toBe(15);
   // Strength 20, Medium: 300 lb.
   expect(inv.weight.capacity).toBe(300);
   expect(inv.weight.mark).toBeNull();
   const items = inv.items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0);
   expect(inv.weight.total).toBeCloseTo(items + 15 / 50, 2);
+  expect(inv.weight).toMatchObject({ coins: 0.3, reason: "Strength 20 × 15 lb." });
+  expect(inv.weight.items).toBeCloseTo(items, 2);
+});
+
+test("a key in two lists has the weight of its own list (ORC-564)", () => {
+  // The Potion of Healing is gear, with a weight, and a magic item, with none.
+  const entity = withItem(withItem(fighter(), "equipment", "potion-of-healing"), "other-magic-items", "potion-of-healing");
+  const weights = (extra: Partial<InventoryData>) => {
+    const { items } = inventory(entity, extra);
+    return ["equipment", "other-magic-items"].map((list) => items.find((item) => item.identity === `${list}/potion-of-healing`)?.weight);
+  };
+  expect(weights({})).toEqual([0.5, undefined]);
+  expect(weights({ engineWeights: new Map([["other-magic-items/potion-of-healing", 7]]) })).toEqual([0.5, 7]);
 });
 
 test("given a Dice set, which has no weight, the row has no weight and the total does not change", () => {
@@ -140,7 +153,13 @@ test("the Attuned count, and the tag Attuned on the attuned item only", () => {
 
 test("the checkbox of the panel: Equipped for a weapon, an armor, a shield and a magic item, Attuned for an item that needs attunement, none for gear, treasure and a custom item (ORC-557)", () => {
   let entity = withItem(withItem(fighter(), "weapons", "dagger"), "other-magic-items", "wand-of-web");
-  entity = addCustomItem(engine(), withItem(entity, "other-magic-items", "bag-of-holding"), "custom-equipment");
+  entity = addNamedCustomItem(
+    engine(),
+    withItem(withItem(entity, "treasure", "gem-50-gp"), "other-magic-items", "bag-of-holding"),
+    "custom-equipment",
+    "New Custom Item",
+    1,
+  ).entity;
   const controls = Object.fromEntries(inventory(entity).items.map((item) => [item.identity.startsWith("custom/") ? "custom" : item.identity, item.control]));
   expect(controls).toMatchObject({
     "weapons/dagger": "Equipped",
@@ -151,7 +170,7 @@ test("the checkbox of the panel: Equipped for a weapon, an armor, a shield and a
     "other-magic-items/bag-of-holding": "Equipped",
     "other-magic-items/amulet-of-health": "Attuned",
     "other-magic-items/wand-of-web": "Attuned",
-    "treasure/gp": null,
+    "treasure/gem-50-gp": null,
     custom: null,
   });
   expect(
@@ -187,7 +206,7 @@ test("a stored magic item that the content does not have is left out: no equip, 
 
 test("a custom item: its type, its facts and its notes", () => {
   const e = engine();
-  let entity = addCustomItem(e, fighter(), "custom-equipment");
+  let entity = addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity;
   const [, id] = JSON.stringify(entity).match(/"~:orc-alchemy.items\/id":"(\w+)"/) ?? [];
   entity = changeItemFacts(e, entity, `custom/${id}`, { weight: 0.5, notes: "From the shrine." });
   const custom = inventory(entity).items.find((item) => item.identity === `custom/${id}`);
@@ -197,7 +216,7 @@ test("a custom item: its type, its facts and its notes", () => {
 
 test("two custom items with the same stored id have two identities: the copy has its planned id, which its first write gives it", () => {
   const e = engine();
-  let entity: StrictEntity = addCustomItem(e, fighter(), "custom-equipment");
+  let entity: StrictEntity = addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity;
   const [element] = customElements(entity, "custom-equipment");
   entity = e.setValue(entity, "custom-equipment", [element, element]) as StrictEntity;
   const id = customIdOf(element!);

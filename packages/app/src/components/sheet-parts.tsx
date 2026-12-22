@@ -90,7 +90,7 @@ export function RowBox({
         checked={menu.checked}
         disabledValues={menu.disabledValues}
         onPick={menu.onPick}
-        className={`${box} touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--ink)] focus-visible:shadow-[inset_0_0_0_2px_var(--ink)] data-[popup-open]:shadow-[inset_0_0_0_2px_var(--ink)]`}
+        className={`${box} ${BOX_RING}`}
       >
         <span className={value}>{children}</span>
         {boxLabel}
@@ -106,6 +106,10 @@ export function RowBox({
     </div>
   );
 }
+
+/** The hover ring and the touch mark of a box that is a button and opens a popup, in place of the focus outline. */
+export const BOX_RING =
+  "touch-mark cursor-pointer outline-none hover:shadow-[inset_0_0_0_2px_var(--ink)] focus-visible:shadow-[inset_0_0_0_2px_var(--ink)] data-[popup-open]:shadow-[inset_0_0_0_2px_var(--ink)]";
 
 /** Text that shows `short` in its place when the sheet is narrower than 720px. */
 export function ShortWhenNarrow({ text, short }: { text: string; short: string }) {

@@ -7,8 +7,8 @@ import type { Built2014 } from "@pubdoor/dmv";
 import type { BuilderSelection } from "./builder.ts";
 import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, untag, withItem, withoutItem } from "./content.ts";
 import { type Content, type ContentType, engine, type StrictEntity } from "./engine.ts";
+import { picksOverMax, selectionsByPath } from "./picks-over-max.ts";
 import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
-import { picksOverMax, selectionsByPath } from "./removed-picks.ts";
 import { capitalized } from "./sheet-text.ts";
 import { KEY as OPTION_KEY, rootOf } from "./strict.ts";
 

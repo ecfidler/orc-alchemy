@@ -3,6 +3,7 @@
 // add from use them; the list of the Spells panel uses the moves.
 import { Button, Label, TextInput } from "@orc-alchemy/ui";
 import { type KeyboardEvent, type ReactNode, type RefObject, useId } from "react";
+import { useItemHeadingLevel } from "./item-headings.ts";
 
 /** The keys that move the focus in a list, and where each goes from the row at `at` of `count` rows. */
 export const MOVES: Record<string, (at: number, count: number) => number> = {
@@ -59,14 +60,14 @@ export function ListSearch({ label, mark, query, onQueryChange, rows, rowAttribu
     <div className="relative pt-3 pb-1" {...{ [mark]: "" }}>
       <label className="grid gap-1">
         <Label>{label}</Label>
-        <TextInput width="full" value={query} onValueChange={onQueryChange} onKeyDown={onKeyDown} className={`max-[600px]:min-h-10 ${query ? "pr-10" : ""}`} />
+        <TextInput width="full" value={query} onValueChange={onQueryChange} onKeyDown={onKeyDown} className={`max-[719px]:min-h-10 ${query ? "pr-10" : ""}`} />
       </label>
       {query && (
         <Button
           variant="plain"
           icon="x"
           aria-label="Clear the search"
-          className="absolute right-px bottom-[5px] h-8 w-9 justify-center max-[600px]:h-10"
+          className="absolute right-px bottom-[5px] h-8 w-9 justify-center max-[719px]:h-10"
           onClick={(event) => {
             onQueryChange("");
             // The focus goes back to the field, as the button goes.
@@ -81,11 +82,12 @@ export function ListSearch({ label, mark, query, onQueryChange, rows, rowAttribu
 /** A group of rows: its heading, which sticks at the top of the list while the group scrolls, and its rows, each in an li. */
 export function StickyGroup({ heading, children }: { heading: string; children: ReactNode }) {
   const headingId = useId();
+  const Heading = `h${useItemHeadingLevel()}` as const;
   return (
     <div role="group" aria-labelledby={headingId}>
-      <h3 id={headingId} className="sticky top-0 z-[2] border-b-[1.5px] border-ink bg-paper pt-3.5 pb-[3px]">
+      <Heading id={headingId} className="sticky top-0 z-[2] border-b-[1.5px] border-ink bg-paper pt-3.5 pb-[3px]">
         <Label>{heading}</Label>
-      </h3>
+      </Heading>
       {/* role="list": without bullets, Safari does not name a ul as a list. */}
       <ul role="list">{children}</ul>
     </div>

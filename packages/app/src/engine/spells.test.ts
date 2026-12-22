@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { setQuantity } from "./equipment.ts";
 import { characterFile, readCharacterFile } from "./import.ts";
 import { toSheet } from "./sheet.ts";
 import {
@@ -106,8 +105,9 @@ test("wizard-20 by the builder's calls builds as the fixture, with its prepared 
   const values = golden["~:orcpub.entity.strict/values"] as Record<string, unknown>;
   entity = e.setValue(entity, "character-name", values[q("character-name")]);
   entity = e.setValue(entity, "xps", values[q("xps")]);
-  // The acolyte's 15 gp, changed to 1500 on the Equipment step.
-  entity = setQuantity(e, entity, "treasure", "gp", 1500);
+  // The acolyte's 15 gp, changed to 1500 as the old builder did, without the starting-equipment flag.
+  const EQUIPMENT = "~:orcpub.dnd.e5.character.equipment/";
+  entity = e.setField(entity, ["treasure", "gp"], { [`${EQUIPMENT}equipped?`]: true, [`${EQUIPMENT}quantity`]: 1500 });
   for (const key of preparedSpells(golden).Wizard!) entity = setPrepared(e, entity, "Wizard", key, true);
 
   const built = JSON.parse(JSON.stringify(e.evaluate(entity).built));

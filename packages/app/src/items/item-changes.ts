@@ -70,7 +70,7 @@ export function setItemQuantity(e: Engine, entity: StrictEntity, identity: strin
   const id = itemIdentity(ref.list, ref.key);
   const picked = itemFacts(next, id).picked;
   if (storedItemValue(next, ref.list, ref.key)) {
-    const written = setStoredQuantity(e, next, ref.list, ref.key, quantity);
+    const written = setStoredQuantity(next, ref.list, ref.key, quantity);
     const built = builtQuantity(e.evaluate(written).built, ref.list, ref.key);
     if (picked?.quantity === undefined && (built === undefined || built === quantity)) return written;
     return changeItemFacts(e, written, id, { picked: { ...picked, quantity } });

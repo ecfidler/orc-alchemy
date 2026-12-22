@@ -264,7 +264,7 @@ test("no selection heading with a mark shows the name of its step again; a scree
       // A selection heading with a mark does not show the step name again.
       const marked = headings.filter((h) => h.querySelector(".ui-left-mark"));
       expect(marked.map(shownName), step).not.toContain(step);
-      // A heading with no mark keeps its name, such as the inventory list "Equipment" on the Equipment step.
+      // Each heading shows a name or a mark.
       expect(headings.map(shownName), step).not.toContain("");
       cleanup();
     }

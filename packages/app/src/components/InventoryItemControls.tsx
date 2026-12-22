@@ -2,10 +2,11 @@
 // and "Remove an item"): the quantity field, the field "Notes" and Remove. Each one writes one sheet change through the
 // play handlers of the sheet. A text that comes and goes, as the refusal of a quantity, shows in the status toast.
 import { AMOUNT_NOTE, Button, Label, NumberField, selectOnFocus, TextArea, useConfirm } from "@orc-alchemy/ui";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import { isQuantity, removedParts } from "../items/item-changes.ts";
+import { useSaveOnUnmount } from "./use-save-on-unmount.ts";
 
 /** The handlers of the controls of the panel. Without one, the panel does not show its control. */
 export type ItemControls = Partial<
@@ -24,6 +25,7 @@ export type ItemControls = Partial<
     | "onUseItem"
     | "onItemUses"
     | "onItemUsesBack"
+    | "onCoin"
   >
 >;
 
@@ -42,19 +44,6 @@ function useDraft<T>(from: T, of: string): [T, (value: T) => void] {
     return [from, (value) => setDraft({ ...next, value })];
   }
   return [draft.value, (value) => setDraft({ ...draft, value })];
-}
-
-/**
- * Calls the save of the last render when the field leaves the page. A popup that closes on Escape takes the field away
- * with the focus in it, and React fires no blur then, thus the draft would be lost. The save writes only a draft that
- * differs from the saved value.
- */
-function useSaveOnUnmount(save: () => void) {
-  const latest = useRef(save);
-  useLayoutEffect(() => {
-    latest.current = save;
-  });
-  useEffect(() => () => latest.current(), []);
 }
 
 /**
@@ -89,7 +78,7 @@ export function QuantityField({
             onRefusal?.(AMOUNT_NOTE);
           } else if (n !== item.quantity) onQuantity(item, n);
         }}
-        className="w-16 text-center max-[600px]:min-h-10"
+        className="w-16 text-center max-[719px]:min-h-10"
       />
     </span>
   );
@@ -144,7 +133,7 @@ export function RemoveButton({ item, onRemove }: { item: InventoryItem; onRemove
   return (
     <>
       {confirmDialog}
-      <Button variant="ghost" className="ml-auto max-[600px]:min-h-10" onClick={remove}>
+      <Button variant="ghost" className="ml-auto max-[719px]:min-h-10" onClick={remove}>
         Remove
       </Button>
     </>

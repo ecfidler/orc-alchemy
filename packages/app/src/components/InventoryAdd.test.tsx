@@ -94,7 +94,7 @@ test('the plus adds with no read: "Dagger added. The character has 3.", the popu
   fireEvent.click(list().getByRole("button", { name: "Add Dagger" }));
   expect(await screen.findByText("Dagger added. The character has 3.")).toBeTruthy();
   expect(addRows()).toContain("Dagger, have 3");
-  expect(dialog().getByText("3 added")).toBeTruthy();
+  expect(dialog().getByText("3 items added")).toBeTruthy();
   expect(storedItems(current, "weapons").find((item) => item.key === "dagger")).toMatchObject({ quantity: 3, equipped: false });
   // Done goes back to the list of the character.
   fireEvent.click(dialog().getByRole("button", { name: "Done" }));

@@ -1,12 +1,11 @@
 import "fake-indexeddb/auto";
-import { pickFromPicker } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine } from "../../engine/engine.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { listMagicItems, type MagicItemRecord } from "../../storage/packs.ts";
-import { Builder } from "../Builder.tsx";
+import { addItems, equip, openEquipment } from "../test-builder-inventory.tsx";
 import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
@@ -160,14 +159,12 @@ test("a magic item authored in the form is offered in the Equipment step, and at
   cleanup();
 
   const e = engine();
-  useCharacter.getState().load("homebrew-magic-item", e.emptyCharacter());
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Equipment/ }));
+  await openEquipment(e.emptyCharacter());
   const entity = () => useCharacter.getState().entity!;
   const built = () => e.evaluate(entity(), useHomebrew.getState().content).built;
   const wis = built().abilities["orcpub.dnd.e5.character/wis"];
-  await pickFromPicker(screen.getByRole("button", { name: /^Add items/ }), "Hawk Eye Circlet");
-  fireEvent.click(document.querySelector<HTMLInputElement>('[aria-label="Attuned: Hawk Eye Circlet"]')!);
+  await addItems("Hawk Eye Circlet");
+  equip("Hawk Eye Circlet");
   await waitFor(() => expect(built().abilities["orcpub.dnd.e5.character/wis"]).toBe(wis + 2));
 }, 20_000);
 

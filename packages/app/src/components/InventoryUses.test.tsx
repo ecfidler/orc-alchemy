@@ -4,7 +4,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, changeCustomItem, customItems } from "../engine/equipment.ts";
+import { addNamedCustomItem, changeCustomItem, customItems } from "../engine/equipment.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
 import { allItemFacts, itemFacts, setItemFacts } from "../items/facts.ts";
@@ -251,7 +251,7 @@ test("the form of a custom item has the uses fields: a save writes the uses and 
 
 test("a custom item with uses has Remove the interactivity, with Undo", async () => {
   const e = engine();
-  let entity: StrictEntity = addCustomItem(e, fighter(), "custom-equipment");
+  let entity: StrictEntity = addNamedCustomItem(e, fighter(), "custom-equipment", "New Custom Item", 1).entity;
   const id = customItems(entity, "custom-equipment").at(-1)!.id!;
   entity = changeCustomItem(e, entity, "custom-equipment", id, { name: "Shrine water" });
   entity = setItemFacts(e, entity, customIdentity(id), { uses: { amount: 3, recharge: "long-rest" } });

@@ -138,7 +138,7 @@ export function ShadedPanel({ children, className }: { children: ReactNode; clas
 }
 
 /** A section title on a rule. It is a heading, level 2 by default. `id` lets a section or a table take its name from the title. */
-export function SectionRule({ children, level = 2, id }: { children: ReactNode; level?: 2 | 3 | 4; id?: string }) {
+export function SectionRule({ children, level = 2, id }: { children: ReactNode; level?: 2 | 3 | 4 | 5; id?: string }) {
   const Heading = `h${level}` as const;
   return (
     <Heading id={id} className="ui-section-rule">

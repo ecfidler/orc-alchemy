@@ -1,12 +1,25 @@
 // The Feats, Spells, Equipment and Description steps in the new frame, in a browser (ORC-352,
 // docs/design/character-builder.md "The Feats step", "The Spells and Equipment steps", "The Description step" and "No
 // layout shift"): a pick does not move a spell selection (in the "Add spells" popup, ORC-357) or a starting equipment
-// selection, the feat section names its source, the inventory tables fit a 390px page (ORC-374), and Alignment is the
+// selection, the feat section names its source, the Inventory part fits a 390px page (ORC-565), and Alignment is the
 // first field of the Description step.
 import { join } from "node:path";
-import { pickFromPicker, pickOption } from "@orc-alchemy/ui/testing/playwright";
+import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { addFirstClass, addSpells, builder, newCharacter, openFixture, openStep, section, stepButton } from "./builder-helpers.ts";
+import {
+  addFirstClass,
+  addItems,
+  addSpells,
+  builder,
+  inventoryPart,
+  itemPanel,
+  newCharacter,
+  openFixture,
+  openStep,
+  section,
+  showItem,
+  stepButton,
+} from "./builder-helpers.ts";
 
 /** The boxes of the locators, for a test that compares them before and after a change. */
 const boxes = (locators: Locator[]) => Promise.all(locators.map(async (locator) => (await locator.boundingBox())!));
@@ -138,20 +151,125 @@ test("a pick in a starting equipment selection does not move it, its cards or th
   expect(await boxes(parts)).toEqual(before);
 });
 
-test("at 390px the inventory tables fit with no page scroll, and an item from Add items shows in its table (ORC-373, ORC-374)", async ({ page }) => {
+test("orc-565 a Mace with quantity 2: Warhammer asks; Cancel keeps the Mace, Change drops its quantity, and the mark Removed moves no card", async ({
+  page,
+}) => {
+  await newCharacter(page);
+  await addFirstClass(page, "Cleric");
+  await openStep(page, "Equipment");
+  const weapon = section(page, "Cleric Weapon,");
+  const card = (name: string) => weapon.getByRole("button", { name, exact: true });
+  await card("Mace").click();
+  await showItem(page, "Mace");
+  const quantity = itemPanel(page).getByRole("textbox", { name: "Quantity" });
+  await quantity.fill("2");
+  await quantity.press("Enter");
+
+  await card("Warhammer").click();
+  const question = page.getByRole("alertdialog", { name: "Change Weapon to Warhammer?" });
+  await expect(question.getByText("These changes will be lost:")).toBeVisible();
+  await expect(question.getByRole("term")).toHaveText(["Mace"]);
+  await expect(question.getByRole("definition")).toHaveText(["Quantity 2"]);
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(card("Mace")).toHaveAttribute("aria-pressed", "true");
+  await expect(card("Warhammer")).toBeFocused();
+  await expect(quantity).toHaveValue("2");
+
+  await card("Warhammer").click();
+  await question.getByRole("button", { name: "Change" }).click();
+  await expect(card("Warhammer")).toHaveAttribute("aria-pressed", "true");
+  await expect(card("Warhammer")).toBeFocused();
+  // The Warhammer has no change, so the Mace comes back with no question.
+  await card("Mace").click();
+  await expect(card("Mace")).toHaveAttribute("aria-pressed", "true");
+  await showItem(page, "Mace");
+  await expect(quantity).toHaveValue("1");
+
+  const parts = [weapon, card("Mace"), card("Warhammer"), card("None"), section(page, "Equipment Pack,")];
+  // In the page, not in the window: the click on Remove can scroll the page.
+  const places = async () => {
+    const scrolled = await page.evaluate(() => window.scrollY);
+    return (await boxes(parts)).map((box) => ({ ...box, y: box.y + scrolled }));
+  };
+  const before = await places();
+  await itemPanel(page).getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(card("Mace")).toHaveAccessibleDescription("Removed");
+  expect(await places()).toEqual(before);
+});
+
+test("the Equipment step opens with the first item of the Inventory part, and takes no focus and no scroll (ORC-565)", async ({ page }) => {
+  await openFixture(page, "fighter-20", "Equipment");
+  const part = inventoryPart(page);
+  await expect(itemPanel(page).getByRole("heading", { level: 4 }).first()).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(stepButton(page, "Equipment")).toBeFocused();
+  // The part has the height of the popup: the window less its margins.
+  const frame = (await part.locator("[data-inventory-frame]").boundingBox())!;
+  expect(Math.round(frame.height)).toBe(page.viewportSize()!.height - 32);
+  // The list and the panel scroll in the frame; the switch is under it.
+  const toggle = (await part.getByRole("checkbox", { name: "Variant encumbrance" }).boundingBox())!;
+  expect(toggle.y).toBeGreaterThanOrEqual(frame.y + frame.height);
+});
+
+test("at 390px the list and the item of the Inventory part are two views, with no page scroll to the side (ORC-565)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(page, "fighter-20", "Equipment");
-  await pickFromPicker(builder(page).getByRole("button", { name: /^Add items/ }), ["Ring of Protection"]);
-  const magic = section(page, "Other Magic Items").getByRole("table");
-  // The name is the row header (a th), the other parts are cells.
-  const row = magic.getByRole("row").last();
-  await expect(row.getByRole("rowheader")).toHaveText("Ring of Protection");
-  await expect(row.locator("th, td")).toHaveText(["", "Ring of Protection", "", "—", "", ""]);
-  // Each column is in the table's box, and the page does not scroll to the side.
-  const table = (await magic.boundingBox())!;
-  const remove = (await magic.getByRole("button", { name: "Remove Ring of Protection" }).boundingBox())!;
-  expect(remove.x + remove.width).toBeLessThanOrEqual(table.x + table.width);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const part = inventoryPart(page);
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth);
+  // The step opens with the list.
+  await expect(part.locator('[data-pane="list"]')).toBeVisible();
+  await expect(itemPanel(page)).toBeHidden();
+  expect(await sideways()).toBeLessThanOrEqual(390);
+  await addItems(page, "Staff of Fire");
+  await showItem(page, "Staff of Fire");
+  await expect(part.locator('[data-pane="list"]')).toBeHidden();
+  // The count shows, with the link to change it, and nothing spends a use.
+  await expect(itemPanel(page).getByRole("group", { name: "Charges" })).toBeVisible();
+  await expect(itemPanel(page).getByRole("button")).toHaveText(["Back to the list", "Change interactivity", "Remove"]);
+  expect(await sideways()).toBeLessThanOrEqual(390);
+  await part.getByRole("button", { name: "Back to the list" }).click();
+  await expect(part.locator('[data-pane="list"]')).toBeVisible();
+});
+
+test("at 660px, with the list and the item side by side, the controls of the Inventory part are 40px high or more", async ({ page }) => {
+  await page.setViewportSize({ width: 660, height: 900 });
+  await openFixture(page, "fighter-20", "Equipment");
+  const part = inventoryPart(page);
+  await expect(itemPanel(page)).toBeVisible();
+  const controls = [
+    part.getByRole("button", { name: "Add item" }),
+    part.getByRole("textbox", { name: "Search items" }),
+    part.locator("[data-item-row]").first(),
+    itemPanel(page).getByRole("textbox", { name: "Quantity" }),
+    itemPanel(page).getByRole("button", { name: "Remove", exact: true }),
+    part.locator("label", { hasText: "Variant encumbrance" }),
+  ];
+  for (const control of controls) expect((await control.boundingBox())!.height, String(control)).toBeGreaterThanOrEqual(40);
+});
+
+test("the size and the switch are in the saved character, and change the capacity and the mark (ORC-565)", async ({ page }) => {
+  await openFixture(page, "fighter-20", "Race");
+  const size = builder(page).getByRole("combobox", { name: "Size you count as for carrying capacity" });
+  await expect(size).toHaveText("Medium");
+  await pickOption(size, "Large");
+  await openStep(page, "Equipment");
+  const weight = inventoryPart(page).getByRole("button", { name: /^Weight/ });
+  await expect(weight).toContainText("/ 600 lb.");
+  await addItems(page, "Plate");
+  await showItem(page, "Plate");
+  const quantity = itemPanel(page).getByRole("textbox", { name: "Quantity" });
+  await quantity.fill("4");
+  await quantity.press("Enter");
+  await expect(weight).not.toContainText("Encumbered");
+  await inventoryPart(page).getByRole("checkbox", { name: "Variant encumbrance" }).check();
+  await expect(weight).toContainText("Encumbered");
+  await page.reload();
+  await expect(weight).toContainText("Encumbered");
+  await expect(weight).toContainText("/ 600 lb.");
+  await expect(inventoryPart(page).getByRole("checkbox", { name: "Variant encumbrance" })).toBeChecked();
+  await openStep(page, "Race");
+  await expect(size).toHaveText("Large");
 });
 
 test("the feat section names its source, with its mark, and each feat is a block below it with Customize (ORC-435)", async ({ page }) => {

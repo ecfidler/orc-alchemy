@@ -50,6 +50,8 @@ test("importing fighter-1 opens its sheet, and at 1440px its two columns end nea
   // go under the right column. The column bottoms are then nearer than the height of the tallest movable part.
   await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "2");
   const equipment = page.getByRole("group", { name: "Equipment", exact: true });
+  // The lines render again when the items of the Inventory load, and a line that is gone has its left edge at 0.
+  await expect(equipment.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
   const lineLefts = await equipment.locator("li").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
   expect(lineLefts).toBe(2);
   const column = (name: string) =>
