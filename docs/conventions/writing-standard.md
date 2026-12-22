@@ -1,10 +1,10 @@
 ---
 type: Convention
 title: Writing standard
-description: "The project writing standard: ASD-STE100 Simplified Technical English at about 80 percent, with the rules we keep and the rules we relax."
+description: "The writing standard for PR bodies: ASD-STE100 Simplified Technical English at about 80 percent, with the rules we keep and the rules we relax."
 tags: [docs, writing, ste, conventions]
 status: stable
-generated: { by: claude-code/agent, at: 2026-10-05T22:20:14Z }
+generated: { by: claude-code/agent, at: 2026-12-22T03:31:36Z }
 sources:
   - id: ste100
     resource: https://www.asd-ste100.org/
@@ -17,7 +17,7 @@ sources:
 
 # Summary
 
-Write project documents in ASD-STE100 Simplified Technical English
+Write PR bodies in ASD-STE100 Simplified Technical English
 (STE).[^ste100] Apply it at about 80 percent, not strictly. STE makes text
 easy to read for people, for translators, and for agents. The full
 standard also limits each word to an approved dictionary. That limit makes
@@ -29,14 +29,14 @@ rules. When this document and the skill disagree, this document wins.
 
 # Scope
 
-- Apply this standard to new documents in a bundle, to PR descriptions, to
-  commit messages, and to Linear issues.
-- Apply it to an existing document when you change the meaning of a
-  section. Rewrite only that section. Do not rewrite text that you did not
-  change.
-- Do not apply it to the upstream OrcPub documents in the fork. Do not edit
-  those documents.
-- Do not apply it to quoted text, code, logs, or game text from the SRD.
+- Apply this standard to PR bodies only.
+- Write documents, commit messages, and Linear issues in natural English.
+  Before 2026-12-22, this standard applied to them too. The owner is trying
+  them without it (ORC-575).
+- Do not rewrite an existing document only because its text follows this
+  standard.
+- Do not apply this standard to quoted text, code, logs, or game text from
+  the SRD.
 
 # Rules we keep
 
@@ -77,16 +77,15 @@ break the rule.
 | STE rule | What this project permits |
 |---|---|
 | Use only words from the STE dictionary. | Use any common English word. Use technical names, project terms, and D&D terms without limit. |
-| Use a word only in its approved part of speech. | A word can have its normal part of speech, for example "build" as a noun. Keep one meaning for it in one document. |
+| Use a word only in its approved part of speech. | A word can have its normal part of speech, for example "build" as a noun. Keep one meaning for it in one PR body. |
 | Do not use "-ing" forms. | Use "-ing" in technical names and in fixed terms, for example "golden testing". Avoid other "-ing" forms. |
 | Use the active voice in descriptions. | Use the passive voice when the actor is not known or is not important. Procedures stay active. |
-| Keep each sentence to the length limit. | An Explanation or Report can have a sentence of up to 30 words if it has only one thought. |
-| Give no opinion. | Plans, reports, and decision records can give a view and a reason. |
+| Give no opinion. | A PR body can give a view and a reason. |
 
 # How to measure 80 percent
 
 The target is that at least four sentences in five obey all the STE rules,
-the relaxed rules included. Read the document and count.
+the relaxed rules included. Read the PR body and count.
 
 1. If a sentence breaks a rule that we keep, fix it.
 2. If more than one sentence in five breaks a relaxed rule, rewrite the

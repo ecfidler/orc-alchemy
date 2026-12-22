@@ -2,7 +2,7 @@
 name: "decision-rounds"
 description: "Put a round of questions to me on the round page or on thread cards, then read my answers back. Use when a grilling round, an interview, or a wayfinder ticket has questions for me to answer."
 disable-model-invocation: false
-version: "0.9.0"
+version: "0.10.0"
 ---
 
 A **round** is one batch of questions that I can answer now, each with your recommended answer. This skill owns how a round reaches me and how my answers come back. The skill that produced the questions (`grilling`, `wayfinder`, an interview) still owns which questions to ask. A round that comes from a critique, an audit or a review has no such skill, and section "A round from a critique" gives its rule.
@@ -110,35 +110,10 @@ Done when the `set` call returns and a `get` of the document shows every questio
 ## 3. Ask
 
 1. Watch the page: `ArtifactComments`, action `watch`, with the URL of the page. The watch is how my Send reaches you.
-2. Tell me in the thread that the round is open. I read messages fast, so the round must show at one look. Attach nothing to the message. The app shows an attachment of the page, or of a link to the page, with the name "Decision Rounds" and an empty preview. A title that you give to the attachment has no effect. The message has three parts:
-   - The header: "Decision round ready: 5 questions". For a round of one question, write "1 question".
+2. Tell me in the thread that the round is open. I read messages fast, so the round must show at one look. Attach nothing to the message. The app shows an attachment of the page, or of a link to the page, with the name "Decision Rounds" and an empty preview. A title that you give to the attachment has no effect. Post one message of three lines:
+   - The header in bold, with the ticket: "**Decision round ready: 5 questions** (ORC-189)". For a round of one question, write "1 question".
    - The link: the URL of the page plus `#` and the document id, for example `https://claude.ai/artifact/Eq8BZASrg8dKSy3iLPoQ6H#orc-189-round-1`. The page opens that round. The text of the link is the title of the round.
-   - The ticket of the round.
-
-   If your reply tool has `post_widget`, post one widget card (widget `card`) with these blocks:
-
-   ```json
-   {
-     "blocks": [
-       { "type": "header", "text": "Decision round ready: 5 questions" },
-       {
-         "type": "section",
-         "label": "Open the round",
-         "text": {
-           "type": "link",
-           "text": "The control for each group of checkboxes",
-           "url": "https://claude.ai/artifact/Eq8BZASrg8dKSy3iLPoQ6H#orc-189-round-1"
-         }
-       },
-       { "type": "context", "text": "ORC-189" }
-     ]
-   }
-   ```
-
-   - If the title is longer than 80 characters, make the text of the link shorter.
-   - Set the `text` argument to one sentence with the header, the title, and the link. A notification shows only that sentence.
-
-   If your reply tool does not have `post_widget`, post one message of two lines. The first line is the header in bold. The second line is the link.
+   - The same URL as plain text, because a link with a title can fail to open in the phone app.
 3. End the turn.
 
 When I send the round, the page posts a comment that starts with "Round `<document id>` is answered" and sends it to Claude. Each thread that watches the page gets a wake for it.
@@ -147,7 +122,7 @@ When I send the round, the page posts a comment that starts with "Round `<docume
 - The comment names a different round: it is for a different thread. End the turn with no reply and no change to the comment.
 - I say "answered" in the thread: the page could not send the comment. Go to step 4.
 
-Done when the watch is on and the widget card is posted, or the message of two lines if your reply tool does not have `post_widget`.
+Done when the watch is on and the message is posted.
 
 ## 4. Read the answers
 
@@ -189,7 +164,7 @@ Done when the tracker and the thread show the same decisions, and the page does 
 The prototype page has a Questions panel with the same questions, answers and Send as the round page. The data is in the database of the prototype Artifact, not of the round page. Steps 2 to 5 apply, with these changes:
 
 - **Write.** Write the round document to collection `rounds` of the prototype Artifact (`db_write` with the slug of the prototype, or `ArtifactData` with its URL). The page must have the capabilities `db` and `comments` (`declare_capabilities`). Give an option `"variant": "<variant id>"` when a variant shows it. A question whose options are not variants takes `"variants": ["<id>", ...]`. Use only ids of variants on the page: the panel shows no link for an unknown id.
-- **Ask.** Watch the prototype Artifact. The message has the same header, and the link is the URL of the prototype page, with no hash. The panel opens by itself on the round that I have not sent.
+- **Ask.** Watch the prototype Artifact. The message has the same three lines, and the URL in both places is that of the prototype page, with no hash. The panel opens by itself on the round that I have not sent.
 - **Read.** Read `answers/<round id>` in the database of the prototype Artifact. The shape is the same as in step 4.
 - **Record.** Write the `outcome` sentences to the round document in the same database.
 

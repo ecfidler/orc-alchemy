@@ -4,12 +4,14 @@ title: "Issue tracker: Linear"
 description: "How agents create, read, and update issues in the Linear team Orc Alchemy."
 tags: [agents, linear]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-04T17:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T03:31:36Z }
 ---
 
 # Issue tracker: Linear
 
 Issues and specs for this repo live in Linear, team **Orc Alchemy**. Use the Linear MCP tools for all operations; never the `gh` CLI.
+
+The tool names below, for example `save_issue` and `get_issue`, come from one version of the Linear connector. Other versions use other names and parameters, for example `CreateIssue`, `UpdateIssue` and `RetrieveEntities`. If your session does not have a tool that this document names, use the one that does the same job.
 
 ## Conventions
 
@@ -45,7 +47,7 @@ The Linear app and the Linear MCP tools have no archive command, but the Linear 
 2. If the project has a decision stage, create the milestones with `save_milestone`: "Decisions", then "Build".
 3. Set the `state` to show where the project is: `backlog`, `planned` or `started`.
 
-The Linear tools cannot create an initiative. If `addInitiatives` fails, create the project without it and tell the owner.
+Some versions of the Linear tools cannot create an initiative. If `addInitiatives` fails, create the project without it and tell the owner.
 
 ### Put an issue in a project
 
