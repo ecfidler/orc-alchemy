@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T23:29:22Z }
+generated: { by: claude-code/agent, at: 2026-12-22T01:25:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -666,6 +666,12 @@ Scenarios:
   times). The size factor applies to the three limits.
 * The mark changes no value of the sheet: no speed and no roll. The text
   of the rule says what each step does.
+* The text under the switch is: "An optional rule. Carrying over 5 times
+  your Strength score in pounds drops your speed by 10 feet. Carrying
+  over 10 times your Strength score drops it by 20 feet, and gives you
+  disadvantage on ability checks, attack rolls and saving throws that
+  use Strength, Dexterity or Constitution. The sheet shows a mark beside
+  the weight. It does not change your speed or your rolls."
 * The switch changes nothing for the Strength column of the armor.
 * The app uses `computeEncumbranceStatus2014` of the port for the step.
 

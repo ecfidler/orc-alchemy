@@ -19,7 +19,7 @@ import { useMutation } from "./use-mutation.ts";
 export const VARIANT_ENCUMBRANCE = "Variant encumbrance";
 /** The rule text under the switch. */
 export const VARIANT_ENCUMBRANCE_RULE =
-  "An optional rule. Over 5 times your Strength score in pounds, your speed drops by 10 feet. Over 10 times, it drops by 20 feet, and you have disadvantage on ability checks, attack rolls and saving throws that use Strength, Dexterity or Constitution. The app shows a mark beside the weight. It does not change your speed or your rolls.";
+  "An optional rule. Carrying over 5 times your Strength score in pounds drops your speed by 10 feet. Carrying over 10 times your Strength score drops it by 20 feet, and gives you disadvantage on ability checks, attack rolls and saving throws that use Strength, Dexterity or Constitution. The sheet shows a mark beside the weight. It does not change your speed or your rolls.";
 
 /** The width of the frame under which the list and the item are two views. A narrow part of the builder is one under 560px. */
 const TWO_VIEWS_WIDTH = 560;
