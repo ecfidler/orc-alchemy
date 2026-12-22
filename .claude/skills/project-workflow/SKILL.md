@@ -15,10 +15,11 @@ A project is one feature, and a milestone is a stage inside it. `docs/agents/iss
 
 Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone.
 
-When I give notes on a finished feature, or ask for its feedback, look for the open issue "Feedback: <project name>" in the upkeep projects:
+When the record says that the project is in the feedback stage, or when I give notes on a finished feature or ask for its feedback, look for the open issue "Feedback: <project name>" in the upkeep projects:
 
-- If you find it, check that the Linear project is Completed, and go to section 6. If the project is not Completed, do section 5, step 3, first. The other issues of the project can be in the archive.
-- If you do not find it, the feedback stage is over or was left out. Each note is then an issue of its own in the upkeep project.
+- If the build is on `main` and the Linear project is not Completed, finish section 5 first.
+- If the feedback issue is open, go to section 6. The other issues of the project can be in the archive. If there are no notes yet, give me the link to the issue and stop.
+- If the project is Completed and has no open feedback issue, the feedback stage is over or was left out. Each note is then an issue of its own in the upkeep project.
 
 PubDoor issues are worked in `ecfidler/orcpub`, outside the slices. At the start of the run, ask the project chat (the `message_coordinator` tool), or me in a session that has no thread, for a separate thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. The engine build runs in a cloud thread. So do the fixture scripts and the engine tests, through `scripts/oracle-env.sh` in the fork, which does not need `lein`.
 
