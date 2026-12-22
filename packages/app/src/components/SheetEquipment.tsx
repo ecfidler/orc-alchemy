@@ -2,9 +2,7 @@
 import { FramedBox, Label } from "@orc-alchemy/ui";
 import { useId } from "react";
 import type { Sheet, SheetItem } from "../engine/sheet.ts";
-
-/** Each coin's value in gold pieces: 10 cp = 1 sp, 10 sp = 1 gp, 2 ep = 1 gp, 1 pp = 10 gp. */
-const COIN_GP: Record<string, number> = { cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp: 10 };
+import { COIN_GP } from "../engine/srd51-items.ts";
 
 /** All coins as gold pieces, to two decimals. */
 const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
