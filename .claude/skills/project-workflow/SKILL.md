@@ -13,7 +13,12 @@ A **slice** is one to four issues that go in one PR, most often two to four. The
 
 A project is one feature, and a milestone is a stage inside it. `docs/agents/issue-tracker.md`, section "Products, projects and milestones", gives the terms. Find the Linear project by its name. A project from before 2026-11-20 can have a number in its name or summary, for example "M9 — Homebrew forms": if the name is not found, search the projects for a part of the name.
 
-Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or an upkeep project has an open issue "Feedback: <project name>", go to section 6. The Linear project is then Completed, and its issues can be in the archive.
+Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone.
+
+When I give notes on a finished feature, or ask for its feedback, look for the open issue "Feedback: <project name>" in the upkeep projects:
+
+- If you find it, check that the Linear project is Completed, and go to section 6. If the project is not Completed, do section 5, step 3, first. The other issues of the project can be in the archive.
+- If you do not find it, the feedback stage is over or was left out. Each note is then an issue of its own in the upkeep project.
 
 PubDoor issues are worked in `ecfidler/orcpub`, outside the slices. At the start of the run, ask the project chat (the `message_coordinator` tool), or me in a session that has no thread, for a separate thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. The engine build runs in a cloud thread. So do the fixture scripts and the engine tests, through `scripts/oracle-env.sh` in the fork, which does not need `lein`.
 
@@ -51,7 +56,7 @@ Each call reads the full context of the thread again, and one thread that runs e
 1. After the hand-over of a slice, write the record of the run: the run state in a project thread (section "Run State"), or the handoff in a session that has no thread (section "Handoff").
 2. In a project thread, ask the project chat for a new thread for the next slice (the `message_coordinator` tool). In a session that has no thread, ask me to start a new session. In each case, give the name of the Linear project, the number of the slice, and the path of the record.
 3. The new thread reads the record and section 1, then starts at section 3 with its slice.
-4. The thread of a slice stays open for that slice only: its CI, its review fixes and my questions about its PR. It does not start the next slice. The thread of the last slice continues with sections 4 and 5.
+4. The thread of a slice stays open for that slice only: its CI, its review fixes and my questions about its PR. It does not start the next slice. The thread of the last slice continues with sections 4 and 5, and with section 6 if I give my notes there.
 
 When I ask for the full run in one thread, do that. Then ask me to compact the context after each hand-over.
 
@@ -106,24 +111,24 @@ Done when the build is on `main` and the proof check is posted in the thread.
 
 ## 5. Close the Project
 
-The project closes when its build is merged. It does not wait for my feedback, because Linear can archive the closed issues of a project only after the project is Completed, and my notes can take weeks (ORC-580).
+The project closes when its build is merged. It does not wait for my feedback (ORC-580). If the run covered only one milestone and another milestone has open issues, do not close the project: write the record and stop.
 
-1. **Create the feedback issue** in the upkeep project of the product (`docs/agents/issue-tracker.md`, section "Put an issue in a project"): title "Feedback: <project name>", label Improvement, state Todo, assigned to me. The description gives:
-    - the Linear project and the spec in `docs/design/`;
+1. **Create the feedback issue**, unless the run plan leaves it out. It goes in the upkeep project of the product (`docs/agents/issue-tracker.md`, section "Put an issue in a project"), with the title "Feedback: <project name>", the label Improvement and the state Todo, assigned to me. The description gives:
+    - the Linear project, the spec in `docs/design/`, the PR of each slice, and where the record of the run is;
     - the beta URL (`docs/operations/beta-deploy.md`);
     - the things to try, from the hand-over of each slice;
-    - how to send the notes: in the thread, or as comments on the issue.
-2. **Update project memory** with the decisions, the open follow-ups, the feedback issue and the stage. A session that has no project thread writes them in the handoff. Cut the line of the project in the memory index to one sentence with a pointer to its file.
+    - how to send the notes: in a thread that names the issue, or as comments on the issue.
+2. **Update the record of the run** (section "Run State" or "Handoff") with the decisions, the feedback issue and the stage: feedback, or done when there is no feedback issue. Make an issue in the upkeep project for each follow-up that has none. In project memory, cut the line of the project in the memory index to one sentence with a pointer to its file.
 3. **Close the Linear project** with the steps in `docs/agents/issue-tracker.md`, section "Close a project".
-4. **Tell me.** Send me one message with the feedback issue and the things to try. Then stop, and do not ask for the notes again.
+4. **Tell me** in one message that the project is closed, with the link to the feedback issue and the things to try. Then stop, and do not ask for the notes again.
 
-Done when the Linear project is Completed and I have the link to the feedback issue.
+Done when the Linear project is Completed and I have that message.
 
 ## 6. Take Feedback
 
 I use the finished feature for some days or weeks, with my own data and with test data. Then I give notes, in the thread of the last slice or in a new one, and the notes become one PR of small commits (ORC-403). The Linear project stays Completed: all the work of this stage is on the feedback issue.
 
-1. **Record the notes.** When I send the notes, write them into the description of the feedback issue as a numbered list, in my words. Under each note that changes what a spec says, add its spec changes (`docs/conventions/spec-format.md`, section "Spec changes"). The list is the spec of the stage. Move the issue to In Progress.
+1. **Record the notes.** Read the feedback issue with its comments, because a note can be in a comment. Write the notes into the description of the feedback issue as a numbered list, in my words. Under each note that changes what a spec says, add its spec changes (`docs/conventions/spec-format.md`, section "Spec changes"). The list is the spec of the stage. Move the issue to In Progress.
 2. **Sort the notes.** A note is a small change when it changes how a part of the app looks or behaves and needs no new decision.
     - Build each small change in the PR of the stage (step 3).
     - A larger note, ex. a new feature or a change to a decision in the spec, gets its own issue in the upkeep project. Propose the move, and make it on my word.
@@ -131,8 +136,9 @@ I use the finished feature for some days or weeks, with my own data and with tes
 3. **Build.** Work on the branch the session assigns, cut from `main`. Group the notes that change the same files, and build the groups one at a time. `linear-issue-workflow`, section "Keep the Orchestrator Small", says when a `worker` writes the code. Each note is one commit. Its message starts with the ID of the feedback issue and says what the note changes. When a note changes what the spec in `docs/design/` says, change the spec in the same commit, as the spec changes of the note say. Then run the checks of a slice (section 3, step 3).
 4. **Review and hand over.** Open one draft PR against `main`, with the ID of the feedback issue in the title. Run a `spec-reviewer` with the numbered notes and their spec changes as the spec, and a `standards-reviewer`, with the rounds of `linear-issue-workflow`, section "Review". Fold each review fix into the commit of its note. Then hand over as for a slice (section 3, step 5). Add a list of each note with its commit, and each note that moved out. Take one screenshot for each note that changes the look.
 5. **More notes.** While the PR is open, a new note is a new line in the issue and a new commit on the PR. After the merge, a new note goes in the upkeep project.
+6. **End the stage.** When the PR is merged, or when I say that I have no notes, set the feedback issue to Done. With no notes, comment on it that there were none. Then set the stage in the record of the run to done, and add the decisions from the notes.
 
-Done when the feedback PR is merged and the feedback issue is Done. If I say that I have no notes, close the feedback issue with a comment that says so. Then update the file of the project in project memory.
+Done when the feedback issue is Done and the record says so.
 
 ## Run State
 

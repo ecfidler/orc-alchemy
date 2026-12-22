@@ -54,11 +54,11 @@ Some versions of the Linear tools cannot create an initiative. If `addInitiative
 - An issue of a feature goes in the project of the feature: `save_issue` with `project`. If the project has milestones, set `milestone` also.
 - Other issues go in the upkeep project of the product for the current quarter. If it does not exist, create it as a project with the status `started`.
 - A follow-up that is found after a project is Completed goes in the upkeep project.
-- A feedback issue, "Feedback: <project name>", goes in the upkeep project and has no milestone. It holds the notes of the owner after some days of use of the finished feature (ORC-403). The `project-workflow` skill creates it when it closes the project. In the feature project, it would keep the project open, and the closed issues out of the archive, until the owner has time for the notes (ORC-580).
+- A feedback issue, "Feedback: <project name>", goes in the upkeep project and has no milestone. It holds the notes of the owner after some days or weeks of use of the finished feature (ORC-403). The `project-workflow` skill creates it when it closes the project. In the feature project, it would keep the project open, and the closed issues out of the archive, until the owner has time for the notes (ORC-580).
 
 ### Close a project
 
-Do these steps in this order, when the build of the project is merged. Do not wait for the feedback of the owner.
+Do these steps in this order, when all the work of the project is merged. The feedback of the owner is not part of that work: do not wait for it.
 
 1. Move each open issue of the project to the upkeep project of the product.
 2. Set the project to Completed: `save_project` with `id` and `state: "completed"`. This is the last write.
