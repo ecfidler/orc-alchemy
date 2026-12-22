@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
-import { EntryText } from "./EntryText.tsx";
+import { EntryText, gearLink } from "./EntryText.tsx";
 import { type CompendiumIndex, loadSrd, makeIndex, type SrdContent } from "./index.ts";
 import type { Block } from "./srd-text.ts";
 
@@ -84,10 +84,20 @@ test("a marked link with no item, or with a type word that the Compendium does n
   expect(box.textContent).toBe("Cast tsunami or a potion.");
 });
 
-test("a mark of an item type shows its text until the type has entries (ORC-555)", () => {
-  const box = show(["It burns on a flask of [[gear:oil|oil]]; throw a [[weapons:dagger|dagger]]."]);
-  expect(screen.queryByRole("link")).toBeNull();
-  expect(box.textContent).toBe("It burns on a flask of oil; throw a dagger.");
+test("a mark of a weapon, gear or a magic item opens its entry (ORC-566, ORC-567)", () => {
+  const box = show(["It burns on a flask of [[gear:oil|oil]]; throw a [[weapons:dagger|dagger]] from a [[magic-items:bag-of-holding|bag]]."]);
+  expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    "/compendium/gear/srd/oil",
+    "/compendium/weapons/srd/dagger",
+    "/compendium/magic-items/srd/bag-of-holding",
+  ]);
+  expect(box.textContent).toBe("It burns on a flask of oil; throw a dagger from a bag.");
+});
+
+test("the link of a gear item: none for an item outside SRD 5.1, and none with no index (ORC-566)", () => {
+  expect(gearLink(index, "torch")).toBe("/compendium/gear/srd/torch");
+  expect(gearLink(index, "purse")).toBeUndefined();
+  expect(gearLink(undefined, "torch")).toBeUndefined();
 });
 
 test("a mark of a pact boon opens the entry of the Warlock at the Pact Boon feature", () => {

@@ -1,6 +1,7 @@
 // Tests of the Inventory popup (ORC-556, docs/design/inventory.md "The Inventory" and "Keyboard and screen reader"): the
 // doors of the Equipment box, the header boxes, the list and its search, the item panel, the phone views and the focus.
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, setCarried } from "../engine/equipment.ts";
@@ -9,9 +10,10 @@ import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { changeItemFacts } from "../items/facts.ts";
 import type { Inventory } from "../items/inventory.ts";
+import { routes } from "../routes/routes.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { InventoryPopup } from "./InventoryPopup.tsx";
-import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, withItem } from "./test-inventory.tsx";
+import { dialog, fighter, inRouter, inventoryFor, inventoryTestHooks, panel, withItem } from "./test-inventory.tsx";
 
 let gearKeys: string[];
 inventoryTestHooks();
@@ -232,4 +234,28 @@ test("the builder preview has no door", () => {
   const entity = fighter();
   inRouter(<CharacterSheet sheet={toSheet(built(entity), entity)} preview />);
   expect(screen.queryByRole("button", { name: "Inventory" })).toBeNull();
+});
+
+test("the panel of an SRD gear item has the link to its entry; the Purse, which is not in SRD 5.1, has no link (ORC-566)", async () => {
+  const link = () => panel().queryByRole("link", { name: /in the Compendium$/ });
+  const inventory = inventoryFor(withItem(withItem(fighter(), "equipment", "torch"), "equipment", "purse"));
+  showPopup(inventory, "equipment/torch");
+  await waitFor(() => expect(panelHeading()?.textContent).toBe("Torch"));
+  expect([link()?.textContent, link()?.getAttribute("href")]).toEqual(["Open in the Compendium", "/compendium/gear/srd/torch"]);
+  fireEvent.click(dialog().getByRole("button", { name: /^Purse/ }));
+  await waitFor(() => expect(panelHeading()?.textContent).toBe("Purse"));
+  expect(link()).toBeNull();
+});
+
+test("the panel shows the item view of the Compendium entry, with the same links (ORC-566)", async () => {
+  const links = (box: Element) => [...box.querySelectorAll("a")].map((link) => `${link.textContent} ${link.getAttribute("href")}`);
+  showPopup(inventoryFor(withItem(fighter(), "equipment", "explorers-pack")), "equipment/explorers-pack");
+  await waitFor(() => expect(panel().getByRole("link", { name: "Torch × 10" })).toBeTruthy());
+  const contents = () => [...document.querySelectorAll("dl")].find((dl) => dl.textContent?.includes("Contents"))!;
+  const inPanel = [contents().textContent, links(contents())];
+  cleanup();
+  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/compendium/gear/srd/explorers-pack"] })} />);
+  await screen.findByRole("link", { name: "Torch × 10" });
+  // The panel shows a dash for the weight that the pack does not have.
+  expect([`Weight—${contents().textContent}`, links(contents())]).toEqual(inPanel);
 });

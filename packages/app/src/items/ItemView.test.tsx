@@ -1,15 +1,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
+import { loadSrd, makeIndex } from "../compendium/index.ts";
+import { MI, magicItem, subtypes } from "../compendium/test-magic-items.ts";
+import { buildTemplate, loadEngine } from "../engine/engine.ts";
 import { ItemView, type ItemViewModel, type ItemViewProps, itemViewModel, loadItemViewData } from "./ItemView.tsx";
 import type { ItemList } from "./identity.ts";
 import { loadItemData } from "./item-data.ts";
+import { magicItemLine, magicItemList } from "./item-lines.ts";
 
 beforeAll(() => loadItemData());
 afterEach(cleanup);
 
-const model = async (list: ItemList, key: string, quantity?: number, notes?: string): Promise<ItemViewModel> =>
-  itemViewModel(list, key, await loadItemViewData(list, key), quantity, notes);
+const model = async (list: ItemList, key: string, options?: Parameters<typeof itemViewModel>[3]): Promise<ItemViewModel> =>
+  itemViewModel(list, key, await loadItemViewData(list, key), options);
 const facts = (view: ItemViewModel) => Object.fromEntries(view.facts);
 
 function show(props: ItemViewProps) {
@@ -44,6 +48,13 @@ describe("a weapon", () => {
     // The Net has no damage, so it has no Damage line.
     expect(facts(net)).toEqual({ Properties: "Special, Thrown (range 5/15)", Weight: "3 lb.", Cost: "1 gp" });
     expect(net.properties?.slice(-2)).toEqual([{ lead: "Net", text: expect.any(String) }, expect.stringMatching(/^When you use an action/)]);
+  });
+
+  test("the shared text of a property has no mark of the weapon itself", async () => {
+    const text = JSON.stringify((await model("weapons", "handaxe")).properties);
+    expect(text).toContain("handaxe");
+    expect(text).not.toContain("[[weapons:handaxe|");
+    expect(text).toContain("[[weapons:dagger|");
   });
 
   test("the Wikipedia link of the engine data does not show", async () => {
@@ -89,6 +100,14 @@ describe("gear", () => {
     expect(view.blocks).toEqual([{ lead: "Musical Instrument", text: expect.stringMatching(/^Several of the most common types/) }]);
   });
 
+  test("the shared text of a group has no mark of the item itself", async () => {
+    const text = JSON.stringify((await model("equipment", "orb")).blocks);
+    expect(text).toContain("an orb, a [[gear:crystal|crystal]]");
+    expect(JSON.stringify((await model("equipment", "crystal")).blocks)).toContain("an [[gear:orb|orb]], a crystal,");
+    expect(JSON.stringify((await model("equipment", "amulet")).blocks)).toContain("can use a [[gear:holy-symbol|holy symbol]] as");
+    expect(JSON.stringify((await model("equipment", "holy-symbol")).blocks)).toContain("can use a holy symbol as");
+  });
+
   test("an item with only facts has no text; ammunition shows the weight and the cost of its bundle", async () => {
     const view = await model("equipment", "arrow");
     expect(view.blocks).toBeUndefined();
@@ -101,7 +120,7 @@ describe("gear", () => {
     expect(facts(await model("equipment", "ball-bearings"))).toEqual({ Weight: "2 lb. for 1,000", Cost: "1 gp for 1,000" });
   });
 
-  test("a pack lists its contents, as plain names while the gear has no entry", async () => {
+  test("a pack lists its contents, as plain names with no index", async () => {
     const view = await model("equipment", "explorers-pack");
     expect(view.line).toBe("Equipment pack");
     expect(view.contents).toContainEqual({ key: "torch", name: "Torch", quantity: 10 });
@@ -110,10 +129,9 @@ describe("gear", () => {
     expect(box.querySelector("a")).toBeNull();
   });
 
-  test("a pack links each item whose entry exists", async () => {
-    show({ item: { list: "equipment", key: "explorers-pack" }, itemLink: (_list, key) => (key === "torch" ? "/compendium/gear/torch" : undefined) });
-    expect((await screen.findByRole("link", { name: "Torch × 10" })).getAttribute("href")).toBe("/compendium/gear/torch");
-    expect(screen.getByText("Bedroll").closest("a")).toBeNull();
+  test("with the index, a pack links each item to its entry", async () => {
+    show({ item: { list: "equipment", key: "explorers-pack" }, index: makeIndex(await loadSrd(), undefined) });
+    expect((await screen.findByRole("link", { name: "Torch × 10" })).getAttribute("href")).toBe("/compendium/gear/srd/torch");
   });
 });
 
@@ -136,15 +154,77 @@ describe("a magic item", () => {
     expect(facts(await model("other-magic-items", "bag-of-holding"))["Base items"]).toBeUndefined();
   });
 
-  test("a homebrew magic item shows its own record", async () => {
-    const record = {
-      key: "emberbrand",
-      "~:orcpub.dnd.e5.magic-items/name": "Emberbrand",
-      "~:orcpub.dnd.e5.magic-items/type": "~:wondrous-item",
-      "~:orcpub.dnd.e5.magic-items/rarity": "~:very-rare",
-      "~:orcpub.dnd.e5.magic-items/attunement": ["~:spellcaster"],
-      "~:orcpub.dnd.e5.magic-items/description": "It glows.",
+  test("the base items of a +1 item come from the names of its options; the name of an item has only the weight of all", async () => {
+    const data = await loadItemViewData("magic-weapons", "longsword-1");
+    const own = itemViewModel("magic-weapons", "longsword-1", data);
+    expect(facts(own)["Base items"]).toMatch(/^Crossbow, light; Dart; .*; Longsword; /);
+    expect(facts(own).Weight).toBe("3 lb.");
+    const name = itemViewModel("magic-weapons", "longsword-1", data, { ofName: true });
+    expect(Object.keys(facts(name))).toEqual(["Base items"]);
+    expect(name.plain).toBe(own.plain);
+    // Each option of the name has this weight.
+    const thrower = await model("magic-weapons", "dwarven-thrower", { ofName: true });
+    expect(facts(thrower)).toEqual({ Weight: "2 lb." });
+    expect(facts(await model("magic-weapons", "arrow-1"))["Base items"]).toBe("Arrow, Blowgun needle, Crossbow bolt, Sling bullet");
+  });
+
+  test("a homebrew weapon or armor: its base items, as the engine expands them, and its bonuses with the labels of the form (ORC-567)", async () => {
+    const own = async (type: "weapon" | "armor" | "ring", words: string[], more: object = {}) => {
+      const record = magicItem("Tide", type, { ...subtypes(...words), ...more });
+      const list = magicItemList(record);
+      return facts(itemViewModel(list, "tide", await loadItemViewData(list, "tide", record)));
     };
+    expect(await own("weapon", ["sword", "dagger"])).toEqual({ "Base items": "Dagger, Greatsword, Longsword, Rapier, Scimitar, Shortsword" });
+    expect(await own("weapon", ["dagger"], { [`${MI}magical-attack-bonus`]: 1, [`${MI}magical-damage-bonus`]: -2, [`${MI}magical-ac-bonus`]: 0 })).toEqual({
+      "Base item": "Dagger",
+      "Magical attack bonus": "+1",
+      "Magical damage bonus": "−2",
+    });
+    expect(await own("armor", ["heavy", "shield"], { [`${MI}magical-ac-bonus`]: 2 })).toEqual({
+      "Base items": expect.stringMatching(/Shield/),
+      "Magical AC bonus": "+2",
+    });
+    // All weapons and the ammunition, without the engine names outside SRD 5.1. A new weapon has no base item.
+    expect(String((await own("weapon", ["all"]))["Base items"]).split("; ")).toHaveLength(41);
+    expect(await own("weapon", ["other"])).toEqual({});
+    // An item of another type has no attack bonus, also when its record kept one.
+    expect(await own("ring", [], { [`${MI}magical-attack-bonus`]: 1, [`${MI}magical-ac-bonus`]: 1 })).toEqual({ "Magical AC bonus": "+1" });
+    // The engine makes an option for each of these base items.
+    const magicItems = [magicItem("Tide", "weapon", { [`${MI}rarity`]: "~:rare", ...subtypes("sword", "dagger") })];
+    await loadEngine();
+    const options = buildTemplate(undefined, { magicItems }).shape.find((selection) => selection.key === "magic-weapons")!.options;
+    const names = options.flatMap(({ name }) => (name.startsWith("Tide, ") ? [name.slice(6)] : []));
+    expect(names.join(", ")).toBe((await own("weapon", ["sword", "dagger"]))["Base items"]);
+  });
+
+  test("the line has each part that the record has: with no type, the rarity and the attunement (ORC-567)", () => {
+    const line = (more: object) => magicItemLine({ [`${MI}name`]: "Tide", ...more });
+    const attunement = { [`${MI}attunement`]: ["~:any"] };
+    expect(line({ [`${MI}rarity`]: "~:rare", ...attunement })).toBe("Rare (requires attunement)");
+    expect(line({ [`${MI}rarity`]: "~:varies" })).toBe("Rarity varies");
+    expect(line({ [`${MI}type`]: "~:ring", ...attunement })).toBe("Ring (requires attunement)");
+    expect(line(attunement)).toBe("Requires attunement");
+    expect(line({})).toBeUndefined();
+  });
+
+  test("a homebrew weapon has a weight only in the Inventory, from the row of the character (ORC-567)", async () => {
+    const item = { list: "magic-weapons", key: "tide", record: magicItem("Tide", "weapon", subtypes("longsword")) } as const;
+    const panel = show({ item, weight: 3, weightDash: true });
+    await screen.findByText("Base item");
+    expect(shownFacts(panel)).toEqual({ "Base item": "Longsword", Weight: "3 lb." });
+    cleanup();
+    const entry = show({ item });
+    await screen.findByText("Base item");
+    expect(shownFacts(entry)).toEqual({ "Base item": "Longsword" });
+  });
+
+  test("a homebrew magic item shows its own record", async () => {
+    const record = magicItem("Emberbrand", "wondrous-item", {
+      key: "emberbrand",
+      [`${MI}rarity`]: "~:very-rare",
+      [`${MI}attunement`]: ["~:spellcaster"],
+      [`${MI}description`]: "It glows.",
+    });
     const view = itemViewModel("other-magic-items", "emberbrand", await loadItemViewData("other-magic-items", "emberbrand", record));
     expect(view).toEqual({ line: "Wondrous item, very rare (requires attunement by a spellcaster)", facts: [], plain: "It glows." });
   });
@@ -152,7 +232,10 @@ describe("a magic item", () => {
 
 describe("treasure", () => {
   test("the quantity, and a gem has its Notes", async () => {
-    expect(await model("treasure", "gem-50-gp", 3, "A star rose quartz.")).toEqual({ facts: [["Quantity", "3"]], plain: "A star rose quartz." });
+    expect(await model("treasure", "gem-50-gp", { quantity: 3, notes: "A star rose quartz." })).toEqual({
+      facts: [["Quantity", "3"]],
+      plain: "A star rose quartz.",
+    });
     expect(await model("treasure", "gem-50-gp")).toEqual({ facts: [] });
   });
 });

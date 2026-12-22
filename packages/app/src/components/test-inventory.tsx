@@ -1,6 +1,8 @@
 // Test helpers for the tests of the Inventory popup (ORC-556 to ORC-559): the hooks that load the item data, the
 // fighter-20 fixture with an added item, the Inventory of an entity, the parts of the popup, and the sheet page with its
 // state, to which each test file gives its own play handlers.
+// The item view reads the stored packs for its links, so the tests need a browser store.
+import "fake-indexeddb/auto";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";

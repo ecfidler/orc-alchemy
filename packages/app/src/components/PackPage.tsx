@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { itemPath } from "../compendium/EntryText.tsx";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
-import { makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
+import { isPack, makeIndex, type SrdContent, TYPES } from "../compendium/index.ts";
 import { allPackItems, packContents, tag } from "../engine/content.ts";
 import type { ContentType } from "../engine/engine.ts";
 import { capitalized } from "../engine/sheet-text.ts";
@@ -41,6 +41,8 @@ const NO_SRD: SrdContent = {
   index: { classes: [], subclasses: [], races: [], subraces: [], backgrounds: [], feats: [], invocations: [], boons: [] },
   spellClasses: {},
   spells: [],
+  items: { weapons: [], armor: [], gear: [], "magic-items": [] },
+  bases: {},
 };
 
 /**
@@ -53,7 +55,7 @@ function entryLinks(homebrew: Record<string, object> | undefined, pack: string):
   const links = new Map<string, string>();
   for (const { word, contentType } of TYPES)
     for (const item of index.items(word))
-      if (item.source !== "SRD" && item.source.pack === pack) links.set(`${contentType}\n${item.packKey}`, itemPath(index, item));
+      if (isPack(item.source) && item.source.pack === pack) links.set(`${contentType}\n${item.packKey}`, itemPath(index, item));
   return links;
 }
 

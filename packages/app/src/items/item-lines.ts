@@ -3,9 +3,11 @@
 // ("orcpub.dnd.e5.weapons/type"); a homebrew record has Transit keys ("~:orcpub.dnd.e5.weapons/type"). Each reader
 // accepts both. A fact that the record does not have gives undefined, and the view shows no line for it.
 
-import { isMap, MAGIC_ITEM_NS, untag, WEAPON_NS } from "../engine/content.ts";
+import { isMap, MAGIC_ITEM_NS, magicItemName, nameToKw, untag, WEAPON_NS } from "../engine/content.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { EquipmentCategory2014 } from "../engine/srd51-items.ts";
+import { outsideSrd } from "./compendium-items.ts";
+import type { ItemList } from "./identity.ts";
 
 export type Rec = Record<string, unknown>;
 
@@ -50,11 +52,17 @@ export function costText(gp: number): string {
 
 // Weapons.
 
-/** The line of a weapon: "Martial melee weapon", "Simple ranged weapon". */
-export function weaponLine(record: Rec): string | undefined {
+/** The subtype of a weapon: "Martial melee", "Simple ranged". */
+export function weaponSubtype(record: Rec): string | undefined {
   const category = untag(weapon(record, "type"));
   if (category !== "simple" && category !== "martial") return undefined;
-  return `${capitalized(category)} ${weapon(record, "melee?") === true ? "melee" : "ranged"} weapon`;
+  return `${capitalized(category)} ${weapon(record, "melee?") === true ? "melee" : "ranged"}`;
+}
+
+/** The line of a weapon: "Martial melee weapon", "Simple ranged weapon". */
+export function weaponLine(record: Rec): string | undefined {
+  const subtype = weaponSubtype(record);
+  return subtype && `${subtype} weapon`;
 }
 
 /** The damage of a weapon: "1d8 slashing", "1 piercing" for the blowgun; undefined for the net. */
@@ -125,11 +133,16 @@ export function propertiesText(record: Rec): string | undefined {
 
 // Armor.
 
+/** The subtype of an armor: "Light", "Medium", "Heavy" or "Shield". */
+export function armorSubtype(record: Rec): string | undefined {
+  const type = untag(field(record, "type"));
+  return type === "light" || type === "medium" || type === "heavy" || type === "shield" ? capitalized(type) : undefined;
+}
+
 /** The line of an armor: "Medium armor", or "Shield". */
 export function armorLine(record: Rec): string | undefined {
-  const type = untag(field(record, "type"));
-  if (type === "shield") return "Shield";
-  return type === "light" || type === "medium" || type === "heavy" ? `${capitalized(type)} armor` : undefined;
+  const subtype = armorSubtype(record);
+  return subtype === undefined || subtype === "Shield" ? subtype : `${subtype} armor`;
 }
 
 /** The SRD bonus of a shield to the Armor Class. The engine list gives no base AC for the Shield. */
@@ -189,8 +202,8 @@ const MAGIC_TYPES: Record<string, string> = { "wondrous-item": "Wondrous item" }
 const orList = (words: string[]) => (words.length <= 2 ? words.join(" or ") : `${words.slice(0, -1).join(", ")}, or ${words.at(-1)}`);
 const article = (word: string) => (/^[aeiou]/.test(word) ? `an ${word}` : `a ${word}`);
 
-/** The values of an attunement field: an array, or a Transit set. */
-function attunementValues(value: unknown): string[] {
+/** The keywords of a field: an array, or a Transit set. */
+function keywords(value: unknown): string[] {
   const list = Array.isArray(value) ? value : isMap(value) && Array.isArray(value["~#set"]) ? value["~#set"] : [];
   return list.map(untag).filter((word) => word !== "");
 }
@@ -199,7 +212,7 @@ function attunementValues(value: unknown): string[] {
 function attunementText(record: Rec): string | undefined {
   const details = magic(record, "attunement-details");
   if (typeof details === "string" && details.trim() !== "") return `(${details.trim()})`;
-  const values = attunementValues(magic(record, "attunement"));
+  const values = keywords(magic(record, "attunement"));
   if (values.length === 0) return magic(record, "attunement") === true ? "(requires attunement)" : undefined;
   if (values.includes("any")) return "(requires attunement)";
   const who = values.map((value) => (value === "good" || value === "evil" ? `creature of ${value} alignment` : value));
@@ -207,16 +220,40 @@ function attunementText(record: Rec): string | undefined {
   return `(requires attunement by ${article(orList(who))})`;
 }
 
-/** The SRD line of a magic item: "Wondrous item, rare (requires attunement by a spellcaster)". */
+/** The word of the type of a magic item, such as "wondrous-item", and of its rarity, such as "very-rare"; "" for none. */
+export const magicItemType = (record: Rec): string => untag(magic(record, "type"));
+export const magicItemRarity = (record: Rec): string => untag(magic(record, "rarity"));
+
+/** The name of a type of magic item: "Wondrous item", "Wand". */
+export const magicTypeName = (type: string): string => MAGIC_TYPES[type] ?? capitalized(type.replaceAll("-", " "));
+
+/** The name of a rarity: "Very rare". */
+export const rarityName = (rarity: string): string => capitalized(rarity.replaceAll("-", " "));
+
+/** True for a magic item that needs attunement. */
+export const needsAttunement = (record: Rec): boolean => attunementText(record) !== undefined;
+
+/** The rarities of the SRD magic items, in their order. The magic item form has the same rarities. */
+export const RARITIES = ["common", "uncommon", "rare", "very-rare", "legendary", "varies"] as const;
+
+/** The engine list of a magic item, by its type. */
+export function magicItemList(record: Rec): ItemList {
+  const type = magicItemType(record);
+  return type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
+}
+
+/**
+ * The SRD line of a magic item, from the parts that the record has: "Wondrous item, rare (requires attunement by a
+ * spellcaster)", "Rare (requires attunement)", "Requires attunement". A homebrew record can have no type or no rarity.
+ */
 export function magicItemLine(record: Rec): string | undefined {
-  const type = untag(magic(record, "type"));
-  const rarity = untag(magic(record, "rarity"));
-  if (type === "") return undefined;
-  const typeName = MAGIC_TYPES[type] ?? capitalized(type.replaceAll("-", " "));
-  const rarityName = rarity === "" ? "" : rarity === "varies" ? "rarity varies" : rarity.replaceAll("-", " ");
-  const head = rarityName === "" ? typeName : `${typeName}, ${rarityName}`;
+  const type = magicItemType(record);
+  const rarity = magicItemRarity(record);
+  const rarityText = rarity === "varies" ? "rarity varies" : rarity.replaceAll("-", " ");
+  const head = capitalized([type && magicTypeName(type), rarityText].filter((part) => part !== "").join(", "));
   const attunement = attunementText(record);
-  return attunement === undefined ? head : `${head} ${attunement}`;
+  if (attunement === undefined) return head || undefined;
+  return head === "" ? capitalized(attunement.slice(1, -1)) : `${head} ${attunement}`;
 }
 
 /** The name of a magic item without its base item: "Flame Tongue" for "Flame Tongue, Greatsword". */
@@ -225,26 +262,79 @@ export const magicItemBaseName = (record: Rec): string => {
   return typeof name === "string" && name !== "" ? name : String(record.name ?? "");
 };
 
+/** True for the key of a base item outside SRD 5.1. A base is a weapon, an armor, or ammunition, which is gear. */
+const baseOutsideSrd = (key: string): boolean => outsideSrd("weapons", key) || outsideSrd("armor", key) || outsideSrd("gear", key);
+
+/** The engine options of the magic item name of the record, without the options whose base is outside SRD 5.1. */
+export function magicItemOptions(record: Rec, list: readonly Rec[]): Rec[] {
+  const name = magicItemBaseName(record);
+  return list.filter((other) => magicItemBaseName(other) === name && !baseOutsideSrd(String(other["base-key"] ?? other["base-armor"] ?? "")));
+}
+
 /**
- * The engine keys of the base items outside SRD 5.1 (compendium.md "The 20 engine names outside SRD 5.1"): the three
- * firearms, Spiked Armor and the Firearm bullet. Base items does not list them.
+ * The name of the base item in the name of an engine option: "Chain shirt" of "Adamantine Armor, Chain shirt", and
+ * "Longsword" of "Longsword +1", which is an option of "Weapon, +1".
  */
-const BASES_OUTSIDE_SRD = new Set(["firearm-hand", "firearm-burst", "firearm-long", "spiked-armor", "firearm-bullet"]);
+function baseItemName(option: Rec): string | undefined {
+  const name = magicItemBaseName(option);
+  const full = String(option.name ?? "");
+  if (full.startsWith(`${name}, `)) return full.slice(name.length + 2);
+  const bonus = /, (\+\d+)$/.exec(name)?.[1];
+  return bonus !== undefined && full.endsWith(` ${bonus}`) ? full.slice(0, -bonus.length - 1) : undefined;
+}
+
+/** The names of the base items as one text. A name can have a comma ("Crossbow, light"); then semicolons divide the names. */
+export const baseItemsList = (names: readonly string[]): string => names.join(names.some((name) => name.includes(",")) ? "; " : ", ");
 
 /**
  * The fact Base items: the base item of each record of the list with the same magic item name, when there is more than
- * one: "Chain shirt, Scale mail". The engine makes one record for each base, named "<item>, <base>". A base outside
- * SRD 5.1 is not in the list.
+ * one: "Chain shirt, Scale mail". The engine makes one record for each base. A base outside SRD 5.1 is not in the list.
  */
 export function baseItemsText(record: Rec, list: readonly Rec[]): string | undefined {
-  const name = magicItemBaseName(record);
-  const bases = list
-    .filter((other) => magicItemBaseName(other) === name && !BASES_OUTSIDE_SRD.has(String(other["base-key"] ?? other["base-armor"] ?? "")))
-    .flatMap((other) => {
-      const full = String(other.name ?? "");
-      return full.startsWith(`${name}, `) ? [full.slice(name.length + 2)] : [];
-    });
-  return bases.length > 1 ? bases.join(", ") : undefined;
+  const bases = magicItemOptions(record, list).flatMap((option) => baseItemName(option) ?? []);
+  return bases.length > 1 ? baseItemsList(bases) : undefined;
+}
+
+/** The subtypes of a homebrew magic item that name a kind of base item, by its type. Another subtype is the key of a base item. */
+const BASE_KINDS: Record<string, readonly string[]> = { weapon: ["axe", "sword", "staff"], armor: ["light", "medium", "heavy", "shield"] };
+
+/**
+ * The base items of a homebrew magic weapon or armor, as the engine expands its subtypes (magic_items.cljc expand-weapon,
+ * expand-armor): `all`, a kind such as `sword`, or the key of an item. `bases` are the engine records of loadBaseRecords,
+ * and a base outside SRD 5.1 is one of them. Undefined for an item that the engine does not expand: a new weapon
+ * (`other`), a weapon or an armor with no subtype, and an item of another type.
+ */
+function expandedBases(record: Rec, bases: readonly Rec[]): Rec[] | undefined {
+  const type = magicItemType(record);
+  const subtypes = keywords(magic(record, "subtypes"));
+  if (!Object.hasOwn(BASE_KINDS, type) || subtypes.length === 0 || (type === "weapon" && subtypes.includes("other"))) return undefined;
+  const kindOf = (base: Rec) => untag(type === "weapon" ? weapon(base, "subtype") : field(base, "type"));
+  const agrees = (base: Rec) =>
+    subtypes.includes("all") || subtypes.some((subtype) => (BASE_KINDS[type]!.includes(subtype) ? kindOf(base) === subtype : base.key === subtype));
+  return bases.filter(agrees);
+}
+
+const baseName = (base: Rec) => String(base.name ?? base.key);
+
+/** The names of the base items of a homebrew magic weapon or armor, without a base outside SRD 5.1. */
+export const homebrewBaseItems = (record: Rec, bases: readonly Rec[]): string[] =>
+  (expandedBases(record, bases) ?? []).filter((base) => !baseOutsideSrd(String(base.key))).map(baseName);
+
+/**
+ * The keys of the engine options of a homebrew magic item. The engine makes a key from the name of the option: the name
+ * of the item, or "<item>, <base>" when the item has more than one base.
+ */
+export function homebrewOptionKeys(record: Rec, bases: readonly Rec[]): string[] {
+  const name = magicItemName(record);
+  const expanded = expandedBases(record, bases);
+  if (expanded === undefined || expanded.length === 1) return [nameToKw(name)];
+  return expanded.map((base) => nameToKw(`${name}, ${baseName(base)}`));
+}
+
+/** A bonus of a homebrew magic item as text, "+1"; undefined for none, and for 0. */
+export function magicBonusText(record: Rec, name: "magical-attack-bonus" | "magical-damage-bonus" | "magical-ac-bonus"): string | undefined {
+  const bonus = magic(record, name);
+  return typeof bonus === "number" && bonus !== 0 ? (bonus < 0 ? `−${-bonus}` : `+${bonus}`) : undefined;
 }
 
 /** The text of a magic item from the engine. */

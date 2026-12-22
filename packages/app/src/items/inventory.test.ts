@@ -4,6 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { loadSrd, makeIndex } from "../compendium/index.ts";
+import { entryPath } from "../compendium/list.ts";
+import { magicItem, subtypes } from "../compendium/test-magic-items.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, itemWeights, setCarried, setStoredQuantity } from "../engine/equipment.ts";
 import { loadSheetContent } from "../engine/sheet-content.ts";
@@ -17,7 +20,7 @@ import type { ItemList } from "./identity.ts";
 import { compendiumLink, countReading, countText, type InventoryData, inventoryGroups, inventoryOf } from "./inventory.ts";
 import { setItemNotes } from "./item-changes.ts";
 import { loadItemData } from "./item-data.ts";
-import type { Rec } from "./item-lines.ts";
+import { magicItemBaseName, magicItemList, type Rec } from "./item-lines.ts";
 
 let info: ItemInfoOf;
 let engineWeights: Map<string, number>;
@@ -109,12 +112,11 @@ test("with no size choice stored, the size of the race applies", () => {
 });
 
 test("a homebrew magic weapon or armor has the weight of its base item", async () => {
-  const MI = "~:orcpub.dnd.e5.magic-items/";
   const magicItems: Rec[] = [
-    { [`${MI}name`]: "Frost Fang", [`${MI}type`]: "~:weapon", [`${MI}subtypes`]: ["~:longsword"] },
-    { [`${MI}name`]: "Twin Edge", [`${MI}type`]: "~:weapon", [`${MI}subtypes`]: ["~:longsword", "~:greataxe"] },
-    { [`${MI}name`]: "Emberplate", [`${MI}type`]: "~:armor", [`${MI}subtypes`]: ["~:chain-mail", "~:plate"] },
-    { [`${MI}name`]: "Frost Shield", [`${MI}type`]: "~:armor", [`${MI}subtypes`]: ["~:shield"] },
+    magicItem("Frost Fang", "weapon", subtypes("longsword")),
+    magicItem("Twin Edge", "weapon", subtypes("longsword", "greataxe")),
+    magicItem("Emberplate", "armor", subtypes("chain-mail", "plate")),
+    magicItem("Frost Shield", "armor", subtypes("shield")),
   ];
   const content = { homebrew: undefined, magicItems };
   const e = engine();
@@ -139,7 +141,12 @@ test("a homebrew magic weapon or armor has the weight of its base item", async (
   const row = (identity: string) => items.find((item) => item.identity === identity);
   expect(row("magic-weapons/frost-fang")).toMatchObject({ name: "Frost Fang", homebrew: true, leftOut: false, weight: 3 });
   expect(row("magic-weapons/twin-edge-greataxe")).toMatchObject({ name: "Twin Edge, Greataxe", homebrew: true, weight: 7 });
-  expect(row("magic-weapons/twin-edge-greataxe")?.link).toBeUndefined();
+  // The link opens the homebrew entry, which is that of the item and not of the base item (ORC-567).
+  expect(row("magic-weapons/twin-edge-greataxe")?.link).toEqual({
+    to: "/compendium/magic-items/homebrew/twin-edge",
+    text: 'Open "Twin Edge" in the Compendium',
+  });
+  expect(row("magic-weapons/frost-fang")?.link).toEqual({ to: "/compendium/magic-items/homebrew/frost-fang", text: "Open in the Compendium" });
   expect(row("magic-armor/emberplate-chain-mail")).toMatchObject({ name: "Emberplate, Chain mail", homebrew: true, leftOut: false, weight: 55 });
   // The Shield has its weight from the item data.
   expect(row("magic-armor/frost-shield")).toMatchObject({ name: "Frost Shield", homebrew: true, leftOut: false, weight: 6 });
@@ -201,6 +208,7 @@ test("a stored magic item that the content does not have is left out: no equip, 
   const wand = items.find((item) => item.identity === "other-magic-items/wand-of-embers");
   expect(wand).toMatchObject({ leftOut: true, equipped: false, attuned: false, control: null, homebrew: true, type: "magic-item" });
   expect(wand?.count).toBeUndefined();
+  expect(wand?.link).toBeUndefined();
   expect(inventoryGroups(items).find((g) => g.items.includes(wand!))?.heading).toBe("Magic items");
 });
 
@@ -236,12 +244,31 @@ test("two custom items with the same stored id have two identities: the copy has
   ]);
 });
 
-test("the link: none while the Compendium has no item entries; with them, the entry name when it is not the name", () => {
-  expect(inventory(fighter()).items.some((item) => item.link)).toBe(false);
-  expect(compendiumLink("weapons", "longsword", "Longsword", ["weapons"])).toEqual({ to: "/compendium/weapons/srd/longsword", text: "Open in the Compendium" });
-  expect(compendiumLink("magic-weapons", "longsword-1", "Longsword +1", ["magic-items"], "Weapon, +1")).toEqual({
+test("the link of an SRD magic item opens its entry in the Compendium, for each engine option of each name (ORC-567)", async () => {
+  const index = makeIndex(await loadSrd(), undefined);
+  const paths = new Set(index.items("magic-items").map(entryPath));
+  const reached = new Set<string>();
+  for (const record of (await srdList("magic-items")) as Rec[]) {
+    const entry = magicItemBaseName(record);
+    const link = compendiumLink(magicItemList(record), String(record.key), String(record.name), entry === record.name ? undefined : entry);
+    if (link === undefined) continue;
+    expect(paths, link.to).toContain(link.to);
+    reached.add(link.to);
+  }
+  // Each entry has a link, and only the names outside SRD 5.1 have none.
+  expect(reached.size).toBe(327);
+});
+
+test("the link: the name of the entry when it is not the name of the item, and none for treasure and for an item outside SRD 5.1", () => {
+  expect(compendiumLink("weapons", "longsword", "Longsword")).toEqual({ to: "/compendium/weapons/srd/longsword", text: "Open in the Compendium" });
+  expect(compendiumLink("magic-weapons", "longsword-1", "Longsword +1", "Weapon, +1")).toEqual({
     to: "/compendium/magic-items/srd/weapon-1",
     text: 'Open "Weapon, +1" in the Compendium',
   });
-  expect(compendiumLink("treasure", "moonstone", "Moonstone", ["weapons", "armor", "gear", "magic-items"])).toBeUndefined();
+  expect(compendiumLink("equipment", "torch", "Torch")?.to).toBe("/compendium/gear/srd/torch");
+  // An item outside SRD 5.1 has no entry (ORC-566), also a magic item by the key of its name.
+  expect(compendiumLink("equipment", "purse", "Purse")).toBeUndefined();
+  expect(compendiumLink("armor", "spiked-armor", "Spiked Armor")).toBeUndefined();
+  expect(compendiumLink("magic-weapons", "weapon-of-warning-club", "Weapon of Warning, Club", "Weapon of Warning")).toBeUndefined();
+  expect(compendiumLink("treasure", "moonstone", "Moonstone")).toBeUndefined();
 });

@@ -4,6 +4,7 @@
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { magicItem, subtypes } from "../compendium/test-magic-items.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { customItems, storedItems } from "../engine/equipment.ts";
 import { itemFacts } from "../items/facts.ts";
@@ -11,6 +12,7 @@ import { customIdentity } from "../items/identity.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "../items/item-adds.ts";
 import { setItemNotes } from "../items/item-changes.ts";
+import { useHomebrew } from "../state/homebrew.ts";
 import { current, dialog, fighter, inventoryTestHooks, type Page, panel, showPage } from "./test-inventory.tsx";
 
 inventoryTestHooks();
@@ -33,12 +35,12 @@ const list = () => within(document.querySelector<HTMLElement>("[data-pane=list]"
 const addRows = () => [...document.querySelectorAll("[data-add-row]")].map((row) => row.getAttribute("aria-label"));
 
 /** Opens the popup and the list to add from, and waits for the type rows to have their counts. */
-async function openAdd() {
+async function openAdd(magicItems = 337) {
   fireEvent.click(screen.getByRole("button", { name: "Inventory" }));
   // The popup opens with the first item: its heading gets the focus.
   await waitFor(() => expect(document.activeElement?.hasAttribute("data-item-heading")).toBe(true));
   fireEvent.click(dialog().getByRole("button", { name: "Add item" }));
-  await waitFor(() => expect(addRows()).toContain("Magic items 337"));
+  await waitFor(() => expect(addRows()).toContain(`Magic items ${magicItems}`));
 }
 const search = (text: string) => fireEvent.change(dialog().getByRole("textbox", { name: "Search all items" }), { target: { value: text } });
 /** The custom items with the name. */
@@ -109,6 +111,8 @@ test('"Weapon, +1" has no plus and shows its base items; with the base item Club
   expect(list().queryByRole("button", { name: "Add Weapon, +1" })).toBeNull();
   fireEvent.click(row);
   expect(panel().getByText("In the inventory: 0")).toBeTruthy();
+  // The row is the name, and so is the entry (ORC-567).
+  expect(panel().getByRole("link", { name: "Open in the Compendium" }).getAttribute("href")).toBe("/compendium/magic-items/srd/weapon-1");
   const base = panel().getByRole("combobox", { name: "Base item" });
   expect(await optionNames(base)).toContain("Club");
   await pickOption(base, "Club");
@@ -116,6 +120,36 @@ test('"Weapon, +1" has no plus and shows its base items; with the base item Club
   expect(await screen.findByText("Club +1 added.")).toBeTruthy();
   expect(storedItems(current, "magic-weapons").map((item) => item.key)).toContain("club-1");
   expect(panel().getByText("In the inventory: 1")).toBeTruthy();
+});
+
+test("a homebrew weapon or armor shows the weight of its picked base item, as the Inventory does", async () => {
+  const { loadMagicItems, removeMagicItem } = useHomebrew.getState();
+  await loadMagicItems([
+    magicItem("Twin Edge", "weapon", subtypes("longsword", "greataxe")),
+    magicItem("Frost Shield", "armor", subtypes("shield")),
+    magicItem("Tide Ring", "ring"),
+  ]);
+  try {
+    show(fighter());
+    await openAdd(340);
+    const weight = async () => (await panel().findByText("Weight")).closest("div")?.querySelector("dd")?.textContent;
+    search("twin edge");
+    fireEvent.click(list().getByRole("button", { name: /^Twin Edge/ }));
+    const base = panel().getByRole("combobox", { name: "Base item" });
+    await pickOption(base, "Longsword");
+    expect(await weight()).toBe("3 lb.");
+    await pickOption(base, "Greataxe");
+    expect(await weight()).toBe("7 lb.");
+    // One base item, which has its weight from the item data.
+    search("frost shield");
+    fireEvent.click(list().getByRole("button", { name: /^Frost Shield/ }));
+    expect(await weight()).toBe("6 lb.");
+    search("tide ring");
+    fireEvent.click(list().getByRole("button", { name: /^Tide Ring/ }));
+    expect(await weight()).toBe("—");
+  } finally {
+    for (const key of ["twin-edge", "frost-shield", "tide-ring"]) await removeMagicItem(key);
+  }
 });
 
 test("an added magic armor is not equipped", async () => {

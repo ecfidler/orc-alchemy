@@ -10,7 +10,7 @@
     "armorAndWeapons": [
       {
         "lead": "Armor:",
-        "text": "Light armor, medium armor, shields"
+        "text": "Light armor, medium armor, [[armor:shield|shields]]"
       },
       {
         "lead": "Weapons:",
@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) scale mail or (b) leather armor",
-          "(a) two shortswords or (b) two simple melee weapons",
-          "(a) a dungeoneer’s pack or (b) an explorer’s pack",
-          "A longbow and a quiver of 20 arrows"
+          "(a) [[armor:scale-mail|scale mail]] or (b) [[armor:leather|leather armor]]",
+          "(a) two [[weapons:shortsword|shortswords]] or (b) two simple melee weapons",
+          "(a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]",
+          "A [[weapons:longbow|longbow]] and a [[gear:quiver|quiver]] of 20 [[gear:arrow|arrows]]"
         ]
       }
     ]

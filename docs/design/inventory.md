@@ -1093,7 +1093,7 @@ opens.
 | Weapon | The line, for example "Martial melee weapon". The facts Damage ("1d8 slashing"), Properties ("Versatile (1d10)", "Thrown (range 20/60)"), Weight and Cost. Then the part "Properties": the name and the SRD text of each property of the weapon, and the special text of the Lance and the Net. |
 | Armor | The line, for example "Medium armor" or "Shield". The facts Armor Class ("14 + Dex modifier (max 2)"), Strength, Stealth, Weight and Cost. Then the SRD sentence of the armor. |
 | Gear | The category as the line. The facts Weight and Cost. Then the SRD text. A pack lists its contents as links to the gear entries. |
-| Magic item | The SRD line, for example "Wondrous item, rare (requires attunement by a spellcaster)". The fact "Base items" when the name has more than one option. The facts Weight and Cost when the data has them. Then the text from the engine. |
+| Magic item | The SRD line, for example "Wondrous item, rare (requires attunement by a spellcaster)". The fact "Base items" when the name has more than one option. The facts Weight and Cost when the data has them. Then the text from the engine. A homebrew item shows the facts that [Compendium § The item types](compendium.md#the-item-types) gives. That section also has the rule for the commas in "Base items". The Inventory also shows the weight of the base item of a homebrew weapon or armor, and the Compendium entry does not. |
 | Treasure | The name and the quantity. A gem has its Notes. |
 
 * The facts are in a grid of two columns, as the facts of a spell. A

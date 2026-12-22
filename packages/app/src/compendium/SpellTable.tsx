@@ -1,13 +1,14 @@
 // The spells table (ORC-393, docs/design/compendium.md "The spells table"): the list frame with the filter row (the
 // level chips, the class menu and School and components), and one table of all the spells that match the filters.
 
-import { Button, Checkbox, Label, Menu, Radio, RadioGroup, SmallPopup, Table, type TableColumn, Toggle, ToggleGroup } from "@orc-alchemy/ui";
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Button, Checkbox, Label, SmallPopup, Table, type TableColumn } from "@orc-alchemy/ui";
+import { useId, useMemo, useState } from "react";
 import { BoxTag } from "../components/BoxTag.tsx";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
 import { ListFrame, type Setter } from "./ListFrame.tsx";
 import { itemId, sortItems, sourceName, tableSort } from "./list.ts";
+import { ChipFilter, FilterMenu, toggled, YesNo } from "./list-filters.tsx";
 import {
   COMPONENTS,
   classOptions,
@@ -63,9 +64,6 @@ const COLUMNS: Column[] = [
 ];
 
 type SetAddress = Setter<ReturnType<typeof spellParts>>;
-
-/** A value added to a list of values, or taken out of it. */
-const toggled = (values: readonly string[], value: string) => (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
 
 /** The words of the two filters of School and components that have the values Any, Yes and No. */
 const YES_NO_NAMES: Record<(typeof YES_NO)[number], string> = { concentration: "Concentration", ritual: "Ritual" };
@@ -124,82 +122,21 @@ function MoreFilters({ address, set }: { address: SpellAddress; set: SetAddress 
   );
 }
 
-/** A filter with the values Any (""), Yes and No, as a group of radios under its name. */
-function YesNo({ name, value, onValueChange }: { name: string; value: string; onValueChange: (value: string) => void }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <span id={id}>
-        <Label>{name}</Label>
-      </span>
-      <RadioGroup
-        aria-labelledby={id}
-        value={value === "" ? "any" : value}
-        onValueChange={(next) => onValueChange(next === "any" ? "" : next)}
-        className="flex gap-4"
-      >
-        <Radio value="any" label="Any" />
-        <Radio value="yes" label="Yes" />
-        <Radio value="no" label="No" />
-      </RadioGroup>
-    </div>
-  );
-}
+/** The level chips, as [level, label]. */
+const LEVEL_CHIPS = LEVELS.map((level) => [level, levelChip(level)] as const);
 
 /**
  * The filter row: the level chips, the class menu and School and components. From the sm width, the buttons have a
  * width that their counts do not change, so the row keeps its height and its place when a filter changes. In a narrow
  * page the two buttons have no room for those widths in one line, so each takes the width of its text and a count can
- * move School and components to the right (ORC-573, the exception of compendium.md). In a narrow page the chips are one row that
- * scrolls sideways (ORC-409); its padding keeps the focus ring in the box. When the row opens, the line scrolls so that
- * the first picked chip shows at its right edge (ORC-416). The line scrolls only then. A click does not scroll it, and
- * the page does not scroll. The fonts can change the width of the chips, so the line measures again when they load.
+ * move School and components to the right (ORC-573, the exception of compendium.md).
  */
 function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetAddress; classes: [string, string][] }) {
-  const levelsId = useId();
-  const levels = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const chip = levels.current?.querySelector<HTMLElement>("[data-pressed]");
-    const line = chip?.parentElement;
-    if (!chip || !line) return;
-    const show = () => {
-      const past = chip.getBoundingClientRect().right - line.getBoundingClientRect().right;
-      if (past > 0) line.scrollLeft += past + Number.parseFloat(getComputedStyle(line).paddingRight);
-    };
-    show();
-    document.fonts?.ready.then(show);
-  }, []);
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div ref={levels} className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-wrap">
-        <span id={levelsId}>
-          <Label>Level</Label>
-        </span>
-        <ToggleGroup
-          aria-labelledby={levelsId}
-          multiple
-          value={address.level}
-          className="-m-1 flex min-w-0 gap-1 overflow-x-auto p-1 sm:flex-wrap sm:overflow-visible"
-        >
-          {LEVELS.map((level) => (
-            <Toggle key={level} value={level} onPressedChange={() => set({ level: toggled(address.level, level) })} className="min-w-11 shrink-0">
-              {levelChip(level)}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-      </div>
+      <ChipFilter name="Level" items={LEVEL_CHIPS} values={address.level} onValuesChange={(level) => set({ level })} />
       <div className="flex items-center gap-2">
-        <Menu
-          label={address.class.length === 0 ? "Class" : `Class (${address.class.length} set)`}
-          title="Class"
-          items={classes}
-          checkedValues={address.class}
-          onPick={(key) => set({ class: toggled(address.class, key) })}
-          size="normal"
-          // The down mark of a select, so the fixed width does not read as an empty box (ORC-414).
-          downMark
-          className="min-w-26 sm:min-w-34"
-        />
+        <FilterMenu name="Class" items={classes} values={address.class} onValuesChange={(values) => set({ class: values })} className="min-w-26 sm:min-w-34" />
         <MoreFilters address={address} set={set} />
       </div>
     </div>

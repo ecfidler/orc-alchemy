@@ -1,12 +1,13 @@
 import "fake-indexeddb/auto";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
+import { MI } from "../../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { listMagicItems, type MagicItemRecord } from "../../storage/packs.ts";
 import { addItems, equip, openEquipment } from "../test-builder-inventory.tsx";
-import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
+import { form, group, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
 /** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */

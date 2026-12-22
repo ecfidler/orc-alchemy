@@ -1,5 +1,5 @@
 // The item view (ORC-555, docs/design/inventory.md "The item view"): one part draws the facts and the text of an item
-// of each type. The panel of the Inventory popup (ORC-556) and the Compendium entry (ORC-566, ORC-567) put it in their
+// of each type. The panel of the Inventory popup (ORC-556) and the Compendium entry (ORC-566) put it in their
 // frame: they draw the name, and the panel adds the parts of the character (the quantity, Equip or Attune, the uses,
 // the notes, Remove and the link).
 //
@@ -9,28 +9,32 @@
 
 import { type ReactNode, useCallback } from "react";
 import { Link } from "react-router";
-import { EntryText } from "../compendium/EntryText.tsx";
+import { EntryText, gearLink } from "../compendium/EntryText.tsx";
 import { type FactRow, LOAD_PROBLEM, Part, PlainText } from "../compendium/entry-parts.tsx";
 import type { CompendiumIndex } from "../compendium/index.ts";
-import { type Block, loadSrdText, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "../compendium/srd-text.ts";
+import { type Block, loadSrdText, MARKED_LINK, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "../compendium/srd-text.ts";
+import { useCompendium } from "../compendium/use-compendium.ts";
 import { useLoaded } from "../compendium/use-loaded.ts";
 import { Fact } from "../components/SpellView.tsx";
-import { untag, WEAPON_NS } from "../engine/content.ts";
 import { type SrdListName, srdList } from "../engine/srd-lists.ts";
+import { loadBaseRecords } from "./base-records.ts";
 import type { ItemFacts } from "./facts.ts";
 import { type ItemList, itemIdentity, listType } from "./identity.ts";
-import { itemCost, itemData, itemWeight, loadItemData } from "./item-data.ts";
+import { itemData, loadItemData } from "./item-data.ts";
 import {
   armorClassText,
   armorLine,
+  baseItemsList,
   baseItemsText,
   costText,
   damageText,
-  enginePounds,
-  field,
   gearCategoryName,
+  homebrewBaseItems,
+  magicBonusText,
   magicItemLine,
+  magicItemOptions,
   magicItemText,
+  magicItemType,
   propertiesText,
   type Rec,
   stealthText,
@@ -39,12 +43,15 @@ import {
   weaponProperties,
   weightText,
 } from "./item-lines.ts";
+import { NO_VALUE, weightAndCost } from "./weight-cost.ts";
 
 /**
  * The item that the view draws. An SRD item or a homebrew magic item by its list and key; `record` is the record of a
- * homebrew magic item, which the SRD list does not have. A custom item by its type and its facts (facts.ts).
+ * homebrew magic item, which the SRD list does not have. With `ofName`, the view is of the name of an SRD magic item,
+ * and not of the one engine option of the key, as the Compendium entry of "Weapon, +1". A custom item by its type and
+ * its facts (facts.ts).
  */
-export type ViewedItem = { list: ItemList; key: string; record?: Rec } | { custom: "gear" | "treasure"; facts: ItemFacts };
+export type ViewedItem = { list: ItemList; key: string; record?: Rec; ofName?: boolean } | { custom: "gear" | "treasure"; facts: ItemFacts };
 
 export interface ItemViewProps {
   item: ViewedItem;
@@ -52,10 +59,15 @@ export interface ItemViewProps {
   quantity?: number;
   /** The Notes of a gem, which Treasure shows. The text of a custom item is the notes of its facts. */
   notes?: string;
-  /** The index of the Compendium, for the marked links of the SRD text. Without it, each mark shows its text. */
+  /** The weight of the row of a character in lb., for a homebrew magic item, whose record has no weight. */
+  weight?: number;
+  /** The index of the Compendium, for the links of the SRD text and of the contents of a pack. Without it, they are plain text. */
   index?: CompendiumIndex;
-  /** The address of the entry of an item in the contents of a pack; undefined, or no function, gives the plain name. */
-  itemLink?: (list: ItemList, key: string) => string | undefined;
+  /**
+   * Loads the index for an item that has such links, as the Inventory does. The index is large, so no other item loads
+   * it. The links are plain text until it is there, and when it cannot load.
+   */
+  loadIndex?: boolean;
   /** Leaves out the line: the panel of the Inventory draws the type line under its heading (useItemLine). */
   withoutLine?: boolean;
   /** An item with no weight shows "Weight —", as the panel of the Inventory does. Without it, the item has no Weight line. */
@@ -88,7 +100,9 @@ export interface ItemViewModel {
 export interface ItemViewData {
   /** The record of the item, or undefined when the list has no such key. */
   record?: Rec;
-  /** The engine list of the item. */
+  /** The record is that of a homebrew magic item. */
+  homebrew?: true;
+  /** The engine list of the item; for a homebrew magic item, the SRD base items of its type. */
   records: readonly Rec[];
   gear?: SrdGear;
   armor?: SrdItemText[];
@@ -108,6 +122,7 @@ const LIST_FILES: Record<ItemList, SrdListName> = {
 
 /** Loads the data of the view of an SRD or homebrew item: the item data, the engine list and the SRD text file of its type. */
 export async function loadItemViewData(list: ItemList, key: string, record?: Rec): Promise<ItemViewData> {
+  if (record !== undefined) return { record, homebrew: true, records: await loadBaseRecords(list) };
   const type = listType(list);
   const [records, gear, armor, weaponProperties] = await Promise.all([
     srdList(LIST_FILES[list]) as Promise<readonly Rec[]>,
@@ -116,7 +131,7 @@ export async function loadItemViewData(list: ItemList, key: string, record?: Rec
     type === "weapon" ? loadSrdText("weapon-properties") : undefined,
     loadItemData(),
   ]);
-  return { record: record ?? records.find((r) => r.key === key), records, gear, armor, weaponProperties };
+  return { record: records.find((r) => r.key === key), records, gear, armor, weaponProperties };
 }
 
 /** The paragraphs of an SRD text, with the name as the lead of the first: "**Reach.** This weapon adds…". */
@@ -125,37 +140,72 @@ const withLead = (name: string, text: readonly Block[]): Block[] => {
   return typeof first === "string" ? [{ lead: name, text: first }, ...rest] : [...text];
 };
 
-/**
- * The weight and the cost of an item: the item data, else the engine fact. An item sold in a bundle (the engine
- * `sell-qty`) shows the cost of the bundle, as the SRD table gives it: "4 cp for 20". Ammunition shows the weight of one
- * piece, as the item data gives it; the engine gives the weight of the bundle. Other bundled gear, such as rope, shows
- * the weight of the bundle: "10 lb. for 50".
- */
-function weightAndCost(list: ItemList, key: string, record: Rec | undefined): [string, string][] {
-  const bundle = typeof record?.["sell-qty"] === "number" && record["sell-qty"] > 1 ? record["sell-qty"] : 1;
-  // Magic ammunition, such as Arrow +1, has no category: its engine record has the weapon type.
-  const ammunition = itemData(list, key)?.category === "ammunition" || (record !== undefined && untag(field(record, `${WEAPON_NS}type`)) === "ammunition");
-  const forBundle = bundle > 1 ? ` for ${bundle.toLocaleString("en-US")}` : "";
-  const enginePound = enginePounds(record?.weight);
-  const weight = itemWeight(list, key, enginePound === undefined || !ammunition ? enginePound : enginePound / bundle);
-  const cost = itemCost(list, key, record && field(record, "cost"));
-  const rows: [string, string][] = [];
-  // The weight of ammunition is for one piece. The view shows it for the bundle, as the cost and the SRD table do.
-  if (weight !== undefined) rows.push(["Weight", `${weightText(ammunition ? weight * bundle : weight)}${forBundle}`]);
-  if (cost !== undefined) rows.push(["Cost", `${costText(cost)}${forBundle}`]);
-  return rows;
+/** The rows Weight and Cost. */
+function weightAndCostRows(list: ItemList, key: string, record: Rec | undefined): [string, string][] {
+  const { weight, cost } = weightAndCost(list, key, record);
+  return [...fact("Weight", weight), ...fact("Cost", cost)];
 }
 
 const fact = (label: string, value: string | undefined): [string, string][] => (value === undefined ? [] : [[label, value]]);
 
+/**
+ * A text that more than one item shows, the weapon properties or the text of a gear group, without the mark of the item
+ * itself: a name has no link in the entry of its own item (compendium.md "A marked link"). The text has only paragraphs.
+ */
+function withoutOwnMark(blocks: readonly Block[], type: "weapons" | "gear", own: string): Block[] {
+  const plain = (text: string) => text.replace(MARKED_LINK, (mark, word, key, shown) => (word === type && key === own ? shown : mark));
+  return blocks.map((block) => {
+    if (typeof block === "string") return plain(block);
+    return "lead" in block ? { ...block, text: plain(block.text) } : block;
+  });
+}
+
+/** The rows Weight and Cost of a magic item name: a value that is the same for each engine option of the name. */
+function rowsOfName(list: ItemList, options: readonly Rec[]): [string, string][] {
+  const each = options.map((option) => weightAndCost(list, String(option.key), option));
+  const shared = (name: "weight" | "cost") => (each.every((facts) => facts[name] === each[0]![name]) ? each[0]?.[name] : undefined);
+  return [...fact("Weight", shared("weight")), ...fact("Cost", shared("cost"))];
+}
+
+/**
+ * The view of a homebrew magic item (compendium.md "The item types"): the line, the base items, the bonuses with the
+ * labels of the form, and the description. The other modifiers give no text. The record has no weight and no cost:
+ * `weight` is that of the row of a character, which has one base item, and the Compendium entry gives none.
+ */
+function homebrewViewModel(record: Rec, bases: readonly Rec[], weight: number | undefined): ItemViewModel {
+  const names = homebrewBaseItems(record, bases);
+  const text = magicItemText(record);
+  // The form gives the attack and damage bonuses only to a weapon; a record can keep them after a change of its type.
+  const weapon = magicItemType(record) === "weapon";
+  return {
+    line: magicItemLine(record),
+    facts: [
+      ...fact(names.length === 1 ? "Base item" : "Base items", names.length === 0 ? undefined : baseItemsList(names)),
+      ...(weapon ? fact("Magical attack bonus", magicBonusText(record, "magical-attack-bonus")) : []),
+      ...(weapon ? fact("Magical damage bonus", magicBonusText(record, "magical-damage-bonus")) : []),
+      ...fact("Magical AC bonus", magicBonusText(record, "magical-ac-bonus")),
+      ...fact("Weight", weight === undefined ? undefined : weightText(weight)),
+    ],
+    ...(text && { plain: text }),
+  };
+}
+
+/** What the view of an item takes from the row of a character (ItemViewProps), and `ofName` of ViewedItem. */
+type ItemViewOptions = Pick<ItemViewProps, "quantity" | "notes" | "weight"> & { ofName?: boolean };
+
 /** The view of an SRD or homebrew item, from its loaded data. */
-export function itemViewModel(list: ItemList, key: string, data: ItemViewData, quantity?: number, notes?: string): ItemViewModel {
+export function itemViewModel(
+  list: ItemList,
+  key: string,
+  data: ItemViewData,
+  { quantity, notes, weight, ofName = false }: ItemViewOptions = {},
+): ItemViewModel {
   const { record } = data;
   const type = listType(list);
   if (type === "treasure") {
     return { facts: quantity === undefined ? [] : [["Quantity", String(quantity)]], ...(notes?.trim() && { plain: notes }) };
   }
-  if (record === undefined) return { facts: weightAndCost(list, key, undefined) };
+  if (record === undefined) return { facts: weightAndCostRows(list, key, undefined) };
   if (type === "weapon") {
     const special = data.weaponProperties?.special.find((item) => item.key === key);
     const properties = weaponProperties(record).flatMap((property) => {
@@ -165,8 +215,8 @@ export function itemViewModel(list: ItemList, key: string, data: ItemViewData, q
     if (special) properties.push(...withLead(special.name, special.text));
     return {
       line: weaponLine(record),
-      facts: [...fact("Damage", damageText(record)), ...fact("Properties", propertiesText(record)), ...weightAndCost(list, key, record)],
-      ...(properties.length > 0 && { properties }),
+      facts: [...fact("Damage", damageText(record)), ...fact("Properties", propertiesText(record)), ...weightAndCostRows(list, key, record)],
+      ...(properties.length > 0 && { properties: withoutOwnMark(properties, "weapons", key) }),
     };
   }
   if (type === "armor") {
@@ -177,7 +227,7 @@ export function itemViewModel(list: ItemList, key: string, data: ItemViewData, q
         ...fact("Armor Class", armorClassText(record)),
         ...fact("Strength", strengthText(record)),
         ...fact("Stealth", stealthText(record)),
-        ...weightAndCost(list, key, record),
+        ...weightAndCostRows(list, key, record),
       ],
       ...(text && { blocks: text }),
     };
@@ -185,7 +235,7 @@ export function itemViewModel(list: ItemList, key: string, data: ItemViewData, q
   if (type === "gear") {
     const srd = data.gear?.items.find((item) => item.key === key);
     const group = srd?.group === undefined ? undefined : data.gear?.groups.find((g) => g.key === srd.group);
-    const blocks = srd?.text ?? (group && withLead(group.name, group.text));
+    const blocks = srd?.text ?? (group && withoutOwnMark(withLead(group.name, group.text), "gear", key));
     const items = record.items;
     const names = new Map(data.records.map((r) => [r.key as string, String(r.name ?? r.key)]));
     const contents =
@@ -194,16 +244,20 @@ export function itemViewModel(list: ItemList, key: string, data: ItemViewData, q
         : undefined;
     return {
       line: gearCategoryName(itemData(list, key)?.category),
-      facts: weightAndCost(list, key, record),
+      facts: weightAndCostRows(list, key, record),
       ...(contents && contents.length > 0 && { contents }),
       ...(blocks && { blocks }),
     };
   }
-  // A magic item.
+  if (data.homebrew) return homebrewViewModel(record, data.records, weight);
+  // An SRD magic item.
   const text = magicItemText(record);
   return {
     line: magicItemLine(record),
-    facts: [...fact("Base items", baseItemsText(record, data.records)), ...weightAndCost(list, key, record)],
+    facts: [
+      ...fact("Base items", baseItemsText(record, data.records)),
+      ...(ofName ? rowsOfName(list, magicItemOptions(record, data.records)) : weightAndCostRows(list, key, record)),
+    ],
     ...(text && { plain: text }),
   };
 }
@@ -225,18 +279,14 @@ export function customItemViewModel(type: "gear" | "treasure", facts: ItemFacts,
 /** The text of a contents line: "Torch × 10" for more than one. */
 const contentsText = (line: PackLine) => (line.quantity > 1 ? `${line.name} × ${line.quantity}` : line.name);
 
-/** The weight of an item with none: a dash. */
-export const NO_WEIGHT = "—";
-
 /** The facts with "Weight —" when they have no weight: before the cost, else last. */
 function withWeightDash(facts: ItemViewModel["facts"]): ItemViewModel["facts"] {
   if (facts.some(([label]) => label === "Weight")) return facts;
   const cost = facts.findIndex(([label]) => label === "Cost");
   const at = cost === -1 ? facts.length : cost;
-  return [...facts.slice(0, at), ["Weight", NO_WEIGHT], ...facts.slice(at)];
+  return [...facts.slice(0, at), ["Weight", NO_VALUE], ...facts.slice(at)];
 }
 
-/** What the parts draw besides the model. */
 /** The facts that take the full width of the grid: a list can be long. */
 const WIDE_FACTS: ReadonlySet<string> = new Set(["Contents", "Base items"]);
 
@@ -254,10 +304,15 @@ function FactGrid({ rows }: { rows: FactRow[] }) {
   );
 }
 
-type PartsProps = Pick<ItemViewProps, "index" | "itemLink" | "withoutLine" | "weightDash">;
+/** True for a view with links to the entries of the Compendium: the contents of a pack, or a text with a marked link. */
+const hasLinks = ({ contents, blocks, properties }: ItemViewModel) => contents !== undefined || JSON.stringify([blocks, properties]).search(MARKED_LINK) !== -1;
+
+type PartsProps = Pick<ItemViewProps, "index" | "loadIndex" | "withoutLine" | "weightDash">;
 
 /** The parts of a view, in the order of the spec. */
-function ItemViewParts({ model, index, itemLink, withoutLine, weightDash }: PartsProps & { model: ItemViewModel }) {
+function ItemViewParts({ model, index: given, loadIndex = false, withoutLine, weightDash }: PartsProps & { model: ItemViewModel }) {
+  const loaded = useCompendium(loadIndex && hasLinks(model)).index;
+  const index = given ?? loaded;
   const facts = weightDash ? withWeightDash(model.facts) : model.facts;
   const rows: FactRow[] = facts.map(([label, value]) => [
     label,
@@ -276,7 +331,7 @@ function ItemViewParts({ model, index, itemLink, withoutLine, weightDash }: Part
       "Contents",
       <ul key="contents" className="flex flex-col">
         {model.contents.map((line) => {
-          const to = itemLink?.("equipment", line.key);
+          const to = gearLink(index, line.key);
           const text = contentsText(line);
           return (
             <li key={line.key}>
@@ -312,7 +367,8 @@ function ItemViewParts({ model, index, itemLink, withoutLine, weightDash }: Part
 function useItemViewData(item: ViewedItem | undefined) {
   const srd = item === undefined || "custom" in item ? undefined : item;
   const load = useCallback(() => (srd === undefined ? Promise.reject() : loadItemViewData(srd.list, srd.key, srd.record)), [srd]);
-  return useLoaded(srd && itemIdentity(srd.list, srd.key), load);
+  // A homebrew item can have the identity of an SRD item: a change from one to the other loads again.
+  return useLoaded(srd && `${srd.record ? "homebrew/" : ""}${itemIdentity(srd.list, srd.key)}`, load);
 }
 
 /**
@@ -327,18 +383,18 @@ export function useItemLine(item: ViewedItem | undefined): string | undefined {
 }
 
 /** The view of an SRD or homebrew item: nothing until its data loads, and the load problem when it does not. */
-function LoadedItemView({ item, quantity, notes, ...parts }: Omit<ItemViewProps, "item"> & { item: Extract<ViewedItem, { list: ItemList }> }) {
+function LoadedItemView({ item, quantity, notes, weight, ...parts }: Omit<ItemViewProps, "item"> & { item: Extract<ViewedItem, { list: ItemList }> }) {
   const { value: data, failed } = useItemViewData(item);
   if (failed) return LOAD_PROBLEM;
   if (data === undefined) return null;
-  return <ItemViewParts model={itemViewModel(item.list, item.key, data, quantity, notes)} {...parts} />;
+  return <ItemViewParts model={itemViewModel(item.list, item.key, data, { quantity, notes, weight, ofName: item.ofName })} {...parts} />;
 }
 
 /**
  * The facts and the text of an item, for each item type. The name and the parts of a character are not a part of the
  * view. The top part is a column; the frame gives the width.
  */
-export function ItemView({ item, quantity, notes, ...parts }: ItemViewProps): ReactNode {
+export function ItemView({ item, quantity, notes, weight, ...parts }: ItemViewProps): ReactNode {
   if ("custom" in item) return <ItemViewParts model={customItemViewModel(item.custom, item.facts, quantity)} {...parts} />;
-  return <LoadedItemView item={item} quantity={quantity} notes={notes} {...parts} />;
+  return <LoadedItemView item={item} quantity={quantity} notes={notes} weight={weight} {...parts} />;
 }

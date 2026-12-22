@@ -16,6 +16,7 @@ import { Checkbox, Field, FieldErrors, FieldLabel, Fieldset, NumberField, Select
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
 import { MAGIC_ITEM_NS, magicItemKey, tag, untag, WEAPON_NS } from "../../engine/content.ts";
+import { RARITIES } from "../../items/item-lines.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import {
   type BuilderType,
@@ -40,9 +41,8 @@ import { TogglePicker } from "./picker-fields.tsx";
 const MI = MAGIC_ITEM_NS;
 const W = WEAPON_NS;
 
-/** The old builder's types and rarities (subs.cljs ::mi/item-types, ::mi/rarities). */
+/** The old builder's types (subs.cljs ::mi/item-types). Its rarities (::mi/rarities) are RARITIES of item-lines.ts. */
 const TYPES = ["wondrous-item", "weapon", "armor", "ring", "wand", "rod", "scroll", "potion", "other"];
-const RARITIES = ["common", "uncommon", "rare", "very-rare", "legendary", "varies"];
 /** The alignments of the old attunement checkboxes, after Good and Evil. */
 const ALIGNMENTS = [
   "Lawful Good",
@@ -219,7 +219,7 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
       <FieldLabel label={label}>{control}</FieldLabel>
     </Field>
   );
-  const select = (name: string, values: string[], names: (v: string) => string, onSelect: (v: string) => void) => {
+  const select = (name: string, values: readonly string[], names: (v: string) => string, onSelect: (v: string) => void) => {
     const options = values.map((v): [string, string] => [v, names(v)]);
     return <Select value={orFirst(untag(get(name)), options)} options={options} onValueChange={onSelect} />;
   };

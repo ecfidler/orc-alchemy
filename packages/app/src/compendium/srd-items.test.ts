@@ -3,10 +3,12 @@
 // of a paragraph and each name of a table row in the equipment chapter of the SRD 5.1 text whose SHA-256 it records.
 
 import { beforeAll, describe, expect, test } from "vitest";
-import { type SrdListName, srdList } from "../engine/srd-lists.ts";
-import { PROPERTY_KEYS } from "../items/item-lines.ts";
+import { nameToKw } from "../engine/content.ts";
+import { srdList } from "../engine/srd-lists.ts";
+import { ITEM_WORDS, KEYS_OUTSIDE_SRD } from "../items/compendium-items.ts";
+import { magicItemBaseName, PROPERTY_KEYS, type Rec } from "../items/item-lines.ts";
 import names from "./fixtures/srd-5.1-item-names.json";
-import { ITEM_WORDS, loadSrd, MARK_WORDS, makeIndex, type TypeWord } from "./index.ts";
+import { loadSrd, makeIndex, TYPES, type TypeWord } from "./index.ts";
 import { loadSrdText, MARKED_LINK, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "./srd-text.ts";
 
 let gear: SrdGear;
@@ -16,7 +18,38 @@ beforeAll(async () => {
   [gear, armor, weaponProperties] = await Promise.all([loadSrdText("gear"), loadSrdText("armor"), loadSrdText("weapon-properties")]);
 });
 
-const keysOf = async (list: SrdListName) => new Set((await srdList(list)).map((item) => item.key));
+const keysOf = async (list: Parameters<typeof srdList>[0]) => new Set((await srdList(list)).map((item) => item.key));
+
+describe("the engine names outside SRD 5.1 (ORC-566)", () => {
+  test("each key of the list is in the engine, and each other engine item is in the index", async () => {
+    const index = makeIndex(await loadSrd(), undefined);
+    for (const [word, list] of [
+      ["weapons", "weapons"],
+      ["armor", "armor"],
+      ["gear", "equipment"],
+    ] as const) {
+      const outside = KEYS_OUTSIDE_SRD[word];
+      const engine = await keysOf(list);
+      for (const key of outside) expect(engine, key).toContain(key);
+      expect(index.items(word).map((item) => item.key)).toEqual([...engine].filter((key) => !outside.includes(key)));
+    }
+  });
+
+  test("the magic items: each name of the engine list that is not in the list of names is in the index, 327 names", async () => {
+    const outside = KEYS_OUTSIDE_SRD["magic-items"];
+    const engine = [...new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))))];
+    const items = makeIndex(await loadSrd(), undefined).items("magic-items");
+    expect(items.map((item) => item.key)).toEqual(engine.filter((key) => !outside.includes(key)));
+    expect(items).toHaveLength(327);
+  });
+
+  test("the magic items have the key of the name in the engine list, and there are 20 names in all", async () => {
+    const names = new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))));
+    for (const key of KEYS_OUTSIDE_SRD["magic-items"]) expect(names, key).toContain(key);
+    const counts = ITEM_WORDS.map((word) => new Set(KEYS_OUTSIDE_SRD[word]).size);
+    expect(counts).toEqual([3, 1, 6, 10]);
+  });
+});
 
 describe("gear.json", () => {
   test("46 items with a paragraph of their own, 46 items of a group, and 49 items with only facts", () => {
@@ -73,17 +106,17 @@ test("each name of the three files is in the SRD 5.1 text", () => {
   expect(gear.items.filter((item) => item.name === undefined)).toEqual(gear.items.filter((item) => item.group !== undefined));
 });
 
-test("each marked link has a mark word and a key of its type, and not the key of its own item", async () => {
+test("each marked link has a type word and a key of its type, and an item does not mark its own key", async () => {
   const index = makeIndex(await loadSrd(), undefined);
-  const lists: Record<(typeof ITEM_WORDS)[number], SrdListName> = { weapons: "weapons", armor: "armor", gear: "equipment", "magic-items": "magic-items" };
-  const itemKeys = Object.fromEntries(await Promise.all(ITEM_WORDS.map(async (word) => [word, await keysOf(lists[word])] as const)));
+  const words = TYPES.map((type) => type.word);
+  const groupKeys = new Set(gear.groups.map((group) => group.key));
   const items: { key: string }[] = [...gear.groups, ...gear.items, ...armor, ...weaponProperties.properties, ...weaponProperties.special];
   const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
   expect(marks.length).toBeGreaterThan(0);
   for (const { word, key, own } of marks) {
-    expect(MARK_WORDS, `${word}:${key}`).toContain(word);
-    const known = word in itemKeys ? itemKeys[word as keyof typeof itemKeys].has(key) : index.item(word as TypeWord, "SRD", key) !== undefined;
-    expect(known, `${word}:${key}`).toBe(true);
-    expect(key, `${word}:${key}`).not.toBe(own);
+    expect(words, `${word}:${key}`).toContain(word);
+    expect(index.item(word as TypeWord, "SRD", key), `${word}:${key}`).toBeDefined();
+    // The text of a group shows on the entry of each of its items, and the view takes the mark of the own item out.
+    if (!groupKeys.has(own)) expect(key, `${word}:${key}`).not.toBe(own);
   }
 });

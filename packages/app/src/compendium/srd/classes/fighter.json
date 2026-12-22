@@ -10,7 +10,7 @@
     "armorAndWeapons": [
       {
         "lead": "Armor:",
-        "text": "All armor, shields"
+        "text": "All armor, [[armor:shield|shields]]"
       },
       {
         "lead": "Weapons:",
@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) chain mail or (b) leather armor, longbow, and 20 arrows",
-          "(a) a martial weapon and a shield or (b) two martial weapons",
-          "(a) a light crossbow and 20 bolts or (b) two handaxes",
-          "(a) a dungeoneer’s pack or (b) an explorer’s pack"
+          "(a) [[armor:chain-mail|chain mail]] or (b) [[armor:leather|leather armor]], [[weapons:longbow|longbow]], and 20 [[gear:arrow|arrows]]",
+          "(a) a martial weapon and a [[armor:shield|shield]] or (b) two martial weapons",
+          "(a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) two [[weapons:handaxe|handaxes]]",
+          "(a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]"
         ]
       }
     ]
@@ -84,7 +84,7 @@
         {
           "heading": "Protection"
         },
-        "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield.",
+        "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a [[armor:shield|shield]].",
         {
           "heading": "Two-Weapon Fighting"
         },

@@ -2,7 +2,7 @@
 // the panel of the popup show, in the order of the box and the popup, and the values of the header boxes Weight,
 // Attuned and Gold. A pure model: the caller gives the loaded data (use-inventory.ts).
 
-import { MAGIC_ITEM_NS, magicItemName, nameToKw, untag } from "../engine/content.ts";
+import { MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, untag } from "../engine/content.ts";
 import type { Built2014, Engine, StrictEntity } from "../engine/engine.ts";
 import { customItems, storedItems } from "../engine/equipment.ts";
 import type { AcPick } from "../engine/play.ts";
@@ -11,6 +11,7 @@ import { type SpentCounts, spentCounts } from "../engine/spent.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
 import { keyOf, originPick, rootOf } from "../engine/strict.ts";
 import type { Coins, WeightRules } from "../engine/weight-rules.ts";
+import { itemWord, outsideSrd } from "./compendium-items.ts";
 import {
   type Attunement,
   attunement,
@@ -137,8 +138,6 @@ export interface InventoryData {
   engineWeights?: ReadonlyMap<string, number>;
   /** The name of the Compendium entry of an SRD magic item, when it is not the name of the item: "Weapon, +1". */
   entryNames?: ReadonlyMap<string, string>;
-  /** The type words of the Compendium that have entries: an item of another type has no link. */
-  compendiumWords?: readonly string[];
   /** The weight rules of the port (engine/weight-rules.ts). */
   rules: WeightRules;
   /** The size of a race by its key, from the record of the race; undefined when the record has none. */
@@ -157,16 +156,6 @@ const BUILT_LISTS: Record<ItemList, "weapons" | "armor" | "equipment" | "treasur
   "other-magic-items": "magic-items",
   equipment: "equipment",
   treasure: "treasure",
-};
-
-/** The type word of the Compendium entries of each engine list; Treasure has no entry. */
-const COMPENDIUM_WORDS: Partial<Record<ItemList, string>> = {
-  weapons: "weapons",
-  armor: "armor",
-  equipment: "gear",
-  "magic-weapons": "magic-items",
-  "magic-armor": "magic-items",
-  "other-magic-items": "magic-items",
 };
 
 const QUANTITY = "orcpub.dnd.e5.character.equipment/quantity";
@@ -200,18 +189,32 @@ function interactivity(identity: string, uses: ItemUses | undefined, consumable:
 /** True when the facts hold uses or Consumable by hand. */
 const byHand = (facts: ItemFacts) => facts.uses !== undefined || facts.consumable !== undefined;
 
+/** The text of the link to the entry: with the name of the entry when it is not the name of the item. */
+const linkText = (entry: string, name: string) => (entry === name ? "Open in the Compendium" : `Open "${entry}" in the Compendium`);
+
 /**
  * The link to the Compendium entry of an SRD item (inventory.md "The item panel"): "Open in the Compendium", or with
- * the name of the entry when it is not the name of the item. None when the Compendium has no entries of its type.
+ * the name of the entry when it is not the name of the item. None for treasure, which the Compendium does not have, and
+ * none for an item outside SRD 5.1.
  */
-export function compendiumLink(list: ItemList, key: string, name: string, words: readonly string[], entryName?: string): CompendiumLink | undefined {
-  const word = COMPENDIUM_WORDS[list];
-  if (word === undefined || !words.includes(word)) return undefined;
+export function compendiumLink(list: ItemList, key: string, name: string, entryName?: string): CompendiumLink | undefined {
+  const word = itemWord(list);
+  const entryKey = entryName === undefined ? key : nameToKw(entryName);
+  if (word === undefined || outsideSrd(word, entryKey)) return undefined;
   const entry = entryName ?? name;
   return {
-    to: `/compendium/${word}/srd/${encodeURIComponent(entryName === undefined ? key : nameToKw(entryName))}`,
-    text: entry === name ? "Open in the Compendium" : `Open "${entry}" in the Compendium`,
+    to: `/compendium/${word}/srd/${encodeURIComponent(entryKey)}`,
+    text: linkText(entry, name),
   };
+}
+
+/**
+ * The link to the Compendium entry of a homebrew magic item (ORC-567), which is the entry of the item and not of one of
+ * its base items: 'Open "Emberbrand" in the Compendium' for "Emberbrand, Longsword". The record is of an item that is on.
+ */
+export function homebrewLink(record: Rec, name: string): CompendiumLink {
+  const entry = magicItemName(record);
+  return { to: `/compendium/magic-items/homebrew/${encodeURIComponent(magicItemKey(record))}`, text: linkText(entry, name) };
 }
 
 /** What the readers of the rows share. */
@@ -272,7 +275,23 @@ const baseListOf = (list: ItemList): "weapons" | "armor" | undefined => (list ==
 interface HomebrewOf {
   record: Rec;
   ownName: boolean;
-  base?: { list: "weapons" | "armor"; key: string };
+  base?: BaseItem;
+}
+
+/** The base weapon or armor of a homebrew magic item, by its list and key. */
+interface BaseItem {
+  list: "weapons" | "armor";
+  key: string;
+}
+
+/**
+ * The base item of an engine option of a homebrew magic weapon or armor, by the key of the option and the key of the
+ * item: the one base for the key of the item, else the rest of "<key>-<base>". Undefined for another magic item.
+ */
+function homebrewBase(list: ItemList, key: string, own: string, record: Rec): BaseItem | undefined {
+  const baseList = baseListOf(list);
+  const base = key === own ? oneBase(record) : key.slice(own.length + 1);
+  return baseList && base ? { list: baseList, key: base } : undefined;
 }
 
 /**
@@ -286,8 +305,7 @@ function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefi
   const baseList = baseListOf(list);
   const record = homebrew.get(key);
   if (record !== undefined) {
-    const base = baseList && oneBase(record);
-    return { record, ownName: true, ...(baseList && base && { base: { list: baseList, key: base } }) };
+    return { record, ownName: true, base: homebrewBase(list, key, key, record) };
   }
   if (baseList === undefined) return undefined;
   const name = r.data.itemName(key);
@@ -298,15 +316,19 @@ function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefi
     if (name.startsWith(`${magicItemName(other)}, `) || isBase(key.slice(own.length + 1))) found = { own, record: other };
   }
   if (found === undefined) return undefined;
-  return { record: found.record, ownName: false, base: { list: baseList, key: key.slice(found.own.length + 1) } };
+  return { record: found.record, ownName: false, base: homebrewBase(list, key, found.own, found.record) };
 }
 
-/** The lb of one item of a row: a homebrew magic weapon or armor has the weight of its base item, and treasure none. */
-function weightOf(r: Reader, list: ItemList, key: string, homebrew: HomebrewOf | undefined): number | undefined {
+/** The lb of one item: a homebrew magic weapon or armor has the weight of its base item, and treasure none. */
+function weightOf(list: ItemList, key: string, base: BaseItem | undefined, engineWeights: InventoryData["engineWeights"]): number | undefined {
   if (list === "treasure") return undefined;
-  const [weightList, weightKey] = homebrew?.base ? [homebrew.base.list, homebrew.base.key] : [list, key];
-  return itemWeight(weightList, weightKey, r.data.engineWeights?.get(itemIdentity(weightList, weightKey)));
+  const [weightList, weightKey] = base ? [base.list, base.key] : [list, key];
+  return itemWeight(weightList, weightKey, engineWeights?.get(itemIdentity(weightList, weightKey)));
 }
+
+/** The lb of one engine option of a homebrew magic item, for the list to add from, by the rule of the row. */
+export const homebrewWeight = (list: ItemList, key: string, record: Rec, engineWeights: InventoryData["engineWeights"]): number | undefined =>
+  weightOf(list, key, homebrewBase(list, key, magicItemKey(record), record), engineWeights);
 
 /** The row of an SRD item, a homebrew magic item, or an item of a pick. */
 function engineItem(r: Reader, list: ItemList, key: string, quantity: number): InventoryItem {
@@ -333,8 +355,8 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     ...(own.notes && { notes: own.notes }),
     ...(byHand(own) && { usesByHand: true as const }),
     ...(usable && interactivity(identity, itemUses(list, key, { byHand: own.uses }), itemConsumable(list, key, { byHand: own.consumable }), quantity, r.spent)),
-    weight: weightOf(r, list, key, homebrew),
-    ...(usable && !record && { link: compendiumLink(list, key, name, r.data.compendiumWords ?? [], r.data.entryNames?.get(key)) }),
+    weight: weightOf(list, key, homebrew?.base, r.data.engineWeights),
+    ...(usable && { link: record ? homebrewLink(record, name) : compendiumLink(list, key, name, r.data.entryNames?.get(key)) }),
     lineKey: key,
   };
 }

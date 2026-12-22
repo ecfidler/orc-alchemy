@@ -401,6 +401,19 @@ test("the stored magic items are listed by name; each can be turned off and dele
   expect(screen.queryByText(/There is no homebrew in this browser/)).toBeNull();
 });
 
+test("the name of a magic item that is on links to its entry; the name of an item that is off is text (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems(engine().readServerEdn(readFileSync(join(fixturesDir, "magic-items", "custom-items.edn"), "utf8")));
+  renderPage();
+  const section = within(await screen.findByRole("region", { name: "Magic items" }));
+  const link = (name: string) => section.queryByRole("link", { name })?.getAttribute("href");
+  expect(link("Warden's Plate")).toBe("/compendium/magic-items/homebrew/wardens-plate");
+  expect(link("Emberbrand")).toBe("/compendium/magic-items/homebrew/emberbrand");
+  fireEvent.click(section.getByRole("checkbox", { name: "Emberbrand" }));
+  await waitFor(() => expect(link("Emberbrand")).toBeUndefined());
+  expect(section.getByRole("rowheader", { name: "Emberbrand" })).toBeTruthy();
+  expect(link("Warden's Plate")).toBeTruthy();
+});
+
 test("the New content menu opens the form of a type, and only the items of a type with a form have an Edit link", async () => {
   await load("warlock-test-content.orcbrew");
   const { item } = engine().validate.spell({

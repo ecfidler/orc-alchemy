@@ -1,10 +1,11 @@
-// The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of the nine types, the items
+// The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of its types, the items
 // of the SRD and of each pack that is on, and for a type and a key, the item that a character gets. It has no UI. The
 // pages read only this module. Some types do not have all pages (ORC-404): see `pages` of CompendiumType.
 //
-// The SRD items of eight types come from srd/index.json, and the SRD spells from the engine's spells.json. The pack
-// items come from the store's `homebrew` view, which holds only the packs that are on, without their items that are
-// off. The index needs no build of a character.
+// The SRD items of eight types come from srd/index.json, the SRD spells from the engine's spells.json, and the items of
+// the item types from the engine lists (item-types.ts). The pack items come from the store's `homebrew` view, which holds
+// only the packs that are on, without their items that are off. The homebrew magic items come from the store's
+// `magicItemsOn`, which holds the items that are on (ORC-567). The index needs no build of a character.
 
 import { CONTENT_TYPES, disabledInFile, isMap, itemsAt, optionKeyOf, setItems, tag, untag } from "../engine/content.ts";
 import type { ContentType } from "../engine/engine.ts";
@@ -12,22 +13,32 @@ import { featPrereqText } from "../engine/feat-text.ts";
 import { abilityOfKey, capitalized, SKILLS } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spell-records.ts";
 import { srdList } from "../engine/srd-lists.ts";
+import { ITEM_WORDS, type ItemWord } from "../items/compendium-items.ts";
+import { itemIdentity } from "../items/identity.ts";
+import { magicItemList } from "../items/item-lines.ts";
+import {
+  type BaseRecords,
+  given,
+  homebrewMagicItems,
+  ITEM_TYPES,
+  type ItemColumns,
+  type ItemFields,
+  isItemType,
+  loadBases,
+  loadTypeItems,
+  type SrdTypeItem,
+} from "./item-types.ts";
 
-/** The nine types, by the word of each in an address, in the order of the Scope table of the spec. */
-const TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+/** The types whose items a pack can hold, by the word of each in an address, in the order of the Scope table of the spec. */
+const PACK_TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+
+type PackTypeWord = (typeof PACK_TYPE_WORDS)[number];
+
+/** All types, in the order of the Scope table: the types of the packs, then the item types. */
+const TYPE_WORDS = [...PACK_TYPE_WORDS, ...ITEM_WORDS] as const;
 
 /** A type of the Compendium, as the word in its address. */
 export type TypeWord = (typeof TYPE_WORDS)[number];
-
-/**
- * The type words of the four item types (ORC-555, compendium.md "A marked link"). A mark of the SRD text files can name
- * them. Their entries come with ORC-566 and ORC-567; until then the index has no item of them, so a mark of them shows
- * its text and no link.
- */
-export const ITEM_WORDS = ["weapons", "armor", "gear", "magic-items"] as const;
-
-/** The type words that a marked link can have: the nine types and the four item types. */
-export const MARK_WORDS: readonly string[] = [...TYPE_WORDS, ...ITEM_WORDS];
 
 export interface CompendiumType {
   word: TypeWord;
@@ -36,8 +47,8 @@ export interface CompendiumType {
   /** The words of the type in a sentence: "eldritch invocation", "eldritch invocations". */
   one: string;
   many: string;
-  /** The content type of a pack item of the type. */
-  contentType: ContentType;
+  /** The content type of a pack item of the type. An item type has none: no pack holds its items. */
+  contentType?: ContentType;
   /**
    * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "list": a
    * list and the entries, with no card. The eldritch invocations have no card: the entry of the Warlock links to their
@@ -54,8 +65,12 @@ const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { subclasses: 
 /** The key of the class whose entry links to the list of the eldritch invocations, and its SRD name. */
 export const INVOCATIONS_CLASS = { key: "warlock", name: "Warlock" };
 
-/** The nine types of the index, in the order of the Scope table of the spec. */
-export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
+/** The types of the index, in the order of the Scope table of the spec. */
+export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word): CompendiumType => {
+  if (isItemType(word)) {
+    const { name, one, many } = ITEM_TYPES[word];
+    return { word, name, one, many, pages: "all" };
+  }
   const contentType = `orcpub.dnd.e5/${word}` as ContentType;
   const { one, many } = CONTENT_TYPES.find((t) => t.type === contentType)!;
   return { word, name: capitalized(many), one, many, contentType, pages: PAGES[word] ?? "all" };
@@ -68,16 +83,25 @@ export const CARD_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type
 export const LIST_TYPES: readonly CompendiumType[] = TYPES.filter((type) => type.pages === "all" || type.pages === "list");
 
 /**
- * The source of an item: the SRD, or a stored pack by its name (the key of the `homebrew` map, not `option-pack`).
- * `name` is the display name of the pack, when it has one (ORC-412).
+ * A stored pack as a source, by its name (the key of the `homebrew` map, not `option-pack`). `name` is the display name
+ * of the pack, when it has one (ORC-412).
  */
-export type Source = "SRD" | { pack: string; name?: string };
+export interface PackSource {
+  pack: string;
+  name?: string;
+}
+
+/** The source of an item: the SRD, a stored pack, or the store of the homebrew magic items, which are in no pack (ORC-567). */
+export type Source = "SRD" | "Homebrew" | PackSource;
+
+/** True for a stored pack. */
+export const isPack = (source: Source): source is PackSource => typeof source === "object";
 
 /**
  * The fields that the lists and the relations between entries use. A type has only its own fields, and a field that a
  * pack does not give is absent.
  */
-export interface ListFields {
+export interface ListFields extends ItemColumns {
   /** A subclass: the key of its class. No list shows it: the class entry finds its subclasses by it. */
   class?: string;
   /** A subrace: the key of its race. The races list puts the subrace under the race that a character gets for the key. */
@@ -102,7 +126,7 @@ interface SrdItem extends ListFields {
   name: string;
 }
 
-export interface CompendiumItem extends ListFields {
+export interface CompendiumItem extends ListFields, ItemFields {
   type: TypeWord;
   source: Source;
   /** The key of the engine option: the key that a character stores. */
@@ -111,7 +135,7 @@ export interface CompendiumItem extends ListFields {
   name: string;
   /** A pack item only: its key in the pack, which the address of its homebrew form uses. It can differ from key. */
   packKey?: string;
-  /** A pack item only: its record, as the pack stores it (Transit-encoded). */
+  /** A pack item or a homebrew magic item only: its record, as the store has it (Transit-encoded). */
   record?: Record<string, unknown>;
   /** A spell only: its record, as the spell view reads it. A pack spell has the fields that the pack gives. */
   spell?: SpellRecord;
@@ -119,8 +143,12 @@ export interface CompendiumItem extends ListFields {
 
 /** The SRD content of the index, which loadSrd gives. */
 export interface SrdContent {
-  /** The SRD items of the eight types that are not spells. */
-  index: Record<Exclude<TypeWord, "spells">, SrdItem[]>;
+  /** The SRD items of the eight types that have a text in srd/index.json. */
+  index: Record<Exclude<PackTypeWord, "spells">, SrdItem[]>;
+  /** The SRD items of the item types. */
+  items: Record<ItemWord, SrdTypeItem[]>;
+  /** The base items of the homebrew magic weapons and armor. */
+  bases: BaseRecords;
   /** The class keys of each SRD spell. */
   spellClasses: Record<string, string[]>;
   /** The SRD spells, as the engine's spells.json has them. */
@@ -134,11 +162,13 @@ let loading: Promise<SrdContent> | undefined;
  * tries again.
  */
 export function loadSrd(): Promise<SrdContent> {
-  loading ??= Promise.all([import("./srd/index.json"), import("./srd/spell-classes.json"), srdList("spells")]).then(
-    ([index, spellClasses, spells]) => ({
+  loading ??= Promise.all([import("./srd/index.json"), import("./srd/spell-classes.json"), srdList("spells"), loadTypeItems(), loadBases()]).then(
+    ([index, spellClasses, spells, items, bases]) => ({
       index: index.default as SrdContent["index"],
       spellClasses: spellClasses.default as SrdContent["spellClasses"],
       spells: spells as unknown as SpellRecord[],
+      items,
+      bases,
     }),
     (error) => {
       loading = undefined;
@@ -149,10 +179,11 @@ export function loadSrd(): Promise<SrdContent> {
 }
 
 /**
- * The types for which a character gets the SRD item when the SRD has the key. For each other type, a pack item wins
- * over the SRD item. For all types, the last pack that has the key wins over the packs before it.
+ * The types for which a character gets the SRD item when the SRD has the key, and not the item of a pack or the homebrew
+ * magic item. For each other type, a pack item wins over the SRD item. For all types, the last pack that has the key
+ * wins over the packs before it.
  */
-const SRD_FIRST = new Set<TypeWord>(["feats", "invocations", "boons"]);
+const SRD_FIRST = new Set<TypeWord>(["feats", "invocations", "boons", "magic-items"]);
 
 /** The ability increases of a pack race or subrace as short text: "Wis +2, Dex +1". Absent without any. */
 function abilityText(abilities: unknown): string | undefined {
@@ -199,14 +230,14 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
   }
   if (type === "backgrounds") fields.skills = skillText(field("profs"));
   if (type === "feats") fields.prerequisite = featPrereqText(record, raceName);
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  return given(fields);
 }
 
 /**
  * The items of one type in one pack, in the order of the pack. An item that the old app's flag turns off is left out, as
  * the engine leaves it out. `raceName` gives the name of the race that a character gets for a key.
  */
-function packTypeItems(type: TypeWord, source: Exclude<Source, "SRD">, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
+function packTypeItems(type: PackTypeWord, source: PackSource, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
   const items = itemsAt(plugin, tag(`orcpub.dnd.e5/${type}`)) ?? {};
   return Object.entries(items).flatMap(([tagged, value]) => {
     if (!isMap(value) || disabledInFile(value)) return [];
@@ -239,27 +270,46 @@ export interface CompendiumIndex {
   pack(pack: string): { name: string; on: boolean };
   /** The item of the type with the key that a character gets, or undefined when no source has the key. */
   itemFor(type: TypeWord, key: string): CompendiumItem | undefined;
+  /**
+   * The item that a character gets in place of this item, or undefined when a character gets this item. The engine
+   * compares the option keys of a homebrew magic item: a character does not get the item when the SRD has each of them.
+   * One exception: a homebrew item with the name of a magic item outside SRD 5.1, such as "Alchemy Jug", gives undefined.
+   * When the engine has each of its options, the character gets the engine item, but the Compendium has no entry of
+   * that item to link to.
+   */
+  usedInstead(item: CompendiumItem): CompendiumItem | undefined;
   /** The counts of the type for the first page: the SRD items and the homebrew items. */
   counts(type: TypeWord): { srd: number; homebrew: number };
   /** The class keys of a spell item (spec "The spells of a class"). */
   spellClasses(spell: CompendiumItem): string[];
 }
 
-/** The text of a source, for a map key: "" for the SRD, else "pack:" and the pack name. */
-const sourceId = (source: Source) => (source === "SRD" ? "" : `pack:${source.pack}`);
+/** The text of a source, for a map key: "pack:" and the pack name for a pack, else the word of the source. */
+const sourceId = (source: Source) => (isPack(source) ? `pack:${source.pack}` : source);
 
 /**
  * The index of the SRD content and the homebrew, the store's `homebrew` view: the packs that are on, without their
  * items that are off, or undefined with none. The order of its packs is the order in which the engine reads them, so
  * the last pack in it wins. `names` gives the display name of each pack that has one, by its stored name (ORC-412).
+ * `magicItems` are the homebrew magic items that are on, the store's `magicItemsOn`.
  */
-export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | undefined, names: Record<string, string> = {}): CompendiumIndex {
+export function makeIndex(
+  srd: SrdContent,
+  homebrew: Record<string, object> | undefined,
+  names: Record<string, string> = {},
+  magicItems: readonly object[] = [],
+): CompendiumIndex {
   const packs = Object.entries(homebrew ?? {}).filter(([, plugin]) => !disabledInFile(plugin));
   const displayName = (pack: string) => (Object.hasOwn(names, pack) ? names[pack] : undefined);
   const all = new Map<TypeWord, CompendiumItem[]>();
-  // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
+  // The races come before the feats in PACK_TYPE_WORDS, and the last race with a key is the one that a character gets.
   const raceName = (key: string) => all.get("races")?.findLast((race) => race.key === key)?.name ?? key;
-  for (const type of TYPE_WORDS) {
+  for (const type of ITEM_WORDS)
+    all.set(type, [
+      ...srd.items[type].map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
+      ...(type === "magic-items" ? homebrewMagicItems(magicItems, srd.bases).map((item): CompendiumItem => ({ type, source: "Homebrew", ...item })) : []),
+    ]);
+  for (const type of PACK_TYPE_WORDS) {
     const srdItems = type === "spells" ? srd.spells.map((spell) => ({ key: spell.key, name: spell.name, spell })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),
@@ -273,17 +323,32 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
   for (const items of all.values()) for (const item of items) bySource.set(`${item.type} ${sourceId(item.source)} ${item.key}`, item);
   const items = (type: TypeWord) => all.get(type)!;
   const item = (type: TypeWord, source: Source, key: string) => bySource.get(`${type} ${sourceId(source)} ${key}`);
+  const itemFor = (type: TypeWord, key: string) => {
+    const srdItem = item(type, "SRD", key);
+    if (srdItem !== undefined && SRD_FIRST.has(type)) return srdItem;
+    const last = packs.findLast(([pack]) => item(type, { pack }, key) !== undefined);
+    return last === undefined ? (srdItem ?? item(type, "Homebrew", key)) : item(type, { pack: last[0] }, key);
+  };
+  // The SRD magic items by the identity of each engine option: one key in two engine lists is two options.
+  const srdOptions = new Map(
+    srd.items["magic-items"].flatMap(({ key, engineRecord, optionKeys }) =>
+      (optionKeys ?? []).map((option) => [itemIdentity(magicItemList(engineRecord!), option), item("magic-items", "SRD", key)!] as const),
+    ),
+  );
   const pluginClasses = all.get("classes")!.filter((c) => c.record !== undefined);
 
   return {
     items,
     item,
     pack: (pack) => ({ name: displayName(pack) ?? pack, on: packs.some(([name]) => name === pack) }),
-    itemFor(type, key) {
-      const srdItem = item(type, "SRD", key);
-      if (srdItem !== undefined && SRD_FIRST.has(type)) return srdItem;
-      const last = packs.findLast(([pack]) => item(type, { pack }, key) !== undefined);
-      return last === undefined ? srdItem : item(type, { pack: last[0] }, key);
+    itemFor,
+    usedInstead(own) {
+      if (own.source === "Homebrew") {
+        const used = (own.optionKeys ?? []).map((option) => srdOptions.get(itemIdentity(magicItemList(own.record!), option)));
+        return used.every((srdItem) => srdItem !== undefined) ? used[0] : undefined;
+      }
+      const used = itemFor(own.type, own.key);
+      return used === own ? undefined : used;
     },
     counts(type) {
       const srdCount = items(type).filter((i) => i.source === "SRD").length;

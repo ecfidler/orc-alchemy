@@ -4,13 +4,13 @@
 import { ButtonLink, SectionRule } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { editPath, type FromEntry } from "../components/HomebrewBuilder.tsx";
+import { editPath, type FromEntry, magicItemEditPath } from "../components/HomebrewBuilder.tsx";
 import { useItemPartLevel } from "../components/item-headings.ts";
 import { Fact } from "../components/SpellView.tsx";
 import { isMap } from "../engine/content.ts";
 import { descriptionParts } from "../engine/spell-text.ts";
 import { PACT_BOON_ID } from "./EntryText.tsx";
-import { type CompendiumIndex, type CompendiumItem, TYPES, type TypeWord } from "./index.ts";
+import { type CompendiumIndex, type CompendiumItem, isPack, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 
 export { useLoaded } from "./use-loaded.ts";
@@ -29,14 +29,20 @@ export function Relation({ index, type, itemKey }: { index: CompendiumIndex; typ
   );
 }
 
+/** The address of the homebrew form of an item; undefined for an SRD item, and for a type with no form. */
+function formPath({ source, type, key, packKey }: CompendiumItem): string | undefined {
+  if (source === "Homebrew") return magicItemEditPath(key);
+  const contentType = TYPES.find((t) => t.word === type)?.contentType;
+  return isPack(source) && contentType && packKey !== undefined ? editPath(contentType, source.pack, packKey) : undefined;
+}
+
 /**
- * The Edit button of a pack item: it opens the homebrew form of the item, which returns to this entry (ORC-400). A pact
- * boon has no entry: its form returns to the Pact Boon feature of the Warlock entry that shows it.
+ * The Edit button of a homebrew item, of a pack or a magic item: it opens the form of the item, which returns to this
+ * entry (ORC-400). A pact boon has no entry: its form returns to the Pact Boon feature of the Warlock entry that shows it.
  */
 export function EditButton({ item }: { item: CompendiumItem }) {
   const { pathname } = useLocation();
-  if (item.source === "SRD" || item.packKey === undefined) return null;
-  const to = editPath(TYPES.find((t) => t.word === item.type)!.contentType, item.source.pack, item.packKey);
+  const to = formPath(item);
   return to === undefined ? null : (
     <ButtonLink icon="pencil" render={<Link to={to} state={{ entry: item.type === "boons" ? `${pathname}#${PACT_BOON_ID}` : pathname } satisfies FromEntry} />}>
       Edit

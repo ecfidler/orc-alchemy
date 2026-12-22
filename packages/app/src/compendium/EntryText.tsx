@@ -34,8 +34,7 @@ export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.
 
 /**
  * The address that a marked link opens, or undefined when no item has the key, or with no index. A mark of a pact boon
- * opens boonPath. A mark of an item type (ITEM_WORDS of index.ts) gives undefined until its entries come (ORC-566,
- * ORC-567).
+ * opens boonPath. A mark of a magic item has the key of its name.
  */
 function linkTo(index: CompendiumIndex | undefined, word: string, key: string): string | undefined {
   if (index === undefined || !isTypeWord(word)) return undefined;
@@ -46,6 +45,9 @@ function linkTo(index: CompendiumIndex | undefined, word: string, key: string): 
   const item = index.itemFor(word, key);
   return item && entryPath(item);
 }
+
+/** The address of the entry of a gear item, for the contents of a pack in the item view; undefined for an item with no entry. */
+export const gearLink = (index: CompendiumIndex | undefined, key: string) => linkTo(index, "gear", key);
 
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
 function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {

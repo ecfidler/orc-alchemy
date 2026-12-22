@@ -14,7 +14,7 @@
       },
       {
         "lead": "Weapons:",
-        "text": "Simple weapons, shortswords"
+        "text": "Simple weapons, [[weapons:shortsword|shortswords]]"
       },
       {
         "lead": "Tools:",
@@ -25,7 +25,11 @@
     "startingEquipment": [
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
-        "list": ["(a) a shortsword or (b) any simple weapon", "(a) a dungeoneer’s pack or (b) an explorer’s pack", "10 darts"]
+        "list": [
+          "(a) a [[weapons:shortsword|shortsword]] or (b) any simple weapon",
+          "(a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]",
+          "10 [[weapons:dart|darts]]"
+        ]
       }
     ]
   },
@@ -59,23 +63,23 @@
       "name": "Unarmored Defense",
       "level": 1,
       "text": [
-        "Beginning at 1st level, while you are wearing no armor and not wielding a shield, your AC equals 10 + your Dexterity modifier + your Wisdom modifier."
+        "Beginning at 1st level, while you are wearing no armor and not wielding a [[armor:shield|shield]], your AC equals 10 + your Dexterity modifier + your Wisdom modifier."
       ]
     },
     {
       "name": "Martial Arts",
       "level": 1,
       "text": [
-        "At 1st level, your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are shortswords and any simple melee weapons that don’t have the two-handed or heavy property.",
-        "You gain the following benefits while you are unarmed or wielding only monk weapons and you aren’t wearing armor or wielding a shield:",
+        "At 1st level, your practice of martial arts gives you mastery of combat styles that use unarmed strikes and monk weapons, which are [[weapons:shortsword|shortswords]] and any simple melee weapons that don’t have the two-handed or heavy property.",
+        "You gain the following benefits while you are unarmed or wielding only monk weapons and you aren’t wearing armor or wielding a [[armor:shield|shield]]:",
         {
           "list": [
             "You can use Dexterity instead of Strength for the attack and damage rolls of your unarmed strikes and monk weapons.",
             "You can roll a d4 in place of the normal damage of your unarmed strike or monk weapon. This die changes as you gain monk levels, as shown in the Martial Arts column of the Monk table.",
-            "When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a quarterstaff, you can also make an unarmed strike as a bonus action, assuming you haven’t already taken a bonus action this turn."
+            "When you use the Attack action with an unarmed strike or a monk weapon on your turn, you can make one unarmed strike as a bonus action. For example, if you take the Attack action and attack with a [[weapons:quarterstaff|quarterstaff]], you can also make an unarmed strike as a bonus action, assuming you haven’t already taken a bonus action this turn."
           ]
         },
-        "Certain monasteries use specialized forms of the monk weapons. For example, you might use a club that is two lengths of wood connected by a short chain (called a nunchaku) or a sickle with a shorter, straighter blade (called a kama). Whatever name you use for a monk weapon, you can use the game statistics provided for the weapon."
+        "Certain monasteries use specialized forms of the monk weapons. For example, you might use a [[weapons:club|club]] that is two lengths of wood connected by a short chain (called a nunchaku) or a [[weapons:sickle|sickle]] with a shorter, straighter blade (called a kama). Whatever name you use for a monk weapon, you can use the game statistics provided for the weapon."
       ]
     },
     {
@@ -108,7 +112,7 @@
       "name": "Unarmored Movement",
       "level": 2,
       "text": [
-        "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a shield. This bonus increases when you reach certain monk levels, as shown in the Monk table.",
+        "Starting at 2nd level, your speed increases by 10 feet while you are not wearing armor or wielding a [[armor:shield|shield]]. This bonus increases when you reach certain monk levels, as shown in the Monk table.",
         "At 9th level, you gain the ability to move along vertical surfaces and across liquids on your turn without falling during the move."
       ]
     },
