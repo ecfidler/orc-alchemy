@@ -3,7 +3,7 @@ import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AMOUNT_NOTE } from "./AmountField.tsx";
 import { CostButton, CostMenu, ResourceGroup, ResourceOption } from "./Resource.tsx";
-import { UseBubble } from "./UseBubble.tsx";
+import { UseBubble, UseCount } from "./UseBubble.tsx";
 
 afterEach(cleanup);
 
@@ -377,4 +377,39 @@ test("a cost menu that becomes disabled keeps the focus and its place in the Tab
   fireEvent.keyDown(button, { key: "ArrowDown" });
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(screen.queryByRole("menu")).toBeNull();
+});
+
+/** A count whose spent uses the test owns. */
+function OwnedCount({ uses, maxCircles, start = 0 }: { uses: number; maxCircles?: number; start?: number }) {
+  const [spent, setSpent] = useState(start);
+  return <UseCount title="Well" uses={uses} maxCircles={maxCircles} unit="buckets" spent={spent} onSpentChange={setSpent} />;
+}
+
+test("a use count shows circles up to 8 by default, and up to maxCircles when it is set (ORC-561)", () => {
+  const { rerender } = render(<OwnedCount uses={8} />);
+  expect(circles("Well").querySelectorAll(".ui-slot-circle")).toHaveLength(8);
+  rerender(<OwnedCount uses={4} maxCircles={4} />);
+  fireEvent.click(circle("Well", 0));
+  expect(circles("Well").getAttribute("aria-valuetext")).toBe("1 of 4 spent");
+  expect(circle("Well", 0).hasAttribute("data-marked")).toBe(true);
+});
+
+test("a use count above maxCircles shows the uses left in a pill, which opens Spend, Regain and Set (ORC-561)", () => {
+  render(<OwnedCount uses={7} maxCircles={4} />);
+  expect(screen.queryByRole("slider")).toBeNull();
+  const pill = screen.getByRole("button", { name: "Well, 7 of 7 buckets left" });
+  expect(pill.textContent).toBe("7");
+  fireEvent.click(pill);
+  const popup = screen.getByRole("dialog", { name: "Well" });
+  fireEvent.change(within(popup).getByRole("textbox", { name: "Amount" }), { target: { value: "3" } });
+  fireEvent.click(within(popup).getByRole("button", { name: "Spend" }));
+  expect(screen.getByRole("button", { name: "Well, 4 of 7 buckets left" }).textContent).toBe("4");
+});
+
+test("a use count without onSpentChange takes no clicks", () => {
+  const { rerender } = render(<UseCount title="Tickets" uses={10} spent={10} unit="buckets" />);
+  expect(screen.getByRole("img", { name: "Tickets, 0 of 10 buckets left" }).hasAttribute("data-spent")).toBe(true);
+  rerender(<UseCount title="Tickets" uses={2} spent={1} />);
+  expect(screen.getByRole("img", { name: "Tickets uses spent: 1 of 2" })).toBeTruthy();
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
 });

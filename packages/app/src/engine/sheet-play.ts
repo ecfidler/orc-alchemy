@@ -3,6 +3,7 @@
 // short (ORC-486).
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
+import type { UsesByHand } from "../items/item-changes.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";
@@ -72,6 +73,21 @@ export interface SheetPlay extends FeaturesRecord {
   onAddCustom?: (fields: CustomFields) => void;
   /** Saves the form "Change Shrine water" of a custom item, as one sheet change (ORC-559). The change has no toast. */
   onChangeCustom?: (item: InventoryItem, fields: CustomFields) => void;
+  /**
+   * Takes 1 from the quantity of a consumable item after a click on its Use button, as one sheet change (ORC-560). The
+   * toast says "Potion of Healing: 1 used, 2 left." and has an Undo button.
+   */
+  onUseItem?: (item: InventoryItem) => void;
+  /**
+   * Saves the uses form of an item: its uses and Consumable by hand, as one sheet change (ORC-560). The toast says
+   * "Staff of Fire: the interactivity is set by hand.".
+   */
+  onItemUses?: (item: InventoryItem, change: UsesByHand) => void;
+  /**
+   * Removes the uses and Consumable by hand of an item, as one sheet change, after "Back to the SRD interactivity", or
+   * "Remove the interactivity" of a custom item (ORC-560). The toast has an Undo button.
+   */
+  onItemUsesBack?: (item: InventoryItem) => void;
   /** The identity of the item that the button "Open" of the toast opens in the Inventory popup (ORC-559); none for no button. */
   statusItem?: string;
   /**

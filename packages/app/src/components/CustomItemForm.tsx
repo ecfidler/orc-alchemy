@@ -2,12 +2,14 @@
 // one from the list to add from, and "Change Shrine water" changes one from Edit of the item panel. It shows in the
 // panel of the Inventory popup. A save with a problem does not save, and the field lists its problem.
 //
-// The field Uses comes with the uses form (ORC-560).
+// The uses fields and Consumable are the fields of the uses form (ItemUsesForm.tsx, ORC-560).
 import { AMOUNT_NOTE, Button, Field, FieldLabel, Label, NumberField, Radio, RadioGroup, selectOnFocus, TextArea, TextInput } from "@orc-alchemy/ui";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { type CustomFields, NAME_PROBLEM } from "../items/item-adds.ts";
 import { isQuantity } from "../items/item-changes.ts";
+import { readUsesDraft, type UsesProblems, usesDraft } from "../items/uses-form.ts";
 import { PANEL_HEADING_CLASS } from "./InventoryItemPanel.tsx";
+import { ItemUsesFields } from "./ItemUsesForm.tsx";
 
 /** The title of the form that adds a custom item. */
 export const CUSTOM_ITEM = "Custom item";
@@ -50,7 +52,9 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
   const [weight, setWeight] = useState(amountText(start.weight));
   const [cost, setCost] = useState(amountText(start.cost));
   const [notes, setNotes] = useState(start.notes ?? "");
+  const [uses, setUses] = useState(() => usesDraft(start.uses, start.consumable ?? false));
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [usesProblems, setUsesProblems] = useState<UsesProblems>({});
   const errors = (field: string) => (problems[field] ? [problems[field]] : []);
 
   const save = (event: FormEvent) => {
@@ -62,9 +66,20 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
       ...(weightOf === null && { weight: AMOUNT_NOTE }),
       ...(costOf === null && { cost: AMOUNT_NOTE }),
     };
+    const read = readUsesDraft(uses);
     setProblems(found);
-    if (Object.keys(found).length > 0 || !isQuantity(quantity) || weightOf === null || costOf === null) return;
-    onSubmit({ name: name.trim(), type, quantity, weight: weightOf, cost: costOf, notes: notes.trim() === "" ? undefined : notes });
+    setUsesProblems(read.problems);
+    if (Object.keys(found).length > 0 || Object.keys(read.problems).length > 0 || !isQuantity(quantity) || weightOf === null || costOf === null) return;
+    onSubmit({
+      name: name.trim(),
+      type,
+      quantity,
+      weight: weightOf,
+      cost: costOf,
+      notes: notes.trim() === "" ? undefined : notes,
+      uses: read.uses,
+      consumable: read.consumable,
+    });
   };
 
   return (
@@ -108,6 +123,7 @@ export function CustomItemForm({ title, start, submit, onSubmit, onCancel }: Cus
       <FieldLabel label="Notes">
         <TextArea rows={3} value={notes} onValueChange={setNotes} />
       </FieldLabel>
+      <ItemUsesFields name={name.trim() || title} value={uses} onChange={setUses} problems={usesProblems} />
       <div className="mt-2 flex flex-wrap gap-3">
         <Button type="submit" variant="solid" className="max-[600px]:min-h-10">
           {submit}

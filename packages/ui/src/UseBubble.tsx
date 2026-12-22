@@ -248,6 +248,80 @@ function Pool({
   );
 }
 
+/** The count rule of the use bubble: one circle for each use up to this many uses; more uses show a pool. */
+export const MAX_CIRCLES = 8;
+
+export type UseCountProps = {
+  /** The name of the thing with the uses. It names the circles, the number and its popup. */
+  title: string;
+  /** The number of uses. */
+  uses: number;
+  /** The spent uses, 0 by default. */
+  spent?: number;
+  /** The name of the unit for more than one, in lower case, for the name of the number: "cups". */
+  unit?: string;
+  /** The most circles that show. More uses show the number in a pill. MAX_CIRCLES by default, the count rule of the use bubble. */
+  maxCircles?: number;
+  /** Makes the uses change, as for `UseBubble`. Without it, the count shows the spent uses and takes no clicks. */
+  onSpentChange?: (spent: number) => void;
+};
+
+/**
+ * The count of a use bubble with no outline, for one line of a list: one
+ * circle for each use, as `UseBubble` draws them, up to `maxCircles`. More
+ * uses show the uses left in a pill. With `onSpentChange`, a click on the
+ * number opens the popup of a pool, with Spend, Regain and Set. The pill
+ * has no minus and no plus, so that the count fits a short line.
+ */
+export function UseCount({ title, uses, spent: spentProp, unit, maxCircles = MAX_CIRCLES, onSpentChange }: UseCountProps) {
+  const [open, setOpen] = useState(false);
+  const spent = spentOf(spentProp, uses);
+  if (uses <= 0) return null;
+  if (uses <= maxCircles)
+    return (
+      <span className="ui-use-count">
+        <SlotCircles
+          label={onSpentChange ? title : `${title} uses spent`}
+          count={uses}
+          marked={spent}
+          color="info"
+          mark="slash"
+          onChange={onSpentChange}
+          valueText={(marked, count) => `${marked} of ${count} spent`}
+        />
+      </span>
+    );
+  const left = uses - spent;
+  const name = `${title}, ${left} of ${uses}${unit ? ` ${unit.toLowerCase()}` : ""} left`;
+  if (!onSpentChange)
+    return (
+      <span role="img" aria-label={name} className="ui-use-count-pill" data-spent={left <= 0 ? "" : undefined}>
+        {left}
+      </span>
+    );
+  return (
+    <SmallPopup
+      open={open}
+      onOpenChange={setOpen}
+      title={title}
+      trigger={
+        <Button variant="bare" className="ui-use-count-pill" aria-label={name} data-spent={left <= 0 ? "" : undefined}>
+          {left}
+        </Button>
+      }
+    >
+      <PoolForm
+        left={left}
+        max={uses}
+        onLeft={(next) => {
+          onSpentChange(uses - Math.max(0, Math.min(uses, next)));
+          setOpen(false);
+        }}
+      />
+    </SmallPopup>
+  );
+}
+
 /**
  * The popup of a pool: an Amount field, then Spend, Regain and Set to. With no
  * number, the popup stays open and a note says so; its space is kept, so the

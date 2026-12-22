@@ -12,7 +12,7 @@
 // As the list of the character, it is a list of buttons with a roving tabindex: the arrow keys move between the rows,
 // and Tab goes from a row to its plus.
 import { Button, Label, ListRow, Select } from "@orc-alchemy/ui";
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { TYPES } from "../compendium/index.ts";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
@@ -64,14 +64,26 @@ type Shown = { row: AddRow } | { custom: string } | null;
  * The two panes of the list to add from: the list at the left, the item or the form of a custom item at the right. On a
  * phone they are two views. `onAdded` counts each add of this visit, for "2 added" in the bar.
  */
-export function InventoryAddPanes({ items, controls, onAdded }: { items: readonly InventoryItem[]; controls: ItemControls; onAdded: () => void }) {
+export function InventoryAddPanes({
+  items,
+  controls,
+  onAdded,
+  panes: panesRef,
+}: {
+  items: readonly InventoryItem[];
+  controls: ItemControls;
+  onAdded: () => void;
+  /** The ref of the element of the panes, for the popup that holds them; else the panes keep their own ref. */
+  panes?: RefObject<HTMLDivElement>;
+}) {
   const phone = usePhone();
   const rows = useAddRows();
   const [query, setQuery] = useState("");
   const [view, setView] = useState<AddType | null>(null);
   const [shown, setShown] = useState<Shown>(null);
   const [itemView, setItemView] = useState(false);
-  const panes = useRef<HTMLDivElement>(null);
+  const ownPanes = useRef<HTMLDivElement>(null);
+  const panes = panesRef ?? ownPanes;
   const show = (next: Shown) => {
     setShown(next);
     if (phone) setItemView(next !== null);
@@ -91,7 +103,7 @@ export function InventoryAddPanes({ items, controls, onAdded }: { items: readonl
       ? panes.current?.querySelector<HTMLElement>(`[data-pane=item] [${PANEL_HEADING}], [data-pane=item] h3`)
       : panes.current?.querySelector<HTMLElement>(`[${ADD_SEARCH}] input`);
     target?.focus({ preventScroll: true });
-  }, [itemView]);
+  }, [itemView, panes]);
   return (
     <div ref={panes} className={PANES}>
       <div data-pane="list" hidden={phone && itemView} className={LIST_PANE}>

@@ -5,7 +5,18 @@ import type { AcPick } from "../engine/play.ts";
 import { equipPair, type ItemsContext } from "../items/equipped.ts";
 import { equipInventoryItem, type Inventory, type InventoryItem, inventoryNameOf } from "../items/inventory.ts";
 import { type AddOption, addCustom, addedToast, addItem, type CustomFields, changeCustom } from "../items/item-adds.ts";
-import { type RemoveUndo, removedToast, removeItem, setItemNotes, setItemQuantity, undoRemove } from "../items/item-changes.ts";
+import {
+  type RemoveUndo,
+  removedToast,
+  removeItem,
+  setItemNotes,
+  setItemQuantity,
+  setUsesByHand,
+  type UsesByHand,
+  undoRemove,
+  usesByHandOf,
+} from "../items/item-changes.ts";
+import { backToast, removedInteractivityToast, setByHandToast, usedToast } from "../items/item-uses.ts";
 import { useCharacter } from "../state/character.ts";
 import { changeWith, changeWithStatus } from "./sheet-change.ts";
 
@@ -67,6 +78,44 @@ export function addInventoryOption(content: Content, option: AddOption, had: num
 export function addCustomInventoryItem(fields: CustomFields): { status: string; identity: string } {
   const added = changeWith((entity) => addCustom(engine(), entity, fields));
   return { status: addedToast(fields.name.trim(), 0), identity: added?.identity ?? "" };
+}
+
+/** A change with the text of its toast and its Undo, which applies one sheet change. */
+export interface UndoableChange {
+  status: string;
+  undo: () => void;
+}
+
+/** Writes the uses and Consumable by hand of an item, as one sheet change. */
+const writeUsesByHand = (identity: string, change: UsesByHand) =>
+  useCharacter.getState().sheetChange((entity) => setUsesByHand(engine(), entity, identity, change));
+
+/**
+ * Takes 1 from the quantity of a consumable item, as one sheet change (ORC-560). Returns the toast, "Potion of Healing:
+ * 1 used, 2 left.", with its Undo, which writes the quantity before the Use; null at a quantity of 0.
+ */
+export function spendConsumable(item: InventoryItem): UndoableChange | null {
+  if (item.quantity <= 0) return null;
+  changeQuantity(item, item.quantity - 1);
+  return { status: usedToast(item.name, item.quantity - 1), undo: () => changeQuantity(item, item.quantity) };
+}
+
+/** Saves the uses form of an item, as one sheet change (ORC-560). Returns the toast: "Staff of Fire: the interactivity is set by hand." */
+export function changeItemUses(item: InventoryItem, change: UsesByHand): string {
+  writeUsesByHand(item.identity, change);
+  return setByHandToast(item.name);
+}
+
+/**
+ * Removes the uses and Consumable by hand of an item, as one sheet change (ORC-560): back to the source, or for a custom
+ * item no interactivity. Returns the toast with its Undo, which writes them again.
+ */
+export function itemUsesBack(item: InventoryItem): UndoableChange {
+  const entity = useCharacter.getState().entity;
+  const before = entity ? usesByHandOf(entity, item.identity) : {};
+  writeUsesByHand(item.identity, {});
+  const status = "custom" in item.view ? removedInteractivityToast(item.name) : backToast(item.name, item.homebrew);
+  return { status, undo: () => writeUsesByHand(item.identity, before) };
 }
 
 /** Saves the form of a custom item, as one sheet change (ORC-559). The change has no toast. */

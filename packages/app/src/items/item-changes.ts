@@ -87,6 +87,28 @@ export function setItemNotes(e: Engine, entity: StrictEntity, identity: string, 
   return id === "" ? next : changeItemFacts(e, next, id, { notes: notes.trim() === "" ? undefined : notes });
 }
 
+/** The uses and Consumable by hand of an item: what the uses form writes, and what the back link takes away and Undo gives back. */
+export type UsesByHand = Pick<ItemFacts, "uses" | "consumable">;
+
+/** The uses and Consumable by hand of an item; a part that it does not have is undefined. */
+export function usesByHandOf(entity: StrictEntity, identity: string): UsesByHand {
+  const { uses, consumable } = itemFacts(entity, identity);
+  return { uses, consumable };
+}
+
+/**
+ * Writes the uses and Consumable of an item by hand (inventory.md "The uses form"). They take the place of the uses of
+ * the source as a whole. A part with the value undefined goes: both undefined is the way back to the source. The other
+ * facts stay. For a custom item they are the uses fields.
+ */
+export function setUsesByHand(e: Engine, entity: StrictEntity, identity: string, change: UsesByHand): StrictEntity {
+  const ref = refOf(entity, identity);
+  if (ref === null) return entity;
+  const next = withCustomIds(e, entity);
+  const id = factsIdentity(next, ref);
+  return id === "" ? next : changeItemFacts(e, next, id, { uses: change.uses, consumable: change.consumable });
+}
+
 /** What the remove of an item asks about first (inventory.md "Remove an item"): the parts of the user that go with it. */
 export const REMOVE_NOTES = "The notes";
 export const REMOVE_USES = "The uses that you set by hand";

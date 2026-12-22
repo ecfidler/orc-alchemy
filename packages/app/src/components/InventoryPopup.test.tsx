@@ -127,9 +127,12 @@ test("a row shows the quantity, the blue mark of the uses and the tag Attuned; t
   const row = dialog().getByRole("button", { name: "Wand Of Web, 7 of 7 charges left, Attuned" });
   expect(row.textContent).toBe("Wand Of Web7 / 7Attuned");
   expect(dialog().getByRole("button", { name: "Handaxe ×2" }).textContent).toBe("Handaxe ×2");
-  // The quantity box: the quantity, the uses as text and when they come back.
-  const box = document.querySelector("[data-pane=item] dl");
-  expect(box?.textContent).toBe("Quantity1Uses7 / 77 of 7 charges leftComes backDawn (1d6 + 1)");
+  // The quantity box: the quantity, then the count in the use bubble, with when the uses come back in its tag (ORC-560).
+  expect(document.querySelector("[data-pane=item] dl")?.textContent).toBe("Quantity1");
+  const count = within(document.querySelector<HTMLElement>("[data-pane=item]")!).getByRole("group", { name: "Charges" });
+  expect(count.textContent).toContain("Dawn (1d6 + 1)");
+  // With no play controls, the circles show the spent uses and take no clicks.
+  expect(within(count).getByRole("img", { name: "Charges uses spent: 0 of 7" })).toBeTruthy();
 });
 
 test("the item panel of a custom item: the type line, the notes one time, and no link", () => {

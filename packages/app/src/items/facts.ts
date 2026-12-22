@@ -75,7 +75,7 @@ export type Size = (typeof SIZES)[number];
 // for an empty value, which the write leaves out.
 
 /** The object without its undefined values; undefined when none stays. */
-function compact<T extends object>(value: T): T | undefined {
+export function compact<T extends object>(value: T): T | undefined {
   const kept = Object.fromEntries(Object.entries(value).filter(([, part]) => part !== undefined));
   return Object.keys(kept).length > 0 ? (kept as T) : undefined;
 }
