@@ -4,7 +4,7 @@ title: "Issue tracker: Linear"
 description: "How agents create, read, and update issues in the Linear team Orc Alchemy."
 tags: [agents, linear]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T03:31:36Z }
+generated: { by: claude-code/agent, at: 2026-12-22T21:04:12Z }
 ---
 
 # Issue tracker: Linear
@@ -34,8 +34,8 @@ The terms have the same meaning as in Linear (ORC-279).
 
 - **A product** is a Linear initiative: Alchemy 5e, PubDoor, 2024 engine, Demiplane. A product does not end.
 - **A project** is one feature or deliverable, for example "Spells panel". It has a proof, and it ends with the status Completed. Before 2026-11-20, the docs named this a milestone (M9, E1).
-- **A milestone** is a stage inside one project. The standard milestones are "Decisions", "Build" and "Feedback". "Decisions" holds the map, research, prototype and decision issues. "Build" holds the issues that the spec makes. "Feedback" holds the one feedback issue: the notes of the owner after some days of use of the finished feature (ORC-403). The `project-workflow` skill creates the milestone and its issue after the build merges. A small project has no milestones.
-- **An upkeep project** holds the bugs and follow-ups of one product that are not part of a feature. There is one for each product and each quarter, for example "Alchemy 5e upkeep 2026 Q4".
+- **A milestone** is a stage inside one project. The standard milestones are "Decisions" and "Build". "Decisions" holds the map, research, prototype and decision issues. "Build" holds the issues that the spec makes. A small project has no milestones.
+- **An upkeep project** holds the bugs and follow-ups of one product that are not part of a feature, and the feedback issue of each finished feature. There is one for each product and each quarter, for example "Alchemy 5e upkeep 2026 Q4".
 
 The free plan has a limit of 250 issues that are not archived. Linear archives a closed issue (Done, Canceled or Duplicate) by itself only after the project of the issue has the status Completed. The issue and the project must then stay unchanged for the auto-archive period of the team (1 month). Thus each project must end, and no issue stays outside a project (ORC-278).
 
@@ -54,10 +54,11 @@ Some versions of the Linear tools cannot create an initiative. If `addInitiative
 - An issue of a feature goes in the project of the feature: `save_issue` with `project`. If the project has milestones, set `milestone` also.
 - Other issues go in the upkeep project of the product for the current quarter. If it does not exist, create it as a project with the status `started`.
 - A follow-up that is found after a project is Completed goes in the upkeep project.
+- A feedback issue, "Feedback: <project name>", goes in the upkeep project and has no milestone. It holds the notes of the owner after some days of use of the finished feature (ORC-403). The `project-workflow` skill creates it when it closes the project. In the feature project, it would keep the project open, and the closed issues out of the archive, until the owner has time for the notes (ORC-580).
 
 ### Close a project
 
-Do these steps in this order, when all the work of the project is merged, the feedback PR included.
+Do these steps in this order, when the build of the project is merged. Do not wait for the feedback of the owner.
 
 1. Move each open issue of the project to the upkeep project of the product.
 2. Set the project to Completed: `save_project` with `id` and `state: "completed"`. This is the last write.
