@@ -1,0 +1,182 @@
+// Tests of the Inventory model (ORC-556, docs/design/inventory.md "The Inventory", "The order of the items" and "The
+// count"): the rows, the groups of the list, the header values and the link rule, from a saved character.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, expect, test } from "vitest";
+import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { addCustomItem, itemWeights, setCarried, setQuantity } from "../engine/equipment.ts";
+import { loadSheetContent } from "../engine/sheet-content.ts";
+import { keyToName } from "../engine/sheet-text.ts";
+import { setSpentCounts } from "../engine/spent.ts";
+import { srdList } from "../engine/srd-lists.ts";
+import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
+import { type ItemInfoOf, itemInfoOf } from "./equipped.ts";
+import { changeItemFacts } from "./facts.ts";
+import { compendiumLink, countReading, countText, type InventoryData, inventoryGroups, inventoryOf, isCoin } from "./inventory.ts";
+import { loadItemData } from "./item-data.ts";
+import type { Rec } from "./item-lines.ts";
+
+let info: ItemInfoOf;
+let engineWeights: Map<string, number>;
+let rules: WeightRules;
+beforeAll(async () => {
+  rules = await loadWeightRules();
+  await loadEngine();
+  await loadItemData();
+  info = itemInfoOf(await srdList("armor"), await srdList("magic-items"));
+  engineWeights = await itemWeights();
+});
+
+const readJson = (file: string) => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters", file), "utf8"));
+/** fighter-20: plate and a shield worn, a +1 longsword, an attuned Amulet of Health; a longsword, a handaxe and chain mail from the picks. */
+const fighter = (): StrictEntity => readJson("fighter-20.strict.json");
+const data = (): InventoryData => ({ info, itemName: keyToName, engineWeights, rules });
+const inventory = (entity: StrictEntity, extra: Partial<InventoryData> = {}) => inventoryOf(entity, engine().evaluate(entity).built, { ...data(), ...extra });
+
+/** Adds an item to a stored list, as the Equipment step does. */
+function withItem(entity: StrictEntity, list: string, key: string, quantity = 1) {
+  const e = engine();
+  // The engine adds an item as equipped; the user takes it out of use.
+  const added = setCarried(e, e.addInventoryItem(entity, list, key) as StrictEntity, list, key, false);
+  return quantity === 1 ? added : setQuantity(e, added, list, key, quantity);
+}
+
+test("the groups: Equipped first in the order of the box, then the types, with no empty group", () => {
+  const groups = inventoryGroups(inventory(fighter()).items);
+  // The chain mail of the pick is not worn: it is in Armor.
+  expect(groups.map((group) => group.heading)).toEqual(["Equipped", "Armor", "Gear", "Treasure"]);
+  const equipped = groups[0].items.map((item) => item.identity);
+  // Weapons, then armor and shield, then magic items; by name in each type.
+  expect(equipped.indexOf("weapons/longsword")).toBeLessThan(equipped.indexOf("armor/plate"));
+  expect(equipped.indexOf("armor/plate")).toBeLessThan(equipped.indexOf("other-magic-items/amulet-of-health"));
+});
+
+test("a Longsword that is equipped is in Equipped, a Dagger that is not is in Weapons", () => {
+  const entity = withItem(fighter(), "weapons", "dagger", 2);
+  const groups = inventoryGroups(inventory(entity).items);
+  const group = (identity: string) => groups.find((g) => g.items.some((item) => item.identity === identity))?.heading;
+  expect(group("weapons/longsword")).toBe("Equipped");
+  expect(group("weapons/dagger")).toBe("Weapons");
+  expect(groups.find((g) => g.heading === "Weapons")?.items[0]).toMatchObject({ name: "Dagger", quantity: 2 });
+});
+
+test("the search keeps the items whose name has the text, in their groups", () => {
+  const entity = withItem(fighter(), "weapons", "dagger", 2);
+  const groups = inventoryGroups(inventory(entity).items, "dag");
+  expect(groups.map((g) => [g.heading, g.items.map((item) => item.name)])).toEqual([["Weapons", ["Dagger"]]]);
+  expect(inventoryGroups(inventory(entity).items, "zzz")).toEqual([]);
+});
+
+test("each coin with a count is a Treasure row with no link and no weight; the total counts the coins one time", () => {
+  const inv = inventory(fighter(), { compendiumWords: ["weapons", "armor", "gear", "magic-items"] });
+  const gp = inv.items.find((item) => item.identity === "treasure/gp");
+  expect(gp).toMatchObject({ type: "treasure", quantity: 15, weight: undefined, link: undefined });
+  expect(isCoin(gp!)).toBe(true);
+  expect(inventoryGroups(inv.items).at(-1)).toMatchObject({ heading: "Treasure", items: [gp] });
+  expect(inv.gold).toBe(15);
+  // Strength 20, Medium: 300 lb.
+  expect(inv.weight.capacity).toBe(300);
+  expect(inv.weight.mark).toBeNull();
+  const items = inv.items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0);
+  expect(inv.weight.total).toBeCloseTo(items + 15 / 50, 2);
+});
+
+test("given a Dice set, which has no weight, the row has no weight and the total does not change", () => {
+  const before = inventory(fighter()).weight.total;
+  const inv = inventory(withItem(fighter(), "equipment", "dice-set"));
+  expect(inv.items.find((item) => item.identity === "equipment/dice-set")?.weight).toBeUndefined();
+  expect(inv.weight.total).toBe(before);
+});
+
+test("with no size choice stored, the size of the race applies", () => {
+  // fighter-20 is a human, Strength 20.
+  expect(inventory(fighter(), { raceSize: (race) => (race === "human" ? "large" : undefined) }).weight.capacity).toBe(600);
+  expect(inventory(fighter(), { raceSize: () => undefined }).weight.capacity).toBe(300);
+});
+
+test("a homebrew magic weapon or armor has the weight of its base item", async () => {
+  const MI = "~:orcpub.dnd.e5.magic-items/";
+  const magicItems: Rec[] = [
+    { [`${MI}name`]: "Frost Fang", [`${MI}type`]: "~:weapon", [`${MI}subtypes`]: ["~:longsword"] },
+    { [`${MI}name`]: "Twin Edge", [`${MI}type`]: "~:weapon", [`${MI}subtypes`]: ["~:longsword", "~:greataxe"] },
+    { [`${MI}name`]: "Emberplate", [`${MI}type`]: "~:armor", [`${MI}subtypes`]: ["~:chain-mail", "~:plate"] },
+    { [`${MI}name`]: "Frost Shield", [`${MI}type`]: "~:armor", [`${MI}subtypes`]: ["~:shield"] },
+  ];
+  const content = { homebrew: undefined, magicItems };
+  const e = engine();
+  let entity = fighter();
+  for (const [list, key] of [
+    ["magic-weapons", "frost-fang"],
+    ["magic-weapons", "twin-edge-greataxe"],
+    ["magic-armor", "emberplate-chain-mail"],
+    ["magic-armor", "frost-shield"],
+  ]) {
+    entity = e.addInventoryItem(entity, list, key) as StrictEntity;
+  }
+  const built = e.evaluate(entity, content).built;
+  const names = (await loadSheetContent(built, content)).itemNames;
+  const homebrew = new Map([
+    ["frost-fang", magicItems[0]],
+    ["twin-edge", magicItems[1]],
+    ["emberplate", magicItems[2]],
+    ["frost-shield", magicItems[3]],
+  ]);
+  const { items } = inventoryOf(entity, built, { ...data(), homebrew, itemName: (key) => names.get(key) ?? keyToName(key) });
+  const row = (identity: string) => items.find((item) => item.identity === identity);
+  expect(row("magic-weapons/frost-fang")).toMatchObject({ name: "Frost Fang", homebrew: true, leftOut: false, weight: 3 });
+  expect(row("magic-weapons/twin-edge-greataxe")).toMatchObject({ name: "Twin Edge, Greataxe", homebrew: true, weight: 7 });
+  expect(row("magic-weapons/twin-edge-greataxe")?.link).toBeUndefined();
+  expect(row("magic-armor/emberplate-chain-mail")).toMatchObject({ name: "Emberplate, Chain mail", homebrew: true, leftOut: false, weight: 55 });
+  // The Shield has its weight from the item data.
+  expect(row("magic-armor/frost-shield")).toMatchObject({ name: "Frost Shield", homebrew: true, leftOut: false, weight: 6 });
+});
+
+test("the Attuned count, and the tag Attuned on the attuned item only", () => {
+  const inv = inventory(fighter());
+  expect(inv.attunement).toMatchObject({ count: 1, over: false });
+  expect(inv.items.filter((item) => item.attuned).map((item) => item.identity)).toEqual(["other-magic-items/amulet-of-health"]);
+});
+
+test("the count of a row: the amount times the quantity, less the spent uses; it reads in words", () => {
+  const e = engine();
+  let entity = withItem(fighter(), "other-magic-items", "wand-of-magic-missiles", 2);
+  entity = setSpentCounts(e, entity, new Map([["item/other-magic-items/wand-of-magic-missiles", 4]]));
+  const wand = inventory(entity).items.find((item) => item.identity === "other-magic-items/wand-of-magic-missiles");
+  expect(wand?.count).toMatchObject({ left: 10, count: 14, unit: "charge" });
+  expect(countText(wand!.count!)).toBe("10 / 14");
+  expect(countReading(wand!.count!)).toBe("10 of 14 charges left");
+  expect(wand?.count?.comesBack).toMatch(/^Dawn/);
+});
+
+test("a stored magic item that the content does not have is left out: no equip, no uses, no link", () => {
+  // As a saved character keeps a homebrew wand after the user turned its pack off.
+  const entity = fighter() as Record<string, { "~:orcpub.entity.strict/key": string; "~:orcpub.entity.strict/options": object[] }[]>;
+  entity["~:orcpub.entity.strict/selections"]
+    .find((selection) => selection["~:orcpub.entity.strict/key"] === "~:other-magic-items")
+    ?.["~:orcpub.entity.strict/options"].push({ "~:orcpub.entity.strict/key": "~:wand-of-embers" });
+  const { items } = inventory(entity);
+  const wand = items.find((item) => item.identity === "other-magic-items/wand-of-embers");
+  expect(wand).toMatchObject({ leftOut: true, equipped: false, attuned: false, homebrew: true, type: "magic-item" });
+  expect(wand?.count).toBeUndefined();
+  expect(inventoryGroups(items).find((g) => g.items.includes(wand!))?.heading).toBe("Magic items");
+});
+
+test("a custom item: its type, its facts and its notes", () => {
+  const e = engine();
+  let entity = addCustomItem(e, fighter(), "custom-equipment");
+  const [, id] = JSON.stringify(entity).match(/"~:orc-alchemy.items\/id":"(\w+)"/) ?? [];
+  entity = changeItemFacts(e, entity, `custom/${id}`, { weight: 0.5, notes: "From the shrine." });
+  const custom = inventory(entity).items.find((item) => item.identity === `custom/${id}`);
+  expect(custom).toMatchObject({ type: "gear", weight: 0.5, notes: "From the shrine.", lineKey: "custom-equipment:0" });
+  expect(custom?.view).toEqual({ custom: "gear", facts: { weight: 0.5, notes: "From the shrine." } });
+});
+
+test("the link: none while the Compendium has no item entries; with them, the entry name when it is not the name", () => {
+  expect(inventory(fighter()).items.some((item) => item.link)).toBe(false);
+  expect(compendiumLink("weapons", "longsword", "Longsword", ["weapons"])).toEqual({ to: "/compendium/weapons/srd/longsword", text: "Open in the Compendium" });
+  expect(compendiumLink("magic-weapons", "longsword-1", "Longsword +1", ["magic-items"], "Weapon, +1")).toEqual({
+    to: "/compendium/magic-items/srd/weapon-1",
+    text: 'Open "Weapon, +1" in the Compendium',
+  });
+  expect(compendiumLink("treasure", "moonstone", "Moonstone", ["weapons", "armor", "gear", "magic-items"])).toBeUndefined();
+});

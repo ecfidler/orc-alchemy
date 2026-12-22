@@ -36,7 +36,9 @@ export function isSrd52Loaded(): boolean {
 export function loadSrd52(): Promise<Pack> {
   if (cachedSrd52) return Promise.resolve(cachedSrd52);
   if (!pendingSrd52) {
-    pendingSrd52 = import("../../content/srd52.json", { with: { type: "json" } })
+    // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+    // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+    pendingSrd52 = import("../../content/srd52.json")
       .then(({ default: raw }) => hydrateSrd52(raw))
       .finally(() => {
         pendingSrd52 = null;

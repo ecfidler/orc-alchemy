@@ -45,6 +45,7 @@ import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import { useInventory } from "../items/use-inventory.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
@@ -274,6 +275,8 @@ function changeOrganization(next: Organization) {
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
   const entity = useCharacter((state) => state.entity);
+  // The items of the character, for the Inventory popup (ORC-556).
+  const inventory = useInventory();
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
   // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
@@ -331,6 +334,7 @@ function SheetPage() {
           <CharacterSheet
             sheet={sheet}
             characterId={id}
+            inventory={inventory}
             onSpendSlots={(group, spent) => spend(sheet, group, spent)}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{
@@ -539,8 +543,13 @@ export const routes: RouteObject[] = [
             handle: page("standard"),
             lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
           },
-          // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
-          { path: "dev/ui", handle: page("full", "UI gallery"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
+          // The gallery of the UI package (ORC-417), with the item view of the app (ORC-555). Its own chunk; Preferences has
+          // the only link to it.
+          {
+            path: "dev/ui",
+            handle: page("full", "UI gallery"),
+            lazy: () => import("../items/item-view-gallery.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
+          },
           {
             path: "*",
             handle: page("text"),

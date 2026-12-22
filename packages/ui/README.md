@@ -866,6 +866,18 @@ bun run test       # vitest
   or a state of one, add it to a section: `src/gallery/gallery.test.tsx`
   fails for a component with no section. Use the page to try a control by
   hand and to take a screenshot of a control alone.
+  - `Gallery({ sections? })`: `sections` are sections of the app. They
+    come after the sections of the package (ORC-555). The package cannot
+    import the parts of the app, thus the app gives them. The sections
+    of the app can have 5e words. The sections of the package stay free
+    of them.
+  - `GallerySection`: the type of a section: `id`, the anchor of the
+    section; `title`; `shows`, the names of the parts that it shows; and
+    `Body`, the component that draws it.
+  - `Example({ label, children, className? })`: one state of a part, with
+    a small label above it, for example "Disabled".
+  - `Examples({ children, stack? })`: the examples of a section in a row
+    that wraps. `stack` puts them in a column, for wide examples.
 - `./testing`: test helpers for Vitest with Testing Library. An app that
   uses them installs `@testing-library/react` (an optional peer).
   - `answerConfirmDialog(answer)`: waits for the confirm dialog, clicks
