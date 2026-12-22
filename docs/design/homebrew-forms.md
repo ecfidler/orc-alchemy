@@ -1370,6 +1370,16 @@ them.
 * A row has the rules of a feature row of the Review interactivity page: the
   item, the matched sentence, the suggestion in the uses fields of the
   form, and a checkbox. Save writes the checked rows, as the form does.
+* The route is `/content/review-abilities`. The number in the line counts
+  the magic items with a suggestion that are not skipped. A hint alone
+  gives no line.
+* The import result shows the line only when a magic item of the file has
+  a suggestion. The number is of all stored magic items, as the page lists
+  them.
+* A magic item with Consumable on has no row.
+* The skipped rows are in `localStorage` under a key of their own,
+  `skipped-magic-items`, by item key. Delete and a rename forget the
+  skipped row of the item.
 * "Abilities" replaces "uses" in the texts of this page only. The field
   labels stay. In the other texts, ORC-547 changed the word to
   "Interactivity".

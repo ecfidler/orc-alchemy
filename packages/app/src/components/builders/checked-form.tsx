@@ -74,6 +74,12 @@ function goTo(list: Element) {
 /** The lists of problems that the form shows, in the order of the page. */
 const problemLists = (frame: HTMLElement | null) => [...(frame?.querySelectorAll("ul.ui-field-errors") ?? [])];
 
+/** Puts the focus in the first field of the frame that shows a problem, and brings it into view. */
+export function goToFirstProblem(frame: HTMLElement | null) {
+  const first = problemLists(frame)[0];
+  if (first) goTo(first);
+}
+
 export interface ShownProblems {
   /** The problems that the form shows now: give them to the Form and to FormProblems. */
   shown: Problem[];
@@ -103,9 +109,7 @@ export function useShownProblems(problems: Problem[], record: ItemRecord, initia
 
   // After a try, the focus goes to the first field with a problem. The lists are in the page after the render.
   useEffect(() => {
-    if (tries === 0) return;
-    const first = problemLists(frame.current)[0];
-    if (first) goTo(first);
+    if (tries > 0) goToFirstProblem(frame.current);
   }, [tries, frame]);
 
   const [items, setItems] = useState<string[]>([]);

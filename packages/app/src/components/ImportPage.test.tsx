@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
+import { MI, magicItem } from "../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listCharacters } from "../storage/characters.ts";
@@ -244,6 +245,27 @@ test("a bundle's magic items load before its characters, so their keys resolve; 
   expect(within(imported).queryByRole("list", { name: /^Missing choices/ })).toBeNull();
   expect(within(imported).getByRole("alert").textContent).toMatch(/^Magic item skipped: Broken Shield: .*type is invalid/);
   expect(useHomebrew.getState().magicItems.map((r) => r.id)).toEqual(["circlet-of-the-hawk", "emberbrand", "pearl-of-stillwater", "wardens-plate"]);
+});
+
+test("the import result has the line of the abilities to review, when a magic item of the file has a suggestion (ORC-569)", async () => {
+  const horn = magicItem("Horn of Dawn", "wondrous-item", {
+    [`${MI}rarity`]: "~:rare",
+    [`${MI}description`]: "Once used, it can't be used again until the next dawn.",
+  });
+  const plain = magicItem("Plain Ring", "ring", { [`${MI}rarity`]: "~:common", [`${MI}description`]: "A plain ring." });
+  const importItems = async (magicItems: object[], loaded: string) => {
+    choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [], magicItems }));
+    await screen.findByText(loaded);
+  };
+  const line = () => screen.queryByText(/may have active abilities/);
+
+  renderPage();
+  await importItems([horn, plain], "Loaded 2 magic items");
+  expect(line()?.textContent).toBe("1 magic item may have active abilities to track during play. Review it");
+  expect(screen.getByRole("link", { name: "Review it" }).getAttribute("href")).toBe("/content/review-abilities");
+  // The stored horn still has a suggestion, but no item of this file has one.
+  await importItems([plain], "Loaded 1 magic item");
+  expect(line()).toBeNull();
 });
 
 // ORC-70: duplicate-external-b over -a has four key conflicts, custom-lineage among them.

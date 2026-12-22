@@ -415,9 +415,9 @@ export function Help({ children }: { children: ReactNode }) {
 }
 
 /** A full-width "Add x" button under a list. The "+" is not a part of its name. */
-export function AddButton({ onClick, children }: { onClick: () => void; children: string }) {
+export function AddButton({ onClick, name, children }: { onClick: () => void; name?: string; children: string }) {
   return (
-    <Button wide onClick={onClick} className="mt-[10px]">
+    <Button wide aria-label={name} onClick={onClick} className="mt-[10px]">
       <PixelIcon name="plus" />
       {children}
     </Button>
