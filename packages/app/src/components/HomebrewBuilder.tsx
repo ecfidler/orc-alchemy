@@ -229,7 +229,8 @@ function BuilderForm({
       // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
       // an entry, open the entry of the saved item. A pact boon has no entry, so
       // its form returns to the place that it opened from.
-      const type = TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
+      // A magic item has no content type, and neither have the item types of the Compendium.
+      const type = builder.contentType && TYPES.find((t) => t.contentType === builder.contentType && t.pages !== "none");
       const key = builder.contentType && optionKeyOf(builder.contentType, item);
       if (from === undefined) navigate(fromPack === undefined || outside ? "/content" : packPath(optionPack));
       else navigate(type && key ? entryPath({ type: type.word, source: { pack: optionPack }, key }) : from);

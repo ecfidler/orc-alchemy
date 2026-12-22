@@ -176,6 +176,34 @@ test("the SRD background: the facts of the file with no Tools line, the feature 
   expect(screen.getByRole("table", { name: "d8, Personality Trait" })).toBeTruthy();
   // The marked link of the file opens the class entry.
   expect(href("cleric")).toBe("/compendium/classes/srd/cleric");
+  // The equipment opens the gear entries (ORC-566).
+  expect(href("vestments")).toBe("/compendium/gear/srd/vestements");
+  expect(href("common clothes")).toBe("/compendium/gear/srd/clothes-common");
+  expect(document.body.textContent).not.toContain("[[");
+});
+
+test("the entries of a weapon, an armor and a pack of gear: the item view, with links in the contents and the text (ORC-566)", async () => {
+  renderAt("/compendium/weapons/srd/dagger");
+  await heading("Dagger");
+  expect(href("Weapons")).toBe("/compendium/weapons");
+  expect(await screen.findByText("Simple melee weapon")).toBeTruthy();
+  expect(facts()).toEqual(["Damage: 1d4 piercing", "Properties: Finesse, Light, Thrown (range 20/60)", "Weight: 1 lb.", "Cost: 2 gp"]);
+  expect(parts()).toEqual(["Properties"]);
+  cleanup();
+  renderAt("/compendium/armor/srd/scale-mail");
+  await heading("Scale mail");
+  expect(href("Armor")).toBe("/compendium/armor");
+  expect(await screen.findByText("Medium armor")).toBeTruthy();
+  cleanup();
+  renderAt("/compendium/gear/srd/explorers-pack");
+  await heading("Explorer's Pack");
+  expect(href("Gear")).toBe("/compendium/gear");
+  await screen.findByText("Equipment pack");
+  expect(href("Torch × 10")).toBe("/compendium/gear/srd/torch");
+  cleanup();
+  renderAt("/compendium/gear/srd/lantern-hooded");
+  await heading("Lantern, hooded");
+  expect((await screen.findByRole("link", { name: "oil" })).getAttribute("href")).toBe("/compendium/gear/srd/oil");
 });
 
 test("a pack background, and a pack item with only a name", async () => {

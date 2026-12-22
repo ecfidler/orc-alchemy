@@ -1,5 +1,6 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
-// "The entry frame", "The text of an entry" and "The parts of each type"), and of the eldritch invocations (ORC-398).
+// "The entry frame", "The text of an entry" and "The parts of each type"), of the eldritch invocations (ORC-398), and
+// of the item types, which show the item view of the Inventory (ORC-566).
 // The text of an SRD item comes from its SRD text file, which loads when the entry opens; the text of a pack item comes
 // from its record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
 // SpellEntry.tsx.
@@ -15,8 +16,9 @@ import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { featIncreaseText } from "../engine/feat-text.ts";
 import { TOOL_CHOICES } from "../engine/origin-detail.ts";
 import { capitalized } from "../engine/sheet-text.ts";
+import { ItemView } from "../items/ItemView.tsx";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
-import { EntryText } from "./EntryText.tsx";
+import { EntryText, itemLinkIn } from "./EntryText.tsx";
 import {
   EditButton,
   ENTRY_HEADING,
@@ -43,6 +45,7 @@ import {
   TYPES,
   type TypeWord,
 } from "./index.ts";
+import { ITEM_TYPES, isItemType } from "./item-types.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { SpellParts } from "./SpellEntry.tsx";
 import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdInvocation, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
@@ -154,6 +157,7 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
   if (item.type === "spells") return <SpellParts item={item} index={index} />;
+  if (isItemType(item.type)) return <ItemView item={{ list: ITEM_TYPES[item.type].list, key: item.key }} index={index} itemLink={itemLinkIn(index)} />;
   return null;
 }
 

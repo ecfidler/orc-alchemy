@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) a light crossbow and 20 bolts or (b) any simple weapon",
-          "(a) a component pouch or (b) an arcane focus",
-          "(a) a scholar’s pack or (b) a dungeoneer’s pack",
-          "Leather armor, any simple weapon, and two daggers"
+          "(a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon",
+          "(a) a [[gear:component-pouch|component pouch]] or (b) an arcane focus",
+          "(a) a [[gear:scholars-pack|scholar’s pack]] or (b) a [[gear:dungeoneers-pack|dungeoneer’s pack]]",
+          "[[armor:leather|Leather armor]], any simple weapon, and two [[weapons:dagger|daggers]]"
         ]
       }
     ]

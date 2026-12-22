@@ -14,7 +14,8 @@
 import { Button, Label, ListRow, Select } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { TYPES } from "../compendium/index.ts";
+import { itemLinkIn } from "../compendium/EntryText.tsx";
+import { type CompendiumIndex, TYPES } from "../compendium/index.ts";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
 import { compendiumLink, type InventoryItem } from "../items/inventory.ts";
 import {
@@ -29,7 +30,6 @@ import {
   searchAddRows,
   TYPE_MORE,
 } from "../items/item-adds.ts";
-import { itemData, itemDataLoaded } from "../items/item-data.ts";
 import { useAddRows } from "../items/use-add-rows.ts";
 import { BoxTag } from "./BoxTag.tsx";
 import { CUSTOM_ITEM, CustomItemForm, newCustomFields } from "./CustomItemForm.tsx";
@@ -69,12 +69,15 @@ type Shown = { row: AddRow } | { custom: string } | null;
  */
 export function InventoryAddPanes({
   items,
+  index,
   controls,
   onAdded,
   panes,
   twoViews,
 }: {
   items: readonly InventoryItem[];
+  /** The index of the Compendium, for the links of the item view. Without it, they show as text. */
+  index?: CompendiumIndex;
   controls: ItemControls;
   onAdded: () => void;
   /** The ref of the element of the panes, for the frame that holds them. */
@@ -134,6 +137,7 @@ export function InventoryAddPanes({
             key={shown.row.id}
             row={shown.row}
             items={items}
+            index={index}
             onAdd={(option) => {
               addOption(option);
               if (twoViews) show(null);
@@ -302,15 +306,14 @@ export const inTheInventory = (have: number) => `In the inventory: ${have}`;
  * base items, the item view, the link to the Compendium, and "Add to the inventory". A homebrew item and an engine item
  * outside SRD 5.1 have no link.
  */
-function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly InventoryItem[]; onAdd: (option: AddOption) => void }) {
+function AddPanel({ row, items, index, onAdd }: { row: AddRow; items: readonly InventoryItem[]; index?: CompendiumIndex; onAdd: (option: AddOption) => void }) {
   const headingId = useId();
   const Heading = `h${useItemHeadingLevel()}` as const;
   const [key, setKey] = useState(row.options[0]!.key);
   const option = row.options.find((o) => o.key === key) ?? row.options[0]!;
   const view: ViewedItem = row.record ? { list: option.list, key: option.key, record: row.record } : { list: option.list, key: option.key };
   const line = useItemLine(view);
-  const outsideSrd = row.homebrew || (itemDataLoaded() && itemData(option.list, option.key) === undefined);
-  const link = outsideSrd ? undefined : compendiumLink(option.list, option.key, option.name, ENTRY_WORDS, row.name === option.name ? undefined : row.name);
+  const link = row.homebrew ? undefined : compendiumLink(option.list, option.key, option.name, ENTRY_WORDS, row.name === option.name ? undefined : row.name);
   return (
     <article aria-labelledby={headingId}>
       <div className="mb-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -327,7 +330,7 @@ function AddPanel({ row, items, onAdd }: { row: AddRow; items: readonly Inventor
           <Select aria-label="Base item" value={option.key} onValueChange={setKey} options={row.options.map((o) => [o.key, o.base] as [string, string])} />
         </label>
       )}
-      <ItemView key={option.key} item={view} withoutLine weightDash />
+      <ItemView key={option.key} item={view} index={index} itemLink={itemLinkIn(index)} withoutLine weightDash />
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-rule pt-3 font-sans text-[13.5px]">
         {link && (
           <Link to={link.to} className="underline underline-offset-2 max-[719px]:inline-block max-[719px]:py-2.5">

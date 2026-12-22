@@ -236,12 +236,18 @@ test("two custom items with the same stored id have two identities: the copy has
   ]);
 });
 
-test("the link: none while the Compendium has no item entries; with them, the entry name when it is not the name", () => {
+test("the link: none for a type with no entries; with them, the entry name when it is not the name", () => {
   expect(inventory(fighter()).items.some((item) => item.link)).toBe(false);
   expect(compendiumLink("weapons", "longsword", "Longsword", ["weapons"])).toEqual({ to: "/compendium/weapons/srd/longsword", text: "Open in the Compendium" });
   expect(compendiumLink("magic-weapons", "longsword-1", "Longsword +1", ["magic-items"], "Weapon, +1")).toEqual({
     to: "/compendium/magic-items/srd/weapon-1",
     text: 'Open "Weapon, +1" in the Compendium',
   });
+  const words = ["weapons", "armor", "gear", "magic-items"];
+  expect(compendiumLink("equipment", "torch", "Torch", words)?.to).toBe("/compendium/gear/srd/torch");
+  // An item outside SRD 5.1 has no entry (ORC-566), also a magic item by the key of its name.
+  expect(compendiumLink("equipment", "purse", "Purse", words)).toBeUndefined();
+  expect(compendiumLink("armor", "spiked-armor", "Spiked Armor", words)).toBeUndefined();
+  expect(compendiumLink("magic-weapons", "weapon-of-warning-club", "Weapon of Warning, Club", words, "Weapon of Warning")).toBeUndefined();
   expect(compendiumLink("treasure", "moonstone", "Moonstone", ["weapons", "armor", "gear", "magic-items"])).toBeUndefined();
 });

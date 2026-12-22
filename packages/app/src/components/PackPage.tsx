@@ -41,6 +41,7 @@ const NO_SRD: SrdContent = {
   index: { classes: [], subclasses: [], races: [], subraces: [], backgrounds: [], feats: [], invocations: [], boons: [] },
   spellClasses: {},
   spells: [],
+  items: { weapons: [], armor: [], gear: [] },
 };
 
 /**

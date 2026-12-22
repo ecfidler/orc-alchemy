@@ -10,7 +10,7 @@
     "armorAndWeapons": [
       {
         "lead": "Armor:",
-        "text": "Light armor, medium armor, shields"
+        "text": "Light armor, medium armor, [[armor:shield|shields]]"
       },
       {
         "lead": "Weapons:",
@@ -25,7 +25,11 @@
     "startingEquipment": [
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
-        "list": ["(a) a greataxe or (b) any martial melee weapon", "(a) two handaxes or (b) any simple weapon", "An explorer’s pack and four javelins"]
+        "list": [
+          "(a) a [[weapons:greataxe|greataxe]] or (b) any martial melee weapon",
+          "(a) two [[weapons:handaxe|handaxes]] or (b) any simple weapon",
+          "An [[gear:explorers-pack|explorer’s pack]] and four [[weapons:javelin|javelins]]"
+        ]
       }
     ]
   },
@@ -77,7 +81,7 @@
       "name": "Unarmored Defense",
       "level": 1,
       "text": [
-        "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a shield and still gain this benefit."
+        "While you are not wearing any armor, your Armor Class equals 10 + your Dexterity modifier + your Constitution modifier. You can use a [[armor:shield|shield]] and still gain this benefit."
       ]
     },
     {

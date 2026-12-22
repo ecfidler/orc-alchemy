@@ -7,7 +7,9 @@
 import { Button, Checkbox, Label } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
+import { itemLinkIn } from "../compendium/EntryText.tsx";
 import { Part } from "../compendium/entry-parts.tsx";
+import type { CompendiumIndex } from "../compendium/index.ts";
 import { ItemView, useItemLine, type ViewedItem } from "../items/ItemView.tsx";
 import type { InventoryItem } from "../items/inventory.ts";
 import { BoxTag } from "./BoxTag.tsx";
@@ -101,7 +103,18 @@ const homebrewLine = (line: string | undefined) => (line ? `${HOMEBREW_LINE}, ${
  * quantity field, the field "Notes" and Remove. Without a handler, as on a sheet with no play controls, the panel does
  * not show its control. A left out item has the quantity, the notes and Remove too (inventory.md "A left out item").
  */
-export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: InventoryItem; controls?: ItemControls; onEdit?: () => void }) {
+export function InventoryItemPanel({
+  item,
+  index,
+  controls = {},
+  onEdit,
+}: {
+  item: InventoryItem;
+  /** The index of the Compendium, for the links of the item view. Without it, they show as text. */
+  index?: CompendiumIndex;
+  controls?: ItemControls;
+  onEdit?: () => void;
+}) {
   const { onEquip, onNotes, onRemove } = controls;
   const { view, quantity } = viewOf(item);
   const headingId = useId();
@@ -138,7 +151,7 @@ export function InventoryItemPanel({ item, controls = {}, onEdit }: { item: Inve
       {typeLine && <p className="mb-3 italic">{typeLine}</p>}
       {item.leftOut && <p className="mb-3">{LEFT_OUT_NOTE}</p>}
       <QuantityBox item={item} controls={controls} />
-      {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} withoutLine weightDash />}
+      {!item.leftOut && <ItemView key={item.identity} item={view} quantity={quantity} index={index} itemLink={itemLinkIn(index)} withoutLine weightDash />}
       {onNotes ? (
         <NotesField item={item} onNotes={onNotes} />
       ) : (

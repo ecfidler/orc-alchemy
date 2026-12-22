@@ -10,7 +10,7 @@
     "armorAndWeapons": [
       {
         "lead": "Armor:",
-        "text": "All armor, shields"
+        "text": "All armor, [[armor:shield|shields]]"
       },
       {
         "lead": "Weapons:",
@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) a martial weapon and a shield or (b) two martial weapons",
-          "(a) five javelins or (b) any simple melee weapon",
-          "(a) a priest’s pack or (b) an explorer’s pack",
-          "Chain mail and a holy symbol"
+          "(a) a martial weapon and a [[armor:shield|shield]] or (b) two martial weapons",
+          "(a) five [[weapons:javelin|javelins]] or (b) any simple melee weapon",
+          "(a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]",
+          "[[armor:chain-mail|Chain mail]] and a [[gear:holy-symbol|holy symbol]]"
         ]
       }
     ]
@@ -122,7 +122,7 @@
         {
           "heading": "Protection"
         },
-        "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a shield."
+        "When a creature you can see attacks a target other than you that is within 5 feet of you, you can use your reaction to impose disadvantage on the attack roll. You must be wielding a [[armor:shield|shield]]."
       ]
     },
     {
@@ -152,7 +152,7 @@
         {
           "heading": "Spellcasting Focus"
         },
-        "You can use a holy symbol as a spellcasting focus for your paladin spells."
+        "You can use a [[gear:holy-symbol|holy symbol]] as a spellcasting focus for your paladin spells."
       ]
     },
     {
@@ -310,7 +310,7 @@
             "You can end this effect on your turn as part of any other action. If you are no longer holding or carrying this weapon, or if you fall unconscious, this effect ends.",
             {
               "lead": "Turn the Unholy.",
-              "text": "As an action, you present your holy symbol and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage."
+              "text": "As an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring fiends and undead, using your Channel Divinity. Each fiend or undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes damage."
             },
             "A turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action."
           ]

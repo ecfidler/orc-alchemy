@@ -8,6 +8,7 @@ import { fighter20 } from "../engine/test-feats.ts";
 import { wizard1 } from "../engine/test-races.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { CARD_TYPES, type CompendiumItem, LIST_TYPES, loadSrd, makeIndex, type Source, type SrdContent, TYPES, type TypeWord } from "./index.ts";
+import type { ItemTypeWord } from "./item-types.ts";
 import { loadSrdText, MARKED_LINK } from "./srd-text.ts";
 
 let srd: SrdContent;
@@ -26,7 +27,7 @@ const plugin = (items: Partial<Record<TypeWord, Rec[]>>) =>
   Object.fromEntries(Object.entries(items).map(([type, list]) => [`~:orcpub.dnd.e5/${type}`, Object.fromEntries(list.map((item) => [item["~:key"], item]))]));
 const sourceText = (item: CompendiumItem | undefined) => (item === undefined ? undefined : item.source === "SRD" ? "SRD" : item.source.pack);
 
-test("the nine types, in the order of the spec, with their words and content types", () => {
+test("the types, in the order of the spec, with their words and content types", () => {
   expect(TYPES.map((t) => [t.word, t.name, t.one, t.many])).toEqual([
     ["classes", "Classes", "class", "classes"],
     ["subclasses", "Subclasses", "subclass", "subclasses"],
@@ -37,7 +38,12 @@ test("the nine types, in the order of the spec, with their words and content typ
     ["feats", "Feats", "feat", "feats"],
     ["invocations", "Eldritch invocations", "eldritch invocation", "eldritch invocations"],
     ["boons", "Pact boons", "pact boon", "pact boons"],
+    ["weapons", "Weapons", "weapon", "weapons"],
+    ["armor", "Armor", "armor item", "armor items"],
+    ["gear", "Gear", "gear item", "gear items"],
   ]);
+  // No pack holds an item of an item type, so it has no content type.
+  expect(TYPES.filter((t) => t.contentType === undefined).map((t) => t.word)).toEqual(["weapons", "armor", "gear"]);
   expect(TYPES.find((t) => t.word === "boons")?.contentType).toBe("orcpub.dnd.e5/boons");
   // The subclasses and the subraces have entries and no list, the eldritch invocations have a list and no card, and the pact boons are in the index and have no page (ORC-404).
   expect(TYPES.filter((t) => t.pages !== "all").map((t) => [t.word, t.pages])).toEqual([
@@ -46,8 +52,8 @@ test("the nine types, in the order of the spec, with their words and content typ
     ["invocations", "list"],
     ["boons", "none"],
   ]);
-  expect(CARD_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats"]);
-  expect(LIST_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats", "invocations"]);
+  expect(CARD_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats", "weapons", "armor", "gear"]);
+  expect(LIST_TYPES.map((t) => t.word)).toEqual(["classes", "spells", "races", "backgrounds", "feats", "invocations", "weapons", "armor", "gear"]);
 });
 
 test("with no homebrew, each type has the SRD items of the spec and no homebrew items", () => {
@@ -62,6 +68,9 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
     feats: { srd: 1, homebrew: 0 },
     invocations: { srd: 32, homebrew: 0 },
     boons: { srd: 3, homebrew: 0 },
+    weapons: { srd: 37, homebrew: 0 },
+    armor: { srd: 13, homebrew: 0 },
+    gear: { srd: 156, homebrew: 0 },
   });
   expect(index.item("races", "SRD", "dwarf")).toEqual({
     type: "races",
@@ -77,6 +86,34 @@ test("with no homebrew, each type has the SRD items of the spec and no homebrew 
   expect(index.item("spells", "SRD", "fireball")).toEqual({ type: "spells", source: "SRD", key: "fireball", name: "Fireball", spell: fireball });
   expect(index.itemFor("subraces", "hill-dwarf")?.race).toBe("dwarf");
   expect(index.item("spells", { pack: "Reef" }, "fireball")).toBeUndefined();
+});
+
+test("the item types: the text of the columns, the engine record, and no item outside SRD 5.1 (ORC-566)", () => {
+  const index = makeIndex(srd, undefined);
+  const fields = (type: TypeWord, key: string) => {
+    const { engineRecord, ...item } = index.item(type, "SRD", key)!;
+    expect(engineRecord?.key).toBe(key);
+    return item;
+  };
+  expect(fields("weapons", "longsword")).toEqual({
+    type: "weapons",
+    source: "SRD",
+    key: "longsword",
+    name: "Longsword",
+    subtype: "Martial melee",
+    damage: "1d8 slashing",
+    properties: "Versatile (1d10)",
+    weight: "3 lb.",
+    cost: "15 gp",
+    order: 2,
+  });
+  expect(fields("armor", "chain-mail")).toMatchObject({ subtype: "Heavy", armorClass: "16", strength: "Str 13", stealth: "Disadvantage", cost: "75 gp" });
+  expect(fields("armor", "shield")).toMatchObject({ subtype: "Shield", armorClass: "+2" });
+  // A bundle has the weight and the cost of the bundle. The two tool categories are one.
+  expect(fields("gear", "sling-bullet")).toMatchObject({ category: "Ammunition", categoryWord: "ammunition", weight: "1.5 lb. for 20", cost: "4 cp for 20" });
+  expect(fields("gear", "thieves-tools")).toMatchObject({ category: "Tool", categoryWord: "tool" });
+  expect(index.item("gear", "SRD", "purse")).toBeUndefined();
+  expect(index.itemFor("weapons", "firearm-hand")).toBeUndefined();
 });
 
 test("a pack that is off and an item that is turned off have no items, as the store's homebrew view leaves them out", async () => {
@@ -224,7 +261,7 @@ const trait = (pack: string, more: Rec = {}) => ({ "~:traits": [{ "~:name": mark
 const byName = (key: string, name: string, more: Rec) => packItem(`${key}-stored`, name, more);
 const traitNames = (built: { traits: { name: string; description?: string }[] }) => built.traits.map((t) => `${t.name} ${t.description ?? ""}`);
 
-const PROBES: Record<TypeWord, Probe> = {
+const PROBES: Record<Exclude<TypeWord, ItemTypeWord>, Probe> = {
   classes: {
     srd: ["wizard", "Wizard"],
     fresh: ["tidecaller", "Tidecaller"],
@@ -319,7 +356,8 @@ const PROBES: Record<TypeWord, Probe> = {
   },
 };
 
-test.each(TYPES.map((t) => t.word))("the item that a character gets agrees with the engine for %s", (type) => {
+// No pack holds an item of an item type, so only the SRD item can be there.
+test.each(Object.keys(PROBES) as (keyof typeof PROBES)[])("the item that a character gets agrees with the engine for %s", (type) => {
   const probe = PROBES[type];
   const results: string[] = [];
   for (const packs of [
@@ -515,7 +553,7 @@ describe("the SRD text files agree with the engine and the index", () => {
     expect(index.item("invocations", "SRD", "devils-sight")?.prerequisite).toBeUndefined();
   });
 
-  test("each marked link has a type word of the nine and a key that is in the index, and not the key of its own item", async () => {
+  test("each marked link has a type word and a key that is in the index, and not the key of its own item", async () => {
     const index = makeIndex(srd, undefined);
     const [races, backgrounds, feats, invocations] = await Promise.all([
       loadSrdText("races"),

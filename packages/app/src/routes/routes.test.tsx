@@ -231,7 +231,14 @@ test("Try again on the note of a failed save at the top of the app saves again, 
 
 test("Export them now on the note of a browser that does not save starts Export everything (ORC-172)", async () => {
   const downloads: string[] = [];
-  vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:test", revokeObjectURL: () => {} });
+  // A chunk can load during this test, and the load makes a URL, so the stub is a class.
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:test";
+      static revokeObjectURL = () => {};
+    },
+  );
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(this.download);
   });
@@ -326,7 +333,7 @@ test("the first page of the Compendium shows the types that have a card as links
   const cards = within(screen.getByRole("list", { name: "Types" })).getAllByRole("listitem");
   const link = (card: HTMLElement) => within(card).getByRole("link");
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
-    ["Classes", "Spells", "Races", "Backgrounds", "Feats"].map((name, i) => [name, `/compendium/${["classes", "spells", "races", "backgrounds", "feats"][i]}`]),
+    ["Classes", "Spells", "Races", "Backgrounds", "Feats", "Weapons", "Armor", "Gear"].map((name) => [name, `/compendium/${name.toLowerCase()}`]),
   );
   await waitFor(() => expect(cards[1].textContent).toBe("Spells319319 SRD"));
   expect(cards[4].textContent).toBe("Feats21 SRD1 homebrew");

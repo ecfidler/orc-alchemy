@@ -46,6 +46,13 @@ describe("a weapon", () => {
     expect(net.properties?.slice(-2)).toEqual([{ lead: "Net", text: expect.any(String) }, expect.stringMatching(/^When you use an action/)]);
   });
 
+  test("the shared text of a property has no mark of the weapon itself", async () => {
+    const text = JSON.stringify((await model("weapons", "handaxe")).properties);
+    expect(text).toContain("handaxe");
+    expect(text).not.toContain("[[weapons:handaxe|");
+    expect(text).toContain("[[weapons:dagger|");
+  });
+
   test("the Wikipedia link of the engine data does not show", async () => {
     const box = show({ item: { list: "weapons", key: "longsword" } });
     await screen.findByText("Martial melee weapon");
@@ -87,6 +94,12 @@ describe("gear", () => {
     const view = await model("equipment", "lute");
     expect(view.line).toBe("Musical instrument");
     expect(view.blocks).toEqual([{ lead: "Musical Instrument", text: expect.stringMatching(/^Several of the most common types/) }]);
+  });
+
+  test("the shared text of a group has no mark of the item itself", async () => {
+    const text = JSON.stringify((await model("equipment", "orb")).blocks);
+    expect(text).toContain("an orb, a [[gear:crystal|crystal]]");
+    expect(JSON.stringify((await model("equipment", "crystal")).blocks)).toContain("an [[gear:orb|orb]], a crystal,");
   });
 
   test("an item with only facts has no text; ammunition shows the weight and the cost of its bundle", async () => {

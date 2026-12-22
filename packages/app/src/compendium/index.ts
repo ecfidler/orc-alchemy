@@ -1,8 +1,9 @@
-// The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of the nine types, the items
+// The index of the Compendium (ORC-389, docs/design/compendium.md "The index"): for each of its types, the items
 // of the SRD and of each pack that is on, and for a type and a key, the item that a character gets. It has no UI. The
 // pages read only this module. Some types do not have all pages (ORC-404): see `pages` of CompendiumType.
 //
-// The SRD items of eight types come from srd/index.json, and the SRD spells from the engine's spells.json. The pack
+// The SRD items of eight types come from srd/index.json, the SRD spells from the engine's spells.json, and the items of
+// the item types from the engine lists (item-types.ts). The pack
 // items come from the store's `homebrew` view, which holds only the packs that are on, without their items that are
 // off. The index needs no build of a character.
 
@@ -12,22 +13,24 @@ import { featPrereqText } from "../engine/feat-text.ts";
 import { abilityOfKey, capitalized, SKILLS } from "../engine/sheet-text.ts";
 import { packSpellRecord, type SpellRecord } from "../engine/spell-records.ts";
 import { srdList } from "../engine/srd-lists.ts";
+import { ITEM_TYPE_WORDS, ITEM_TYPES, type ItemColumns, type ItemTypeWord, isItemType, loadTypeItems, type SrdTypeItem } from "./item-types.ts";
 
-/** The nine types, by the word of each in an address, in the order of the Scope table of the spec. */
-const TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+/** The types whose items a pack can hold, by the word of each in an address, in the order of the Scope table of the spec. */
+const PACK_TYPE_WORDS = ["classes", "subclasses", "spells", "races", "subraces", "backgrounds", "feats", "invocations", "boons"] as const;
+
+type PackTypeWord = (typeof PACK_TYPE_WORDS)[number];
+
+/** All types, in the order of the Scope table: the types of the packs, then the item types. */
+const TYPE_WORDS = [...PACK_TYPE_WORDS, ...ITEM_TYPE_WORDS] as const;
 
 /** A type of the Compendium, as the word in its address. */
 export type TypeWord = (typeof TYPE_WORDS)[number];
 
 /**
- * The type words of the four item types (ORC-555, compendium.md "A marked link"). A mark of the SRD text files can name
- * them. Their entries come with ORC-566 and ORC-567; until then the index has no item of them, so a mark of them shows
- * its text and no link.
+ * The type words that a marked link can have (compendium.md "A marked link"): each type, and the magic items, whose
+ * entries come with ORC-567. Until then the index has no magic item, so a mark of one shows its text and no link.
  */
-export const ITEM_WORDS = ["weapons", "armor", "gear", "magic-items"] as const;
-
-/** The type words that a marked link can have: the nine types and the four item types. */
-export const MARK_WORDS: readonly string[] = [...TYPE_WORDS, ...ITEM_WORDS];
+export const MARK_WORDS: readonly string[] = [...TYPE_WORDS, "magic-items"];
 
 export interface CompendiumType {
   word: TypeWord;
@@ -36,8 +39,8 @@ export interface CompendiumType {
   /** The words of the type in a sentence: "eldritch invocation", "eldritch invocations". */
   one: string;
   many: string;
-  /** The content type of a pack item of the type. */
-  contentType: ContentType;
+  /** The content type of a pack item of the type. An item type has none: no pack holds its items. */
+  contentType?: ContentType;
   /**
    * The pages of the type (ORC-404). "all": a card on the first page, a list, and an entry for each item. "list": a
    * list and the entries, with no card. The eldritch invocations have no card: the entry of the Warlock links to their
@@ -54,8 +57,12 @@ const PAGES: Partial<Record<TypeWord, CompendiumType["pages"]>> = { subclasses: 
 /** The key of the class whose entry links to the list of the eldritch invocations, and its SRD name. */
 export const INVOCATIONS_CLASS = { key: "warlock", name: "Warlock" };
 
-/** The nine types of the index, in the order of the Scope table of the spec. */
-export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word) => {
+/** The types of the index, in the order of the Scope table of the spec. */
+export const TYPES: readonly CompendiumType[] = TYPE_WORDS.map((word): CompendiumType => {
+  if (isItemType(word)) {
+    const { name, one, many } = ITEM_TYPES[word];
+    return { word, name, one, many, pages: "all" };
+  }
   const contentType = `orcpub.dnd.e5/${word}` as ContentType;
   const { one, many } = CONTENT_TYPES.find((t) => t.type === contentType)!;
   return { word, name: capitalized(many), one, many, contentType, pages: PAGES[word] ?? "all" };
@@ -77,7 +84,7 @@ export type Source = "SRD" | { pack: string; name?: string };
  * The fields that the lists and the relations between entries use. A type has only its own fields, and a field that a
  * pack does not give is absent.
  */
-export interface ListFields {
+export interface ListFields extends ItemColumns {
   /** A subclass: the key of its class. No list shows it: the class entry finds its subclasses by it. */
   class?: string;
   /** A subrace: the key of its race. The races list puts the subrace under the race that a character gets for the key. */
@@ -115,12 +122,20 @@ export interface CompendiumItem extends ListFields {
   record?: Record<string, unknown>;
   /** A spell only: its record, as the spell view reads it. A pack spell has the fields that the pack gives. */
   spell?: SpellRecord;
+  /** An item type only: the record of the item in the engine list. */
+  engineRecord?: Record<string, unknown>;
+  /** An item type only: the place in the first order of its list. */
+  order?: number;
+  /** Gear only: the word of its category in the address of the list. */
+  categoryWord?: string;
 }
 
 /** The SRD content of the index, which loadSrd gives. */
 export interface SrdContent {
-  /** The SRD items of the eight types that are not spells. */
-  index: Record<Exclude<TypeWord, "spells">, SrdItem[]>;
+  /** The SRD items of the eight types that have a text in srd/index.json. */
+  index: Record<Exclude<PackTypeWord, "spells">, SrdItem[]>;
+  /** The SRD items of the item types. */
+  items: Record<ItemTypeWord, SrdTypeItem[]>;
   /** The class keys of each SRD spell. */
   spellClasses: Record<string, string[]>;
   /** The SRD spells, as the engine's spells.json has them. */
@@ -134,11 +149,12 @@ let loading: Promise<SrdContent> | undefined;
  * tries again.
  */
 export function loadSrd(): Promise<SrdContent> {
-  loading ??= Promise.all([import("./srd/index.json"), import("./srd/spell-classes.json"), srdList("spells")]).then(
-    ([index, spellClasses, spells]) => ({
+  loading ??= Promise.all([import("./srd/index.json"), import("./srd/spell-classes.json"), srdList("spells"), loadTypeItems()]).then(
+    ([index, spellClasses, spells, items]) => ({
       index: index.default as SrdContent["index"],
       spellClasses: spellClasses.default as SrdContent["spellClasses"],
       spells: spells as unknown as SpellRecord[],
+      items,
     }),
     (error) => {
       loading = undefined;
@@ -206,7 +222,7 @@ function packFields(type: TypeWord, record: Record<string, unknown>, raceName: (
  * The items of one type in one pack, in the order of the pack. An item that the old app's flag turns off is left out, as
  * the engine leaves it out. `raceName` gives the name of the race that a character gets for a key.
  */
-function packTypeItems(type: TypeWord, source: Exclude<Source, "SRD">, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
+function packTypeItems(type: PackTypeWord, source: Exclude<Source, "SRD">, plugin: object, raceName: (key: string) => string): CompendiumItem[] {
   const items = itemsAt(plugin, tag(`orcpub.dnd.e5/${type}`)) ?? {};
   return Object.entries(items).flatMap(([tagged, value]) => {
     if (!isMap(value) || disabledInFile(value)) return [];
@@ -257,9 +273,14 @@ export function makeIndex(srd: SrdContent, homebrew: Record<string, object> | un
   const packs = Object.entries(homebrew ?? {}).filter(([, plugin]) => !disabledInFile(plugin));
   const displayName = (pack: string) => (Object.hasOwn(names, pack) ? names[pack] : undefined);
   const all = new Map<TypeWord, CompendiumItem[]>();
-  // The races come before the feats in TYPE_WORDS, and the last race with a key is the one that a character gets.
+  // The races come before the feats in PACK_TYPE_WORDS, and the last race with a key is the one that a character gets.
   const raceName = (key: string) => all.get("races")?.findLast((race) => race.key === key)?.name ?? key;
-  for (const type of TYPE_WORDS) {
+  for (const type of ITEM_TYPE_WORDS)
+    all.set(
+      type,
+      srd.items[type].map((item) => ({ type, source: "SRD", ...item })),
+    );
+  for (const type of PACK_TYPE_WORDS) {
     const srdItems = type === "spells" ? srd.spells.map((spell) => ({ key: spell.key, name: spell.name, spell })) : srd.index[type];
     all.set(type, [
       ...srdItems.map((item): CompendiumItem => ({ type, source: "SRD", ...item })),

@@ -4,21 +4,21 @@
       "key": "arcane-focus",
       "name": "Arcane Focus",
       "text": [
-        "An arcane focus is a special item—an orb, a crystal, a rod, a specially constructed staff, a wand-like length of wood, or some similar item—designed to channel the power of arcane spells. A sorcerer, warlock, or wizard can use such an item as a spellcasting focus."
+        "An arcane focus is a special item—an [[gear:orb|orb]], a [[gear:crystal|crystal]], a [[gear:rod|rod]], a specially constructed [[gear:staff|staff]], a wand-like length of wood, or some similar item—designed to channel the power of arcane spells. A [[classes:sorcerer|sorcerer]], [[classes:warlock|warlock]], or [[classes:wizard|wizard]] can use such an item as a spellcasting focus."
       ]
     },
     {
       "key": "druidic-focus",
       "name": "Druidic Focus",
       "text": [
-        "A druidic focus might be a sprig of mistletoe or holly, a wand or scepter made of yew or another special wood, a staff drawn whole out of a living tree, or a totem object incorporating feathers, fur, bones, and teeth from sacred animals. A druid can use such an object as a spellcasting focus."
+        "A druidic focus might be a [[gear:sprig-of-mistletoe|sprig of mistletoe]] or holly, a [[gear:yew-wand|wand]] or scepter made of yew or another special wood, a [[gear:wooden-staff|staff]] drawn whole out of a living tree, or a [[gear:totem|totem]] object incorporating feathers, fur, bones, and teeth from sacred animals. A [[classes:druid|druid]] can use such an object as a spellcasting focus."
       ]
     },
     {
       "key": "holy-symbol",
       "name": "Holy Symbol",
       "text": [
-        "A holy symbol is a representation of a god or pantheon. It might be an amulet depicting a symbol representing a deity, the same symbol carefully engraved or inlaid as an emblem on a shield, or a tiny box holding a fragment of a sacred relic. Appendix PH-B \"Fantasy-Historical Pantheons\" lists the symbols commonly associated with many gods in the multiverse. A cleric or paladin can use a holy symbol as a spellcasting focus. To use the symbol in this way, the caster must hold it in hand, wear it visibly, or bear it on a shield."
+        "A holy symbol is a representation of a god or pantheon. It might be an [[gear:amulet|amulet]] depicting a symbol representing a deity, the same symbol carefully engraved or inlaid as an [[gear:emblem|emblem]] on a [[armor:shield|shield]], or a tiny box holding a fragment of a sacred relic. Appendix PH-B \"Fantasy-Historical Pantheons\" lists the symbols commonly associated with many gods in the multiverse. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] can use a holy symbol as a spellcasting focus. To use the symbol in this way, the caster must hold it in hand, wear it visibly, or bear it on a [[armor:shield|shield]]."
       ]
     },
     {
@@ -39,7 +39,7 @@
       "key": "musical-instrument",
       "name": "Musical Instrument",
       "text": [
-        "Several of the most common types of musical instruments are shown on the table as examples. If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A bard can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency."
+        "Several of the most common types of musical instruments are shown on the table as examples. If you have proficiency with a given musical instrument, you can add your proficiency bonus to any ability checks you make to play music with the instrument. A [[classes:bard|bard]] can use a musical instrument as a spellcasting focus. Each type of musical instrument requires a separate proficiency."
       ]
     },
     {
@@ -170,14 +170,14 @@
       "key": "forgery-kit",
       "name": "Forgery Kit",
       "text": [
-        "This small box contains a variety of papers and parchments, pens and inks, seals and sealing wax, gold and silver leaf, and other supplies necessary to create convincing forgeries of physical documents. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to create a physical forgery of a document."
+        "This small box contains a variety of [[gear:paper|papers]] and [[gear:parchment|parchments]], pens and [[gear:ink|inks]], seals and [[gear:sealing-wax|sealing wax]], gold and silver leaf, and other supplies necessary to create convincing forgeries of physical documents. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to create a physical forgery of a document."
       ]
     },
     {
       "key": "herbalism-kit",
       "name": "Herbalism Kit",
       "text": [
-        "This kit contains a variety of instruments such as clippers, mortar and pestle, and pouches and vials used by herbalists to create remedies and potions. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to identify or apply herbs. Also, proficiency with this kit is required to create [[gear:antitoxin|antitoxin]] and [[gear:potion-of-healing|potions of healing]]."
+        "This kit contains a variety of instruments such as clippers, mortar and pestle, and [[gear:pouch|pouches]] and [[gear:vial|vials]] used by herbalists to create remedies and potions. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to identify or apply herbs. Also, proficiency with this kit is required to create [[gear:antitoxin|antitoxin]] and [[gear:potion-of-healing|potions of healing]]."
       ]
     },
     {
@@ -191,7 +191,7 @@
       "key": "poisoners-kit",
       "name": "Poisoner’s Kit",
       "text": [
-        "A poisoner’s kit includes the vials, chemicals, and other equipment necessary for the creation of poisons. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to craft or use poisons."
+        "A poisoner’s kit includes the [[gear:vial|vials]], chemicals, and other equipment necessary for the creation of poisons. Proficiency with this kit lets you add your proficiency bonus to any ability checks you make to craft or use poisons."
       ]
     },
     {
@@ -411,7 +411,9 @@
     {
       "key": "case-map-or-scroll",
       "name": "Case, Map or Scroll",
-      "text": ["This cylindrical leather case can hold up to ten rolled-up sheets of paper or five rolled-up sheets of parchment."]
+      "text": [
+        "This cylindrical leather case can hold up to ten rolled-up sheets of [[gear:paper|paper]] or five rolled-up sheets of [[gear:parchment|parchment]]."
+      ]
     },
     {
       "key": "chain",
@@ -477,7 +479,7 @@
       "key": "holy-water",
       "name": "Holy Water",
       "text": [
-        "As an action, you can splash the contents of this flask onto a creature within 5 feet of you or throw it up to 20 feet, shattering it on impact. In either case, make a ranged attack against a target creature, treating the holy water as an improvised weapon. If the target is a fiend or undead, it takes 2d6 radiant damage. A cleric or paladin may create holy water by performing a special ritual. The ritual takes 1 hour to perform, uses 25 gp worth of powdered silver, and requires the caster to expend a 1st-level spell slot."
+        "As an action, you can splash the contents of this flask onto a creature within 5 feet of you or throw it up to 20 feet, shattering it on impact. In either case, make a ranged attack against a target creature, treating the holy water as an improvised weapon. If the target is a fiend or undead, it takes 2d6 radiant damage. A [[classes:cleric|cleric]] or [[classes:paladin|paladin]] may create holy water by performing a special ritual. The ritual takes 1 hour to perform, uses 25 gp worth of powdered silver, and requires the caster to expend a 1st-level spell slot."
       ]
     },
     {
@@ -536,7 +538,7 @@
       "key": "lock",
       "name": "Lock",
       "text": [
-        "A key is provided with the lock. Without the key, a creature proficient with thieves’ tools can pick this lock with a successful DC 15 Dexterity check. Your GM may decide that better locks are available for higher prices."
+        "A key is provided with the lock. Without the key, a creature proficient with [[gear:thieves-tools|thieves’ tools]] can pick this lock with a successful DC 15 Dexterity check. Your GM may decide that better locks are available for higher prices."
       ]
     },
     {
@@ -550,7 +552,7 @@
       "key": "manacles",
       "name": "Manacles",
       "text": [
-        "These metal restraints can bind a Small or Medium creature. Escaping the manacles requires a successful DC 20 Dexterity check. Breaking them requires a successful DC 20 Strength check. Each set of manacles comes with one key. Without the key, a creature proficient with thieves’ tools can pick the manacles’ lock with a successful DC 15 Dexterity check. Manacles have 15 hit points."
+        "These metal restraints can bind a Small or Medium creature. Escaping the manacles requires a successful DC 20 Dexterity check. Breaking them requires a successful DC 20 Strength check. Each set of manacles comes with one key. Without the key, a creature proficient with [[gear:thieves-tools|thieves’ tools]] can pick the manacles’ lock with a successful DC 15 Dexterity check. Manacles have 15 hit points."
       ]
     },
     {
@@ -615,7 +617,7 @@
       "key": "pouch",
       "name": "Pouch",
       "text": [
-        "A cloth or leather pouch can hold up to 20 sling bullets or 50 blowgun needles, among other things. A compartmentalized pouch for holding spell components is called a [[gear:component-pouch|component pouch]] (described earlier in this section)."
+        "A cloth or leather pouch can hold up to 20 [[gear:sling-bullet|sling bullets]] or 50 [[gear:blowgun-needle|blowgun needles]], among other things. A compartmentalized pouch for holding spell components is called a [[gear:component-pouch|component pouch]] (described earlier in this section)."
       ]
     },
     {
@@ -703,7 +705,7 @@
       "key": "tinderbox",
       "name": "Tinderbox",
       "text": [
-        "This small container holds flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a torch—or anything else with abundant, exposed fuel—takes an action. Lighting any other fire takes 1 minute."
+        "This small container holds flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a [[gear:torch|torch]]—or anything else with abundant, exposed fuel—takes an action. Lighting any other fire takes 1 minute."
       ]
     },
     {

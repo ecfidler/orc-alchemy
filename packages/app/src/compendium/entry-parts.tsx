@@ -36,7 +36,8 @@ export function Relation({ index, type, itemKey }: { index: CompendiumIndex; typ
 export function EditButton({ item }: { item: CompendiumItem }) {
   const { pathname } = useLocation();
   if (item.source === "SRD" || item.packKey === undefined) return null;
-  const to = editPath(TYPES.find((t) => t.word === item.type)!.contentType, item.source.pack, item.packKey);
+  const contentType = TYPES.find((t) => t.word === item.type)?.contentType;
+  const to = contentType && editPath(contentType, item.source.pack, item.packKey);
   return to === undefined ? null : (
     <ButtonLink icon="pencil" render={<Link to={to} state={{ entry: item.type === "boons" ? `${pathname}#${PACT_BOON_ID}` : pathname } satisfies FromEntry} />}>
       Edit

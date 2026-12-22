@@ -84,10 +84,10 @@ test("a marked link with no item, or with a type word that the Compendium does n
   expect(box.textContent).toBe("Cast tsunami or a potion.");
 });
 
-test("a mark of an item type shows its text until the type has entries (ORC-555)", () => {
-  const box = show(["It burns on a flask of [[gear:oil|oil]]; throw a [[weapons:dagger|dagger]]."]);
-  expect(screen.queryByRole("link")).toBeNull();
-  expect(box.textContent).toBe("It burns on a flask of oil; throw a dagger.");
+test("a mark of a weapon, an armor or gear opens its entry (ORC-566); a mark of a magic item shows its text until its entries come (ORC-567)", () => {
+  const box = show(["It burns on a flask of [[gear:oil|oil]]; throw a [[weapons:dagger|dagger]] from a [[magic-items:bag-of-holding|bag]]."]);
+  expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/compendium/gear/srd/oil", "/compendium/weapons/srd/dagger"]);
+  expect(box.textContent).toBe("It burns on a flask of oil; throw a dagger from a bag.");
 });
 
 test("a mark of a pact boon opens the entry of the Warlock at the Pact Boon feature", () => {

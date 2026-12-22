@@ -6,6 +6,8 @@ import { Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useId } from "react";
 import { Link } from "react-router";
 import { useItemPartLevel } from "../components/item-headings.ts";
+import { itemWord } from "../items/compendium-items.ts";
+import type { ItemList } from "../items/identity.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 import { type Block, MARKED_LINK } from "./srd-text.ts";
@@ -34,8 +36,7 @@ export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.
 
 /**
  * The address that a marked link opens, or undefined when no item has the key, or with no index. A mark of a pact boon
- * opens boonPath. A mark of an item type (ITEM_WORDS of index.ts) gives undefined until its entries come (ORC-566,
- * ORC-567).
+ * opens boonPath. A mark of a magic item gives undefined until its entries come (ORC-567).
  */
 function linkTo(index: CompendiumIndex | undefined, word: string, key: string): string | undefined {
   if (index === undefined || !isTypeWord(word)) return undefined;
@@ -46,6 +47,9 @@ function linkTo(index: CompendiumIndex | undefined, word: string, key: string): 
   const item = index.itemFor(word, key);
   return item && entryPath(item);
 }
+
+/** The address of the entry of an engine item, for the contents of a pack in the item view; undefined for an item with no entry. */
+export const itemLinkIn = (index: CompendiumIndex | undefined) => (list: ItemList, key: string) => linkTo(index, itemWord(list) ?? "", key);
 
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
 function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {

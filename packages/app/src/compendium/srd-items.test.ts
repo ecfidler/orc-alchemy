@@ -3,10 +3,12 @@
 // of a paragraph and each name of a table row in the equipment chapter of the SRD 5.1 text whose SHA-256 it records.
 
 import { beforeAll, describe, expect, test } from "vitest";
-import { type SrdListName, srdList } from "../engine/srd-lists.ts";
-import { PROPERTY_KEYS } from "../items/item-lines.ts";
+import { nameToKw } from "../engine/content.ts";
+import { srdList } from "../engine/srd-lists.ts";
+import { type ItemWord, KEYS_OUTSIDE_SRD } from "../items/compendium-items.ts";
+import { magicItemBaseName, PROPERTY_KEYS, type Rec } from "../items/item-lines.ts";
 import names from "./fixtures/srd-5.1-item-names.json";
-import { ITEM_WORDS, loadSrd, MARK_WORDS, makeIndex, type TypeWord } from "./index.ts";
+import { loadSrd, MARK_WORDS, makeIndex, type TypeWord } from "./index.ts";
 import { loadSrdText, MARKED_LINK, type SrdGear, type SrdItemText, type SrdWeaponProperties } from "./srd-text.ts";
 
 let gear: SrdGear;
@@ -16,7 +18,30 @@ beforeAll(async () => {
   [gear, armor, weaponProperties] = await Promise.all([loadSrdText("gear"), loadSrdText("armor"), loadSrdText("weapon-properties")]);
 });
 
-const keysOf = async (list: SrdListName) => new Set((await srdList(list)).map((item) => item.key));
+const keysOf = async (list: Parameters<typeof srdList>[0]) => new Set((await srdList(list)).map((item) => item.key));
+
+describe("the engine names outside SRD 5.1 (ORC-566)", () => {
+  test("each key of the list is in the engine, and each other engine item is in the index", async () => {
+    const index = makeIndex(await loadSrd(), undefined);
+    for (const [word, list] of [
+      ["weapons", "weapons"],
+      ["armor", "armor"],
+      ["gear", "equipment"],
+    ] as const) {
+      const outside = KEYS_OUTSIDE_SRD[word];
+      const engine = await keysOf(list);
+      for (const key of outside) expect(engine, key).toContain(key);
+      expect(index.items(word).map((item) => item.key)).toEqual([...engine].filter((key) => !outside.includes(key)));
+    }
+  });
+
+  test("the magic items have the key of the name in the engine list, and there are 20 names in all", async () => {
+    const names = new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))));
+    for (const key of KEYS_OUTSIDE_SRD["magic-items"]) expect(names, key).toContain(key);
+    const counts = (["weapons", "armor", "gear", "magic-items"] satisfies ItemWord[]).map((word) => new Set(KEYS_OUTSIDE_SRD[word]).size);
+    expect(counts).toEqual([3, 1, 6, 10]);
+  });
+});
 
 describe("gear.json", () => {
   test("46 items with a paragraph of their own, 46 items of a group, and 49 items with only facts", () => {
@@ -75,14 +100,14 @@ test("each name of the three files is in the SRD 5.1 text", () => {
 
 test("each marked link has a mark word and a key of its type, and not the key of its own item", async () => {
   const index = makeIndex(await loadSrd(), undefined);
-  const lists: Record<(typeof ITEM_WORDS)[number], SrdListName> = { weapons: "weapons", armor: "armor", gear: "equipment", "magic-items": "magic-items" };
-  const itemKeys = Object.fromEntries(await Promise.all(ITEM_WORDS.map(async (word) => [word, await keysOf(lists[word])] as const)));
+  // The magic items have no entries until ORC-567: a mark has the key of the name in the engine list.
+  const magicItems = new Set((await srdList("magic-items")).map((item) => nameToKw(magicItemBaseName(item as Rec))));
   const items: { key: string }[] = [...gear.groups, ...gear.items, ...armor, ...weaponProperties.properties, ...weaponProperties.special];
   const marks = items.flatMap((item) => [...JSON.stringify(item).matchAll(MARKED_LINK)].map(([, word, key]) => ({ word, key, own: item.key })));
   expect(marks.length).toBeGreaterThan(0);
   for (const { word, key, own } of marks) {
     expect(MARK_WORDS, `${word}:${key}`).toContain(word);
-    const known = word in itemKeys ? itemKeys[word as keyof typeof itemKeys].has(key) : index.item(word as TypeWord, "SRD", key) !== undefined;
+    const known = word === "magic-items" ? magicItems.has(key) : index.item(word as TypeWord, "SRD", key) !== undefined;
     expect(known, `${word}:${key}`).toBe(true);
     expect(key, `${word}:${key}`).not.toBe(own);
   }

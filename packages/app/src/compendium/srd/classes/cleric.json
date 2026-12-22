@@ -10,7 +10,7 @@
     "armorAndWeapons": [
       {
         "lead": "Armor:",
-        "text": "Light armor, medium armor, shields"
+        "text": "Light armor, medium armor, [[armor:shield|shields]]"
       },
       {
         "lead": "Weapons:",
@@ -26,11 +26,11 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) a mace or (b) a warhammer (if proficient)",
-          "(a) scale mail, (b) leather armor, or (c) chain mail (if proficient)",
-          "(a) a light crossbow and 20 bolts or (b) any simple weapon",
-          "(a) a priest’s pack or (b) an explorer’s pack",
-          "A shield and a holy symbol"
+          "(a) a [[weapons:mace|mace]] or (b) a [[weapons:warhammer|warhammer]] (if proficient)",
+          "(a) [[armor:scale-mail|scale mail]], (b) [[armor:leather|leather armor]], or (c) [[armor:chain-mail|chain mail]] (if proficient)",
+          "(a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon",
+          "(a) a [[gear:priests-pack|priest’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]",
+          "A [[armor:shield|shield]] and a [[gear:holy-symbol|holy symbol]]"
         ]
       }
     ]
@@ -137,7 +137,7 @@
         {
           "heading": "Spellcasting Focus"
         },
-        "You can use a holy symbol (see “Equipment”) as a spellcasting focus for your cleric spells."
+        "You can use a [[gear:holy-symbol|holy symbol]] (see “Equipment”) as a spellcasting focus for your cleric spells."
       ]
     },
     {
@@ -163,7 +163,7 @@
         {
           "heading": "Channel Divinity: Turn Undead"
         },
-        "As an action, you present your holy symbol and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.",
+        "As an action, you present your [[gear:holy-symbol|holy symbol]] and speak a prayer censuring the undead. Each undead that can see or hear you within 30 feet of you must make a Wisdom saving throw. If the creature fails its saving throw, it is turned for 1 minute or until it takes any damage.",
         "A turned creature must spend its turns trying to move as far away from you as it can, and it can’t willingly move to a space within 30 feet of you. It also can’t take reactions. For its action, it can use only the Dash action or try to escape from an effect that prevents it from moving. If there’s nowhere to move, the creature can use the Dodge action."
       ]
     },
@@ -243,7 +243,7 @@
           "level": 2,
           "text": [
             "Starting at 2nd level, you can use your Channel Divinity to heal the badly injured.",
-            "As an action, you present your holy symbol and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct."
+            "As an action, you present your [[gear:holy-symbol|holy symbol]] and evoke healing energy that can restore a number of hit points equal to five times your cleric level. Choose any creatures within 30 feet of you, and divide those hit points among them. This feature can restore a creature to no more than half of its hit point maximum. You can’t use this feature on an undead or a construct."
           ]
         },
         {

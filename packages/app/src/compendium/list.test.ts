@@ -3,6 +3,7 @@ import { type CompendiumIndex, type CompendiumItem, loadSrd, makeIndex, type Srd
 import {
   entryPath,
   type Families,
+  FIRST_ORDER,
   matches,
   readAddress,
   searchNames,
@@ -70,6 +71,25 @@ test("the search of the first page: the names of each type that have the text, t
   expect(found("pact of the")).toEqual(["boons: Pact of the Blade SRD, Pact of the Chain SRD, Pact of the Tome SRD"]);
   expect(found("zzz")).toEqual([]);
   expect(found("  ")).toEqual([]);
+});
+
+test("the first orders of the weapons and the armor; a click on Name writes its own word (ORC-566)", () => {
+  const first = sortPart(["name", "source"], FIRST_ORDER);
+  const order = (type: "weapons" | "armor", sort = first.default) => sortItems(index().items(type), sort, sortValue(sort.column));
+  const weapons = order("weapons");
+  // The groups of the SRD table, and in each group the names A to Z.
+  expect([...new Set(weapons.map((item) => item.subtype))]).toEqual(["Simple melee", "Simple ranged", "Martial melee", "Martial ranged"]);
+  const simple = weapons.filter((item) => item.subtype === "Simple melee").map((item) => item.name);
+  expect(simple).toEqual([...simple].sort());
+  expect(weapons[0]?.name).toBe("Club");
+  expect(order("armor").map((item) => item.key)).toEqual(
+    "padded leather studded hide chain-shirt scale-mail breastplate half-plate ring-mail chain-mail splint plate shield".split(" "),
+  );
+  expect(order("armor", { column: "name", reverse: false })[0]?.key).toBe("breastplate");
+  // The default is not in the address, and the name is.
+  expect(writeAddress({ sort: first }, new URLSearchParams("sort=-name"), { sort: first.default }).toString()).toBe("");
+  expect(writeAddress({ sort: first }, new URLSearchParams(), { sort: { column: "name", reverse: false } }).toString()).toBe("sort=name");
+  expect(readAddress({ sort: first }, new URLSearchParams("sort=first"))).toEqual({ sort: first.default });
 });
 
 test("the source filter: all sources, the SRD, all packs, or one pack; its options are the packs that have an item of the type", () => {

@@ -321,8 +321,11 @@ The Compendium has these pages.[^orc-384]
 * The address has no edition word. See
   [What a 2024 section needs](#what-a-2024-section-needs).
 * The pages are in the router of `packages/app/src/routes/routes.tsx`.
-  The code of the Compendium and the SRD text files load only when a
-  Compendium page opens, as chunks of their own.
+  The code of the Compendium pages, the index and the SRD text files are
+  chunks of their own. The code of the pages loads only when a Compendium
+  page opens. The Inventory of a character also loads the index, for the
+  links of [the item view](inventory.md#the-item-view), and the text of
+  the item that it shows.
 
 ## The filters of a list are in its address
 
@@ -489,7 +492,8 @@ From the top:
    the row. In a narrow page the controls go below the heading. Below
    640px wide (the `sm` breakpoint) they are on one row, and each takes
    half of the width.[^orc-409]
-3. **The filter row.** Only the spells list has one.
+3. **The filter row.** The spells, gear and magic items lists have
+   one. The row of the gear list is the menu Category.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
    example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is
@@ -511,7 +515,11 @@ the filters." The count
 line shows 0.
 
 The words of the types in a sentence are: class, subclass, spell, race,
-subrace, background, feat and eldritch invocation, and their plurals.
+subrace, background, feat, eldritch invocation, weapon, armor item, gear
+item and magic item, and their plurals. The heading, the card and the
+link back of the item types read "Weapons", "Armor", "Gear" and "Magic
+items". The button of the not-found page of an entry uses the words of the
+type in a sentence, for example "Back to gear items".
 
 ## The lists of the types
 
@@ -545,11 +553,15 @@ The class list is a grid of cards. Each other list is a table.
   also. The count line counts that race.
 * A subrace whose race is not in the Compendium is a row after all
   races. It has the label and no indent.
+* A cell of a weapon, an armor or a gear item shows a dash when the data
+  has no value for it.
 * The Ability scores cell is short, for example "Dex +2, Int +1".
 * The Speed cell is, for example, "30 ft."
 * A click on the heading Name or Source sorts the table by
   that column. A second click reverses the order. The first order is by
-  name, A to Z. Rows with the same value keep the order by name, and for
+  name, A to Z. The weapons and the armor have the order of the SRD table
+  first (see [The item types](#the-item-types)), and no heading shows it.
+  Rows with the same value keep the order by name, and for
   the same name the SRD item is first.
 * One table part draws these tables, the spells table and the level
   table. See [Changes to other specs](#changes-to-other-specs).
@@ -1200,7 +1212,7 @@ word.[^orc-414]
   * Sorcery Points, the Martial Arts die and Unarmored Movement
 * The Bard column Spells Known is the sum of two engine selections. The
   Wizard has no such column.
-* Each marked link has a type word of the nine and a key that is in the
+* Each marked link has a type word of the thirteen and a key that is in the
   index.
 * `spell-classes.json` agrees with the engine template for the five
   classes that learn spells.

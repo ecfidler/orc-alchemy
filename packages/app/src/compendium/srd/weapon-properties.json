@@ -4,7 +4,7 @@
       "key": "ammunition",
       "name": "Ammunition",
       "text": [
-        "You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a quiver, case, or other container is part of the attack (you need a free hand to load a one-handed weapon). At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield.",
+        "You can use a weapon that has the ammunition property to make a ranged attack only if you have ammunition to fire from the weapon. Each time you attack with the weapon, you expend one piece of ammunition. Drawing the ammunition from a [[gear:quiver|quiver]], case, or other container is part of the attack (you need a free hand to load a one-handed weapon). At the end of the battle, you can recover half your expended ammunition by taking a minute to search the battlefield.",
         "If you use a weapon that has the ammunition property to make a melee attack, you treat the weapon as an improvised weapon (see \"Improvised Weapons\" later in the section). A [[weapons:sling|sling]] must be loaded to deal any damage when used in this way."
       ]
     },
@@ -57,7 +57,7 @@
       "key": "thrown",
       "name": "Thrown",
       "text": [
-        "If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a [[weapons:handaxe|handaxe]], you use your Strength, but if you throw a [[weapons:dagger|dagger]], you can use either your Strength or your Dexterity, since the dagger has the finesse property."
+        "If a weapon has the thrown property, you can throw the weapon to make a ranged attack. If the weapon is a melee weapon, you use the same ability modifier for that attack roll and damage roll that you would use for a melee attack with the weapon. For example, if you throw a [[weapons:handaxe|handaxe]], you use your Strength, but if you throw a [[weapons:dagger|dagger]], you can use either your Strength or your Dexterity, since the [[weapons:dagger|dagger]] has the finesse property."
       ]
     },
     {

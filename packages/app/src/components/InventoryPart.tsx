@@ -9,6 +9,8 @@
 // coin popup (ORC-564).
 import { Button, Label } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import type { CompendiumIndex } from "../compendium/index.ts";
+import { useCompendium } from "../compendium/use-compendium.ts";
 import { ATTUNEMENT_LIMIT, attunedText, OVER_THE_LIMIT } from "../items/equipped.ts";
 import { type Inventory, type InventoryItem, inventoryGroups } from "../items/inventory.ts";
 import { customFieldsOf } from "../items/item-adds.ts";
@@ -131,6 +133,9 @@ export interface InventoryBodyProps {
 export function InventoryBody({ inventory, at, openKey, startAdding = false, panes, controls = {}, inPage = false, narrow = false }: InventoryBodyProps) {
   const phone = usePhone();
   const twoViews = phone || narrow;
+  // The item view of the two panels has links to the Compendium. While the index loads, and when it cannot load, they
+  // show as text.
+  const { index } = useCompendium();
   const canAdd = controls.onAddItem !== undefined || controls.onAddCustom !== undefined;
   const [adding, setAdding] = useState(startAdding && canAdd);
   const [added, setAdded] = useState(0);
@@ -188,11 +193,12 @@ export function InventoryBody({ inventory, at, openKey, startAdding = false, pan
         </div>
       )}
       {adding ? (
-        <InventoryAddPanes items={inventory.items} controls={controls} panes={panes} twoViews={twoViews} onAdded={() => setAdded((n) => n + 1)} />
+        <InventoryAddPanes items={inventory.items} index={index} controls={controls} panes={panes} twoViews={twoViews} onAdded={() => setAdded((n) => n + 1)} />
       ) : (
         <ListPanes
           key={openKey}
           inventory={inventory}
+          index={index}
           at={at ?? (inPage ? inventory.items[0]?.identity : undefined)}
           opened={opened}
           panes={panes}
@@ -219,13 +225,14 @@ function scrollToRow(list: HTMLElement | null, row: HTMLElement | null) {
 /** The two panes of the list of the character. `opened`: "Open" of a toast shows the item, and its heading gets the focus. */
 function ListPanes({
   inventory,
+  index,
   at,
   opened,
   panes,
   controls,
   inPage,
   twoViews,
-}: Pick<InventoryBodyProps, "inventory" | "at" | "controls" | "panes" | "inPage"> & { opened: boolean; twoViews: boolean }) {
+}: Pick<InventoryBodyProps, "inventory" | "at" | "controls" | "panes" | "inPage"> & { index?: CompendiumIndex; opened: boolean; twoViews: boolean }) {
   const { items } = inventory;
   const [editing, setEditing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -323,7 +330,12 @@ function ListPanes({
             onCancel={() => setEditing(null)}
           />
         ) : selected ? (
-          <InventoryItemPanel item={selected} controls={panelControls ?? controls} onEdit={controls?.onChangeCustom && (() => setEditing(selected.identity))} />
+          <InventoryItemPanel
+            item={selected}
+            index={index}
+            controls={panelControls ?? controls}
+            onEdit={controls?.onChangeCustom && (() => setEditing(selected.identity))}
+          />
         ) : (
           items.length > 0 && <p className="text-ink-muted">{NO_ITEM}</p>
         )}

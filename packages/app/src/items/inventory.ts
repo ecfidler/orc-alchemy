@@ -11,6 +11,7 @@ import { type SpentCounts, spentCounts } from "../engine/spent.ts";
 import { COIN_GP } from "../engine/srd51-items.ts";
 import { keyOf, originPick, rootOf } from "../engine/strict.ts";
 import type { Coins, WeightRules } from "../engine/weight-rules.ts";
+import { itemWord, outsideSrd } from "./compendium-items.ts";
 import {
   type Attunement,
   attunement,
@@ -159,16 +160,6 @@ const BUILT_LISTS: Record<ItemList, "weapons" | "armor" | "equipment" | "treasur
   treasure: "treasure",
 };
 
-/** The type word of the Compendium entries of each engine list; Treasure has no entry. */
-const COMPENDIUM_WORDS: Partial<Record<ItemList, string>> = {
-  weapons: "weapons",
-  armor: "armor",
-  equipment: "gear",
-  "magic-weapons": "magic-items",
-  "magic-armor": "magic-items",
-  "other-magic-items": "magic-items",
-};
-
 const QUANTITY = "orcpub.dnd.e5.character.equipment/quantity";
 const STRENGTH = "orcpub.dnd.e5.character/str";
 
@@ -202,14 +193,16 @@ const byHand = (facts: ItemFacts) => facts.uses !== undefined || facts.consumabl
 
 /**
  * The link to the Compendium entry of an SRD item (inventory.md "The item panel"): "Open in the Compendium", or with
- * the name of the entry when it is not the name of the item. None when the Compendium has no entries of its type.
+ * the name of the entry when it is not the name of the item. None when the Compendium has no entries of its type, and none for an
+ * item outside SRD 5.1.
  */
 export function compendiumLink(list: ItemList, key: string, name: string, words: readonly string[], entryName?: string): CompendiumLink | undefined {
-  const word = COMPENDIUM_WORDS[list];
-  if (word === undefined || !words.includes(word)) return undefined;
+  const word = itemWord(list);
+  const entryKey = entryName === undefined ? key : nameToKw(entryName);
+  if (word === undefined || !words.includes(word) || outsideSrd(word, entryKey)) return undefined;
   const entry = entryName ?? name;
   return {
-    to: `/compendium/${word}/srd/${encodeURIComponent(entryName === undefined ? key : nameToKw(entryName))}`,
+    to: `/compendium/${word}/srd/${encodeURIComponent(entryKey)}`,
     text: entry === name ? "Open in the Compendium" : `Open "${entry}" in the Compendium`,
   };
 }

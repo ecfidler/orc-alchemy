@@ -1,12 +1,12 @@
 // The spells table (ORC-393, docs/design/compendium.md "The spells table"): the list frame with the filter row (the
 // level chips, the class menu and School and components), and one table of all the spells that match the filters.
 
-import { Button, Checkbox, Label, Menu, Radio, RadioGroup, SmallPopup, Table, type TableColumn, Toggle, ToggleGroup } from "@orc-alchemy/ui";
+import { Button, Checkbox, Label, Radio, RadioGroup, SmallPopup, Table, type TableColumn, Toggle, ToggleGroup } from "@orc-alchemy/ui";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BoxTag } from "../components/BoxTag.tsx";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { CompendiumIndex, CompendiumItem, CompendiumType } from "./index.ts";
-import { ListFrame, type Setter } from "./ListFrame.tsx";
+import { FilterMenu, ListFrame, type Setter, toggled } from "./ListFrame.tsx";
 import { itemId, sortItems, sourceName, tableSort } from "./list.ts";
 import {
   COMPONENTS,
@@ -63,9 +63,6 @@ const COLUMNS: Column[] = [
 ];
 
 type SetAddress = Setter<ReturnType<typeof spellParts>>;
-
-/** A value added to a list of values, or taken out of it. */
-const toggled = (values: readonly string[], value: string) => (values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
 
 /** The words of the two filters of School and components that have the values Any, Yes and No. */
 const YES_NO_NAMES: Record<(typeof YES_NO)[number], string> = { concentration: "Concentration", ritual: "Ritual" };
@@ -189,17 +186,7 @@ function FilterRow({ address, set, classes }: { address: SpellAddress; set: SetA
         </ToggleGroup>
       </div>
       <div className="flex items-center gap-2">
-        <Menu
-          label={address.class.length === 0 ? "Class" : `Class (${address.class.length} set)`}
-          title="Class"
-          items={classes}
-          checkedValues={address.class}
-          onPick={(key) => set({ class: toggled(address.class, key) })}
-          size="normal"
-          // The down mark of a select, so the fixed width does not read as an empty box (ORC-414).
-          downMark
-          className="min-w-26 sm:min-w-34"
-        />
+        <FilterMenu name="Class" items={classes} values={address.class} onValuesChange={(values) => set({ class: values })} className="min-w-26 sm:min-w-34" />
         <MoreFilters address={address} set={set} />
       </div>
     </div>

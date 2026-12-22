@@ -85,6 +85,9 @@ export const sortPart = (columns: readonly string[], first = "name"): AddressPar
   write: ({ column, reverse }) => `${reverse ? "-" : ""}${column}`,
 });
 
+/** The sort by the first order of a list that is not the order by name, such as the weapons. No heading shows it, and it is not in the address. */
+export const FIRST_ORDER = "first";
+
 /** The sort of a list as the table part has it. */
 export const tableSort = ({ column, reverse }: ListSort) => ({ column, direction: reverse ? ("descending" as const) : ("ascending" as const) });
 
@@ -148,8 +151,12 @@ export function sortItems(items: readonly CompendiumItem[], sort: ListSort, valu
   return [...items].sort((a, b) => direction * compare(value(a), value(b)) || compare(a.name, b.name));
 }
 
-/** The text of a column that sorts, for the tables of TypeTable: the name or the source. */
-export const sortValue = (column: string) => (column === "source" ? (item: CompendiumItem) => sourceName(item.source) : (item: CompendiumItem) => item.name);
+/** The text of a column that sorts, for the tables of TypeTable: the name, the source, or the place in the first order. */
+export function sortValue(column: string): (item: CompendiumItem) => string {
+  if (column === "source") return (item) => sourceName(item.source);
+  if (column === FIRST_ORDER) return (item) => String(item.order ?? "");
+  return (item) => item.name;
+}
 
 /**
  * The families of a list (ORC-404): the races list shows each subrace under its race. `isChild` says whether an item

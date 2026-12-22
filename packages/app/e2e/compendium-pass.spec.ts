@@ -41,15 +41,16 @@ const noSideScroll = async (page: Page) => expect(await page.evaluate(() => docu
 
 /**
  * The rules of a table list: the Back button is a link, the count line is a live region, the table has column headings,
- * the first cell of each row is the row heading, and the headings that sort are buttons, with aria-sort on the sorted one.
+ * the first cell of each row is the row heading, and the headings that sort are buttons, with aria-sort on the sorted one. The first order of the weapons and the armor
+ * is the order of the SRD table, which no heading shows (`sorted: 0`).
  */
-async function checkTableList(page: Page, name: string, count: string, back = "Back to Compendium") {
+async function checkTableList(page: Page, name: string, count: string, { back = "Back to Compendium", sorted = 1 } = {}) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByRole("link", { name: back })).toBeVisible();
   await expect(page.locator("span[aria-live=polite]")).toHaveText(count);
   const table = page.getByRole("table", { name });
   await expect(table.getByRole("columnheader", { name: "Name" }).getByRole("button", { name: "Name" })).toBeVisible();
-  await expect(table.locator("th[aria-sort]")).toHaveCount(1);
+  await expect(table.locator("th[aria-sort]")).toHaveCount(sorted);
   for (const row of await table.locator("tbody tr").all()) await expect(row.getByRole("rowheader")).toHaveCount(1);
 }
 
@@ -101,6 +102,9 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
     "Races109 SRD1 homebrew",
     "Backgrounds11 SRD",
     "Feats21 SRD1 homebrew",
+    "Weapons3737 SRD",
+    "Armor1313 SRD",
+    "Gear156156 SRD",
   ]);
   for (const card of await cards.all()) await expect(card.getByRole("link")).toHaveCount(1);
   await expect(page.getByText(/This work includes material taken from the System Reference Document 5\.1/)).toBeVisible();
@@ -127,7 +131,7 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(pactBoon).toContainText("Pact of the Tide. The sea answers you.");
   await expect(pactBoon).toContainText("SourceTricks");
   await page.getByRole("link", { name: "All eldritch invocations" }).click();
-  await checkTableList(page, "Eldritch invocations", "32 eldritch invocations", "Back to Warlock");
+  await checkTableList(page, "Eldritch invocations", "32 eldritch invocations", { back: "Back to Warlock" });
   // A marked link of the SRD text opens the spell.
   await page.getByRole("link", { name: "Agonizing Blast" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Agonizing Blast" })).toBeVisible();
@@ -193,6 +197,29 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await expect(page.getByText("Prerequisite")).toBeVisible();
   await expect(page.getByText(/Characters get the/)).toHaveCount(0);
 
+  // The item types (ORC-566): the lists, the filter Category, an entry with a link in its contents, and the not-found page
+  // of an item outside SRD 5.1.
+  await page.goto("/compendium/weapons");
+  await checkTableList(page, "Weapons", "37 weapons", { sorted: 0 });
+  await page.getByRole("link", { name: "Longsword" }).click();
+  await expect(page.getByText("Martial melee weapon")).toBeVisible();
+  await page.goto("/compendium/armor");
+  await checkTableList(page, "Armor", "13 armor items", { sorted: 0 });
+  await page.getByRole("link", { name: "Shield" }).click();
+  await expect(page.getByText("Armor Class", { exact: true })).toBeVisible();
+  await page.goto("/compendium/gear");
+  await checkTableList(page, "Gear", "156 gear items");
+  await page.getByRole("button", { name: "Category" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Equipment pack" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/compendium/gear?category=pack");
+  await expect(page.locator("span[aria-live=polite]")).toHaveText("7 gear items");
+  await page.getByRole("link", { name: "Explorer's Pack" }).click();
+  await page.getByRole("link", { name: "Torch × 10" }).click();
+  await expect(page).toHaveURL("/compendium/gear/srd/torch");
+  await page.goto("/compendium/gear/srd/purse");
+  await expect(page.getByRole("heading", { level: 1, name: "This entry is not in the Compendium" })).toBeVisible();
+
   // The pack class with missing fields: the wait line of its level table is a status region, then the table shows.
   await page.goto("/compendium/classes/pack/drift-07-missing-fields/unnamed-class");
   await expect(page.getByRole("status").filter({ hasText: "Making the level table" })).toBeVisible();
@@ -236,6 +263,9 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/backgrounds", "Backgrounds", ["Name", "Source"]],
     ["/compendium/feats", "Feats", ["Name", "Source"]],
     ["/compendium/invocations", "Eldritch invocations", ["Name", "Source"]],
+    ["/compendium/weapons", "Weapons", ["Name", "Damage"]],
+    ["/compendium/armor", "Armor", ["Name", "Armor Class"]],
+    ["/compendium/gear", "Gear", ["Name", "Cost"]],
   ] as const) {
     await page.goto(path);
     const headings = page.getByRole("table", { name }).getByRole("columnheader");
@@ -257,6 +287,9 @@ test("each page of the Compendium at 390: no page scrolls sideways, and each tab
     ["/compendium/backgrounds/srd/acolyte", "Acolyte"],
     ["/compendium/feats/pack/Tricks/grappler", "Grappler"],
     ["/compendium/invocations/srd/agonizing-blast", "Agonizing Blast"],
+    ["/compendium/weapons/srd/net", "Net"],
+    ["/compendium/armor/srd/plate", "Plate"],
+    ["/compendium/gear/srd/explorers-pack", "Explorer's Pack"],
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();

@@ -6,6 +6,7 @@
 import { isMap, MAGIC_ITEM_NS, untag, WEAPON_NS } from "../engine/content.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { EquipmentCategory2014 } from "../engine/srd51-items.ts";
+import { outsideSrd } from "./compendium-items.ts";
 
 export type Rec = Record<string, unknown>;
 
@@ -50,11 +51,17 @@ export function costText(gp: number): string {
 
 // Weapons.
 
-/** The line of a weapon: "Martial melee weapon", "Simple ranged weapon". */
-export function weaponLine(record: Rec): string | undefined {
+/** The subtype of a weapon: "Martial melee", "Simple ranged". */
+export function weaponSubtype(record: Rec): string | undefined {
   const category = untag(weapon(record, "type"));
   if (category !== "simple" && category !== "martial") return undefined;
-  return `${capitalized(category)} ${weapon(record, "melee?") === true ? "melee" : "ranged"} weapon`;
+  return `${capitalized(category)} ${weapon(record, "melee?") === true ? "melee" : "ranged"}`;
+}
+
+/** The line of a weapon: "Martial melee weapon", "Simple ranged weapon". */
+export function weaponLine(record: Rec): string | undefined {
+  const subtype = weaponSubtype(record);
+  return subtype && `${subtype} weapon`;
 }
 
 /** The damage of a weapon: "1d8 slashing", "1 piercing" for the blowgun; undefined for the net. */
@@ -125,11 +132,16 @@ export function propertiesText(record: Rec): string | undefined {
 
 // Armor.
 
+/** The subtype of an armor: "Light", "Medium", "Heavy" or "Shield". */
+export function armorSubtype(record: Rec): string | undefined {
+  const type = untag(field(record, "type"));
+  return type === "light" || type === "medium" || type === "heavy" || type === "shield" ? capitalized(type) : undefined;
+}
+
 /** The line of an armor: "Medium armor", or "Shield". */
 export function armorLine(record: Rec): string | undefined {
-  const type = untag(field(record, "type"));
-  if (type === "shield") return "Shield";
-  return type === "light" || type === "medium" || type === "heavy" ? `${capitalized(type)} armor` : undefined;
+  const subtype = armorSubtype(record);
+  return subtype === undefined || subtype === "Shield" ? subtype : `${subtype} armor`;
 }
 
 /** The SRD bonus of a shield to the Armor Class. The engine list gives no base AC for the Shield. */
@@ -225,11 +237,11 @@ export const magicItemBaseName = (record: Rec): string => {
   return typeof name === "string" && name !== "" ? name : String(record.name ?? "");
 };
 
-/**
- * The engine keys of the base items outside SRD 5.1 (compendium.md "The 20 engine names outside SRD 5.1"): the three
- * firearms, Spiked Armor and the Firearm bullet. Base items does not list them.
- */
-const BASES_OUTSIDE_SRD = new Set(["firearm-hand", "firearm-burst", "firearm-long", "spiked-armor", "firearm-bullet"]);
+/** True when the base of an engine option is outside SRD 5.1. A base is a weapon, an armor, or ammunition, which is gear. */
+function baseOutsideSrd(option: Rec): boolean {
+  const key = String(option["base-key"] ?? option["base-armor"] ?? "");
+  return outsideSrd("weapons", key) || outsideSrd("armor", key) || outsideSrd("gear", key);
+}
 
 /**
  * The fact Base items: the base item of each record of the list with the same magic item name, when there is more than
@@ -239,7 +251,7 @@ const BASES_OUTSIDE_SRD = new Set(["firearm-hand", "firearm-burst", "firearm-lon
 export function baseItemsText(record: Rec, list: readonly Rec[]): string | undefined {
   const name = magicItemBaseName(record);
   const bases = list
-    .filter((other) => magicItemBaseName(other) === name && !BASES_OUTSIDE_SRD.has(String(other["base-key"] ?? other["base-armor"] ?? "")))
+    .filter((other) => magicItemBaseName(other) === name && !baseOutsideSrd(other))
     .flatMap((other) => {
       const full = String(other.name ?? "");
       return full.startsWith(`${name}, `) ? [full.slice(name.length + 2)] : [];

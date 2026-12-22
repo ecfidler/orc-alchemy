@@ -515,8 +515,8 @@ export const routes: RouteObject[] = [
               </EngineGate>
             ),
           },
-          // The Compendium (ORC-391): its code, the index and the SRD files are chunks of their own, which load only when a
-          // Compendium page opens.
+          // The Compendium (ORC-391): its pages, the index and the SRD files are chunks of their own. The pages load only
+          // when a Compendium page opens. The index and the text of an item also load for the Inventory.
           {
             path: "compendium",
             lazy: compendium("CompendiumLayout"),
