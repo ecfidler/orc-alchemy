@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -126,8 +126,7 @@ Save and Cancel. A change to the frame changes each form.
   the foot of the window, at each width. The bar has the `--paper` fill
   and a `--rule-strong` line above it. At the end of the form it is in the
   flow, so it hides nothing. A control that gets the focus scrolls clear
-  of the bar. A toast shows above the bar. A save that fails says why in
-  the bar.
+  of the bar. A save that fails says why in the bar.
 * **Enter** in a one-line field does not save. Save is the button. Enter
   in a text area starts a new line, and Enter on a button clicks it.
 * **After a save**, the status toast of the app says what the save did:
@@ -300,7 +299,7 @@ Scenarios:
   draft, and removes the note. The
   [status toast](sheet-interactivity.md#the-status-toast) says
   "Discarded the changes." with **Undo**, and the focus goes to Undo. The
-  toast shows above the bar and takes no space, so nothing moves.
+  toast takes no space, so nothing moves.
 * **Undo** puts the changes, the draft and the note back, and the focus
   goes to Discard changes. The draft and the note get one time: the time
   of the last write of the draft, or the time of the click for a change

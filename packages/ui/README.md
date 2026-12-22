@@ -793,13 +793,13 @@ bun run test       # vitest
     one. It is hidden from a screen reader, so give the count in words
     too, for example in the name of the button. Styles: `src/paper.css`.
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
-  - `Toast`: a region fixed at the bottom centre of the screen, 16px
-    above the bottom edge and the safe area, in a portal at the end of the
+  - `Toast`: one or two sticky notes at the top centre of the screen, 16px
+    below the top edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes
-    moves nothing. It shows one `status` text on the small popup surface,
-    and above it one `note` (`ToastNote`: `text` and an `action` with
-    `label`, an optional `name` and `onClick`) in the note yellow, with a
-    small ghost `Button` for the action. Give a new `statusKey` with each
+    moves nothing. It shows one `status` text on a blue note,
+    and above it one yellow `note` (`ToastNote`: `text` and an `action` with
+    `label`, an optional `name` and `onClick`), with a ghost `Button` for
+    the action. Give a new `statusKey` with each
     text, also the same text: the toast shows it again and starts the
     time again. The text hides after `duration` (`TOAST_DURATION`, 6000
     ms), with a short fade; "" hides it at once. Only its buttons take
@@ -812,16 +812,16 @@ bun run test       # vitest
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
     names the note region. The status has an X ("Dismiss the message")
-    at its right end, out of the live region: it hides the text at once,
+    in its top right corner, out of the live region: it hides the text at once,
     and the focus goes back as after the note's action. The status can
     have one `action` (`ToastAction`, as the note's action), for example
-    "Undo": a small `Button` before the X, out of the live region, that
+    "Undo": a `Button` before the X, out of the live region, that
     comes and goes with the text. After its click the focus goes back as
     after the X. Give a new `statusKey` with the text that the action
     gives. `tone="error"`
-    (`ToastTone`) shows a refusal on the danger red. The status and the
-    note are at least 320px wide (ORC-372). On a phone it keeps a 16px
-    gutter and a long text wraps. It is above a modal dialog and under a
+    (`ToastTone`) shows a refusal on a red note. Each note is 640px wide, or
+    the screen less a 16px gutter on each side, and 80px high or more
+    (ORC-578). A long text wraps. It is above a modal dialog and under a
     small popup or a menu, but a refusal (`tone="error"`) is above them,
     because it comes from a popup that is still open. With
     `prefers-reduced-motion: reduce` it does

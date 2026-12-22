@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -225,7 +225,7 @@ engine gets the change.
   panel, the reason is beside the disabled Choose button: "Not
   available. It needs the class Paladin."
 * A refusal of the engine that still occurs shows in the status toast,
-  as an error: on the danger red, with an X to dismiss it.[^orc-372] The
+  as an error: on a red note, with an X to dismiss it.[^orc-372] The
   refusals of a class level are errors too.
 * The "Custom" option of the engine does not show. If an imported
   character has it, it shows, with its lists in pickers.
@@ -1009,7 +1009,7 @@ The page is a phone page below 720px.[^orc-508]
   right. Its buttons are taps of 40px, in one row, and their labels stay
   on one line, so the bar is always 57px tall.
 * After the step, a place of the bar's height keeps the last part of the
-  step above the bar. The status toast shows above the bar.
+  step above the bar.
 * The summary line has the parts that have a value: a character with no
   class has "No class", and with no race it has no speed.
 * A summary line of 36px stays at the top of the window, under the rail:

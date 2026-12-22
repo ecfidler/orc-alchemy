@@ -1,24 +1,21 @@
-/* The toast (docs/design/theme.md, "Controls"): a status text and a note at the bottom centre of the screen. */
+/* The toast (docs/design/theme.md, "Controls"): a status text and a note, two sticky notes at the top centre of the
+   screen. */
 
 @layer components {
   /*
    * Fixed, so it takes no space in the page. Above a modal dialog, which has
    * no z-index, and under a small popup or a menu (20), which the user opened
-   * after the text came. 16px from the sides on a phone, and above the safe
-   * area at the bottom.
+   * after the text came. 16px from the sides on a phone, and below the safe
+   * area at the top.
    */
   .ui-toast {
     position: fixed;
     left: 50%;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    top: calc(16px + env(safe-area-inset-top, 0px));
     z-index: 15;
     display: grid;
-    justify-items: center;
-    width: max-content;
-    /* The width of the two 16px gutters on a phone, and the minimum width of the status and the note (ORC-372). */
-    --ui-toast-gutters: 32px;
-    --ui-toast-min: min(320px, calc(100vw - var(--ui-toast-gutters)));
-    max-width: min(36rem, calc(100vw - var(--ui-toast-gutters)));
+    /* 640px, or the width of the screen less the two 16px gutters (ORC-578). */
+    width: min(640px, calc(100vw - 32px));
     transform: translateX(-50%);
     /*
      * The toast takes no taps but on its buttons: a tap on the text or the note goes to the page under it, so the
@@ -26,67 +23,93 @@
      */
     pointer-events: none;
     font-family: var(--font-sans);
-  }
-  /* An empty region has no height. */
-  .ui-toast-region {
-    display: grid;
-    justify-items: center;
-    min-width: 0;
-    max-width: 100%;
+    /* A sticky note is a light color in dark mode too, so its text and its buttons take the ink of the notes. */
+    --ink: var(--note-ink);
+    --ink-muted: var(--note-ink);
+    --danger: var(--note-ink);
+    --focus-ring: var(--note-ink);
+    --fill: var(--note);
   }
 
-  /* The status line: the status text and its X, which sits on the right end of the text's surface (ORC-372). */
-  .ui-toast-line {
-    position: relative;
-    display: grid;
-    justify-items: center;
+  /* The region casts the shadow of its note: the note is clipped for its corner, which would clip a shadow too. */
+  .ui-toast-region {
     min-width: 0;
-    max-width: 100%;
+    filter: drop-shadow(0 6px 6px var(--note-shadow)) drop-shadow(0 1px 0 color-mix(in srgb, var(--fill) 72%, #000));
   }
 
   /*
-   * The status: the surface of the small popup and the menu (dialog.css). It
-   * is at least 320px wide, or the width of the screen less the gutters. A
-   * long text wraps. The right padding keeps the place of the X.
+   * The sticky note, for the status and for the note above it: the flat note color with a folded corner at the bottom
+   * right, as the alert note. It is not tilted. It is 80px high or more, and a long text wraps.
    */
-  .ui-toast-status {
+  .ui-toast-paper {
+    --fold: 24px;
+    position: relative;
+    display: flex;
+    align-items: center;
     box-sizing: border-box;
-    min-width: var(--ui-toast-min);
-    max-width: 100%;
+    min-height: 80px;
     margin: 0;
-    padding: 8px 40px 8px 14px;
+    padding: 16px 24px;
     color: var(--ink);
-    background: var(--paper-raised);
-    border: 1px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--note-shadow);
-    font-size: 13.5px;
+    background: var(--fill);
+    font-size: 18px;
+    font-weight: 500;
     line-height: 1.4;
     text-align: start;
     overflow-wrap: anywhere;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--fold)), calc(100% - var(--fold)) 100%, 0 100%);
     animation: ui-toast-in 0.16s ease-out;
   }
-  /* The X ("Dismiss the message") of the status, on the first line of the text. It comes and goes with the text. */
+  .ui-toast-paper::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--fold);
+    height: var(--fold);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--fill) 72%, #000) 50%, transparent 50%);
+  }
+  .ui-toast :is(.ui-button, .ui-x-button) {
+    --panel: color-mix(in srgb, var(--note-ink) 10%, var(--fill));
+    pointer-events: auto;
+  }
+
+  /*
+   * The status: blue for what an action did, red for a refusal (tone "error"), the colors of the alert note. The right
+   * padding keeps the place of the X.
+   */
+  .ui-toast-line {
+    --fill: var(--note-blue);
+    position: relative;
+    min-width: 0;
+  }
+  .ui-toast-line:where(:has(> [data-tone="error"])) {
+    --fill: var(--note-red);
+  }
+  .ui-toast-status {
+    padding-right: 52px;
+  }
+  /* The X ("Dismiss the message") of the status, in its top right corner. It comes and goes with the text. */
   .ui-toast-x {
     position: absolute;
-    top: 5px;
-    right: 6px;
-    pointer-events: auto;
+    top: 8px;
+    right: 8px;
     animation: ui-toast-in 0.16s ease-out;
   }
   /*
-   * The action of the status, for example "Undo": a small button on the first line of the text, before the X. The
-   * status keeps the place of the two buttons on its right.
+   * The action of the status, for example "Undo": a button at the middle of the right side, before the X. The status
+   * keeps the place of the two buttons on its right.
    */
   .ui-toast-action {
     position: absolute;
-    top: 5px;
-    right: 36px;
-    min-height: 24px;
-    pointer-events: auto;
+    inset-block: 0;
+    right: 48px;
+    height: fit-content;
+    margin-block: auto;
     animation: ui-toast-in 0.16s ease-out;
   }
   .ui-toast-line:where(:has(> .ui-toast-action)) .ui-toast-status {
-    padding-right: 104px;
+    padding-right: 124px;
   }
   /* The time of the fade must be the same as FADE_OUT_MS in Toast.tsx. */
   .ui-toast-status:where([data-leaving]),
@@ -94,90 +117,45 @@
   .ui-toast-line:has([data-leaving]) > .ui-toast-action {
     animation: ui-toast-out 0.2s ease-in forwards;
   }
-  /*
-   * An error (tone "error"): the paper color on the danger red, with a red
-   * border, in light and dark mode (5.6 : 1 and 6.9 : 1). The X and its
-   * focus ring take the paper color.
-   */
-  .ui-toast-line:where(:has(> [data-tone="error"])) {
-    --focus-ring: var(--paper);
-  }
   /* A refusal comes from a popup that is still open, so it shows above the popups and menus (ORC-486). */
   .ui-toast:where(:has([data-tone="error"] > .ui-toast-status)) {
     z-index: 25;
   }
-  .ui-toast-region:where([data-tone="error"]) > .ui-toast-status {
-    color: var(--paper);
-    background: var(--danger);
-    border-color: var(--danger);
-  }
-  .ui-toast-line:where(:has(> [data-tone="error"])) > .ui-toast-x:where(:not(:hover)) {
-    color: var(--paper);
-  }
-  .ui-toast-line:where(:has(> [data-tone="error"])) > .ui-toast-action {
-    --ink: var(--paper);
-  }
 
-  /*
-   * The note: the note yellow, with a folded corner, as a stuck note, above
-   * the status. It stays yellow in dark mode. The outer part casts the
-   * shadow; the inner part is clipped for the corner, which would clip a
-   * shadow too.
-   */
+  /* The note above the status: yellow, with its button at the right end, before the folded corner. */
   .ui-toast-note {
-    min-width: var(--ui-toast-min);
-    max-width: 100%;
-    margin-bottom: 8px;
-    filter: drop-shadow(0 3px 3px var(--note-shadow)) drop-shadow(0 1px 0 var(--note-edge));
-    animation: ui-toast-in 0.16s ease-out;
-  }
-  .ui-toast-note-paper {
-    /* The button in the note takes the note's ink, also in dark mode. */
-    --ink: var(--note-ink);
-    --panel: color-mix(in srgb, var(--note-ink) 10%, var(--note));
-    --focus-ring: var(--note-ink);
-    position: relative;
-    display: flex;
     flex-wrap: wrap;
-    align-items: center;
     justify-content: flex-end;
-    gap: 6px 12px;
-    box-sizing: border-box;
-    padding: 8px 14px 10px;
-    color: var(--note-ink);
-    background: var(--note);
-    font-size: 13.5px;
-    font-weight: 500;
-    line-height: 1.4;
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
-  }
-  .ui-toast-note-paper::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 12px;
-    height: 12px;
-    background: linear-gradient(135deg, var(--note-edge) 50%, transparent 50%);
-  }
-  .ui-toast-note-paper > .ui-button {
-    pointer-events: auto;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+    padding-right: 36px;
   }
   .ui-toast-note-text {
     flex: 1 1 20ch;
     min-width: 0;
     margin: 0;
-    overflow-wrap: anywhere;
+  }
+
+  /* A tap area 40px high for each button of the toast (docs/design/theme.md, "Small screens and motion"). */
+  @media (max-width: 719.98px) {
+    .ui-toast .ui-button {
+      min-height: 40px;
+    }
+    .ui-toast .ui-toast-x {
+      top: 4px;
+      right: 4px;
+      width: 40px;
+      height: 40px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ui-toast-status,
+    .ui-toast-paper,
     .ui-toast-status:where([data-leaving]),
     .ui-toast-x,
     .ui-toast-line:has([data-leaving]) > .ui-toast-x,
     .ui-toast-action,
-    .ui-toast-line:has([data-leaving]) > .ui-toast-action,
-    .ui-toast-note {
+    .ui-toast-line:has([data-leaving]) > .ui-toast-action {
       animation: none;
     }
   }
@@ -185,13 +163,13 @@
   @keyframes ui-toast-in {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(-8px);
     }
   }
   @keyframes ui-toast-out {
     to {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(-8px);
     }
   }
 }

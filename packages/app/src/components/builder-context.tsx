@@ -21,7 +21,7 @@ export const useBuilderStatus = () => useContext(BuilderStatus);
 
 /**
  * The status toast of the builder page (ui `Toast`), for the texts that `useBuilderStatus` gives in `children`. It is
- * at the bottom of the screen and takes no space in the page. Its text is a polite live region (role status).
+ * at the top of the screen and takes no space in the page. Its text is a polite live region (role status).
  */
 export function BuilderStatusToast({ children }: { children: ReactNode }) {
   // Each text has a new key, so the toast shows a text that is the same as the last one again.

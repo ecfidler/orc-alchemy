@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T21:46:13Z }
+generated: { by: claude-code/agent, at: 2026-12-22T16:06:10Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -266,21 +266,25 @@ The homebrew forms (ORC-195) add these parts. The
   stays on the title row.
 * **Flash (`ui-flash`):** a part that the user just added flashes once in
   the note yellow (`--note`), 10px past its edges, with rounded corners.
-* **Toast** (ORC-326): a region fixed at the bottom centre of the screen,
-  16px above the bottom edge and the safe area. It takes no space in the
-  page. It shows one status text on the surface of the small popup
-  (`--paper-raised`, an ink border, the `--note-shadow` offset shadow),
-  and above it one note in the note yellow with a folded corner and one
-  action button. The text hides after 6 seconds, but not while the
-  focus is on the toast or the pointer is on its X; the note stays. On a phone it
-  keeps a 16px gutter, and a long text wraps. It is above a modal dialog
-  and under a small popup or a menu. The text and the note are at least
-  320px wide (less on a narrow screen), and the text has a small X
-  ("Dismiss the message") at its right end. An error (a refusal) has the `--paper`
-  color on a `--danger` fill and border, 5.6 : 1 light and 6.9 : 1 dark
-  (ORC-372). An error is above the small popups too. Only the X and the
-  buttons of the note take a tap: a tap on the text or on the note goes
-  through to the page under it (ORC-486).
+* **Toast** (ORC-326): one or two sticky notes at the top centre of the
+  screen, 16px below the top edge and the safe area (ORC-578). They take
+  no space in the page. A note has a flat color, `--note-ink` text (Inter
+  18px, weight 500), a 24px folded corner at the bottom right and a soft
+  shadow. It is not tilted. It is 640px wide, or the width of the screen
+  less a 16px gutter on each side, and 80px high or more. A long text
+  wraps.
+  * The colors are the colors of the [alert note](#alert-note): blue
+    (`--note-blue`) for the status text, red (`--note-red`) for an error
+    (a refusal), and yellow (`--note`) for the one note above the status,
+    which has one action button. They stay light in dark mode.
+  * The status text has an X ("Dismiss the message") in its top right
+    corner. It can have one action button before the X. It hides after 6
+    seconds, but not while the focus is on the toast or the pointer is on
+    one of its buttons. The note stays.
+  * It is above a modal dialog and under a small popup or a menu. An
+    error is above the small popups too (ORC-372).
+  * Only the buttons take a tap: a tap on the text or on the note goes
+    through to the page under it (ORC-486).
 
 The picker controls (ORC-196) replace the groups of checkboxes on the
 homebrew forms. They have no game words: the app gives the lists.
@@ -1486,7 +1490,7 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
 * **Conditions and statuses**, a box in a row under the hit points. It holds
   tokens for the concentration mark, the conditions and exhaustion, and
   the button "+ Add condition".
-* The panel has no status line. A **status toast** at the bottom centre
+* The panel has no status line. A **status toast** at the top centre
   of the screen says what the last action changed, and shows the
   concentration note (ORC-326). It takes no space in the sheet. The
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for

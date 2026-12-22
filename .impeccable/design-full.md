@@ -192,12 +192,12 @@ components:
     backgroundColor: "{colors.flag-yellow}"
     textColor: "{colors.flag-ink}"
   toast-status:
-    backgroundColor: "{colors.paper-raised}"
-    textColor: "{colors.ink}"
-    padding: "8px 40px 8px 14px"
+    backgroundColor: "{colors.note-blue}"
+    textColor: "{colors.note-ink}"
+    padding: "16px 52px 16px 24px"
   toast-status-error:
-    backgroundColor: "{colors.danger}"
-    textColor: "{colors.paper}"
+    backgroundColor: "{colors.note-red}"
+    textColor: "{colors.note-ink}"
 ---
 
 # Design System: Alchemy 5e
@@ -245,7 +245,7 @@ The palette is paper and ink, with marker accents. The frontmatter has the Light
 
 ### Tertiary
 
-- **Danger Red** (#c2271d, Dark #ff5c52): errors and "failed". The margin rule of the shell has the same values. On the sheet, the caption under the speed and the caption under the hit points are small Danger Red caps. They give the cause of a penalty. An error in the status toast (a refusal) has Paper text on a Danger Red fill and border: 5.6 : 1 in the Light theme and 6.9 : 1 in the Dark theme. A text field with a problem has a 2px Danger Red border: 5.69 : 1, and 6.90 : 1 in the Dark theme. On the sheet, the disadvantage mark "DIS" is Danger Red caps, and the sixth exhaustion circle is Danger Red, because level 6 is death.
+- **Danger Red** (#c2271d, Dark #ff5c52): errors and "failed". The margin rule of the shell has the same values. On the sheet, the caption under the speed and the caption under the hit points are small Danger Red caps. They give the cause of a penalty. A text field with a problem has a 2px Danger Red border: 5.69 : 1, and 6.90 : 1 in the Dark theme. On the sheet, the disadvantage mark "DIS" is Danger Red caps, and the sixth exhaustion circle is Danger Red, because level 6 is death.
 - **Success Green** (#1f7a3a, Dark #4ed07a): "Saved", death-save successes, and the "Done" mark of a selection that the user completes in a popup.
 - **Warning Yellow** (#7f6200, Dark #ffd93d): warning text that needs no action.
 - **Caution Orange** (#b85a00, Dark #ff9a3d): a bad mark that is not an error, for example death-save failures.
@@ -320,8 +320,8 @@ The theme spec sets these sizes only. Each component sets the other sizes that i
 - **Character sheet:** a standard-width page, at the left of the page column. Two columns at about 1 : 2, with a maximum width of 960px. The left column is 320px wide or more. Under 720px, the sections go in four tabs (Stats, Spells, Features, Gear & notes) and the tab row sticks to the top. On a wide sheet the Features & traits box is at most the height of the window and at least 400px: its tab row stays at the top and its footer at the bottom, and only the list between them scrolls. On a phone the box has no maximum height and the page scrolls: the tab row of the box sticks below the flag tabs, and the footer controls are a row below it (see Features & traits box). The action row above the sheet has the save status, Save, a Rest button with the moon icon, a ghost Edit and a ghost Export. The row has no solid button. Rest opens a menu with Short rest, Long rest and Dawn. Narrower than 720px, these buttons show their labels only, so that the row stays on one line at 390px, and each button is 40px tall. Under 720px the ability column is compact: the saving throws are in two columns, and Inspiration and Proficiency Bonus share one row.
 - **Column balance of the sheet:** the two columns end near the same height. When the right column is shorter, the last parts of the left column move under it. The last part moves first: AC by armor, then Defenses, then Other proficiencies & languages. The moved parts go after Notes and keep their order. The Equipment list has one column or two columns, and the sheet uses the layout that brings the column bottoms closer. The sheet decides when it opens, when the fonts are ready, and when the width of the columns or the level changes. A play change does not decide again, so no part jumps between the columns while the user plays. Under 720px no part moves, and Equipment is one column.
 - **Character builder:** the action row, the step rail across the top, then two columns: the open step at the left and the summary card, 250px wide, at the right, 28px apart. The card sticks to the top when the step scrolls, and the button "Open the full sheet" under it opens the sheet in a side panel. Under 860px the card does not show, and a Sheet button between Back and Next opens the panel: beside the shell rail and the card, the step would be narrower than 338px, and its controls need 323px. A part of a step sets its own columns from its own width, not from the page: six ability boxes in a row from 728px and three from 323px, six class cards in a row from 560px and three below, and the list with a detail panel side by side from 560px. Done of the action row is a ghost button, so each step has one solid button: Next, or "Go to the sheet" on the last step.
-- **Character builder on a phone:** below 720px, Back, Sheet and Next are a bar fixed at the foot of the window, on the Paper fill with a rule above it. Its buttons are 40px tall in one row, so the bar is always 57px tall, and it keeps out of the safe areas of the phone. A place of the height of the bar keeps the last part of the step above it, and the toast shows above the bar. A summary line of 36px stays at the top of the window, under the step rail: the class line, "HP", "AC" and the speed, with "·" between them. The line also shows from 720px to 859px, where Back and Next are at the end of the step.
-- **The bar of a form:** Save, Cancel and the problem line of a homebrew form are in a bar that stays at the foot of the window, at each width. The bar has the Paper fill and a Strong Rule line above it. At the end of the form it is in the flow, so it hides nothing. A control that gets the focus scrolls clear of the bar, and a toast shows above it. The Review interactivity page has the same bar, with the count of the checked rows beside Save.
+- **Character builder on a phone:** below 720px, Back, Sheet and Next are a bar fixed at the foot of the window, on the Paper fill with a rule above it. Its buttons are 40px tall in one row, so the bar is always 57px tall, and it keeps out of the safe areas of the phone. A place of the height of the bar keeps the last part of the step above it. A summary line of 36px stays at the top of the window, under the step rail: the class line, "HP", "AC" and the speed, with "·" between them. The line also shows from 720px to 859px, where Back and Next are at the end of the step.
+- **The bar of a form:** Save, Cancel and the problem line of a homebrew form are in a bar that stays at the foot of the window, at each width. The bar has the Paper fill and a Strong Rule line above it. At the end of the form it is in the flow, so it hides nothing. A control that gets the focus scrolls clear of the bar. The Review interactivity page has the same bar, with the count of the checked rows beside Save.
 - **Characters:** a standard-width page: the page title, one row of actions that wraps 16px under it, the note of "Export all characters and homebrew" on a line of its own, then the list, 24px under the note, with a 1.5px Strong Rule line above the first row.
 - **Preferences:** a text-width page. Each section has its title on a rule. The first section is 24px under the page title, and a later section is 32px under the section before it. A control has its label above it, in Label type. My Content has the same section titles.
 - **Not found:** the Back button, then the heading as a page title, 20px under the button, then the text, 12px under the title and 36rem wide at most. The button and the title are where a Compendium entry and a Compendium list have them. A page for a thing that is not there, for example a character or a pack, has the width of the page that the address asked for. The form of a homebrew item that is not there uses the same frame, with no text: the heading is "There is no {type} {key}", or "There is no {type} {key} in the pack {pack}" for an item of a pack, and a type that has no form gives "There is no form for this content type". The button is "Back to My Content".
@@ -349,7 +349,7 @@ The system is flat. Depth comes from borders, from Raised Paper on Paper, and fr
 - **Note shadow** (`0 4px 8px -5px var(--note-shadow)`, and `0 2px 3px -1px var(--note-shadow)` for an inline note): alert notes and inline notes. `--note-shadow` is `rgba(60, 45, 0, 0.2)`, and `rgba(255, 255, 255, 0.1)` in the Dark theme.
 - **Modal shadow** (`0 22px 50px -18px var(--note-shadow)`): the Dialog and the ListModal. The side panel has an offset shadow in the same `--note-shadow` color.
 - **Desk edge** (`0 0 0 1px color-mix(in srgb, var(--rule-strong) 35%, transparent), 0 0 28px -6px var(--note-shadow)`): a hairline and a soft shadow at the edge of the shell block, on a window wider than 1444px. The desk is a third layer of the same `box-shadow`, `0 0 0 100vmax var(--desk)`, so it makes no scroll.
-- **Stuck note:** a `drop-shadow` filter, because the folded corner is a `clip-path`. The note of the toast has the same filter.
+- **Stuck note:** a `drop-shadow` filter, because the folded corner is a `clip-path`. The notes of the toast have a larger one: a 6px offset and a 6px blur.
 
 ### Named Rules
 
@@ -436,13 +436,15 @@ A button is a ghost button unless one of these rules makes it solid. A critique 
 
 ### Toast
 
-- **Toast:** a region fixed at the bottom centre of the screen, 16px above the bottom edge and the safe area. It takes no space in the page, so a text that comes and goes moves nothing. It is 36rem wide at most, and on a phone it keeps a 16px gutter. It is above a modal dialog and under a small popup or a menu. Only the X and the buttons of the toast take a tap: a tap on the text or on the note goes through to the page under it, so the toast never takes the tap of the next action.
-- **Status text:** one text that says what the last action did, in Inter 13.5px, from the left, with 8px 40px 8px 14px padding. It has the surface of the small popup. It is 320px wide or more, or the width of the screen less the gutters when that is less. A long text wraps. It hides after 6 seconds, but not while the focus is on the toast or the pointer is on its X or its action. A new status text replaces it.
-- **Action:** a status text can have one small button on its first line, before the X, for example "Undo" after a cast. It shows and hides with the text, and the text keeps the place of the two buttons at its right. It is out of the live region.
-- **Dismiss X:** a small X button ("Dismiss the message") on the first line of the status text, at its right end. It hides the text at once. It is out of the live region.
-- **Error:** a refusal has Paper text on a Danger Red fill and border. Its X and the focus ring of the X are Paper. An error is above the small popups and the menus too, because it is about the popup that is open. The sheet and the builder use the same toast for their refusals.
-- **Note:** one note above the status text, 8px from it, 320px wide or more, in Note Yellow with Note Ink (Inter 500, 13.5px), a 12px folded corner and one small action button, for example "Dismiss". It is not tilted. It stays until its action, and it stays yellow in the Dark theme.
-- **Motion:** a text fades in from 8px below in 0.16s, and the status text fades out in 0.2s. Under `prefers-reduced-motion: reduce`, the toast does not fade or move.
+- **Toast:** one or two sticky notes at the top centre of the screen, 16px below the top edge and the safe area. They take no space in the page, so a text that comes and goes moves nothing. The toast is above a modal dialog and under a small popup or a menu. Only the X and the buttons of the toast take a tap: a tap on the text or on the note goes through to the page under it, so the toast never takes the tap of the next action.
+- **Sticky note:** a flat note color with Note Ink text (Inter 500, 18px, from the left), a 24px folded corner at the bottom right and a soft shadow. It is not tilted. It is 640px wide, or the width of the screen less a 16px gutter on each side, and 80px high or more. A long text wraps. It stays light in the Dark theme. The colors are the colors of the alert note.
+- **Status text:** a blue note (`--note-blue`) with one text that says what the last action did. It hides after 6 seconds, but not while the focus is on the toast or the pointer is on its X or its action. A new status text replaces it.
+- **Action:** a status text can have one button at the middle of its right side, before the X, for example "Undo" after a cast. It shows and hides with the text, and the text keeps the place of the two buttons at its right. It is out of the live region.
+- **Dismiss X:** an X button ("Dismiss the message") in the top right corner of the status text. It hides the text at once. It is out of the live region.
+- **Error:** a refusal is a red note (`--note-red`). An error is above the small popups and the menus too, because it is about the popup that is open. The sheet and the builder use the same toast for their refusals.
+- **Note:** one Note Yellow note above the status text, 12px from it, with one action button at its right end, for example "Dismiss". It stays until its action.
+- **A narrow page:** below 720px, each button of the toast is 40px high.
+- **Motion:** a text fades in from 8px above in 0.16s, and the status text fades out in 0.2s. Under `prefers-reduced-motion: reduce`, the toast does not fade or move.
 - **Live regions:** the status text and the note are polite status regions.
 
 ### Dialogs and the side panel

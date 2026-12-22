@@ -252,7 +252,7 @@ test("at 390px the note in the toast wraps inside the screen, with a 16px gutter
   await expect(concentrationNote(page).locator("> *")).toBeVisible();
   // The note wraps to a second line, and stays in the screen.
   const note = (await concentrationNote(page).locator("> *").boundingBox())!;
-  expect(note.height).toBeGreaterThan(40);
+  expect(note.height).toBeGreaterThan(80);
   expect(note.x).toBeGreaterThanOrEqual(16 - 0.5);
   expect(note.x + note.width).toBeLessThanOrEqual(390 - 16 + 0.5);
   expect(await panelLayout()).toEqual(before);

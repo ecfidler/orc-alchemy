@@ -43,8 +43,8 @@ export interface ToastProps {
   /** The time in ms that the status shows. */
   duration?: number;
   /**
-   * "status" (the default): what an action did, on the plain surface. "error": a refusal, for example "The value is
-   * from 1 to 20.", on the danger red (ORC-372).
+   * "status" (the default): what an action did, on a blue note. "error": a refusal, for example "The value is from 1 to
+   * 20.", on a red note (ORC-372).
    */
   tone?: ToastTone;
 }
@@ -52,14 +52,15 @@ export interface ToastProps {
 type Phase = "open" | "leaving" | "closed";
 
 /**
- * A toast at the bottom centre of the screen, above the safe area. It takes no space in the page, so a text that
- * comes and goes moves nothing. It shows one status text, which hides after `duration`, and one note above it,
- * which stays. Only its buttons take taps: a tap on the text or the note goes to the page under it (ORC-486). The
- * status does not hide while the pointer is on a button of the toast or the focus is in it; the time starts again
- * when they leave. A refusal (tone "error") shows above the popups and menus. A new `statusKey` replaces the text and
- * starts the time again. The X of the status ("Dismiss the message") hides it at once (ORC-372). The status can have one `action`
- * button before the X, for example "Undo". The status and the note are polite live regions that are always in the
- * page; the X and the action are out of the region, so a screen reader does not read them with the text. The toast is in a portal at the end of the body.
+ * A toast at the top centre of the screen, below the safe area. Its status text and its note are two sticky notes with a
+ * folded corner (ORC-578). It takes no space in the page, so a text that comes and goes moves nothing. It shows one
+ * status text, which hides after `duration`, and one note above it, which stays. Only its buttons take taps: a tap on
+ * the text or the note goes to the page under it (ORC-486). The status does not hide while the pointer is on a button
+ * of the toast or the focus is in it; the time starts again when they leave. A refusal (tone "error") shows above the
+ * popups and menus. A new `statusKey` replaces the text and starts the time again. The X of the status ("Dismiss the
+ * message") hides it at once (ORC-372). The status can have one `action` button before the X, for example "Undo". The
+ * status and the note are polite live regions that are always in the page; the X and the action are out of the region,
+ * so a screen reader does not read them with the text. The toast is in a portal at the end of the body.
  */
 export function Toast({ status, statusKey, action = null, note = null, noteName = "Note", duration = TOAST_DURATION, tone = "status" }: ToastProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -141,20 +142,17 @@ export function Toast({ status, statusKey, action = null, note = null, noteName 
       {/* aria-live too: a modal dialog hides the rest of the page from a screen reader, but not a live region. */}
       <div role="status" aria-live="polite" aria-label={noteName} data-toast-note="" className="ui-toast-region">
         {note && (
-          <div className="ui-toast-note">
-            <div className="ui-toast-note-paper">
-              <p className="ui-toast-note-text">{note.text}</p>{" "}
-              <Button
-                size="small"
-                aria-label={note.action.name}
-                onClick={() => {
-                  restore.current = { from: "note" };
-                  note.action.onClick();
-                }}
-              >
-                {note.action.label}
-              </Button>
-            </div>
+          <div className="ui-toast-paper ui-toast-note">
+            <p className="ui-toast-note-text">{note.text}</p>{" "}
+            <Button
+              aria-label={note.action.name}
+              onClick={() => {
+                restore.current = { from: "note" };
+                note.action.onClick();
+              }}
+            >
+              {note.action.label}
+            </Button>
           </div>
         )}
       </div>
@@ -162,7 +160,7 @@ export function Toast({ status, statusKey, action = null, note = null, noteName 
         <div role="status" aria-live="polite" data-toast-status="" data-tone={tone === "error" ? "error" : undefined} className="ui-toast-region">
           {phase !== "closed" && (
             // The key makes a new element for each status, so the same text shows again with its fade in.
-            <p key={statusKey} className="ui-toast-status" data-leaving={phase === "leaving" ? "" : undefined}>
+            <p key={statusKey} className="ui-toast-paper ui-toast-status" data-leaving={phase === "leaving" ? "" : undefined}>
               {status}
             </p>
           )}
@@ -170,7 +168,6 @@ export function Toast({ status, statusKey, action = null, note = null, noteName 
         {phase !== "closed" && action && (
           <Button
             key={`action-${statusKey}`}
-            size="small"
             aria-label={action.name}
             className="ui-toast-action"
             onClick={() => {
@@ -184,7 +181,6 @@ export function Toast({ status, statusKey, action = null, note = null, noteName 
         {phase !== "closed" && (
           <XButton
             key={statusKey}
-            size="small"
             aria-label="Dismiss the message"
             className="ui-toast-x"
             onClick={() => {
