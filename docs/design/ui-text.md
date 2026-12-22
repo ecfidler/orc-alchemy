@@ -27,7 +27,7 @@ user-facing text is still a question for the owner (see
 The [Page rules](page-rules.md) apply to text too: no text that repeats,
 a text that comes and goes is a toast, and a control that cannot act
 says why. The [writing standard](../conventions/writing-standard.md)
-applies to docs, not to the text of the app.
+applies to PR bodies, not to the text of the app.
 
 # The test
 

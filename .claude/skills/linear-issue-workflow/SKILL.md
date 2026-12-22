@@ -2,7 +2,7 @@
 name: "linear-issue-workflow"
 description: "Take a Linear issue from Todo to a reviewed, PR-ready branch. Use when asked to work on, implement, or complete a Linear issue (e.g. ORC-44)."
 disable-model-invocation: false
-version: "1.6.0"
+version: "1.7.0"
 ---
 
 ## Orchestrator Introduction
@@ -16,15 +16,15 @@ version: "1.6.0"
 
 ### Subagents
 
-- Implementation goes to the `worker` agent (section "Keep the Orchestrator Small" gives the rule and its one exception); review goes to the `standards-reviewer` and `spec-reviewer` agents. Their definitions in `.claude/agents/` set the model, the effort, and the fixed part of each brief.
+- Implementation goes to the `worker` agent when section "Keep the Orchestrator Small" says so; review goes to the `standards-reviewer` and `spec-reviewer` agents. Their definitions in `.claude/agents/` set the model, the effort, and the fixed part of each brief.
 - Each brief carries the task-specific part: the goal, the path of each relevant file, the spec section by its file and line range, constraints, what not to touch, and the shape of the summary to return. A subagent reads its full context again on each call, so a brief that makes it search costs many times the tokens of the search (ORC-406).
 - Ask each subagent for a short report: a list of changed files with one line each, the check results, and open questions.
 
 ### Keep the Orchestrator Small
 
-Each call reads your full context again. Code that you write yourself costs more tokens than the same code from a worker, because your context is larger and stays for all of the run. In the Compendium build, threads that wrote the code themselves grew from 70K to 360K tokens in one slice (ORC-426).
+Each call reads your full context again. Code that you write yourself can cost more than the same code from a worker, because your context is larger and stays for all of the run. A worker has a cost too: it reads the issue, the spec and the code from the start.
 
-- Give each issue to a `worker`. Write code yourself only for a change of a few lines in one file, such as a small review fix. A larger fix goes to a new worker.
+- Give the work to a `worker` when it changes several files, or needs code and spec sections that you have not read. Write it yourself when the change is small, or when the files that it needs are already in your context. The same rule applies to a review fix.
 - Brief a worker fully the first time. When it reports, use its report: do not do its work again.
 - Read enough to write the brief: find the files with Grep, and find the spec section by its headings. The worker reads the code and the spec in full.
 - Read a diff as `git diff --stat`, with the report of the worker. The reviewers read the full diff. To triage a finding, read the hunk that the finding cites.
@@ -58,7 +58,7 @@ When I ask for several issues together, run this workflow for each issue.
 When `project-workflow` runs the issue as part of a slice, the slice owns the branch, the PR and the Standards review, and CI runs the full checks on the PR of the slice. For the issue, these replace the steps below:
 
 - **Commit.** Work on the slice branch. The issue is one commit, and its message starts with the issue ID. The commit makes the spec edits that the spec changes of the issue name. Fold each review fix into the commit of its issue (`git commit --fixup`, then a rebase with `--autosquash`).
-- **Workers.** A worker builds each issue, and workers run one at a time. Say in each brief that CI runs the full checks.
+- **Workers.** Workers run one at a time. Say in each brief that CI runs the full checks.
 - **Stop.** When the issue must stop, comment on it and return to the slice. `project-workflow`, section "A question in the build", says what follows.
 - **Checks** (step 4 of Plan and Initial Development). Run lint, typecheck, and the test files that the issue changes.
 - **Review.** Spawn only the `spec-reviewer`, on the commit of the issue. The rounds are the same, and round 2 gets the commit again after the fixes are folded in.
@@ -93,7 +93,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
     - No real findings: review is done.
     - Only minor findings with small, local fixes: fix them, rerun the checks, and say in the PR description that the round-1 fixes were not re-reviewed. Review is done.
     - A blocking finding, or a fix that is more than a small, local change: run round 2.
-6. Round 2: resume the same two reviewers with `SendMessage`. Send the fix commit and your triage of every round-1 finding: fixed, or kept with its reason.
+6. Round 2: send the same two reviewers the fix commit, the findings of round 1, and your triage of each one: fixed, or kept with its reason. Resume them when the session has a tool for that (`SendMessage`). If it has none, start the two agents again, and add the round-1 brief.
 7. After round 2:
     - No real findings: review is done.
     - Real findings that are minor or have small, local fixes: fix them, rerun the checks, and say in the PR description that the round-2 fixes were not re-reviewed. Review is done.

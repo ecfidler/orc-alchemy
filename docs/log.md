@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-22
+
+* **Update**: The [Writing standard](conventions/writing-standard.md) now applies to PR bodies only. Docs, commit messages, and Linear issues use natural English (ORC-575).
+
 ## 2026-12-19
 
 * **Creation**: Added the [2014 engine spec](design/2014-engine.md) for the *2014 port* project (ORC-97). It sets the rules for core upgrades, `rules2014`, `srd51.json`, `.orcbrew` import, play state, and cutover (ORC-537).

@@ -2,7 +2,7 @@
 name: "project-workflow"
 description: "Run a Linear project to done: order its issues, build them in slices of stacked PRs, take my feedback on the finished feature, then close the project. Use when asked to work on, finish, or pick up a project or one of its milestones (e.g. Spells panel, or an older name such as M9 or E1)."
 disable-model-invocation: false
-version: "0.9.0"
+version: "0.10.0"
 ---
 
 Each issue goes through `linear-issue-workflow`. This skill owns what sits around it: the **run plan**, the **slices**, the **feedback stage**, and closing the project.
@@ -11,13 +11,13 @@ A **slice** is one to four issues that go in one PR, most often two to four. The
 
 ## 1. Orient
 
-A project is one feature, and a milestone is a stage inside it. `docs/agents/issue-tracker.md`, section "Products, projects and milestones", gives the terms. Find the Linear project with `get_project` and its name. A project from before 2026-11-20 can have a number in its name or summary, for example "M9 — Homebrew forms": if the name is not found, use `list_projects` with `query`.
+A project is one feature, and a milestone is a stage inside it. `docs/agents/issue-tracker.md`, section "Products, projects and milestones", gives the terms. Find the Linear project by its name. A project from before 2026-11-20 can have a number in its name or summary, for example "M9 — Homebrew forms": if the name is not found, search the projects for a part of the name.
 
 Read the Linear project and every open issue in it with its comments and relations, the project's **proof**, and the record of an earlier run if one exists: the file of the Linear project in project memory, or its handoff in `.handoffs/` or in my first message (section "Handoff"). That record wins on state and order. The proof is the project's row in `docs/plan/06-milestones-and-risks.md`, which names it a milestone; when it has no row, the proof is the spec in `docs/design/` that the issues name. When I name one milestone of the project, run only the issues of that milestone. When the record says that the project is in the feedback stage, or the project has an open issue "Feedback: <project name>", go to section 5.
 
-PubDoor issues are worked in `ecfidler/orcpub`, and an engine build needs my machine. In a cloud session, ask at the start of the run for a separate Remote Control thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. Engine issues are outside the slices.
+PubDoor issues are worked in `ecfidler/orcpub`, outside the slices. At the start of the run, ask for a separate thread for each engine issue. While that thread works, run the app issues that do not wait on the engine. The engine build and the fixture scripts (`scripts/oracle-env.sh`) run in a cloud thread. Only `lein` and an npm publish need my machine.
 
-All other work runs in a cloud thread, and a page design pass is such work (ORC-513). Ask for a Remote Control thread only for work that needs my machine: an engine issue, `lein`, an npm publish, the Linear archive script, or the live mode of Impeccable when I ask for it. When that work is done, stop Remote Control in that thread.
+All other work runs in a cloud thread, and a page design pass is such work (ORC-513). Ask for a Remote Control thread only for work that needs my machine: `lein`, an npm publish, the Linear archive script, or the live mode of Impeccable when I ask for it. When that work is done, stop Remote Control in that thread.
 
 Done when you can name every open issue, its blockers, and its repo.
 
@@ -35,7 +35,7 @@ Done when the run plan (order, the slices with the state each ends at, the feedb
 The base branch is the project branch (`<kebab-name>`) when one exists, else the repo's default branch.
 
 1. **Branch.** The slice uses the branch the session assigns. For the first slice, cut it from the base branch. For a later slice, cut it from the branch of the slice before. When one thread runs more than one slice, each later slice gets `<session-branch>-<first issue id>` (ex. `claude/project-thread-k15ffd-orc-289`).
-2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. A `worker` writes each issue, not the thread of the slice (`linear-issue-workflow`, section "Keep the Orchestrator Small").
+2. **Build.** Run `linear-issue-workflow` on each issue in order, one at a time, in its "Inside a Slice" form. `linear-issue-workflow`, section "Keep the Orchestrator Small", says when a `worker` writes the code.
 3. **Check.** Run lint, typecheck, and the test files that the slice changes. CI runs the full suite on the PR of the slice.
 4. **Review.** Open the draft PR against the branch of the slice before (the first slice: the base branch). Name every issue ID of the slice in the title. Run one `standards-reviewer` on the diff of the slice, with the rounds of `linear-issue-workflow`, section "Review".
 5. **Hand over.** Write the PR description, with the spec changes of each issue near the top (`docs/conventions/spec-format.md`). Then mark the PR ready by the rule of `linear-issue-workflow`, section "Completion", step 2: only when the `ci-ok` check of the last push passes. Then send me one message with:
@@ -57,7 +57,7 @@ When I ask for the full run in one thread, do that. Then ask me to compact the c
 
 ### The merge
 
-I merge the slice PRs one time, as a GitHub stack (ORC-359, ORC-365). PRs that point at each other's branches are not a stack until I make one. A thread cannot make it: the `gh` CLI is for search only, and the GitHub tools have no stack call. So:
+I merge the slice PRs one time, as a GitHub stack (ORC-359, ORC-365). PRs that point at each other's branches are not a stack until I make one. A thread cannot make it, because its GitHub access has no stack call. So:
 
 1. In the hand-over of the last slice, ask me to select "create a stack" on the PRs in GitHub, and then "merge as a stack" from the top PR.
 2. GitHub then lands each PR of the stack on the base branch in one operation.
@@ -108,7 +108,7 @@ Done when the build is on `main` and the proof check is posted in the thread.
 
 I use the finished feature for some days, with my own data and with test data. Then I give notes, and the notes become one PR of small commits (ORC-403). The Linear project stays open through this stage.
 
-1. **Open the stage.** When the build is on `main`, create the **feedback issue** in the Linear project: title "Feedback: <project name>", label Improvement, state Todo, assigned to me. If the project has milestones, create the milestone "Feedback" with `save_milestone` and put the issue in it. The description gives:
+1. **Open the stage.** When the build is on `main`, create the **feedback issue** in the Linear project: title "Feedback: <project name>", label Improvement, state Todo, assigned to me. If the project has milestones, create the milestone "Feedback" and put the issue in it. The description gives:
     - the beta URL (`docs/operations/beta-deploy.md`);
     - the things to try, from the hand-over of each slice;
     - how to send the notes: in the thread, or as comments on the issue.
@@ -118,7 +118,7 @@ I use the finished feature for some days, with my own data and with test data. T
     - Build each small change in the PR of the stage (step 5).
     - A larger note, ex. a new feature or a change to a decision in the spec, gets its own issue in the upkeep project. Propose the move, and make it on my word.
     - For a note that is not clear, ask with `decision-rounds`. Continue with the other notes. If the note has no answer at the hand-over, say so there, and build it on the same PR when I answer.
-5. **Build.** Work on the branch the session assigns, cut from `main`. A `worker` builds the notes, one worker for each group of notes that change the same files, one at a time (`linear-issue-workflow`, section "Keep the Orchestrator Small"). Each note is one commit. Its message starts with the ID of the feedback issue and says what the note changes. When a note changes what the spec in `docs/design/` says, change the spec in the same commit, as the spec changes of the note say. Then run the checks of a slice (section 3, step 3).
+5. **Build.** Work on the branch the session assigns, cut from `main`. Group the notes that change the same files, and build the groups one at a time. `linear-issue-workflow`, section "Keep the Orchestrator Small", says when a `worker` writes the code. Each note is one commit. Its message starts with the ID of the feedback issue and says what the note changes. When a note changes what the spec in `docs/design/` says, change the spec in the same commit, as the spec changes of the note say. Then run the checks of a slice (section 3, step 3).
 6. **Review and hand over.** Open one draft PR against `main`, with the ID of the feedback issue in the title. Run a `spec-reviewer` with the numbered notes and their spec changes as the spec, and a `standards-reviewer`, with the rounds of `linear-issue-workflow`, section "Review". Fold each review fix into the commit of its note. Then hand over as for a slice (section 3, step 5). Add a list of each note with its commit, and each note that moved out. Take one screenshot for each note that changes the look.
 7. **More notes.** While the PR is open, a new note is a new line in the issue and a new commit on the PR. After the merge, a new note goes in the upkeep project.
 

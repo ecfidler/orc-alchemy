@@ -35,9 +35,9 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   has YAML frontmatter, and each directory has an `index.md`. Before you
   add, move, or change a document, read `docs/conventions/okf-profile.md`.
   After the change, run `bun run docs:check`. CI runs the same check.
-- **Write to the project writing standard**, `docs/conventions/writing-standard.md`:
-  ASD-STE100 Simplified Technical English at about 80 percent. Apply it to
-  docs, PR bodies, commit messages, and Linear issues.
+- **Write PR bodies to the writing standard**, `docs/conventions/writing-standard.md`:
+  ASD-STE100 Simplified Technical English at about 80 percent. Write docs,
+  commit messages, and Linear issues in natural English (ORC-575).
 - **Prototype pages come from the kit in `packages/app/prototypes/`**
   (ORC-548). It builds one HTML file from the real controls of the app.
   Read its `README.md` before a prototype ticket.
