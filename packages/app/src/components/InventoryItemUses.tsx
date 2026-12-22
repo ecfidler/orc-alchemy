@@ -3,6 +3,7 @@
 // the own counts of options, and the links that open the uses form or go back to the source. The Use button of a
 // consumable item is next to the quantity (UseButton). The controls are those of the resources (ResourceEntries.tsx);
 // a click on a circle, a minus or a plus writes the spent count by its id with onUses, and a cost button with onCost.
+// The item rows of "Features & traits" (ItemRows.tsx, ORC-562) draw the count and the options with the same parts.
 import { Button, CostButton, MAX_CIRCLES, ResourceGroup, ResourceOption, UseBubble } from "@orc-alchemy/ui";
 import { capitalized } from "../engine/sheet-text.ts";
 import type { InventoryItem } from "../items/inventory.ts";
@@ -25,7 +26,7 @@ import type { ItemControls } from "./InventoryItemControls.tsx";
  * under the number (features-and-traits.md "The count"). The title of a count with no `name` is its unit, "Charges",
  * for circles and for a pool.
  */
-function bubbleProps(name: string | undefined, count: ItemCount, onUses: ItemControls["onUses"]) {
+export function itemBubbleProps(name: string | undefined, count: ItemCount, onUses: ItemControls["onUses"]) {
   const unit = unitOf(count.unit);
   const pool = count.count > MAX_CIRCLES;
   const title = name ?? capitalized(unit.many);
@@ -49,8 +50,18 @@ function optionCost(item: InventoryItem, option: ItemOptionView, count: ItemCoun
 
 /** An option with its own uses: a bubble with its circles, which no cost spends. */
 const OwnCount = ({ option, count, onUses }: { option: ItemOptionView; count: ItemCount; onUses: ItemControls["onUses"] }) => (
-  <UseBubble {...bubbleProps(option.name, count, onUses)} />
+  <UseBubble {...itemBubbleProps(option.name, count, onUses)} />
 );
+
+/** The options of an item, in the order of `options`: an own count in its own bubble, else the name with its cost button. */
+export const itemOptionParts = (item: InventoryItem, options: readonly ItemOptionView[], { onUses, onCost }: Pick<ItemControls, "onUses" | "onCost">) =>
+  options.map((option) =>
+    option.count ? (
+      <OwnCount key={option.name} option={option} count={option.count} onUses={onUses} />
+    ) : (
+      <ResourceOption key={option.name} name={option.name} cost={item.count && optionCost(item, option, item.count, onCost)} />
+    ),
+  );
 
 /**
  * The count of an item and its options. A count with options is a resource group; an option with its own uses has its
@@ -58,17 +69,10 @@ const OwnCount = ({ option, count, onUses }: { option: ItemOptionView; count: It
  */
 export function ItemCountControls({ item, controls }: { item: InventoryItem; controls: ItemControls }) {
   const { count, options = [] } = item;
-  const { onUses, onCost } = controls;
   if (!count && options.length === 0) return null;
-  const optionParts = options.map((option) =>
-    option.count ? (
-      <OwnCount key={option.name} option={option} count={option.count} onUses={onUses} />
-    ) : (
-      <ResourceOption key={option.name} name={option.name} cost={count && optionCost(item, option, count, onCost)} />
-    ),
-  );
+  const optionParts = itemOptionParts(item, options, controls);
   if (!count) return <div className="grid gap-2.5 text-[14.5px]">{optionParts}</div>;
-  const bubble = bubbleProps(undefined, count, onUses);
+  const bubble = itemBubbleProps(undefined, count, controls.onUses);
   return <div className="text-[14.5px]">{options.length > 0 ? <ResourceGroup {...bubble} options={optionParts} /> : <UseBubble {...bubble} />}</div>;
 }
 

@@ -101,7 +101,8 @@ function openParts({
  * the bubble, and the text starts below the name. A closed bubble (`open`
  * false) shows its name, its mark, its count, its die, its tag and its
  * action, and hides its text, its facts and its unit. With `closedHidesTag`,
- * as for a resource, it hides its tag too.
+ * as for a resource, it hides its tag too. With `onOpenPopup` (ORC-562), the
+ * name is a button of its own beside the chevron.
  */
 export function UseBubble({
   title,
@@ -119,6 +120,7 @@ export function UseBubble({
   onSpentChange,
   open = true,
   onOpenChange,
+  onOpenPopup,
   closedHidesTag = false,
 }: UseBubbleProps) {
   const id = useId();
@@ -139,7 +141,7 @@ export function UseBubble({
       <div className="ui-use-bubble-grid">
         <span className="ui-use-bubble-head">
           <span className="ui-use-bubble-name">
-            <ClosingName name={title} open={open} onOpenChange={onOpenChange}>
+            <ClosingName name={title} open={open} onOpenChange={onOpenChange} onOpenPopup={onOpenPopup}>
               <span id={id} className="ui-use-bubble-title">
                 {title}
               </span>

@@ -708,7 +708,14 @@ bun run test       # vitest
     "{name}, open" or "{name}, closed" (`chevronName`). The chevron points
     right when closed and down when open. `ClosingName` puts its children
     in a `ChevronButton` when it has `onOpenChange`, else shows them as
-    they are. `ClosesProps` is `{ open?, onOpenChange? }`. Two classes
+    they are. `ClosesProps` is `{ open?, onOpenChange?, onOpenPopup? }`.
+    With `onOpenPopup` (ORC-562), on `UseBubble`, `ResourceGroup` and
+    `GroupPart` too, the name is a button of its own that opens a dialog
+    (`aria-haspopup="dialog"`), beside a button with the chevron alone,
+    which keeps the name "{name}, open" or "{name}, closed". On a screen
+    with no hover the name has a dotted line under it. The class
+    `ui-touch-underline` gives this line to a `Button`, and
+    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Two classes
     let an app row match these rows: in an element with `data-closes`,
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.

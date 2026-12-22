@@ -8,6 +8,7 @@ import { beforeAll, expect, test } from "vitest";
 import { characterContent, saveCopy } from "./custom.ts";
 import { srdRaceRecord } from "./custom-race.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { setCarried } from "./equipment.ts";
 import type { SheetFeatureType } from "./feature-identity.ts";
 import { type SheetFeature, toSheet } from "./sheet.ts";
 import { sectionOf, usesDisplay } from "./sheet-features.ts";
@@ -308,13 +309,28 @@ test("a pick below a subclass has the level of its selection in the SRD data, an
   expect(sheet.get("Volley")?.source).toEqual({ kind: "class", key: "ranger", subclass: "hunter" });
 });
 
-test("a feature of a magic item has the kind Other and the id other/<name>", () => {
+test("a feature of a magic item has the kind Item and the id other/<name>", () => {
   const entity = engine().addInventoryItem(strictOf("fighter-1"), "other-magic-items", "alchemy-jug") as StrictEntity;
   const jug = allOf(sheetOf(entity)).filter((f) => f.name.startsWith("Alchemy Jug"));
+  const source = { kind: "item", key: "other-magic-items/alchemy-jug" };
   expect(jug.map(identityOf)).toEqual([
-    { id: "other/Alchemy Jug: Create Liquid", source: { kind: "other" }, level: null, type: "action" },
-    { id: "other/Alchemy Jug: Pour Liquid", source: { kind: "other" }, level: null, type: "action" },
+    { id: "other/Alchemy Jug: Create Liquid", source, level: null, type: "action" },
+    { id: "other/Alchemy Jug: Pour Liquid", source, level: null, type: "action" },
   ]);
+});
+
+// ORC-562 (inventory.md "The entries of an item"): the engine count of these two is not a count of the item.
+test("the entries of the Staff of the Magi and of the Boots of Speed have no count", () => {
+  for (const [list, key] of [
+    ["magic-weapons", "staff-of-the-magi"],
+    ["other-magic-items", "boots-of-speed"],
+  ]) {
+    const e = engine();
+    const entity = setCarried(e, e.addInventoryItem(strictOf("fighter-1"), list, key) as StrictEntity, list, key, true);
+    const entries = allOf(sheetOf(entity)).filter((f) => f.source.kind === "item");
+    expect(entries.map((f) => [f.source, f.uses])).toEqual([[{ kind: "item", key: `${list}/${key}` }, undefined]]);
+    expect(entries[0]?.text).not.toBe("");
+  }
 });
 
 // ORC-552 (inventory.md "The item data"): the Driftglobe is outside SRD 5.1 and has no record in srd51.json, thus its

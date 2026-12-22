@@ -4,6 +4,7 @@
 import { expect, test } from "vitest";
 import type { Organization } from "../engine/organization.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import { moveOption, moveTabItem, organizedTab, tabItemId } from "./organize.ts";
 import type { AppTab, TabItem } from "./tabs.ts";
 
@@ -60,6 +61,23 @@ test("the options of a group have one order, the same in each tab, and a new opt
   expect(options(organizedTab(tabOf([group]), org))).toEqual(["y", "z", "x"]);
   expect(options(organizedTab(tabOf([group], "other"), org))).toEqual(["y", "z", "x"]);
   expect(options(organizedTab(tabOf([pick("g", ["w", "x", "y", "z"])]), org))).toEqual(["y", "z", "x", "w"]);
+});
+
+test("an item row moves by its id, and its options have an order of their own (ORC-562)", () => {
+  const options = ["Fireball", "Wall of Fire"].map((name) => ({ id: `item/staff/${name}`, name }));
+  const staff: TabItem = { kind: "item", id: "item/staff", item: { name: "Staff" } as InventoryItem, options };
+  const shown = [entry("a"), staff];
+  const moved = moveTabItem({}, "items", shown.map(tabItemId), 1, 0);
+  expect(moved.orders).toEqual({ items: ["item/staff", "a"] });
+  const org = moveOption(
+    moved,
+    "item/staff",
+    options.map((o) => o.id),
+    1,
+    0,
+  );
+  const [first] = organizedTab(tabOf(shown, "items"), org).items;
+  expect(first?.kind === "item" && first.options.map((o) => o.name)).toEqual(["Wall of Fire", "Fireball"]);
 });
 
 test("the All tab and a move to a place that is not in the list do not change the organization", () => {

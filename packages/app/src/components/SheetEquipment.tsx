@@ -228,7 +228,7 @@ function Line({
     >
       <span className="min-w-0 wrap-anywhere">
         {item && doors ? (
-          <Button variant="plain" className="touch-underline text-left whitespace-normal" onClick={() => doors.open(item.identity)}>
+          <Button variant="plain" className="ui-touch-underline text-left whitespace-normal" aria-haspopup="dialog" onClick={() => doors.open(item.identity)}>
             <NameWithQuantity item={line} />
           </Button>
         ) : (

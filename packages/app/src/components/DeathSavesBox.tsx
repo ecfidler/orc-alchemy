@@ -130,7 +130,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
         widthOf={popupWidthOf}
         trigger={
           // The words of the label are a button that opens the rules; on a screen with no hover they have a dotted line.
-          <Button variant="plain" className="touch-underline [font:inherit] [letter-spacing:inherit] [text-transform:inherit]">
+          <Button variant="plain" className="ui-touch-underline [font:inherit] [letter-spacing:inherit] [text-transform:inherit]">
             Death saves
           </Button>
         }

@@ -5,6 +5,7 @@
 // ready-to-print feature and attack text is formatted here.
 import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
 import { acTableRows, isEquipped, weaponsInUse, wearableAcRows, wornPair } from "../items/equipped.ts";
+import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
 import { type SheetResources, sheetWithResources } from "../resources/sheet-resources.ts";
 import { acShown } from "./ac-pick.ts";
@@ -276,6 +277,11 @@ export interface Sheet {
   features: { actions: SheetFeature[]; bonusActions: SheetFeature[]; reactions: SheetFeature[]; traits: SheetFeature[] };
   /** The resources of a 2014 character, with their spent counts (ORC-469). A sheet without them has no resource. */
   resources?: SheetResources;
+  /**
+   * The items with a count, with options or with Consumable, by name: the item rows of "Features & traits" (ORC-562).
+   * sheetWithItems (items/sheet-items.ts) adds them on the sheet page. A sheet without an Inventory has none.
+   */
+  items?: InventoryItem[];
 
   equipment: {
     weapons: SheetItem[];

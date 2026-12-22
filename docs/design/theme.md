@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T21:46:13Z }
+generated: { by: claude-code/agent, at: 2026-12-21T21:32:34Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -1566,12 +1566,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     fit go in a **More** menu at the end of the row. When the open tab is
     in the menu, the More button shows its name. A name is cut at 132px
     with three dots, and its title is the full name.
-  * **The All tab** has five sections, each with a small caps heading on a
-    rule: Resources (one bubble for each count), Actions, Bonus Actions,
-    Reactions, and Features, Traits, and Feats.
+  * **The All tab** has six sections, each with a small caps heading on a
+    rule: Resources (one bubble for each count), Items, Actions, Bonus
+    Actions, Reactions, and Features, Traits, and Feats.
   * **The other tabs** are a tab for each class, Race (Species in 2024),
-    Background, Feats and Other. A tab with no entry does not show. In a
-    class tab, a resource shows as a resource group, with its options on
+    Background, Feats, Items and Other. A tab with no entry does not show.
+    In a class tab, a resource shows as a resource group, with its options on
     the blue line (see [Use bubble](#use-bubble)). A pick group has the
     name of the selection in bold, and its options below it on a 1.5px
     `--rule-strong` line at the left. An option below a group heading has
@@ -1588,6 +1588,10 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     closed entry shows its name, its type mark, its uses, its rest type and its cost
     button. A closed resource shows its name and its count only. A closed
     pick group shows only its heading. A closed option is one line.
+    When the name opens something, as the name of an item opens the
+    Inventory (ORC-562), the name is a button of its own, and the chevron
+    alone closes the row. On a screen with no hover, that name has the
+    dotted touch mark.
   * **The box height.** On a wide sheet the box is at most the height of
     the window, and at least 400px. The tab row stays at the top and the
     footer at the bottom, and only the list between them scrolls. The
@@ -1745,6 +1749,9 @@ mouse, the sheet does not change.
 * **Condition names and Death saves:** the same dotted line under the
   name of each condition token that opens its rules, and under the words
   "Death saves" of the box label (ORC-486).
+* **Item names:** the same dotted line under the name of an item in the
+  Equipment box and in Features & traits, which opens the Inventory
+  (ORC-562).
 
 ## Not on the sheet in M8
 

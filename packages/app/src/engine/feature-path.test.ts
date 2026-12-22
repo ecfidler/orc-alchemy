@@ -99,12 +99,19 @@ describe("each row of the path table", () => {
     expect(read(["feats", "keen-mind"], "Keen Mind")).toEqual({ source: { kind: "feat", key: "keen-mind" }, id: "feat/keen-mind/Keen Mind", level: null });
   });
 
-  test("a magic item, another first key, and no path: the kind Other", () => {
+  test("a magic item: the kind Item with the identity of the item, and the id form of Other (ORC-562)", () => {
     expect(read(["other-magic-items", "alchemy-jug"], "Alchemy Jug: Pour Liquid")).toEqual({
-      source: { kind: "other" },
+      source: { kind: "item", key: "other-magic-items/alchemy-jug" },
       id: "other/Alchemy Jug: Pour Liquid",
       level: null,
     });
+    expect(featureSource(["magic-weapons", "staff-of-the-magi"])).toEqual({ kind: "item", key: "magic-weapons/staff-of-the-magi" });
+    expect(featureSource(["magic-armor", "dragon-scale-mail-red"])).toEqual({ kind: "item", key: "magic-armor/dragon-scale-mail-red" });
+  });
+
+  test("another first key, and no path: the kind Other", () => {
+    expect(featureSource(["weapons", "longsword"])).toEqual({ kind: "other" });
+    expect(featureSource(["magic-weapons"])).toEqual({ kind: "other" });
     expect(read(undefined, "Darkvision")).toEqual({ source: { kind: "other" }, id: "other/Darkvision", level: null });
     expect(featureSource(["class"])).toEqual({ kind: "other" });
   });

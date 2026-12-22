@@ -39,7 +39,7 @@ export function ResourceGroup({ options, sticky = false, ...bubble }: ResourceGr
   );
 }
 
-export type ResourceOptionProps = ClosesProps & {
+export type ResourceOptionProps = Omit<ClosesProps, "onOpenPopup"> & {
   /** The short name of the option, in bold. */
   name: string;
   /** The mark of its type after the name, for example a LetterMark. */

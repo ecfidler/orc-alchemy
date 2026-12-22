@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-21T21:36:23Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -1113,6 +1113,10 @@ while its item is equipped.[^orc-527]
   Charming. The item shows its one count. The six engine items outside
   SRD 5.1 with a count keep their entry until the cutover
   ([The item data](#the-item-data)), so ORC-527 counts 21 in all.
+  The names in `replacesEngineFeatures` are the names of the port, and
+  the engine has other names for 11 of the 15. Thus the app matches by
+  the item: the entry with a count of an item whose record has the field
+  goes.
 * **Two entries stay as text with no count:** the reaction of the Staff
   of the Magi and the bonus action of the Boots of Speed. Their engine
   count is not a count of the item, so the app shows no circles for
@@ -1138,6 +1142,10 @@ they do for a feature ([Sheet interactivity § Rests](sheet-interactivity.md#res
   field of the item: "1d6 + 4". The field starts at the smaller of the
   spent count and the highest result of the roll. The field stops at the
   spent count.
+* **A roll at a short rest or a long rest** has no field. The rest gives
+  back the highest result of the roll, and the user corrects the count by
+  hand. No SRD item has such a roll. Uses set by hand, a custom item and a
+  homebrew magic item can have it.
 * A rest reads the items that the character has now. A removed item
   does not change.
 

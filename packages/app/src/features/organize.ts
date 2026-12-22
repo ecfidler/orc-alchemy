@@ -11,7 +11,7 @@ import type { Organization } from "../engine/organization.ts";
 import type { AppTab, TabItem } from "./tabs.ts";
 
 /**
- * The id of a tab item in the organization: the id of a resource group or a pick group, or the id of a plain entry. The
+ * The id of a tab item in the organization: the id of a resource group, a pick group or an item, or of a plain entry. The
  * tab item of a pick is always its pick group, also when the group shows as one plain entry ("The organization").
  */
 export function tabItemId(item: TabItem): string {
@@ -27,11 +27,17 @@ function ordered<T>(items: readonly T[], idOf: (item: T) => string, saved: reado
   return [...known, ...items.filter((item) => !rank.has(idOf(item)))];
 }
 
-/** The options of a group in the order of the organization. */
+/** The options of a group or of an item in the order of the organization. */
 function withOptions(item: TabItem, organization: Organization): TabItem {
   if (item.kind === "entry") return item;
-  return { ...item, options: ordered(item.options, (option) => option.id, organization.optionOrders?.[item.id]) };
+  return withOrder(item, organization.optionOrders?.[item.id]);
 }
+
+/** The item with its options in the saved order. The type of the options stays with the type of the item. */
+const withOrder = <T extends { options: { id: string }[] }>(item: T, saved: readonly string[] | undefined): T => ({
+  ...item,
+  options: ordered(item.options, (option) => option.id, saved),
+});
 
 /** A tab with the order of the organization: its items, and the options of each group. The All tab does not change. */
 export function organizedTab(tab: AppTab, organization: Organization): AppTab {

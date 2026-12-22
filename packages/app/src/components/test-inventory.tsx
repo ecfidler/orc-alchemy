@@ -7,15 +7,17 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll } from "vitest";
 import { type Built2014, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { itemWeights, setCarried } from "../engine/equipment.ts";
-import { toSheet } from "../engine/sheet.ts";
+import { type Sheet, toSheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { keyToName } from "../engine/sheet-text.ts";
+import { setSpentCounts } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
 import { type ItemInfoOf, type ItemsContext, itemInfoOf } from "../items/equipped.ts";
 import { type Inventory, inventoryOf } from "../items/inventory.ts";
 import type { RemoveUndo } from "../items/item-changes.ts";
 import { loadItemData } from "../items/item-data.ts";
+import { sheetWithItems } from "../items/sheet-items.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, strictOf } from "./test-sheet.ts";
 
@@ -53,6 +55,20 @@ export const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: e
 /** The Inventory of an entity, as the sheet page reads it. */
 export const inventoryFor = (entity: StrictEntity, built: Built2014 = engine().evaluate(entity).built): Inventory =>
   inventoryOf(entity, built, { info, itemName: keyToName, engineWeights, rules });
+
+/** The sheet of an entity with its item rows, as the sheet page gives it to the rests. */
+export function itemSheet(entity: StrictEntity): Sheet {
+  const built = engine().evaluate(entity).built;
+  return sheetWithItems(toSheet(built, entity), inventoryFor(entity, built));
+}
+
+/** The ids of the counts of the Staff of Fire and of the Wand of Web. */
+export const FIRE = "item/magic-weapons/staff-of-fire";
+export const WEB = "item/other-magic-items/wand-of-web";
+
+/** fighter-20 with a Staff of Fire and a Wand of Web, and these spent counts. */
+export const withStaffAndWand = (...spent: [id: string, n: number][]) =>
+  setSpentCounts(engine(), withItem(withItem(fighter(), "magic-weapons", "staff-of-fire"), "other-magic-items", "wand-of-web"), new Map(spent));
 
 /** Renders an element in a router. */
 export const inRouter = (element: ReactElement) => render(<RouterProvider router={createMemoryRouter([{ path: "*", element }])} />);
@@ -103,7 +119,7 @@ function SheetPage({ initial, playOf }: { initial: StrictEntity; playOf: ((page:
     statusItem: state.item,
     ...playOf({ state, built, inventory, set, refuse }),
   };
-  return <CharacterSheet sheet={toSheet(built, state.entity)} inventory={inventory} play={play ?? undefined} />;
+  return <CharacterSheet sheet={sheetWithItems(toSheet(built, state.entity), inventory)} inventory={inventory} play={play ?? undefined} />;
 }
 
 /** Shows the sheet page of an entity, with the play handlers of `playOf`. */

@@ -32,7 +32,10 @@ export interface ItemData {
   uses?: ItemUses;
   /** True when one use takes 1 from the quantity. */
   consumed?: boolean;
-  /** The names of the engine entries that the item replaces (inventory.md "The entries of an item"). */
+  /**
+   * The engine entries that the item replaces (inventory.md "The entries of an item"), by the ids of the port,
+   * `<item key>/<name>`. The name can be different from the name of the engine entry (sheet-items.ts).
+   */
   replacesEngineFeatures?: string[];
   /** The lb of one item. */
   weight?: number;

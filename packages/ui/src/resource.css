@@ -166,6 +166,49 @@
   .ui-chevron-button:where([data-open]) > .ui-chevron {
     transform: rotate(90deg);
   }
+  /*
+   * A name that opens something (`onOpenPopup`, ORC-562): the chevron alone
+   * closes the row, and the name is a button beside it. The chevron is 24px
+   * wide for a mouse, and its left part is in the margin of the row, so the
+   * name stays in line with the names of the other rows. A list that scrolls
+   * needs 8px of padding at the left for it; its focus ring is inside it, so
+   * the list does not clip the ring. Under 720px each of the two has a tap
+   * area (ui-tap-area) of 40px or more.
+   */
+  .ui-chevron-name {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .ui-button.ui-chevron-alone {
+    flex: none;
+    align-self: stretch;
+    margin-left: -8px;
+    padding: 0 6px 0 8px;
+    outline-offset: -2px;
+    --ui-tap-inset: -10px 0 -10px -16px;
+  }
+  .ui-button.ui-name-button {
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+    --ui-tap-inset: -10px 0;
+  }
+  /*
+   * With no hover, a dotted line shows that a name opens something (a touch
+   * mark, ORC-485): `ui-touch-underline` on a Button whose text opens
+   * something, and `ui-touch-underline-open` on a Token whose text is a
+   * button.
+   */
+  @media (hover: none) {
+    .ui-button.ui-touch-underline,
+    .ui-touch-underline-open > .ui-token-open {
+      text-decoration: underline dotted;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+    }
+  }
   .ui-use-bubble:where([data-closes]) .ui-use-bubble-body,
   :where([data-closes]) .ui-closes-text {
     padding-left: 16px;
