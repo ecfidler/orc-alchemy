@@ -276,7 +276,7 @@ test("the validator keeps the two keys, and Export everything writes them", asyn
   vi.stubGlobal("URL", { ...URL, createObjectURL, revokeObjectURL: () => {} });
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   render(<ExportEverything />);
-  fireEvent.click(screen.getByRole("button", { name: "Export everything" }));
+  fireEvent.click(screen.getByRole("button", { name: "Export all characters and homebrew" }));
   await waitFor(() => expect(file).toBeDefined());
   vi.unstubAllGlobals();
   expect(readBundleMagicItems(await file!.text())?.items[0]).toMatchObject({ [USES]: STORED, [CONSUMED]: true });

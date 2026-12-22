@@ -254,7 +254,7 @@ test("the import result has the line of the abilities to review, when a magic it
   });
   const plain = magicItem("Plain Ring", "ring", { [`${MI}rarity`]: "~:common", [`${MI}description`]: "A plain ring." });
   const importItems = async (magicItems: object[], loaded: string) => {
-    choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [], magicItems }));
+    choose("Import dmv-export.json", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [], magicItems }));
     await screen.findByText(loaded);
   };
   const line = () => screen.queryByText(/may have active abilities/);
