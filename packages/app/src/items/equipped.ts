@@ -56,9 +56,9 @@ export function itemInfo(record: Record<string, unknown>): ItemInfo {
 }
 
 /**
- * The info of each item from the content records: `armor` for the list armor, and `magicItems` (the SRD magic items
- * and the homebrew magic items) for the three magic lists. An item with no record needs no attunement, and only the
- * key "shield" is a shield.
+ * The info of each item from the records of the engine lists: `armor` for the list armor, and `magicItems` for the
+ * three magic lists. A homebrew record has no key, thus the Inventory finds it (inventoryOf) and reads it with
+ * itemInfo. An item with no record needs no attunement, and only the key "shield" is a shield.
  */
 export function itemInfoOf(armor: readonly Record<string, unknown>[], magicItems: readonly Record<string, unknown>[]): ItemInfoOf {
   const byKey = (records: readonly Record<string, unknown>[]) =>

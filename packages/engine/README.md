@@ -51,7 +51,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     `srd51Catalogs`.
   - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
     armor, weapons, gear, treasure, magic items, attunement gating, and
-    4-level item uses.
+    4-level item uses. The app reads the text of a homebrew magic item with
+    `readItemUses` of `item-uses-suggestions.ts`
+    (`@orc-alchemy/engine/2014/item-uses-suggestions`), which loads no other
+    module.
   - `template.ts`, `evaluate.ts`, and `lifecycle.ts` build the 2014 template,
     evaluate `Entity2014`, and run tree and class lifecycle mutations.
 - `rules2024/` is the 2024 (SRD 5.2.1) rules engine.

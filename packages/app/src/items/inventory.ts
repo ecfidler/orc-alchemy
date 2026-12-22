@@ -21,9 +21,11 @@ import {
   type ItemNameOf,
   type ItemsContext,
   isEquipped,
+  itemInfo,
   wornPair,
 } from "./equipped.ts";
 import { allItemFacts, type ItemFacts, type ItemUses, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
+import { homebrewConsumable, homebrewUses } from "./homebrew-uses.ts";
 import type { ViewedItem } from "./ItemView.tsx";
 import {
   CUSTOM_LISTS,
@@ -39,7 +41,7 @@ import {
   sortItems,
 } from "./identity.ts";
 import { itemConsumable, itemUses, itemWeight } from "./item-data.ts";
-import type { Rec } from "./item-lines.ts";
+import { magicItemList, type Rec } from "./item-lines.ts";
 import { countOf, type ItemCount, type ItemOptionView, itemCountId, optionViews } from "./item-uses.ts";
 import { type InventoryWeight, twoDecimals, weigh } from "./weight.ts";
 
@@ -129,6 +131,7 @@ export function equipInventoryItem(e: Engine, ctx: ItemsContext, inventory: Inve
 
 /** What the Inventory needs, besides the character and its build. */
 export interface InventoryData {
+  /** The info of the items of the engine lists (itemInfoOf). The info of a homebrew magic item comes from its record in `homebrew`. */
   info: ItemInfoOf;
   /** The name of a content key: "crossbow-light" to "Crossbow, light". */
   itemName: (key: string) => string;
@@ -136,6 +139,8 @@ export interface InventoryData {
   homebrew?: ReadonlyMap<string, Rec>;
   /** The lb of one SRD item by its identity, from the engine lists (itemWeights). The item data of srd51.json wins over it. */
   engineWeights?: ReadonlyMap<string, number>;
+  /** The identities of the engine's own magic items (engineMagicIds), which win over a homebrew magic item with the same option key. */
+  engineMagic?: ReadonlySet<string>;
   /** The name of the Compendium entry of an SRD magic item, when it is not the name of the item: "Weapon, +1". */
   entryNames?: ReadonlyMap<string, string>;
   /** The weight rules of the port (engine/weight-rules.ts). */
@@ -295,13 +300,14 @@ function homebrewBase(list: ItemList, key: string, own: string, record: Rec): Ba
 }
 
 /**
- * The homebrew magic item of a row. The engine keys a homebrew weapon or armor with one base by the key of the item,
+ * The homebrew magic item of a row; undefined for an option key that the engine's own list has, because the character
+ * then has the item of the engine. The engine keys a homebrew weapon or armor with one base by the key of the item,
  * and one with more bases by "<key>-<base>", named "<item>, <base>". A row of that form is of the homebrew item when
- * the engine names it so, or when its base is a weapon or armor with a weight.
+ * the item goes in the list of the row, and the engine names it so or its base is a weapon or armor with a weight.
  */
-function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefined {
+function homebrewOf(r: Pick<Reader, "data">, list: ItemList, key: string): HomebrewOf | undefined {
   const homebrew = r.data.homebrew;
-  if (!MAGIC_LISTS.includes(list) || homebrew === undefined) return undefined;
+  if (!MAGIC_LISTS.includes(list) || homebrew === undefined || r.data.engineMagic?.has(itemIdentity(list, key))) return undefined;
   const baseList = baseListOf(list);
   const record = homebrew.get(key);
   if (record !== undefined) {
@@ -312,12 +318,25 @@ function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefi
   const isBase = (base: string) => itemWeight(baseList, base, r.data.engineWeights?.get(itemIdentity(baseList, base))) !== undefined;
   let found: { own: string; record: Rec } | undefined;
   for (const [own, other] of homebrew) {
-    if (!key.startsWith(`${own}-`) || own.length <= (found?.own.length ?? -1)) continue;
+    if (magicItemList(other) !== list || !key.startsWith(`${own}-`) || own.length <= (found?.own.length ?? -1)) continue;
     if (name.startsWith(`${magicItemName(other)}, `) || isBase(key.slice(own.length + 1))) found = { own, record: other };
   }
   if (found === undefined) return undefined;
   return { record: found.record, ownName: false, base: homebrewBase(list, key, found.own, found.record) };
 }
+
+/**
+ * The info of each item, also of the homebrew magic items: each row of a homebrew item has the attunement of its record,
+ * and a row whose base item is the Shield is a shield.
+ */
+const infoWithHomebrew =
+  (data: InventoryData): ItemInfoOf =>
+  (list, key) => {
+    const homebrew = homebrewOf({ data }, list, key);
+    if (homebrew === undefined) return data.info(list, key);
+    const info = itemInfo(homebrew.record);
+    return { ...info, shield: info.shield || homebrew.base?.key === "shield" };
+  };
 
 /** The lb of one item: a homebrew magic weapon or armor has the weight of its base item, and treasure none. */
 function weightOf(list: ItemList, key: string, base: BaseItem | undefined, engineWeights: InventoryData["engineWeights"]): number | undefined {
@@ -341,6 +360,8 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
   const record = homebrew?.record;
   const name = (homebrew?.ownName && magicItemName(homebrew.record)) || r.data.itemName(key);
   const usable = !leftOut;
+  const uses = itemUses(list, key, { byHand: own.uses, homebrew: record && homebrewUses(record) });
+  const consumable = itemConsumable(list, key, { byHand: own.consumable, homebrew: record && homebrewConsumable(record) });
   return {
     identity,
     name,
@@ -354,7 +375,7 @@ function engineItem(r: Reader, list: ItemList, key: string, quantity: number): I
     view: record ? { list, key, record } : { list, key },
     ...(own.notes && { notes: own.notes }),
     ...(byHand(own) && { usesByHand: true as const }),
-    ...(usable && interactivity(identity, itemUses(list, key, { byHand: own.uses }), itemConsumable(list, key, { byHand: own.consumable }), quantity, r.spent)),
+    ...(usable && interactivity(identity, uses, consumable, quantity, r.spent)),
     weight: weightOf(list, key, homebrew?.base, r.data.engineWeights),
     ...(usable && { link: record ? homebrewLink(record, name) : compendiumLink(list, key, name, r.data.entryNames?.get(key)) }),
     lineKey: key,
@@ -415,7 +436,7 @@ const worthOf = (coins: Coins) => twoDecimals(Object.entries(coins).reduce((gold
  * and the weight counts them with the coin rule of the port.
  */
 export function inventoryOf(entity: StrictEntity, built: Built2014, data: InventoryData): Inventory {
-  const ctx: ItemsContext = { entity, built, info: data.info };
+  const ctx: ItemsContext = { entity, built, info: infoWithHomebrew(data) };
   const pair = wornPair(entity, built);
   const r: Reader = { ctx, pair, attuned: attunement(ctx, pair), facts: allItemFacts(entity), spent: spentCounts(entity), data };
   const engineItems = ITEM_LISTS.flatMap((list) =>
@@ -434,7 +455,7 @@ export function inventoryOf(entity: StrictEntity, built: Built2014, data: Invent
     coins,
     gold: worthOf(coins),
     weight: weigh(items, coins, { strength: built.abilities[STRENGTH] ?? 10, size, variant: variantEncumbrance(entity) }, data.rules),
-    info: data.info,
+    info: ctx.info,
   };
 }
 

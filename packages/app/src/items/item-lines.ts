@@ -7,7 +7,7 @@ import { isMap, MAGIC_ITEM_NS, magicItemName, nameToKw, untag, WEAPON_NS } from 
 import { capitalized } from "../engine/sheet-text.ts";
 import type { EquipmentCategory2014 } from "../engine/srd51-items.ts";
 import { outsideSrd } from "./compendium-items.ts";
-import type { ItemList } from "./identity.ts";
+import { type ItemList, itemIdentity } from "./identity.ts";
 
 export type Rec = Record<string, unknown>;
 
@@ -241,6 +241,14 @@ export function magicItemList(record: Rec): ItemList {
   const type = magicItemType(record);
   return type === "weapon" ? "magic-weapons" : type === "armor" ? "magic-armor" : "other-magic-items";
 }
+
+/**
+ * The identities of the engine's own magic items, one for each engine option, from the engine list magic-items. A
+ * character has such an item also when a homebrew magic item has the same option key (compendium.md "Two items with the
+ * same key").
+ */
+export const engineMagicIds = (records: readonly Rec[]): Set<string> =>
+  new Set(records.map((record) => itemIdentity(magicItemList(record), String(record.key))));
 
 /**
  * The SRD line of a magic item, from the parts that the record has: "Wondrous item, rare (requires attunement by a

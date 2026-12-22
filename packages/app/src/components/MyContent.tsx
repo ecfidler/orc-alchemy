@@ -25,6 +25,7 @@ import {
 } from "./content-parts.tsx";
 import { BUILDERS, magicItemEditPath, packPath } from "./HomebrewBuilder.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
+import { ReviewAbilitiesLine } from "./ReviewAbilities.tsx";
 
 /** The items of the New content menu: the name of each form, and the name of one item of its type. */
 const NEW_ITEMS = Object.entries(BUILDERS).map(([name, { one }]) => [name, capitalized(one)] as const);
@@ -168,6 +169,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
       <p className="mt-2 max-w-[720px] text-[15px] text-ink-muted">
         Magic items come from a Dungeon Master's Vault export (dmv-export.json) or from the magic item form. .orcbrew files cannot hold them.
       </p>
+      <ReviewAbilitiesLine className="mt-2 max-w-[720px]" />
       <Table
         aria-labelledby="my-content-magic-items"
         className="mt-3"

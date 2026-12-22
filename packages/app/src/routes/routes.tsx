@@ -22,6 +22,7 @@ import { Preferences } from "../components/Preferences.tsx";
 import { usePageTitle } from "../components/page-title.ts";
 import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
+import { ReviewAbilities } from "../components/ReviewAbilities.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
@@ -497,6 +498,15 @@ export const routes: RouteObject[] = [
             ),
           },
           { path: "content/review-uses/:pack", handle: page("text"), element: <OldReviewPath /> },
+          {
+            path: "content/review-abilities",
+            handle: page("text"),
+            element: (
+              <EngineGate>
+                <ReviewAbilities />
+              </EngineGate>
+            ),
+          },
           {
             path: "sheet/:id",
             handle: page("standard"),

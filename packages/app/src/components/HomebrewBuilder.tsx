@@ -9,7 +9,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { TYPES } from "../compendium/index.ts";
 import { entryPath } from "../compendium/list.ts";
-import { DEFAULT_PACK, itemAt, magicItemKey, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
+import { DEFAULT_PACK, itemAt, magicItemKey, magicItemName, OPTION_PACK, optionKeyOf, tag, untag } from "../engine/content.ts";
 import { flash } from "../state/flash.ts";
 import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { type FormDraft, magicItemDraftId, newDraftId, packItemDraftId } from "../storage/form-drafts.ts";
@@ -212,7 +212,9 @@ function BuilderForm({
     packs.find((p) => p.id === fromPack),
     fromPack,
   );
-  const storedName = String(initial[tag("name")] ?? "").trim();
+  // The type outside packs is the magic item, whose name has its own key.
+  const nameOf = (item: ItemRecord) => (outside ? magicItemName(item) : String(item[tag("name")] ?? "")).trim();
+  const storedName = nameOf(initial);
   // The title names the stored item; it does not change while the name field changes. It is the tab title too (ORC-512).
   const title = `${editing ? "Edit" : "New"} ${one}${editing && storedName !== "" ? `: ${storedName}` : ""}`;
   usePageTitle(title);
@@ -227,7 +229,7 @@ function BuilderForm({
       else await useHomebrew.getState().saveItem(optionPack, tag(builder.contentType), item);
       guard.pass();
       await formDraft.remove();
-      const name = String(item[tag("name")] ?? "").trim() || `the ${one}`;
+      const name = nameOf(item) || `the ${one}`;
       flash(outside ? `Saved ${name}.` : `Saved ${name} in ${optionPack}.`);
       // From My Content, return there. From the page of a pack, open the page of the pack that has the item now. From
       // an entry, open the entry of the saved item. A pact boon has no entry, so

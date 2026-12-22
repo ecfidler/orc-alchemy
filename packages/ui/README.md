@@ -812,6 +812,8 @@ bun run test       # vitest
     one. It is hidden from a screen reader, so give the count in words
     too, for example in the name of the button. Styles: `src/paper.css`.
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
+    `dismissName` names the dismiss button of an info note, "Dismiss" by
+    default.
   - `Toast`: a region fixed at the bottom centre of the screen, 16px
     above the bottom edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes

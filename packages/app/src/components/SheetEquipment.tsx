@@ -28,7 +28,7 @@ export const BOX_CIRCLES = 4;
 /** All coins as gold pieces, to two decimals. */
 const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
 
-/** A line of the box: an item of the Inventory, or with no Inventory (the builder preview, the 2024 sheet) an item of the sheet. */
+/** What a line of the box shows: an item of the Inventory, or with no Inventory (the builder preview, the 2024 sheet) an item of the sheet. */
 interface BoxLine {
   key: string;
   name: string;
@@ -217,9 +217,10 @@ function EquipmentList({
 /**
  * A line: the name with the quantity, then at the right end the count of the uses or the Use button of a consumable
  * item. The name opens the popup with its item; on a screen with no hover it has the dotted line of a touch mark. The
- * last line of the group Equipped has the ink rule under it. On a phone, a line is 40px high.
+ * last line of the group Equipped has the ink rule under it. On a phone, a line is 40px high. The preview of the magic
+ * item form draws it too (builders/item-uses-preview.tsx, ORC-568).
  */
-function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; lastEquipped: boolean; doors?: Doors; controls: BoxControls }) {
+export function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; lastEquipped: boolean; doors?: Doors; controls: BoxControls }) {
   const { item } = line;
   const { onUses, onUseItem } = controls;
   const count = item?.count;

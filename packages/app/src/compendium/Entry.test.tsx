@@ -254,17 +254,17 @@ test("the entry of a homebrew magic item: its record, the line about the SRD ite
 
   // Cancel returns to the entry. Save after a rename opens the entry of the new key.
   fireEvent.click(screen.getByRole("link", { name: "Edit" }));
-  await heading("Edit magic item");
+  await heading("Edit magic item: Flame Tongue");
   expect(href("Back to the entry")).toBe("/compendium/magic-items/homebrew/flame-tongue");
   fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
   await heading("Flame Tongue");
   fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
-  await heading("Edit magic item");
+  await heading("Edit magic item: Flame Tongue");
   fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Blue Tongue" } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await heading("Blue Tongue");
   expect(router.state.location.pathname).toBe("/compendium/magic-items/homebrew/blue-tongue");
-  expect(await screen.findByText("Saved the magic item.")).toBeTruthy();
+  expect(await screen.findByText("Saved Blue Tongue.")).toBeTruthy();
   await act(() => useHomebrew.getState().removeMagicItem("blue-tongue"));
 });
 
