@@ -101,7 +101,8 @@ function readOption(value: unknown): ItemOption | undefined {
   return compact({ name, cost, uses }) as ItemOption;
 }
 
-function readUses(value: unknown): ItemUses | undefined {
+/** The uses from their stored map; undefined for a value with no valid part. The record of a homebrew item has them too (homebrew-uses.ts). */
+export function readUses(value: unknown): ItemUses | undefined {
   if (!isMap(value)) return undefined;
   const options = Array.isArray(value[tag("options")]) ? (value[tag("options")] as unknown[]).flatMap((o) => readOption(o) ?? []) : [];
   return compact({
@@ -115,7 +116,8 @@ function readUses(value: unknown): ItemUses | undefined {
 
 const writeRecover = (recover: Recover | undefined) => (typeof recover === "string" ? writeText(recover) : recover);
 
-function writeUses(uses: ItemUses | undefined) {
+/** The stored map of the uses; undefined for none. */
+export function writeUses(uses: ItemUses | undefined) {
   if (uses === undefined) return undefined;
   const options = (uses.options ?? []).flatMap((option) => {
     if (!option.name) return [];

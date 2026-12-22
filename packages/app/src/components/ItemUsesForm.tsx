@@ -1,16 +1,18 @@
 // The uses form of an item (ORC-560, docs/design/inventory.md "The uses form", and homebrew-forms.md "The Uses section
 // of the magic item form"): the fields, built one time, and the form of the item panel with Save and Cancel. The custom
-// item form has the same fields, and the magic item form takes them too (ORC-568): ItemUsesFields gets the draft, gives
-// the new draft, and shows the problems that the owner found at its save (readUsesDraft).
+// item form and the magic item form (ORC-568) have the same fields: ItemUsesFields gets the draft, gives the new draft,
+// and shows the problems that its form found at the save (readUsesDraft).
 //
 // The controls are those of the Resource section of the class form: TextInput fields with FieldLabel, and a
 // SegmentedToggle with LabelAbove for "Recharges" and "Regains".
 import { Button, Checkbox, Field, FieldLabel, Label, SegmentedToggle, TextInput, XButton } from "@orc-alchemy/ui";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { homebrewConsumable, homebrewUses } from "../items/homebrew-uses.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { UsesByHand } from "../items/item-changes.ts";
 import {
   consumableToWrite,
+  hasCount,
   newOption,
   OPTION_KINDS,
   type OptionDraft,
@@ -27,9 +29,13 @@ import {
 } from "../items/uses-form.ts";
 import { LabelAbove } from "./builders/amount-fields.tsx";
 import { AddButton } from "./builders/fields.tsx";
+import { useRowUndo } from "./builders/row-undo.tsx";
 
 /** The text of the button that adds an option row. */
 export const ADD_OPTION = "Add option";
+
+/** The note of a removed option: by its name, or by the name of its row. */
+const removedOption = (row: OptionDraft, n: number) => (row.name.trim() ? `Removed the option ${row.name.trim()}.` : `Removed option ${n}.`);
 
 const errorsOf = (problems: UsesProblems, field: string) => (problems[field] ? [problems[field]] : []);
 
@@ -75,7 +81,7 @@ function OptionRow({
   const nameId = useId();
   const i = n - 1;
   return (
-    <div role="group" aria-labelledby={nameId} className="flex flex-wrap items-end gap-x-3 gap-y-2 border-t border-dashed border-rule-strong pt-2">
+    <div role="group" aria-labelledby={nameId} className="relative flex flex-wrap items-end gap-x-3 gap-y-2 border-t border-dashed border-rule-strong pt-2">
       <span id={nameId} hidden>
         Option {n}
       </span>
@@ -97,7 +103,12 @@ function OptionRow({
           problems={errorsOf(problems, `option-${i}-amount`)}
         />
       )}
-      <XButton aria-label={`Remove option ${n}`} onClick={onRemove} className="mb-1" />
+      {/* On a phone the X is beside the name, not on a line of its own. */}
+      <XButton
+        aria-label={`Remove option ${n}`}
+        onClick={onRemove}
+        className="mb-1 max-[519px]:absolute max-[519px]:top-7 max-[519px]:right-0 max-[519px]:mb-0"
+      />
     </div>
   );
 }
@@ -105,23 +116,27 @@ function OptionRow({
 /**
  * The fields of the uses of an item: "Uses", "Unit name", "Recharges", "When the uses come back" (for Other),
  * "Regains", "Roll", "Consumable", and "Options" with "+ Add option". An empty Uses field hides the fields of the count,
- * and keeps their values. `name` names the toggles: "Staff of Fire".
+ * and keeps their values. The X of an option removes it, with a note and Undo. `name` names the toggles: "Staff of Fire".
+ * `underUses` shows directly below the Uses field, such as the suggestion lines of the magic item form.
  */
 export function ItemUsesFields({
   name,
   value,
   onChange,
   problems,
+  underUses,
 }: {
   name: string;
   value: UsesDraft;
   onChange: (draft: UsesDraft) => void;
   problems: UsesProblems;
+  underUses?: ReactNode;
 }) {
   const nameId = useId();
   const set = <K extends keyof UsesDraft>(key: K, part: UsesDraft[K]) => onChange({ ...value, [key]: part });
-  const counted = value.amount.trim() !== "" || value.options.some((row) => row.kind === "own");
+  const counted = hasCount(value);
   const recovers = value.recharge !== null && value.recharge !== "none";
+  const undo = useRowUndo(value.options, (options) => set("options", options));
   const setOption = (i: number, row: OptionDraft) =>
     set(
       "options",
@@ -136,6 +151,7 @@ export function ItemUsesFields({
         <TextPart label="Uses" value={value.amount} onChange={(amount) => set("amount", amount)} problems={errorsOf(problems, "amount")} />
         {value.amount.trim() !== "" && <TextPart label="Unit name" value={value.unit} onChange={(unit) => set("unit", unit)} />}
       </div>
+      {underUses}
       {counted && (
         <LabelAbove label="Recharges" nameId={nameId}>
           {(labelledBy) => (
@@ -187,15 +203,11 @@ export function ItemUsesFields({
             row={row}
             n={i + 1}
             onChange={(next) => setOption(i, next)}
-            onRemove={() =>
-              set(
-                "options",
-                value.options.filter((_, j) => j !== i),
-              )
-            }
+            onRemove={() => undo.remove(i, removedOption(row, i + 1))}
             problems={problems}
           />
         ))}
+        {undo.note}
         <AddButton onClick={() => set("options", [...value.options, newOption()])}>{ADD_OPTION}</AddButton>
       </div>
     </div>
@@ -228,7 +240,10 @@ export function ItemUsesForm({
     const read = readUsesDraft(draft);
     setProblems(read.problems);
     if (Object.keys(read.problems).length > 0) return;
-    onSave({ uses: usesToWrite(item.identity, read.uses), consumable: consumableToWrite(item.identity, read.consumable) });
+    // The record of a homebrew item is the source that the save compares with.
+    const record = "record" in item.view ? item.view.record : undefined;
+    const homebrew = record && { uses: homebrewUses(record), consumable: homebrewConsumable(record) };
+    onSave({ uses: usesToWrite(item.identity, read.uses, homebrew), consumable: consumableToWrite(item.identity, read.consumable, homebrew) });
   };
   return (
     <form ref={form} aria-label={label} onSubmit={save} noValidate className="grid gap-3">

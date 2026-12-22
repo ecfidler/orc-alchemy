@@ -52,7 +52,7 @@ function entrySections(sheet: TabSheet): Sheet["features"] {
 }
 
 /** The row of an item, with the ids of the item and of its options. */
-const itemRow = (item: InventoryItem): ItemRow => ({
+export const itemRow = (item: InventoryItem): ItemRow => ({
   kind: "item",
   id: itemCountId(item.identity),
   item,

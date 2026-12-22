@@ -3,11 +3,13 @@
 // button of a consumable item, and the uses form, each as one sheet change, as the sheet page does.
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { magicItem } from "../compendium/test-magic-items.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, changeCustomItem, customItems } from "../engine/equipment.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
 import { allItemFacts, itemFacts, setItemFacts } from "../items/facts.ts";
+import { withHomebrewUses } from "../items/homebrew-uses.ts";
 import { customIdentity } from "../items/identity.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import { addCustom, type CustomFields, changeCustom } from "../items/item-adds.ts";
@@ -264,4 +266,33 @@ test("a custom item with uses has Remove the interactivity, with Undo", async ()
   expect(screen.getByText("Shrine water: the interactivity is removed.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Undo" }));
   await waitFor(() => expect(panel().getByRole("group", { name: "Uses" })).toBeTruthy());
+});
+
+test("a homebrew wand with 7 charges at dawn shows its count in the Equipment box and in the Items tab, and has a way back to the homebrew interactivity (ORC-568)", async () => {
+  const wand = withHomebrewUses(magicItem("Wand of Embers", "wand"), { unit: "charge", amount: 7, recharge: "dawn", recover: "all" }, false);
+  const entity = withItem(fighter(), "other-magic-items", "wand-of-embers");
+  showPage(entity, playOf, [wand]);
+  const line = () => within(document.querySelector<HTMLElement>('[data-equipment-line="other-magic-items/wand-of-embers"]')!);
+  expect(line().getByRole("button", { name: /7 of 7 charges left/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole("tab", { name: "Items" }));
+  const tab = within(screen.getByRole("group", { name: "Features & traits" })).getByRole("tabpanel");
+  expect(tab.textContent).toContain("Wand of Embers");
+  expect(within(tab).getByText("Dawn")).toBeTruthy();
+
+  openItem("Wand of Embers");
+  fireEvent.click(panel().getByRole("button", { name: "Change interactivity" }));
+  type("Uses", "2");
+  fireEvent.click(panel().getByRole("button", { name: "Save" }));
+  // The open popup hides the box from the roles.
+  await waitFor(() => expect(itemFacts(current, "other-magic-items/wand-of-embers").uses).toMatchObject({ amount: 2 }));
+  fireEvent.click(panel().getByRole("button", { name: "Back to the homebrew interactivity" }));
+  await waitFor(() => expect(line().getByRole("button", { name: /7 of 7 charges left/, hidden: true })).toBeTruthy());
+  expect(itemFacts(current, "other-magic-items/wand-of-embers")).toEqual({});
+
+  // An emptied form takes the uses of the record away for this character.
+  fireEvent.click(panel().getByRole("button", { name: "Change interactivity" }));
+  type("Uses", "");
+  fireEvent.click(panel().getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(itemFacts(current, "other-magic-items/wand-of-embers").uses).toEqual({ recharge: "none" }));
+  expect(line().queryByRole("button", { name: /charges left/, hidden: true })).toBeNull();
 });

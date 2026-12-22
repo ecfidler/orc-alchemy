@@ -70,6 +70,11 @@ interface BuilderBase {
   Form: ComponentType<FormProps>;
   /** The record as the frame checks and saves it, when it differs from the record of the form: a cleanup at Save. */
   toStore?: (record: ItemRecord) => ItemRecord;
+  /**
+   * The problems of the record as typed, before toStore, that stop its save: a value of a field that the stored record
+   * cannot hold (ORC-568). A stable function.
+   */
+  recordProblems?: (record: ItemRecord) => Problem[];
 }
 
 export const DAMAGE_TYPES = [

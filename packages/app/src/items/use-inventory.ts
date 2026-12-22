@@ -16,7 +16,7 @@ import { itemInfoOf } from "./equipped.ts";
 import { SIZES, type Size } from "./facts.ts";
 import { DEFAULT_SIZE, hasMagicItems, type Inventory, inventoryOf } from "./inventory.ts";
 import { loadItemData } from "./item-data.ts";
-import { magicItemBaseName, type Rec } from "./item-lines.ts";
+import { engineMagicIds, magicItemBaseName, type Rec } from "./item-lines.ts";
 
 /** The loaded SRD data of the Inventory, and the weight rules of the port. */
 interface LoadedData {
@@ -129,7 +129,9 @@ export function useInventory(): Inventory | null {
       }),
     );
     return {
-      info: itemInfoOf(loaded.armor, [...loaded.magicItems, ...homebrew.values()]),
+      // The last record of a key wins: the engine's own item wins over a homebrew item with its key.
+      info: itemInfoOf(loaded.armor, [...homebrew.values(), ...loaded.magicItems]),
+      engineMagic: engineMagicIds(loaded.magicItems),
       entryNames,
       engineWeights: loaded.engineWeights,
       rules: loaded.rules,

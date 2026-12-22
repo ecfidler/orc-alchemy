@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T01:25:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T01:53:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -357,10 +357,10 @@ type ItemOption = {
 };
 ```
 
-The app reads the shape of the port
+The facts of a character have this shape. The SRD data and the record of a
+homebrew magic item have the shape of the port
 ([2014 engine spec § Magic item charges, uses, and attunement](2014-engine.md#magic-item-charges-uses-and-attunement)),
-so the record of a homebrew magic item and the facts of a character
-have the same shape as the SRD data.
+and the app reads that shape into this one ([The record](#the-record)).
 
 ## The source of the uses
 
@@ -374,6 +374,9 @@ The first source in this order that has a value wins.[^orc-527]
 | 4 | The item data of `srd51.json` | An SRD magic item, and the SRD gear with uses or that is consumable |
 
 * The app reads no count of an item from the engine.
+* For a homebrew magic item with the key of an SRD item, the character has
+  the SRD item, thus the uses are those of the SRD item
+  ([Compendium § Two items with the same key](compendium.md#two-items-with-the-same-key)).
 * Uses by hand take the place of the uses of the source as a whole. The
   user can go back to the source (see [The uses form](#the-uses-form)).
 * A change in the magic item form shows on each character that has the
@@ -1236,7 +1239,11 @@ type ItemFacts = {
   entry.
 * **The homebrew record** of a magic item gets the keys
   `orc-alchemy.items/uses` (the uses) and `orc-alchemy.items/consumed`
-  (the checkbox Consumable). The port reads the same keys.
+  (the checkbox Consumable). The port reads the same keys, and the stored
+  uses have the shape of the port. A count has its unit, its recharge and
+  what comes back: "use", "none" and "all" when the user leaves them empty.
+  A cost that the player chooses is "chosen", or the range that the record
+  has. A save keeps the keys of the stored uses that the app does not know.
 * **The old app and the export.** The name and the quantity of a custom
   item stay where the old app reads them. The id, the type Treasure of a
   new item and the values above are keys that the old app does not know.

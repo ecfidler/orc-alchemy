@@ -1,7 +1,7 @@
 // The values of the uses form (ORC-560, docs/design/inventory.md "The uses form" and homebrew-forms.md "The Uses
 // section of the magic item form"): the draft that the fields show, from the uses of an item, and the uses and
 // Consumable that a save writes, with the problems of the fields. A pure model: ItemUsesForm.tsx draws the fields, and
-// the custom item form and later the magic item form (ORC-568) use the same fields.
+// the custom item form and the magic item form (ORC-568) use the same fields.
 import { AMOUNT_NOTE } from "@orc-alchemy/ui";
 import { compact, type ItemOption, type ItemUses, type Recover } from "./facts.ts";
 import { parseIdentity } from "./identity.ts";
@@ -33,13 +33,18 @@ export const OPTION_KINDS: [OptionKind, string][] = [
   ["own", "Own uses"],
 ];
 
-/** One option row of the form. `kept` holds the recharge of its own uses, which the form does not show. */
+/**
+ * One option row of the form. `kept` holds the recharge and what comes back of its own uses when they differ from those
+ * of the item: the form does not show them. A key that is absent follows the fields of the item, also after a change.
+ */
 export interface OptionDraft {
   name: string;
   kind: OptionKind;
   /** The cost, or the amount of its own uses, as typed. */
   amount: string;
   kept?: Pick<NonNullable<ItemOption["uses"]>, "recharge" | "recover">;
+  /** The name of the option in the record of a homebrew magic item: a changed name still finds its stored option. Absent for a new option. */
+  stored?: string;
 }
 
 /** The fields of the form, as typed. */
@@ -76,9 +81,32 @@ const text = (value: number | undefined) => (value === undefined ? "" : String(v
 /** A new option row: a cost, with no name. */
 export const newOption = (): OptionDraft => ({ name: "", kind: "cost", amount: "" });
 
+type Comeback = Pick<ItemUses, "recharge" | "recover">;
+
+/** The recharge and what comes back, with one value for the two forms of each default: "none" and "all" are no value. */
+const comebackOf = ({ recharge, recover }: Comeback): Comeback =>
+  recharge === undefined || recharge === "none" ? {} : { recharge, recover: recover === "all" ? undefined : recover };
+
+/** The parts of the own uses of an option that differ from those of the item. With its own recharge, what comes back is its own too. */
+function keptOf({ recharge, recover }: Comeback, item: Comeback): OptionDraft["kept"] {
+  const [own, shown] = [comebackOf({ recharge, recover }), comebackOf(item)];
+  if (own.recharge !== shown.recharge) return { recharge, recover };
+  return own.recover === shown.recover ? undefined : { recover };
+}
+
+/**
+ * The recharge and what comes back that the fields start with: those of the item. An item with no amount has the two
+ * fields only for the own uses of its options: with no recharge of the item, they start with those of the first one.
+ */
+function startOf(uses: ItemUses | undefined): Comeback {
+  if (uses === undefined || uses.amount !== undefined || comebackOf(uses).recharge !== undefined) return uses ?? {};
+  const first = uses.options?.find((option) => option.uses)?.uses;
+  return first && comebackOf(first).recharge !== undefined ? first : uses;
+}
+
 /** The draft of the uses and Consumable of an item; the empty form for no uses. */
 export function usesDraft(uses: ItemUses | undefined, consumable: boolean): UsesDraft {
-  const { recharge, recover } = uses ?? {};
+  const { recharge, recover } = startOf(uses);
   return {
     amount: text(uses?.amount),
     unit: uses?.unit ?? "",
@@ -89,8 +117,10 @@ export function usesDraft(uses: ItemUses | undefined, consumable: boolean): Uses
     roll: typeof recover === "string" && recover !== "all" ? recover : "",
     consumable,
     options: (uses?.options ?? []).map((option) => {
-      if (option.uses)
-        return { name: option.name, kind: "own", amount: String(option.uses.amount), kept: { recharge: option.uses.recharge, recover: option.uses.recover } };
+      if (option.uses) {
+        const kept = keptOf(option.uses, { recharge, recover });
+        return { name: option.name, kind: "own", amount: String(option.uses.amount), ...(kept && { kept }) };
+      }
       return option.cost === "choice" ? { name: option.name, kind: "choice", amount: "" } : { name: option.name, kind: "cost", amount: text(option.cost) };
     }),
   };
@@ -103,10 +133,16 @@ function wholeNumber(value: string, min: number): number | undefined | null {
   return Number.isInteger(n) && n >= min ? n : null;
 }
 
+/** True for a row with no name and no amount: the save leaves it out. */
+const isEmptyRow = (row: OptionDraft) => row.name.trim() === "" && row.amount.trim() === "";
+
+/** The stored name of each option that readUsesDraft gives, in the same order. */
+export const storedNames = (draft: UsesDraft): (string | undefined)[] => draft.options.filter((row) => !isEmptyRow(row)).map((row) => row.stored);
+
 /** The option of a row, with its problems; undefined for an empty row, which the save leaves out. */
-function readOption(row: OptionDraft, i: number, item: Pick<ItemUses, "recharge" | "recover">, problems: UsesProblems): ItemOption | undefined {
+function readOption(row: OptionDraft, i: number, item: Comeback, problems: UsesProblems): ItemOption | undefined {
+  if (isEmptyRow(row)) return undefined;
   const name = row.name.trim();
-  if (name === "" && row.amount.trim() === "") return undefined;
   if (name === "") problems[`option-${i}-name`] = OPTION_NAME_PROBLEM;
   if (row.kind === "choice") return { name, cost: "choice" };
   const amount = wholeNumber(row.amount, 1);
@@ -115,8 +151,7 @@ function readOption(row: OptionDraft, i: number, item: Pick<ItemUses, "recharge"
     return undefined;
   }
   if (row.kind === "cost") return { name, cost: amount };
-  const recharge = row.kept?.recharge ?? item.recharge;
-  return { name, uses: compact({ amount, recharge, recover: row.kept ? row.kept.recover : item.recover }) ?? { amount } };
+  return { name, uses: compact({ amount, ...item, ...row.kept }) ?? { amount } };
 }
 
 /** What comes back at the recharge; undefined with no recharge or None. */
@@ -141,8 +176,12 @@ export interface ReadUses {
   problems: UsesProblems;
 }
 
-/** The uses and Consumable of the fields, and their problems. A save writes only a result with no problem. */
-export function readUsesDraft(draft: UsesDraft): ReadUses {
+/** True while the fields of a count show: Recharges and Regains. An empty amount hides them, unless an option has its own uses. */
+export const hasCount = (draft: UsesDraft) => draft.amount.trim() !== "" || draft.options.some((row) => row.kind === "own");
+
+/** The uses and Consumable of the fields, and their problems. A save writes only a result with no problem. A hidden field gives no value and no problem. */
+export function readUsesDraft(typed: UsesDraft): ReadUses {
+  const draft: UsesDraft = { ...typed, unit: typed.amount.trim() === "" ? "" : typed.unit, recharge: hasCount(typed) ? typed.recharge : null };
   const problems: UsesProblems = {};
   const amount = wholeNumber(draft.amount, 0);
   if (amount === null) problems.amount = AMOUNT_NOTE;
@@ -170,22 +209,28 @@ const sourceOf = (identity: string) => {
   return parts !== null && "list" in parts ? parts : null;
 };
 
+/** The uses and Consumable that the record of a homebrew magic item gives (homebrew-uses.ts). */
+export interface HomebrewSource {
+  uses?: ItemUses;
+  consumable?: boolean;
+}
+
 /**
- * The uses that a save writes by hand for an item. An empty form on an SRD item whose data has uses writes NO_USES, so
- * that the uses of the source do not come back. A custom item has no source.
+ * The uses that a save writes by hand for an item. An empty form on an SRD item whose data has uses, or on a homebrew
+ * item whose record has them, writes NO_USES, so that the uses of the source do not come back. A custom item has no source.
  */
-export function usesToWrite(identity: string, uses: ItemUses | undefined): ItemUses | undefined {
+export function usesToWrite(identity: string, uses: ItemUses | undefined, homebrew: HomebrewSource = {}): ItemUses | undefined {
   if (uses !== undefined) return uses;
   const source = sourceOf(identity);
-  return source !== null && itemUses(source.list, source.key) !== undefined ? NO_USES : undefined;
+  return source !== null && itemUses(source.list, source.key, { homebrew: homebrew.uses }) !== undefined ? NO_USES : undefined;
 }
 
 /**
  * The Consumable that a save writes by hand for an item: only a value that differs from the source, else undefined. The
- * source is the item data; a custom item has no source, thus its source value is false.
+ * source is the record of a homebrew item, or the item data; a custom item has no source, thus its source value is false.
  */
-export function consumableToWrite(identity: string, consumable: boolean): boolean | undefined {
+export function consumableToWrite(identity: string, consumable: boolean, homebrew: HomebrewSource = {}): boolean | undefined {
   const source = sourceOf(identity);
-  const fromSource = source !== null && itemConsumable(source.list, source.key);
+  const fromSource = source !== null && itemConsumable(source.list, source.key, { homebrew: homebrew.consumable });
   return consumable === fromSource ? undefined : consumable;
 }

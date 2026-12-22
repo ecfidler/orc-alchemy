@@ -11,7 +11,7 @@ import { engine } from "../../engine/engine.ts";
 import { type BuilderType, type ItemRecord, type Problem, problemText } from "./fields.tsx";
 
 export interface CheckedRecord {
-  /** The validator's problems, then those of check. */
+  /** The validator's problems, then those of the record as typed (BuilderType.recordProblems), then those of check. */
   problems: Problem[];
   /** The item as the validator returned it, the one to save. */
   item: ItemRecord;
@@ -33,13 +33,13 @@ export function useCheckedRecord(
   initial: ItemRecord,
   { optionPack, check }: { optionPack?: string; check?: (item: ItemRecord) => Problem[] } = {},
 ): CheckedRecord {
-  const { validator, toStore } = builder;
+  const { validator, toStore, recordProblems } = builder;
   const { problems, item } = useMemo(() => {
     // The record to save: the cleanup of the type at Save (BuilderType.toStore), with the option source.
     const stored = toStore ? toStore(record) : record;
     const { problems, item } = engine().validate[validator](optionPack === undefined ? stored : { ...stored, [OPTION_PACK]: optionPack });
-    return { problems: [...problems, ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
-  }, [validator, toStore, record, optionPack, check]);
+    return { problems: [...problems, ...(recordProblems?.(record) ?? []), ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
+  }, [validator, toStore, recordProblems, record, optionPack, check]);
   const changed = useMemo(() => !sameRecord(record, initial), [record, initial]);
   return { problems, item, ok: problems.length === 0, changed };
 }

@@ -7,6 +7,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { type ReactElement, useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll } from "vitest";
+import { magicItemKey } from "../engine/content.ts";
 import { type Built2014, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { itemWeights, setCarried } from "../engine/equipment.ts";
 import { type Sheet, toSheet } from "../engine/sheet.ts";
@@ -19,12 +20,14 @@ import { type ItemInfoOf, type ItemsContext, itemInfoOf } from "../items/equippe
 import { type Inventory, inventoryOf } from "../items/inventory.ts";
 import type { RemoveUndo } from "../items/item-changes.ts";
 import { loadItemData } from "../items/item-data.ts";
+import { engineMagicIds, type Rec } from "../items/item-lines.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, strictOf } from "./test-sheet.ts";
 
 let info: ItemInfoOf;
 let engineWeights: Map<string, number>;
+let engineMagic: Set<string>;
 let rules: WeightRules;
 
 /** Adds the hooks of an Inventory test file: the engine and the item data load first, and each test ends with a clean page. */
@@ -35,6 +38,7 @@ export function inventoryTestHooks() {
     await loadItemData();
     info = itemInfoOf(await srdList("armor"), await srdList("magic-items"));
     engineWeights = await itemWeights();
+    engineMagic = engineMagicIds(await srdList("magic-items"));
   });
   afterEach(cleanup);
 }
@@ -51,9 +55,19 @@ export function withItem(entity: StrictEntity, list: string, key: string, on = f
 /** What the writes of the items need for an entity: its build and the info of the items. */
 export const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
 
-/** The Inventory of an entity, as the sheet page reads it. */
-export const inventoryFor = (entity: StrictEntity, built: Built2014 = engine().evaluate(entity).built): Inventory =>
-  inventoryOf(entity, built, { info, itemName: keyToName, engineWeights, rules });
+/** The build of an entity with the homebrew magic items that are on. */
+const builtOf = (entity: StrictEntity, magicItems: Rec[]) => engine().evaluate(entity, { homebrew: undefined, magicItems }).built;
+
+/** The Inventory of an entity, as the sheet page reads it. `magicItems` are the records of the homebrew magic items that are on (ORC-568). */
+export const inventoryFor = (entity: StrictEntity, built?: Built2014, magicItems: Rec[] = []): Inventory =>
+  inventoryOf(entity, built ?? builtOf(entity, magicItems), {
+    info,
+    itemName: keyToName,
+    engineWeights,
+    engineMagic,
+    rules,
+    homebrew: new Map(magicItems.map((item) => [magicItemKey(item), item])),
+  });
 
 /** The sheet of an entity with its item rows, as the sheet page gives it to the rests. */
 export function itemSheet(entity: StrictEntity): Sheet {
@@ -103,11 +117,11 @@ export interface Page {
 export let current: StrictEntity;
 
 /** The sheet page with its Inventory: `playOf` gives the play handlers of the test file; null shows the sheet without play. */
-function SheetPage({ initial, playOf }: { initial: StrictEntity; playOf: ((page: Page) => Partial<SheetPlay>) | null }) {
+function SheetPage({ initial, playOf, magicItems }: { initial: StrictEntity; playOf: ((page: Page) => Partial<SheetPlay>) | null; magicItems: Rec[] }) {
   const [state, setState] = useState<PageState>({ entity: initial, status: "", key: 0 });
   current = state.entity;
-  const built = engine().evaluate(state.entity).built;
-  const inventory = inventoryFor(state.entity, built);
+  const built = builtOf(state.entity, magicItems);
+  const inventory = inventoryFor(state.entity, built, magicItems);
   const set: Page["set"] = (entity, status = "", keep = {}) => setState((last) => ({ entity, status, key: last.key + 1, ...keep }));
   const refuse = (text: string) => setState((last) => ({ ...last, status: text, key: last.key + 1, refused: true, undo: undefined }));
   const play = playOf && {
@@ -121,6 +135,6 @@ function SheetPage({ initial, playOf }: { initial: StrictEntity; playOf: ((page:
   return <CharacterSheet sheet={sheetWithItems(toSheet(built, state.entity), inventory)} inventory={inventory} play={play ?? undefined} />;
 }
 
-/** Shows the sheet page of an entity, with the play handlers of `playOf`. */
-export const showPage = (initial: StrictEntity, playOf: ((page: Page) => Partial<SheetPlay>) | null) =>
-  inRouter(<SheetPage initial={initial} playOf={playOf} />);
+/** Shows the sheet page of an entity, with the play handlers of `playOf` and the homebrew magic items that are on. */
+export const showPage = (initial: StrictEntity, playOf: ((page: Page) => Partial<SheetPlay>) | null, magicItems: Rec[] = []) =>
+  inRouter(<SheetPage initial={initial} playOf={playOf} magicItems={magicItems} />);
