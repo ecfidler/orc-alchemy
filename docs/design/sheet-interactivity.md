@@ -182,6 +182,19 @@ of a resource option
   not move or fade.
 * The text is a polite live region that is always in the page.
 
+Scenarios:
+
+* **When** the user takes 24 damage, **then** the toast says "24 damage."
+  at the top centre, 16px below the top edge, and nothing in the sheet
+  moves.
+* **Given** a concentration on Bless, **when** the user takes 24 damage,
+  **then** the note "Concentration on Bless: Constitution save, DC 12."
+  shows above the text.
+* **When** 6 seconds go by with no focus and no pointer on the toast,
+  **then** the text hides and the concentration note stays.
+* **When** the user clicks Damage with no number, **then** the popup stays
+  open and the toast shows the refusal on a red note.
+
 # The record
 
 The play state is in the strict entity, under keys that the app

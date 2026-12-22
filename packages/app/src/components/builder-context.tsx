@@ -11,7 +11,7 @@ import { featSectionNames, type PickSource, pickSources, sectionNames, type TopS
 /**
  * Shows a text in the status toast of the builder page (spec, "No layout shift"): a text that comes and goes, for
  * example the result of an action or a refusal of the engine. Each call shows the text again, also the same text. ""
- * hides it. A refusal has the tone "error", which shows on the danger red (ORC-372).
+ * hides it. A refusal has the tone "error", which shows on a red note (ORC-372).
  */
 type Say = (text: string, tone?: ToastTone) => void;
 const BuilderStatus = createContext<Say>(() => {});

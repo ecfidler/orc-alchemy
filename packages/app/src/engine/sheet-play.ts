@@ -18,7 +18,7 @@ export interface SheetPlay extends FeaturesRecord {
   status: string;
   /** Changes with each action, so that the toast also shows and reads out a text that is the same as the last one. */
   statusKey?: number;
-  /** True when the text is a refusal, which shows on the danger red (ORC-486). */
+  /** True when the text is a refusal, which shows on a red note (ORC-486). */
   statusRefused?: boolean;
   /**
    * Undoes the last cast, as one sheet change, after a click on the Undo button of its toast (ORC-502). It is there only
