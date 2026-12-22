@@ -186,19 +186,19 @@ test("the SRD background: the facts of the file with no Tools line, the feature 
 test("the entries of a weapon, an armor and a pack of gear: the item view, with links in the contents and the text (ORC-566)", async () => {
   renderAt("/compendium/weapons/srd/dagger");
   await heading("Dagger");
-  expect(href("Weapons")).toBe("/compendium/weapons");
+  expect(href("Back to Weapons")).toBe("/compendium/weapons");
   expect(await screen.findByText("Simple melee weapon")).toBeTruthy();
   expect(facts()).toEqual(["Damage: 1d4 piercing", "Properties: Finesse, Light, Thrown (range 20/60)", "Weight: 1 lb.", "Cost: 2 gp"]);
   expect(parts()).toEqual(["Properties"]);
   cleanup();
   renderAt("/compendium/armor/srd/scale-mail");
   await heading("Scale mail");
-  expect(href("Armor")).toBe("/compendium/armor");
+  expect(href("Back to Armor")).toBe("/compendium/armor");
   expect(await screen.findByText("Medium armor")).toBeTruthy();
   cleanup();
   renderAt("/compendium/gear/srd/explorers-pack");
   await heading("Explorer's Pack");
-  expect(href("Gear")).toBe("/compendium/gear");
+  expect(href("Back to Gear")).toBe("/compendium/gear");
   await screen.findByText("Equipment pack");
   expect(href("Torch × 10")).toBe("/compendium/gear/srd/torch");
   cleanup();
@@ -210,7 +210,7 @@ test("the entries of a weapon, an armor and a pack of gear: the item view, with 
 test("the entry of an SRD magic item: one name, with each base item and no weight that is not that of each base (ORC-567)", async () => {
   renderAt("/compendium/magic-items/srd/weapon-1");
   await heading("Weapon, +1");
-  expect(href("Magic items")).toBe("/compendium/magic-items");
+  expect(href("Back to Magic items")).toBe("/compendium/magic-items");
   expect(await screen.findByText("Weapon, uncommon")).toBeTruthy();
   const [bases, ...others] = facts();
   expect(others).toEqual([]);

@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T01:29:44Z }
+generated: { by: claude-code/agent, at: 2026-12-22T16:03:36Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380
@@ -513,7 +513,9 @@ From the top:
    one. The row of the gear list is the menu Category. The row of the
    magic items list is the chips Rarity, the menu Type, and Attunement
    with the values Any, Yes and No. At 390 the chips are one line that
-   scrolls sideways, as the level chips of the spells.
+   scrolls sideways, as the level chips of the spells. Type and
+   Attunement are then on two lines, so that the count of Type, such as
+   "Type (2 set)", moves nothing.
 4. **The count line.** The count of the items that show, for example
    "23 spells". The races list counts the races and the subraces, for
    example "9 races, 4 subraces". When a filter is set, the button "Clear filters" is

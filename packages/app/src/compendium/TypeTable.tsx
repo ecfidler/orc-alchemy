@@ -155,8 +155,8 @@ const FILTERS: Partial<Record<TableType, (items: readonly CompendiumItem[]) => F
       agrees: (item, { rarity, type, attunement }) =>
         oneOf(rarity, item.rarityWord) && oneOf(type, item.typeWord) && (attunement === "" || item.attunementWord === attunement),
       row: ({ rarity, type, attunement }, set) => (
-        // At 390 the menu and the radios are on one line below the chips.
-        <div className={`${FILTER_ROW} max-sm:gap-x-2`}>
+        // At 390 the menu and the radios each have a line: with one line, the count of the menu would move the radios.
+        <div className={FILTER_ROW}>
           <ChipFilter name="Rarity" items={rarities} values={rarity} onValuesChange={(values) => set({ rarity: values })} />
           <FilterMenu name="Type" items={types} values={type} onValuesChange={(values) => set({ type: values })} className="min-w-32" />
           <YesNo name="Attunement" value={attunement} onValueChange={(value) => set({ attunement: value })} inline />

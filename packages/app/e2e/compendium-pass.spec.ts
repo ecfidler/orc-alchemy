@@ -35,7 +35,7 @@ async function loadPacks(page: Page) {
   }
   await input.setInputFiles({ name: "Tricks.orcbrew", mimeType: "text/plain", buffer: Buffer.from(TRICKS) });
   await expect(log).toContainText("Import log: Tricks.orcbrew");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles({ name: "items.json", mimeType: "application/json", buffer: Buffer.from(MAGIC_ITEMS) });
+  await page.getByLabel("Import dmv-export.json").setInputFiles({ name: "items.json", mimeType: "application/json", buffer: Buffer.from(MAGIC_ITEMS) });
   await expect(page.getByText("Loaded 4 magic items")).toBeVisible();
   await page.goto("/content");
   const off = page.getByRole("checkbox", { name: "warlock-test-content in characters" });
@@ -153,7 +153,7 @@ test("the Compendium with the SRD and the packs: the first page, each list, an e
   await page.getByRole("paragraph").filter({ hasText: "When you cast" }).getByRole("link", { name: "eldritch blast" }).click();
   await expect(page).toHaveURL("/compendium/spells/srd/eldritch-blast");
 
-  // The spells table: the level chips are toggle buttons, and the class menu and the More filters popup open.
+  // The spells table: the level chips are toggle buttons, and the class menu and the School and components popup open.
   await page.goto("/compendium/spells");
   await checkTableList(page, "Spells", "328 spells");
   const fourth = page.getByRole("group", { name: "Level" }).getByRole("button", { name: "4th" });
