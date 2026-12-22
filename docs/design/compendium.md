@@ -4,7 +4,7 @@ title: Compendium spec
 description: The settled design of the Compendium of Alchemy 5e - reference pages for the SRD 5.1 content and the homebrew content, with a first page, the lists and the entries of thirteen types of content (with weapons, armor, gear and magic items), the spells table and its filters, the class entry and its level table, the SRD text files of the app, the links between entries, what a 2024 section needs, and the run order of the build tickets.
 tags: [design, compendium, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T00:43:45Z }
+generated: { by: claude-code/agent, at: 2026-12-22T01:29:44Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-380/map-compendium
 sources:
   - id: orc-380

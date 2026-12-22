@@ -285,7 +285,7 @@ test("the weapons and the armor: the columns, the first order of the SRD table, 
   expect(rows()[0]).toBe("Padded|Light|11 + Dex modifier|—|Disadvantage|8 lb.|5 gp|SRD");
   expect(rows().at(-1)).toBe("Shield|Shield|+2|—|—|6 lb.|10 gp|SRD");
   fireEvent.change(nameBox(), { target: { value: "zzz" } });
-  expect(await screen.findByText("No armor items agree with the filters.")).toBeTruthy();
+  expect(await screen.findByText("No armor items match. Change the search or clear the filters.")).toBeTruthy();
 });
 
 test("the gear: the columns, and the filter Category with its address and its count (ORC-566)", async () => {
