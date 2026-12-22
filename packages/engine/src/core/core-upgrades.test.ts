@@ -547,3 +547,37 @@ describe("generic custom content helpers", () => {
     expect(resolveByPrecedence({})).toBeUndefined();
   });
 });
+
+describe("allowDuplicates multiselect picks", () => {
+  it("allows picking the same option up to max, keeps it available below max, and deselects one copy at a time", () => {
+    const tpl: Template<Ship> = {
+      base: baseShip,
+      selections: [
+        selection({
+          name: "Boosters",
+          min: 2,
+          max: 2,
+          multiselect: true,
+          allowDuplicates: true,
+          options: [option({ name: "Thruster", modifiers: [s.add("thrust", 1)] }), option({ name: "Shield" })],
+        }),
+      ],
+    };
+
+    let entity: StrictEntity<Ship> = { selections: [] };
+    entity = select(tpl, entity, ["boosters"], "thruster");
+    const afterFirst = describeSelections(entity, build(entity, tpl), tpl)[0];
+    expect(afterFirst.allowDuplicates).toBe(true);
+    expect(afterFirst.remaining).toBe(1);
+    expect(afterFirst.options.find((o) => o.key === "thruster")?.available).toBe(true);
+
+    entity = select(tpl, entity, ["boosters"], "thruster");
+    expect(optionsAt(entity, ["boosters"]).map((o) => o.key)).toEqual(["thruster", "thruster"]);
+    expect(build(entity, tpl).thrust).toBe(12);
+    expect(() => select(tpl, entity, ["boosters"], "thruster")).toThrow(/maximum of 2/);
+
+    const afterDeselect = deselect(tpl, entity, ["boosters"], "thruster");
+    expect(optionsAt(afterDeselect, ["boosters"]).map((o) => o.key)).toEqual(["thruster"]);
+    expect(build(afterDeselect, tpl).thrust).toBe(11);
+  });
+});

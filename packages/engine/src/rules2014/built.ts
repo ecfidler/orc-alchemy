@@ -3,7 +3,17 @@
 
 import type { StrictEntity } from "../core/entity.ts";
 import { type GrantSource, modifiersFor } from "../core/modifiers.ts";
-import type { ItemRecharge, ItemRecover, ItemUseOption, ItemUses } from "../format/srd51-schema.ts";
+import type {
+  FeatureCost2014,
+  ItemRecharge,
+  ItemRecover,
+  ItemUseOption,
+  ItemUses,
+  ResourceUnit2014,
+  RestRule2014,
+  ShortRestRecoveryKind2014,
+  SpeedBonusCondition2014,
+} from "../format/srd51-schema.ts";
 import type {
   Ability2014,
   AbilityScores2014,
@@ -14,10 +24,11 @@ import type {
   Skill2014,
   SpecialSpeedKind2014,
 } from "./constants.ts";
+import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
 import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
 
 export * from "./constants.ts";
-export type { PactSlots2014, SpellProgression2014 };
+export type { FeatureCost2014, PactSlots2014, ResourceUnit2014, RestRule2014, ShortRestRecoveryKind2014, SpeedBonusCondition2014, SpellProgression2014 };
 
 /** Partial or full character-level override of an item's uses or consumed flag. */
 export interface ItemFactOverride2014 {
@@ -131,10 +142,11 @@ export interface ArmorStats2014 {
   magicalAcBonus?: number;
 }
 
-/** Non-armor AC bonus (for example Ring of Protection, Staff of Power, Bracers of Defense). */
+/** Non-armor AC bonus (for example Ring of Protection, Defense Fighting Style, Bracers of Defense). */
 export interface AcBonusEntry2014 {
   value: number;
   unarmoredOnly?: boolean;
+  armoredOnly?: boolean;
   source: string;
 }
 
@@ -280,15 +292,71 @@ export interface Feature2014 {
   pickGroup?: string;
   section: FeatureSection2014;
   uses?: FeatureUses2014;
+  cost?: FeatureCost2014;
+  resourceId?: string;
 }
 
-/** One class or pack resource pool (populated natively in ORC-240). */
+/** One evaluated level-scaled fact on a class resource (for example Rage damage `+2`). */
+export interface ResourceFactValue2014 {
+  label: string;
+  value: string;
+}
+
+/** Link between a class resource and a feature that spends from or modifies it. */
+export interface ResourceOptionLink2014 {
+  featureId: string;
+  featureName: string;
+  cost?: FeatureCost2014;
+}
+
+/** One class or pack resource pool (ORC-240). */
 export interface Resource2014 {
   id: string;
+  key: string;
+  classKey: string;
   name: string;
   source: string;
+  sources: readonly string[];
+  memberIds: readonly string[];
+  sharedKey?: string;
   max: number | "unlimited";
   recharge: ItemRecharge;
+  unit: ResourceUnit2014;
+  rest: readonly RestRule2014[];
+  die?: number;
+  facts: readonly ResourceFactValue2014[];
+  options: readonly ResourceOptionLink2014[];
+  replaces: readonly string[];
+  text?: string;
+  gained?: number;
+}
+
+/** Bonus hit points per level in a class (for example Draconic Resilience). */
+export interface HpPerLevelBonus2014 {
+  classKey: string;
+  amount: number;
+  source: string;
+}
+
+/** Conditional or unconditional walking speed bonus (for example Fast Movement, Unarmored Movement). */
+export interface ConditionalSpeedBonus2014 {
+  amount: number;
+  condition: SpeedBonusCondition2014;
+  source: string;
+}
+
+/** Ability-based bonus applied to all saving throws (for example Paladin Aura of Protection). */
+export interface SaveBonusAbility2014 {
+  ability: Ability2014;
+  min: number;
+  source: string;
+}
+
+/** Structured short-rest slot recovery metadata (Arcane Recovery, Natural Recovery) for ORC-542. */
+export interface ShortRestRecovery2014 {
+  kind: ShortRestRecoveryKind2014;
+  classKey: string;
+  source: string;
 }
 
 /** How a 2014 spellcasting class acquires its spell list. */
@@ -467,6 +535,21 @@ export interface Built2014 {
   // Features and resources
   features: readonly Feature2014[];
   resources: readonly Resource2014[];
+
+  // Class mechanic accumulators (resolved by RULES_2014 / combat)
+  pendingFeatures: readonly PendingFeature2014[];
+  pendingResources: readonly PendingResource2014[];
+  slotCostTags: readonly SlotCostTag2014[];
+  hpPerLevelBonuses: readonly HpPerLevelBonus2014[];
+  archeryBonus: number;
+  duelingBonus: number;
+  conditionalSpeedBonuses: readonly ConditionalSpeedBonus2014[];
+  jackOfAllTrades: boolean;
+  remarkableAthlete: boolean;
+  allSaveBonusAbilities: readonly SaveBonusAbility2014[];
+  martialArtsDie: number | null;
+  sneakAttackDice: number;
+  shortRestRecoveries: readonly ShortRestRecovery2014[];
 
   // Spellcasting
   /** Active class or innate spellcasting sources (cycle-free input for attunement prerequisites). */

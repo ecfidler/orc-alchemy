@@ -3,15 +3,22 @@
 
 import { z } from "zod";
 import { Ability, CURRENT_VERSION, FORMAT, PackInfo, Size, SkillKey } from "./schema.ts";
+import {
+  type ClassRecord2014,
+  ClassRecord2014Schema,
+  DmvKey,
+  ItemRecharge,
+  type SubclassRecord2014,
+  SubclassRecord2014Schema,
+  TOOL_CATEGORIES_2014,
+} from "./srd51-class-schema.ts";
+
+export * from "./srd51-class-schema.ts";
 
 /** Pack id of the built-in SRD 5.1 content pack. */
 export const SRD51_PACK = "srd51";
 /** Pack id of the lazy-loaded SRD 5.1 monsters pack. */
 export const SRD51_MONSTERS_PACK = "srd51-monsters";
-
-/** Bare DMV key pattern. Permits trailing hyphens kept by Contract C3 (for example `rations-1-day-`). */
-export const DMV_KEY_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-export const DmvKey = z.string().regex(DMV_KEY_PATTERN, "A 2014 key starts with a lowercase letter or digit and uses lowercase letters, digits, and hyphens");
 
 /** Record list keys of a 2014 content pack. */
 export const RECORD_TYPES_2014 = [
@@ -48,13 +55,6 @@ export const RECORD_TYPES_2014 = [
 export type RecordType2014 = (typeof RECORD_TYPES_2014)[number];
 
 // Item uses and charges (ORC-527).
-
-export const STANDARD_ITEM_RECHARGES = ["short-rest", "long-rest", "dawn", "turn", "none"] as const;
-export type StandardItemRecharge = (typeof STANDARD_ITEM_RECHARGES)[number];
-
-/** Standard rest/dawn/turn/none cadence, or short recharge text such as "7 days". */
-export const ItemRecharge = z.union([z.enum(STANDARD_ITEM_RECHARGES), z.string().min(1)]);
-export type ItemRecharge = StandardItemRecharge | (string & {});
 
 /** Recovery rule on recharge: `"all"`, a fixed integer, or a dice roll such as `"1d6 + 1"`. */
 export const ItemRecover = z.union([z.literal("all"), z.int().min(1), z.string().min(1)]);
@@ -398,9 +398,6 @@ export const LanguageRecord2014 = z.strictObject({
   exotic: z.boolean(),
 });
 
-export const TOOL_CATEGORIES_2014 = ["musical-instrument", "artisans-tools", "misc-tool", "gaming-set", "vehicle"] as const;
-export type ToolCategory2014 = (typeof TOOL_CATEGORIES_2014)[number];
-
 export const ToolRecord2014 = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
@@ -535,8 +532,8 @@ export const RECORD_SCHEMAS_2014 = {
   magicItemTypes: MagicItemTypeRecord2014,
   magicItemRarities: MagicItemRarityRecord2014,
   featPrerequisites: FeatPrerequisiteRecord2014,
-  classes: FutureRecord2014,
-  subclasses: FutureRecord2014,
+  classes: ClassRecord2014Schema,
+  subclasses: SubclassRecord2014Schema,
   races: FutureRecord2014,
   subraces: FutureRecord2014,
   backgrounds: FutureRecord2014,
@@ -568,8 +565,8 @@ export interface Records2014 {
   magicItemTypes: z.infer<typeof MagicItemTypeRecord2014>;
   magicItemRarities: z.infer<typeof MagicItemRarityRecord2014>;
   featPrerequisites: z.infer<typeof FeatPrerequisiteRecord2014>;
-  classes: FutureRecord2014;
-  subclasses: FutureRecord2014;
+  classes: ClassRecord2014;
+  subclasses: SubclassRecord2014;
   races: FutureRecord2014;
   subraces: FutureRecord2014;
   backgrounds: FutureRecord2014;

@@ -36,8 +36,9 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is
     [`docs/design/2024-content-format.md`](../../docs/design/2024-content-format.md).
-  - `srd51-schema.ts` (Zod 4) and `srd51-load.ts` validate 2014 (SRD 5.1)
-    content packs with bare DMV keys (Contract C3).
+  - `srd51-schema.ts`, `srd51-class-schema.ts`, and `srd51-load.ts` validate
+    2014 (SRD 5.1) content packs, classes, subclasses, and resources with bare
+    DMV keys (Contract C3).
   - `zod-issues.ts` and `pack-validation.ts` share Zod issue mapping and
     pack-envelope checks across both loaders.
 - `rules2014/` is the 2014 (SRD 5.1) rules engine (ORC-539).
@@ -49,6 +50,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `content.ts` resolves records with 3-layer precedence
     (`characterCustom` > enabled packs > built-in SRD 5.1) and exposes
     `srd51Catalogs`.
+  - `class-builder.ts`, `class-effects.ts`, `class-selections.ts`, and
+    `resources.ts` compile 2014 classes, subclasses, declarative effects,
+    choices, starting equipment, scaled feature uses, and shared resource
+    pools (ORC-240).
   - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
     armor, weapons, gear, treasure, magic items, attunement gating, and
     4-level item uses.

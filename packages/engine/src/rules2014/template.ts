@@ -15,7 +15,6 @@ import {
   type Ability2014,
   type AbilityScores2014,
   type ArmorClassFormula2014,
-  averageHitPoints2014,
   type Built2014,
   type CantripDamageBonus2014,
   clampAbilityScore,
@@ -23,7 +22,6 @@ import {
   type Feature2014,
   forEachAbility2014,
   MAX_ABILITY_SCORE,
-  MAX_CHARACTER_LEVEL_2014,
   MIN_ABILITY_SCORE,
   m2014,
   POINT_BUDGET_2014,
@@ -35,16 +33,12 @@ import {
   STANDARD_ARRAY_2014,
 } from "./built.ts";
 import { computeCantripAttacks2014 } from "./cantrip-attacks.ts";
+import { buildClassOption2014 } from "./class-builder.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { armorOptions2014, equipmentOptions2014, treasureOptions2014, weaponOptions2014 } from "./equipment.ts";
 import { magicItemOptionsForList2014 } from "./magic-items.ts";
-import {
-  buildCantripDamageBonusModifiers2014,
-  buildClassSpellcastingParts2014,
-  buildInnateSpellModifiers2014,
-  type ClassSpellcastingSpec2014,
-  type InnateSpellSpec2014,
-} from "./spellcasting.ts";
+import type { PendingFeature2014 } from "./resources.ts";
+import { buildCantripDamageBonusModifiers2014, buildInnateSpellModifiers2014, type InnateSpellSpec2014 } from "./spellcasting.ts";
 
 /** Supported ability score generation methods (Contract C3 keys). */
 export type AbilityScoreMethod2014 = "standard-scores" | "point-buy" | "standard-roll" | "manual-entry";
@@ -180,62 +174,6 @@ function extractOptionalModifiers(content: Content2014, record: FutureRecord2014
   ];
 }
 
-function classOption2014(content: Content2014, record: FutureRecord2014): Option<Built2014> {
-  const hitDie = typeof record.hitDie === "number" && record.hitDie > 0 ? record.hitDie : 8;
-  const avg = averageHitPoints2014(hitDie);
-
-  const levelOptions: Option<Built2014>[] = Array.from({ length: MAX_CHARACTER_LEVEL_2014 }, (_, idx) => {
-    const level = idx + 1;
-    return option<Built2014>({
-      key: `level-${level}`,
-      name: `Level ${level}`,
-      modifiers: [
-        m2014.put("classLevels", record.key, level, { name: `${record.name} ${level}` }),
-        m2014.deferred((value) => {
-          const rolled = typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : undefined;
-          return m2014.push(
-            "hitPointRolls",
-            (q) => {
-              const isFirstLevel = level === 1 && q("classes")[0] === record.key;
-              const base = isFirstLevel ? hitDie : q("hitPointsMethod") === "rolled" && rolled !== undefined ? rolled : avg;
-              return { classKey: record.key, level, die: hitDie, base };
-            },
-            { deps: ["classes", "hitPointsMethod"], name: `${record.name} Level ${level} HP` },
-          );
-        }, 0),
-      ],
-    });
-  });
-
-  const spellcastingSpec =
-    typeof record.spellcasting === "object" && record.spellcasting !== null ? (record.spellcasting as ClassSpellcastingSpec2014) : undefined;
-  const spellcastingParts = spellcastingSpec ? buildClassSpellcastingParts2014(content, record.key, record.name, spellcastingSpec) : undefined;
-
-  return option<Built2014>({
-    key: record.key,
-    name: record.name,
-    grant: grantFor2014(content, record.key, "classes"),
-    modifiers: [
-      m2014.push("classes", record.key, { name: record.name }),
-      m2014.put("hitDice", record.key, hitDie, { name: record.name }),
-      ...extractOptionalModifiers(content, record, "classes", ["class", record.key]),
-      ...(spellcastingParts?.modifiers ?? []),
-    ],
-    selections: [
-      selection<Built2014>({
-        key: "levels",
-        name: "Levels",
-        min: 1,
-        max: MAX_CHARACTER_LEVEL_2014,
-        multiselect: true,
-        sequential: true,
-        options: levelOptions,
-      }),
-      ...(spellcastingParts?.selections ?? []),
-    ],
-  });
-}
-
 function raceOption2014(content: Content2014, record: FutureRecord2014): Option<Built2014> {
   const mods: Modifier<Built2014>[] = [m2014.set("race", record.key, { name: record.name })];
   if (typeof record.size === "string") mods.push(m2014.set("size", record.size as Size2014, { name: record.name }));
@@ -262,12 +200,44 @@ function backgroundOption2014(content: Content2014, record: FutureRecord2014): O
   });
 }
 
-function featOption2014(content: Content2014, record: FutureRecord2014): Option<Built2014> {
+function featOption2014(content: Content2014, record: FutureRecord2014, choicePathPrefix: readonly string[] = ["feats"]): Option<Built2014> {
+  const featId = `feat/${record.key}`;
+  const hasExplicitFeatures = Array.isArray(record.features) && record.features.length > 0;
+  const sentinelId = hasExplicitFeatures ? (record.features as Feature2014[])[0].id : featId;
+  const fallbackFeature: Modifier<Built2014>[] = hasExplicitFeatures
+    ? []
+    : [
+        m2014.push(
+          "pendingFeatures",
+          {
+            id: featId,
+            name: record.name,
+            text: typeof record.description === "string" ? record.description : "",
+            source: record.key,
+            section: "trait",
+          } satisfies PendingFeature2014,
+          { name: record.name },
+        ),
+      ];
+  const prereqs: Prereq<Built2014>[] =
+    record.repeatable === true
+      ? []
+      : [
+          {
+            label: "Not taken already",
+            canChoose: (built) => !built.features.some((f) => f.id === sentinelId || f.id === featId || f.source === record.key),
+            stillValid: (built) => built.features.filter((f) => f.id === sentinelId).length <= 1,
+            failure: { code: "already-taken", label: `"${record.name}" is already taken`, required: record.key },
+          },
+        ];
+
   return option<Built2014>({
     key: record.key,
     name: record.name,
+    ...(typeof record.description === "string" ? { help: record.description } : {}),
     grant: grantFor2014(content, record.key, "feats"),
-    modifiers: extractOptionalModifiers(content, record, "feats", ["feats", record.key]),
+    modifiers: [...extractOptionalModifiers(content, record, "feats", [...choicePathPrefix, record.key]), ...fallbackFeature],
+    prereqs,
   });
 }
 
@@ -319,7 +289,7 @@ export function createTemplate2014(content: Content2014): Template<Built2014> {
         min: 0,
         max: null,
         multiselect: true,
-        options: recordsOf2014(content, "classes").map(({ record }) => classOption2014(content, record)),
+        options: recordsOf2014(content, "classes").map(({ record }) => buildClassOption2014(content, record, featOption2014)),
       }),
       selection<Built2014>({
         key: "race",

@@ -1,5 +1,6 @@
-// Public barrel for the 2014 (SRD 5.1) rules engine (ORC-539).
+// Public barrel for the 2014 (SRD 5.1) rules engine (ORC-539, ORC-540, ORC-240).
 
+export type { ClassRecord2014, ScaledAmount2014, SubclassRecord2014 } from "../format/srd51-schema.ts";
 export { base2014, computeCoinWeight, computeEncumbranceStatus2014, computeGoldValue, normalizeCoins, RULES_2014 } from "./base-rules.ts";
 export {
   ABILITIES_2014,
@@ -28,6 +29,7 @@ export {
   COINS_PER_POUND,
   type Coins,
   type CoinType,
+  type ConditionalSpeedBonus2014,
   type CustomItemInput2014,
   clampAbilityScore,
   DEFAULT_CANTRIP_TIERS_2014,
@@ -35,12 +37,14 @@ export {
   type Entity2014,
   type EntityValues2014,
   type Feature2014,
+  type FeatureCost2014,
   type FeatureSection2014,
   type FeatureUses2014,
   forEachAbility2014,
   type HitPointRoll2014,
   type HitPointsLevel2014,
   type HitPointsMethod2014,
+  type HpPerLevelBonus2014,
   type InnateSpell2014,
   type InventoryItem2014,
   type InvocationSpellCost2014,
@@ -62,8 +66,15 @@ export {
   pointCost2014,
   type RangedSpecialAttack2014,
   type Resource2014,
+  type ResourceFactValue2014,
+  type ResourceOptionLink2014,
+  type ResourceUnit2014,
+  type RestRule2014,
   roll4d6DropLowest,
   rollAbilityScoreSet2014,
+  type SaveBonusAbility2014,
+  type ShortRestRecovery2014,
+  type ShortRestRecoveryKind2014,
   type Size2014,
   SKILLS_2014,
   type Skill2014,
@@ -73,6 +84,7 @@ export {
   type SpecialAttackAreaGeometry2014,
   type SpecialAttackAreaShape2014,
   type SpecialSpeedKind2014,
+  type SpeedBonusCondition2014,
   type SpeedKind2014,
   STANDARD_ARRAY_2014,
   UNARMORED_2014,
@@ -94,12 +106,42 @@ export {
 } from "./built-in.ts";
 export { cantripTier2014, computeCantripAttacks2014 } from "./cantrip-attacks.ts";
 export {
+  applyClassEffects2014,
+  buildClassChoiceSelection2014,
+  buildClassOption2014,
+  buildSubclassSelection2014,
+  type EffectContext2014,
+} from "./class-builder.ts";
+export {
+  ABILITY_NAMES_2014,
+  addUnique2014,
+  asiOptions2014,
+  asiOrFeatSelection2014,
+  buildChoicePoolOptions2014,
+  buildStartingEquipmentSelections2014,
+  classMulticlassPrereqs2014,
+  equipmentGrantModifiers2014,
+  type FeatOptionBuilder2014,
+  hitPointsSelection2014,
+  levelHitPointsModifier2014,
+  MULTICLASS_MINIMUM_2014,
+  maxTotalLevelPrereq2014,
+  meetsPrimaryAbility2014,
+  type PoolContext2014,
+  primaryAbilityLabel2014,
+  skillName2014,
+  titleFromKey2014,
+  upsertHitPointRoll2014,
+} from "./class-selections.ts";
+export {
   type AcSummary2014,
   armorValue2014,
   computeArmorClass2014,
+  computeMartialArtsUnarmed2014,
   computeUnarmedAttack2014,
   computeWeaponAttack2014,
   formulaValue2014,
+  isMonkWeapon2014,
   isProficient2014,
   shieldValue2014,
 } from "./combat.ts";
@@ -161,6 +203,23 @@ export {
   resolveMagicItemWeight2014,
 } from "./magic-items.ts";
 export {
+  type AmountNumbers2014,
+  DEFAULT_RESOURCE_UNIT_2014,
+  evaluateScaledAmount2014,
+  type PendingFeature2014,
+  type PendingResource2014,
+  primaryRecharge2014,
+  type ResolvedFeaturesAndResources2014,
+  type ResolveFeaturesInput2014,
+  resolveFeaturesAndResources2014,
+  type ScaledResource2014,
+  type SlotCostTag2014,
+  scaleResource2014,
+  stepAt2014,
+  UNLIMITED_2014,
+  type Unlimited2014,
+} from "./resources.ts";
+export {
   classPactSlots2014,
   classSpellSlots2014,
   highestSpellLevel2014,
@@ -176,20 +235,29 @@ export {
   spellSlots2014,
 } from "./spell-slots.ts";
 export {
+  alwaysPreparedSpellsModifier2014,
   buildCantripDamageBonusModifiers2014,
   buildClassSpellcastingParts2014,
   buildInnateSpellModifiers2014,
   type ClassSpellcastingSpec2014,
+  cantripsKnownSelection2014,
   classSpellList2014,
+  expandedSpellsSelection2014,
   getPreparedSpells,
   type InnateSpellSpec2014,
+  magicalSecretsSelection2014,
   mysticArcanumSelection2014,
   normalizePreparedSpellsMap,
   preparedSpellCount2014,
   SPELL_NUMBER_DEPS_2014,
   type SpellNumbers2014,
   setPreparedSpells,
+  signatureSpellsSelection2014,
+  spellMasterySelections2014,
   spellNumbers2014,
+  spellOption2014,
+  spellPoolOptions2014,
+  spellsKnownSelection2014,
   togglePreparedSpell,
 } from "./spellcasting.ts";
 export { type AbilityScoreMethod2014, createTemplate2014, setAbilityScores } from "./template.ts";

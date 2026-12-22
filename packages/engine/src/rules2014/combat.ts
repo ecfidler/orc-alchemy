@@ -32,14 +32,16 @@ export function shieldValue2014(shield: ArmorStats2014): number {
   return shield.baseAc + (shield.magicalAcBonus ?? 0);
 }
 
-function splitAcBonuses(bonuses: readonly AcBonusEntry2014[]): { always: number; unarmoredOnly: number } {
+function splitAcBonuses(bonuses: readonly AcBonusEntry2014[]): { always: number; unarmoredOnly: number; armoredOnly: number } {
   let always = 0;
   let unarmoredOnly = 0;
+  let armoredOnly = 0;
   for (const bonus of bonuses) {
     if (bonus.unarmoredOnly) unarmoredOnly += bonus.value;
+    else if (bonus.armoredOnly) armoredOnly += bonus.value;
     else always += bonus.value;
   }
-  return { always, unarmoredOnly };
+  return { always, unarmoredOnly, armoredOnly };
 }
 
 function dedupeFormulas(formulas: readonly ArmorClassFormula2014[]): ArmorClassFormula2014[] {
@@ -98,7 +100,7 @@ export function computeArmorClass2014(input: {
   bonuses: readonly AcBonusEntry2014[];
 }): AcSummary2014 {
   const { modifiers, formulas, wornArmor, shield, carriedArmors, bonuses } = input;
-  const { always, unarmoredOnly } = splitAcBonuses(bonuses);
+  const { always, unarmoredOnly, armoredOnly } = splitAcBonuses(bonuses);
   const allFormulas = dedupeFormulas(formulas);
   const armors = collectArmors(wornArmor, carriedArmors);
   const shields = collectShields(shield, carriedArmors);
@@ -127,7 +129,7 @@ export function computeArmorClass2014(input: {
 
   for (const armor of armors) {
     const base = armorValue2014(armor, modifiers);
-    options.push({ key: armor.key, name: armor.name, armor: armor.key, shield: null, ac: base + always });
+    options.push({ key: armor.key, name: armor.name, armor: armor.key, shield: null, ac: base + always + armoredOnly });
     baseByKey.set(armor.key, base);
     for (const s of shields) {
       const key = `${armor.key}+${s.key}`;
@@ -136,7 +138,7 @@ export function computeArmorClass2014(input: {
         name: `${armor.name} + ${s.name}`,
         armor: armor.key,
         shield: s.key,
-        ac: base + shieldValue2014(s) + always,
+        ac: base + shieldValue2014(s) + always + armoredOnly,
       });
       baseByKey.set(key, base);
     }
@@ -187,12 +189,43 @@ export function isProficient2014(weapon: Pick<WeaponStats2014, "key" | "category
   );
 }
 
-function weaponAbilityModifier(weapon: WeaponStats2014, scores: AbilityScores2014): number {
+/** True when `weapon` qualifies as a 2014 Monk weapon (shortswords or simple melee weapons without heavy/two-handed). */
+export function isMonkWeapon2014(weapon: Pick<WeaponStats2014, "key" | "category" | "melee" | "properties" | "baseWeapon" | "subtype">): boolean {
+  if (weapon.key === "shortsword" || weapon.baseWeapon === "shortsword" || weapon.subtype === "shortsword") return true;
+  return weapon.category === "simple" && weapon.melee && !weapon.properties.includes("two-handed") && !weapon.properties.includes("heavy");
+}
+
+function weaponAbilityModifier(weapon: WeaponStats2014, scores: AbilityScores2014, monkWeapon: boolean): number {
   const str = abilityModifier2014(scores.str);
   const dex = abilityModifier2014(scores.dex);
-  if (weapon.magicalFinesse || weapon.properties.includes("finesse")) return Math.max(str, dex);
+  if (monkWeapon || weapon.magicalFinesse || weapon.properties.includes("finesse")) return Math.max(str, dex);
   if (weapon.ranged && !weapon.melee) return dex;
   return str;
+}
+
+function upgradeDieForMartialArts<T extends { count: number; die: number }>(roll: T | undefined, martialArtsDie: number | null): T | undefined {
+  if (!roll || martialArtsDie === null) return roll;
+  return roll.count === 1 && roll.die < martialArtsDie ? { ...roll, die: martialArtsDie } : roll;
+}
+
+function duelingBonusFor(weapon: WeaponStats2014, duelingBonus: number, offHandWeapon: string | null, shield: string | null): number {
+  const offHandIsWeapon = offHandWeapon !== null && offHandWeapon !== "shield" && offHandWeapon !== shield;
+  if (duelingBonus === 0 || !weapon.melee || weapon.properties.includes("two-handed") || offHandIsWeapon) return 0;
+  return duelingBonus;
+}
+
+function martialArtsDieForWeapon(weapon: WeaponStats2014, martialArtsDie: number | null | undefined): number | null {
+  return martialArtsDie !== undefined && martialArtsDie !== null && isMonkWeapon2014(weapon) ? martialArtsDie : null;
+}
+
+function extraWeaponDamage(weapon: WeaponStats2014, bonuses: Readonly<Record<string, number>>): number {
+  const direct = bonuses[weapon.key] ?? 0;
+  const fromBase = weapon.baseWeapon && weapon.baseWeapon !== weapon.key ? (bonuses[weapon.baseWeapon] ?? 0) : 0;
+  return direct + fromBase;
+}
+
+function formatDamageLine(dice: string, modifier: number): string {
+  return dice ? `${dice}${signed(modifier)}` : "";
 }
 
 /** Computes a single weapon attack entry for the 2014 sheet. */
@@ -206,32 +239,38 @@ export function computeWeaponAttack2014(
     twoWeaponFighting: boolean;
     mainHandWeapon: string | null;
     offHandWeapon: string | null;
+    shield?: string | null;
+    archeryBonus?: number;
+    duelingBonus?: number;
+    martialArtsDie?: number | null;
   },
 ): WeaponAttack2014 {
   const proficient = isProficient2014(weapon, context.weaponProficiencies);
-  const abilityMod = weaponAbilityModifier(weapon, context.scores);
+  const activeMartialArtsDie = martialArtsDieForWeapon(weapon, context.martialArtsDie);
+  const abilityMod = weaponAbilityModifier(weapon, context.scores, activeMartialArtsDie !== null);
   const magicAttack = weapon.magicalAttackBonus ?? 0;
-  const extraDamage =
-    (context.weaponDamageBonuses[weapon.key] ?? 0) +
-    (weapon.baseWeapon && weapon.baseWeapon !== weapon.key ? (context.weaponDamageBonuses[weapon.baseWeapon] ?? 0) : 0);
-  const magicDamage = (weapon.magicalDamageBonus ?? 0) + extraDamage;
-  const attackBonus = abilityMod + (proficient ? context.proficiencyBonus : 0) + magicAttack;
+  const archery = weapon.ranged && !weapon.melee ? (context.archeryBonus ?? 0) : 0;
+  const magicDamage = (weapon.magicalDamageBonus ?? 0) + extraWeaponDamage(weapon, context.weaponDamageBonuses);
+  const attackBonus = abilityMod + (proficient ? context.proficiencyBonus : 0) + magicAttack + archery;
 
-  const damageDice = weapon.damage ? formatDice(weapon.damage) : "";
+  const effectiveDamage = upgradeDieForMartialArts(weapon.damage, activeMartialArtsDie);
+  const effectiveVersatile = upgradeDieForMartialArts(weapon.versatile, activeMartialArtsDie);
+  const damageDice = effectiveDamage ? formatDice(effectiveDamage) : "";
   const damageType = weapon.magicalDamageType ?? weapon.damage?.type ?? "";
   const fullDamageMod = abilityMod + magicDamage;
+  const dueling = duelingBonusFor(weapon, context.duelingBonus ?? 0, context.offHandWeapon, context.shield ?? null);
 
   const isExplicitOffHand = context.offHandWeapon === weapon.key && context.mainHandWeapon !== weapon.key;
   const hasOffHandLine = isExplicitOffHand || weapon.properties.includes("light");
   const offHandAbilityMod = context.twoWeaponFighting ? abilityMod : Math.min(0, abilityMod);
   const offHandDamageModifier = offHandAbilityMod + magicDamage;
-  const offHandDamage = damageDice ? `${damageDice}${signed(offHandDamageModifier)}` : "";
+  const offHandDamage = formatDamageLine(damageDice, offHandDamageModifier);
 
-  const activeDamageMod = isExplicitOffHand ? offHandDamageModifier : fullDamageMod;
-  const damage = damageDice ? `${damageDice}${signed(activeDamageMod)}` : "";
+  const activeDamageMod = isExplicitOffHand ? offHandDamageModifier : fullDamageMod + dueling;
+  const damage = formatDamageLine(damageDice, activeDamageMod);
 
-  const versatileDice = weapon.versatile ? formatDice(weapon.versatile) : undefined;
-  const versatileDamage = versatileDice ? `${versatileDice}${signed(fullDamageMod)}` : undefined;
+  const versatileDice = effectiveVersatile ? formatDice(effectiveVersatile) : undefined;
+  const versatileDamage = versatileDice ? formatDamageLine(versatileDice, fullDamageMod) : undefined;
   const range = weapon.range ?? weapon.thrownRange;
 
   return {
@@ -251,19 +290,44 @@ export function computeWeaponAttack2014(
   };
 }
 
+/** Computes a Monk's Martial Arts unarmed strike row (uses max of STR/DEX, proficient, bludgeoning). */
+export function computeMartialArtsUnarmed2014(die: number, scores: AbilityScores2014, proficiencyBonus: number): WeaponAttack2014 {
+  const abilityMod = Math.max(abilityModifier2014(scores.str), abilityModifier2014(scores.dex));
+  const damageDice = `1d${die}`;
+  return {
+    key: "unarmed-strike",
+    name: "Unarmed Strike",
+    attackBonus: abilityMod + proficiencyBonus,
+    damage: `${damageDice}${signed(abilityMod)}`,
+    damageDice,
+    damageModifier: abilityMod,
+    damageType: "bludgeoning",
+    properties: [],
+    proficient: true,
+    magicBonus: 0,
+  };
+}
+
 /** Computes a weapon attack row from a magic-item unarmed attack entry (for example Demon Armor claws). */
-export function computeUnarmedAttack2014(entry: UnarmedAttackEntry2014, scores: AbilityScores2014, proficiencyBonus: number): WeaponAttack2014 {
+export function computeUnarmedAttack2014(
+  entry: UnarmedAttackEntry2014,
+  scores: AbilityScores2014,
+  proficiencyBonus: number,
+  martialArtsDie: number | null = null,
+): WeaponAttack2014 {
   const str = abilityModifier2014(scores.str);
-  const damageDice = formatDice(entry.damage);
-  const damageModifier = str + entry.damageBonus;
+  const abilityMod = martialArtsDie !== null ? Math.max(str, abilityModifier2014(scores.dex)) : str;
+  const effectiveDamage = upgradeDieForMartialArts(entry.damage, martialArtsDie) ?? entry.damage;
+  const damageDice = formatDice(effectiveDamage);
+  const damageModifier = abilityMod + entry.damageBonus;
   return {
     key: `${entry.source}/unarmed`,
     name: entry.name,
-    attackBonus: str + proficiencyBonus + entry.attackBonus,
+    attackBonus: abilityMod + proficiencyBonus + entry.attackBonus,
     damage: `${damageDice}${signed(damageModifier)}`,
     damageDice,
     damageModifier,
-    damageType: entry.damage.type,
+    damageType: effectiveDamage.type,
     properties: [],
     proficient: true,
     magicBonus: Math.max(entry.attackBonus, entry.damageBonus),
