@@ -35,6 +35,7 @@ import {
   magicItemOptions,
   magicItemText,
   magicItemType,
+  newWeaponOf,
   propertiesText,
   type Rec,
   stealthText,
@@ -168,8 +169,8 @@ function rowsOfName(list: ItemList, options: readonly Rec[]): [string, string][]
 }
 
 /**
- * The view of a homebrew magic item (compendium.md "The item types"): the line, the base items, the bonuses with the
- * labels of the form, and the description. The other modifiers give no text. The record has no weight and no cost:
+ * The view of a homebrew magic item (compendium.md "The item types"): the line, the base items, or the damage and the
+ * properties of a "New weapon", the bonuses with the labels of the form, and the description. The other modifiers give no text. The record has no weight and no cost:
  * `weight` is that of the row of a character, which has one base item, and the Compendium entry gives none.
  */
 function homebrewViewModel(record: Rec, bases: readonly Rec[], weight: number | undefined): ItemViewModel {
@@ -177,10 +178,12 @@ function homebrewViewModel(record: Rec, bases: readonly Rec[], weight: number | 
   const text = magicItemText(record);
   // The form gives the attack and damage bonuses only to a weapon; a record can keep them after a change of its type.
   const weapon = magicItemType(record) === "weapon";
+  const newWeapon = newWeaponOf(record);
   return {
     line: magicItemLine(record),
     facts: [
       ...fact(names.length === 1 ? "Base item" : "Base items", names.length === 0 ? undefined : baseItemsList(names)),
+      ...(newWeapon ? [...fact("Damage", damageText(newWeapon)), ...fact("Properties", propertiesText(newWeapon))] : []),
       ...(weapon ? fact("Magical attack bonus", magicBonusText(record, "magical-attack-bonus")) : []),
       ...(weapon ? fact("Magical damage bonus", magicBonusText(record, "magical-damage-bonus")) : []),
       ...fact("Magical AC bonus", magicBonusText(record, "magical-ac-bonus")),

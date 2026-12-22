@@ -113,19 +113,24 @@ export function weaponProperties(record: Rec): PropertyKey[] {
     special: weapon(record, "special?") === true,
     thrown: weapon(record, "thrown") === true,
     "two-handed": weapon(record, "two-handed?") === true,
-    versatile: versatileDice(record) !== undefined,
+    versatile: isMap(weapon(record, "versatile")),
   };
   return PROPERTY_KEYS.filter((key) => has[key]);
 }
 
-/** The fact Properties: "Thrown (range 20/60), Versatile (1d8)"; undefined for a weapon with none. */
+/**
+ * The fact Properties: "Thrown (range 20/60), Versatile (1d8)"; undefined for a weapon with none. Only a homebrew weapon can
+ * have a range with no Ammunition and no Thrown: "Range (20/60)", or be versatile with no dice yet.
+ */
 export function propertiesText(record: Rec): string | undefined {
   const range = rangeOf(record);
-  const words = weaponProperties(record).flatMap((key) => {
-    if (key === "range") return [];
+  const properties = weaponProperties(record);
+  const words = properties.flatMap((key) => {
+    if (key === "range") return properties.includes("ammunition") || properties.includes("thrown") || !range ? [] : [`Range (${range[0]}/${range[1]})`];
     const name = capitalized(key);
     if ((key === "ammunition" || key === "thrown") && range) return [`${name} (range ${range[0]}/${range[1]})`];
-    if (key === "versatile") return [`${name} (${versatileDice(record)})`];
+    const twoHands = key === "versatile" ? versatileDice(record) : undefined;
+    if (twoHands) return [`${name} (${twoHands})`];
     return [name];
   });
   return words.length > 0 ? words.join(", ") : undefined;
@@ -323,6 +328,21 @@ function expandedBases(record: Rec, bases: readonly Rec[]): Rec[] | undefined {
 }
 
 const baseName = (base: Rec) => String(base.name ?? base.key);
+
+/**
+ * The weapon record of a homebrew weapon made as a "New weapon" (the subtype `other`), for damageText and propertiesText;
+ * undefined for another item. The form writes `reach?` and `thrown?`, where the engine list has `reach` and `thrown`. It
+ * shows a range only for a ranged weapon, and a record can keep the range after a change to melee.
+ */
+export function newWeaponOf(record: Rec): Rec | undefined {
+  if (magicItemType(record) !== "weapon" || !keywords(magic(record, "subtypes")).includes("other")) return undefined;
+  const ranged = weapon(record, "melee?") !== true && weapon(record, "ranged?") === true;
+  return {
+    ...Object.fromEntries(Object.entries(record).filter(([key]) => ranged || untag(key) !== `${WEAPON_NS}range`)),
+    [`${WEAPON_NS}reach`]: weapon(record, "reach?"),
+    [`${WEAPON_NS}thrown`]: weapon(record, "thrown?"),
+  };
+}
 
 /** The names of the base items of a homebrew magic weapon or armor, without a base outside SRD 5.1. */
 export const homebrewBaseItems = (record: Rec, bases: readonly Rec[]): string[] =>

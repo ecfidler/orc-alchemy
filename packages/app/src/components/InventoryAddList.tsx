@@ -34,12 +34,13 @@ import { CUSTOM_ITEM, CustomItemForm, newCustomFields } from "./CustomItemForm.t
 import type { ItemControls } from "./InventoryItemControls.tsx";
 import { HOMEBREW_LINE, PANEL_HEADING, PANEL_HEADING_CLASS } from "./InventoryItemPanel.tsx";
 import { useItemHeadingLevel } from "./item-headings.ts";
-import { ListSearch, rowMoves, StickyGroup } from "./list-parts.tsx";
+import { ListSearch, rowMoves, StickyGroup, useFocusReturn } from "./list-parts.tsx";
 
 // The classes of the two panes, which the list of the character and the list to add from share. With `twoViews`, as on a
-// phone, one pane shows at a time, in the full width.
+// phone, one pane shows at a time, in the full width. In a narrow popup the list gives way first: the item pane keeps
+// 290px, the width of its count with the minus and the plus.
 export const panesGrid = (twoViews: boolean) =>
-  `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${twoViews ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(240px,340px)_minmax(0,1fr)]"}`;
+  `grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${twoViews ? "grid-cols-[minmax(0,1fr)]" : "grid-cols-[minmax(240px,min(340px,100%-290px))_minmax(0,1fr)]"}`;
 export const listPane = (twoViews: boolean) =>
   `col-start-1 row-start-1 min-h-0 scroll-pt-12 overflow-y-auto pb-10 ${twoViews ? "px-4" : "border-r border-rule-strong pr-4 pl-[18px]"}`;
 export const itemPane = (twoViews: boolean) =>
@@ -102,6 +103,8 @@ export function InventoryAddPanes({
       : panes.current?.querySelector<HTMLElement>(`[${ADD_SEARCH}] input`);
     target?.focus({ preventScroll: true });
   }, [itemView, panes]);
+  // The form of a custom item goes at its add and at its Cancel. Beside the list, the focus then goes to the search field.
+  useFocusReturn(shown, () => panes.current?.querySelector<HTMLElement>(`[${ADD_SEARCH}] input`));
   return (
     <div ref={panes} className={panesGrid(twoViews)}>
       <div data-pane="list" hidden={twoViews && itemView} className={listPane(twoViews)}>
@@ -174,6 +177,9 @@ function listedRows(rows: AddRow[] | null, typed: string, view: AddType | null):
 function AddList({ rows, items, query, onQueryChange, view, onView, shown, onShow, onAdd, onAddCustom }: AddListProps) {
   const box = useRef<HTMLDivElement>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  // A type row and "All types" go with their click: the focus goes to the first row of the type, or back to the type row.
+  useFocusReturn(view === null, () => box.current?.querySelector<HTMLElement>(`[${ADD_ROW}]`));
+  useFocusReturn(view, (type) => box.current?.querySelector<HTMLElement>(`[${ADD_ROW}="type/${type}"]`));
   const typed = query.trim();
   const { rows: matches, more } = listedRows(rows, typed, view);
   const counts = addCounts(rows ?? []);

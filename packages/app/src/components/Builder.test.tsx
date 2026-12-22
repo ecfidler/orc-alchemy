@@ -5,6 +5,7 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { STEP_NAMES } from "../engine/builder.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
@@ -26,7 +27,12 @@ const title = () => builder().getByRole("heading", { level: 2 });
 /** A new character, a level 1 barbarian, or `entity`, in the builder at the step. */
 function open(step?: string, sheetLink?: ReactElement, entity: StrictEntity = engine().emptyCharacter() as StrictEntity) {
   useCharacter.getState().load("builder-frame", entity);
-  render(<Builder step={step} sheetLink={sheetLink} />);
+  // The Inventory of the sheet panel has links to the Compendium.
+  render(
+    <MemoryRouter>
+      <Builder step={step} sheetLink={sheetLink} />
+    </MemoryRouter>,
+  );
 }
 
 /** The value of each line of the summary card, by its label, and the six abilities. */
@@ -245,6 +251,20 @@ test("a character with no class and no race shows in the card and in the full sh
   expect(within(panel).getByRole("group", { name: "Hit Points" }).textContent).toBe("");
   expect(within(panel).getByRole("group", { name: "Hit dice" }).textContent).toBe("");
   await closeSheetPanel();
+});
+
+test("the sheet of the builder has the Inventory to read, with no control that changes it (ORC-570)", async () => {
+  open(undefined, undefined, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  const before = JSON.stringify(useCharacter.getState().entity);
+  const panel = await openSheetPanel();
+  fireEvent.click(await within(panel).findByRole("button", { name: "Inventory" }));
+  const popup = await screen.findByRole("dialog", { name: "Inventory" });
+  expect(popup.querySelectorAll("[data-item-row]").length).toBeGreaterThan(0);
+  expect(within(popup).queryByRole("button", { name: "Add item" })).toBeNull();
+  expect(within(popup).queryByRole("button", { name: "Remove" })).toBeNull();
+  for (const checkbox of within(popup).queryAllByRole("checkbox"))
+    expect((checkbox as HTMLInputElement).disabled || checkbox.getAttribute("aria-disabled") === "true").toBe(true);
+  expect(JSON.stringify(useCharacter.getState().entity)).toBe(before);
 });
 
 /** The text of a heading that shows on the page: with no text for a screen reader only, and up to the comma before the mark. */

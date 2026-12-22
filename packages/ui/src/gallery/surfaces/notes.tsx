@@ -105,6 +105,8 @@ function NoteLineExamples() {
 function UseBubbleExamples() {
   const [lamp, setLamp] = useState(1);
   const [water, setWater] = useState(3);
+  const [salt, setSalt] = useState(12);
+  const [lantern, setLantern] = useState(4);
   return (
     <Examples>
       <Example label="Circles that change" className="w-full max-w-xs">
@@ -116,6 +118,12 @@ function UseBubbleExamples() {
         <UseBubble title="Water" tag="Each week" pool={20} spent={water} onSpentChange={setWater}>
           Liters left in the tank.
         </UseBubble>
+      </Example>
+      <Example label="A pool with none left: the minus is disabled and keeps the focus" className="w-full max-w-xs">
+        <UseBubble title="Salt" pool={12} unit="Spoons" spent={salt} onSpentChange={setSalt} />
+      </Example>
+      <Example label="In a very narrow box, the tag is below the count" className="w-full max-w-[200px]">
+        <UseBubble title="Lantern" tag="Each night at sunset" uses={5} spent={lantern} onSpentChange={setLantern} />
       </Example>
       <Example label="All spent, read only" className="w-full max-w-xs">
         <UseBubble title="Tickets" tag="Each month" uses={2} spent={2}>

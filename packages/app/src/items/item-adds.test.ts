@@ -51,6 +51,21 @@ test('"Weapon, +1" is one row with one option for each base item; its Club optio
   expect(magic.find((record) => record.key === club.key)?.["base-key"]).toBe("club");
 });
 
+test("a homebrew magic item with the key of an SRD item gives no second option: the row is the SRD item", () => {
+  const own = (name: string, type: string): Rec => ({ ...WAND, "~:orcpub.dnd.e5.magic-items/name": name, "~:orcpub.dnd.e5.magic-items/type": `~:${type}` });
+  const rows = rowsFor([own("Wand of Fireballs", "wand")]);
+  const wands = rows.filter((row) => row.name === "Wand of Fireballs");
+  expect(wands).toEqual([rowNamed(rowsFor(), "Wand of Fireballs")]);
+  expect(wands[0]).toMatchObject({ homebrew: false, id: "other-magic-items/wand-of-fireballs" });
+  expect(wands[0]!.options).toHaveLength(1);
+  // The same key in another engine list is another option: the character gets the homebrew item.
+  const potion = rowsFor([own("Potion of Healing", "armor")]).filter((row) => row.name === "Potion of Healing");
+  expect(potion.map((row) => [row.id.split("/")[0], row.homebrew]).sort()).toEqual([
+    ["magic-armor", true],
+    ["other-magic-items", false],
+  ]);
+});
+
 test("the search finds the rope of Gear; a homebrew magic item that is on is a row of Magic items with the tag Homebrew", () => {
   const rows = rowsFor([WAND]);
   expect(searchAddRows(rows, "rope").rows.map((row) => [row.type, row.name])).toContainEqual(["gear", "Rope, hempen"]);

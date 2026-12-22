@@ -69,14 +69,17 @@ interface NormalText {
   listed: string;
 }
 
-/** The end of the run of "*" and "_" at `start` when it is Markdown emphasis; `start` for a bullet, a "snake_case" word, and other text. */
-function emphasisEnd(text: string, start: number): number {
-  let end = start;
-  while (text[end] === "*" || text[end] === "_") end++;
+/**
+ * The marks of Markdown emphasis in the text: each whole run of "*" and "_", but not a bullet, the marks in a
+ * "snake_case" word, or a run with space on its two sides. The app takes the same marks out of the text that it shows.
+ */
+export function emphasisMarks(text: string): TextSpan[] {
   const isWord = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}]/u.test(char);
   const isSpace = (char: string | undefined) => char === undefined || /\s/.test(char);
-  const [before, after] = [text[start - 1], text[end]];
-  return (isWord(before) && isWord(after)) || (isSpace(before) && isSpace(after)) ? start : end;
+  return [...text.matchAll(/[*_]+/g)].map(spanOf).filter(({ start, end }) => {
+    const [before, after] = [text[start - 1], text[end]];
+    return !(isWord(before) && isWord(after)) && !(isSpace(before) && isSpace(after));
+  });
 }
 
 /** The text with straight quotes and hyphens, with single spaces, and without the marks of Markdown emphasis. */
@@ -84,9 +87,10 @@ function normalizeText(text: string): NormalText {
   let normalized = "";
   let listed = "";
   const places: number[] = [];
+  const marks = new Map(emphasisMarks(text).map(({ start, end }) => [start, end]));
   for (let i = 0; i < text.length; i++) {
-    const end = emphasisEnd(text, i);
-    if (end > i) {
+    const end = marks.get(i);
+    if (end !== undefined) {
       listed = listed.replace(/ $/, "•");
       i = end - 1;
       continue;
@@ -186,10 +190,21 @@ const restRecharge = (rest: string): ItemRecharge => (/short/i.test(rest) ? "sho
  */
 const TIMES_RE = new RegExp(String.raw`\b(?:used?|cast|activated?)\b[^.!?]*?\b(?:(twice)|(${AMOUNT_TOKEN}) times)\b(?! (?:your|the|its|as|that)\b)`, "i");
 
-/** One use, or the number of uses that the sentence of the cooldown names, with its phrase. */
+/** The place after the last end of a sentence before `at`; 0 for none. */
+const sentenceStart = (normalized: string, at: number) => (at <= 0 ? 0 : Math.max(...[".", "!", "?"].map((end) => normalized.lastIndexOf(end, at - 1))) + 1);
+
+/**
+ * One use, or the number of uses that the sentence of the cooldown names, with its phrase. When that sentence names
+ * none, the sentence before it can: "You can use this property three times. It can't be used again until ...".
+ */
 function cooldownUses(normalized: string, cooldown: RegExpExecArray, recharge: ItemRecharge): Match {
-  const start = Math.max(...[".", "!", "?"].map((end) => normalized.lastIndexOf(end, cooldown.index))) + 1;
-  const times = TIMES_RE.exec(normalized.slice(start, cooldown.index));
+  let start = sentenceStart(normalized, cooldown.index);
+  let times = TIMES_RE.exec(normalized.slice(start, cooldown.index));
+  if (times === null && start > 0) {
+    const before = sentenceStart(normalized, start - 1);
+    times = TIMES_RE.exec(normalized.slice(before, start));
+    start = before;
+  }
   const amount = times === null ? 1 : times[1] ? 2 : (parseAmount(times[2]) ?? 1);
   const spans = times === null ? [] : [{ start: start + times.index, end: start + times.index + times[0].length }];
   return { uses: { unit: "use", amount, recharge, recover: "all" }, spans: [...spans, spanOf(cooldown)] };
@@ -234,7 +249,7 @@ function matchDaysCooldown(normalized: string): Match | null {
   if (!daysMatch) return null;
   const days = parseAmount(daysMatch[1]);
   if (days === null) return null;
-  return { uses: { unit: "use", amount: 1, recharge: `${days} days`, recover: "all" }, spans: [spanOf(daysMatch)] };
+  return cooldownUses(normalized, daysMatch, `${days} days`);
 }
 
 function matchDawnCooldown(normalized: string): Match | null {

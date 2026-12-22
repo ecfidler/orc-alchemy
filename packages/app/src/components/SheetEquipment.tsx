@@ -1,6 +1,6 @@
 // The Equipment box of the character sheet (ORC-561, docs/design/inventory.md "The Equipment box"): the group Equipped
 // first, one line for each item of the Inventory with its count or its Use button, the list that scrolls with the Gold
-// box, and the footer with "+ Add item", the weight line and the link "Inventory". The box has the doors of the
+// box, the footer with "+ Add item" and the weight line, and the link "Inventory" in the label row. The box has the doors of the
 // Inventory popup (ORC-556): the link "Inventory", the name of each line and "+ Add item". The Gold box opens the coin
 // popup and the weight line the weight popup (ORC-564).
 import { AddChip, Button, FramedBox, Label, UseCount } from "@orc-alchemy/ui";
@@ -28,7 +28,7 @@ export const BOX_CIRCLES = 4;
 /** All coins as gold pieces, to two decimals. */
 const goldOf = (treasure: SheetItem[]) => Math.round(treasure.reduce((gp, item) => gp + (COIN_GP[item.key] ?? 0) * item.quantity, 0) * 100) / 100;
 
-/** What a line of the box shows: an item of the Inventory, or with no Inventory (the builder preview, the 2024 sheet) an item of the sheet. */
+/** What a line of the box shows: an item of the Inventory, or with no Inventory (the 2024 sheet) an item of the sheet. */
 interface BoxLine {
   key: string;
   name: string;
@@ -45,8 +45,10 @@ const inventoryLines = (inventory: Inventory): BoxLine[] =>
 /**
  * The lines from the items of the sheet, when there is no Inventory: the equipped items first, then the others, each
  * part in the order of the lists. An armor or a shield is equipped when the row that the Armor Class box shows has it.
+ * `loading`: the Inventory comes later and has no equipped gear, thus gear with the flag is not equipped here too, and
+ * the lines keep their places when it comes.
  */
-function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["armorClassOptions"]): BoxLine[] {
+function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["armorClassOptions"], loading: boolean): BoxLine[] {
   const shown = armorClassOptions.find((option) => option.shown);
   const inAc = new Set([shown?.armor?.key, shown?.shield?.key].filter((key) => key !== undefined));
   const from = (list: string, items: SheetItem[], equipped: (item: SheetItem) => boolean) =>
@@ -55,7 +57,7 @@ function sheetLines(equipment: Sheet["equipment"], armorClassOptions: Sheet["arm
     ...from("weapons", equipment.weapons, (item) => item.equipped),
     ...from("armor", equipment.armor, (item) => inAc.has(item.key)),
     ...from("magic-items", equipment.magicItems, (item) => item.equipped),
-    ...from("gear", equipment.other, (item) => item.equipped),
+    ...from("gear", equipment.other, (item) => item.equipped && !loading),
     ...from(
       "treasure",
       equipment.treasure.filter((item) => !Object.hasOwn(COIN_GP, item.key)),
@@ -94,7 +96,10 @@ export function SheetEquipment({
   equipment: Sheet["equipment"];
   armorClassOptions: Sheet["armorClassOptions"];
   columns: 1 | 2;
-  /** The Inventory of the character. With it and `onOpenInventory`, the box has the doors of the popup. */
+  /**
+   * The Inventory of the character. With it and `onOpenInventory`, the box has the doors of the popup. Null while its data
+   * loads: the box shows its lines with no control, and keeps the space of the footer. Undefined for a sheet with none.
+   */
   inventory?: Inventory | null;
   /** Opens the Inventory popup with the item of the identity in the panel, or with the list when it is undefined. */
   onOpenInventory?: (at: string | undefined) => void;
@@ -102,7 +107,7 @@ export function SheetEquipment({
   onOpenAdd?: () => void;
   controls?: BoxControls;
 }) {
-  const lines = inventory ? inventoryLines(inventory) : sheetLines(equipment, armorClassOptions);
+  const lines = inventory ? inventoryLines(inventory) : sheetLines(equipment, armorClassOptions, inventory === null);
   const gold = inventory ? inventory.gold : goldOf(equipment.treasure);
   const doors: Doors | undefined =
     inventory && onOpenInventory
@@ -113,7 +118,7 @@ export function SheetEquipment({
         }
       : undefined;
   return (
-    <FramedBox label="Equipment">
+    <FramedBox label="Equipment" action={doors && <InventoryLink onClick={() => doors.open()} />}>
       {/*
         The list scrolls in the box with the Gold box; the footer stays in view. The height is 20 lines of 28px and the
         label Equipped, in one column and in two. On a phone the page scrolls, and the box shows all lines.
@@ -121,7 +126,8 @@ export function SheetEquipment({
       <div data-equipment-scroll="" className="max-h-[calc(20*1.75rem+1.5rem)] overflow-y-auto max-[719px]:max-h-none">
         <EquipmentList gold={gold} coins={inventory?.coins} lines={lines} columns={columns} doors={doors} controls={controls} />
       </div>
-      {inventory && <Footer inventory={inventory} doors={doors} />}
+      {inventory && <Footer inventory={inventory} onAdd={doors?.add} />}
+      {inventory === null && <FooterSpace canAdd={onOpenAdd !== undefined} />}
     </FramedBox>
   );
 }
@@ -228,11 +234,16 @@ export function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; l
     <li
       data-equipment-line={line.key}
       // The right padding holds the tap area of the last circle, 24px around a 15px circle, so the list does not scroll sideways.
-      className={`flex min-h-7 items-center justify-between gap-x-2 py-0.5 pr-[5px] max-[719px]:min-h-10 ${lastEquipped ? "border-b-[1.5px] border-ink" : "border-b border-rule"}`}
+      className={`flex min-h-7 items-center justify-between gap-x-2 py-0.5 pr-[5px] max-[719px]:min-h-10 max-[719px]:py-0 ${lastEquipped ? "border-b-[1.5px] border-ink" : "border-b border-rule"}`}
     >
       <span className="min-w-0 wrap-anywhere">
         {item && doors ? (
-          <Button variant="plain" className="ui-touch-underline text-left whitespace-normal" aria-haspopup="dialog" onClick={() => doors.open(item.identity)}>
+          <Button
+            variant="plain"
+            className="ui-touch-underline text-left whitespace-normal max-[719px]:-mb-px max-[719px]:min-h-10"
+            aria-haspopup="dialog"
+            onClick={() => doors.open(item.identity)}
+          >
             <NameWithQuantity item={line} />
           </Button>
         ) : (
@@ -254,35 +265,53 @@ export function Line({ line, lastEquipped, doors, controls }: { line: BoxLine; l
   );
 }
 
+const FOOTER = "mt-1.5 grid gap-1.5 font-sans text-[13px]";
+
+/** The space of the footer while the Inventory loads, so that the parts below the box do not move when it comes (ORC-570). */
+function FooterSpace({ canAdd }: { canAdd: boolean }) {
+  return (
+    <div aria-hidden="true" className={`invisible ${FOOTER}`}>
+      {canAdd && <AddChip label={ADD_ITEM} className="w-full text-left max-[719px]:min-h-10" />}
+      <div className="flex items-center max-[719px]:min-h-10">{WEIGHT}</div>
+    </div>
+  );
+}
+
 /**
- * The footer: "+ Add item", the dashed button of "+ Add condition" with the full width of its row; the weight line,
- * with the mark before the numbers; and the link "Inventory". It stays in view while the list scrolls.
+ * The link "Inventory", at the end of the label row, where Features & traits has its links. It has a place of its own,
+ * thus the mark of the weight has the full width of the weight line and the box keeps its height (ORC-570).
  */
-function Footer({ inventory, doors }: { inventory: Inventory; doors?: Doors }) {
+const InventoryLink = ({ onClick }: { onClick: () => void }) => (
+  <Button variant="link" className="ui-tap-area -my-1 block font-sans text-[13px] leading-none [--ui-tap-inset:-14px_-6px]" onClick={onClick}>
+    Inventory
+  </Button>
+);
+
+/**
+ * The footer: "+ Add item", the dashed button of "+ Add condition" with the full width of its row, and the weight line,
+ * one line with the mark before the numbers. It stays in view while the list scrolls.
+ */
+function Footer({ inventory, onAdd }: { inventory: Inventory; onAdd?: () => void }) {
   const { total, capacity, mark } = inventory.weight;
   return (
-    <div data-equipment-footer="" className="mt-1.5 grid gap-1.5 font-sans text-[13px]">
-      {doors?.add && <AddChip label={ADD_ITEM} className="w-full text-left max-[719px]:min-h-10" onClick={doors.add} />}
-      {/* In a narrow column, the link goes on the next line, at the right. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <WeightPopup
-          weight={inventory.weight}
-          trigger={
-            <Button variant="plain" aria-label={weightName(inventory.weight)} className="flex min-w-0 gap-x-2 text-left max-[719px]:min-h-10">
-              <span className="font-semibold">{WEIGHT}</span>
-              <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-                {mark && <WeightMarkText>{mark}</WeightMarkText>}
-                <span className="tabular-nums">{weightLineText(total, capacity)}</span>
-              </span>
-            </Button>
-          }
-        />
-        {doors && (
-          <Button variant="link" className="ml-auto max-[719px]:min-h-10" onClick={() => doors.open()}>
-            Inventory
+    <div data-equipment-footer="" className={FOOTER}>
+      {onAdd && <AddChip label={ADD_ITEM} className="w-full text-left max-[719px]:min-h-10" onClick={onAdd} />}
+      <WeightPopup
+        weight={inventory.weight}
+        trigger={
+          <Button
+            variant="plain"
+            aria-label={weightName(inventory.weight)}
+            className="flex gap-x-2 justify-self-start text-left whitespace-nowrap max-[719px]:min-h-10"
+          >
+            <span className="font-semibold">{WEIGHT}</span>
+            <span className="flex items-baseline gap-1.5">
+              {mark && <WeightMarkText>{mark}</WeightMarkText>}
+              <span className="tabular-nums">{weightLineText(total, capacity)}</span>
+            </span>
           </Button>
-        )}
-      </div>
+        }
+      />
     </div>
   );
 }

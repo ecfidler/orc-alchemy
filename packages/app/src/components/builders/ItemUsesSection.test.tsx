@@ -89,7 +89,7 @@ test("Use this fills the options too; Save writes the uses, and the form loads t
   await openWand({ [`${MI}description`]: TEXT });
   expect(lines()).toEqual([`The text says “${TEXT}” Suggested: 7 charges, dawn, regains 1d6 + 1, 2 options. Use this`]);
   click(/^Use this/);
-  expect(field("Option 2 name")!.value).toBe("Fireball");
+  expect(field("Name, option 2")!.value).toBe("Fireball");
   const before = stored("wand-of-embers")!.item;
   expect(await saved()).toEqual({ ...before, [USES]: STORED });
   cleanup();
@@ -97,7 +97,7 @@ test("Use this fills the options too; Save writes the uses, and the form loads t
   await form("Edit magic item");
   expect(field("Uses")!.value).toBe("7");
   expect(field("Roll")!.value).toBe("1d6 + 1");
-  expect(field("Option 1 name")!.value).toBe("Burning Hands");
+  expect(field("Name, option 1")!.value).toBe("Burning Hands");
 });
 
 test("a text with no clear amount gives a hint with no button", async () => {
@@ -131,11 +131,11 @@ test("the Consumable line follows the Type field", async () => {
 test("the X of the option Fireball removes the row, the note says so, and Undo puts it back", async () => {
   await openWand({ [USES]: STORED });
   click("Remove option 2");
-  expect(field("Option 2 name")).toBeNull();
+  expect(field("Name, option 2")).toBeNull();
   const note = document.querySelector(".ui-alert-note-message")!;
   expect(note.textContent).toBe("Removed the option Fireball. Undo");
   click("Undo");
-  expect(field("Option 2 name")!.value).toBe("Fireball");
+  expect(field("Name, option 2")!.value).toBe("Fireball");
   click("Add option");
   click("Remove option 3");
   expect(document.querySelector(".ui-alert-note-message")!.textContent).toBe("Removed option 3. Undo");
@@ -161,6 +161,8 @@ test("Recharges and Regains stay with an empty Uses field while an option has it
   expect(field("Uses")!.value).toBe("");
   expect(field("Unit name")).toBeNull();
   const toggle = (name: string) => section().getByRole("button", { name });
+  // The name of each toggle starts with its visible label.
+  for (const name of ["Recharges, Interactivity", "Regains, Interactivity"]) expect(section().getByRole("group", { name })).toBeTruthy();
   expect(toggle("Dawn").getAttribute("aria-pressed")).toBe("true");
   expect(toggle("All").getAttribute("aria-pressed")).toBe("true");
   click("Long rest");
@@ -236,7 +238,7 @@ test("a changed name of an option keeps the other keys of its stored option and 
   ];
   await openWand({ [USES]: { ...STORED, "~:options": options } });
   const before = stored("wand-of-embers")!.item as Record<string, unknown>;
-  const names = section().getAllByRole<HTMLInputElement>("textbox", { name: /^Option \d name$/ });
+  const names = section().getAllByRole<HTMLInputElement>("textbox", { name: /^Name, option \d$/ });
   // The second option takes the old name of the first.
   fireEvent.change(names[0], { target: { value: "Bats" } });
   fireEvent.change(names[1], { target: { value: "Rats" } });
@@ -254,7 +256,7 @@ test("a changed name of an option keeps the other keys of its stored option and 
 
 test("the preview of a consumable item has the Use button, which takes 1 from the quantity", async () => {
   await openWand({ [CONSUMED]: true });
-  const uses = () => preview().getAllByRole("button", { name: "Use: Wand of Embers" });
+  const uses = () => preview().getAllByRole("button", { name: "Use Wand of Embers" });
   expect(uses()).toHaveLength(2);
   fireEvent.click(uses()[0]);
   expect(uses()[0].getAttribute("aria-disabled")).toBe("true");

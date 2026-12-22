@@ -1,6 +1,6 @@
 // Tests of the Equipment box with the Inventory (ORC-561, docs/design/inventory.md "The Equipment box"): the group
 // Equipped, the lines with their counts and Use buttons, the list that scrolls, and the footer with its doors.
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeAll, expect, test, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -8,7 +8,7 @@ import { setFeatureSpent } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { removeItem, setItemQuantity } from "../items/item-changes.ts";
 import { ADD_ITEM, EQUIPPED, SheetEquipment } from "./SheetEquipment.tsx";
-import { current, dialog, fighter, inventoryFor, inventoryTestHooks, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
+import { current, dialog, fighter, inventoryFor, inventoryTestHooks, itemSheet, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
 import { sheet } from "./test-sheet.ts";
 import { WEIGHT } from "./WeightPopup.tsx";
 
@@ -50,7 +50,8 @@ test("given 30 items, the list scrolls in the box with the Gold box, and + Add i
   expect(scroll.contains(footer)).toBe(false);
   expect(within(footer).getByRole("button", { name: ADD_ITEM })).toBeTruthy();
   expect(within(footer).getByRole("button", { name: /^Weight, .* lb\./ })).toBeTruthy();
-  expect(within(footer).getByRole("button", { name: "Inventory" })).toBeTruthy();
+  // The link is in the label row, thus a mark of the weight does not move it (ORC-570).
+  expect(footer.contains(within(box()).getByRole("button", { name: "Inventory" }))).toBe(false);
 });
 
 test("given a Wand of Magic Missiles with 7 charges, the line shows the number 7 in a pill, not circles", () => {
@@ -65,12 +66,44 @@ test("given a Wand of Magic Missiles with 7 charges, the line shows the number 7
   expect(["Spend", "Regain", "Set to"].map((name) => popup.getByRole("button", { name }).textContent)).toEqual(["Spend", "Regain", "Set to"]);
 });
 
+test("given two Wands of Magic Missiles, the line shows one count of 14 charges", () => {
+  show(setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "wand-of-magic-missiles"), "other-magic-items/wand-of-magic-missiles", 2));
+  expect(within(box()).getAllByRole("button", { name: /^Wand of Magic Missiles, 14 of 14 charges left$/i })).toHaveLength(1);
+});
+
+test("an equipped Dagger is in the group Equipped of the box, and one that is not equipped is below its rule", () => {
+  /** True when the line of the Dagger is not below the last equipped line, which has the ink rule. */
+  const daggerEquipped = () => {
+    const lines = [...box().querySelectorAll("[data-equipment-line]")];
+    return (
+      lines.findIndex((line) => line.getAttribute("data-equipment-line") === "weapons/dagger") <=
+      lines.findIndex((line) => line.className.includes("border-ink"))
+    );
+  };
+  show(withItem(fighter(), "weapons", "dagger", true));
+  expect(daggerEquipped()).toBe(true);
+  cleanup();
+  show(withItem(fighter(), "weapons", "dagger"));
+  expect(daggerEquipped()).toBe(false);
+});
+
 test("given a Pearl of Power, a click on its circle spends the use, and the circle has the slash", () => {
   show(withItem(fighter(), "other-magic-items", "pearl-of-power"));
   const circles = () => within(box()).getByRole("slider", { name: /^Pearl of Power$/i });
   fireEvent.click(circles().querySelector(".ui-slot-circle")!);
-  expect(circles().getAttribute("aria-valuetext")).toBe("1 of 1 spent");
+  expect(circles().getAttribute("aria-valuetext")).toBe("0 of 1 uses left");
   expect(circles().querySelector(".ui-slot-circle")?.hasAttribute("data-marked")).toBe(true);
+});
+
+test("while the Inventory loads, the box shows its lines and keeps the space of the footer, with no control (ORC-570)", () => {
+  const { equipment } = itemSheet(fighter());
+  const { container } = render(<SheetEquipment equipment={equipment} armorClassOptions={[]} columns={1} inventory={null} onOpenAdd={() => {}} />);
+  expect(lineTexts().length).toBeGreaterThan(0);
+  expect(container.querySelector(".invisible")?.textContent).toContain(ADD_ITEM);
+  // A sheet with no Inventory (the 2024 sheet) has no footer and no space for it.
+  cleanup();
+  render(<SheetEquipment equipment={equipment} armorClassOptions={[]} columns={1} />);
+  expect(box().querySelector(".invisible")).toBeNull();
 });
 
 test("the label Equipped and its rule show above and below the equipped items, and not with no equipped item", () => {
@@ -115,7 +148,7 @@ const POTION = "other-magic-items/potion-of-healing";
 /** The entity with `n` Potions of Healing. */
 const withPotions = (n: number) => setItemQuantity(engine(), withItem(fighter(), "other-magic-items", "potion-of-healing"), POTION, n);
 const potionLine = () => box().querySelector<HTMLElement>(`[data-equipment-line="${POTION}"]`);
-const potionUse = () => within(potionLine()!).getByRole("button", { name: /^Use: Potion of Healing$/i });
+const potionUse = () => within(potionLine()!).getByRole("button", { name: /^Use Potion of Healing$/i });
 
 test("given a Potion of Healing at quantity 0, its line stays and its Use button is disabled", () => {
   show(withPotions(0));

@@ -2,7 +2,7 @@
 // the search field above the rows, and the group with a heading that sticks. The list of the Inventory and the list to
 // add from use them; the list of the Spells panel uses the moves.
 import { Button, Label, TextInput } from "@orc-alchemy/ui";
-import { type KeyboardEvent, type ReactNode, type RefObject, useId } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useId, useLayoutEffect, useRef } from "react";
 import { useItemHeadingLevel } from "./item-headings.ts";
 
 /** The keys that move the focus in a list, and where each goes from the row at `at` of `count` rows. */
@@ -25,6 +25,24 @@ export const rowMoves = (rowAttribute: string) => (event: KeyboardEvent<HTMLElem
   event.preventDefault();
   rows[move(rows.indexOf(row), rows.length)]?.focus();
 };
+
+/**
+ * When `value` goes away (it was there, and now it is null, undefined or false), gives the focus to the target if the
+ * focus is lost: no element has it, as after a click that takes its own button away. A focus that is on an element stays
+ * there. It looks one time, at the render that takes the value away, and never at a later render. `target` gets the
+ * value that went.
+ */
+export function useFocusReturn<T>(value: T, target: (gone: NonNullable<T>) => HTMLElement | null | undefined) {
+  const last = useRef(value);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the target is read only when the value goes away.
+  useLayoutEffect(() => {
+    const gone = last.current;
+    last.current = value;
+    if (!gone || value) return;
+    const active = document.activeElement;
+    if (active === null || active === document.body || !active.isConnected) target(gone)?.focus({ preventScroll: true });
+  }, [value]);
+}
 
 export interface ListSearchProps {
   label: string;

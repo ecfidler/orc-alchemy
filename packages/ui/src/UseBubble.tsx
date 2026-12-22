@@ -24,7 +24,10 @@ export type UseBubbleProps = {
   tag?: string | readonly string[];
   /** A die mark after the count, a small square: "d10". */
   die?: string;
-  /** The name of the unit, in small caps under the number of a pool: "Points". Circles show no unit. */
+  /**
+   * The name of the unit, in small caps under the number of a pool: "Points". Circles show no unit. With it, a screen
+   * reader reads each count, also one that takes no clicks, as "2 of 3 points left".
+   */
   unit?: string;
   /** A control under the tag and the count, for example the CostButton of a feature with free uses and a cost. */
   action?: ReactNode;
@@ -51,6 +54,30 @@ const totalOf = ({ uses, pool }: Pick<UseBubbleProps, "uses" | "pool">) => pool 
 
 /** The spent uses, from 0 to the total. */
 const spentOf = (spent: number | undefined, total: number) => Math.max(0, Math.min(Math.trunc(spent ?? 0) || 0, total));
+
+/** What a screen reader reads for the uses that are left: "7 of 10 charges left", or with no unit "7 of 10 left". */
+const leftText = (left: number, max: number, unit: string | undefined) => `${left} of ${max}${unit ? ` ${unit.toLowerCase()}` : ""} left`;
+
+/**
+ * The circles of a count. A screen reader reads the uses that are left with their unit: "Charges, 2 of 3 charges left".
+ * With no unit it reads the spent uses: "Lamp, 1 of 3 spent", or "Lamp uses spent: 1 of 3" when the circles take no
+ * clicks.
+ */
+function UseCircles({ title, uses, spent, unit, onSpentChange }: Pick<UseCountProps, "title" | "uses" | "unit" | "onSpentChange"> & { spent: number }) {
+  const read = (marked: number, count: number) => (unit ? leftText(count - marked, count, unit) : `${marked} of ${count} spent`);
+  return (
+    <SlotCircles
+      label={title}
+      count={uses}
+      marked={spent}
+      color="info"
+      mark="slash"
+      onChange={onSpentChange}
+      valueText={read}
+      countName={unit ? `${title}, ${read(spent, uses)}` : `${title} uses spent: ${spent} of ${uses}`}
+    />
+  );
+}
 
 /** True when a bubble has uses and each one is spent. An Unlimited bubble is never spent. */
 export const isAllSpent = (props: Pick<UseBubbleProps, "uses" | "pool" | "spent">) => {
@@ -84,8 +111,14 @@ function openParts({
  *
  * Circles are SlotCircles with the slash mark: a spent circle has an ink
  * slash. With `onSpentChange` they change by the rule "one more, one less",
- * the group is one Tab stop (Right and Up spend one, Left and Down give one
- * back), and a screen reader reads "{title}, {spent} of {uses} spent".
+ * and the group is one Tab stop (Right and Up spend one, Left and Down give
+ * one back).
+ *
+ * With a `unit`, a screen reader reads a count of either kind, also one that
+ * takes no clicks, as "{title}, 2 of 3 {unit} left". With no unit it reads
+ * circles as "{title}, 1 of 3 spent" ("{title} uses spent: 1 of 3" when they
+ * take no clicks), and the number of a pool that changes as "{title}, 2 of 3
+ * left".
  *
  * A pool shows the uses left / max. With `onSpentChange`, a minus button
  * ("Spend 1 {title}") and a plus button ("Regain 1 {title}") change the uses
@@ -136,6 +169,8 @@ export function UseBubble({
       data-spent={isAllSpent({ uses, pool, spent }) ? "" : undefined}
       data-closes={onOpenChange ? "" : undefined}
       data-closed={open ? undefined : ""}
+      data-opens={onOpenPopup ? "" : undefined}
+      data-circles={circles ? "" : undefined}
     >
       {/* The bubble is a size container, so its own width sets the layout; the grid is inside it. */}
       <div className="ui-use-bubble-grid">
@@ -150,17 +185,7 @@ export function UseBubble({
           </span>
           {(circles || die !== undefined) && (
             <span className="ui-use-bubble-count">
-              {circles && (
-                <SlotCircles
-                  label={onSpentChange ? title : `${title} uses spent`}
-                  count={uses}
-                  marked={spent}
-                  color="info"
-                  mark="slash"
-                  onChange={onSpentChange}
-                  valueText={(marked, count) => `${marked} of ${count} spent`}
-                />
-              )}
+              {circles && <UseCircles title={title} uses={uses} spent={spent} unit={unit} onSpentChange={onSpentChange} />}
               {die !== undefined && <span className="ui-use-bubble-die">{die}</span>}
             </span>
           )}
@@ -180,7 +205,12 @@ export function UseBubble({
           </div>
         )}
         {(tagText !== undefined || pool !== undefined || unlimited || action !== undefined) && (
-          <span className="ui-use-bubble-side">
+          <span
+            className="ui-use-bubble-side"
+            // The narrow layouts of src/resource.css read these. The number is the count of the lines beside the pool: its unit and its tag.
+            data-pool={pool === undefined ? undefined : Number(tagText !== undefined) + Number(unitText !== undefined)}
+            data-action={action ? "" : undefined}
+          >
             {tagText !== undefined && <span className="ui-use-bubble-tag">{tagText}</span>}
             {pool !== undefined && <Pool title={title} max={pool} spent={spent} unit={unit} onSpentChange={onSpentChange} />}
             {pool !== undefined && unitText !== undefined && <span className="ui-use-bubble-unit">{unitText}</span>}
@@ -196,7 +226,10 @@ export function UseBubble({
 /** The uses left / max of a pool. The left part keeps the width of the maximum, its largest value. */
 const PoolCount = ({ left, max }: { left: number; max: number }) => <CurrentMax current={left} max={max} reserve={max} />;
 
-/** A pool: its count, and with `onSpentChange` its minus and plus. The count button reads "Steam, 17 of 20 steam points left" (ORC-481). */
+/**
+ * A pool: its count, and with `onSpentChange` its minus and plus. The count reads "Steam, 17 of 20 steam points left"
+ * (ORC-481). A count with no unit that takes no clicks reads as its text.
+ */
 function Pool({
   title,
   max,
@@ -212,16 +245,19 @@ function Pool({
 }) {
   const [open, setOpen] = useState(false);
   const left = max - spent;
+  const name = `${title}, ${leftText(left, max, unit)}`;
   if (!onSpentChange)
     return (
-      <span className="ui-use-pool-count">
+      <span role={unit ? "img" : undefined} aria-label={unit ? name : undefined} className="ui-use-pool-count">
         <PoolCount left={left} max={max} />
       </span>
     );
+  // A step that the click disables, at 0 or at the maximum, keeps the focus.
+  const step = { variant: "bare", className: "ui-use-pool-step ui-tap-area", focusableWhenDisabled: true } as const;
   const setLeft = (next: number) => onSpentChange(max - Math.max(0, Math.min(max, next)));
   return (
     <span className="ui-use-pool">
-      <Button variant="bare" className="ui-use-pool-step" aria-label={`Spend 1 ${title}`} disabled={left <= 0} onClick={() => setLeft(left - 1)}>
+      <Button {...step} aria-label={`Spend 1 ${title}`} disabled={left <= 0} onClick={() => setLeft(left - 1)}>
         −
       </Button>
       <SmallPopup
@@ -229,7 +265,7 @@ function Pool({
         onOpenChange={setOpen}
         title={title}
         trigger={
-          <Button variant="bare" className="ui-use-pool-count" aria-label={`${title}, ${left} of ${max}${unit ? ` ${unit.toLowerCase()}` : ""} left`}>
+          <Button variant="bare" className="ui-use-pool-count ui-tap-area" aria-label={name}>
             <PoolCount left={left} max={max} />
           </Button>
         }
@@ -243,7 +279,7 @@ function Pool({
           }}
         />
       </SmallPopup>
-      <Button variant="bare" className="ui-use-pool-step" aria-label={`Regain 1 ${title}`} disabled={left >= max} onClick={() => setLeft(left + 1)}>
+      <Button {...step} aria-label={`Regain 1 ${title}`} disabled={left >= max} onClick={() => setLeft(left + 1)}>
         +
       </Button>
     </span>
@@ -260,7 +296,7 @@ export type UseCountProps = {
   uses: number;
   /** The spent uses, 0 by default. */
   spent?: number;
-  /** The name of the unit for more than one, in lower case, for the name of the number: "cups". */
+  /** The name of the unit for more than one, in lower case, for the reading of the count: "2 of 3 cups left". */
   unit?: string;
   /** The most circles that show. More uses show the number in a pill. MAX_CIRCLES by default, the count rule of the use bubble. */
   maxCircles?: number;
@@ -282,19 +318,11 @@ export function UseCount({ title, uses, spent: spentProp, unit, maxCircles = MAX
   if (uses <= maxCircles)
     return (
       <span className="ui-use-count">
-        <SlotCircles
-          label={onSpentChange ? title : `${title} uses spent`}
-          count={uses}
-          marked={spent}
-          color="info"
-          mark="slash"
-          onChange={onSpentChange}
-          valueText={(marked, count) => `${marked} of ${count} spent`}
-        />
+        <UseCircles title={title} uses={uses} spent={spent} unit={unit} onSpentChange={onSpentChange} />
       </span>
     );
   const left = uses - spent;
-  const name = `${title}, ${left} of ${uses}${unit ? ` ${unit.toLowerCase()}` : ""} left`;
+  const name = `${title}, ${leftText(left, uses, unit)}`;
   if (!onSpentChange)
     return (
       <span role="img" aria-label={name} className="ui-use-count-pill" data-spent={left <= 0 ? "" : undefined}>
@@ -307,7 +335,7 @@ export function UseCount({ title, uses, spent: spentProp, unit, maxCircles = MAX
       onOpenChange={setOpen}
       title={title}
       trigger={
-        <Button variant="bare" className="ui-use-count-pill" aria-label={name} data-spent={left <= 0 ? "" : undefined}>
+        <Button variant="bare" className="ui-use-count-pill ui-tap-area" aria-label={name} data-spent={left <= 0 ? "" : undefined}>
           {left}
         </Button>
       }

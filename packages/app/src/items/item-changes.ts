@@ -111,7 +111,7 @@ export function setUsesByHand(e: Engine, entity: StrictEntity, identity: string,
 
 /** What the remove of an item asks about first (inventory.md "Remove an item"): the parts of the user that go with it. */
 export const REMOVE_NOTES = "The notes";
-export const REMOVE_USES = "The uses that you set by hand";
+export const REMOVE_USES = "The interactivity that you set by hand";
 
 /** The parts of the user that go with the item; an item with none goes at once. */
 export const removedParts = (item: Pick<InventoryItem, "notes" | "usesByHand">): string[] => [

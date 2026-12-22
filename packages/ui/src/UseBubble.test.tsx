@@ -390,7 +390,7 @@ test("a use count shows circles up to 8 by default, and up to maxCircles when it
   expect(circles("Well").querySelectorAll(".ui-slot-circle")).toHaveLength(8);
   rerender(<OwnedCount uses={4} maxCircles={4} />);
   fireEvent.click(circle("Well", 0));
-  expect(circles("Well").getAttribute("aria-valuetext")).toBe("1 of 4 spent");
+  expect(circles("Well").getAttribute("aria-valuetext")).toBe("3 of 4 buckets left");
   expect(circle("Well", 0).hasAttribute("data-marked")).toBe(true);
 });
 
@@ -412,4 +412,39 @@ test("a use count without onSpentChange takes no clicks", () => {
   rerender(<UseCount title="Tickets" uses={2} spent={1} />);
   expect(screen.getByRole("img", { name: "Tickets uses spent: 1 of 2" })).toBeTruthy();
   expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+test("with a unit, a count that takes no clicks reads the uses left too: circles, a pool and a use count (ORC-570)", () => {
+  const { rerender } = render(<UseBubble title="Charges" uses={3} spent={1} unit="Charges" />);
+  expect(screen.getByRole("img", { name: "Charges, 2 of 3 charges left" }).querySelectorAll("[data-marked]")).toHaveLength(1);
+  rerender(<UseBubble title="Charges" pool={10} spent={3} unit="Charges" />);
+  expect(screen.getByRole("img", { name: "Charges, 7 of 10 charges left" }).textContent).toBe("7 / 10");
+  rerender(<UseCount title="Tickets" uses={2} spent={1} unit="buckets" />);
+  expect(screen.getByRole("img", { name: "Tickets, 1 of 2 buckets left" })).toBeTruthy();
+});
+
+test("the side of a bubble has the marks of its narrow layouts: the lines beside a pool, and an action (ORC-570)", () => {
+  const marks = () => {
+    const side = document.querySelector(".ui-use-bubble-side");
+    return [side?.getAttribute("data-pool"), side?.hasAttribute("data-action")];
+  };
+  const { rerender } = render(<UseBubble title="Steam" pool={10} unit="Points" tag="Long break" />);
+  expect(marks()).toEqual(["2", false]);
+  rerender(<UseBubble title="Steam" pool={10} tag="Long break" action={<button type="button">Vent</button>} />);
+  expect(marks()).toEqual(["1", true]);
+  rerender(<UseBubble title="Steam" uses={3} tag="Long break" />);
+  expect(marks()).toEqual([null, false]);
+});
+
+test("a step of a pool that its click disables keeps the focus (ORC-570)", () => {
+  function Owner() {
+    const [spent, setSpent] = useState(9);
+    return <UseBubble title="Steam" pool={10} spent={spent} onSpentChange={setSpent} />;
+  }
+  render(<Owner />);
+  const spend = screen.getByRole("button", { name: "Spend 1 Steam" });
+  spend.focus();
+  fireEvent.click(spend);
+  expect(spend.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(spend);
 });

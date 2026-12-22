@@ -197,6 +197,34 @@ describe("a magic item", () => {
     expect(names.join(", ")).toBe((await own("weapon", ["sword", "dagger"]))["Base items"]);
   });
 
+  test('a homebrew "New weapon": its damage and its properties, as an SRD weapon shows them (ORC-570)', async () => {
+    const W = "~:orcpub.dnd.e5.weapons/";
+    const own = async (more: object, words = ["other"], type: "weapon" | "armor" = "weapon") => {
+      const record = magicItem("Tide", type, { ...subtypes(...words), ...more });
+      const list = magicItemList(record);
+      return facts(itemViewModel(list, "tide", await loadItemViewData(list, "tide", record)));
+    };
+    const damage = { [`${W}damage-die-count`]: 2, [`${W}damage-die`]: 6, [`${W}damage-type`]: "~:fire" };
+    const melee = { [`${W}melee?`]: true, [`${W}ranged?`]: false };
+    const ranged = { [`${W}melee?`]: false, [`${W}ranged?`]: true };
+    const range = { [`${W}range`]: { [`${W}min`]: 20, [`${W}max`]: 60 } };
+    const versatile = { [`${W}versatile`]: { [`${W}damage-die-count`]: 1, [`${W}damage-die`]: 10 } };
+    expect(await own({ ...damage, ...melee, ...versatile, [`${W}reach?`]: true, [`${W}finesse?`]: false, [`${MI}magical-attack-bonus`]: 1 })).toEqual({
+      Damage: "2d6 fire",
+      Properties: "Reach, Versatile (1d10)",
+      "Magical attack bonus": "+1",
+    });
+    expect((await own({ ...ranged, ...range, [`${W}thrown?`]: true })).Properties).toBe("Thrown (range 20/60)");
+    expect((await own({ ...ranged, ...range })).Properties).toBe("Range (20/60)");
+    // The form hides the range of a melee weapon, and the record can keep it.
+    expect((await own({ ...melee, ...range, [`${W}thrown?`]: true })).Properties).toBe("Thrown");
+    // Versatile with no dice yet.
+    expect((await own({ ...melee, [`${W}versatile`]: {} })).Properties).toBe("Versatile");
+    // Another item has none of them, also when its record kept the details.
+    expect(await own(damage, ["longsword"])).toEqual({ "Base item": "Longsword" });
+    expect(await own(damage, ["other"], "armor")).toEqual({});
+  });
+
   test("the line has each part that the record has: with no type, the rarity and the attunement (ORC-567)", () => {
     const line = (more: object) => magicItemLine({ [`${MI}name`]: "Tide", ...more });
     const attunement = { [`${MI}attunement`]: ["~:any"] };

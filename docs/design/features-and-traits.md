@@ -1134,9 +1134,14 @@ No prototype shows this layout. ORC-481 built it, with screenshots at
 * When a resource group or a group part is 380px wide or less, the cost
   button of an open option goes on the line below its text, at the
   right. The group is a CSS container, so the rule also applies in a
-  narrow desktop column. A closed option stays one line.
+  narrow desktop column. A closed option stays one line. Below 720px, an
+  open option with no text stays one line too (ORC-570).
 * When a use bubble is 380px wide or less, its cost button goes on the
-  line under the name, beside the rest tag, as the circles do.
+  line under the name, beside the rest tag, as the circles do. Below
+  720px, the unit and the rest tag of a pool are in two lines beside the
+  number, so the tag does not wrap (ORC-570). [Theme § Use
+  bubble](theme.md#use-bubble) has the exception for a pool with an
+  action, and the rule for a pool of 240px or less.
 * The Organize mode keeps its rows. The arrows do each move, and the
   grip works with a finger.
 * The Edit tabs dialog, the Add entries dialog and the name dialog are

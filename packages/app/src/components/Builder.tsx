@@ -21,6 +21,8 @@ import {
 } from "../engine/builder.ts";
 import { choiceSelections, isSubraceChoice } from "../engine/race-step.ts";
 import { CUSTOM_KEY } from "../engine/selection-control.ts";
+import type { Sheet } from "../engine/sheet.ts";
+import { useInventory } from "../items/use-inventory.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { AbilityIncreases, AbilityScores } from "./AbilityScores.tsx";
 import { BuilderInventory } from "./BuilderInventory.tsx";
@@ -201,10 +203,15 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
       </div>
       {/* The sheet as the preview: the play controls cannot change. */}
       <SidePanel open={sheetOpen && sheet !== null} onOpenChange={setSheetOpen} title="Sheet">
-        {sheet && <CharacterSheet sheet={sheet} preview />}
+        {sheet && <PreviewSheet sheet={sheet} />}
       </SidePanel>
     </BuilderStatusToast>
   );
+}
+
+/** The sheet of the preview, with the Inventory to read (inventory.md "Scope"): it has no controls, so nothing changes. */
+function PreviewSheet({ sheet }: { sheet: Sheet }) {
+  return <CharacterSheet sheet={sheet} inventory={useInventory()} preview />;
 }
 
 interface StepFootProps {

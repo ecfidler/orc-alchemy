@@ -18,8 +18,9 @@ import { CoinPopup } from "./CoinPopup.tsx";
 import { CustomItemForm, changeTitle } from "./CustomItemForm.tsx";
 import { InventoryAddPanes, itemPane, listPane, panesGrid } from "./InventoryAddList.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
-import { InventoryItemPanel, PANEL_HEADING } from "./InventoryItemPanel.tsx";
+import { InventoryItemPanel, PANEL_EDIT, PANEL_HEADING } from "./InventoryItemPanel.tsx";
 import { InventoryList, ITEM_ROW, SEARCH } from "./InventoryList.tsx";
+import { useFocusReturn } from "./list-parts.tsx";
 import { BOX_RING } from "./sheet-parts.tsx";
 import { WEIGHT, WeightPopup, weightName } from "./WeightPopup.tsx";
 
@@ -136,13 +137,15 @@ export function InventoryBody({ inventory, at, openKey, startAdding = false, pan
   const [added, setAdded] = useState(0);
   const bar = useRef<HTMLDivElement>(null);
   const [shownKey, setShownKey] = useState(openKey);
-  // True when the list shows because of "Open"; Done ends it, so that the list does not take the focus again.
-  const [opened, setOpened] = useState(openKey !== undefined);
+  // Why the list of the character shows: at the start, after "Open" of a toast, or after Done. After Done the list does
+  // not take the focus again, and on a phone it shows, not the item of the open.
+  const [reason, setReason] = useState<"start" | "open" | "done">(openKey === undefined ? "start" : "open");
+  const opened = reason === "open";
   // "Open" of a toast: the list of the character, with the item in the panel.
   if (openKey !== shownKey) {
     setShownKey(openKey);
     setAdding(false);
-    setOpened(true);
+    setReason("open");
   }
   // After Done, the focus goes to "+ Add item"; after "Open", it is on the heading of the item.
   const wasAdding = useRef(adding);
@@ -165,7 +168,7 @@ export function InventoryBody({ inventory, at, openKey, startAdding = false, pan
                 className="px-2.5 max-[719px]:min-h-10"
                 onClick={() => {
                   setAdding(false);
-                  setOpened(false);
+                  setReason("done");
                 }}
               >
                 Done
@@ -197,6 +200,7 @@ export function InventoryBody({ inventory, at, openKey, startAdding = false, pan
           opened={opened}
           panes={panes}
           controls={controls}
+          startInList={!opened && (inPage || reason === "done")}
           inPage={inPage}
           twoViews={twoViews}
         />
@@ -216,27 +220,31 @@ function scrollToRow(list: HTMLElement | null, row: HTMLElement | null) {
   else if (line.top < box.top + HEADING_SPACE) list.scrollTop -= box.top + HEADING_SPACE - line.top;
 }
 
-/** The two panes of the list of the character. `opened`: "Open" of a toast shows the item, and its heading gets the focus. */
+/**
+ * The two panes of the list of the character. `opened`: "Open" of a toast shows the item, and its heading gets the focus.
+ * `startInList`: where the list and the item are two views, the list shows first, also with an item in the panel.
+ */
 function ListPanes({
   inventory,
   at,
   opened,
   panes,
   controls,
+  startInList,
   inPage,
   twoViews,
-}: Pick<InventoryBodyProps, "inventory" | "at" | "controls" | "panes" | "inPage"> & { opened: boolean; twoViews: boolean }) {
+}: Pick<InventoryBodyProps, "inventory" | "at" | "controls" | "panes" | "inPage"> & { opened: boolean; startInList: boolean; twoViews: boolean }) {
   const { items } = inventory;
   const [editing, setEditing] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(at ?? null);
   const [focused, setFocused] = useState<string | null>(null);
-  const [view, setView] = useState<"list" | "item">(twoViews && at !== undefined && (opened || !inPage) ? "item" : "list");
-  const itemView = twoViews && view === "item";
+  const [view, setView] = useState<"list" | "item">(twoViews && at !== undefined && !startInList ? "item" : "list");
   const groups = inventoryGroups(items, query);
   const shown = groups.flatMap((group) => group.items);
   // The panel keeps its item, also when a search takes its row out of the list.
   const selected = items.find((item) => item.identity === selectedId);
+  const itemView = twoViews && view === "item" && selected !== undefined;
   const isShown = (id: string | null) => id !== null && shown.some((item) => item.identity === id);
   const tabStop = isShown(focused) ? focused : isShown(selectedId) ? selectedId : (shown[0]?.identity ?? null);
   const list = useRef<HTMLDivElement>(null);
@@ -262,34 +270,28 @@ function ListPanes({
     if (itemView) panes.current?.querySelector<HTMLElement>(`[${PANEL_HEADING}]`)?.focus({ preventScroll: true });
     else rowOf(selectedId)?.focus({ preventScroll: true });
   }, [itemView]);
+  // The form of a custom item goes at its Save and at its Cancel: the focus goes back to Edit.
+  useFocusReturn(editing, () => panes.current?.querySelector<HTMLElement>(`[${PANEL_EDIT}]`));
   // A remove takes the item and its panel away (inventory.md "Remove an item"). The panel keeps the identity, so an Undo
   // shows the item again. On a phone the list shows. The focus, which was on Remove or in its question, goes to the
-  // search field once the list shows.
+  // search field.
   // An item can also go with a starting equipment pick of the builder: the focus is then on the pick, and stays there.
-  const removing = useRef(false);
+  const removing = useRef<string | null>(null);
   const onRemove = controls?.onRemove;
   const panelControls = onRemove && {
     ...controls,
     onRemove: (item: InventoryItem) => {
-      removing.current = true;
+      removing.current = item.identity;
       onRemove(item);
     },
   };
-  const hadItem = useRef(selected !== undefined);
-  const refocus = useRef(false);
+  useFocusReturn(selected, (gone) => (removing.current === gone.identity ? panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`) : null));
+  const gone = selected === undefined;
   useLayoutEffect(() => {
-    if (hadItem.current && selected === undefined) {
-      refocus.current = removing.current;
-      removing.current = false;
-      if (twoViews) setView("list");
-    }
-    hadItem.current = selected !== undefined;
-    const search = panes.current?.querySelector<HTMLElement>(`[${SEARCH}] input`);
-    const active = document.activeElement;
-    if (!refocus.current || !search || search.closest("[hidden]")) return;
-    refocus.current = false;
-    if (active === null || active === document.body || !active.isConnected) search.focus({ preventScroll: true });
-  });
+    if (!gone) return;
+    removing.current = null;
+    setView("list");
+  }, [gone]);
 
   return (
     <div ref={panes} className={panesGrid(twoViews)}>

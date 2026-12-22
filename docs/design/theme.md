@@ -336,7 +336,8 @@ homebrew forms. They have no game words: the app gives the lists.
   the Spells panel (ORC-270). The owner can then give its own header in
   place of the title row; the title still names the dialog for a screen
   reader. The footer is optional. A wide Dialog with no footer closes
-  with an X in its header, 44px at 600px and less (ORC-284). A Dialog of
+  with an X in its header. Under 720px the X of each Dialog is 44px
+  (ORC-284, ORC-570). A Dialog of
   another size can have no footer too, for content to read, such as the
   About modal of the builder (ORC-347). Such a Dialog can still have a
   footer row with only the owner's actions and no Cancel, for example
@@ -779,6 +780,14 @@ The outline around a limited-use feature (ORC-146).
   rest type (ORC-176). The name and the text use the full width, and the
   circles and the rest type share the line under the name. An action, for
   example a cost button, is on that line too, beside the rest type.
+* Under 720px, the unit and the rest type of a pool in such a bubble are
+  in two lines beside the number, thus the rest type does not wrap
+  (ORC-570). A pool with an action keeps the one line.
+* When the bubble of a pool is 240px wide or less, at each window width,
+  the parts go below each other (ORC-570). The pool is under the name.
+  The unit, the rest type and the action are below it, and go on more
+  lines when they do not fit on one. The text is last. A bubble with
+  circles keeps its one line.
 * **Recorded.** The app records spent uses. A click on a circle is a sheet
   change. A pool has a minus button and a plus button beside its number,
   and a click on the number opens a popup. A feature with the unit `turn`
@@ -812,7 +821,8 @@ The outline around a limited-use feature (ORC-146).
   cost button under its rest type. When the group is 380px wide or less,
   the cost button of an open option goes on the line below its text, at
   the right (ORC-481). The group is a CSS container, so this also
-  applies in a narrow desktop column.
+  applies in a narrow desktop column. Under 720px, an open option with no
+  text keeps its cost button beside its name (ORC-570).
 * **Closed bubble** (ORC-473). With a chevron before the name, a bubble
   can close. A closed bubble keeps its name, its mark, its count, its die,
   its rest type and its action, and hides its text, its facts and its
@@ -1384,8 +1394,9 @@ use the same rule: "1d4−1". The builder uses the same rule.
     dashed button of "+ Add condition", with the full width of its row
     and its label at the left. The weight line has "Weight" and
     "96 / 135 lb."; the mark ("Over capacity") is before the numbers, in
-    `--danger` small caps. The link "Inventory" is at the right of the
-    weight line.
+    `--danger` small caps. The line stays one line. The link "Inventory"
+    is at the end of the label row, thus the box has the same height with
+    a mark and with none (ORC-570).
   * **The Gold box** is a button with the hover ring, and the corner mark
     on a touch screen.
 * **Other proficiencies & languages.**
@@ -1854,9 +1865,11 @@ behaviour: which rows stick, what scrolls, the footer row and the dialogs.
   `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
 * A resource group and a group part are CSS containers. When one is
   380px wide or less, the cost button of an open option goes on the line
-  below its text, at the right. A closed option stays one line.
+  below its text, at the right. A closed option stays one line, and so
+  does an open option with no text.
 * In a use bubble of 380px or less, the cost button is on the line under
-  the name, beside the rest type ([Use bubble](#use-bubble)).
+  the name, beside the rest type. The unit and the rest type of a pool
+  are in two lines beside its number ([Use bubble](#use-bubble)).
 * The Organize rows keep their form.
 
 # Build order

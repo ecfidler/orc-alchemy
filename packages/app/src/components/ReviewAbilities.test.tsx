@@ -120,6 +120,16 @@ test("a row has the marked text and the fields of the suggestion, each control w
   expect(within(screen.getByRole("region", { name: "Wand of Embers" })).getAllByRole("textbox")).toHaveLength(7);
 });
 
+test("the quotes of a row have no marks of the text, and mark the phrases", async () => {
+  await load(item("Wand of Marks", "**Old.** The wand has **7 charges**. It regains 1d6 + 1 _expended_ charges daily at dawn."));
+  await openPage();
+  expect([...document.querySelectorAll("blockquote")].map((quote) => quote.textContent)).toEqual([
+    "“The wand has 7 charges.”",
+    "“It regains 1d6 + 1 expended charges daily at dawn.”",
+  ]);
+  expect([...document.querySelectorAll("mark")].map((mark) => mark.textContent)).toEqual(["has 7 charges", "regains 1d6 + 1 expended charges daily at dawn"]);
+});
+
 /** The name of a control: its aria-label, the elements that name it, its label element, or its text. */
 const nameOf = (control: Element) =>
   control.getAttribute("aria-label") ??

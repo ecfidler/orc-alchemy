@@ -31,7 +31,8 @@ function withoutReplaced({ actions, bonusActions, reactions, traits }: Sheet["fe
 /**
  * The sheet with the item rows of the Inventory (`items`, by name) and without the engine entries that an item
  * replaces. An entry goes also when the user set the uses of the item by hand to none: the app reads no count of an
- * item from the engine. Without an Inventory, as while it loads and in the builder preview, the sheet does not change.
+ * item from the engine. Without an Inventory, as while it loads and on a sheet with no Inventory (the 2024 sheet), the
+ * sheet does not change.
  */
 export function sheetWithItems(sheet: Sheet, inventory: Inventory | null | undefined): Sheet {
   if (!inventory) return sheet;

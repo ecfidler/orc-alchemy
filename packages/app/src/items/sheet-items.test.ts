@@ -80,7 +80,7 @@ test("the rows are the items with a count, with options or with Consumable, by n
   expect(rows.filter((name) => /amulet|longsword/i.test(name))).toEqual([]);
 });
 
-test("without an Inventory, as while it loads and in the builder preview, the sheet does not change", () => {
+test("without an Inventory, as while it loads and on a sheet with no Inventory (the 2024 sheet), the sheet does not change", () => {
   const { plain } = sheets(withItem(fighter(), "other-magic-items", "cape-of-the-mountebank", true));
   expect(sheetWithItems(plain, null)).toBe(plain);
   expect(sheetWithItems(plain, undefined)).toBe(plain);

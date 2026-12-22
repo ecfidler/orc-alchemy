@@ -4,7 +4,7 @@ title: Homebrew forms spec
 description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T01:53:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T03:04:39Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -1131,11 +1131,18 @@ port (ORC-527). They read five sentence shapes:
   Long rest. What comes back is all, a number or a roll.
 * "can't be used again until the next dawn": Dawn, with 1 use or the number
   of uses that the sentence gives.
-* "can't be used again until N days have passed": 1 use, and the recharge
-  Other with the text.
+* "can't be used again until N days have passed": 1 use or the number of
+  uses that the sentence gives, and the recharge Other with the text.
 * "can't be used again until you finish a … rest": Short rest or Long rest,
   with 1 use or the number of uses that the sentence gives. "A short or long
   rest" is Short rest.
+
+When the sentence of "can't be used again" gives no number, the sentence
+directly before it can: "You can use this property three times. It can't
+be used again until …" is 3 uses (ORC-570).
+
+A quote of the text shows it without the marks of Markdown emphasis and
+links (ORC-570).
 
 A text with two different amounts of charges, or with charges that come
 back at another time, gives a hint. The reader also gives the options

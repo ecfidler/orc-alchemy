@@ -30,7 +30,7 @@ export function ItemRowView({ row, controls, closer, sticky }: { row: ItemRow } 
   const onOpenPopup = onOpenItem && (() => onOpenItem(item.identity));
   if (item.consumable) {
     return (
-      <div data-item-row={item.identity} className="flex items-center justify-between gap-3">
+      <div data-item-row={item.identity} className="flex items-center justify-between gap-3 max-[719px]:min-h-10">
         <span className="min-w-0 font-semibold wrap-anywhere">
           <ClosingName name={item.name} onOpenPopup={onOpenPopup}>
             <NameWithQuantity item={item} />
