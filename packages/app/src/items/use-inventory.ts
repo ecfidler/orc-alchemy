@@ -129,14 +129,13 @@ export function useInventory(): Inventory | null {
       }),
     );
     return {
-      // The last record of a key wins: the engine's own item wins over a homebrew item with its key.
-      info: itemInfoOf(loaded.armor, [...homebrew.values(), ...loaded.magicItems]),
+      info: itemInfoOf(loaded.armor, loaded.magicItems),
       engineMagic: engineMagicIds(loaded.magicItems),
       entryNames,
       engineWeights: loaded.engineWeights,
       rules: loaded.rules,
     };
-  }, [loaded, homebrew]);
+  }, [loaded]);
   const raceSize = useMemo(() => raceSizeOf(loaded?.races ?? [], content.homebrew), [loaded, content.homebrew]);
   return useMemo(() => {
     if (entity === null || built === null || fixed === null) return null;

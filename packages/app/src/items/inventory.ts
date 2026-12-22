@@ -21,6 +21,7 @@ import {
   type ItemNameOf,
   type ItemsContext,
   isEquipped,
+  itemInfo,
   wornPair,
 } from "./equipped.ts";
 import { allItemFacts, type ItemFacts, type ItemUses, itemSize, plannedCustomIds, type Size, variantEncumbrance } from "./facts.ts";
@@ -130,6 +131,7 @@ export function equipInventoryItem(e: Engine, ctx: ItemsContext, inventory: Inve
 
 /** What the Inventory needs, besides the character and its build. */
 export interface InventoryData {
+  /** The info of the items of the engine lists (itemInfoOf). The info of a homebrew magic item comes from its record in `homebrew`. */
   info: ItemInfoOf;
   /** The name of a content key: "crossbow-light" to "Crossbow, light". */
   itemName: (key: string) => string;
@@ -303,7 +305,7 @@ function homebrewBase(list: ItemList, key: string, own: string, record: Rec): Ba
  * and one with more bases by "<key>-<base>", named "<item>, <base>". A row of that form is of the homebrew item when
  * the item goes in the list of the row, and the engine names it so or its base is a weapon or armor with a weight.
  */
-function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefined {
+function homebrewOf(r: Pick<Reader, "data">, list: ItemList, key: string): HomebrewOf | undefined {
   const homebrew = r.data.homebrew;
   if (!MAGIC_LISTS.includes(list) || homebrew === undefined || r.data.engineMagic?.has(itemIdentity(list, key))) return undefined;
   const baseList = baseListOf(list);
@@ -322,6 +324,19 @@ function homebrewOf(r: Reader, list: ItemList, key: string): HomebrewOf | undefi
   if (found === undefined) return undefined;
   return { record: found.record, ownName: false, base: homebrewBase(list, key, found.own, found.record) };
 }
+
+/**
+ * The info of each item, also of the homebrew magic items: each row of a homebrew item has the attunement of its record,
+ * and a row whose base item is the Shield is a shield.
+ */
+const infoWithHomebrew =
+  (data: InventoryData): ItemInfoOf =>
+  (list, key) => {
+    const homebrew = homebrewOf({ data }, list, key);
+    if (homebrew === undefined) return data.info(list, key);
+    const info = itemInfo(homebrew.record);
+    return { ...info, shield: info.shield || homebrew.base?.key === "shield" };
+  };
 
 /** The lb of one item: a homebrew magic weapon or armor has the weight of its base item, and treasure none. */
 function weightOf(list: ItemList, key: string, base: BaseItem | undefined, engineWeights: InventoryData["engineWeights"]): number | undefined {
@@ -421,7 +436,7 @@ const worthOf = (coins: Coins) => twoDecimals(Object.entries(coins).reduce((gold
  * and the weight counts them with the coin rule of the port.
  */
 export function inventoryOf(entity: StrictEntity, built: Built2014, data: InventoryData): Inventory {
-  const ctx: ItemsContext = { entity, built, info: data.info };
+  const ctx: ItemsContext = { entity, built, info: infoWithHomebrew(data) };
   const pair = wornPair(entity, built);
   const r: Reader = { ctx, pair, attuned: attunement(ctx, pair), facts: allItemFacts(entity), spent: spentCounts(entity), data };
   const engineItems = ITEM_LISTS.flatMap((list) =>
@@ -440,7 +455,7 @@ export function inventoryOf(entity: StrictEntity, built: Built2014, data: Invent
     coins,
     gold: worthOf(coins),
     weight: weigh(items, coins, { strength: built.abilities[STRENGTH] ?? 10, size, variant: variantEncumbrance(entity) }, data.rules),
-    info: data.info,
+    info: ctx.info,
   };
 }
 
