@@ -99,9 +99,9 @@ export interface SheetPlay extends FeaturesRecord {
   statusItem?: string;
   /**
    * The concentration note after Damage with a concentration mark, or null (ORC-322). It shows in the status toast.
-   * The next action removes it, and so does its Dismiss button, which calls `onDismissNote`.
+   * The next action removes it, and so does its X, which calls `onDismissNote`.
    */
   concentrationNote?: ConcentrationNote | null;
-  /** Takes the concentration note away after a click on its Dismiss button (ORC-326). */
+  /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
 }

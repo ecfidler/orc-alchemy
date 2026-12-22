@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
+generated: { by: claude-code/agent, at: 2026-12-22T20:11:43Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -147,11 +147,12 @@ of a resource option
 * The text is on a blue sticky note with a folded corner. The
   [Theme spec](theme.md#controls) gives the look, the size and the
   colors. A long text wraps.
-* The text has an X in its top right corner, with the name "Dismiss the
+* The text has an X at the middle of its right side, with the name "Dismiss the
   message". The X hides the text at once, and the focus goes back to
   where it was before it went into the toast. The next action shows its text again. The X is
   out of the live region, so a screen reader does not read it with the
-  text. The concentration note keeps its own Dismiss button.
+  text. The concentration note has the same X, with the name "Dismiss the
+  concentration note".
 * The text of a cast also has an **Undo** button, before the X. It shows
   and hides with the text. It is out of the live region too. See
   [Undo a cast](#undo-a-cast).[^orc-502]
@@ -160,12 +161,13 @@ of a resource option
   The popup or the dialog stays open, and it has no note line of its own
   (ORC-486). An action with nothing to do says nothing. The builder uses
   the same toast for its refusals.
-* Only the X, the Undo button and the Dismiss button take a tap. A tap or a click on the
+* Only the X of each note and the Undo button take a tap. A tap or a click on the
   text or on the note goes through to the page under it, so the toast
   never blocks a control (ORC-486).
 * The text hides after 6 seconds. It does not hide while the focus is
   on the toast, or the pointer is on its X or its Undo button. The time starts again when
-  they leave.
+  they leave. After a click on a button of the toast, a pointer that has not
+  moved does not hold the text, also when an X comes under it.
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -345,14 +347,14 @@ has one field and the buttons **Set temp HP** and **Remove**.
 When the character has a concentration mark, a yellow note line shows
 after Damage. It gives the DC of the Constitution save: 10, or half the
 damage if that is higher, rounded down. Example: "Concentration on
-Bless: Constitution save, DC 10." The note has a Dismiss button.
+Bless: Constitution save, DC 10." The note has an X.
 
 * The note shows in [the status toast](#the-status-toast), above the
   text of the action.[^orc-326] It is a yellow sticky note. It takes no space in the sheet, so it moves nothing.
-* The note does not hide with the time. It stays until Dismiss, or until
+* The note does not hide with the time. It stays until its X, or until
   the next action. Each action that ends the mark, for example the X of
   the mark or a long rest, is a next action.
-* After Dismiss, the focus goes back to where it was
+* After a click on the X, the focus goes back to where it was
   before it went into the toast.
 * The app does not roll the save.
 * Damage or Set HP that takes the hit points to 0 ends the
@@ -1124,8 +1126,8 @@ circles apply to each group of circles here.
   the page, also while the Spells panel is open, so a screen reader
   reads each new text, also a text that is the same as the last one.
 * The concentration note has the status role and the name
-  "Concentration note". Its Dismiss button is a Tab stop. The toast is
-  at the end of the page, so Dismiss comes after the last control of the
+  "Concentration note". Its X is a Tab stop. The toast is
+  at the end of the page, so the X comes after the last control of the
   sheet.
 * The Stable tag and the Dead label are in the name of the Death saves
   box.

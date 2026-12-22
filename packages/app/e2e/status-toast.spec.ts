@@ -63,6 +63,10 @@ async function inViewport(page: Page, locator: ReturnType<typeof toast>) {
   // It is a sticky note of one size: 640px wide, or the screen less the gutters, and 80px high or more (ORC-578).
   expect(Math.abs(box.width - Math.min(640, width - 32))).toBeLessThan(1);
   expect(box.height).toBeGreaterThanOrEqual(80 - 0.5);
+  // Its X is at the middle of the right side.
+  const x = (await locator.locator("xpath=../..").locator(".ui-toast-x").boundingBox())!;
+  expect(Math.abs(x.y + x.height / 2 - (box.y + box.height / 2))).toBeLessThan(1);
+  expect(x.x + x.width).toBeLessThan(box.x + box.width);
   return box;
 }
 
@@ -74,7 +78,7 @@ for (const [size, width, height] of SIZES) {
     const before = await layoutOf(vitals(page), "[hidden]");
     await hitPointsAct(page, "24", "Damage");
     await expect(statusLine(page)).toHaveText("24 damage.");
-    await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12. Dismiss");
+    await expect(concentrationNote(page)).toHaveText("Concentration on Bless: Constitution save, DC 12.");
     expect(await layoutOf(vitals(page), "[hidden]")).toEqual(before);
     // The note is above the status, and the two are at the top centre of the screen.
     const status = await inViewport(page, statusLine(page).locator("> *"));
@@ -84,7 +88,7 @@ for (const [size, width, height] of SIZES) {
     expect(Math.abs(status.x + status.width / 2 - width / 2)).toBeLessThan(3);
     // A long text wraps, and is never cut.
     if (size === "phone") expect(note.height).toBeGreaterThan(80);
-    await concentrationNote(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
+    await toast(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
     await expect(concentrationNote(page)).toHaveText("");
     expect(await layoutOf(vitals(page), "[hidden]")).toEqual(before);
   });
@@ -166,13 +170,13 @@ test("the status does not hide while the pointer is on its X; it hides after the
   await expect(statusLine(page)).toHaveText("");
 });
 
-test("Dismiss is reachable with Tab after the sheet, and Enter takes the note away; the focus goes back", async ({ page }) => {
+test("the X of the note is reachable with Tab after the sheet, and Enter takes the note away; the focus goes back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
   await hitPointsAct(page, "24", "Damage");
-  const dismiss = concentrationNote(page).getByRole("button", { name: "Dismiss the concentration note" });
+  const dismiss = toast(page).getByRole("button", { name: "Dismiss the concentration note" });
   await expect(dismiss).toBeVisible();
-  // The toast is at the end of the page: Tab from the last control of the page goes to Dismiss.
+  // The toast is at the end of the page: Tab from the last control of the page goes to the X of the note.
   await page.evaluate(() => {
     const tabbable = [...document.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input, [tabindex]:not([tabindex='-1'])")].filter(
       (element) => !element.closest(".ui-toast") && element.tabIndex >= 0 && element.getClientRects().length > 0,
@@ -190,13 +194,13 @@ test("Dismiss is reachable with Tab after the sheet, and Enter takes the note aw
   await expect(last).toBeFocused();
 });
 
-test("after a click on Dismiss, the next status text hides after its time, also when the pointer does not move", async ({ page }) => {
+test("after a click on the X of the note, the next status text hides after its time, also when the pointer does not move", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.install();
   await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
   await hitPointsAct(page, "24", "Damage");
   // The click takes away the note under the pointer, and the pointer stays where the note was.
-  await concentrationNote(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
+  await toast(page).getByRole("button", { name: "Dismiss the concentration note" }).click();
   await expect(concentrationNote(page)).toHaveText("");
   // A new status text from the keyboard, so that the pointer does not move.
   await conditionsBox(page).getByRole("button", { name: "Add condition" }).focus();
@@ -207,6 +211,25 @@ test("after a click on Dismiss, the next status text hides after its time, also 
   await expect(statusLine(page)).toHaveText("Charmed added.");
   await pauseClock(page);
   await page.clock.runFor(6500);
+  await expect(statusLine(page)).toHaveText("");
+});
+
+test("after a click on the X of the note, the X of the status is under the pointer: it holds the status only when the pointer moves", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.install();
+  await openSheet(page, FIGHTER, { [CONCENTRATION]: "~:bless" });
+  await hitPointsAct(page, "24", "Damage");
+  const x = (await toast(page).getByRole("button", { name: "Dismiss the concentration note" }).boundingBox())!;
+  const [left, top] = [x.x + x.width / 2, x.y + x.height / 2];
+  await page.mouse.click(left, top);
+  await expect(concentrationNote(page)).toHaveText("");
+  await expect(statusLine(page)).toHaveText("24 damage.");
+  await page.mouse.move(left + 3, top + 3);
+  await pauseClock(page);
+  await page.clock.runFor(20_000);
+  await expect(statusLine(page)).toHaveText("24 damage.");
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(7000);
   await expect(statusLine(page)).toHaveText("");
 });
 

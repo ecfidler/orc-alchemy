@@ -375,7 +375,7 @@ The components are in `@orc-alchemy/ui` (`packages/ui`). The app imports control
 - **Disabled:** Muted Ink text and a Strong Rule border.
 - **Wide:** the full width of its column, with the text on the left. The AddButton is a wide button with the plus icon before the text and the count of options on the right: "15 options".
 - **Icon:** `icon` puts one pixel icon before the text, 16px, in the color of the text. The Icons section gives the use of each icon.
-- **X button:** a 30px square with an X of two lines and no text. Hover makes it Danger Red with a border. A wide Dialog with no footer closes with an X in its header. Under 720px the X of each Dialog is 44px. The small X of a token is 24px.
+- **X button:** a 30px square with an X of two lines and no text. On the toast it is the `x` pixel icon. Hover makes it Danger Red with a border. A wide Dialog with no footer closes with an X in its header. Under 720px the X of each Dialog is 44px. The small X of a token is 24px.
 - **Busy:** a Button, a Toggle or an X button whose action is on its way (`aria-busy`) has the pressed look at once. A Button or a Toggle is solid and 1px lower, as a key that is held down. An X button is Danger Red with a border and 1px lower. The cursor is `progress`, and the move changes no other part of the page. The look stays until the app shows the result. A pick in the builder must show in less than 100 ms on a desktop, and the busy look covers a slow device.
 
 ### Button weight
@@ -440,9 +440,9 @@ A button is a ghost button unless one of these rules makes it solid. A critique 
 - **Sticky note:** a flat note color with Note Ink text (Inter 500, 18px, from the left), a 24px folded corner at the bottom right and a soft shadow. It is not tilted. It is 640px wide, or the width of the screen less a 16px gutter on each side, and 80px high or more. A long text wraps. It stays light in the Dark theme. The colors are the colors of the alert note.
 - **Status text:** a blue note (`--note-blue`) with one text that says what the last action did. It hides after 6 seconds, but not while the focus is on the toast or the pointer is on its X or its action. A new status text replaces it.
 - **Action:** a status text can have one button at the middle of its right side, before the X, for example "Undo" after a cast. It shows and hides with the text, and the text keeps the place of the two buttons at its right. It is out of the live region.
-- **Dismiss X:** an X button ("Dismiss the message") in the top right corner of the status text. It hides the text at once. It is out of the live region.
+- **Dismiss X:** an X button with the `x` pixel icon, at the middle of the right side. The status text ("Dismiss the message") and the note have the same X. It closes its text at once. It is out of the live region.
 - **Error:** a refusal is a red note (`--note-red`). An error is above the small popups and the menus too, because it is about the popup that is open. The sheet and the builder use the same toast for their refusals.
-- **Note:** one Note Yellow note above the status text, 12px from it, with one action button at its right end, for example "Dismiss". It stays until its action.
+- **Note:** one Note Yellow note above the status text, 12px from it. It stays until its X, or until the app takes it away. A note that only an action can solve has that action in place of the X, for example "Try again".
 - **A narrow page:** below 720px, each button of the toast is 40px high.
 - **Motion:** a text fades in from 8px above in 0.16s, and the status text fades out in 0.2s. Under `prefers-reduced-motion: reduce`, the toast does not fade or move.
 - **Live regions:** the status text and the note are polite status regions.

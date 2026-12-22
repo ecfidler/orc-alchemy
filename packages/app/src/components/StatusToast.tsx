@@ -29,7 +29,7 @@ export function StatusToast({
       note={
         note && {
           text: concentrationNoteText(name, note.dc),
-          action: { label: "Dismiss", name: "Dismiss the concentration note", onClick: play.onDismissNote },
+          dismiss: { name: "Dismiss the concentration note", onClick: play.onDismissNote },
         }
       }
     />

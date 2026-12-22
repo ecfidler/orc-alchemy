@@ -75,8 +75,9 @@
   }
 
   /*
-   * The status: blue for what an action did, red for a refusal (tone "error"), the colors of the alert note. The right
-   * padding keeps the place of the X.
+   * A line is one sticky note and its buttons, which are out of its live region. The status is blue for what an action
+   * did and red for a refusal (tone "error"), the colors of the alert note. The note above it is yellow. The right
+   * padding of the text keeps the place of the X.
    */
   .ui-toast-line {
     --fill: var(--note-blue);
@@ -86,30 +87,40 @@
   .ui-toast-line:where(:has(> [data-tone="error"])) {
     --fill: var(--note-red);
   }
-  .ui-toast-status {
-    padding-right: 52px;
+  .ui-toast-line:where(:has(> [data-toast-note])) {
+    --fill: var(--note);
   }
-  /* The X ("Dismiss the message") of the status, in its top right corner. It comes and goes with the text. */
+  .ui-toast-line:where(:has(> [data-toast-note] > .ui-toast-note)) {
+    margin-bottom: 12px;
+  }
+  .ui-toast-line:has(> .ui-toast-x) > .ui-toast-region > .ui-toast-paper {
+    padding-right: 60px;
+  }
+  /* The X of the status and of the note, at the middle of the right side. It comes and goes with the text. */
   .ui-toast-x {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    inset-block: 0;
+    right: 16px;
+    margin-block: auto;
     animation: ui-toast-in 0.16s ease-out;
   }
   /*
-   * The action of the status, for example "Undo": a button at the middle of the right side, before the X. The status
-   * keeps the place of the two buttons on its right.
+   * The action, for example "Undo": a button at the middle of the right side, before the X, or at the place of the X in a
+   * note with no X. The text keeps the place of the two buttons on its right.
    */
   .ui-toast-action {
     position: absolute;
     inset-block: 0;
-    right: 48px;
+    right: 54px;
     height: fit-content;
     margin-block: auto;
     animation: ui-toast-in 0.16s ease-out;
   }
-  .ui-toast-line:where(:has(> .ui-toast-action)) .ui-toast-status {
-    padding-right: 124px;
+  .ui-toast-line:not(:has(> .ui-toast-x)) > .ui-toast-action {
+    right: 24px;
+  }
+  .ui-toast-line:has(> .ui-toast-action) > .ui-toast-region > .ui-toast-paper {
+    padding-right: 130px;
   }
   /* The time of the fade must be the same as FADE_OUT_MS in Toast.tsx. */
   .ui-toast-status:where([data-leaving]),
@@ -122,28 +133,13 @@
     z-index: 25;
   }
 
-  /* The note above the status: yellow, with its button at the right end, before the folded corner. */
-  .ui-toast-note {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px 16px;
-    margin-bottom: 12px;
-    padding-right: 36px;
-  }
-  .ui-toast-note-text {
-    flex: 1 1 20ch;
-    min-width: 0;
-    margin: 0;
-  }
-
   /* A tap area 40px high for each button of the toast (ORC-570, docs/design/theme.md, "Small screens and motion"). */
   @media (max-width: 719.98px) {
     .ui-toast .ui-button {
       min-height: 40px;
     }
     .ui-toast .ui-toast-x {
-      top: 4px;
-      right: 4px;
+      right: 8px;
       width: 40px;
       height: 40px;
     }
