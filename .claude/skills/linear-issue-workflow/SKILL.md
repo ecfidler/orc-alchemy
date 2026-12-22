@@ -22,13 +22,13 @@ version: "1.7.0"
 
 ### Keep the Orchestrator Small
 
-Each call reads your full context again. Code that you write yourself can cost more than the same code from a worker, because your context is larger and stays for all of the run. A worker has a cost too: it reads the issue, the spec and the code from the start.
+Each call reads your full context again. Code that you write yourself can cost more than the same code from a worker, because your context is larger and stays for all of the run. A worker has a cost too: it reads the brief, the spec section and the code from the start.
 
-- Give the work to a `worker` when it changes several files, or needs code and spec sections that you have not read. Write it yourself when the change is small, or when the files that it needs are already in your context. The same rule applies to a review fix.
+- Write the change yourself when it is small, or when the files that it needs are already in your context. Give all other work to a `worker`. The same rule applies to a review fix.
 - Brief a worker fully the first time. When it reports, use its report: do not do its work again.
 - Read enough to write the brief: find the files with Grep, and find the spec section by its headings. The worker reads the code and the spec in full.
 - Read a diff as `git diff --stat`, with the report of the worker. The reviewers read the full diff. To triage a finding, read the hunk that the finding cites.
-- The rules "Small output" in `.claude/agents/worker.md` apply to you also.
+- The rules "Small output" in `.claude/agents/worker.md` apply to you also. When you write code yourself, its rules "Reuse first", "Checks" and "Flaky tests" apply too.
 
 ### When to Stop
 
@@ -70,10 +70,10 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
 
 1. Start by understanding the issue, move it to In Progress, and dispatch Explore agents as necessary.
     - If the issue is already In Progress or In Review, read its Linear comments and check for an existing branch and PR, then resume from the matching step instead of starting over.
-2. When you can write the briefs, post the plan as a Linear comment: the approach, the files it touches, the workers with the task of each, and the **spec changes** of the issue. The step is done when the comment is posted.
+2. When you know the approach, post the plan as a Linear comment: the approach, the files it touches, who writes each part (you, or a worker with its task), and the **spec changes** of the issue. The step is done when the comment is posted.
     - Write the spec changes by `docs/conventions/spec-format.md`, section "Spec changes". When the issue description already has them, copy them.
     - Some issues need a **short proposal** at the start of the plan comment. The same document, section "Short proposal", says which issues and gives its form. Put each question of the proposal to me with `decision-rounds`.
-3. Delegate tasks to subagents as the plan says.
+3. Build as the plan says, yourself or with workers.
     - Multiple worker subagents can be used when they can finish their tasks in parallel and not know what the others are doing.
     - Parallel workers must touch disjoint files; if that isn't possible, run them sequentially or give each its own git worktree.
     - Parallel workers in the main checkout leave changes uncommitted and the parent commits.
@@ -88,7 +88,7 @@ When `project-workflow` runs the issue as part of a slice, the slice owns the br
     - the worktree path, if the branch lives in one;
     - the check results from the last step;
     - for the `spec-reviewer`, the full issue text: description, done-when, and decisions recorded in its comments; and the spec changes of the plan comment, with the spec sections that they name by file, heading and line range.
-4. When a review subagent returns, decide which findings are real, which are out of scope, and which conflict with the original intent, then dispatch fixes and rerun the checks.
+4. When a review subagent returns, decide which findings are real, which are out of scope, and which conflict with the original intent, then fix the real ones (section "Keep the Orchestrator Small" says who writes a fix) and rerun the checks.
 5. After round 1:
     - No real findings: review is done.
     - Only minor findings with small, local fixes: fix them, rerun the checks, and say in the PR description that the round-1 fixes were not re-reviewed. Review is done.

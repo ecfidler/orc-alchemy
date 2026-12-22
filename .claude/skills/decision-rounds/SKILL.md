@@ -164,7 +164,7 @@ Done when the tracker and the thread show the same decisions, and the page does 
 The prototype page has a Questions panel with the same questions, answers and Send as the round page. The data is in the database of the prototype Artifact, not of the round page. Steps 2 to 5 apply, with these changes:
 
 - **Write.** Write the round document to collection `rounds` of the prototype Artifact (`db_write` with the slug of the prototype, or `ArtifactData` with its URL). The page must have the capabilities `db` and `comments` (`declare_capabilities`). Give an option `"variant": "<variant id>"` when a variant shows it. A question whose options are not variants takes `"variants": ["<id>", ...]`. Use only ids of variants on the page: the panel shows no link for an unknown id.
-- **Ask.** Watch the prototype Artifact. The message has the same header, and the link is the URL of the prototype page, with no hash. The panel opens by itself on the round that I have not sent.
+- **Ask.** Watch the prototype Artifact. The message has the same three lines, and the URL in both places is that of the prototype page, with no hash. The panel opens by itself on the round that I have not sent.
 - **Read.** Read `answers/<round id>` in the database of the prototype Artifact. The shape is the same as in step 4.
 - **Record.** Write the `outcome` sentences to the round document in the same database.
 

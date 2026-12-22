@@ -33,9 +33,8 @@ rules. When this document and the skill disagree, this document wins.
 - Write documents, commit messages, and Linear issues in natural English.
   Before 2026-12-22, this standard applied to them too. The owner is trying
   them without it (ORC-575).
-- Leave the existing documents as they are. Do not rewrite a document only
-  because its text follows this standard.
-- Do not edit the upstream OrcPub documents in the fork.
+- Do not rewrite an existing document only because its text follows this
+  standard.
 - Do not apply this standard to quoted text, code, logs, or game text from
   the SRD.
 
@@ -81,7 +80,6 @@ break the rule.
 | Use a word only in its approved part of speech. | A word can have its normal part of speech, for example "build" as a noun. Keep one meaning for it in one PR body. |
 | Do not use "-ing" forms. | Use "-ing" in technical names and in fixed terms, for example "golden testing". Avoid other "-ing" forms. |
 | Use the active voice in descriptions. | Use the passive voice when the actor is not known or is not important. Procedures stay active. |
-| Keep each sentence to the length limit. | A sentence that explains a reason can have up to 30 words if it has only one thought. |
 | Give no opinion. | A PR body can give a view and a reason. |
 
 # How to measure 80 percent

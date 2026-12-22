@@ -47,7 +47,7 @@ The Linear app and the Linear MCP tools have no archive command, but the Linear 
 2. If the project has a decision stage, create the milestones with `save_milestone`: "Decisions", then "Build".
 3. Set the `state` to show where the project is: `backlog`, `planned` or `started`.
 
-The Linear tools cannot create an initiative. If `addInitiatives` fails, create the project without it and tell the owner.
+Some versions of the Linear tools cannot create an initiative. If `addInitiatives` fails, create the project without it and tell the owner.
 
 ### Put an issue in a project
 
