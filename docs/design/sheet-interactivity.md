@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T20:11:43Z }
+generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -168,6 +168,9 @@ of a resource option
   on the toast, or the pointer is on its X or its Undo button. The time starts again when
   they leave. After a click on a button of the toast, a pointer that has not
   moved does not hold the text, also when an X comes under it.
+* The note of a new level is the exception: it is a note above the text
+  and has no timer. It stays until the next change to the character. See
+  the [Level up spec](level-up.md#the-note-with-undo).[^orc-587]
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -858,7 +861,9 @@ the toast of the cast (ORC-487).[^orc-502]
 * After a click on Undo, the focus goes back to where it was before it
   went into the toast, as after the X.
 * The app keeps the state before the cast with the toast. It has no
-  general undo stack.
+  general undo stack. The only other Undo of play is that of a new level,
+  which puts back the whole character
+  ([Level up spec](level-up.md#the-note-with-undo)).[^orc-587]
 
 # Conditions and statuses
 
@@ -1244,4 +1249,5 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
 [^orc-578]: Status toast: larger sticky notes at the top of the screen, <https://linear.app/orc-alchemy/issue/ORC-578>
+[^orc-587]: Hit points at a level up, and what happens to damage, spent slots and spent uses, <https://linear.app/orc-alchemy/issue/ORC-587>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T12:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -84,8 +84,9 @@ rule.[^orc-265]
   The Save button shows only after a failed save. Since ORC-488, a
   builder change keeps the same status: its draft is written at once,
   and the record saves after the delay.
-* The app has no undo for a sheet change, with one exception: a cast. A
-  cast has an Undo button in its status toast while the toast shows. The
+* The app has no undo for a sheet change, with two exceptions: a cast and
+  a new level. The [Level up spec](level-up.md#the-note-with-undo) has the
+  Undo of a level. A cast has an Undo button in its status toast while the toast shows. The
   undo is one sheet change and saves as one. See
   [Casting a spell](sheet-interactivity.md#casting-a-spell).[^orc-502]
   A second click reverses a
@@ -718,7 +719,11 @@ slots are free. The builder changes nothing in the spent slots. After a
 level-up changes `n`, one spent slot can change its type between pact
 and other. This is a known small error. When a level-up moves Pact
 Magic to a higher slot level, the spent pact slots of the old level are
-past the slots: they do not show, and the next change removes them.
+past the slots: they do not show, and the next change removes them. The
+Level up popup does not have this error: it keeps the kind of each spent
+slot ([Level up spec](level-up.md#spent-slots-uses-and-hit-dice)). The
+level control of the builder has it until the 2014 port stores pact slots
+apart.
 
 **Export and import.** Spent slots stay in an export and show after an
 import. This needs no new work.
