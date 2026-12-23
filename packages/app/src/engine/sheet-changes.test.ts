@@ -1,5 +1,5 @@
-// The changes of the Summary (ORC-597, docs/design/level-up.md "The Summary"), on the real engine. Each character is
-// built once, and the last test reads the changes of all of them.
+// The changes of the Summary (ORC-597, docs/design/level-up.md "The Summary"), on the real engine. Each character that
+// levelOf builds is also checked for "Nothing is in it twice".
 import { evaluate } from "@orc-alchemy/engine";
 import { GOLDEN_CHARACTERS } from "@orc-alchemy/engine/golden/characters";
 import { beforeAll, expect, test } from "vitest";
@@ -8,6 +8,7 @@ import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { type Content, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { startLevelUp } from "./level-up.ts";
 import { levelUpEnd } from "./level-up-end.ts";
+import { addAClass } from "./new-character.ts";
 import { type Sheet, toSheet } from "./sheet.ts";
 import { toSheet2024 } from "./sheet-2024.ts";
 import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
@@ -24,12 +25,24 @@ beforeAll(async () => {
 });
 
 const SCORES = { ...STANDARD_SCORES, wis: 13, cha: 15 };
-/** The changes of each test, by its character, for the last test. */
-const seen = new Map<string, SheetChanges>();
 
 /** A human, or a character of another race, with 13 in Wisdom and 15 in Charisma. */
 const hero = (classKey: string, level: number, picks: Picks = {}, race = "human") =>
   setBaseScores(character(classKey, level, { race: [race], ...picks }), "standard-scores", SCORES);
+
+/** Each name is in one group only, and one time in its line. */
+function expectNothingTwice({ newFeatures, scaledFeatures, spells, numbers: lines, proficiencies }: SheetChanges) {
+  const groups = [
+    newFeatures.map((feature) => feature.name),
+    scaledFeatures.map(({ feature }) => feature.name),
+    spells.flatMap((line) => (line.kind === "value" ? [line.label] : line.spells.map((spell) => spell.name))),
+    lines.flatMap((line) => [line.label.replace(/^(Uses|Die) of /, ""), ...line.changes.flatMap((change) => change.name ?? [])]),
+    proficiencies.flatMap((line) => line.names),
+  ].map((names) => [...new Set(names)]);
+  const all = groups.flat();
+  expect(all.filter((name, i) => all.indexOf(name) !== i)).toEqual([]);
+  for (const line of lines) expect(new Set(line.changes.map((change) => change.name)).size, line.label).toBe(line.changes.length);
+}
 
 /** The sheets before and after a level of the class with its picks, and what changes. */
 async function levelOf(entity: StrictEntity, classKey: string, picks: Picks = {}, content: Content = SRD) {
@@ -38,7 +51,7 @@ async function levelOf(entity: StrictEntity, classKey: string, picks: Picks = {}
   const sheetContent = await loadSheetContent(after.built, content);
   const sheets: [Sheet, Sheet] = [toSheet(before.built, entity, sheetContent), toSheet(after.built, levelUpEnd(engine(), before, after), sheetContent)];
   const changes = sheetChanges(...sheets, lookup);
-  seen.set(sheets.map((sheet) => sheet.classes.map((c) => `${c.name} ${c.level}`).join(", ")).join(" to "), changes);
+  expectNothingTwice(changes);
   return { sheets, changes };
 }
 
@@ -156,6 +169,11 @@ test("a dragonborn Fighter 5 to 6: only Charisma rises, and Breath Weapon is in 
   expect(sheetChanges(after, before, lookup).numbers.find((line) => line.label === "Skills")?.changes[0]?.direction).toBe("down");
 });
 
+test("a dragonborn Fighter 4 to 5: the save DC of Breath Weapon is in Attack bonuses", async () => {
+  const { changes } = await levelOf(hero("fighter", 4, { "race/dragonborn/draconic-ancestry": ["red"] }, "dragonborn"), "fighter");
+  expect(numbers(changes, "Attack bonuses")).toContain("Breath Weapon DEX DC 11 → DEX DC 12");
+});
+
 test("Fighter 12 to 13: the uses of Indomitable", async () => {
   const { changes } = await levelOf(hero("fighter", 12), "fighter");
   expect(numbers(changes, "Uses of Indomitable")).toEqual(["1 → 2"]);
@@ -227,6 +245,27 @@ test("a homebrew class: its new resource, and a use that grows by a table", asyn
   expect(numbers(later.changes, "Uses of Spark")).toEqual(["3 → Unlimited"]);
 });
 
+test("a new homebrew resource shows its count beside a new feature with its name", async () => {
+  const [before, after] = (await levelOf(packCharacter("tinker", 1), "tinker", {}, { homebrew: resourceHomebrew() })).sheets;
+  const bonusActions = after.features.bonusActions.map((f) => ({ ...f, name: f.name.replace("Vent", "Steam") }));
+  const changes = sheetChanges(before, { ...after, features: { ...after.features, bonusActions } }, lookup);
+  expect(newNames(changes)).toContain("Steam");
+  expect(numbers(changes, "Steam points")).toEqual(["4"]);
+});
+
+test("Monk 4 / Barbarian 4 to 5 with armor: each armor speed is compared with the armored speed", async () => {
+  const e = engine();
+  let monk = hero("monk", 4);
+  for (const armor of ["hide", "plate"]) monk = e.addInventoryItem(monk, "armor", armor) as StrictEntity;
+  monk = addAClass(e, monk, "barbarian", SRD);
+  for (let n = 1; n < 4; n++) monk = e.addLevel(monk, "barbarian") as StrictEntity;
+  const { changes } = await levelOf(monk, "barbarian");
+  expect(changes.numbers.filter((line) => line.label.startsWith("Speed")).map((line) => [line.label, ...line.changes.map(shown)])).toEqual([
+    ["Speed (unarmored)", "40 ft. → 50 ft."],
+    ["Speed (Hide armor)", "30 ft. → 40 ft."],
+  ]);
+});
+
 test("a 2024 character: two casters with the name of one class do not mix", () => {
   const paladin = GOLDEN_CHARACTERS.find(({ name }) => name.startsWith("Paladin (Orc"))!;
   const [before, after] = [5, 20].map((level) => sheet2024(paladin.checks.find((check) => check.level === level)!.entity)) as [Sheet, Sheet];
@@ -246,22 +285,3 @@ test("a 2024 character: two casters with the name of one class do not mix", () =
   expect(sheetChanges(after, after, null)).toEqual({ newFeatures: [], scaledFeatures: [], spells: [], numbers: [], proficiencies: [] });
 });
 const sheet2024 = (entity: Parameters<typeof evaluate>[0]) => toSheet2024(evaluate(entity, { rules: "2024" }).built);
-
-test("nothing is in the Summary twice", () => {
-  expect(seen.size).toBeGreaterThan(12);
-  for (const [name, { newFeatures, scaledFeatures, spells, numbers: lines, proficiencies }] of seen) {
-    const groups = [
-      newFeatures.map((feature) => feature.name),
-      scaledFeatures.map(({ feature }) => feature.name),
-      spells.flatMap((line) => (line.kind === "value" ? [line.label] : line.spells.map((spell) => spell.name))),
-      lines.flatMap((line) => [line.label.replace(/^(Uses|Die) of /, ""), ...line.changes.flatMap((change) => change.name ?? [])]),
-      proficiencies.flatMap((line) => line.names),
-    ].map((names) => [...new Set(names)]);
-    const all = groups.flat();
-    expect(
-      all.filter((n, i) => all.indexOf(n) !== i),
-      name,
-    ).toEqual([]);
-    for (const line of lines) expect(new Set(line.changes.map((change) => change.name)).size, `${name}: ${line.label}`).toBe(line.changes.length);
-  }
-});

@@ -1095,6 +1095,10 @@ draft, the Summary and Undo fit both editions. These parts are for later:
   the level. The Sneak Attack dice, the Bardic Inspiration die and the
   Rage damage are only in the class table (`table[].columns`), so the
   Summary must read them from there.
+* **Special attacks.** The app reads the attack bonus, the save DC and the
+  damage of a special attack from the text that it writes for a 2014 one.
+  The 2024 text has another form, so its changes do not show in
+  [Numbers](#numbers) yet.
 * **Casters with the same name.** A paladin can have two casters named
   "Paladin" in the sheet data. The Summary must compare them by more than
   the name.

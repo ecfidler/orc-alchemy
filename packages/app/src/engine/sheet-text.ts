@@ -1,7 +1,7 @@
 // The ability and skill lists, and the names and number text that the sheet and the forms show.
 import type { Amount } from "@pubdoor/dmv";
 import { unqualify, untag } from "./content.ts";
-import type { Ability, Named } from "./sheet.ts";
+import type { Ability, Named, WeaponAttack } from "./sheet.ts";
 
 export const ABILITIES: Ability[] = ["str", "dex", "con", "int", "wis", "cha"];
 
@@ -101,3 +101,14 @@ export const unitAmount = (value: Amount) => {
   if (amount === 1) return `${amount} ${singular ? unqualify(singular) : unit}`;
   return `${amount} ${plural ? unqualify(plural) : unit === "feet" ? unit : `${unit}s`}`;
 };
+
+/** The notes after the damage of a weapon: "(1d10+3 two-handed)", "(off-hand 1d6)". A weapon with no dice has the off-hand modifier (ORC-485). */
+export function weaponNotes({ versatileDamage, offHandDamage, offHandDamageModifier }: WeaponAttack): string[] {
+  return [
+    ...(versatileDamage === undefined ? [] : [`(${versatileDamage} two-handed)`]),
+    ...(offHandDamageModifier === null ? [] : [`(off-hand ${offHandDamage ?? bonusStr(offHandDamageModifier)})`]),
+  ];
+}
+
+/** The note after the damage of a cantrip with more than one beam, "(2 beams)", or null. */
+export const beamsNote = (beams: number | null): string | null => (beams !== null && beams > 1 ? `(${beams} beams)` : null);

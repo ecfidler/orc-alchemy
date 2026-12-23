@@ -1,5 +1,6 @@
 // What a level changes on the sheet (ORC-597, docs/design/level-up.md "The Summary"): the sheet before and the sheet
-// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing.
+// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing. It
+// does not know the replacements of the level: the lines "Replaced spell" and "Replaced invocation" come with ORC-610.
 import type { Sheet, SheetFeature } from "./sheet.ts";
 import { type NumberLine, numberChanges, pairs } from "./sheet-changes-numbers.ts";
 import { type SpellLine, spellChanges } from "./sheet-changes-spells.ts";

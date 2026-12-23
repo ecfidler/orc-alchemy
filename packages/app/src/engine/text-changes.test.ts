@@ -20,6 +20,17 @@ test("words next to each other are one change", () => {
   expect(compare("You succeed on a percentile roll.", "You succeed automatically.")).toBe("You succeed [on a percentile roll→automatically].");
 });
 
+test("an item of a list stays when the list grows after it", () => {
+  // Favored Enemy at Ranger 6, and Natural Explorer at Ranger 10.
+  expect(compare("checks to track gnoll and troglodyte creatures.", "checks to track gnoll, troglodyte, and giant creatures.")).toBe(
+    "checks to track gnoll[and→,] troglodyte[→, and giant] creatures.",
+  );
+  expect(compare("Your favored terrain types are swamp and arctic.", "Your favored terrain types are swamp, arctic, and coast.")).toBe(
+    "Your favored terrain types are swamp[and→,] arctic[→, and coast].",
+  );
+  expect(compare("track gnoll and orc creatures", "track gnoll, orc, and elf creatures")).toBe("track gnoll[and→,] orc[→, and elf] creatures");
+});
+
 test("words that only come or only go have nothing in their place, and the spaces stay outside", () => {
   expect(compare("Your terrain is forest.", "Your terrain is forest and mountain.")).toBe("Your terrain is forest [→and mountain].");
   expect(compare("Once per day, cast it.", "Cast it.")).toBe("[Once per day, cast→Cast] it.");

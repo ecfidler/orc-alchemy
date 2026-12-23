@@ -27,13 +27,16 @@ function sameStart(a: readonly string[], b: readonly string[]): number {
 /** A run of tokens that are the same in both texts, or of the old and the new tokens between two of these. */
 type Run = { same: string } | { old: string; new: string };
 
-/** The runs of two token lists, by their longest common subsequence. */
+/**
+ * The runs of two token lists, by the common subsequence with the most characters, spaces apart. So an item of a list stays when the
+ * "and" before it moves: "gnoll and troglodyte" → "gnoll, troglodyte, and giant" keeps "troglodyte".
+ */
 function runsOf(a: readonly string[], b: readonly string[]): Run[] {
-  // length[i][j]: the length of the common subsequence of a from i and b from j.
+  // length[i][j]: the characters in the common subsequence of a from i and b from j.
   const length = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   const at = (i: number, j: number) => length[i]?.[j] ?? 0;
   for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--) length[i]![j] = a[i] === b[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+    for (let j = b.length - 1; j >= 0; j--) length[i]![j] = a[i] === b[j] ? at(i + 1, j + 1) + a[i]!.trim().length : Math.max(at(i + 1, j), at(i, j + 1));
   const runs: Run[] = [];
   let [i, j] = [0, 0];
   while (i < a.length || j < b.length) {

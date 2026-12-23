@@ -3,8 +3,8 @@ import { UNLIMITED, type Unlimited } from "../resources/amount.ts";
 import { type ResourceEntry, resourceEntries } from "../resources/sheet-resources.ts";
 import { dieName, type HitDie } from "./hit-dice.ts";
 import type { Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
-import { allFeatures } from "./sheet-features.ts";
-import { ABILITY_NAMES, bonusStr, capitalized } from "./sheet-text.ts";
+import { allFeatures, specialAttackParts } from "./sheet-features.ts";
+import { ABILITY_NAMES, beamsNote, bonusStr, capitalized, weaponNotes } from "./sheet-text.ts";
 import { type CantripAttack, cantripAttacks } from "./spell-attacks.ts";
 import type { SpellLookup } from "./spell-records.ts";
 
@@ -138,14 +138,16 @@ function abilityLines(before: Sheet, after: Sheet): NumberLine[] {
 const OTHER_SPEED = /^(burrow|climb|fly|swim)$/i;
 
 /**
- * One line for each speed. A class can split the speed on foot in two, "unarmored" and "armored": each is then compared
- * with the speed on foot before the level.
+ * One line for each speed. A level can split the speed on foot in two, "unarmored" and "armored", or give a speed for
+ * each armor of the character, "Hide armor". Each is then compared with the speed that it had before the level: the
+ * armored one, or else the speed on foot.
  */
 function speedLines(before: readonly Speed[], after: readonly Speed[]): NumberLine[] {
   const feet = (speed: Speed): Value => ({ text: `${speed.feet} ft.`, size: speed.feet });
   return after.map((speed, i) => {
     const onFoot = speed.label === null || !OTHER_SPEED.test(speed.label);
-    const old = i === 0 ? before[0] : (before.slice(1).find((s) => s.label === speed.label) ?? (onFoot ? before[0] : undefined));
+    const labeled = (label: string | null) => before.slice(1).find((s) => s.label === label);
+    const old = i === 0 ? before[0] : (labeled(speed.label) ?? (onFoot ? (labeled("armored") ?? before[0]) : undefined));
     return single(speed.label === null ? "Speed" : `Speed (${speed.label})`, changeOf(null, old && feet(old), feet(speed)));
   });
 }
@@ -159,32 +161,17 @@ const damageSize = (text: string) =>
 const damage = (text: string, times = 1): Value => ({ text, size: damageSize(text) * times });
 
 /** The damage of a weapon as its row of Attacks shows it: "1d8+3 Slashing (1d10+3 two-handed)". */
-function weaponDamage(weapon: WeaponAttack): Value {
-  const notes = [
-    weapon.versatileDamage !== undefined && ` (${weapon.versatileDamage} two-handed)`,
-    weapon.offHandDamageModifier !== null && ` (off-hand ${weapon.offHandDamage ?? bonusStr(weapon.offHandDamageModifier)})`,
-  ];
-  return damage([weapon.damage ?? bonusStr(weapon.damageModifier), ...notes.filter((note) => note !== false)].join(""));
-}
+const weaponDamage = (weapon: WeaponAttack): Value => damage([weapon.damage ?? bonusStr(weapon.damageModifier), ...weaponNotes(weapon)].join(" "));
 
 /** The damage of an attack cantrip as its row of Attacks shows it: more dice, or "1d10 Force (2 beams)". */
 const cantripDamage = ({ damage: dice, beams }: CantripAttack): Value =>
-  damage(`${dice ?? "—"}${beams !== null && beams > 1 ? ` (${beams} beams)` : ""}`, beams ?? 1);
+  damage([dice ?? "—", ...(beamsNote(beams) === null ? [] : [beamsNote(beams)])].join(" "), beams ?? 1);
 
-/** The numbers of a special attack. The sheet has only its text, which toSpecialAttack ends with these parts. */
-function specialAttack({ text }: SheetFeature): { attack: Value | null; damage: Value | null } {
-  const last = (part: RegExp) => [...text.matchAll(part)].at(-1);
-  const toHit = last(/([+−])(\d+) to hit/g);
-  const save = last(/DC(\d+) (\w+) save/g);
-  const dice = last(/(\d+d\d+(?:[+−]\d+)?)(?: ([a-z]+))? damage/g);
-  return {
-    attack: toHit
-      ? bonus(Number(toHit[2]) * (toHit[1] === "+" ? 1 : -1))
-      : save
-        ? { text: `${save[2]!.toUpperCase()} DC ${save[1]}`, size: Number(save[1]) }
-        : null,
-    damage: dice ? damage([dice[1]!, ...(dice[2] ? [capitalized(dice[2])] : [])].join(" ")) : null,
-  };
+/** The attack bonus or the save DC of a special attack, and its damage. */
+function specialAttack(attack: SheetFeature): { attack: Value | null; damage: Value | null } {
+  const { toHit, save, damage: dice } = specialAttackParts(attack.text);
+  const dc = save && { text: `${save.ability.toUpperCase()} DC ${save.dc}`, size: save.dc };
+  return { attack: toHit === null ? dc : bonus(toHit), damage: dice === null ? null : damage(dice) };
 }
 
 /**
@@ -238,19 +225,18 @@ const resourceLabel = ({ resource: { name, unit } }: ResourceEntry) => (unit.man
 
 /**
  * The count of each resource, the count of each other feature, and the other values of the resources: the die and the
- * facts. A new feature is in New features with its text, so its count is not here. A resource of a pack replaces no
- * feature, so a new one is here.
+ * facts. A new feature is in New features with its text, so the count of the resource that replaces it is not here. A
+ * resource of a pack replaces no feature, so a new one is here, also when a new feature has its name.
  */
 function countLines(before: Sheet, after: Sheet): NumberLine[] {
   const had = new Map(allFeatures(before.features).map((f) => [f.id, f]));
-  const newNames = new Set(allFeatures(after.features).flatMap((f) => (had.has(f.id) ? [] : [f.name])));
   const oldEntries = new Map(resourceEntries(before).map((entry) => [entry.count.id, entry]));
   const counts: NumberLine[] = [];
   const values: NumberLine[] = [];
   for (const entry of resourceEntries(after)) {
     const { resource } = entry;
     const old = oldEntries.get(entry.count.id);
-    if (!old && newNames.has(resource.name)) continue;
+    if (!old && resource.replaces !== undefined && !had.has(resource.replaces)) continue;
     // A paladin of level 1 or 2 can have Channel Divinity as a plain feature, before its resource.
     const oldAmount = old ? old.count.amount : had.get(resource.replaces ?? "")?.uses?.amount;
     counts.push(single(resourceLabel(entry), changeOf(null, oldAmount === undefined ? null : amount(oldAmount), amount(entry.count.amount))));
