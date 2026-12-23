@@ -1172,9 +1172,9 @@ end with them open, and the builder shows them, as after the plus button.
 # Choices that no round asked
 
 The PR of this document points the owner to this list. Each is the
-smallest choice that agrees with the written rules. The new texts, "Level
-up undone." and the lines for attacks and for values that go down, went to
-the owner with that PR.
+smallest choice that agrees with the written rules. The owner chose
+the new texts "Level up undone.", "3 attacks increased" and "3 values
+changed" on two cards of ORC-591 (2026-12-23).
 
 1. The reason in the tooltip also for a character with no class and in the
    class block, and after a tap on a phone. The owner chose the tooltip
