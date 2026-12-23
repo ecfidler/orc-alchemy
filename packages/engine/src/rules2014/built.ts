@@ -480,6 +480,7 @@ export interface Built2014 {
   classes: readonly string[];
   classLevels: Readonly<Record<string, number>>;
   subclasses: Readonly<Record<string, string>>;
+  pactBoon: string | null;
   hitDice: Readonly<Record<string, number>>;
   totalLevel: number;
   proficiencyBonusModifier: number;
@@ -496,6 +497,7 @@ export interface Built2014 {
   saveBonuses: AbilityScores2014;
   saveAdvantages: readonly { against: string; source: string }[];
   skillProficiencies: readonly Skill2014[];
+  skillGrants: readonly Skill2014[];
   expertise: readonly Skill2014[];
   skillBonuses: Readonly<Record<Skill2014, number>>;
   passivePerception: number;

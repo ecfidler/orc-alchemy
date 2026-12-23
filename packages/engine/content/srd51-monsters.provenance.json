@@ -1,0 +1,11 @@
+{
+  "sourcePackage": "@pubdoor/dmv",
+  "sourceVersion": "0.6.0",
+  "srd": "SRD 5.1 (CC-BY-4.0)",
+  "counts": {
+    "monsters": 317,
+    "withTraits": 263,
+    "withReactions": 12,
+    "withLegendaryActions": 30
+  }
+}

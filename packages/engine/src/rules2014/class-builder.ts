@@ -13,10 +13,9 @@ import type {
   SkillChoice2014,
   SubclassRecord2014,
 } from "../format/srd51-schema.ts";
-import { type Built2014, type CantripDamageBonus2014, MAX_CHARACTER_LEVEL_2014, m2014 } from "./built.ts";
+import { type Built2014, MAX_CHARACTER_LEVEL_2014, m2014 } from "./built.ts";
 import { applyClassEffects2014, type EffectContext2014 } from "./class-effects.ts";
 import {
-  addUnique2014,
   asiOrFeatSelection2014,
   buildChoicePoolOptions2014,
   buildStartingEquipmentSelections2014,
@@ -27,14 +26,14 @@ import {
   levelHitPointsModifier2014,
   maxTotalLevelPrereq2014,
   type PoolContext2014,
-  titleFromKey2014,
 } from "./class-selections.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
+import { buildBoonOption2014, buildInvocationOption2014 } from "./invocation-builder.ts";
+import { addUnique2014, orderSelectionsByKeys2014, titleFromKey2014 } from "./pool-helpers.ts";
 import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
 import type { SpellProgression2014 } from "./spell-slots.ts";
 import {
   alwaysPreparedSpellsModifier2014,
-  buildCantripDamageBonusModifiers2014,
   buildClassSpellcastingParts2014,
   type ClassSpellcastingSpec2014,
   expandedSpellsSelection2014,
@@ -185,31 +184,18 @@ function buildChoiceGate(
   return { gate, prereq };
 }
 
-function buildRecordPoolOptions(ctx: ChoiceCtx, type: "invocations" | "boons"): Option<Built2014>[] {
-  const prefix = type === "invocations" ? "invocation" : "boon";
-  return recordsOf2014(ctx.content, type).map(({ key, record }) => {
-    const desc = typeof record.description === "string" ? record.description : "";
-    const feature: PendingFeature2014 = {
-      id: `class/${ctx.classKey}/${prefix}/${key}`,
-      name: record.name,
-      text: desc,
-      source: ctx.classKey,
-      classKey: ctx.classKey,
-      level: ctx.choice.level,
-      pickGroup: ctx.choice.pickGroup ?? ctx.choice.selectionKey,
-      section: "trait",
-    };
-    const bonuses = Array.isArray(record.cantripDamageBonuses)
-      ? buildCantripDamageBonusModifiers2014(record.name, record.cantripDamageBonuses as CantripDamageBonus2014[])
-      : [];
-    return option<Built2014>({
-      key,
-      name: record.name,
-      ...(desc ? { help: desc } : {}),
-      grant: grantFor2014(ctx.content, key, type),
-      modifiers: [m2014.push("pendingFeatures", feature, { ...ctx.gate, name: record.name }), ...bonuses],
+function buildRecordPoolOptions(ctx: ChoiceCtx, type: "invocations" | "boons", minClassLevel?: number): Option<Built2014>[] {
+  const buildNested = (nested: ClassChoiceSpec2014) =>
+    buildClassChoiceSelection2014(ctx.content, ctx.classKey, ctx.sourceName, nested, {
+      subclassKey: ctx.subclassKey,
+      minClassLevel,
+      spellSelectionKey: ctx.spellSelectionKey,
+      progression: ctx.progression,
     });
-  });
+  if (type === "invocations") {
+    return recordsOf2014(ctx.content, "invocations").map(({ record }) => buildInvocationOption2014(ctx, record, buildNested));
+  }
+  return recordsOf2014(ctx.content, "boons").map(({ record }) => buildBoonOption2014(ctx, record, buildNested));
 }
 
 /** Builds a `Selection<Built2014>` for any `ClassChoiceSpec2014` on a class or subclass. */
@@ -238,7 +224,7 @@ export function buildClassChoiceSelection2014(
   const pooled = !pool
     ? []
     : pool.kind === "invocations" || pool.kind === "boons"
-      ? buildRecordPoolOptions(ctx, pool.kind)
+      ? buildRecordPoolOptions(ctx, pool.kind, opts?.minClassLevel)
       : buildChoicePoolOptions2014(ctx, pool);
   const kind = choice.kind ?? (pool ? POOL_KIND_DEFAULTS[pool.kind] : undefined);
   const baseTags = choice.tags ?? [classKey, ...(choice.level > 1 ? ["level", `level-${choice.level}`] : [])];
@@ -464,12 +450,6 @@ function classProficiencyParts2014(
   return { modifiers, toolSelections, skillSelections };
 }
 
-function orderSelectionsByKeys(selections: Selection<Built2014>[], order: readonly string[] | undefined): Selection<Built2014>[] {
-  if (!order?.length) return selections;
-  const rank = new Map(order.map((key, idx) => [key, idx]));
-  return [...selections].sort((a, b) => (rank.get(a.key) ?? Number.POSITIVE_INFINITY) - (rank.get(b.key) ?? Number.POSITIVE_INFINITY));
-}
-
 /** Builds the complete Contract C3 `Option<Built2014>` for a 2014 class record (levels 1..20, subclasses, choices, resources, equipment, spellcasting). */
 export function buildClassOption2014(content: Content2014, record: ClassRecord2014, buildFeatOption: FeatOptionBuilder2014): Option<Built2014> {
   const firstGate: ModifierOptions<Built2014> = { deps: ["classes"], when: (q) => q("classes")[0] === record.key };
@@ -552,6 +532,6 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
       ),
       ...(spellParts?.modifiers ?? []),
     ],
-    selections: orderSelectionsByKeys(topSelections, record.selectionOrder),
+    selections: orderSelectionsByKeys2014(topSelections, record.selectionOrder),
   });
 }

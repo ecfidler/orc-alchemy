@@ -27,8 +27,9 @@ import {
 import { type SuggestedItemUses, suggestItemUses } from "./rules2014/item-uses-suggestions.ts";
 import { addClass2014, deselect2014, previewChange2014, removeClass2014, replaceClass2014, select2014, setClassLevel2014 } from "./rules2014/lifecycle.ts";
 import { itemOptionSpentId, itemSpentId } from "./rules2014/magic-items.ts";
+import { getPreparedSpells, preparedSpellCount2014, setPreparedSpells, togglePreparedSpell } from "./rules2014/spell-helpers.ts";
 import { multiclassCasterLevel2014, PACT_SLOTS_2014, pactSlots2014, SCHEDULES, SUBCLASS_SPELL_LEVELS, spellSlots2014 } from "./rules2014/spell-slots.ts";
-import { getPreparedSpells, mysticArcanumSelection2014, preparedSpellCount2014, setPreparedSpells, togglePreparedSpell } from "./rules2014/spellcasting.ts";
+import { mysticArcanumSelection2014 } from "./rules2014/spellcasting.ts";
 import { setAbilityScores } from "./rules2014/template.ts";
 import type { Built2024 } from "./rules2024/built.ts";
 import type { Content } from "./rules2024/content.ts";

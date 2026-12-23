@@ -169,6 +169,7 @@ export const base2014: Base<Built2014> = {
   classes: [],
   classLevels: {},
   subclasses: {},
+  pactBoon: null,
   hitDice: {},
   totalLevel: m2014.derived(["classLevels"], (q) => Object.values(q("classLevels")).reduce((sum, lvl) => sum + lvl, 0)),
   proficiencyBonusModifier: 0,
@@ -230,6 +231,7 @@ export const base2014: Base<Built2014> = {
   saveBonuses: m2014.derived(["abilityModifiers"], (q) => q("abilityModifiers")),
   saveAdvantages: [],
   skillProficiencies: [],
+  skillGrants: [],
   expertise: [],
   skillBonuses: m2014.derived(
     ["abilityModifiers"],

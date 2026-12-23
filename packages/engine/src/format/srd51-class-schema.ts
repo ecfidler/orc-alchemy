@@ -425,7 +425,7 @@ export const ClassProficiencyProse2014Schema = z.strictObject({
 });
 export type ClassProficiencyProse2014 = z.infer<typeof ClassProficiencyProse2014Schema>;
 
-const EvaluatedFeatureUses2014Schema = z.strictObject({
+export const EvaluatedFeatureUses2014Schema = z.strictObject({
   amount: z.union([z.int().min(0), z.literal("unlimited")]),
   recharge: ItemRecharge,
 });

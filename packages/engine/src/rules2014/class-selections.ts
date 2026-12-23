@@ -10,7 +10,7 @@ import type {
   ClassRecord2014,
   EquipmentGrant2014,
   EquipmentRecord2014,
-  FutureRecord2014,
+  FeatRecord2014,
   StartingEquipmentChoice2014,
   StartingEquipmentOption2014,
   StartingEquipmentPool2014,
@@ -36,6 +36,7 @@ import {
 import { isProficient2014 } from "./combat.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014, expandPackRows2014, weaponStatsOf2014 } from "./equipment.ts";
+import { languagePoolOptions2014, skillName2014, skillPoolOptions2014, titleFromKey2014, toolPoolOptions2014 } from "./pool-helpers.ts";
 import type { PendingFeature2014 } from "./resources.ts";
 import { spellPoolOptions2014 } from "./spellcasting.ts";
 
@@ -51,35 +52,6 @@ export const ABILITY_NAMES_2014: Readonly<Record<Ability2014, string>> = {
   wis: "Wisdom",
   cha: "Charisma",
 };
-
-type StringListKey2014 =
-  | "armorProficiencies"
-  | "weaponProficiencies"
-  | "toolProficiencies"
-  | "skillProficiencies"
-  | "languages"
-  | "resistances"
-  | "immunities"
-  | "conditionImmunities"
-  | "savingThrowProficiencies";
-
-/** Appends `item` to a string-list key without duplicating values while preserving grant contributions. */
-export function addUnique2014<K extends StringListKey2014>(key: K, item: Built2014[K][number], options: ModifierOptions<Built2014> = {}): Modifier<Built2014> {
-  return m2014.update(key, (items) => ((items as readonly unknown[]).includes(item) ? items : ([...items, item] as Built2014[K])), options);
-}
-
-/** Formats a bare key as a readable title fallback when a catalog entry is absent. */
-export function titleFromKey2014(key: string): string {
-  return key
-    .split("-")
-    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
-    .join(" ");
-}
-
-/** Looks up the display name of a skill from `content` with a formatted fallback. */
-export function skillName2014(content: Content2014, skill: Skill2014): string {
-  return findRecord2014(content, "skills", skill)?.name ?? titleFromKey2014(skill);
-}
 
 // Multiclass prerequisites and 20-level total cap.
 
@@ -227,7 +199,7 @@ export function hitPointsSelection2014(classKey: string, className: string, leve
 // ASI-or-Feat selection.
 
 /** Callback producing a feat option with explicit `choicePathPrefix` attribution. */
-export type FeatOptionBuilder2014 = (content: Content2014, record: FutureRecord2014, choicePathPrefix: readonly string[]) => Option<Built2014>;
+export type FeatOptionBuilder2014 = (content: Content2014, record: FeatRecord2014, choicePathPrefix: readonly string[]) => Option<Built2014>;
 
 /** Builds the six +1 ability options for an ASI selection with `GrantSource` provenance. */
 export function asiOptions2014(content: Content2014, classKey: string, level: number, choicePathPrefix: readonly string[]): Option<Built2014>[] {
@@ -395,14 +367,16 @@ function resolveEquipmentPool2014(content: Content2014, pool: StartingEquipmentP
     .map(({ key, record }) => ({ key, name: record.name, items: [{ list: "weapons", key }] }));
 }
 
-function buildStartingEquipmentChoice(
+/** Builds one starting equipment choice selection (first-class-gated when `inheritFirstClass` is true). */
+export function buildStartingEquipmentChoice2014(
   content: Content2014,
-  classKey: string,
+  ownerKey: string,
   choice: StartingEquipmentChoice2014,
   inheritFirstClass: boolean,
+  tags: readonly string[] = [ownerKey, "equipment", "starting-equipment"],
 ): Selection<Built2014> {
   const onlyFirst = choice.onlyFirstClass ?? inheritFirstClass;
-  const gate: ModifierOptions<Built2014> = onlyFirst ? { deps: ["classes"], when: (q) => q("classes")[0] === classKey } : {};
+  const gate: ModifierOptions<Built2014> = onlyFirst ? { deps: ["classes"], when: (q) => q("classes")[0] === ownerKey } : {};
   const rawOptions = [...(choice.options ?? []), ...(choice.pool ? resolveEquipmentPool2014(content, choice.pool) : [])];
   const options: Option<Built2014>[] =
     choice.includeNone && !rawOptions.some((o) => o.key === "none") ? [option<Built2014>({ key: "none", name: "None" })] : [];
@@ -428,7 +402,7 @@ function buildStartingEquipmentChoice(
         key: opt.key,
         name: opt.name,
         modifiers: opt.none || !opt.items?.length ? [] : equipmentGrantModifiers2014(content, opt.items, gate),
-        selections: (opt.choices ?? []).map((nested) => buildStartingEquipmentChoice(content, classKey, nested, onlyFirst)),
+        selections: (opt.choices ?? []).map((nested) => buildStartingEquipmentChoice2014(content, ownerKey, nested, onlyFirst, tags)),
         prereqs,
       }),
     );
@@ -437,12 +411,12 @@ function buildStartingEquipmentChoice(
     key: choice.selectionKey,
     name: choice.name,
     kind: "equipment",
-    tags: [classKey, "equipment", "starting-equipment"],
+    tags,
     min: choice.min ?? 1,
     max: choice.max ?? 1,
     multiselect: choice.multiselect,
     ...(choice.allowDuplicates ? { allowDuplicates: true } : {}),
-    ...(onlyFirst ? { prereq: (b) => b.classes[0] === classKey } : {}),
+    ...(onlyFirst ? { prereq: (b) => b.classes[0] === ownerKey } : {}),
     options,
   });
 }
@@ -453,7 +427,7 @@ export function buildStartingEquipmentSelections2014(
   classKey: string,
   choices: readonly StartingEquipmentChoice2014[],
 ): Selection<Built2014>[] {
-  return choices.map((choice) => buildStartingEquipmentChoice(content, classKey, choice, true));
+  return choices.map((choice) => buildStartingEquipmentChoice2014(content, classKey, choice, true));
 }
 
 // Generic `ClassOptionPool2014` option builders (skills, expertise, tools, languages, spells, invocations, boons, asi).
@@ -466,18 +440,6 @@ export interface PoolContext2014 {
   gate: ModifierOptions<Built2014>;
   recordKey: string;
   recordType: string;
-}
-
-function proficiencyOption<K extends "skillProficiencies" | "toolProficiencies" | "languages">(
-  ctx: PoolContext2014,
-  field: K,
-  grantPrefix: string,
-  key: Built2014[K][number],
-  name: string,
-  prereqs: Prereq<Built2014>[] = [],
-): Option<Built2014> {
-  const grant = grantFor2014(ctx.content, ctx.recordKey, ctx.recordType, ctx.choice.name, { grantKey: `${grantPrefix}:${key}`, grantMode: "picked" });
-  return option<Built2014>({ key, name, grant, modifiers: [addUnique2014(field, key, { ...ctx.gate, name: ctx.choice.name, grant })], prereqs });
 }
 
 function needProfPrereq(label: string, required: string, check: (built: Built2014) => boolean): Prereq<Built2014> {
@@ -532,36 +494,17 @@ export function buildChoicePoolOptions2014(
   ctx: PoolContext2014,
   pool: Exclude<ClassOptionPool2014, { kind: "invocations" } | { kind: "boons" }>,
 ): Option<Built2014>[] {
-  if (pool.kind === "skills") {
-    return (pool.from ?? (Object.keys(SKILLS_2014) as Skill2014[])).map((skill) => {
-      const name = skillName2014(ctx.content, skill);
-      return proficiencyOption(ctx, "skillProficiencies", "skill", skill, name, [
-        {
-          label: `Not already proficient in ${name}`,
-          canChoose: (b) => !b.skillProficiencies.includes(skill),
-          stillValid: () => true,
-          failure: { code: "already-proficient", label: `Already proficient in ${name}`, required: skill },
-        },
-      ]);
-    });
-  }
+  const profCtx = {
+    content: ctx.content,
+    recordKey: ctx.recordKey,
+    recordType: ctx.recordType,
+    featureName: ctx.choice.name,
+    gate: ctx.gate,
+  };
+  if (pool.kind === "skills") return skillPoolOptions2014(profCtx, pool.from);
   if (pool.kind === "expertise") return buildExpertiseOptions(ctx, pool);
-  if (pool.kind === "tools") {
-    const entries = pool.keys
-      ? pool.keys.map((key) => ({
-          key,
-          name: findRecord2014(ctx.content, "tools", key)?.name ?? findRecord2014(ctx.content, "equipment", key)?.name ?? titleFromKey2014(key),
-        }))
-      : recordsOf2014(ctx.content, "tools")
-          .filter(({ record }) => !pool.categories || pool.categories.includes(record.toolCategory))
-          .map(({ key, record }) => ({ key, name: record.name }));
-    return entries.map(({ key, name }) => proficiencyOption(ctx, "toolProficiencies", "tool", key, name));
-  }
-  if (pool.kind === "languages") {
-    return recordsOf2014(ctx.content, "languages")
-      .filter(({ record }) => pool.includeExotic !== false || !record.exotic)
-      .map(({ key, record }) => proficiencyOption(ctx, "languages", "language", key, record.name));
-  }
+  if (pool.kind === "tools") return toolPoolOptions2014(profCtx, pool);
+  if (pool.kind === "languages") return languagePoolOptions2014(profCtx, pool);
   if (pool.kind === "spells") return spellPoolOptions2014(ctx.content, ctx.classKey, ctx.choice.selectionKey, ctx.choice.name, pool, ctx.gate);
   return asiOptions2014(ctx.content, ctx.classKey, ctx.choice.level, ["class", ctx.classKey, ctx.choice.selectionKey]);
 }

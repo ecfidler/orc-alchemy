@@ -78,7 +78,10 @@ const TEST_CLASSES_PACK = makeTestPack("test-classes", {
       name: "Armored Hybrid",
       size: "medium",
       speed: 30,
-      armorClassFormulas: [NATURAL_ARMOR_LIZARDFOLK, NATURAL_ARMOR_TORTLE],
+      armorClassFormulas: [
+        { ...NATURAL_ARMOR_LIZARDFOLK, abilities: [...NATURAL_ARMOR_LIZARDFOLK.abilities] },
+        { ...NATURAL_ARMOR_TORTLE, abilities: [...NATURAL_ARMOR_TORTLE.abilities] },
+      ],
     },
     {
       key: "dragonborn-test",

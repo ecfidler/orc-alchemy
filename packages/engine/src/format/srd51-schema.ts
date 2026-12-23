@@ -3,17 +3,20 @@
 
 import { z } from "zod";
 import { Ability, CURRENT_VERSION, FORMAT, PackInfo, Size, SkillKey } from "./schema.ts";
+import { ClassRecord2014Schema, DmvKey, ItemRecharge, SubclassRecord2014Schema, TOOL_CATEGORIES_2014 } from "./srd51-class-schema.ts";
+import { MonsterRecord2014Schema } from "./srd51-monster-schema.ts";
 import {
-  type ClassRecord2014,
-  ClassRecord2014Schema,
-  DmvKey,
-  ItemRecharge,
-  type SubclassRecord2014,
-  SubclassRecord2014Schema,
-  TOOL_CATEGORIES_2014,
-} from "./srd51-class-schema.ts";
+  BackgroundRecord2014Schema,
+  BoonRecord2014Schema,
+  FeatRecord2014Schema,
+  InvocationRecord2014Schema,
+  RaceRecord2014Schema,
+  SubraceRecord2014Schema,
+} from "./srd51-origin-schema.ts";
 
 export * from "./srd51-class-schema.ts";
+export * from "./srd51-monster-schema.ts";
+export * from "./srd51-origin-schema.ts";
 
 /** Pack id of the built-in SRD 5.1 content pack. */
 export const SRD51_PACK = "srd51";
@@ -504,13 +507,6 @@ export const SpellRecord2014 = z.strictObject({
 });
 export type SpellRecord2014 = z.infer<typeof SpellRecord2014>;
 
-/** Placeholder record schema for future 2014 slices (ORC-240, ORC-541). */
-export const FutureRecord2014 = z.looseObject({
-  key: DmvKey,
-  name: z.string().min(1),
-});
-export type FutureRecord2014 = z.infer<typeof FutureRecord2014>;
-
 /** Schema for each record list in a 2014 pack. */
 export const RECORD_SCHEMAS_2014 = {
   equipment: EquipmentRecord2014,
@@ -534,48 +530,20 @@ export const RECORD_SCHEMAS_2014 = {
   featPrerequisites: FeatPrerequisiteRecord2014,
   classes: ClassRecord2014Schema,
   subclasses: SubclassRecord2014Schema,
-  races: FutureRecord2014,
-  subraces: FutureRecord2014,
-  backgrounds: FutureRecord2014,
-  feats: FutureRecord2014,
+  races: RaceRecord2014Schema,
+  subraces: SubraceRecord2014Schema,
+  backgrounds: BackgroundRecord2014Schema,
+  feats: FeatRecord2014Schema,
   spells: SpellRecord2014,
-  invocations: FutureRecord2014,
-  boons: FutureRecord2014,
-  monsters: FutureRecord2014,
+  invocations: InvocationRecord2014Schema,
+  boons: BoonRecord2014Schema,
+  monsters: MonsterRecord2014Schema,
 } as const satisfies Record<RecordType2014, z.ZodType>;
 
 /** Record type map for a 2014 pack. */
-export interface Records2014 {
-  equipment: EquipmentRecord2014;
-  weapons: WeaponRecord2014;
-  armor: ArmorRecord2014;
-  treasure: TreasureRecord2014;
-  magicItems: MagicItemRecord2014;
-  abilities: z.infer<typeof AbilityRecord2014>;
-  skills: z.infer<typeof SkillRecord2014>;
-  damageTypes: z.infer<typeof DamageTypeRecord2014>;
-  conditions: z.infer<typeof ConditionRecord2014>;
-  languages: z.infer<typeof LanguageRecord2014>;
-  tools: z.infer<typeof ToolRecord2014>;
-  weaponProperties: z.infer<typeof WeaponPropertyRecord2014>;
-  sizes: z.infer<typeof SizeRecord2014>;
-  creatureTypes: z.infer<typeof CreatureTypeRecord2014>;
-  alignments: z.infer<typeof AlignmentRecord2014>;
-  challengeRatings: z.infer<typeof ChallengeRatingRecord2014>;
-  magicItemTypes: z.infer<typeof MagicItemTypeRecord2014>;
-  magicItemRarities: z.infer<typeof MagicItemRarityRecord2014>;
-  featPrerequisites: z.infer<typeof FeatPrerequisiteRecord2014>;
-  classes: ClassRecord2014;
-  subclasses: SubclassRecord2014;
-  races: FutureRecord2014;
-  subraces: FutureRecord2014;
-  backgrounds: FutureRecord2014;
-  feats: FutureRecord2014;
-  spells: SpellRecord2014;
-  invocations: FutureRecord2014;
-  boons: FutureRecord2014;
-  monsters: FutureRecord2014;
-}
+export type Records2014 = {
+  [K in RecordType2014]: z.infer<(typeof RECORD_SCHEMAS_2014)[K]>;
+};
 export type AnyRecord2014 = Records2014[RecordType2014];
 
 export const Envelope2014 = z.object({
