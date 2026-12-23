@@ -23,12 +23,12 @@ test("words next to each other are one change", () => {
 test("an item of a list stays when the list grows after it", () => {
   // Favored Enemy at Ranger 6, and Natural Explorer at Ranger 10.
   expect(compare("checks to track gnoll and troglodyte creatures.", "checks to track gnoll, troglodyte, and giant creatures.")).toBe(
-    "checks to track gnoll[and→,] troglodyte[→, and giant] creatures.",
+    "checks to track gnoll[ and→,] troglodyte[→, and giant] creatures.",
   );
   expect(compare("Your favored terrain types are swamp and arctic.", "Your favored terrain types are swamp, arctic, and coast.")).toBe(
-    "Your favored terrain types are swamp[and→,] arctic[→, and coast].",
+    "Your favored terrain types are swamp[ and→,] arctic[→, and coast].",
   );
-  expect(compare("track gnoll and orc creatures", "track gnoll, orc, and elf creatures")).toBe("track gnoll[and→,] orc[→, and elf] creatures");
+  expect(compare("track gnoll and orc creatures", "track gnoll, orc, and elf creatures")).toBe("track gnoll[ and→,] orc[→, and elf] creatures");
 });
 
 test("words that only come or only go have nothing in their place, and the spaces stay outside", () => {

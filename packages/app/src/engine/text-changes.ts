@@ -1,7 +1,10 @@
 // The words that change between two texts of a feature (ORC-597, docs/design/level-up.md "Features that scale"). It
 // compares whole words and has no table of amounts, so it works for each text, also of homebrew.
 
-/** A part of the new text: the same words, or a change. A change has the old words, the new words, or both, with no space at its ends. */
+/**
+ * A part of the new text: the same words, or a change. A change has the old words, the new words, or both, with no space
+ * at its ends. Only an old word in the place of punctuation keeps the space before it: "gnoll and" → "gnoll,".
+ */
 export type TextPiece = { kind: "same"; text: string } | { kind: "change"; old: string | null; new: string | null };
 
 /** An old word and the new word in its place. */
@@ -76,6 +79,20 @@ function pushSame(pieces: TextPiece[], text: string) {
 const startSpace = (text: string) => /^\s*/.exec(text)?.[0] ?? "";
 const endSpace = (text: string) => /\s*$/.exec(text)?.[0] ?? "";
 
+/** Adds a change, with its outer spaces as text that did not change. A change that is `listed` adds only its new word, as such text. */
+function pushChange(pieces: TextPiece[], run: { old: string; new: string }, listed: WordSwap | undefined) {
+  const [old, now] = [run.old.trim(), run.new.trim()];
+  const spaced = run.new === "" ? run.old : run.new;
+  const isListed = listed !== undefined && old === listed[0] && now === listed[1];
+  pushSame(pieces, startSpace(spaced) + (isListed ? now : ""));
+  if (!isListed && (old !== "" || now !== "")) {
+    // The space before the old word, when the new text has none there.
+    const lostSpace = startSpace(spaced) === "" ? startSpace(run.old) : "";
+    pieces.push({ kind: "change", old: old === "" ? null : lostSpace + old, new: now || null });
+  }
+  if (spaced.trim() !== "") pushSame(pieces, endSpace(spaced));
+}
+
 /**
  * The new text in pieces, with the old words where they were. `listed` is a swap that the Summary shows in another
  * place, such as the count of a feature: its new word is then text that did not change.
@@ -90,14 +107,7 @@ export function textChanges(before: string, after: string, listed?: WordSwap): T
   pushSame(pieces, b.slice(0, start).join(""));
   for (const run of runsOf(a.slice(start, a.length - end), b.slice(start, b.length - end))) {
     if ("same" in run) pushSame(pieces, run.same);
-    else {
-      const [old, now] = [run.old.trim(), run.new.trim()];
-      const spaced = run.new === "" ? run.old : run.new;
-      const isListed = listed !== undefined && old === listed[0] && now === listed[1];
-      pushSame(pieces, startSpace(spaced) + (isListed ? now : ""));
-      if (!isListed && (old !== "" || now !== "")) pieces.push({ kind: "change", old: old || null, new: now || null });
-      if (spaced.trim() !== "") pushSame(pieces, endSpace(spaced));
-    }
+    else pushChange(pieces, run, listed);
   }
   pushSame(pieces, b.slice(b.length - end).join(""));
   return pieces;
