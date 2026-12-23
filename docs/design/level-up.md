@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -343,8 +343,8 @@ The X, Escape and a click outside close the popup.[^orc-590]
 * With a pick made, a question comes first. Its title is "Stop leveling
   up? Wren Calloway stays at level 2." The level in it is the character
   level, and not the level of the class. Its body is "These picks will not
-  be saved:" and the list of the picks, for example "College: College of
-  Lore". A replacement is in the list as "Replaced: Sleep with Shatter".
+  be saved:" and the list of the picks, for example "Bard College: College
+  of Lore". A replacement is in the list as "Replaced: Sleep with Shatter".
 * The buttons are "Stop leveling up", a ghost button, and "Continue", the
   solid button with the focus
   ([Button weight](theme.md#button-weight)).

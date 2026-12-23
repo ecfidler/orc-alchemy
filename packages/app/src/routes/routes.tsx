@@ -50,6 +50,7 @@ import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { useInventory } from "../items/use-inventory.ts";
+import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
@@ -132,7 +133,8 @@ function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
           <ButtonLink icon="left" render={<Link to="/characters" aria-label="Back to List" />}>
             Back<span className="@max-[719px]:hidden"> to List</span>
           </ButtonLink>
-          {/* Narrower than 720px, the buttons show their labels only (the icons are additions), so the row stays on one line at 390px. */}
+          {/* Narrower than 720px, the buttons show their labels only (the icons are additions). At 390px the row of the
+              builder stays on one line, and the row of the sheet takes two, because it has Level up (ORC-600). */}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 @max-[719px]:[&_.ui-button>.ui-icon]:hidden">
             <span role="status" aria-label="Save status" className="text-sm text-ink-muted">
               {unsaved ? (
@@ -270,7 +272,7 @@ function SheetPage() {
   const content = useCharacterContent();
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
-  // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
+  // Why an export failed shows under the action row, so the buttons of the row do not move. It belongs to the character it came from.
   const { id: openId } = useParams();
   const [exported, setExported] = useState<{ id: string; message: string | null } | null>(null);
   const exportMessage = exported !== null && exported.id === openId ? exported.message : null;
@@ -311,6 +313,16 @@ function SheetPage() {
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
           <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
+          <LevelUpButton
+            sheet={sheet}
+            characterId={id}
+            onOpen={hideText}
+            onEnd={(entity, custom) => {
+              useCharacter.getState().sheetChangeWithCustom(custom, () => entity);
+              // The level is the next action, so it takes the concentration note and the Undo of the last one away.
+              say("");
+            }}
+          />
           <ButtonLink icon="pencil" render={<Link to={`/build/${id}`} />}>
             Edit
           </ButtonLink>

@@ -357,7 +357,11 @@ homebrew forms. They have no game words: the app gives the lists.
   focus when it opens. With `fill`, a wide Dialog is the height of the
   window less its 16px margins, and its body has no padding and no
   scroll: the owner lays it out, for example as two panes that scroll
-  apart (ORC-285).
+  apart (ORC-285). A Dialog of the normal size can have a step rail, in a
+  row between the title and the body. The row does not scroll with the
+  body. It can also have a fixed height, 640px or the height of the window
+  less its 16px margins, so that it keeps one size when its body changes.
+  The Level up popup has both (ORC-600).
 * **AlertDialog** (ORC-163): a question with a Cancel button and an action
   button, which `confirm()` shows. Cancel has the focus when it opens. It
   can have a body below the question (ORC-344), for example the list of
@@ -580,7 +584,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `dice` | A control that makes a random result: Random character and Re-roll, and the roll buttons and "Roll all" of the hit points of a class block in the builder (ORC-351). |
 | `save` | The Save button of the action row, which writes the character and closes nothing. |
 | `lock` | A value that cannot change. `LockIcon` draws it with no space after it. |
-| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). |
+| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). `up` is also the icon of the Level up button on the sheet (ORC-600). |
 
 A confirm dialog shows the check and the x only when its cancel text is
 "Cancel". With another text, for example "Stay", the action can be the one
@@ -653,8 +657,8 @@ round applies them and does not ask the question again.
   Edit, and Done of the builder. Cancel is a ghost button. Close, or
   the X, of a view that the user only reads is a ghost button.
 * When two or more actions of a view are equal, each of them is a ghost
-  button. The action row of the sheet is the example: Rest, Edit and
-  Export.
+  button. The action row of the sheet is the example: Rest, Level up,
+  Edit and Export.
 * A button that deletes something or drops the work of the user is
   never solid. In a question that deletes or drops something, the safe
   button is the solid one and has the focus: Cancel, or Stay in the
@@ -1288,8 +1292,9 @@ same row.
   `/characters`. When the row is narrower than 720px, it shows "Back". Its
   accessible name stays "Back to List".
 * When the row is narrower than 720px, "Unsaved changes" shows "Unsaved".
-  Screen readers still read "Unsaved changes". The whole row stays on one
-  line at 390px.
+  Screen readers still read "Unsaved changes". At 390px the row of the
+  builder stays on one line, and the row of the sheet takes two lines
+  (ORC-600).
 * On the right, from left to right: the save status in muted text ("Saved"
   or "Unsaved changes"), then a ghost Save button. Save is the same size as
   the other buttons, and shows only while there are unsaved changes.
@@ -1300,12 +1305,14 @@ same row.
 * A move to another page starts the save of the pending changes at once,
   so Done and "Go to the sheet" do not wait 7.5 s for it (ORC-488).
 * The page actions come after Save. On the sheet, they are a Rest button
-  with the moon icon, a ghost Edit (to the builder) and a ghost Export.
+  with the moon icon, a ghost Level up button with the `up` icon, a ghost
+  Edit (to the builder) and a ghost Export.
   The action row has no solid button (ORC-485). Rest opens a menu with Short
   rest, Long rest and Dawn recharge. Narrower than
-  720px, the buttons after the save status (Save, Rest, Edit and Export)
-  show their labels only, so that the row stays on one line at 390px
-  (ORC-318). Narrower than 720px, each button of the row is 40px tall
+  720px, the buttons after the save status (Save, Rest, Level up, Edit and
+  Export) show their labels only (ORC-318). On a phone the row takes two
+  lines, because Level up does not fit beside the other buttons (ORC-600).
+  Narrower than 720px, each button of the row is 40px tall
   (ORC-485). The builder uses the same row, so its buttons are also 40px
   tall there. See the
   [Sheet interactivity spec](sheet-interactivity.md#rests). In the
@@ -1317,7 +1324,7 @@ same row.
   when that save fails does a blue info note under the row say that the
   unsaved changes were recovered (ORC-488).
 * Why an export failed shows as an alert line under the row, not in it,
-  so the row keeps its one line (ORC-137). In the character list, it shows
+  so the buttons of the row do not move (ORC-137). In the character list, it shows
   on a line under the character's row, after Export and Delete.
 
 ## Header

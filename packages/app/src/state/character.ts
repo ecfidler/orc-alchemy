@@ -57,9 +57,11 @@ interface CharacterState {
    * unless the save fails.
    */
   sheetChange: (mutate: (entity: StrictEntity) => StrictEntity) => void;
+  /** As sheetChange, and replaces the custom content in the same change: the end of the Level up popup (ORC-600). */
+  sheetChangeWithCustom: (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity) => void;
 }
 
-/** True while sheetChange applies its change, so the autosave below gives it the short delay. */
+/** True while sheetChangeWithCustom applies its change, so the autosave below gives it the short delay. */
 let inSheetChange = false;
 
 export const useCharacter = create<CharacterState>()((set, get) => ({
@@ -75,12 +77,13 @@ export const useCharacter = create<CharacterState>()((set, get) => ({
     if (entity === null) throw new Error("No character is open");
     set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved });
   },
-  sheetChange: (mutate) => {
+  sheetChange: (mutate) => get().sheetChangeWithCustom(get().custom, mutate),
+  sheetChangeWithCustom: (custom, mutate) => {
     const { entity, dirty, unsaved } = get();
     if (entity === null) throw new Error("No character is open");
     inSheetChange = true;
     try {
-      set({ entity: mutate(entity), dirty: true, unsaved: dirty && unsaved });
+      set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved });
     } finally {
       inSheetChange = false;
     }

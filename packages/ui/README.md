@@ -265,6 +265,11 @@ bun run test       # vitest
     its margin, and its body has no padding and no scroll of its own:
     the body is a flex column, and the owner lays out its parts and sets
     which of them scroll, for example two panes that scroll apart.
+    A dialog of the normal size can have a `rail`: a row between the title
+    and the body, for example a `StepRail`, which does not scroll with the
+    body. With `fixedHeight` it keeps one height, 640px or the height of the
+    window less its margin, when the body changes, and the body scrolls. At
+    600px and less it fills the screen as the others do (ORC-600).
     Styles: `src/dialog.css`.
   - `SidePanel`: Base UI Dialog, a modal panel at the right side of the
     window, over the page. It is the full height of the window and up to

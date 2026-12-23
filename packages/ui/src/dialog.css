@@ -63,6 +63,10 @@
   .ui-modal:where([data-fill]) {
     height: calc(100dvh - 32px);
   }
+  /* A dialog with a fixed height keeps its size when its body changes. */
+  .ui-modal:where([data-fixed-height]) {
+    height: min(640px, calc(100dvh - 32px));
+  }
   /* On a phone the dialog fills the screen. */
   @media (max-width: 600px) {
     .ui-modal {
@@ -115,6 +119,11 @@
       align-self: flex-start;
       margin-top: -6px;
     }
+  }
+  /* The row between the title and the body. The part in it draws its own line, as the step rail does. */
+  .ui-modal-rail {
+    flex: none;
+    padding: 0 20px;
   }
   .ui-modal-body {
     flex: 1 1 auto;

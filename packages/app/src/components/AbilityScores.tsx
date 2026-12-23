@@ -450,6 +450,7 @@ export function BoundedNumberField({
   max,
   value,
   onCommit,
+  disabled,
   className = "w-14 text-center",
 }: {
   label: string;
@@ -457,6 +458,7 @@ export function BoundedNumberField({
   max?: number;
   value: number | null;
   onCommit: (value: number) => void;
+  disabled?: boolean;
   /** The classes of the field, for its size and look. */
   className?: string;
 }) {
@@ -466,6 +468,7 @@ export function BoundedNumberField({
       min={min}
       max={max}
       value={value}
+      disabled={disabled}
       onValueChange={(n) => {
         if (n !== null && n >= min && (max === undefined || n <= max) && n !== value) onCommit(n);
       }}
