@@ -131,7 +131,7 @@ test.each(Object.keys(TABLE))("%s: no level from 2 to 20 counts an old open choi
   let before = stateOf(character(classKey, 1));
   for (let level = 2; level <= 20; level++) {
     const after = stateOf(e.addLevel(before.entity, classKey) as StrictEntity);
-    const names = levelUpChoices(before.steps, after.steps).map(
+    const names = levelUpChoices(before.steps, after.steps, []).map(
       ({ selection: { name, remaining } }) => `${name.replace("Ability Score Improvement or Feat", "ASI or Feat")} ${remaining}`,
     );
     if (names.length > 0) found[level] = names.sort();

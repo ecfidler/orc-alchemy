@@ -23,6 +23,7 @@ import {
   writeHitPoints,
 } from "./classes.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
+import { validRoll } from "./hit-dice.ts";
 import { addAClass } from "./new-character.ts";
 import { stepMark } from "./other-steps.ts";
 
@@ -182,7 +183,7 @@ function withReplacement(was: BuilderSelection, { old, next }: Replacement): Bui
  * `remaining`, as in the builder: for example the feat that stays after its improvement changes. `replacements` are those
  * of the draft: the old side of each is a locked option of the choices of spells, also before the new side is picked.
  */
-export function levelUpChoices(before: BuilderStep[], after: BuilderStep[], replacements: Replacement[] = []): LevelUpChoice[] {
+export function levelUpChoices(before: BuilderStep[], after: BuilderStep[], replacements: Replacement[]): LevelUpChoice[] {
   const id = (node: BuilderSelection) => node.actualPath.join("/");
   const old = new Map(before.flatMap((step) => treeNodes(step.selections, { picked: true })).map((node) => [id(node), node]));
   for (const replacement of replacements) {
@@ -233,7 +234,7 @@ export interface LevelUpPage {
  * pages that show for a reason that is not a choice: Class when the popup opened from the sheet, and Spells when a
  * replacement is possible.
  */
-export function levelUpPages(choices: LevelUpChoice[], hitPoints: LevelUpHitPoints, also: LevelUpPageId[] = []): LevelUpPage[] {
+export function levelUpPages(choices: LevelUpChoice[], hitPoints: LevelUpHitPoints, also: LevelUpPageId[]): LevelUpPage[] {
   const shows = new Set<LevelUpPageId>(["hit-points", "summary", ...also, ...choices.map(({ page }) => page)]);
   return PAGE_NAMES.filter(([id]) => shows.has(id)).map(([id, name]) => ({
     id,
@@ -296,6 +297,6 @@ export const rollLevelUp = (e: Engine, draft: StrictEntity, hp: LevelUpHitPoints
 
 /** The draft with a typed number for the new level. A number that is not from 1 to the die changes nothing. */
 export function typeLevelUp(e: Engine, draft: StrictEntity, hp: LevelUpHitPoints, value: number, content?: Content): StrictEntity {
-  if (!Number.isInteger(value) || value < 1 || value > hp.die) return draft;
-  return typeHitPoints(e, draft, hp.path, value, content);
+  const roll = validRoll(value, hp.die);
+  return roll === null ? draft : typeHitPoints(e, draft, hp.path, roll, content);
 }

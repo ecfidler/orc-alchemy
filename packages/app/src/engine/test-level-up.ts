@@ -44,7 +44,7 @@ export function levelUp(entity: StrictEntity, classKey: string, content: Content
     const after = stateOf(draft, content);
     const choices = levelUpChoices(before.steps, after.steps, replacements);
     const hitPoints = levelUpHitPoints(before, after, classKey);
-    const pages = levelUpPages(choices, hitPoints);
+    const pages = levelUpPages(choices, hitPoints, []);
     return { after, choices, hitPoints, pages, marks: Object.fromEntries(pages.map(({ name, left }) => [name, left])) };
   };
   return { before, start, show };

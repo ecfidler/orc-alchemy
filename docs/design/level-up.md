@@ -294,6 +294,10 @@ level.[^orc-582]
   takes away is the exception ([The control](#the-control)).
 * Older choices that are still open do not count. The Summary has one line
   about them ([Choices that are left](#choices-that-are-left)).
+* Known limit: the first Custom subclass gives free picks, such as feats
+  with no maximum. Those of a second Custom subclass do not show in the
+  popup, because their lists had no maximum before the level. The builder
+  has them.
 
 Scenarios:
 
