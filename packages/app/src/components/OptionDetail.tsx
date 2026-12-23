@@ -29,7 +29,7 @@ import {
 import { proficiencyNames } from "../engine/proficiencies.ts";
 import { raceDetailGives } from "../engine/race-gives.ts";
 import { soleSubrace, templateRace } from "../engine/race-step.ts";
-import { useBuilderCharacter, useBuiltCharacter } from "../state/builder-character.tsx";
+import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 
 /**
@@ -85,7 +85,7 @@ export function useRecord(contentType: ContentType, key: string, srd?: Record<st
  * the SRD list. Null while the SRD lists load, and for a key with no record, such as the engine's "Custom" option.
  */
 export function useBackgroundDetail(key: string): OptionDetail | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   const lists = useSrdLists();
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
   const record = useRecord(BACKGROUND_TYPE, key, lists?.backgrounds);
@@ -113,7 +113,7 @@ function useSubraceRecordOf(raceKey: string): SubraceRecordOf {
  * lists load, and for a key with no record.
  */
 export function useRaceDetail(key: string): OptionDetail | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   const lists = useSrdLists();
   const option = useMemo(() => templateRace(key, content), [content, key]);
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
@@ -152,7 +152,7 @@ function useSrdTraitText(key: string, subrace: string | undefined): TraitTextOf 
  * load, and for a race with no record or a key that is not one of its subraces.
  */
 export function useSubraceDetail(raceKey: string, subraceKey: string): OptionDetail | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   const lists = useSrdLists();
   const option = useMemo(() => templateRace(raceKey, content), [content, raceKey]);
   const record = useRecord(RACE_TYPE, raceKey, lists?.races);

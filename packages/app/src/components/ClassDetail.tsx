@@ -16,7 +16,7 @@ import {
 } from "../engine/class-detail.ts";
 import { type Content, type ContentType, engine } from "../engine/engine.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
-import { useBuiltCharacter } from "../state/builder-character.tsx";
+import { useBuilderContent } from "../state/builder-character.tsx";
 import { classIcon } from "./class-icons.ts";
 import { OptionDetailView, useOptionPack, useRecord } from "./OptionDetail.tsx";
 
@@ -31,7 +31,7 @@ function usePackHelp(contentType: ContentType, key: string): string | undefined 
  * else the SRD sentence. One build of a trial character; it is made again only when the class or the content changes.
  */
 function useClassFacts(key: string): OptionDetail | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   const help = usePackHelp(CLASS_TYPE, key);
   return useMemo(() => {
     try {
@@ -78,7 +78,7 @@ export function useMadeInParts<T>(content: Content, id: string, known: T | undef
  * character at each level, so it is made in short parts between the frames, and it is kept for the content.
  */
 function useClassFeatures(key: string): ClassFeatureRow[] | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   return useMadeInParts(content, key, knownClassFeatures(content, key), () => classFeatureSteps({ engine: engine(), content }, key));
 }
 
@@ -87,7 +87,7 @@ function useClassFeatures(key: string): ClassFeatureRow[] | null {
  * parts between the frames, as the table of a class.
  */
 function useSubclassFeatures(classKey: string, subclassKey: string): ClassFeatureRow[] | null {
-  const { content } = useBuiltCharacter();
+  const content = useBuilderContent();
   return useMadeInParts(content, `${classKey}/${subclassKey}`, knownSubclassFeatures(content, classKey, subclassKey), () =>
     subclassFeatureSteps({ engine: engine(), content }, classKey, subclassKey),
   );

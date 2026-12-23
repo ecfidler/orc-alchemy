@@ -8,7 +8,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { setVariantEncumbrance, variantEncumbrance } from "../items/facts.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { useInventory } from "../items/use-inventory.ts";
-import { useBuiltCharacter } from "../state/builder-character.tsx";
+import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useCharacterContent } from "../state/character.ts";
 import { useBuilderStatus } from "./builder-context.tsx";
 import type { ItemControls } from "./InventoryItemControls.tsx";
@@ -130,7 +130,7 @@ export function BuilderInventory() {
 
 /** The switch of the variant encumbrance (inventory.md "The mark"), off at the start, with the text of its rule. */
 function EncumbranceSwitch() {
-  const { entity } = useBuiltCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   const ruleId = useId();
   if (entity === null) return null;

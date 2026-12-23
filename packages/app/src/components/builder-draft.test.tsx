@@ -10,7 +10,7 @@ import { CUSTOM_PACK } from "../engine/custom.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { fighter20 } from "../engine/test-feats.ts";
 import { character } from "../engine/test-level-up.ts";
-import { BuilderCharacterProvider, createDraft, useBuiltCharacter } from "../state/builder-character.tsx";
+import { BuilderCharacterProvider, createDraft, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { getCharacter, getDraft } from "../storage/characters.ts";
 import { Selection } from "./Builder.tsx";
@@ -27,7 +27,7 @@ afterEach(resetBuilder);
 
 /** The controls of one builder step of the character that the controls work on, with no builder page around them. */
 function Step({ name }: { name: StepName }) {
-  const { selections, content, sheet } = useBuiltCharacter();
+  const { selections, content, sheet } = useBuilderEvaluation();
   const steps = useBuilderSteps(selections, content, sheet);
   const step = steps.find((s) => s.name === name)!;
   const each = (control: (selection: (typeof step.selections)[number]) => ReactNode) =>
@@ -119,6 +119,18 @@ test("the skills, a list with a Choose button or a picker, and Expertise", async
   await pickIn(section("Expertise: Rogue"), "Two Skills");
   await pickIn(section("Skill Expertise: Rogue"), "Stealth");
   expect(picksIn(section("Skill Expertise: Rogue"))).toEqual(["Stealth"]);
+  await unchanged();
+});
+
+test("a tool and a language", async () => {
+  const acolyte = engine().select(character("bard", 1), ["background"], "acolyte") as StrictEntity;
+  const { unchanged } = await openDraft("Proficiencies", acolyte);
+  const tools = screen.getByRole("group", { name: "Tools" });
+  await pickIn(within(tools).getAllByRole("region")[0], "Lute");
+  expect(picksIn(within(tools).getAllByRole("region")[0])).toEqual(["Lute"]);
+  const languages = screen.getByRole("group", { name: "Languages" });
+  await pickIn(within(languages).getAllByRole("region")[0], "Elvish");
+  expect(picksIn(within(languages).getAllByRole("region")[0])).toEqual(["Elvish"]);
   await unchanged();
 });
 

@@ -4,7 +4,7 @@
 import { FieldLabel, TextInput } from "@orc-alchemy/ui";
 import type { KeyboardEvent } from "react";
 import { NAME_KEY, setDescription, storedValue } from "../engine/description.ts";
-import { useBuiltCharacter } from "../state/builder-character.tsx";
+import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useDraft } from "./use-draft.ts";
 import { useMutation } from "./use-mutation.ts";
 
@@ -14,7 +14,7 @@ import { useMutation } from "./use-mutation.ts";
  * toast, and Enter does not call it: the player stays on the Name step.
  */
 export function NameStep({ autoFocus, onEnter }: { autoFocus: boolean; onEnter: () => void }) {
-  const { entity } = useBuiltCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   const stored = entity ? storedValue(entity, NAME_KEY) : "";
   const { text, setText, commit } = useDraft(stored, (text) => run((e, entity) => setDescription(e, entity, NAME_KEY, text)));

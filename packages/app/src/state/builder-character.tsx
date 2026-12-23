@@ -4,10 +4,8 @@
 // apart from the open one, and that nothing saves.
 import { createContext, type ReactNode, useContext } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
-import { characterContent } from "../engine/custom.ts";
 import type { Content, StrictEntity } from "../engine/engine.ts";
-import { useCharacter, useCharacterBuild } from "./character.ts";
-import { useHomebrew } from "./homebrew.ts";
+import { useCharacter, useCharacterBuild, useContentWith } from "./character.ts";
 
 /** What a control knows of its character. The store of the open character has these members too, with more. */
 export interface BuilderCharacter {
@@ -57,16 +55,15 @@ export function useBuilderCharacter<T>(select: (character: BuilderCharacter) => 
 
 /** What the character builds against: the loaded content with the custom content of the character (characterContent). */
 export function useBuilderContent(): Content {
-  const custom = useBuilderCharacter((character) => character.custom);
-  const content = useHomebrew((state) => state.content);
-  return characterContent(content, custom);
+  return useContentWith(useBuilderCharacter((character) => character.custom));
 }
 
 /**
  * The character that the controls work on, built with its content, as { entity, content, built, sheet, selections };
- * built, sheet and selections are null with no character. A page of the open character uses useOpenCharacter.
+ * built, sheet and selections are null with no character. A control that needs only the entity or the content uses the
+ * hooks above, which build nothing. A page of the open character uses useOpenCharacter.
  */
-export function useBuiltCharacter() {
+export function useBuilderEvaluation() {
   const entity = useBuilderCharacter((character) => character.entity);
   const content = useBuilderContent();
   return { entity, content, ...useCharacterBuild(entity, content) };

@@ -28,7 +28,7 @@ import { srdRaceCopy } from "../engine/custom-race.ts";
 import { withPickedSubrace } from "../engine/custom-subrace.ts";
 import { type Built2014, type Content, type ContentType, engine, type StrictEntity } from "../engine/engine.ts";
 import { withoutLostItems } from "../items/starting-picks.ts";
-import { useBuilderCharacter, useBuilderCharacterStore, useBuiltCharacter } from "../state/builder-character.tsx";
+import { useBuilderCharacter, useBuilderCharacterStore, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useBuilderStatus } from "./builder-context.tsx";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
@@ -347,7 +347,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const character = useBuilderCharacterStore();
   const custom = useBuilderCharacter((state) => state.custom);
-  const { built } = useBuiltCharacter();
+  const { built } = useBuilderEvaluation();
   const say = useBuilderStatus();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);

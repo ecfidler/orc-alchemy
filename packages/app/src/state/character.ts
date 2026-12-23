@@ -89,7 +89,11 @@ export const useCharacter = create<CharacterState>()((set, get) => ({
 
 /** What the open character builds against: the loaded content with its custom content (characterContent). */
 export function useCharacterContent(): Content {
-  const custom = useCharacter((state) => state.custom);
+  return useContentWith(useCharacter((state) => state.custom));
+}
+
+/** The loaded content with the custom content of a character (characterContent). */
+export function useContentWith(custom: object | undefined): Content {
   const content = useHomebrew((state) => state.content);
   return characterContent(content, custom);
 }
@@ -101,7 +105,7 @@ export function useCharacterContent(): Content {
  * while the save status must say so: not for a sheet change that is on its
  * way to the record. content is what it builds against (useCharacterContent).
  * It is for a page of the open character. A control of the builder uses
- * useBuiltCharacter (builder-character.tsx), because it can work on a draft.
+ * useBuilderEvaluation (builder-character.tsx), because it can work on a draft.
  */
 export function useOpenCharacter() {
   const entity = useCharacter((state) => state.entity);

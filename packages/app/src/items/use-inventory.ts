@@ -11,6 +11,7 @@ import { useSheetContent } from "../engine/sheet-content.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import { loadWeightRules, type WeightRules } from "../engine/weight-rules.ts";
+import { useBuilderContent } from "../state/builder-character.tsx";
 import { useCharacter, useCharacterContent } from "../state/character.ts";
 import { itemInfoOf } from "./equipped.ts";
 import { SIZES, type Size } from "./facts.ts";
@@ -68,11 +69,11 @@ const raceSizeOf =
   };
 
 /**
- * The size of a race for the open character; the size Medium for a race whose record has none. "loading" until the SRD races
+ * The size of a race for the character of the builder controls; the size Medium for a race whose record has none. "loading" until the SRD races
  * load, and "unknown" when that load failed. A race of a pack does not wait for the load.
  */
 export function useRaceSize(raceKey: string): Size | "loading" | "unknown" {
-  const { homebrew } = useCharacterContent();
+  const { homebrew } = useBuilderContent();
   const [races, setRaces] = useState<Rec[] | "loading" | "unknown">("loading");
   useEffect(() => {
     let live = true;
