@@ -5,6 +5,7 @@ import { type ReactNode, useId, useState } from "react";
 import { EntryText } from "../../src/compendium/EntryText.tsx";
 import { type Block, loadSrdClass, loadSrdText, type SrdClass, type SrdInvocation, type SrdSubclass } from "../../src/compendium/srd-text.ts";
 import { useLoaded } from "../../src/compendium/use-loaded.ts";
+import { SubclassDetail } from "../../src/components/ClassDetail.tsx";
 import { ChooseAction } from "../../src/components/MainPick.tsx";
 import { SelectionControl, usePick, useUnavailable } from "../../src/components/SelectionControl.tsx";
 import { Heading } from "../../src/components/selection-heading.tsx";
@@ -12,7 +13,7 @@ import type { BuilderOption, BuilderSelection } from "../../src/engine/builder.t
 import { subclassDescription } from "../../src/engine/class-detail.ts";
 import { hasSearch, shownOptions } from "../../src/engine/selection-control.ts";
 
-type TextOf = (option: { key: string; name: string }) => ReactNode;
+type TextOf = (option: { key: string; name: string; place: ListPanelPlace }) => ReactNode;
 
 const plainName = (name: string) => name.replace(/\.$/, "").replaceAll("’", "'").toLowerCase();
 
@@ -35,11 +36,47 @@ function optionBlocks(srd: SrdClass, name: string): Block[] | undefined {
 
 const Name = ({ children }: { children: ReactNode }) => <h4 className="text-[24px] leading-tight font-semibold">{children}</h4>;
 
-/** The text of a subclass: one sentence, each feature with its level and its full text, and then the story of the SRD. */
+/**
+ * The features by level, with the look of the table of the builder. The names are those of the SRD, as in the texts
+ * below it: the engine has other names for some, such as "Skill Proficiency" for Bonus Proficiencies.
+ */
+function LevelTable({ subclass }: { subclass: SrdSubclass }) {
+  const levels = [...new Set(subclass.features.map((f) => f.level))];
+  return (
+    <table className="w-full border-collapse text-left">
+      <thead>
+        <tr className="font-sans text-[12.5px]">
+          <th scope="col" className="w-14 pb-1 font-bold">
+            Level
+          </th>
+          <th scope="col" className="pb-1 font-bold">
+            Features
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {levels.map((level) => (
+          <tr key={level} className="border-t border-rule align-top">
+            <td className="pt-1 font-sans text-[12px] text-ink-muted">{level}</td>
+            <td className="py-0.5 text-[15px]">
+              {subclass.features
+                .filter((f) => f.level === level)
+                .map((f) => f.name)
+                .join(", ")}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The text of a subclass: one sentence, the level table, each feature with its level and its full text, and then the story of the SRD. */
 function SubclassText({ subclass }: { subclass: SrdSubclass }) {
   return (
     <div className="space-y-4 text-[16px]">
       <p>{subclassDescription(subclass.key, undefined)}</p>
+      <LevelTable subclass={subclass} />
       {subclass.features.map((feature) => (
         <section key={`${feature.level} ${feature.name}`} className="space-y-1 border-t border-rule pt-3">
           <h5 className="flex items-baseline gap-3 text-[18px] leading-tight font-semibold">
@@ -88,7 +125,7 @@ function OptionPanel({
       detail={(item, place) => (
         <div className="space-y-2.5">
           {place === "panel" && <Name>{item.label}</Name>}
-          {textOf({ key: item.value, name: item.label })}
+          {textOf({ key: item.value, name: item.label, place })}
         </div>
       )}
       action={action}
@@ -140,9 +177,9 @@ export function ClassChoice({ selection, classKey }: { selection: BuilderSelecti
   if (srd === undefined && !failed) return null;
   if (!srd) return <SelectionControl selection={selection} />;
   if (selection.tags.includes("subclass")) {
-    const textOf: TextOf = ({ key }) => {
+    const textOf: TextOf = ({ key, name, place }) => {
       const subclass = srd.subclasses.find((s) => s.key === key);
-      return subclass && <SubclassText subclass={subclass} />;
+      return <>{subclass ? <SubclassText subclass={subclass} /> : <SubclassDetail classKey={classKey} optionKey={key} name={name} place={place} />}</>;
     };
     return <PickPanel selection={selection} noun="subclass" textOf={textOf} />;
   }
