@@ -122,7 +122,9 @@ function withoutReplacement(before: StrictEntity, draft: StrictEntity, { path, o
     selections.splice(listAt, 0, { ...list, [OPTIONS]: options });
     return { ...owner, [SELECTIONS]: selections };
   };
-  return changeOptionAt(rootOf(draft), ownerPath, withOld, () => rootOf(draft));
+  return changeOptionAt(rootOf(draft), ownerPath, withOld, () => {
+    throw new Error(`The draft has no ${ownerPath.join(" / ")}`);
+  });
 }
 
 const otherReplacements = ({ replacements }: LevelUpDraft, { path }: Replacement) => replacements.filter((r) => pathKey(r.path) !== pathKey(path));
