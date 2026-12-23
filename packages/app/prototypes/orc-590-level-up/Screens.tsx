@@ -1,6 +1,6 @@
 // PROTOTYPE (ORC-590), throwaway: the sheet with its row of buttons, and the class block of the builder.
 import { Button, ButtonLink, PixelIcon, Toast } from "@orc-alchemy/ui";
-import { useId } from "react";
+import { type ComponentProps, useId, useState } from "react";
 import { Link } from "react-router";
 import { CharacterSheet } from "../../src/components/CharacterSheet.tsx";
 import { classIcon } from "../../src/components/class-icons.ts";
@@ -18,8 +18,8 @@ import { LOOK, type Look } from "./Pages.tsx";
 import { type FrameKind, LevelUpPopup } from "./Popup.tsx";
 import { type CharacterId, LevelUpProvider, type Start, useLevelUp } from "./run.tsx";
 
-const MAX_REASON = "Level 20 is the highest level.";
-const NO_CLASS_REASON = "Choose a class in the builder first.";
+const MAX_REASON = "You cannot level up: level 20 is the highest level.";
+const NO_CLASS_REASON = "You cannot level up: choose a class in the character builder first.";
 
 interface ScreenProps {
   character: CharacterId;
@@ -44,7 +44,6 @@ const nothing = () => {};
 
 function SheetView() {
   const { saved, open, change } = useLevelUp();
-  const reasonId = useId();
   const { sheet } = saved;
   const reason = sheet.classes.length === 0 ? NO_CLASS_REASON : sheet.totalLevel >= 20 ? MAX_REASON : null;
   // The class with the highest level is picked at the open.
@@ -75,23 +74,56 @@ function SheetView() {
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 @max-[719px]:[&_.ui-button>.ui-icon]:hidden">
             <span className="text-sm text-ink-muted">Saved</span>
             <RestButton sheet={sheet} onRest={nothing} />
-            <Button icon="up" disabled={reason !== null} aria-describedby={reason ? reasonId : undefined} onClick={() => first && open(first.key)}>
-              Level up
-            </Button>
+            <LevelUpButton icon="up" reason={reason} onClick={() => first && open(first.key)} />
             <ButtonLink icon="pencil" render={<Link to="/" />}>
               Edit
             </ButtonLink>
             <Button icon="external">Export</Button>
           </div>
         </div>
-        {reason && (
-          <p id={reasonId} className="mt-1.5 text-right font-sans text-[13.5px] text-ink-muted">
-            You cannot level up: {reason.charAt(0).toLowerCase() + reason.slice(1)}
-          </p>
-        )}
       </div>
       <CharacterSheet sheet={sheet} play={play} characterId={`orc-590-${sheet.name}`} />
     </main>
+  );
+}
+
+/**
+ * The Level up button. When the character cannot level up, the button is disabled and keeps its place in the Tab order,
+ * and the reason is a tooltip: under the mouse, with the keyboard focus, and after a tap on a phone.
+ */
+function LevelUpButton({
+  reason,
+  onClick,
+  ...props
+}: { reason: string | null; onClick: () => void } & Omit<ComponentProps<typeof Button>, "children" | "onClick">) {
+  const id = useId();
+  const [shows, setShows] = useState(false);
+  if (reason === null)
+    return (
+      <Button {...props} onClick={onClick}>
+        Level up
+      </Button>
+    );
+  return (
+    <span
+      className="relative inline-flex"
+      onPointerEnter={() => setShows(true)}
+      onPointerLeave={(event) => event.pointerType === "mouse" && setShows(false)}
+      onFocus={() => setShows(true)}
+      onBlur={() => setShows(false)}
+      onKeyDown={(event) => event.key === "Escape" && setShows(false)}
+    >
+      <Button {...props} disabled focusableWhenDisabled aria-describedby={id}>
+        Level up
+      </Button>
+      <span
+        id={id}
+        role="tooltip"
+        className={`absolute top-full right-0 z-10 mt-1.5 w-max max-w-[260px] bg-ink px-2.5 py-1.5 font-sans text-[13px] leading-snug text-paper ${shows ? "" : "sr-only"}`}
+      >
+        {reason}
+      </span>
+    </span>
   );
 }
 
@@ -158,21 +190,17 @@ function BuilderView() {
                     canRaise={!full}
                     onLevel={(to) => to > level && change((entity) => raiseLevel(engine(), entity, key, level, to, "average"))}
                   />
-                  <Button
+                  <LevelUpButton
                     aria-label={`Level up ${option.name}`}
-                    disabled={full}
-                    title={full ? MAX_REASON : undefined}
+                    reason={full ? MAX_REASON : null}
                     onClick={() => open(key, true)}
                     className={HEAD_BUTTON}
-                  >
-                    Level up
-                  </Button>
+                  />
                   <span className="inline-flex items-center gap-2">
                     <Button className={HEAD_BUTTON}>About</Button>
                     <Button className={HEAD_BUTTON}>Change</Button>
                   </span>
                 </span>
-                {full && <p className="w-full text-right font-sans text-[13.5px] text-ink-muted">{MAX_REASON}</p>}
               </>
             }
           >

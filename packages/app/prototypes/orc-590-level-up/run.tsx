@@ -124,7 +124,7 @@ export function LevelUpProvider({ character, start = {}, children }: { character
       const picks = lost();
       const name = saved.sheet.name ?? "The character";
       if (run.draft !== run.start && picks.length > 0) {
-        const yes = await confirm(`Stop leveling up? ${name} stays at level ${saved.sheet.totalLevel}.`, "Stop leveling up", "Keep going", {
+        const yes = await confirm(`Stop leveling up? ${name} stays at level ${saved.sheet.totalLevel}.`, "Stop leveling up", "Continue", {
           strong: "cancel",
           body: <Lost rows={picks} />,
         });
@@ -142,7 +142,7 @@ export function LevelUpProvider({ character, start = {}, children }: { character
       if (run === null || run.classKey === key) return;
       const picks = lost();
       if (run.draft !== run.start && picks.length > 0) {
-        const yes = await confirm("Change the class? This removes the picks you made for this level.", "Change the class", "Cancel", {
+        const yes = await confirm("Change the class? This removes the choices you made for this level.", "Change the class", "Cancel", {
           strong: "cancel",
           body: <Lost rows={picks} />,
         });
@@ -199,7 +199,7 @@ function picksText(picks: NewPick[], swaps: Record<string, Replacement>, steps: 
 
 const Lost = ({ rows }: { rows: { name: string; text: string }[] }) => (
   <div className="space-y-1.5 text-[15px]">
-    <p>These picks go away:</p>
+    <p>These picks will not be saved:</p>
     <ul className="list-disc space-y-0.5 pl-5">
       {rows.map((row) => (
         <li key={row.name + row.text}>

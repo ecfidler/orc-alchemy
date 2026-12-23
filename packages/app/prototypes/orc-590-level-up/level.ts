@@ -135,10 +135,10 @@ export const PAGE_NAMES: Record<PageId, string> = {
   class: "Class",
   "hit-points": "Hit points",
   choices: "Class choices",
-  improvement: "Improvement or feat",
+  improvement: "ASI or Feat",
   proficiencies: "Proficiencies",
   spells: "Spells",
-  changes: "Changes",
+  changes: "Summary",
 };
 
 /** The pages that show: only those with something to do, and the changes at the end (ORC-586). */

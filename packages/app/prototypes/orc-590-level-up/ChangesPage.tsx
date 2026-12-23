@@ -57,7 +57,7 @@ export function ChangesPage({ frame, columns }: { frame: Frame; columns: "one" |
         </Group>
       )}
       {changes.grown.length > 0 && (
-        <Group title="Features that grow">
+        <Group title="Features that scale">
           {changes.grown.map((g) => (
             <article key={g.name}>
               <h4 className="text-[17px] leading-snug font-semibold">{g.name}</h4>
@@ -96,7 +96,7 @@ export function ChangesPage({ frame, columns }: { frame: Frame; columns: "one" |
                 </Row>
               ) : (
                 <Row key={line.label} label={line.label} changes={line.changes}>
-                  {line.changes.length} went up
+                  {line.changes.length} scores increased
                 </Row>
               ),
             )}
@@ -131,14 +131,14 @@ export function ChangesPage({ frame, columns }: { frame: Frame; columns: "one" |
                   {i < left.length - 1 ? ", " : "."}
                 </span>
               ))}{" "}
-              You can also choose later in the builder.
+              You can also choose later in the character builder.
             </p>
           )}
           {older > 0 && (
             <p>
               Choices from earlier levels are still open.{" "}
               <Button variant="plain" className="underline" onClick={() => {}}>
-                Open the builder
+                Open the character builder
               </Button>
             </p>
           )}

@@ -119,11 +119,16 @@ const definition: PrototypeDefinition = {
           note: "The button is in the class block. The popup skips the class page, and Back goes to it. The class block here is a drawing: About and Change do nothing.",
           render: () => <BuilderScreen character="fighter5" />,
         },
-        { id: "level-20", label: "Level 20", note: "The button is off, with the reason under the row.", render: () => <SheetScreen character="fighter20" /> },
+        {
+          id: "level-20",
+          label: "Level 20",
+          note: "The button is off. The reason is a tooltip: point at the button, or tap it on a phone.",
+          render: () => <SheetScreen character="fighter20" />,
+        },
         {
           id: "no-class",
           label: "No class",
-          note: "A character with no class cannot level up on the sheet.",
+          note: "A character with no class cannot level up on the sheet. The reason is a tooltip.",
           render: () => <SheetScreen character="noclass" />,
         },
       ],
