@@ -48,12 +48,7 @@ function inlineEverything(): Plugin {
           // In an inline script, "</script" ends the element, and "<!--" before "<script" changes how the browser reads
           // the rest. The first is safe to escape. The second cannot be escaped in each place it can be, so it stops the build.
           if (/<!--/.test(output.code) && /<script/i.test(output.code)) throw new Error('The script holds "<!--" and "<script": it cannot go inline.');
-          // Vite leaves __VITE_PRELOAD__ at each dynamic import, for a list of files to preload. One script has none.
-          // The Artifact server refuses a page with a literal U+FFFD, so the script gets the escape.
-          const code = output.code
-            .replace(/<\/script/gi, "<\\/script")
-            .replaceAll("__VITE_PRELOAD__", "void 0")
-            .replaceAll("\uFFFD", "\\uFFFD");
+          const code = output.code.replace(/<\/script/gi, "<\\/script");
           page = page.replace(
             new RegExp(`<script[^>]*src="[^"]*${escapeRegExp(fileName)}"[^>]*></script>`),
             () => `<script type="module" id="proto-js">${code}</script>`,
