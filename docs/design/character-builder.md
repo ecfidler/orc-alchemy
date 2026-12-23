@@ -337,6 +337,11 @@ step.[^orc-330]
   scroll cue of the [Theme spec](theme.md#controls) ("Scroll cue") on
   each side that has more steps. The shade is under the text of the
   steps. When the ten steps fit, no shade shows.[^orc-504]
+* The rail scrolls only sideways, never up and down. So in a browser
+  that always shows scrollbars, it has no scrollbar when the ten steps
+  fit, and only the one along its bottom when they do not. The ten
+  steps fit a window 1280px wide, also when the page has a scrollbar of
+  15px.[^orc-595]
 * The step title is an `<h2>` with "Step 4 of 10" at its right.
 * Back and Next are below the step. Next names the step that follows:
   "Next: Background". The Name step has no Back. The Description step
@@ -399,6 +404,13 @@ Scenarios of the scroll cue:[^orc-504]
   at the left side only.
 * **Given** a page 1280px wide, **when** the ten steps fit, **then** no
   shade shows.
+
+Scenarios of the scrollbar:[^orc-595]
+
+* **Given** a browser that shows scrollbars and a page 1280px wide,
+  **when** the ten steps fit, **then** the rail has no scrollbar.
+* **Given** a page 390px wide, **when** the user scrolls the rail,
+  **then** it moves sideways and not up or down.
 
 ## The summary card
 
@@ -1629,3 +1641,4 @@ one depends only on parts of the frame.
 [^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>
