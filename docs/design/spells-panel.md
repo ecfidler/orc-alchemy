@@ -84,9 +84,9 @@ rule.[^orc-265]
   The Save button shows only after a failed save. Since ORC-488, a
   builder change keeps the same status: its draft is written at once,
   and the record saves after the delay.
-* The app has no undo for a sheet change, with two exceptions: a cast and
-  a new level. The [Level up spec](level-up.md#the-note-with-undo) has the
-  Undo of a level. A cast has an Undo button in its status toast while the toast shows. The
+* The app has no undo for a sheet change, with some exceptions: a cast, a
+  change of an item ([Inventory spec](inventory.md)) and a new level
+  ([Level up spec](level-up.md#the-note-with-undo)). A cast has an Undo button in its status toast while the toast shows. The
   undo is one sheet change and saves as one. See
   [Casting a spell](sheet-interactivity.md#casting-a-spell).[^orc-502]
   A second click reverses a

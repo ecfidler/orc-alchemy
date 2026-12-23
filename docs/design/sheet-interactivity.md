@@ -492,8 +492,8 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
 
 ## The Rest button
 
-* One **Rest** button is in the action row, before Edit. It has the moon
-  icon of the pixel icon set, before its label.
+* One **Rest** button is in the action row, before Level up and Edit. It
+  has the moon icon of the pixel icon set, before its label.
 * It opens a menu: **Short rest**, **Long rest** and **Dawn recharge**
   (ORC-573).[^orc-573] The menu
   has Dawn recharge only when the character has one feature or more with Dawn
@@ -502,8 +502,9 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
   recharge" (ORC-486).
 * The icon is an addition to the label, as the Theme spec says for each
   icon. When the action row is narrower than 720px, the button shows the
-  label only, as Save, Edit and Export do. The row stays on one line at
-  390px.
+  label only, as Save, Edit and Export do. On a phone the row takes two
+  lines, because it also has the Level up button
+  ([Level up spec](level-up.md#on-the-sheet)).
 * Each entry opens a dialog. A rest is a bulk action, and the dialog is
   its confirmation.
 
@@ -861,8 +862,8 @@ the toast of the cast (ORC-487).[^orc-502]
 * After a click on Undo, the focus goes back to where it was before it
   went into the toast, as after the X.
 * The app keeps the state before the cast with the toast. It has no
-  general undo stack. The only other Undo of play is that of a new level,
-  which puts back the whole character
+  general undo stack. The Undo of a new level is a different one: it puts
+  back the whole character
   ([Level up spec](level-up.md#the-note-with-undo)).[^orc-587]
 
 # Conditions and statuses

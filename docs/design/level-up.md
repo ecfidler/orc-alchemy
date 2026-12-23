@@ -60,6 +60,8 @@ Do not copy these parts of the prototype:
 * The missing page Spells of a wizard. The list of a wizard has no maximum,
   and the prototype skips such a list
   ([Only the choices of the new level](#only-the-choices-of-the-new-level)).
+* The changes that its list does not have: the special attacks, such as
+  Martial Arts, and the damage of a cantrip ([Numbers](#numbers)).
 * "scores increased" on the lines for attacks and damage
   ([Numbers](#numbers)).
 * Text for SRD options only. The build also shows the text of an option
@@ -124,6 +126,8 @@ icon, between Rest and Edit.[^orc-585]
 
 Scenarios:
 
+* **When** the user opens the sheet panel of the builder, **then** it has
+  no Level up button.
 * **When** the sheet of a Bard 2 opens, **then** the action row has Rest,
   Level up, Edit and Export, in this order.
 * **When** the user clicks Level up on the sheet, **then** the popup opens
@@ -206,8 +210,10 @@ The popup is a `Dialog` of 720px with a fixed height.[^orc-590]
   class that the character does not have, it is "Level up: Wizard 1, a new
   class".
 * Under the title, a `StepRail` has one step for each page. The step of a
-  page with choices left has the left mark with their number. A page with
-  no hit points set counts as one.
+  page with choices left has the left mark with their number. The page Hit
+  points with nothing set counts as one. No step is faded: a page with
+  nothing to do does not show at all. The rail of the builder fades such a
+  step ([Theme spec](theme.md#controls)).
 * The page under the rail scrolls. The rail and the row of buttons do not.
   The popup has the same size on each page.
 * Each page starts with its name as the heading.
@@ -284,7 +290,8 @@ level.[^orc-582]
   takes no more than that. A spell that the wizard copied from a scroll is
   for the builder.
 * The old picks of that selection do not show in it as picks. They are not
-  options either, because the character has them.
+  options either, because the character has them. A pick that a replacement
+  takes away is the exception ([The control](#the-control)).
 * Older choices that are still open do not count. The Summary has one line
   about them ([Choices that are left](#choices-that-are-left)).
 
@@ -330,7 +337,8 @@ The X, Escape and a click outside close the popup.[^orc-590]
 * With no pick made, the popup closes at once. Hit points alone, the
   choice of a class, or one half of a replacement are not picks here.
 * With a pick made, a question comes first. Its title is "Stop leveling
-  up? Wren Calloway stays at level 2." Its body is "These picks will not
+  up? Wren Calloway stays at level 2." The level in it is the character
+  level, and not the level of the class. Its body is "These picks will not
   be saved:" and the list of the picks, for example "College: College of
   Lore". A replacement is in the list as "Replaced: Sleep with Shatter".
 * The buttons are "Stop leveling up", a ghost button, and "Continue", the
@@ -349,6 +357,8 @@ Scenarios:
   2." shows with "Continue" focused.
 * **Given** that question, **when** the user clicks "Continue", **then**
   the popup is as it was.
+* **Given** a Fighter 3 / Rogue 2 and a pick for Rogue 3, **when** the user
+  presses Escape, **then** the question says "stays at level 5."
 
 ## The end
 
@@ -380,9 +390,10 @@ Scenarios:
 * The button "Multiclass", a ghost button with the plus icon, opens the
   other classes under the heading "Or start a new class". They are the
   class cards of "Add a class" in the
-  [builder](character-builder.md#a-second-class), with the same modal, the
-  button "Choose Wizard", and "Needs Int 13" for a class that the
-  character cannot take.
+  [builder](character-builder.md#a-second-class), with the same modal and
+  "Needs Int 13" for a class that the character cannot take. The button of
+  the modal is "Choose Wizard" and not "Add Wizard": it picks the class for
+  this level, and nothing is added before the end.
 * A new class that is picked gets a card beside the others: its name and
   "New class, level 1".
 * When the character has each class, the button "Multiclass" does not
@@ -400,20 +411,27 @@ Scenarios:
   sheet, **then** the Rogue is picked and its card says "Level 5 to 6".
 * **Given** a Bard with Intelligence 10, **when** the user clicks
   "Multiclass", **then** the Wizard is dimmed with "Needs Int 13".
-* **Given** a Bard 2 and the new class Rogue, **then** the title is "Level
-  up: Rogue 1, a new class".
+* **Given** a Bard 2, **when** the user chooses the new class Rogue,
+  **then** the title is "Level up: Rogue 1, a new class".
 * **Given** a College of Lore pick, **when** the user clicks the card of
   the Rogue, **then** the question "Change the class? This removes the
   choices you made for this level." shows.
+* **Given** no pick, **when** the user clicks the card of the Rogue,
+  **then** the class changes with no question.
+* **Given** a character with each class, **when** the page opens, **then**
+  it has no button "Multiclass".
 
 ## Hit points
 
 The page sets the hit points of the new level only.[^orc-587]
 
 * A segmented toggle has "Average" and "Roll or type".
-* When each earlier level of the class has the average, or the class is
-  new, "Average" is picked. When a level was rolled or typed, nothing is
-  picked, and the page waits.
+* When each earlier level of the class has the average, "Average" is
+  picked. Level 1 of the first class does not count, because it is the
+  maximum of the die. "Average" is also picked when no level is left to
+  look at: a new class, or level 2 of the first class.
+* When an earlier level was rolled or typed, or has no hit points, nothing
+  is picked, and the page waits. The builder calls such a class By level.
 * Beside the toggle are the button "Roll a d8", with the dice icon, and a
   number field for a number from 1 to the die. A roll can be repeated. Both
   are disabled while "Average" is picked. "Roll or type" starts at the
@@ -434,6 +452,8 @@ The page sets the hit points of the new level only.[^orc-587]
 
 Scenarios:
 
+* **Given** a Bard 1, **when** the page opens for level 2, **then**
+  "Average" is picked.
 * **Given** a Bard 2 whose level 2 has the average, **when** the page
   opens, **then** "Average" is picked and the row "From the d8" says 5.
 * **Given** a Bard 2 whose level 2 was rolled, **when** the page opens,
@@ -441,7 +461,14 @@ Scenarios:
 * **When** the user types 9 for a d8, **then** the hit points of the level
   do not change.
 * **Given** a Fighter 4 whose level 3 has no hit points, **when** the
-  popup adds level 5 with the average, **then** level 3 still has none.
+  player picks "Average" for level 5 and ends the popup, **then** level 3
+  still has none.
+* **Given** a Bard 2 with Constitution 14 whose level 3 has no hit points
+  set, **when** the player ends the popup, **then** the maximum rises by 2
+  and the builder marks the level as open.
+* **Given** a Fighter 3 with Constitution 15, **when** the player puts one
+  point in Constitution at level 4, **then** the maximum rises by 4 more,
+  one for each level.
 
 ## Class choices
 
@@ -494,6 +521,10 @@ Scenarios:
   Proficiencies" with "Level 3" and its full text.
 * **Given** a pack subclass, **when** the user clicks it, **then** the
   panel shows the text from the pack.
+* **When** the user clicks an invocation with a prerequisite in its list,
+  **then** the panel shows the prerequisite and the text.
+* **Given** a text file that does not load, **when** the page opens, **then**
+  the choice has the control of the builder and a pick works.
 
 ## ASI or Feat
 
@@ -516,13 +547,25 @@ Scenarios:
 
 * **Given** the card "Ability Score Improvement", **when** the user adds
   one point to Charisma, **then** the page says "Choose 1".
-* **Given** Charisma 20, **then** its plus button is disabled.
+* **Given** Charisma 20, **when** the page shows the ability boxes, **then**
+  the plus button of Charisma is disabled.
+* **Given** the card "Feat", **when** the user picks a homebrew feat that
+  gives one ability point and a skill, **then** the point is placed on this
+  page, and "Proficiencies" shows in the rail with the mark 1.
 
 ## Proficiencies
 
 The page has the skill, Expertise, tool and language choices of the new
 level, with the controls of the
-[Proficiencies step](character-builder.md#the-proficiencies-step).
+[Proficiencies step](character-builder.md#the-proficiencies-step). The list
+"Already has" of that step does not show here.
+
+Scenarios:
+
+* **When** a Rogue 5 levels up to 6, **then** the page has the two new
+  Expertise picks, and the two from level 1 are not options.
+* **When** a Ranger 5 picks giants as the favored enemy of level 6,
+  **then** the page shows with one language to pick.
 
 ## Spells
 
@@ -532,7 +575,8 @@ level, with the controls of the
 * The button opens the "Add spells" popup of the
   [builder](character-builder.md#the-spells-and-equipment-steps) on top.
   Its count is that of the new level. A spell that the character knows is
-  not in the list.
+  not in the list. The one exception is the spell that a replacement takes
+  away, which shows locked ([The control](#the-control)).
 * New invocations have the same form: their names, and "Add new
   invocation" or "Add new invocations". The button opens a wide dialog
   with the list, the prerequisite and the text of each invocation, and
@@ -582,7 +626,8 @@ Scenarios:
   right.
 * Under it are two boxes with an arrow between them: "Spell to replace"
   and "New spell". Each has the name of its pick, or "None", and a button
-  "Choose", or "Change" after a pick.
+  "Choose", or "Change" after a pick. For a screen reader, the name of the
+  button has its box: "Choose: Spell to replace", "Change: New spell".
 * A button opens the list with the text of each spell. "Spell to replace"
   has the known spells from before the level, not a new pick of the same
   level. "New spell" has the options of the list at the new level, so the
@@ -617,6 +662,15 @@ Scenarios:
 * **Given** Sleep under "Spell to replace", **when** the user opens "Add
   new spell", **then** Sleep has a lock and "This is the spell you
   replace."
+* **Given** a Bard who knows Charm Person, **when** the user opens the list
+  for "New spell", **then** Charm Person has a lock and "You know this
+  spell already."
+* **Given** a Warlock with Agonizing Blast, **when** the user replaces it
+  with Devil's Sight and ends the popup, **then** the character has Devil's
+  Sight and not Agonizing Blast.
+* **Given** a homebrew subclass with a list of known spells and picks from
+  before, **when** its class gains a level, **then** "Replace a spell"
+  shows for that list.
 
 ## An invocation with its own picks
 
@@ -631,8 +685,9 @@ Scenarios:
 
 * **Given** Book of Ancient Secrets with the ritual Alarm, **when** the
   user picks Devil's Sight as the new invocation, **then** the question
-  lists Alarm. **When** the user clicks Cancel, **then** "New invocation"
-  says "None".
+  lists Alarm.
+* **Given** that question, **when** the user clicks Cancel, **then** "New
+  invocation" says "None".
 
 # What happens in play
 
@@ -657,6 +712,8 @@ Scenarios:
 
 * **Given** a Cleric 5 at 28 of 38 hit points, **when** level 6 raises the
   maximum to 45, **then** the character has 35 of 45.
+* **Given** a character with full hit points, **when** the level is done,
+  **then** it has the new maximum.
 * **Given** a character at 0 hit points with one failed death save,
   **when** the level is done, **then** it is at 0 with one failed death
   save.
@@ -694,6 +751,13 @@ replacement takes its spell away, as the
 [Sheet interactivity spec](sheet-interactivity.md#concentration) says for
 a spell that is no longer known.
 
+Scenarios:
+
+* **Given** a concentration on Faerie Fire, **when** the level replaces
+  Faerie Fire with Shatter, **then** the mark on Faerie Fire stays.
+* **Given** 5 temporary hit points, the condition Poisoned and inspiration,
+  **when** the level is done, **then** the character still has them.
+
 # The Summary
 
 The last page lists everything that changes on the sheet. It is the only
@@ -711,6 +775,11 @@ not show:
 4. Numbers
 5. Proficiencies
 
+Scenarios:
+
+* **When** the Summary of a Barbarian 5 opens, **then** the groups are "New
+  features" and "Numbers", and no other heading shows.
+
 ## Choices that are left
 
 Above the list, a box with one or two lines shows when a choice is open.
@@ -726,11 +795,17 @@ Above the list, a box with one or two lines shows when a choice is open.
 
 Scenarios:
 
-* **Given** no spell and no hit points picked, **then** the line says
+* **Given** no spell and no hit points picked, **when** the Summary opens,
+  **then** the line says
   "Still to choose: Hit points, Spells. You can also choose later in the
   character builder."
-* **Given** each choice of the level made and none open before, **then**
-  no box shows.
+* **Given** each choice of the level made and none open before, **when**
+  the Summary opens, **then** no box shows.
+* **Given** each choice of the level made and one skill open from level 1,
+  **when** the Summary opens, **then** the box has only the line about
+  earlier levels.
+* **Given** only a starting equipment choice open, **when** the Summary
+  opens, **then** no box shows.
 * **Given** a College of Lore pick, **when** the user clicks "Open the
   character builder", **then** the question "Stop leveling up?" shows
   first.
@@ -770,10 +845,12 @@ Scenarios:
 
 * **When** a Fighter 4 levels up to 5, **then** "New features" has "Extra
   Attack" with its full text.
-* **Given** a homebrew feature, **then** the text of the sheet shows under
-  its name.
-* **Given** a text of 900 characters, **then** it ends with "…" and "Show
-  all" is under it.
+* **Given** a homebrew feature, **when** the Summary opens, **then** the
+  text of the sheet shows under its name.
+* **Given** a text of 900 characters, **when** the Summary opens, **then**
+  the text ends with "…" and "Show all" is under it.
+* **Given** a class text file that does not load, **when** the Summary
+  opens, **then** each new feature has the text of the sheet.
 
 ## Features that scale
 
@@ -806,15 +883,21 @@ One line for each of these, when it changes:
   feature.
 * "Always prepared", with the names.
 * "3rd-level spells to prepare from", for a class that prepares from its
-  whole list. The line says "19 spells" and opens to the names.
+  whole list. The line has the number of spells, "17 spells", and opens to
+  the names. The spells that are always prepared do not count: they have
+  their own line.
 * "Spells you can prepare", with the old and the new number.
 * "3rd-level slots", with the old and the new number.
 * "Pact slots", for example "2 of 2nd level → 2 of 3rd level".
 
 Scenarios:
 
-* **When** a Cleric 4 levels up to 5, **then** the line "3rd-level spells
-  to prepare from" says "19 spells", and a click shows their names.
+* **When** a Life Cleric 4 levels up to 5, **then** "Always prepared" has
+  Beacon of Hope and Revivify, the line "3rd-level spells to prepare from"
+  says "17 spells", and a click shows their names.
+* **Given** Sleep replaced by Shatter, **when** the Summary opens, **then**
+  "Replaced spell" says "Sleep → Shatter", and Shatter is not in "New
+  spell".
 
 ## Numbers
 
@@ -825,7 +908,10 @@ One line for each kind of number that changes:
   tools, passive Perception, initiative, Armor Class, each speed, attack
   bonuses, damage, spell save DC and spell attack bonus.
 * Each resource by its name, "Ki points: 4 → 5", and the count of each
-  other feature, "Uses of Second Wind: 1 → 2".
+  other feature, "Uses of Indomitable: 1 → 2".
+* "Damage" has the weapons, the special attacks such as Martial Arts and
+  Breath Weapon, and the cantrips that attack, which grow at character
+  levels 5, 11 and 17. The sheet shows each of them in Attacks.
 * Each other value of a resource that changes, with its name on the sheet,
   such as the die of Bardic Inspiration or the damage of Rage.
 
@@ -842,9 +928,11 @@ A new value with nothing before it shows alone, with no arrow.
 
 Scenarios:
 
-* **When** the proficiency bonus of a Bard rises, **then** "Skills" says
-  "18 scores increased", and a click shows 18 skills with their old and
-  new bonus.
+* **When** a Bard 8 levels up to 9, **then** the line "Skills" says "18
+  scores increased", and a click shows 18 skills with their old and new
+  bonus.
+* **When** a Monk 4 levels up to 5, **then** "Damage" has Martial Arts
+  with 1d4 changed to 1d6.
 * **When** only Charisma rises, **then** the line "Ability scores" says
   "Charisma 16 (+3) → 18 (+4)".
 
@@ -856,15 +944,17 @@ names.
 
 Scenarios:
 
-* **Given** a new class Fighter, **then** the group has "Weapons" and
-  "Armor" with what a second class gets, and no saving throws.
+* **Given** a Wizard who takes Fighter 1, **when** the Summary opens,
+  **then** the group has "Weapons" and "Armor" with what a second class
+  gets, and no saving throws.
 
 # The note with Undo
 
 After the end, a yellow note at the place of the
 [status toast](sheet-interactivity.md#the-status-toast) says "Wren
-Calloway is now level 3." It has an Undo button and an X. It shows on the
-sheet and in the builder, where the level was made.[^orc-587]
+Calloway is now level 3." The level is the character level. The note has an
+Undo button and an X. It shows on the sheet and in the builder, where the
+level was made.[^orc-587]
 
 * **Undo** puts back the whole character from before the level: its
   choices, its play state and its custom content. A level that is lowered
@@ -908,6 +998,18 @@ Scenarios:
   "Level up undone."
 * **Given** the note on the sheet, **when** the user goes to the builder
   and back, **then** the note is gone.
+* **Given** a level that made a Fighter 3 / Rogue 2 a Rogue 3, **when** the
+  popup closes, **then** the note says "level 6."
+* **Given** a feat that the player customized in the popup, **when** the
+  user clicks Undo, **then** the custom copy is gone from the character.
+* **Given** the note, **when** the user opens the Level up popup and closes
+  it with Escape, **then** the note hides and shows again.
+* **Given** the note of level 3, **when** the user levels up to 4, **then**
+  the note says "level 4." and its Undo gives level 3.
+* **Given** the concentration note, **when** a level is done, **then** the
+  note of the level is in its place.
+* **When** the user clicks the X of the note, **then** the note goes away
+  and the character keeps the level.
 
 # Keyboard and screen reader
 
@@ -922,15 +1024,30 @@ Scenarios:
 * An arrow between two values reads "to".
 * "Show all" reads "Show all of Cutting Words".
 * The note is in a polite live region. Undo and the X are outside it.
-* After the end, and after Undo, the focus goes to the Level up button
-  that opened the popup. At level 20 the button is disabled and still
-  takes the focus.
+* After the end, the focus goes to the Level up button that opened the
+  popup. At level 20 the button is disabled and still takes the focus.
+* After Undo or the X of the note, the focus goes back to where it was
+  before it went into the note, as in
+  [Undo a cast](sheet-interactivity.md#undo-a-cast). When that element is
+  gone, for example in the block of a class that Undo removes, it goes to
+  the heading of the page or of the step.
 * Each control is 40px high or more on a phone.
+
+Scenarios:
+
+* **When** the user clicks Next, **then** the focus is on the heading of the
+  next page and the page is at its top.
+* **When** a screen reader reads the rail step of a page with one spell
+  left, **then** it says "Spells, choose 1".
+* **Given** the popup from the sheet, **when** the level is done, **then**
+  the focus is on Level up.
 
 # Speed
 
-The popup builds the draft again after each pick. On a desktop that took
-60 ms to 90 ms, and a raise of the level 150 ms to 400 ms. A pick shows the
+The popup builds the draft again after each pick. In Node, without a
+browser, that took 60 ms to 90 ms at best and up to 178 ms in the median,
+and a raise of the level 150 ms to 400 ms. The time in a browser and on a
+phone is not measured yet. A pick shows the
 busy state of
 [A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way).
 The app builds the list of the Summary only when that page opens.
@@ -954,6 +1071,9 @@ draft, the Summary and Undo fit both editions. These parts are for later:
   spell, an invocation, a Metamagic option, a Mystic Arcanum spell of the
   same level, the Fighting Style feat of a fighter, and a spell of Magic
   Initiate at any new level.
+* **Prepared spells.** A 2024 bard, sorcerer or warlock chooses its
+  prepared spells when it gains a level. The rise is then a pick on the
+  page Spells, and not only a line in the Summary.
 * **Two limits of a replacement.** An invocation cannot go while another
   invocation needs it (p. 71). A bard from level 10 can take the new spell
   from the cleric, druid and wizard lists too (p. 33).
@@ -994,7 +1114,9 @@ These changes are in the same pull request as this document:
 **[Sheet interactivity spec](sheet-interactivity.md)**
 
 * § The status toast: the note of a level, which has no timer.
-* § Undo a cast: the second Undo of the sheet is that of a level.
+* § Undo a cast: the Undo of a level, which puts back the whole character.
+* § The Rest button: Level up is between Rest and Edit, and the row takes
+  two lines on a phone.
 
 **[Spells panel spec](spells-panel.md)**
 
@@ -1049,8 +1171,10 @@ end with them open, and the builder shows them, as after the plus button.
 
 # Choices that no round asked
 
-The PR of this document lists these choices for the owner. Each is the
-smallest choice that agrees with the written rules.
+The PR of this document points the owner to this list. Each is the
+smallest choice that agrees with the written rules. The new texts, "Level
+up undone." and the lines for attacks and for values that go down, went to
+the owner with that PR.
 
 1. The reason in the tooltip also for a character with no class and in the
    class block, and after a tap on a phone. The owner chose the tooltip
@@ -1063,7 +1187,7 @@ smallest choice that agrees with the written rules.
    of the builder.
 6. A rolled number alone does not make the popup ask before it closes.
 7. "Open the character builder" goes to the first step with an open
-   choice.
+   choice. It closes the popup, so it asks first when there are picks.
 8. The note of a level hides while the Level up popup is open, and stays
    while another dialog is open.
 9. A closed or opened feature does not end the note. A new order of the
@@ -1071,9 +1195,14 @@ smallest choice that agrees with the written rules.
 10. The note of a level takes the place of the concentration note.
 11. The picked invocation shows as a new feature in the Summary.
 12. A resource whose die or damage changes has a line for it in Numbers.
-13. The popup gives a wizard two new spells for the level, also when the
+13. An older level with no hit points makes the page Hit points wait, as a
+    rolled level does.
+14. "Unnamed character" in the texts for a character with no name.
+15. After Undo, the focus goes back to where it was before the note.
+16. The damage of special attacks and of cantrips is in the line "Damage".
+17. The popup gives a wizard two new spells for the level, also when the
     spellbook has more than its minimum.
-14. The changes to the Theme spec go with the build tickets.
+18. The changes to the Theme spec go with the build tickets.
 
 # Out of scope
 
