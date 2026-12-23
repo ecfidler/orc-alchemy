@@ -33,7 +33,7 @@ import {
 import { engine } from "../engine/engine.ts";
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuiltCharacter } from "../state/builder-character.tsx";
 import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { ClassCards, ClassModal, ClassName, useClassName, useSplitClassName } from "./ClassCards.tsx";
@@ -55,7 +55,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   const run = useMutation();
   const say = useBuilderStatus();
   const [change, question] = useChangeQuestion();
-  const { entity, built } = useOpenCharacter();
+  const { entity, built } = useBuiltCharacter();
   const options = shownOptions(selection);
   const optionOf = (key: string) => selection.options.find((o) => o.key === key)!;
   const free = options.filter((o) => !o.selected);
@@ -237,7 +237,7 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
 /** The cards of the dialog of "Add a class", with what each class that the character cannot take needs. */
 function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (key: string) => void }) {
   const id = useId();
-  const { entity, content } = useOpenCharacter();
+  const { entity, content } = useBuiltCharacter();
   const splitClass = useSplitClassName();
   const needs = useMemo(
     () => (entity === null ? new Map<string, ClassNeeds>() : unavailableClasses(engine(), entity, content, options)),

@@ -28,7 +28,7 @@ import { srdRaceCopy } from "../engine/custom-race.ts";
 import { withPickedSubrace } from "../engine/custom-subrace.ts";
 import { type Built2014, type Content, type ContentType, engine, type StrictEntity } from "../engine/engine.ts";
 import { withoutLostItems } from "../items/starting-picks.ts";
-import { useCharacter, useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter, useBuilderCharacterStore, useBuiltCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useBuilderStatus } from "./builder-context.tsx";
 import { backgroundBuilder } from "./builders/BackgroundForm.tsx";
@@ -345,8 +345,9 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const { builder } = customizable;
   const contentType = builder.contentType as ContentType;
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useCharacter((state) => state.custom);
-  const { built } = useOpenCharacter();
+  const character = useBuilderCharacterStore();
+  const custom = useBuilderCharacter((state) => state.custom);
+  const { built } = useBuiltCharacter();
   const say = useBuilderStatus();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -371,7 +372,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     let held: string[][] | undefined;
     if (origin.from === "custom") initial = formRecord(origin.item);
     else {
-      const { entity } = useCharacter.getState();
+      const { entity } = character.getState();
       let copy: BuiltInCopy;
       if (origin.from === "pack") copy = { record: formRecord(origin.item) };
       else {
@@ -403,7 +404,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const saved = useCallback(
     (item: ItemRecord) => {
       if (session === null) throw new Error("No dialog is open");
-      const state = useCharacter.getState();
+      const state = character.getState();
       if (state.entity === null) throw new Error("No character is open");
       const path = [...selection.actualPath, session.key];
       return saveCopy(state.entity, state.custom, useHomebrew.getState().content, {
@@ -414,7 +415,7 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
         held: session.held,
       });
     },
-    [session, selection.actualPath, contentType],
+    [session, selection.actualPath, contentType, character],
   );
 
   // The Name problem (check) shows a key that another option has.
@@ -438,10 +439,10 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
   const sessionKey = session?.key;
   const elsewhere = useCallback(
     (languages: Choice[]): ReadonlySet<string> => {
-      const { entity, custom: now } = useCharacter.getState();
+      const { entity, custom: now } = character.getState();
       return heldElsewhereOrNone(entity, now, useHomebrew.getState().content, sessionKey, languages);
     },
-    [sessionKey],
+    [sessionKey, character],
   );
 
   function save(item: ItemRecord) {
@@ -451,12 +452,12 @@ export function useCustomize(selection: BuilderSelection, customizable: Customiz
     const { key } = next;
     const after = customizable.afterSave?.(next.entity, key, session.initial, item, next.content) ?? next.entity;
     // A starting equipment pick that the copy does not offer goes with the changes of its items from the Inventory (ORC-565).
-    const { entity: old, custom: oldCustom } = useCharacter.getState();
+    const { entity: old, custom: oldCustom } = character.getState();
     const before = old && { engine: engine(), entity: old, content: characterContent(useHomebrew.getState().content, oldCustom) };
     const entity = before ? withoutLostItems({ before, after, afterContent: next.content }) : after;
     // The Undo of the toast would write the old facts of those items back.
     if (entity !== after) say("");
-    useCharacter.getState().updateWithCustom(next.custom, () => entity);
+    character.getState().updateWithCustom(next.custom, () => entity);
     focusKey.current = key;
     setSession({ ...session, open: false });
   }

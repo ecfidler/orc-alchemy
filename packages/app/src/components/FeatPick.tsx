@@ -15,7 +15,7 @@ import { otherStepLines, stepMark } from "../engine/other-steps.ts";
 import { raceNames } from "../engine/race-step.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { keyToName } from "../engine/sheet-text.ts";
-import { useCharacter, useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter, useBuiltCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, type Customize, CustomizeButton, customizableFor, useCustomize } from "./CustomizeDialog.tsx";
@@ -183,8 +183,8 @@ interface FeatText {
  */
 function useFeatText(key: string): FeatText | null {
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useCharacter((state) => state.custom);
-  const { content } = useOpenCharacter();
+  const custom = useBuilderCharacter((state) => state.custom);
+  const { content } = useBuiltCharacter();
   const origin = optionOrigin(homebrew, custom, FEAT_TYPE, key);
   const builtIn = origin.from === "built-in";
   const { value: srdFeats } = useLoaded(builtIn ? "feats" : undefined, () => loadSrdText("feats"));

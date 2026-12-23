@@ -1,6 +1,6 @@
 // The builder (ORC-55): the open character's selections as steps, each selection
-// with the control of its rule (ORC-343). Each pick is an engine mutation through useCharacter's update, so it
-// autosaves. The step rail, the step title, Back and Next, and the left marks
+// with the control of its rule (ORC-343). Each pick is an engine mutation through useMutation, on the
+// open character here, so it autosaves. The step rail, the step title, Back and Next, and the left marks
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
 import { Button, ButtonLink, NoteCount, railMarkWords, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";

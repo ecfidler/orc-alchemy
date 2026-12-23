@@ -36,7 +36,7 @@ import { packItemByOptionKey } from "../engine/custom.ts";
 import { plainRecord } from "../engine/origin-detail.ts";
 import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuiltCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { SourceTag } from "./SourceTag.tsx";
@@ -67,7 +67,7 @@ const HELD_HINT = "Now pick the score to swap with. Escape puts it down.";
 export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const id = useId();
   const hintId = useId();
-  const { entity, built, selections, sheet } = useOpenCharacter();
+  const { entity, built, selections, sheet } = useBuiltCharacter();
   const key = keyAbility(sheet);
   const splitClass = useSplitClassName();
   const arrange = arrangeOrder(sheet, usePackClassAbilities(sheet?.classes[0]?.key));
@@ -391,7 +391,7 @@ function Grip() {
  */
 export function AbilityIncreases({ selection }: { selection: BuilderSelection }) {
   const id = useId();
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuiltCharacter();
   const run = useMutation();
   const { actualPath, max } = selection;
   const full = max !== null && selection.selected.length >= max;

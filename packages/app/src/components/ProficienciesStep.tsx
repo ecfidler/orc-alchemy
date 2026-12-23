@@ -6,14 +6,14 @@ import { type ReactNode, useId, useMemo } from "react";
 import { type BuilderSelection, type BuilderStep, templateShape } from "../engine/builder.ts";
 import { engine } from "../engine/engine.ts";
 import { fixedProficiencies, type ProficiencyGroup, proficiencyGroups, proficiencyNames } from "../engine/proficiencies.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuiltCharacter } from "../state/builder-character.tsx";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { SourceTag } from "./SourceTag.tsx";
 import { StepGroup } from "./StepGroup.tsx";
 
-/** The groups of the step, with the "Already has" items of the open character. */
+/** The groups of the step, with the "Already has" items of the character. */
 function useGroups(step: BuilderStep): ProficiencyGroup[] {
-  const { entity, built, content } = useOpenCharacter();
+  const { entity, built, content } = useBuiltCharacter();
   const { tops, picks } = useStepFrame();
   return useMemo(() => {
     const fixed = entity === null || built === null ? [] : fixedProficiencies({ engine: engine(), entity, built, content, tops, picks });

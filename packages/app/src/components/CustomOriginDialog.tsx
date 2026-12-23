@@ -36,7 +36,7 @@ import {
 } from "../engine/custom-origin.ts";
 import type { RaceCopy } from "../engine/custom-race.ts";
 import type { OptionDetail } from "../engine/origin-detail.ts";
-import { useCharacter } from "../state/character.ts";
+import { useBuilderCharacter, useBuilderCharacterStore } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Help, type ItemRecord, Section, WithChoices } from "./builders/fields.tsx";
 import { originLists } from "./builders/modifier-kinds.tsx";
@@ -434,8 +434,9 @@ export interface CustomOriginParts {
  */
 export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts | null {
   const content = useHomebrew((state) => state.content);
-  const custom = useCharacter((state) => state.custom);
-  const entity = useCharacter((state) => state.entity);
+  const character = useBuilderCharacterStore();
+  const custom = useBuilderCharacter((state) => state.custom);
+  const entity = useBuilderCharacter((state) => state.entity);
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The key of the block's button that gets the focus when the dialog closes; null for the button of the row.
@@ -461,7 +462,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
   }
 
   async function loadBase(key: string, subrace?: string | null): Promise<OriginBase> {
-    const state = useCharacter.getState();
+    const state = character.getState();
     const base = await baseRace(content, state.custom, key, state.entity, subrace);
     if (base === undefined) throw new Error(`Could not read the race ${baseName(key)}.`);
     return originBaseOf(key, base);
@@ -491,7 +492,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
 
   /** The save of the item with the character as it is now. Throws as saveCustomOrigin throws. */
   function saved(item: ItemRecord, baseKey: string, held: string[][]) {
-    const state = useCharacter.getState();
+    const state = character.getState();
     if (state.entity === null) throw new Error("No character is open");
     return saveCustomOrigin(state.entity, state.custom, useHomebrew.getState().content, { item, baseKey, selected, held });
   }
@@ -499,7 +500,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
   function save(item: ItemRecord, baseKey: string, held: string[][]) {
     if (session === null) return;
     const next = saved(item, baseKey, held);
-    useCharacter.getState().updateWithCustom(next.custom, () => next.entity);
+    character.getState().updateWithCustom(next.custom, () => next.entity);
     focusKey.current = next.key;
     setSession({ ...session, open: false });
   }

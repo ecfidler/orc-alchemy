@@ -13,14 +13,14 @@ import { engine } from "../engine/engine.ts";
 import { controlKind, hasSearch, picksMany, shownOptions, unavailableOptions } from "../engine/selection-control.ts";
 import { pickKey } from "../items/removed-mark.ts";
 import { isStartingSelection } from "../items/starting-picks.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuiltCharacter } from "../state/builder-character.tsx";
 import { useCompactCards, useRemovedPicks, useSectionName, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { usePendingMutation } from "./use-mutation.ts";
 
 /** The reason of each option of the selection that the character cannot take, by option key. */
 export function useUnavailable(selection: BuilderSelection): Map<string, string> {
-  const { entity, built, content } = useOpenCharacter();
+  const { entity, built, content } = useBuiltCharacter();
   const { tops, picks } = useStepFrame();
   return useMemo(
     () => (entity === null || built === null ? new Map() : unavailableOptions({ engine: engine(), entity, built, content, tops, picks }, selection)),

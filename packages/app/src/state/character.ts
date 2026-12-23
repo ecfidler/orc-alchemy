@@ -100,12 +100,22 @@ export function useCharacterContent(): Content {
  * sheet and selections are null with no character open. unsaved is true
  * while the save status must say so: not for a sheet change that is on its
  * way to the record. content is what it builds against (useCharacterContent).
+ * It is for a page of the open character. A control of the builder uses
+ * useBuiltCharacter (builder-character.tsx), because it can work on a draft.
  */
 export function useOpenCharacter() {
   const entity = useCharacter((state) => state.entity);
   const dirty = useCharacter((state) => state.dirty);
   const unsaved = useCharacter((state) => state.dirty && state.unsaved);
   const content = useCharacterContent();
+  return { entity, ...useCharacterBuild(entity, content), dirty, unsaved, content };
+}
+
+/**
+ * What the engine makes of a character with its content (characterContent), as { built, sheet, selections }; each is
+ * null without an entity.
+ */
+export function useCharacterBuild(entity: StrictEntity | null, content: Content) {
   const evaluation = useEvaluation(entity, content);
   const built = evaluation?.built ?? null;
   const sheetContent = useSheetContent(built, content);
@@ -113,7 +123,7 @@ export function useOpenCharacter() {
     () => (evaluation === null ? null : toSheet(evaluation.built, entity!, sheetContent, evaluation.selections)),
     [evaluation, entity, sheetContent],
   );
-  return { entity, built, sheet, selections: evaluation?.selections ?? null, dirty, unsaved, content };
+  return { built, sheet, selections: evaluation?.selections ?? null };
 }
 
 /**

@@ -29,7 +29,7 @@ import {
 import { proficiencyNames } from "../engine/proficiencies.ts";
 import { raceDetailGives } from "../engine/race-gives.ts";
 import { soleSubrace, templateRace } from "../engine/race-step.ts";
-import { useCharacter, useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter, useBuiltCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 
 /**
@@ -38,7 +38,7 @@ import { useHomebrew } from "../state/homebrew.ts";
  */
 export function useOptionPack(contentType: ContentType): (key: string) => string | undefined {
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useCharacter((state) => state.custom);
+  const custom = useBuilderCharacter((state) => state.custom);
   return (key) => {
     const origin = optionOrigin(homebrew, custom, contentType, key);
     return origin.from === "pack" ? origin.pack : origin.from === "custom" ? CUSTOM_PACK : undefined;
@@ -75,7 +75,7 @@ function useSrdLists(): Lists | null {
  */
 export function useRecord(contentType: ContentType, key: string, srd?: Record<string, unknown>[]): Record<string, unknown> | undefined {
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useCharacter((state) => state.custom);
+  const custom = useBuilderCharacter((state) => state.custom);
   const origin = optionOrigin(homebrew, custom, contentType, key);
   return origin.from === "built-in" ? srd?.find((r) => r.key === key) : (plainRecord(origin.item) as Record<string, unknown>);
 }
@@ -85,7 +85,7 @@ export function useRecord(contentType: ContentType, key: string, srd?: Record<st
  * the SRD list. Null while the SRD lists load, and for a key with no record, such as the engine's "Custom" option.
  */
 export function useBackgroundDetail(key: string): OptionDetail | null {
-  const { content } = useOpenCharacter();
+  const { content } = useBuiltCharacter();
   const lists = useSrdLists();
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
   const record = useRecord(BACKGROUND_TYPE, key, lists?.backgrounds);
@@ -113,7 +113,7 @@ function useSubraceRecordOf(raceKey: string): SubraceRecordOf {
  * lists load, and for a key with no record.
  */
 export function useRaceDetail(key: string): OptionDetail | null {
-  const { content } = useOpenCharacter();
+  const { content } = useBuiltCharacter();
   const lists = useSrdLists();
   const option = useMemo(() => templateRace(key, content), [content, key]);
   const names = useMemo(() => proficiencyNames(templateShape(content)), [content]);
@@ -135,7 +135,7 @@ export function useRaceDetail(key: string): OptionDetail | null {
  */
 function useSrdTraitText(key: string, subrace: string | undefined): TraitTextOf | null | undefined {
   const homebrew = useHomebrew((state) => state.content.homebrew);
-  const custom = useCharacter((state) => state.custom);
+  const custom = useBuilderCharacter((state) => state.custom);
   const builtIn = optionOrigin(homebrew, custom, RACE_TYPE, key).from === "built-in";
   const { value: srdText, failed } = useLoaded(builtIn ? "races" : undefined, () => loadSrdText("races"));
   const waiting = builtIn && srdText === undefined && !failed;
@@ -152,7 +152,7 @@ function useSrdTraitText(key: string, subrace: string | undefined): TraitTextOf 
  * load, and for a race with no record or a key that is not one of its subraces.
  */
 export function useSubraceDetail(raceKey: string, subraceKey: string): OptionDetail | null {
-  const { content } = useOpenCharacter();
+  const { content } = useBuiltCharacter();
   const lists = useSrdLists();
   const option = useMemo(() => templateRace(raceKey, content), [content, raceKey]);
   const record = useRecord(RACE_TYPE, raceKey, lists?.races);
