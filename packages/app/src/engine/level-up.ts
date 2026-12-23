@@ -80,9 +80,32 @@ export interface LevelUpChoice {
   /** The builder step that shows the selection. */
   step: StepName;
   page: LevelUpPageId;
-  /** The picks of the selection from before the level, which are not in `selection`. */
+  /**
+   * The picks of the selection that are not picks of the level, and not in `selection`: those from before the level,
+   * with the new side of a replacement in the place of its old side.
+   */
   had: string[];
+  /** The options that a replacement of the level locks, with their reasons. The caller shows them before the reasons of the builder. */
+  locked: Map<string, string>;
 }
+
+/** A kind of pick that a level can replace. 2024 has more of them (spec, "What 2024 needs"). */
+export type ReplacementKind = "spell" | "invocation";
+
+/**
+ * A replacement of the level (spec, "Replacing a spell or an invocation"): the pick that goes and the pick that comes,
+ * each null until it is picked. It is in the draft when it has both. level-up-replacement.ts has its rules.
+ */
+export interface Replacement {
+  kind: ReplacementKind;
+  /** The actualPath of the list that has the two picks. */
+  path: string[];
+  old: string | null;
+  next: string | null;
+}
+
+/** The reason of the pick that goes, in each list that could take it again. */
+export const replacedReason = (kind: ReplacementKind) => `This is the ${kind} you replace.`;
 
 // A level gives no choice on these steps (spec, "The pages").
 const OTHER_STEPS: StepName[] = ["Name", "Equipment", "Description"];
@@ -129,8 +152,8 @@ function newRange(was: BuilderSelection, now: BuilderSelection, kept: number): {
   return { min: Math.min(minRise, max), max };
 }
 
-/** The selection with only its new part. */
-function newPart(now: BuilderSelection, was: BuilderSelection | undefined): BuilderSelection {
+/** The selection with only its new part. `gone` has the old picks that a replacement takes: they are options, not picks. */
+function newPart(now: BuilderSelection, was: BuilderSelection | undefined, gone: string[]): BuilderSelection {
   const old = was?.selected ?? [];
   const selected = without(now.selected, old);
   // The spellbook of a new class has only a minimum: the level gives that number and no more.
@@ -143,19 +166,30 @@ function newPart(now: BuilderSelection, was: BuilderSelection | undefined): Buil
     remaining: remainingOf(min, max, selected.length),
     selected,
     options: now.options
-      .filter((o) => !old.includes(o.key) || selected.includes(o.key))
+      .filter((o) => !old.includes(o.key) || selected.includes(o.key) || gone.includes(o.key))
       .map((o): BuilderOption => ({ ...o, selected: selected.includes(o.key), selections: [] })),
   };
+}
+
+/** The selection from before the level as if the replacement was made then: the new pick is not a pick of the level, and the old one gives no room. */
+function withReplacement(was: BuilderSelection, { old, next }: Replacement): BuilderSelection {
+  return old === null || next === null ? was : { ...was, selected: [...without(was.selected, [old]), next] };
 }
 
 /**
  * The choices that the draft `after` has and the character `before` did not have, in the order of the builder steps. A
  * choice that an earlier level left open does not count. A choice with picks and no room is in the list with a negative
- * `remaining`, as in the builder: for example the feat that stays after its improvement changes.
+ * `remaining`, as in the builder: for example the feat that stays after its improvement changes. `replacements` are those
+ * of the draft: the old side of each is a locked option of the choices of spells, also before the new side is picked.
  */
-export function levelUpChoices(before: BuilderStep[], after: BuilderStep[]): LevelUpChoice[] {
+export function levelUpChoices(before: BuilderStep[], after: BuilderStep[], replacements: Replacement[] = []): LevelUpChoice[] {
   const id = (node: BuilderSelection) => node.actualPath.join("/");
   const old = new Map(before.flatMap((step) => treeNodes(step.selections, { picked: true })).map((node) => [id(node), node]));
+  for (const replacement of replacements) {
+    const was = old.get(replacement.path.join("/"));
+    if (was !== undefined) old.set(id(was), withReplacement(was, replacement));
+  }
+  const reasons = new Map(replacements.flatMap(({ kind, old: key }) => (key === null ? [] : [[key, replacedReason(kind)]])));
   const seen = new Set<BuilderSelection>();
   return after
     .filter(({ name }) => !OTHER_STEPS.includes(name))
@@ -164,9 +198,12 @@ export function levelUpChoices(before: BuilderStep[], after: BuilderStep[]): Lev
         .filter(isLevelChoice)
         .flatMap((node): LevelUpChoice[] => {
           const was = old.get(id(node));
-          const selection = newPart(node, was);
+          // Each list of spells locks the spell that goes, also Magical Secrets, which can have the spells of the class.
+          const gone = step === "Spells" ? [...reasons.keys()] : [];
+          const selection = newPart(node, was, gone);
           if (selection.max === 0 && selection.selected.length === 0) return [];
-          return [{ selection, step, page: pageOf(node, step), had: was?.selected ?? [] }];
+          const locked = new Map(selection.options.flatMap(({ key }) => (gone.includes(key) ? [[key, reasons.get(key)!]] : [])));
+          return [{ selection, step, page: pageOf(node, step), had: was?.selected ?? [], locked }];
         }),
     );
 }

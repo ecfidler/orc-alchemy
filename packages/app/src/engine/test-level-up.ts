@@ -2,10 +2,10 @@
 import { expect } from "vitest";
 import { builderSteps, templateShape } from "./builder.ts";
 import { type Built2014, type Content, engine, type StrictEntity } from "./engine.ts";
-import { type LevelUpChoice, type LevelUpState, levelUpChoices, levelUpHitPoints, levelUpPages, startLevelUp } from "./level-up.ts";
+import { type LevelUpChoice, type LevelUpState, levelUpChoices, levelUpHitPoints, levelUpPages, type Replacement, startLevelUp } from "./level-up.ts";
 import { addFirstClass, newCharacter } from "./new-character.ts";
 
-const SRD: Content = { homebrew: undefined };
+export const SRD: Content = { homebrew: undefined };
 
 /** The state of an entity: one evaluate. */
 export function stateOf(entity: StrictEntity, content: Content = SRD): LevelUpState {
@@ -40,12 +40,12 @@ export function character(classKey: string, level: number, picks: Picks = {}, co
 export function levelUp(entity: StrictEntity, classKey: string, content: Content = SRD) {
   const before = stateOf(entity, content);
   const start = startLevelUp(engine(), before, classKey, content);
-  const show = (draft: StrictEntity = start) => {
+  const show = (draft: StrictEntity = start, replacements: Replacement[] = []) => {
     const after = stateOf(draft, content);
-    const choices = levelUpChoices(before.steps, after.steps);
+    const choices = levelUpChoices(before.steps, after.steps, replacements);
     const hitPoints = levelUpHitPoints(before, after, classKey);
     const pages = levelUpPages(choices, hitPoints);
-    return { choices, hitPoints, pages, marks: Object.fromEntries(pages.map(({ name, left }) => [name, left])) };
+    return { after, choices, hitPoints, pages, marks: Object.fromEntries(pages.map(({ name, left }) => [name, left])) };
   };
   return { before, start, show };
 }

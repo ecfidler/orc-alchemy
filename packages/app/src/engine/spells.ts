@@ -266,10 +266,15 @@ export interface SpentSlotGroups {
   pact: (PactSlots & { spent: number }) | null;
 }
 
+/** The number of spent slots of each group of the layout, read from the strict entity. */
+export function spentByGroup(entity: StrictEntity, layout: SlotLayout): Map<SlotGroup, number> {
+  const positions = slotPositions(entity);
+  return new Map(slotRanges(layout).map(({ group, level, from, count }) => [group, spentSlots(positions, level, from + count, from)]));
+}
+
 /** The slot groups with their spent slots, read from the strict entity. */
 export function spentSlotGroups(entity: StrictEntity, layout: SlotLayout): SpentSlotGroups {
-  const positions = slotPositions(entity);
-  const spent = new Map(slotRanges(layout).map(({ group, level, from, count }) => [group, spentSlots(positions, level, from + count, from)]));
+  const spent = spentByGroup(entity, layout);
   return {
     slots: layout.slots.map((slot) => ({ ...slot, spent: spent.get(slot.level) ?? 0 })),
     pact: layout.pact && { ...layout.pact, spent: spent.get("pact") ?? 0 },
@@ -294,20 +299,24 @@ function writeSlotPositions(e: Engine, entity: StrictEntity, positions: Map<numb
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
 
 /**
- * Sets the number of spent slots of one group: the other slots of a level,
- * or the pact slots. `layout` gives the groups (see slotLayout). Each group
- * is written again as a clean range from its first position: for k spent
- * other slots and j spent pact slots of a level with n other slots, the
- * positions 0 to k - 1 and n to n + j - 1. Thus a stored position past the
- * slots, a gap, a vector or an integer key goes. `spent` is kept between 0
- * and the slots of its group.
+ * Sets the number of spent slots of each group: the other slots of a level,
+ * or the pact slots. `layout` gives the groups (see slotLayout). A group
+ * that is not in `spent` has none spent. Each group is written as a clean
+ * range from its first position: for k spent other slots and j spent pact
+ * slots of a level with n other slots, the positions 0 to k - 1 and n to
+ * n + j - 1. Thus a stored position past the slots, a gap, a vector or an
+ * integer key goes. Each number is kept between 0 and the slots of its
+ * group.
  */
-export function setSpentSlots(e: Engine, entity: StrictEntity, layout: SlotLayout, group: SlotGroup, spent: number) {
-  const positions = slotPositions(entity);
+export function setAllSpentSlots(e: Engine, entity: StrictEntity, layout: SlotLayout, spent: ReadonlyMap<SlotGroup, number>) {
   const written = new Map<number, number[]>();
-  for (const { group: g, level, from, count } of slotRanges(layout)) {
-    const k = g === group ? Math.max(0, Math.min(spent, count)) : spentSlots(positions, level, from + count, from);
+  for (const { group, level, from, count } of slotRanges(layout)) {
+    const k = Math.max(0, Math.min(spent.get(group) ?? 0, count));
     written.set(level, [...(written.get(level) ?? []), ...range(from, k)]);
   }
   return writeSlotPositions(e, entity, written);
 }
+
+/** Sets the number of spent slots of one group, as setAllSpentSlots. The other groups keep their numbers. */
+export const setSpentSlots = (e: Engine, entity: StrictEntity, layout: SlotLayout, group: SlotGroup, spent: number) =>
+  setAllSpentSlots(e, entity, layout, spentByGroup(entity, layout).set(group, spent));
