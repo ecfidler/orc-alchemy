@@ -56,6 +56,12 @@ const definition: PrototypeDefinition = {
           render: () => <SheetScreen character="warlock4" start={{ open: "warlock", page: "spells" }} />,
         },
         {
+          id: "sorcerer-3",
+          label: "Two of a list",
+          note: "Sorcerer 2 to 3: two Metamagic options, with the text of each beside the list.",
+          render: () => <SheetScreen character="sorcerer2" start={{ open: "sorcerer", page: "choices" }} />,
+        },
+        {
           id: "ranger-6",
           label: "Only a replacement",
           note: "Ranger 5 to 6 gives no new spell, so the Spells page has only the optional part.",

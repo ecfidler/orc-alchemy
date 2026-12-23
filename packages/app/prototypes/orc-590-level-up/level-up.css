@@ -22,11 +22,17 @@
 }
 /* A list with a detail panel fits in a page of the popup, so its Choose button is in view. */
 [data-scroll] .ui-list-panel .ui-list-panel-grid {
-  height: 330px;
+  height: 380px;
 }
 @media (max-width: 600px) {
   .ui-modal {
     top: var(--bar, 0px);
     height: calc(100% - var(--bar, 0px));
+  }
+}
+/* The list of invocations has a wide popup of its own. */
+@media (min-width: 601px) {
+  [data-scroll] .level-up-wide-list .ui-list-panel .ui-list-panel-grid {
+    height: min(520px, calc(100dvh - var(--bar, 0px) - 190px));
   }
 }

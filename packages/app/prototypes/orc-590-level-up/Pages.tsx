@@ -1,15 +1,12 @@
 // PROTOTYPE (ORC-590), throwaway: the pages of the popup, one for each kind of choice (ORC-586).
-import { Button, ListPanel, type ListPanelItem, PixelIcon, SegmentedToggle } from "@orc-alchemy/ui";
+import { Button, PixelIcon, SegmentedToggle } from "@orc-alchemy/ui";
 import { Fragment, useId, useMemo, useState } from "react";
 import { AbilityIncreases, BoundedNumberField } from "../../src/components/AbilityScores.tsx";
 import { ClassCards, ClassName } from "../../src/components/ClassCards.tsx";
-import { SubclassDetail } from "../../src/components/ClassDetail.tsx";
 import { classIcon } from "../../src/components/class-icons.ts";
 import { FeatPick, isFeatSelection } from "../../src/components/FeatPick.tsx";
-import { ChooseAction } from "../../src/components/MainPick.tsx";
-import { SelectionControl, usePick, useUnavailable } from "../../src/components/SelectionControl.tsx";
+import { SelectionControl } from "../../src/components/SelectionControl.tsx";
 import { Heading } from "../../src/components/selection-heading.tsx";
-import type { BuilderSelection } from "../../src/engine/builder.ts";
 import { classLevel, needsReason, unavailableClasses } from "../../src/engine/class-block.ts";
 import { averageHitPoints, classHitPoints, storedHitPoints, typeHitPoints } from "../../src/engine/classes.ts";
 import { engine, type StrictEntity } from "../../src/engine/engine.ts";
@@ -18,6 +15,7 @@ import { bonusStr } from "../../src/engine/sheet-text.ts";
 import { useCharacter, useCharacterContent } from "../../src/state/character.ts";
 import { ChangesPage } from "./ChangesPage.tsx";
 import { hitPointsPath, type NewPick, type PageId, pageOf, pathKey } from "./level.ts";
+import { ClassChoice } from "./OptionTexts.tsx";
 import { type Frame, useLevelUp } from "./run.tsx";
 import { Replace, SpellPick } from "./SpellChoice.tsx";
 
@@ -53,43 +51,8 @@ function PickPart({ pick: { selection }, classKey }: { pick: NewPick; classKey: 
   return (
     <section aria-labelledby={id} className="space-y-2">
       <Heading id={id} selection={selection} />
-      {selection.tags.includes("subclass") ? <Subclass selection={selection} classKey={classKey} /> : <SelectionControl selection={selection} />}
+      {classKey === "" ? <SelectionControl selection={selection} /> : <ClassChoice selection={selection} classKey={classKey} />}
     </section>
-  );
-}
-
-/** The list of subclasses with the text of each, as in the subclass dialog of the builder, but in the page. */
-function Subclass({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
-  const id = useId();
-  const unavailable = useUnavailable(selection);
-  const { replace, dialog, pending } = usePick(selection);
-  const options = shownOptions(selection);
-  const current = options.find((o) => o.selected);
-  const items: ListPanelItem<string>[] = options.map((o) => {
-    const reason = unavailable.get(o.key);
-    return { value: o.key, label: o.name, ...(reason !== undefined && { unavailable: reason }) };
-  });
-  return (
-    <>
-      <ListPanel
-        label={selection.name}
-        items={items}
-        defaultCurrent={current?.key ?? options[0]?.key ?? null}
-        picked={current?.key ?? null}
-        detail={(item, place) => <SubclassDetail classKey={classKey} optionKey={item.value} name={item.label} place={place} />}
-        action={(item, place) => (
-          <ChooseAction
-            item={item}
-            reasonId={`${id}-${place}`}
-            pickedText={current?.key === item.value ? "Chosen" : null}
-            onChoose={replace}
-            busy={pending.has(item.value)}
-          />
-        )}
-        emptyText="Select a subclass to read about it."
-      />
-      {dialog}
-    </>
   );
 }
 
@@ -276,7 +239,7 @@ function ClassPage({ frame, look }: { frame: Frame; look: Look }) {
         </section>
       ) : (
         <Button icon="plus" onClick={() => setMore(true)}>
-          Start a new class
+          Multiclass
         </Button>
       )}
     </div>

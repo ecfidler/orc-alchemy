@@ -72,10 +72,14 @@ const ONE_PICK_REASON = "Pick another spell in its place.";
  * records tell the two apart, so the selection shows when they load. If the load fails, each selection has the control
  * of its kind.
  */
-export function SpellStepSelection({ selection }: { selection: BuilderSelection }) {
+export function SpellStepSelection({ selection, addText }: { selection: BuilderSelection; addText?: string }) {
   const lookup = useSpellLookup();
   if (lookup === null) return null;
-  return isSpellSelection(selection, lookup) ? <SpellSelection selection={selection} lookup={lookup} /> : <OtherSelection selection={selection} />;
+  return isSpellSelection(selection, lookup) ? (
+    <SpellSelection selection={selection} lookup={lookup} addText={addText} />
+  ) : (
+    <OtherSelection selection={selection} />
+  );
 }
 
 /**
@@ -110,7 +114,7 @@ function OpenedSelections({ selection }: { selection: BuilderSelection }) {
  * A spell selection: its heading with the left mark, the names of its picks by level, and the "Add spells" button that
  * opens the popup. The selections that a picked spell opens are flat sections after it, with their own headings.
  */
-function SpellSelection({ selection, lookup }: { selection: BuilderSelection; lookup: SpellLookup }) {
+function SpellSelection({ selection, lookup, addText = "Add spells" }: { selection: BuilderSelection; lookup: SpellLookup; addText?: string }) {
   const id = useId();
   const name = useSectionName(selection);
   const groups = optionSpellGroups(selection, lookup);
@@ -131,8 +135,8 @@ function SpellSelection({ selection, lookup }: { selection: BuilderSelection; lo
       <section aria-labelledby={id} className="@container/spells space-y-2">
         <Heading id={id} selection={selection} />
         <PickedNames name={name} groups={groups} reserved={reservedPicks(selection)} onOpen={openAt} />
-        <Button ref={add} icon="sparkles" aria-haspopup="dialog" aria-label={`Add spells: ${name}`} onClick={(event) => openAt(event.currentTarget)}>
-          Add spells
+        <Button ref={add} icon="sparkles" aria-haspopup="dialog" aria-label={`${addText}: ${name}`} onClick={(event) => openAt(event.currentTarget)}>
+          {addText}
         </Button>
         <SpellPicker open={open} onOpenChange={setOpen} selection={selection} name={name} groups={groups} lookup={lookup} at={at} finalFocus={finalFocus} />
       </section>

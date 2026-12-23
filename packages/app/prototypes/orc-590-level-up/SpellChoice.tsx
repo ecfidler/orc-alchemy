@@ -1,6 +1,6 @@
 // PROTOTYPE (ORC-590), throwaway: one spell from a list with the panes of the Spells panel, and the optional part that
 // replaces one known spell or invocation (ORC-588).
-import { Button, Checkbox, Dialog, ListModal } from "@orc-alchemy/ui";
+import { Button, Checkbox, Dialog } from "@orc-alchemy/ui";
 import { useId, useRef, useState } from "react";
 import { SelectionControl, usePick } from "../../src/components/SelectionControl.tsx";
 import { INITIAL_FOCUS, type RowMark } from "../../src/components/SpellList.tsx";
@@ -12,6 +12,7 @@ import { isSpellSelection, type OptionSpell, optionSpellGroups } from "../../src
 import type { SpellLookup } from "../../src/engine/spell-records.ts";
 import { useSpellLookup } from "../../src/state/spell-records.ts";
 import { type NewPick, pathKey, type Replaceable, type Replacement } from "./level.ts";
+import { InvocationPick, OneInvocation } from "./OptionTexts.tsx";
 import { useLevelUp } from "./run.tsx";
 
 type MarkOf = (spell: OptionSpell) => RowMark;
@@ -192,35 +193,32 @@ export function Replace({ item }: { item: Replaceable }) {
           {item.kind === "spell" ? "Keep the old spell" : "Keep the old invocation"}
         </Button>
       </div>
-      {item.kind === "spell" ? (
-        (["old", "next"] as const).map((which) => (
-          <OneSpell
-            key={which}
-            title={words[which]}
-            open={side === which}
-            onOpenChange={(open) => setSide(open ? which : null)}
-            selection={which === "old" ? known : item.node}
-            chosen={swap[which]}
-            locked={lockedOf(which)}
-            onChoose={choose(which)}
-          />
-        ))
-      ) : (
-        <ListModal
-          open={side !== null}
-          onOpenChange={(open) => !open && setSide(null)}
-          title={side === "old" ? words.old : words.next}
-          items={(side === "old" ? known : item.node).options
-            .filter((o) => o.key !== "custom")
-            .map((o) => {
-              const reason = lockedOf(side ?? "next")(o.key);
-              return { value: o.key, label: o.name, ...(reason && { unavailable: reason }) };
-            })}
-          onPick={(key) => side && choose(side)(key)}
-          mark="Choose"
-          search={side === "next"}
-        />
-      )}
+      {item.kind === "spell"
+        ? (["old", "next"] as const).map((which) => (
+            <OneSpell
+              key={which}
+              title={words[which]}
+              open={side === which}
+              onOpenChange={(open) => setSide(open ? which : null)}
+              selection={which === "old" ? known : item.node}
+              chosen={swap[which]}
+              locked={lockedOf(which)}
+              onChoose={choose(which)}
+            />
+          ))
+        : (["old", "next"] as const).map((which) => (
+            <OneInvocation
+              key={which}
+              title={words[which]}
+              open={side === which}
+              onOpenChange={(open) => setSide(open ? which : null)}
+              node={item.node}
+              options={(which === "old" ? known : item.node).options}
+              chosen={swap[which]}
+              locked={lockedOf(which)}
+              onChoose={choose(which)}
+            />
+          ))}
     </section>
   );
 }
@@ -264,7 +262,12 @@ export function SpellPick({ pick, inPage }: { pick: NewPick; inPage: boolean }) 
   const lookup = useSpellLookup();
   if (lookup === null) return null;
   if (isSpellSelection(pick.selection, lookup))
-    return inPage ? <InPageSpells pick={pick} lookup={lookup} /> : <SpellStepSelection selection={pick.selection} />;
+    return inPage ? (
+      <InPageSpells pick={pick} lookup={lookup} />
+    ) : (
+      <SpellStepSelection selection={pick.selection} addText={pick.selection.max === 1 ? "Add new spell" : "Add new spells"} />
+    );
+  if (pick.selection.key === "eldritch-invocations") return <InvocationPick selection={pick.selection} />;
   return (
     <section aria-labelledby={id} className="space-y-2">
       <Heading id={id} selection={pick.selection} />

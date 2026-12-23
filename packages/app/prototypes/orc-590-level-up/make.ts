@@ -68,7 +68,7 @@ const improve = (cls: string, n: number, ...abilities: string[]): P[] => [
 const all = (path: string[], ...keys: string[]): P[] => keys.map((k) => [path, k]);
 const halfElf: P[] = [
   [["race"], "half-elf"],
-  ...all(["race", "half-elf", "asi"], A + "dex", A + "con"),
+  ...all(["race", "half-elf", "asi"], `${A}dex`, `${A}con`),
   ...all(["race", "half-elf", "skill-proficiency"], "insight", "perception"),
 ];
 const bardSkills = all(["class", "bard", "skill-proficiency"], "performance", "persuasion", "stealth");
@@ -129,6 +129,12 @@ make("warlock4", {
     ...all(["class", "warlock", "eldritch-invocations"], "agonizing-blast", "devils-sight"),
   ],
   pact: 1,
+});
+make("sorcerer2", {
+  name: "Corin Vale",
+  classes: [["sorcerer", 2]],
+  race: human,
+  scores: s(8, 13, 14, 10, 12, 15),
 });
 make("ranger5", {
   name: "Bram Oakhollow",
