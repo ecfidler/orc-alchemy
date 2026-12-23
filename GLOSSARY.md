@@ -394,6 +394,22 @@ One choice of a class level on the Class step. It opens to show its
 options, and it shows its pick when it is closed.
 _Avoid_: Accordion, selection row
 
+**Level up**:
+The gain of one level in one class. The Level up popup of the sheet and
+the builder walks the player through it.
+_Avoid_: Wizard, level-up wizard (the user reads "wizard" as the class),
+advancement
+
+**Replacement**:
+The optional change of one known spell or one invocation for another when a
+class gains a level.
+_Avoid_: Swap, retrain
+
+**Summary**:
+The last page of the Level up popup. It lists everything that changes on
+the character sheet with the new level.
+_Avoid_: List of changes, review page, diff
+
 **Compendium**:
 The set of reference pages for the SRD content and the homebrew content, and
 its menu item. It has a list for most types of content and an entry for most

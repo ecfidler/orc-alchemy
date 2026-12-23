@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:17:51Z }
+generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -89,7 +89,9 @@ In this document:
 * The Customize dialog and the Custom Origin dialog of the
   [Homebrew forms spec](homebrew-forms.md#customize) do not change. Only
   the buttons that open them move.
-* The Level up wizard is a later project.
+* The Level up popup, which adds one level to a class, has its own spec:
+  the [Level up spec](level-up.md). This document has only its button in
+  the class block.
 
 # General rules
 
@@ -587,7 +589,11 @@ no class equipment.
 After the pick, each class is a **class block**.
 
 * The header has the icon, the name, the level control, and the ghost
-  buttons About and Change.
+  buttons Level up, About and Change.
+* Level up opens the Level up popup with this class picked. The
+  [Level up spec](level-up.md#in-the-builder) gives the button and the
+  popup.[^orc-585] The plus button of the level control does not open it:
+  it raises the class at once, and the new choices wait on their steps.
 * About opens the modal of the class, with no Choose button.
 * Change opens the class cards in a dialog. A click on a card opens the
   modal of that class, with the button "Change to {class}". The new
@@ -616,10 +622,12 @@ After the pick, each class is a **class block**.
   the block before it for the last block. After Cancel of the question,
   the focus goes back to the button that asked.[^orc-350]
 * The header does not move when the level or the class changes. On a
-  narrow part, the level control, About and Change go to a second row
-  below the name.[^orc-349]
+  narrow part, the level control, Level up, About and Change go to a
+  second row below the name.[^orc-349] With two or more classes, the
+  header has more buttons, and it can take the second row on a wide page
+  too.[^orc-585]
 * The buttons of the header have the height of the level buttons,
-  34px. About and Change are one group. Remove and the button that
+  34px. Level up is beside the level control. About and Change are one group. Remove and the button that
   closes the block are a second group, apart from Change.[^orc-488]
 
 ## Choices
@@ -1588,8 +1596,7 @@ one depends only on parts of the frame.
 
 # Out of scope
 
-* **The Level up wizard.** It is a project of its own, after this
-  builder is done.
+* **The Level up popup.** The [Level up spec](level-up.md) has it.
 * **A builder for 2024 characters.**
 * **A redesign of the inside of the Spells and Equipment steps**, other
   than the "Add spells" popup, the "Add items" list modal and the
@@ -1640,6 +1647,7 @@ one depends only on parts of the frame.
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>
 [^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>
+[^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
 [^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
 [^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>
