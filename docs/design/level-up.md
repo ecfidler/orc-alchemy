@@ -608,6 +608,8 @@ is an optional part of the page Spells.[^orc-588]
   warlock 3.
 * A homebrew class or subclass with a list of known spells gets it too.
 * The first level of a new class has no replacement.
+* A list with more picks than its maximum, as an import can have, has no
+  replacement. The new pick would have no room.
 * The limit is one spell for each level, and for a warlock also one
   invocation. The engine allows any number, so the popup holds the limit.
 * Cantrips, Metamagic options and the spells of Magical Secrets have no
@@ -643,6 +645,8 @@ Scenarios:
   lock and a reason: "You know this spell already." or "This is the spell
   you replace." A spell that the character cannot take has the reason of
   the builder.
+* The user can pick the new spell first. If they then learn that same
+  spell from "Add new spell", "New spell" goes back to "None".
 * The spell that goes also cannot come back as a new pick of the same
   level. In the list of "Add new spell" it has the lock and "This is the
   spell you replace."
@@ -707,6 +711,9 @@ of the app.[^orc-587]
 * A character with full hit points stays full.
 * A character at 0 hit points stays at 0 and keeps the death saves. A level
   is not healing.
+* The maximum can fall, when the level has no hit points set and the
+  Constitution modifier is negative. The current hit points then fall too,
+  but a character above 0 keeps at least 1.
 * With exhaustion 4 or 5, the sheet shows half the maximum. The current
   hit points rise by the rise of that halved number.
 * The plus button of the builder does not change the current hit points.
@@ -733,6 +740,9 @@ Scenarios:
   brings other slots. The popup reads the spent count of each slot group
   before the level, and writes the same counts with the groups of the new
   level. A count never goes above the slots of its group.
+* Known limit: after a lower level in the builder, the record can have more
+  spent uses or hit dice than the character has. The new use or hit die is
+  then spent too, as in the builder.
 * The builder keeps the small error of
   [When the number of slots changes](spells-panel.md#the-record)
   until the port, which stores pact slots apart.

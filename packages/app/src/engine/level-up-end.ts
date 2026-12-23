@@ -10,10 +10,10 @@ import { setAllSpentSlots, slotLayout, slotPositions, spentByGroup } from "./spe
 
 /** The draft with the current hit points risen by the rise of the maximum that shows. */
 function withHitPoints(e: Engine, before: LevelUpState, after: LevelUpState): StrictEntity {
-  const level = exhaustion(before.entity);
+  const exhaustionLevel = exhaustion(before.entity);
   const full = after.built["max-hit-points"] ?? 0;
-  const from = shownMaxHitPoints(before.built["max-hit-points"] ?? 0, level);
-  const to = shownMaxHitPoints(full, level);
+  const from = shownMaxHitPoints(before.built["max-hit-points"] ?? 0, exhaustionLevel);
+  const to = shownMaxHitPoints(full, exhaustionLevel);
   const current = currentHitPoints(before.entity, from);
   // Null is full, and stays full at the new maximum. At 0 the character stays there: a level is not healing.
   if (current === null || current === 0) return after.entity;

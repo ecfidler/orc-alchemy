@@ -7,10 +7,11 @@
 import { type BuilderOption, type BuilderSelection, type BuilderStep, treeNodes } from "./builder.ts";
 import type { Content, Engine, StrictEntity } from "./engine.ts";
 import { type LevelUpState, type Replacement, type ReplacementKind, replacedReason } from "./level-up.ts";
-import { byPath, homes, pathKey } from "./picks-over-max.ts";
-import type { RemovedRow } from "./removed-picks.ts";
+import { byPath, pathKey } from "./picks-over-max.ts";
+import { changeOptionAt, findOption } from "./reconcile.ts";
+import { type RemovedRow, rowsOf } from "./removed-picks.ts";
 import { pickSources, topSources, unavailableOptions } from "./selection-control.ts";
-import { keyOf, OPTION, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf } from "./strict.ts";
+import { keyOf, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf } from "./strict.ts";
 
 interface KindRule {
   kind: ReplacementKind;
@@ -86,31 +87,18 @@ export function replacementLists(before: BuilderStep[], after: BuilderStep[], cl
  * reason, so the engine gets a draft with one pick of the list less. It dry-runs each option: the caller asks when the
  * list opens, and keeps the answer for the draft.
  */
-export function replacementLocks(e: Engine, draft: LevelUpState, list: ReplacementList, content: Content): Map<string, string> {
+export function replacementLocks(e: Engine, after: LevelUpState, list: ReplacementList, content: Content): Map<string, string> {
   const { kind, path, old, next } = list;
-  const node = byPath(draft.steps).get(pathKey(path))!;
+  const node = byPath(after.steps).get(pathKey(path))!;
   const has = (key: string) => key !== next && node.selected.includes(key);
   const reasons = new Map(
     node.options.filter(({ key }) => key === old || has(key)).map(({ key }) => [key, key === old ? replacedReason(kind) : `You know this ${kind} already.`]),
   );
   const less = old === null ? list.known.at(-1)!.key : (next ?? old);
-  const entity = e.deselect(draft.entity, path, less, content) as StrictEntity;
-  const input = { engine: e, entity, built: draft.built, content, tops: topSources(draft.steps), picks: pickSources(draft.steps) };
+  const entity = e.deselect(after.entity, path, less, content) as StrictEntity;
+  const input = { engine: e, entity, built: after.built, content, tops: topSources(after.steps), picks: pickSources(after.steps) };
   const asked: BuilderSelection = { ...node, selected: [], options: list.options.filter(({ key }) => key !== next && !reasons.has(key)) };
   return new Map([...reasons, ...unavailableOptions(input, asked)]);
-}
-
-/** The node with its selection `path` changed by `change`, which gets the node that has it. `path` ends with a selection key. */
-function changeOwner(node: StrictNode, path: string[], change: (owner: StrictNode) => StrictNode): StrictNode {
-  const [selectionKey, optionKey, ...rest] = path;
-  if (optionKey === undefined) return change(node);
-  const inside = (option: StrictNode) => (keyOf(option) === optionKey ? changeOwner(option, rest, change) : option);
-  const selections = selectionsOf(node).map((selection) => {
-    if (keyOf(selection) !== selectionKey) return selection;
-    const options = optionsOf(selection).map(inside);
-    return OPTION in selection ? { ...selection, [OPTION]: options[0] } : { ...selection, [OPTIONS]: options };
-  });
-  return { ...node, [SELECTIONS]: selections };
 }
 
 /**
@@ -120,24 +108,21 @@ function changeOwner(node: StrictNode, path: string[], change: (owner: StrictNod
 function withoutReplacement(before: StrictEntity, draft: StrictEntity, { path, old, next }: Replacement): StrictEntity {
   if (old === null || next === null) return draft;
   const listKey = path.at(-1);
-  // The owner of the list before the level, which the walk gives.
-  let owner: StrictNode = {};
-  changeOwner(rootOf(before), path, (node) => {
-    owner = node;
-    return node;
-  });
-  const listAt = selectionsOf(owner).findIndex((s) => keyOf(s) === listKey);
-  const picks = optionsOf(selectionsOf(owner)[listAt]);
+  const ownerPath = path.slice(0, -1);
+  const were = selectionsOf(findOption(rootOf(before), ownerPath)!);
+  const listAt = were.findIndex((s) => keyOf(s) === listKey);
+  const picks = optionsOf(were[listAt]);
   const at = picks.findIndex((o) => keyOf(o) === old);
-  return changeOwner(rootOf(draft), path, (node) => {
-    const list = selectionsOf(node).find((s) => keyOf(s) === listKey)!;
+  const withOld = (owner: StrictNode): StrictNode => {
+    const list = selectionsOf(owner).find((s) => keyOf(s) === listKey)!;
     const options = optionsOf(list).filter((o) => keyOf(o) !== next);
     options.splice(at, 0, picks[at]);
     // A list with one pick went with it, and came back as the last selection.
-    const selections = selectionsOf(node).filter((s) => s !== list);
+    const selections = selectionsOf(owner).filter((s) => s !== list);
     selections.splice(listAt, 0, { ...list, [OPTIONS]: options });
-    return { ...node, [SELECTIONS]: selections };
-  });
+    return { ...owner, [SELECTIONS]: selections };
+  };
+  return changeOptionAt(rootOf(draft), ownerPath, withOld, () => rootOf(draft));
 }
 
 const otherReplacements = ({ replacements }: LevelUpDraft, { path }: Replacement) => replacements.filter((r) => pathKey(r.path) !== pathKey(path));
@@ -183,9 +168,10 @@ export const keepOldPick = (before: StrictEntity, draft: LevelUpDraft, list: Rep
  * picks:". For the old side, `steps` are those before the level. For a new side that the user changes, they are those
  * of the draft.
  */
-export function picksUnder(steps: BuilderStep[], list: ReplacementList, key: string): RemovedRow[] {
+export function replacementRows(steps: BuilderStep[], list: ReplacementList, key: string): RemovedRow[] {
   const under = pathKey([...list.path, key, ""]);
-  return [...homes(steps)]
-    .filter(([node]) => node.selected.length > 0 && pathKey(node.actualPath).startsWith(under))
-    .map(([node, place]) => ({ place, selection: node.name, picks: node.selected.map((pick) => node.options.find((o) => o.key === pick)?.name ?? pick) }));
+  const paths = [...byPath(steps).values()]
+    .filter(({ actualPath }) => pathKey(actualPath).startsWith(under))
+    .flatMap(({ actualPath, selected }) => selected.map((pick) => [...actualPath, pick]));
+  return rowsOf(paths, steps, null);
 }

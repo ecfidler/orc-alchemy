@@ -7,10 +7,10 @@ import {
   keepOldPick,
   type LevelUpDraft,
   pickReplacement,
-  picksUnder,
   type ReplacementList,
   replacementLists,
   replacementLocks,
+  replacementRows,
 } from "./level-up-replacement.ts";
 import { addAClass } from "./new-character.ts";
 import { homes } from "./picks-over-max.ts";
@@ -237,10 +237,10 @@ test("Book of Ancient Secrets with the ritual Alarm: the question lists Alarm, a
   });
   const { before, first, at, replace } = popup(warlock, "warlock");
   const list = at(first).list(INVOCATIONS);
-  expect(picksUnder(before.steps, list, "book-of-ancient-secrets")).toEqual([
+  expect(replacementRows(before.steps, list, "book-of-ancient-secrets")).toEqual([
     { place: "Spells", selection: "Book of Ancient Secrets Rituals", picks: ["Alarm", "Identify"] },
   ]);
-  expect(picksUnder(before.steps, list, "beast-speech")).toEqual([]);
+  expect(replacementRows(before.steps, list, "beast-speech")).toEqual([]);
   const gone = replace(INVOCATIONS, "book-of-ancient-secrets", "devils-sight");
   expect(at(gone).picks(RITUALS)).toBeUndefined();
   expect(at(gone).keep(INVOCATIONS)).toEqual(first);
