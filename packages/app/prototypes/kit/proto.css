@@ -4,8 +4,9 @@
  */
 @import "../../src/index.css";
 
-/* Tailwind also makes the classes that the prototypes use. */
+/* Tailwind also makes the classes that the prototypes use, and those of the app components that they show. */
 @source "../";
+@source "../../src";
 
 :root {
   --proto-bg: #1c2b4a;
