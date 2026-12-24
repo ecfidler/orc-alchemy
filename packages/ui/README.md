@@ -35,7 +35,7 @@ bun run test       # vitest
   file field styles (`src/file-field.css`), the
   flash (`src/flash.css`), the checkbox and radio styles
   (`src/check.css`), the number field styles (`src/number-field.css`), the
-  alert dialog, modal dialog and small popup styles (`src/dialog.css`),
+  alert dialog, modal dialog, small popup and tooltip styles (`src/dialog.css`),
   the select, combobox, autocomplete and menu styles (`src/select.css`),
   the list modal, token, picker, number toggle, segmented toggle and chips styles
   (`src/picker.css`),
@@ -67,6 +67,15 @@ bun run test       # vitest
     The class `ui-tap-area`, with `--ui-tap-inset` (an `inset` value),
     gives a control a tap area out of sight around it.
     Styles: `src/button.css`.
+  - `ReasonButton`: a `Button` that can be disabled with a `reason`
+    (ORC-602). With a `reason`, it is disabled, keeps its place in the Tab
+    order, and has the reason as its description. A tooltip under it shows
+    the reason (Base UI Tooltip): while a mouse is on it, while it has the
+    keyboard focus, and after a tap until a press elsewhere. Escape hides
+    the tooltip and closes nothing else. With `reason={null}` it is a plain
+    `Button`, and it stays the same element, so it keeps the focus. It
+    takes the other props of `Button` and gives a ref. Styles:
+    `src/dialog.css`.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
     `Button` does. Its variant is "ghost" or "solid".
@@ -265,6 +274,11 @@ bun run test       # vitest
     its margin, and its body has no padding and no scroll of its own:
     the body is a flex column, and the owner lays out its parts and sets
     which of them scroll, for example two panes that scroll apart.
+    A dialog of the normal size can have a `rail`: a row between the title
+    and the body, for example a `StepRail`, which does not scroll with the
+    body. With `fixedHeight` it keeps one height, 640px or the height of the
+    window less its margin, when the body changes, and the body scrolls. At
+    600px and less it fills the screen as the others do (ORC-600).
     Styles: `src/dialog.css`.
   - `SidePanel`: Base UI Dialog, a modal panel at the right side of the
     window, over the page. It is the full height of the window and up to

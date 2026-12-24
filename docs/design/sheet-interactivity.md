@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:24:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -180,7 +180,7 @@ of a resource option
 * The toast is above the Spells panel and the rest dialogs, and under a
   small popup or a menu. A refusal is above the popups too, because it
   is about the popup that is open.
-* When a rest dialog opens, the toast hides its text. The text is about
+* When a rest dialog or the Level up popup opens, the toast hides its text. The text is about
   the sheet, and the dialog covers the sheet (ORC-486). The concentration
   note stays.
 * It fades in and out. With `prefers-reduced-motion: reduce` it does

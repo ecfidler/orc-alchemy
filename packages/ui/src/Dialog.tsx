@@ -31,6 +31,27 @@ type DialogBase = {
   initialFocus?: RefObject<HTMLElement | null> | (() => HTMLElement | null) | "cancel";
 };
 
+/** The props of a normal dialog only. */
+type NormalBase = {
+  /** Not set or "normal": up to 720px wide, with the title row and a footer. At 600px and less it fills the screen. */
+  size?: "normal";
+  /** A row between the title and the body, for example a StepRail. It does not scroll with the body. */
+  rail?: ReactNode;
+  /**
+   * True: the dialog keeps one height, 640px or the height of the window less
+   * its margin, so it does not change its size when the body changes.
+   */
+  fixedHeight?: boolean;
+};
+
+/** The props of a narrow dialog only. */
+type NarrowBase = {
+  /** As the normal size, but up to 520px wide, for a short form or list. */
+  size: "narrow";
+  rail?: never;
+  fixedHeight?: never;
+};
+
 /** The props of a wide dialog only. */
 type WideBase = {
   /** Up to 1100px wide, for content in two panes. */
@@ -42,36 +63,33 @@ type WideBase = {
    * example two panes that scroll apart.
    */
   fill?: boolean;
+  rail?: never;
+  fixedHeight?: never;
 };
 
 export type DialogProps = DialogBase &
   (
     | ({
-        /**
-         * Not set or "normal": up to 720px wide, with the title row and a
-         * footer. "narrow": the same, up to 520px wide, for a short form or
-         * list. At 600px and less, each fills the screen.
-         */
-        size?: "normal" | "narrow";
         header?: never;
         fill?: never;
-      } & (
-        | {
-            /** True or not set: the footer with Cancel and the `actions`. */
-            footer?: true;
-            /** The buttons after Cancel, at the end of the footer, for example a solid Save button. */
-            actions?: ReactNode;
-          }
-        | {
-            /**
-             * False: no Cancel, and an X named "Close" at the end of the title row closes the dialog, for content to read.
-             * With `actions`, a footer row holds only them.
-             */
-            footer: false;
-            /** The buttons of a footer row with no Cancel, for example "Choose Fighter". The row does not scroll with the body. */
-            actions?: ReactNode;
-          }
-      ))
+      } & (NormalBase | NarrowBase) &
+        (
+          | {
+              /** True or not set: the footer with Cancel and the `actions`. */
+              footer?: true;
+              /** The buttons after Cancel, at the end of the footer, for example a solid Save button. */
+              actions?: ReactNode;
+            }
+          | {
+              /**
+               * False: no Cancel, and an X named "Close" at the end of the title row closes the dialog, for content to read.
+               * With `actions`, a footer row holds only them.
+               */
+              footer: false;
+              /** The buttons of a footer row with no Cancel, for example "Choose Fighter". The row does not scroll with the body. */
+              actions?: ReactNode;
+            }
+        ))
     | (WideBase & {
         /** The content of the header row, in place of the title. The owner puts its own heading in it. */
         header?: ReactNode;
@@ -138,12 +156,28 @@ function useLateControlFocus(open: boolean, body: HTMLElement | null, ownFocus: 
  * that has no Cancel. The X also calls
  * `onOpenChange(false)`. `fill` gives it the height of the window less its
  * margin, and a body with no padding and no scroll, which the owner lays out.
+ * A dialog of the normal size can have a `rail`, a row under the title that
+ * does not scroll, and a `fixedHeight`.
  *
  * A ListModal, an AlertDialog or another Dialog that a part of the body
  * opens shows above this dialog. Escape and a click outside then close only
  * that one, and the focus comes back into this dialog.
  */
-export function Dialog({ open, onOpenChange, title, children, actions, finalFocus, initialFocus, size, header, footer = true, fill = false }: DialogProps) {
+export function Dialog({
+  open,
+  onOpenChange,
+  title,
+  children,
+  actions,
+  finalFocus,
+  initialFocus,
+  size,
+  header,
+  footer = true,
+  fill = false,
+  rail,
+  fixedHeight = false,
+}: DialogProps) {
   // A state, not a ref: the portal mounts the body after this component, and the effect must run again then.
   const [body, setBody] = useState<HTMLDivElement | null>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -181,6 +215,7 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
           className="ui-modal"
           data-size={size === "wide" || size === "narrow" ? size : undefined}
           data-fill={wide && fill ? "" : undefined}
+          data-fixed-height={fixedHeight ? "" : undefined}
           aria-label={ownHeader ? title : undefined}
           initialFocus={initial}
           finalFocus={typeof finalFocus === "function" ? () => finalFocus() : (finalFocus ?? true)}
@@ -189,6 +224,7 @@ export function Dialog({ open, onOpenChange, title, children, actions, finalFocu
             {ownHeader ? <div className="ui-modal-own-head">{header}</div> : <BaseDialog.Title className="ui-list-title">{title}</BaseDialog.Title>}
             {withX && <BaseDialog.Close aria-label="Close" title="Close" className="ui-x-button ui-modal-x" />}
           </div>
+          {rail != null && rail !== false && <div className="ui-modal-rail">{rail}</div>}
           <div ref={setBody} className="ui-modal-body">
             {children}
           </div>

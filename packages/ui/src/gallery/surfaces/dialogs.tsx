@@ -7,6 +7,7 @@ import { Dialog } from "../../Dialog.tsx";
 import { type ListItem, ListModal } from "../../ListModal.tsx";
 import { SidePanel } from "../../SidePanel.tsx";
 import { SmallPopup } from "../../SmallPopup.tsx";
+import { StepRail } from "../../StepRail.tsx";
 import { TextInput } from "../../TextInput.tsx";
 import { Toast, type ToastNote, type ToastTone } from "../../Toast.tsx";
 import { Example, Examples, type GallerySection, Said } from "../parts.tsx";
@@ -62,6 +63,44 @@ function RenameDialog() {
         </label>
       </Dialog>
     </>
+  );
+}
+
+/** The pages of a trip: the last one is longer than the dialog. */
+const TRIP = [
+  { value: "city", label: "City", left: 1, lines: ["Pick a city."] },
+  { value: "train", label: "Train", left: 0, lines: ["The train leaves at noon."] },
+  { value: "stops", label: "Stops", left: 2, lines: CITIES.flatMap((city) => [city, `Old ${city}`, `New ${city}`, `North ${city}`, `South ${city}`]) },
+];
+
+function StepsDialog() {
+  const [page, setPage] = useState("city");
+  const lines = TRIP.find(({ value }) => value === page)?.lines ?? [];
+  return (
+    <Opener
+      text="Open a dialog with steps"
+      part={(open, setOpen) => (
+        <Dialog
+          open={open}
+          onOpenChange={setOpen}
+          footer={false}
+          fixedHeight
+          title="Plan a trip"
+          rail={<StepRail label="Pages" steps={TRIP} current={page} onStepChange={setPage} />}
+          actions={
+            <Button variant="solid" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          }
+        >
+          {lines.map((line) => (
+            <p key={line} className="py-1.5">
+              {line}
+            </p>
+          ))}
+        </Dialog>
+      )}
+    />
   );
 }
 
@@ -124,6 +163,9 @@ function DialogExamples() {
             </Dialog>
           )}
         />
+      </Example>
+      <Example label="A step rail and a fixed height">
+        <StepsDialog />
       </Example>
       <Example label="Wide, with Cancel">
         <Opener
