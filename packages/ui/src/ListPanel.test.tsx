@@ -78,6 +78,12 @@ test("the picked row is bold with the check, and defaultCurrent shows it and giv
   expect(screen.getByText("Apples in the panel")).toBeTruthy();
 });
 
+test("defaultCurrent with focusCurrent false shows its row, and the focus stays where it was", () => {
+  render(<Fruits defaultCurrent="apple" focusCurrent={false} />);
+  expect(rowOf("Apples").getAttribute("aria-current")).toBe("true");
+  expect(document.activeElement).toBe(document.body);
+});
+
 test("with a list of picked values, each picked row is bold with the check", () => {
   render(<Fruits picked={["apple", "pear"]} />);
   expect(rowOf("Apples").hasAttribute("data-picked")).toBe(true);

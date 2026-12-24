@@ -25,6 +25,7 @@ import {
   openHitPoints,
   openPage,
   openPopup,
+  openSummary,
   pickInDraft,
   popup,
   popupClosed,
@@ -107,7 +108,7 @@ test("given a new class that is picked, when the user ends the popup, then the c
   fireEvent.click(multiclass()!);
   await chooseNew("Rogue");
   press("Next: Hit points");
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await popupClosed();
   expect(built().levels).toMatchObject({ bard: { "class-level": 2 }, rogue: { "class-level": 1 } });
@@ -136,7 +137,7 @@ test("given a College of Lore pick, when the user clicks the card of the Rogue, 
   // Back to the Bard: its pick is gone, so there is no question.
   pressCard("Bard");
   expect(title()).toBe("Level up: Bard 3");
-  expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
+  expect(railNames()).toEqual(["Class", "Hit points", "Class choices, choose 1", "Proficiencies, choose 2", "Summary"]);
   press("Close");
   await popupClosed();
 });
@@ -220,7 +221,7 @@ test("given a closed class block, when the level is done, then it is one builder
   await openBuilder(fighterRogue(3, 2));
   fireEvent.click(block("Rogue").getByRole("button", { name: "Close Rogue" }));
   await openFromBlock("Rogue");
-  press("Next: Summary");
+  openSummary();
   const entities: unknown[] = [];
   const stop = useCharacter.subscribe((now, last) => now.entity !== last.entity && entities.push(now.entity));
   press("Level up");
@@ -244,7 +245,7 @@ test("given a new level with one skill left to pick, when the popup closes in th
   fireEvent.click(multiclass()!);
   await chooseNew("Ranger");
   press("Next: Hit points");
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await popupClosed();
   expect(router.state.location.hash).toBe("#class");
@@ -257,7 +258,7 @@ test("given the popup in the builder, when the user clicks Open the character bu
   // The Bard 2 has each choice of the step Class made, so the first open one is on the step Background.
   const { router, id, built } = await openBuilder(bard2());
   await openFromBlock("Bard");
-  press("Next: Summary");
+  openSummary();
   fireEvent.click(within(popup()).getByRole("link", { name: "Open the character builder" }));
   await popupClosed();
   expect(router.state.location).toMatchObject({ pathname: `/build/${id}`, hash: "#background" });

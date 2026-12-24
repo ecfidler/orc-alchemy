@@ -119,13 +119,13 @@ export function usePick(
 const REMOVED = "Removed";
 
 /** The reason of the add button and of the rows of a picker, and of the option cards, whose selection has its maximum (ORC-370, ORC-442). */
-const FULL_SELECTION = "Remove a choice first.";
+export const FULL_SELECTION = "Remove a choice first.";
 
 /**
  * True when the selection has a maximum and its picks reach it. A pick that is on its way counts, so a fast second
  * click in the open list cannot go over the maximum.
  */
-const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
+export const isFull = (selection: BuilderSelection, pending: ReadonlySet<string>) =>
   selection.max !== null && selection.selected.length + [...pending].filter((key) => !selection.selected.includes(key)).length >= selection.max;
 
 /** True when the option is locked because its selection is full: it is not picked, and its pick is not on its way. */

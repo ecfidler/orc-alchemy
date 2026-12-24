@@ -7,7 +7,7 @@ import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import type { BuilderStep } from "./builder.ts";
 import { engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { firstOpenStep, levelUpPages } from "./level-up.ts";
+import { firstOpenStep, type LevelUpChoice, levelUpPages, pageTree } from "./level-up.ts";
 import { CLASS_PACKS } from "./test-classes.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
 import { character, choice, levelUp, type Picks, pick, stateOf } from "./test-level-up.ts";
@@ -100,6 +100,11 @@ test("a Rogue 6 with two skills: 2 Expertise picks, and the old two are not opti
   const skills = choice(choices, "skill-expertise");
   expect(skills).toMatchObject({ page: "proficiencies", had: old, selection: { min: 2, max: 2, remaining: 2, selected: [] } });
   expect(skills.selection.options.filter((o) => old.includes(o.key))).toEqual([]);
+  // On the page, the skills are under the pick that opens them.
+  const { after } = show(pick(start, { "class/rogue/levels/level-6/expertise": ["two-skills"] }));
+  const [cards, ...others] = pageTree(choices, after.steps, "proficiencies");
+  expect(others).toEqual([]);
+  expect(cards.options.find((o) => o.selected)).toMatchObject({ key: "two-skills", selections: [{ actualPath: ["skill-expertise"], remaining: 2 }] });
 });
 
 test("a Ranger 6 with the favored enemy giants: one language on Proficiencies", () => {
@@ -178,6 +183,20 @@ test("a feat, and the ability point that it gives, are on ASI or Feat; the skill
     { step: "Ability scores", selection: { actualPath: ["feats", "mighty-grip", "asi"] } },
   ]);
   expect(show(pick(feat, { feats: ["skill-expert"] }, content)).marks).toEqual({ "Hit points": 1, "ASI or Feat": 0, Proficiencies: 1, Summary: 0 });
+});
+
+test("given two picks that open one choice, then the page has the choice one time, under the first pick", () => {
+  const node = (key: string, options: object[]) => ({ key, actualPath: [key], options, moved: [], selected: options.length > 0 ? ["pick"] : [] });
+  const shared = node("shared", []);
+  const nodes = ["first", "second"].map((key) => node(key, [{ key: "pick", selected: true, selections: [shared] }]));
+  const steps = [{ name: "Proficiencies", selections: nodes, empty: false }] as unknown as BuilderStep[];
+  // The order of the choices has the opened one before its picks.
+  const choices = [shared, ...nodes].map((selection) => ({ selection, page: "proficiencies" })) as unknown as LevelUpChoice[];
+  const tree = pageTree(choices, steps, "proficiencies");
+  expect(tree.map(({ key, options }) => [key, options[0].selections.map((opened) => opened.key)])).toEqual([
+    ["first", ["shared"]],
+    ["second", []],
+  ]);
 });
 
 test("a new second class: its choices in full, with the average hit points", () => {

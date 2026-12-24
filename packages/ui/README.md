@@ -413,11 +413,11 @@ bun run test       # vitest
     and a Choose button. The part picks nothing itself. The current row
     has the tint look of a ListRow. Before a click, the panel shows
     `emptyText`. `defaultCurrent` shows that row at the mount and gives it
-    the focus. `showFirst` shows the first row at the mount, without the
-    focus. `search` (`placeholder`) adds a search
-    field that filters by name, with one line for no result. `fixedRow`
-    (with an optional `icon`) is a last row that does not scroll and that
-    the search does not filter. Tab, Up and Down, Home and End work as in
+    the focus, unless `focusCurrent` is false. `showFirst` shows the first
+    row at the mount, without the focus. `search` (`placeholder`) adds a
+    search field that filters by name, with one line for no result.
+    `fixedRow` (with an optional `icon`) is a last row that does not
+    scroll and that the search does not filter. Tab, Up and Down, Home and End work as in
     a ListModal, and Down in the search goes to the first row. When the
     part is narrower than 560px (a container query), the list has the
     full width and 400px, the panel does not show, and a click opens the

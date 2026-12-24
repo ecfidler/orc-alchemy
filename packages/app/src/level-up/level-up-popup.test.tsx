@@ -26,6 +26,7 @@ import {
   openHitPoints,
   openPage,
   openPopup,
+  openSummary,
   popup,
   popupClosed,
   press,
@@ -83,7 +84,7 @@ test("when a Fighter 19 levels up to 20, then the focus is on Level up, the same
   expect(button.getAttribute("aria-disabled")).toBeNull();
   await openPopup();
   press("Next: Hit points");
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await popupClosed();
   await waitFor(() => expect(document.activeElement).toBe(button));
@@ -108,7 +109,7 @@ test("when a Barbarian 4 levels up, then the pages are Class, Hit points and Sum
 });
 
 test("when the user clicks Next, Back or a step of the rail, then the focus is on the heading of that page", async () => {
-  await openPage(bard2());
+  await openPage(character("barbarian", 4));
   await openPopup();
   expect(within(popup()).getByRole<HTMLButtonElement>("button", { name: "Back" }).disabled).toBe(true);
   press("Next: Hit points");
@@ -132,7 +133,7 @@ test("when the user moves between the pages, then the hit points stay", async ()
   await openHitPoints();
   press("Roll or type");
   fireEvent.change(within(popup()).getByRole("textbox", { name: "Hit points from the d8" }), { target: { value: "8" } });
-  press("Next: Summary");
+  openSummary();
   press("Hit points");
   expect(method()).toBe("Roll or type");
   expect(hitPointMaximum()).toMatch(/→ to 24$/);
@@ -155,7 +156,7 @@ test("when the user clicks Level up on the Summary, then the character gets the 
   const { built, record } = await openPage(bard2());
   await openHitPoints();
   expect(hitPointMaximum()).toMatch(/^Hit point maximum15→ to 21$/);
-  press("Next: Summary");
+  openSummary();
   const entities: unknown[] = [];
   const stop = useCharacter.subscribe((now, last) => now.entity !== last.entity && entities.push(now.entity));
   press("Level up");
@@ -176,7 +177,7 @@ test("the end saves the custom content of the character with the level", async (
   const { record } = await openPage(entity, "sheet", pack);
   const saved = (await record())!;
   await openHitPoints();
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await flushAutosave();
   const level3 = withHitPoints(engine().addLevel(entity, "bard", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity, "bard", 3, "average", 5);
@@ -186,7 +187,7 @@ test("the end saves the custom content of the character with the level", async (
 test("given a Bard 3 with choices left, when the user clicks Level up, then the builder marks them", async () => {
   const { router, id, built } = await openPage(bard2());
   await openHitPoints();
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   expect(built().levels.bard["class-level"]).toBe(3);
   act(() => void router.navigate(`/build/${id}`));
@@ -267,7 +268,7 @@ test("given a Fighter 4 whose level 3 has no hit points, when the player picks A
   const saved = (await record())!;
   await openHitPoints();
   press("Average");
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await flushAutosave();
   const fighter5 = withHitPoints(engine().addLevel(fighter4, "fighter") as StrictEntity, "fighter", 5, "average", 6);
@@ -279,7 +280,7 @@ test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, w
   const { built, router, id } = await openPage(withHitPoints(bard, "bard", 2, "roll", 3));
   const before = built()["max-hit-points"]!;
   await openHitPoints();
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   expect(built()["max-hit-points"]).toBe(before + 2);
   expect(stored("bard", 3)).toBeNull();
@@ -293,6 +294,6 @@ test("a Barbarian 5 with each choice made gets level 6 with no question and no b
   await openPage(JSON.parse(readFileSync(file, "utf8")));
   await openHitPoints();
   expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
-  press("Next: Summary");
+  openSummary();
   expect(within(popup()).queryByText(/Still to choose|earlier levels/)).toBeNull();
 });

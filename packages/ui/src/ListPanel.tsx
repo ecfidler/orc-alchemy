@@ -34,6 +34,8 @@ export type ListPanelProps<T> = {
   fixedRow?: ListPanelItem<T> & { icon?: PixelIconName };
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
+  /** False when the row of `defaultCurrent` does not take the focus at the mount, for a list that is one part of a page. */
+  focusCurrent?: boolean;
   /**
    * With no `defaultCurrent`, the panel shows the first item at the mount, so it does not open empty (ORC-488). The
    * focus does not move to its row.
@@ -72,6 +74,7 @@ export function ListPanel<T>({
   items,
   fixedRow,
   defaultCurrent = null,
+  focusCurrent = true,
   showFirst = false,
   picked = null,
   search,
@@ -94,7 +97,7 @@ export function ListPanel<T>({
   // The current row has the focus at the mount, for example when the list opens again on the picked option.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only at the mount (see the comment in the effect).
   useEffect(() => {
-    if (defaultCurrent === null) return;
+    if (defaultCurrent === null || !focusCurrent) return;
     root.current?.querySelector<HTMLElement>(`${ROW}[aria-current]`)?.focus();
     // Only at the mount: a later defaultCurrent does not move the focus.
   }, []);

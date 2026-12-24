@@ -1,6 +1,6 @@
 // The question before the Level up popup closes, with its list of picks, and the box of the Summary with the choices
-// that are left (ORC-600, docs/design/level-up.md "Closing the popup" and "Choices that are left"). No page of the popup
-// makes a pick yet, so each test puts its pick in the draft of the popup.
+// that are left (ORC-600, docs/design/level-up.md "Closing the popup" and "Choices that are left"). The tests are
+// not about the pages, so each one puts its picks in the draft of the popup.
 import "fake-indexeddb/auto";
 import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
@@ -21,6 +21,7 @@ import {
   openHitPoints,
   openPage,
   openPopup,
+  openSummary,
   pickInDraft,
   popup,
   popupClosed,
@@ -130,7 +131,7 @@ test("given no spell and no hit points picked, when the Summary opens, then the 
   // A Bard 5 learns one spell.
   await openPage(withHitPoints(character("bard", 4), "bard", 2, "roll", 3));
   await openHitPoints();
-  press("Next: Summary");
+  openSummary();
   expect(box()).toBe("Still to choose: Hit points, Spells. You can also choose later in the character builder.");
   // The page Spells has no UI yet, so its name is a text.
   const line = within(within(popup()).getByText(/^Still to choose/));
@@ -145,7 +146,7 @@ test("given each choice of the level made and a choice open from before, when th
   await openHitPoints();
   press("Average");
   expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
-  press("Next: Summary");
+  openSummary();
   expect(box()).toBeUndefined();
   expect(within(popup()).getByText(/^Choices from earlier levels are still open/).textContent).toBe(
     "Choices from earlier levels are still open. Open the character builder",
@@ -156,7 +157,7 @@ test("given a College of Lore pick, when the user clicks Open the character buil
   const { id, router } = await openPage(bard2());
   await openHitPoints();
   pickInDraft(LORE);
-  press("Next: Summary");
+  openSummary();
   const link = () => within(popup()).getByRole("link", { name: "Open the character builder" });
   // The first step with a choice that was open before the level.
   const target = link().getAttribute("href")!;

@@ -18,6 +18,7 @@ import { EntryText, PACT_BOON_ID } from "./EntryText.tsx";
 import { EditButton, ENTRY_HEADING, FactList, type FactRow, LOAD_PROBLEM, mapsOf, Part, plain, type Rec, Relation, textOf, useLoaded } from "./entry-parts.tsx";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS } from "./index.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
+import { packDescription, packFeatures } from "./option-text.ts";
 import { loadSrdClass, type SrdFeature } from "./srd-text.ts";
 
 /** A feature of a class or a subclass, as an entry shows it. */
@@ -100,15 +101,8 @@ function withPackBoons(item: CompendiumItem, features: Feature[], index: Compend
   );
 }
 
-/** The features of a pack record: the traits that have a level, in the order of the levels, then the traits with no level. */
-function packFeatures(record: Rec): Feature[] {
-  const traits = mapsOf(record[tag("traits")]).map((trait): Feature => {
-    const level = trait[tag("level")];
-    return { name: textOf(trait[tag("name")]) ?? "", level: typeof level === "number" ? level : undefined, text: plain(textOf(trait[tag("description")])) };
-  });
-  const levelOf = (feature: Feature) => feature.level ?? Number.POSITIVE_INFINITY;
-  return traits.sort((a, b) => levelOf(a) - levelOf(b));
-}
+/** The features of a pack record (packFeatures), as an entry shows them. */
+const recordFeatures = (record: Rec): Feature[] => packFeatures(record).map(({ text, ...feature }) => ({ ...feature, text: plain(text || undefined) }));
 
 /** The features, each with its name as a heading, its level, and its text. The first feature of a name has the id of the name. */
 function Features({ features }: { features: Feature[] }) {
@@ -378,7 +372,7 @@ function PackClassParts({ item, index }: { item: CompendiumItem; index: Compendi
   });
   const die = numberOf(record[tag("hit-die")]);
   const help = textOf(record[tag("help")]);
-  const features = withPackBoons(item, packFeatures(record), index);
+  const features = withPackBoons(item, recordFeatures(record), index);
   const spellcasting = record[tag("spellcasting")];
   const listOf = isMap(spellcasting) ? textOf(spellcasting[tag("spell-list-kw")]) : undefined;
   const view: ClassView = {
@@ -457,15 +451,15 @@ export function SubclassParts({ item, index }: { item: CompendiumItem; index: Co
     );
   }
   const record = item.record ?? {};
-  const texts = [textOf(record[tag("description")]), textOf(record[tag("help")])].flatMap((text) => text ?? []);
-  const features = packFeatures(record);
+  const description = packDescription(record);
+  const features = recordFeatures(record);
   const spells = subclassSpells(record);
   return (
     <>
-      {texts.length === 0 && features.every((feature) => feature.text === undefined) ? (
+      {description === "" && features.every((feature) => feature.text === undefined) ? (
         <p>The pack gives no text for this subclass.</p>
       ) : (
-        plain(texts.join("\n") || undefined)
+        plain(description || undefined)
       )}
       <Features features={features} />
       {spells.length > 0 && (
