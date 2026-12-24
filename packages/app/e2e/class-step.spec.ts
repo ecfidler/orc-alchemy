@@ -257,9 +257,9 @@ test("the choice rows of a Fighter 4: in groups by level, open with picks left, 
   await expect(choices.getByRole("group", { name: /^Level \d+$/ })).toHaveCount(3);
   for (const name of ["Fighting Style", "Martial Archetype", IMPROVEMENT]) await expect(expanded(page, name)).toHaveAttribute("aria-expanded", "true");
   await expect(choices.getByRole("heading", { level: 5 })).toHaveText([
-    /^Fighting Style,\s?1 left/,
-    /^Martial Archetype,\s?1 left/,
-    /^Ability Score Improvement or Feat,\s?1 left/,
+    /^Fighting Style,\s?Choose 1/,
+    /^Martial Archetype,\s?Choose 1/,
+    /^Ability Score Improvement or Feat,\s?Choose 1/,
   ]);
 
   // A pick keeps its row open, and the head shows it. A click on the head closes the row, and the focus stays on it.
@@ -330,9 +330,9 @@ test("the improvement or feat: two cards, then a line to the Ability scores step
   await expect(row.locator("[aria-pressed]")).toHaveText(["Ability Score Improvement", "Feat"]);
   await pickIn(row, "Ability Score Improvement");
   const points = row.getByRole("button", { name: /^Place 2 points on the Ability scores step/ });
-  await expect(points).toContainText("2 left");
+  await expect(points).toContainText("Choose 2");
   // The rail counts the points on Ability scores.
-  await expect(stepButton(page, "Ability scores")).toHaveAccessibleName("Ability scores, 2 picks left");
+  await expect(stepButton(page, "Ability scores")).toHaveAccessibleName("Ability scores, choose 2");
   await points.click();
   await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Ability scores");
   const asi = section(page, "Ability Score Improvement: Fighter 4");
@@ -348,14 +348,14 @@ test("the improvement or feat: two cards, then a line to the Ability scores step
   await section(page, IMPROVEMENT).getByRole("button", { name: "Feat", exact: true }).click();
   await page.getByRole("alertdialog", { name: "Replace Ability Score Improvement with Feat?" }).getByRole("button", { name: "Replace" }).click();
   const feat = section(page, IMPROVEMENT).getByRole("button", { name: /^Pick the feat on the Feats step/ });
-  await expect(feat).toContainText("1 left");
+  await expect(feat).toContainText("Choose 1");
   await feat.click();
   await expect(builder(page).getByRole("heading", { level: 2 })).toHaveText("Feats");
 });
 
-test("a class with no choice at its levels shows: No choice at this level.", async ({ page }) => {
+test("a class with no choice at its levels shows: This class has nothing to choose at this level.", async ({ page }) => {
   await classAt(page, "Druid", 1);
-  await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("No choice at this level.");
+  await expect(builder(page).getByRole("region", { name: "Choices", exact: true })).toContainText("This class has nothing to choose at this level.");
 });
 
 test("at 390px, Choose in the modal of the subclass dialog closes the row and gives the focus to its head (ORC-488)", async ({ page }) => {
@@ -455,7 +455,7 @@ test("Remove asks first; a closed block shows its left mark, and the fixture has
   await expect(open).toHaveAttribute("aria-expanded", "false");
   await expect(block(page, "Rogue").getByRole("region", { name: "Choices", exact: true })).toBeHidden();
   const header = block(page, "Rogue").locator("h3").locator("..");
-  await expect(header.locator(".ui-left-mark")).toHaveText("1 left");
+  await expect(header.locator(".ui-left-mark")).toHaveText("Choose 1");
   await open.click();
   await expect(header.locator(".ui-left-mark")).toHaveCount(0);
   await expect(block(page, "Rogue").getByRole("region", { name: "Choices", exact: true })).toBeVisible();

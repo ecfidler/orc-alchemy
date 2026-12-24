@@ -110,6 +110,24 @@ function collectRefPaths<S>(template: Template<S>, entity: ChoiceTree): Map<stri
   return refs;
 }
 
+function trimRefPool<S, E extends ChoiceTree>(current: E, refPath: readonly string[], pool: ActiveSelection<S>): E {
+  let next = current;
+  const validKeys = new Set(pool.options.map((o) => o.key));
+  for (const pick of optionsAt(next, refPath)) {
+    if (!validKeys.has(pick.key)) next = removeOption(next, refPath, pick.key);
+  }
+  const kept = optionsAt(next, refPath);
+  if (pool.max === null || kept.length <= pool.max) return next;
+  if (pool.allowDuplicates) {
+    const limit = pool.max;
+    return withOptionsAt(next, refPath, (opts) => opts.slice(0, limit), true);
+  }
+  for (let i = kept.length - 1; i >= pool.max; i -= 1) {
+    next = removeOption(next, refPath, kept[i].key);
+  }
+  return next;
+}
+
 function cleanRefPools<S, E extends ChoiceTree>(current: E, offered: readonly ActiveSelection<S>[], knownRefs: Map<string, readonly string[]>): E {
   const offeredByRef = new Map<string, ActiveSelection<S>>();
   for (const selection of offered) {
@@ -126,16 +144,7 @@ function cleanRefPools<S, E extends ChoiceTree>(current: E, offered: readonly Ac
       for (const pick of optionsAt(next, refPath)) next = removeOption(next, refPath, pick.key);
       continue;
     }
-    const validKeys = new Set(pool.options.map((o) => o.key));
-    for (const pick of optionsAt(next, refPath)) {
-      if (!validKeys.has(pick.key)) next = removeOption(next, refPath, pick.key);
-    }
-    const kept = optionsAt(next, refPath);
-    if (pool.max !== null && kept.length > pool.max) {
-      for (let i = kept.length - 1; i >= pool.max; i -= 1) {
-        next = removeOption(next, refPath, kept[i].key);
-      }
-    }
+    next = trimRefPool(next, refPath, pool);
   }
   return next;
 }
@@ -230,8 +239,9 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(template: Template
   const selection = offeredSelection(template, entity, built, path);
   const option = selection.options.find((o) => o.key === optionKey);
   if (!option) throw new MutationError(`"${optionKey}" is not an option of "${selection.name}"`);
-  const chosen = new Set(optionsAt(entity, path).map((o) => o.key));
-  if (chosen.has(optionKey)) throw new MutationError(`"${option.name}" is already chosen in "${selection.name}"`);
+  const existing = optionsAt(entity, path);
+  const chosen = new Set(existing.map((o) => o.key));
+  if (!selection.allowDuplicates && chosen.has(optionKey)) throw new MutationError(`"${option.name}" is already chosen in "${selection.name}"`);
   // "Can choose" reads the character without the option. In a single-select, the option replaces the current
   // choice, so the test reads the character without that choice too.
   const before =
@@ -254,7 +264,7 @@ export function select<S, E extends StrictEntity<NoInfer<S>>>(template: Template
     const next = withOptionsAt(entity, path, () => [added], false);
     return cascadeCleanup(template, entity, next, protectedPath);
   }
-  if (selection.max !== null && chosen.size >= selection.max) {
+  if (selection.max !== null && existing.length >= selection.max) {
     throw new MutationError(`"${selection.name}" has its maximum of ${selection.max}`);
   }
   const next = withOptionsAt(entity, path, (options) => [...options, added], true);
@@ -278,7 +288,16 @@ export function deselect<S, E extends StrictEntity<NoInfer<S>>>(template: Templa
   if (selection?.sequential && chosen[chosen.length - 1].key !== optionKey) {
     throw new MutationError(`"${selection.name}" removes its options from the last one`);
   }
-  const next = withOptionsAt(entity, path, (options) => options.filter((o) => o.key !== optionKey), true);
+  const next = withOptionsAt(
+    entity,
+    path,
+    (options) => {
+      if (!selection?.allowDuplicates) return options.filter((o) => o.key !== optionKey);
+      const lastIndex = options.findLastIndex((o) => o.key === optionKey);
+      return lastIndex < 0 ? options : options.toSpliced(lastIndex, 1);
+    },
+    true,
+  );
   return cascadeCleanup(template, entity, next);
 }
 

@@ -7,8 +7,8 @@ import type { Built2014 } from "@pubdoor/dmv";
 import type { BuilderSelection } from "./builder.ts";
 import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, untag, withItem, withoutItem } from "./content.ts";
 import { type Content, type ContentType, engine, type StrictEntity } from "./engine.ts";
+import { picksOverMax, selectionsByPath } from "./picks-over-max.ts";
 import { missingContent, picksUnder, remapOption, withoutOption } from "./reconcile.ts";
-import { picksOverMax, selectionsByPath } from "./removed-picks.ts";
 import { capitalized } from "./sheet-text.ts";
 import { KEY as OPTION_KEY, rootOf } from "./strict.ts";
 
@@ -204,7 +204,7 @@ export const features = (built: Built2014) => [built.traits, built.actions, buil
  * description, or else the summary, of the character's feature with the
  * option's name, with a capital first letter. "" when the character has no
  * such feature. The engine gives no other text for a built-in option.
- * built is the character as the engine builds it (useOpenCharacter).
+ * built is the character as the engine builds it (useBuilderEvaluation).
  */
 export function builtInText(built: Built2014, name: string): string {
   const feature = features(built).find((f) => f.name === name);

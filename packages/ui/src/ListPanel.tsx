@@ -34,6 +34,8 @@ export type ListPanelProps<T> = {
   fixedRow?: ListPanelItem<T> & { icon?: PixelIconName };
   /** The value of the row that the panel shows first. The panel then shows it, and its row has the focus at the mount. */
   defaultCurrent?: T | null;
+  /** False when the row of `defaultCurrent` does not take the focus at the mount, for a list that is one part of a page. */
+  focusCurrent?: boolean;
   /**
    * With no `defaultCurrent`, the panel shows the first item at the mount, so it does not open empty (ORC-488). The
    * focus does not move to its row.
@@ -50,6 +52,11 @@ export type ListPanelProps<T> = {
   detail: (item: ListPanelItem<T>, place: ListPanelPlace) => ReactNode;
   /** The row at the bottom of the panel for an item, for example a reason and a Choose button. It does not scroll. */
   action: (item: ListPanelItem<T>, place: ListPanelPlace) => ReactNode;
+  /**
+   * What gets the focus when a pick closes the modal of a narrow part, for an owner that shows the pick outside the list.
+   * Without it, or for null, the row of the item gets the focus. It runs at the close, as `finalFocus` of a Dialog.
+   */
+  focusAfterPick?: (value: T) => HTMLElement | null;
   /** The text of the panel before a click on a row, for example "Select a recipe to read about it." */
   emptyText: string;
 };
@@ -62,7 +69,8 @@ const ROW = ".ui-list-panel-row";
  * row `aria-current` and the tint look of ListRow; it picks nothing. The owner's `action` row at the bottom of the panel makes the pick.
  *
  * When the part is narrower than 560px, the list has the full width and a height of 400px, the panel does not show,
- * and a click on a row opens the detail in a modal (`Dialog`), with the action in its footer.
+ * and a click on a row opens the detail in a modal (`Dialog`), with the action in its footer. When the item gets picked,
+ * or loses its pick, the modal closes and the focus goes to its row, or to `focusAfterPick`.
  *
  * Tab goes through the rows, and Up and Down, Home and End move between them, as in a `ListModal`. Down in the search
  * field goes to the first row, and Up on the first row goes back to the field.
@@ -72,11 +80,13 @@ export function ListPanel<T>({
   items,
   fixedRow,
   defaultCurrent = null,
+  focusCurrent = true,
   showFirst = false,
   picked = null,
   search,
   detail,
   action,
+  focusAfterPick,
   emptyText,
 }: ListPanelProps<T>) {
   const id = useId();
@@ -91,11 +101,14 @@ export function ListPanel<T>({
   const q = search ? query.trim().toLowerCase() : "";
   const shown = q ? items.filter((i) => i.label.toLowerCase().includes(q)) : items;
 
+  const currentRow = () => root.current?.querySelector<HTMLElement>(`${ROW}[aria-current]`) ?? null;
+  const isPicked = (value: T | null) => value !== null && (Array.isArray(picked) ? picked.some((p) => Object.is(value, p)) : Object.is(value, picked));
+
   // The current row has the focus at the mount, for example when the list opens again on the picked option.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only at the mount (see the comment in the effect).
   useEffect(() => {
-    if (defaultCurrent === null) return;
-    root.current?.querySelector<HTMLElement>(`${ROW}[aria-current]`)?.focus();
+    if (defaultCurrent === null || !focusCurrent) return;
+    currentRow()?.focus();
     // Only at the mount: a later defaultCurrent does not move the focus.
   }, []);
 
@@ -105,19 +118,32 @@ export function ListPanel<T>({
     if (scroll.current) scroll.current.scrollTop = 0;
   }, [current]);
 
+  // The action of the modal picked its item or removed the pick: the list shows that, so the modal closes.
+  const shownPick = useRef({ current, isPicked: isPicked(current) });
+  const closedByPick = useRef(false);
+  useEffect(() => {
+    const last = shownPick.current;
+    shownPick.current = { current, isPicked: isPicked(current) };
+    if (!modal || !Object.is(last.current, current) || last.isPicked === shownPick.current.isPicked) return;
+    closedByPick.current = shownPick.current.isPicked;
+    setModal(false);
+  });
+  const modalFocus = () => (closedByPick.current && current !== null && focusAfterPick?.(current)) || currentRow();
+
   /** True when the part is narrow: the panel does not show, so the detail opens in a modal. */
   const narrow = () => panel.current !== null && getComputedStyle(panel.current).display === "none";
 
   function show(value: T) {
     setCurrent(value);
-    if (narrow()) setModal(true);
+    if (!narrow()) return;
+    closedByPick.current = false;
+    setModal(true);
   }
 
   const onKeyDown = (event: KeyboardEvent) => moveInList(event, root.current, ROW, "ui-list-panel-search");
 
   const row = (i: ListPanelItem<T>, n: number, icon?: PixelIconName) => {
     const locked = i.unavailable !== undefined;
-    const isPicked = Array.isArray(picked) ? picked.some((p) => Object.is(i.value, p)) : picked !== null && Object.is(i.value, picked);
     const reasonId = `${id}-r${n}`;
     const asideId = `${id}-a${n}`;
     const described = [i.aside && asideId, locked && reasonId].filter(Boolean).join(" ");
@@ -127,13 +153,13 @@ export function ListPanel<T>({
         currentLook="tint"
         className="ui-list-panel-row"
         data-unavailable={locked ? "" : undefined}
-        data-picked={isPicked ? "" : undefined}
+        data-picked={isPicked(i.value) ? "" : undefined}
         aria-label={i.label}
         aria-current={current !== null && Object.is(i.value, current) ? "true" : undefined}
         aria-describedby={described || undefined}
         onClick={() => show(i.value)}
       >
-        <span className="ui-list-panel-mark">{locked ? <LockIcon /> : isPicked ? <PixelIcon name="check" /> : icon && <PixelIcon name={icon} />}</span>
+        <span className="ui-list-panel-mark">{locked ? <LockIcon /> : isPicked(i.value) ? <PixelIcon name="check" /> : icon && <PixelIcon name={icon} />}</span>
         <span className="ui-list-panel-name">{i.label}</span>
         {i.aside && (
           <span id={asideId} className="ui-list-panel-aside">
@@ -190,7 +216,13 @@ export function ListPanel<T>({
           )}
         </section>
       </div>
-      <Dialog open={modal && item !== undefined} onOpenChange={setModal} title={item?.label ?? label} actions={item && action(item, "modal")}>
+      <Dialog
+        open={modal && item !== undefined}
+        onOpenChange={setModal}
+        title={item?.label ?? label}
+        actions={item && action(item, "modal")}
+        finalFocus={modalFocus}
+      >
         {item && detail(item, "modal")}
       </Dialog>
     </div>

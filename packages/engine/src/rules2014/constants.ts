@@ -70,6 +70,12 @@ export const MAX_CHARACTER_LEVEL_2014 = 20;
 /** Maximum attuned magic items allowed at once (SRD 5.1 / ORC-527). */
 export const MAX_ATTUNED_ITEMS_2014 = 3;
 
+/** The 8 SRD 5.1 spellcasting class keys. */
+export const SPELLCASTER_CLASSES_2014 = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"] as const;
+
+/** Standard 2014 cantrip scaling thresholds (levels 1, 5, 11, 17). */
+export const DEFAULT_CANTRIP_TIERS_2014 = [1, 5, 11, 17] as const;
+
 /** All six SRD 5.1 Belt of Giant Strength item keys. */
 export const BELT_OF_GIANT_STRENGTH_KEYS = [
   "belt-of-hill-giant-strength",

@@ -63,6 +63,20 @@ test("the rail scrolls sideways on a narrow page, and the open step scrolls into
   await expect.poll(inView).toBe(true);
 });
 
+test("the rail does not scroll up or down, so a browser that shows scrollbars has none at its end (ORC-595)", async ({ page }) => {
+  await newCharacter(page);
+  const list = page.getByRole("navigation", { name: "Steps" }).getByRole("list");
+  // 1265px is a window of 1280px with a 15px scrollbar of the page.
+  for (const width of [390, 1265, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    const box = await list.evaluate((l) => ({ content: l.scrollHeight, view: l.clientHeight, overflowY: getComputedStyle(l).overflowY }));
+    expect(box.content, `${width}px`).toBeLessThanOrEqual(box.view);
+    expect(box.overflowY, `${width}px`).toBe("hidden");
+    // The ten steps fit from 1265px, so there is no sideways scrollbar either.
+    expect(await list.evaluate((l) => l.scrollWidth > l.clientWidth), `${width}px`).toBe(width === 390);
+  }
+});
+
 test("a pick does not move the lines of the summary card, and a long name does not grow it", async ({ page }) => {
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });

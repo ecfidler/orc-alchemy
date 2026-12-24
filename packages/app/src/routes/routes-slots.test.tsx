@@ -171,7 +171,7 @@ test("the builder link of the Spells panel opens the builder at its Spells step"
   renderAt(`/sheet/${id}`);
   fireEvent.click(await screen.findByRole("button", { name: "All spells" }));
   const dialog = await screen.findByRole("dialog", { name: "Spells" });
-  fireEvent.click(within(dialog).getByRole("link", { name: "Change spells in the builder" }));
+  fireEvent.click(within(dialog).getByRole("link", { name: "Edit spells in the builder" }));
   const steps = await screen.findByRole("navigation", { name: "Steps" });
   expect(
     within(steps)
@@ -214,7 +214,7 @@ test("a slot change in the Spells panel that fails to save shows the note with T
   expect(within(note).getByRole("button", { name: "Try again" })).toBeTruthy();
   // Under the header, above the prepare bar.
   const title = within(dialog).getByRole("heading", { level: 2, name: "Spells" });
-  const builderLink = within(dialog).getByRole("link", { name: "Change spells in the builder" });
+  const builderLink = within(dialog).getByRole("link", { name: "Edit spells in the builder" });
   expect(title.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(note.compareDocumentPosition(builderLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   // The change stays on the screen and in the draft.

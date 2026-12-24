@@ -12,6 +12,9 @@ import { ABILITY_NAMES } from "./sheet-text.ts";
 /** The key of the selection "Ability Score Improvement or Feat" of a class level. */
 export const IMPROVEMENT_KEY = "asi-or-feat";
 
+/** The key of the selection of the eldritch invocations of a warlock. */
+export const INVOCATIONS_KEY = "eldritch-invocations";
+
 /** The option of IMPROVEMENT_KEY that gives the points of an Ability Score Improvement; the other one is "feat". */
 export const IMPROVEMENT_OPTION = "ability-score-improvement";
 
@@ -34,7 +37,7 @@ export interface ChoiceLevel {
 }
 
 /** True for the subclass selection of a class, such as Martial Archetype. */
-const isSubclass = (selection: Pick<BuilderSelection, "tags">) => selection.tags.includes("subclass");
+export const isSubclass = (selection: Pick<BuilderSelection, "tags">) => selection.tags.includes("subclass");
 
 const kindOf = (selection: BuilderSelection): ChoiceKind =>
   isSubclass(selection) ? "subclass" : selection.key === IMPROVEMENT_KEY ? "improvement" : "control";

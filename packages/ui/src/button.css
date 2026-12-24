@@ -137,6 +137,15 @@
   .ui-x-button::after {
     transform: translate(-50%, -50%) rotate(-45deg);
   }
+  /* With the pixel icon in place of the two lines. */
+  .ui-x-button:where([data-icon]) {
+    display: grid;
+    place-items: center;
+  }
+  .ui-x-button:where([data-icon])::before,
+  .ui-x-button:where([data-icon])::after {
+    content: none;
+  }
   .ui-x-button:where([aria-busy="true"]) {
     color: var(--danger);
     border-color: currentColor;

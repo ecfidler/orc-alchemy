@@ -3,9 +3,8 @@
 // `srd51.json` or any `rules2024` module so 2024 callers never load 2014 data.
 
 import { readSrd51JsonSync, readSrd51MonstersJsonSync } from "#srd51-sync";
-import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
-import { type Pack2014, RECORD_TYPES_2014, SRD51_MONSTERS_PACK, SRD51_PACK } from "../format/srd51-schema.ts";
+import { type Pack2014, SRD51_MONSTERS_PACK, SRD51_PACK } from "../format/srd51-schema.ts";
 import type { Content2014 } from "./content.ts";
 
 let cachedSrd51: Pack2014 | null = null;
@@ -23,19 +22,6 @@ function validatePack(name: string, raw: unknown): Pack2014 {
   return loaded.pack;
 }
 
-function emptyMonstersPack2014(): Pack2014 {
-  const lists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
-  return {
-    format: FORMAT,
-    version: CURRENT_VERSION,
-    rules: "2014",
-    pack: { id: SRD51_MONSTERS_PACK, name: "SRD 5.1 Monsters", version: "0.0.0" },
-    ...lists,
-    exhaustionLevels: [],
-    deathSaveRules: [],
-  } as unknown as Pack2014;
-}
-
 /** Returns true when `srd51.json` has been loaded and cached in memory. */
 export function isSrd51Loaded(): boolean {
   return cachedSrd51 !== null;
@@ -45,7 +31,9 @@ export function isSrd51Loaded(): boolean {
 export function loadSrd51(): Promise<Pack2014> {
   if (cachedSrd51) return Promise.resolve(cachedSrd51);
   if (!pendingSrd51) {
-    pendingSrd51 = import("../../content/srd51.json", { with: { type: "json" } })
+    // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+    // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+    pendingSrd51 = import("../../content/srd51.json")
       .then(({ default: raw }) => {
         cachedSrd51 = validatePack(SRD51_PACK, raw);
         cachedBuiltIn = { packs: [cachedSrd51] };
@@ -93,47 +81,35 @@ export function isMonstersLoaded2014(): boolean {
   return cachedMonsters !== null;
 }
 
-const SRD51_MONSTERS_SPECIFIER = "../../content/srd51-monsters.json";
-
-/**
- * Loads and caches the SRD 5.1 monsters pack asynchronously.
- * Returns an empty `srd51-monsters` pack until `srd51-monsters.json` is added (ORC-541).
- */
+/** Loads and caches the SRD 5.1 monsters pack asynchronously (browser and Node/Bun). */
 export function loadMonsters2014(): Promise<Pack2014> {
   if (cachedMonsters) return Promise.resolve(cachedMonsters);
   if (!pendingMonsters) {
-    pendingMonsters = (async () => {
-      const syncRaw = readSrd51MonstersJsonSync();
-      if (syncRaw !== undefined) {
-        cachedMonsters = validatePack(SRD51_MONSTERS_PACK, syncRaw);
+    // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+    // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+    pendingMonsters = import("../../content/srd51-monsters.json")
+      .then(({ default: raw }) => {
+        cachedMonsters = validatePack(SRD51_MONSTERS_PACK, raw);
         return cachedMonsters;
-      }
-      let raw: unknown;
-      try {
-        const mod = (await import(SRD51_MONSTERS_SPECIFIER, { with: { type: "json" } })) as { default: unknown };
-        raw = mod.default;
-      } catch {
-        cachedMonsters = emptyMonstersPack2014();
-        return cachedMonsters;
-      }
-      cachedMonsters = validatePack(SRD51_MONSTERS_PACK, raw);
-      return cachedMonsters;
-    })().finally(() => {
-      pendingMonsters = null;
-    });
+      })
+      .finally(() => {
+        pendingMonsters = null;
+      });
   }
   return pendingMonsters;
 }
 
 /**
  * Returns the cached SRD 5.1 monsters pack, or reads it synchronously under
- * Node/Bun (falling back to an empty monsters pack until `srd51-monsters.json`
- * is present).
+ * Node and Bun. In the browser, callers must `await loadMonsters2014()` first.
  */
 export function getSrd51Monsters(): Pack2014 {
   if (cachedMonsters) return cachedMonsters;
   const raw = readSrd51MonstersJsonSync();
-  cachedMonsters = raw !== undefined ? validatePack(SRD51_MONSTERS_PACK, raw) : emptyMonstersPack2014();
+  if (raw === undefined) {
+    throw new Error("The srd51-monsters pack is not loaded yet. Call await loadMonsters2014() before evaluating a 2014 character that needs monster data.");
+  }
+  cachedMonsters = validatePack(SRD51_MONSTERS_PACK, raw);
   return cachedMonsters;
 }
 

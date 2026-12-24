@@ -45,7 +45,11 @@ test("a Fighter 4 has a row for each choice, in groups by level; the rows with p
   ]);
   // A head is an h5 with the name and the left mark; it is a button with aria-expanded.
   const heads = within(choices()).getAllByRole("heading", { level: 5 });
-  expect(heads.map((head) => head.textContent)).toEqual(["Fighting Style,1 left▴", "Martial Archetype,1 left▴", "Ability Score Improvement or Feat,1 left▴"]);
+  expect(heads.map((head) => head.textContent)).toEqual([
+    "Fighting Style,Choose 1▴",
+    "Martial Archetype,Choose 1▴",
+    "Ability Score Improvement or Feat,Choose 1▴",
+  ]);
   expect(["Fighting Style", "Martial Archetype", "Ability Score Improvement or Feat"].map(expanded)).toEqual(["true", "true", "true"]);
   // The control rule: Fighting Style has 6 options, so cards; the subclass has a Choose button; the improvement two cards.
   expect(within(row("Fighting Style")).getAllByRole("button", { pressed: false })).toHaveLength(6);
@@ -148,7 +152,7 @@ test("the improvement or feat: the two cards, then a line to the Ability scores 
   expect(improvement().querySelector("[data-improvement-line]")?.textContent).toBe("");
   await pickIn(improvement(), "Ability Score Improvement");
   const line = await within(improvement()).findByRole("button", { name: /^Place 2 points on the Ability scores step/ });
-  expect(line.textContent).toBe("Place 2 points on the Ability scores step,2 left");
+  expect(line.textContent).toBe("Place 2 points on the Ability scores step,Choose 2");
   expect(expanded("Ability Score Improvement or Feat")).toBe("true");
   fireEvent.click(line);
   await waitFor(() => expect(stepTitle()).toBe("Ability scores"));
@@ -160,7 +164,7 @@ test("a pick of the feat shows the line to the Feats step; a change back asks no
   expect(expanded("Ability Score Improvement or Feat")).toBe("false");
   await pickIn(row("Ability Score Improvement or Feat"), "Feat");
   const line = await within(row("Ability Score Improvement or Feat")).findByRole("button", { name: /^Pick the feat on the Feats step/ });
-  expect(line.textContent).toBe("Pick the feat on the Feats step,1 left");
+  expect(line.textContent).toBe("Pick the feat on the Feats step,Choose 1");
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
@@ -178,9 +182,9 @@ test("a change from the improvement with points placed to a feat asks first", as
   expect(picksIn(row("Ability Score Improvement or Feat"))).toEqual(["Ability Score Improvement"]);
 });
 
-test("a class with no choice shows one row: No choice at this level.", () => {
+test("a class with no choice shows one row: This class has nothing to choose at this level.", () => {
   open("druid", 1);
-  expect(within(choices()).getByText("No choice at this level.")).toBeTruthy();
+  expect(within(choices()).getByText("This class has nothing to choose at this level.")).toBeTruthy();
   expect(within(choices()).queryAllByRole("heading", { level: 5 })).toEqual([]);
 });
 
@@ -188,10 +192,10 @@ test("a choice of 7 options or more and two picks has the picker: a Sorcerer's M
   open("sorcerer", 3);
   const metamagic = row("Metamagic");
   expect(expanded("Metamagic")).toBe("true");
-  expect(within(metamagic).getByRole("button", { name: "Add a choice" })).toBeTruthy();
+  expect(within(metamagic).getByRole("button", { name: "Add: Metamagic" })).toBeTruthy();
   await pickIn(metamagic, "Careful Spell");
   await waitFor(() => expect(picksIn(row("Metamagic"))).toEqual(["Careful Spell"]));
-  expect(rowHead(row("Metamagic")).textContent).toBe("Metamagic,1 left▴");
+  expect(rowHead(row("Metamagic")).textContent).toBe("Metamagic,Choose 1▴");
 });
 
 test("the rail counts the improvement on the Class step, and its points on the Ability scores step", async () => {
@@ -202,6 +206,6 @@ test("the rail counts the improvement on the Class step, and its points on the A
   ]);
   const rail = screen.getByRole("navigation", { name: "Steps" });
   // The hit points of levels 2 to 4 are left on the Class step; the 2 points of the improvement are on Ability scores.
-  expect(within(rail).getByRole("button", { name: "Class, 3 picks left" })).toBeTruthy();
-  expect(within(rail).getByRole("button", { name: "Ability scores, 2 picks left" })).toBeTruthy();
+  expect(within(rail).getByRole("button", { name: "Class, choose 3" })).toBeTruthy();
+  expect(within(rail).getByRole("button", { name: "Ability scores, choose 2" })).toBeTruthy();
 });

@@ -1,4 +1,4 @@
-/* The table (docs/design/theme.md, "Controls"): the look of the inventory tables of the Equipment step. */
+/* The table (docs/design/theme.md, "Controls"). */
 
 @layer components {
   /* The box is the container that a narrow column measures. It takes the width of its column, never of the table. */

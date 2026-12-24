@@ -11,11 +11,13 @@
 // the user adds the other modifiers from a list (modifiers.tsx). Each picker
 // writes what the old checkbox wrote: a pick is the old check, and a removed
 // token the old second click. The base weapon or armor section is in
-// MagicItemBase.tsx.
+// MagicItemBase.tsx, and the section Interactivity in ItemUsesSection.tsx (ORC-568).
 import { Checkbox, Field, FieldErrors, FieldLabel, Fieldset, NumberField, Select, TextArea, TextInput } from "@orc-alchemy/ui";
 import type { ReactNode } from "react";
 import type { Choice } from "../../engine/builder-choices.ts";
 import { MAGIC_ITEM_NS, magicItemKey, tag, untag, WEAPON_NS } from "../../engine/content.ts";
+import { HOMEBREW_CONSUMED, HOMEBREW_USES } from "../../items/homebrew-uses.ts";
+import { RARITIES } from "../../items/item-lines.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import {
   type BuilderType,
@@ -31,6 +33,8 @@ import {
   title,
   WithChoices,
 } from "./fields.tsx";
+import { ItemUsesSection } from "./ItemUsesSection.tsx";
+import { storeUsesDraft, USES_DRAFT, usesDraftProblems } from "./item-uses-record.ts";
 import { BaseItem, NewWeaponDetails, WEAPON_FIELDS } from "./MagicItemBase.tsx";
 import { CONDITION_CHOICES, DAMAGE_CHOICES } from "./modifier-kinds.tsx";
 import { type Modifier, Modifiers, type ModifierValues } from "./modifiers.tsx";
@@ -40,9 +44,8 @@ import { TogglePicker } from "./picker-fields.tsx";
 const MI = MAGIC_ITEM_NS;
 const W = WEAPON_NS;
 
-/** The old builder's types and rarities (subs.cljs ::mi/item-types, ::mi/rarities). */
+/** The old builder's types (subs.cljs ::mi/item-types). Its rarities (::mi/rarities) are RARITIES of item-lines.ts. */
 const TYPES = ["wondrous-item", "weapon", "armor", "ring", "wand", "rod", "scroll", "potion", "other"];
-const RARITIES = ["common", "uncommon", "rare", "very-rare", "legendary", "varies"];
 /** The alignments of the old attunement checkboxes, after Good and Evil. */
 const ALIGNMENTS = [
   "Lawful Good",
@@ -219,7 +222,7 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
       <FieldLabel label={label}>{control}</FieldLabel>
     </Field>
   );
-  const select = (name: string, values: string[], names: (v: string) => string, onSelect: (v: string) => void) => {
+  const select = (name: string, values: readonly string[], names: (v: string) => string, onSelect: (v: string) => void) => {
     const options = values.map((v): [string, string] => [v, names(v)]);
     return <Select value={orFirst(untag(get(name)), options)} options={options} onValueChange={onSelect} />;
   };
@@ -396,6 +399,7 @@ function MagicItemForm({ record, onChange, problems }: FormProps) {
           </Fieldset>
           <Modifiers record={record} onChange={onChange} modifiers={modifiers} />
           <FieldErrors label="Modifiers" errors={fieldErrors(problems, `${MI}modifiers`, "Modifiers")} />
+          <ItemUsesSection record={record} onChange={onChange} problems={problems} />
         </FormColumn>
       )}
     </WithChoices>
@@ -408,18 +412,17 @@ export const magicItemBuilder: BuilderType = {
   // The old builder's new item (events.cljs ::mi/reset-item).
   empty: { [tag(`${MI}type`)]: tag("wondrous-item"), [tag(`${MI}rarity`)]: tag("common") },
   fields: [
-    "name",
-    "type",
-    "rarity",
-    "description",
-    "subtypes",
-    "attunement",
-    "magical-attack-bonus",
-    "magical-damage-bonus",
-    "magical-ac-bonus",
-    "modifiers",
-  ].map((name) => MI + name),
+    ...["name", "type", "rarity", "description", "subtypes", "attunement", "magical-attack-bonus", "magical-damage-bonus", "magical-ac-bonus", "modifiers"].map(
+      (name) => MI + name,
+    ),
+    USES_DRAFT,
+    HOMEBREW_USES,
+    HOMEBREW_CONSUMED,
+  ],
   Form: MagicItemForm,
+  // The uses fields as typed become the two stored keys (item-uses-record.ts).
+  toStore: storeUsesDraft,
+  recordProblems: usesDraftProblems,
   /**
    * Stores the item in the magic items store: an item with a stored key
    * replaces it and keeps its enabled flag, and a new item is enabled. A

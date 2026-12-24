@@ -86,7 +86,7 @@ test("an empty background shows five headings, each with one control, and no Add
     within(screen.getByRole("group", { name: "Tool proficiencies" }))
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["Add a tool proficiency6 more"]);
+  ).toEqual(["Add a tool proficiency6 options"]);
   expect(screen.getByLabelText("Gold")).toBeTruthy();
   expect(equipmentButton()).toBeTruthy();
   // Only Vehicles and Other tools are checkbox groups, and they show only when added.
@@ -295,7 +295,7 @@ test("each sub-selection: add, pick, and its stored value", async () => {
   press(anyNumber("Any musical instrument"), "2");
   await addSub("Artisan's tools");
   const add = within(screen.getByRole("group", { name: "Artisan's tools" })).getByRole("button", { name: "Add an artisan's tool" });
-  expect(add.getAttribute("aria-describedby") && document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toBe("17 more");
+  expect(add.getAttribute("aria-describedby") && document.getElementById(add.getAttribute("aria-describedby")!)?.textContent).toBe("17 options");
   // The artisan's tools list has no search.
   fireEvent.click(add);
   const dialog = await screen.findByRole("dialog", { name: "Add an artisan's tool" });

@@ -415,3 +415,24 @@ test('initialFocus "cancel" gives the focus to the Cancel of the footer at the o
   const dialog = await screen.findByRole("dialog", { name: "End it?" });
   await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
 });
+
+test("a rail is a row between the title and the body, outside the part that scrolls, and a fixed height is a mark on the dialog (ORC-600)", async () => {
+  const { rerender } = render(
+    <Dialog open onOpenChange={() => {}} title="Trip" footer={false} fixedHeight rail={<nav aria-label="Pages">City</nav>}>
+      <p>Pick a city.</p>
+    </Dialog>,
+  );
+  const dialog = await screen.findByRole("dialog", { name: "Trip" });
+  const row = within(dialog).getByRole("navigation", { name: "Pages" }).parentElement!;
+  expect(row.previousElementSibling?.classList.contains("ui-modal-head")).toBe(true);
+  expect(row.nextElementSibling?.classList.contains("ui-modal-body")).toBe(true);
+  expect(dialog.hasAttribute("data-fixed-height")).toBe(true);
+  // Without them, the dialog has no row and the height of its body.
+  rerender(
+    <Dialog open onOpenChange={() => {}} title="Trip" footer={false}>
+      <p>Pick a city.</p>
+    </Dialog>,
+  );
+  expect(dialog.querySelector(".ui-modal-rail")).toBeNull();
+  expect(dialog.hasAttribute("data-fixed-height")).toBe(false);
+});

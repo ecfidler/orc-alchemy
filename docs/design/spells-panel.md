@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-14T12:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -84,8 +84,9 @@ rule.[^orc-265]
   The Save button shows only after a failed save. Since ORC-488, a
   builder change keeps the same status: its draft is written at once,
   and the record saves after the delay.
-* The app has no undo for a sheet change, with one exception: a cast. A
-  cast has an Undo button in its status toast while the toast shows. The
+* The app has no undo for a sheet change, with some exceptions: a cast, a
+  change of an item ([Inventory spec](inventory.md)) and a new level
+  ([Level up spec](level-up.md#the-note-with-undo)). A cast has an Undo button in its status toast while the toast shows. The
   undo is one sheet change and saves as one. See
   [Casting a spell](sheet-interactivity.md#casting-a-spell).[^orc-502]
   A second click reverses a
@@ -246,14 +247,15 @@ The bar is under the header. It always shows.
   one button that changes its label. It has no pressed state. In the
   builder, the button is "Close", with no icon, because it closes the
   panel and is not a pick (ORC-488).
-* On the right is the link "Change spells in the builder" (ORC-487: a
+* On the right is the link "Edit spells in the builder" (ORC-487: a
   class that prepares has no known spells in the rules sense). It goes
   to the Spells step of the builder, `/build/{id}#spells` (ORC-434). When
   ORC-272 is merged, it gets the pencil icon of ORC-272 before its text.
 * At 600px and less, the link shows the pencil and the short text
-  "Builder" (ORC-501). Its accessible name stays "Change spells in the
-  builder". The link is then beside the prepare button, and the bar is one
-  line. A long prepare count, as over the limit, can still wrap.
+  "Edit" (ORC-501, ORC-573).[^orc-573] "Edit spells" is too wide: the bar
+  then takes two lines. The accessible name stays "Edit spells in the
+  builder", which starts with the shown word. The link is then beside the
+  prepare button, and the bar is one line. A long prepare count, as over the limit, can still wrap.
 * A character with no class that prepares has no count and no button. The
   bar then has only the link.
 
@@ -487,7 +489,7 @@ The prepare line is under the spell name, above the facts.
   "Prepared" or "Not prepared", then the prepare count of the class. The
   box works outside prepare mode too.
 * For an always-prepared spell, it has the lock icon and "Always
-  prepared. It does not count."
+  prepared. It does not count toward your prepared spells."
 * A cantrip and a known spell have no prepare line.
 
 ## The write
@@ -504,7 +506,7 @@ function and the same count as the panel. Since ORC-437, the section has no
 boxes.[^orc-437] It shows:
 
 * The prepare count of the class, as the left mark at the right of the
-  heading: "1 left", "Done" or "Remove 1" (ORC-488). A class with no
+  heading: "Choose 1", "Done" or "Remove 1" (ORC-488, ORC-572). A class with no
   known limit shows its count as text: "8 prepared".
 * The line "Prepared:" with the names of the prepared spells that count, or
   "None".
@@ -642,12 +644,12 @@ of the same level.
   the sheet is narrower than 720px, the diamonds are under the circles,
   under the level name.
 * In the Spell slots block, a "Pact" entry is after the levels, with the
-  slot level beside the word ("Pact 2nd"). It works the same when the
+  slot level beside the word ("Pact (2nd)"). It works the same when the
   block shows columns: the slot level is then under the word. The entry
   of a level has only the other slots, so a warlock with no other caster
   class has only the "Pact" entry. The name of the entry is a link to
   the pact slot level, as a level name is. Its name for a screen reader
-  starts with the words that show: "Pact 2nd, go to 2nd level".
+  starts with the words that show: "Pact (2nd), go to 2nd level".
 * On the level heading of the pact slot level, the diamonds are at the
   right end of the heading, with the "Pact" label.
 
@@ -717,7 +719,11 @@ slots are free. The builder changes nothing in the spent slots. After a
 level-up changes `n`, one spent slot can change its type between pact
 and other. This is a known small error. When a level-up moves Pact
 Magic to a higher slot level, the spent pact slots of the old level are
-past the slots: they do not show, and the next change removes them.
+past the slots: they do not show, and the next change removes them. The
+Level up popup does not have this error: it keeps the kind of each spent
+slot ([Level up spec](level-up.md#spent-slots-uses-and-hit-dice)). The
+level control of the builder has it until the 2014 port stores pact slots
+apart.
 
 **Export and import.** Spent slots stay in an export and show after an
 import. This needs no new work.
@@ -917,3 +923,4 @@ layout (ORC-359).
 [^orc-437]: Builder: open the spell preparer from the Spells step, not a grid of boxes, <https://linear.app/orc-alchemy/issue/ORC-437>
 [^orc-470]: The slot cost button of a feature, <https://linear.app/orc-alchemy/issue/ORC-470>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

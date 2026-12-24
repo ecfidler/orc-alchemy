@@ -94,14 +94,14 @@ test("the storage alerts are alert notes, and the outdated one reloads the page"
   useStorage.setState({ outdated: true });
   renderAt("/");
   const alert = screen.getByRole("alert");
-  expect(alert.textContent).toBe("ActAlchemy 5e was updated in another tab. Reload to keep saving. Reload this page");
+  expect(alert.textContent).toBe("Action neededAlchemy 5e was updated in another tab. Reload to keep saving. Reload this page");
   fireEvent.click(within(alert).getByRole("button", { name: "Reload this page" }));
   expect(reload).toHaveBeenCalled();
   cleanup();
 
   useStorage.setState({ outdated: false, inMemory: true, failed: true });
   renderAt("/");
-  expect(screen.getByRole("alert").textContent).toMatch(/^ActThis browser is not letting Alchemy 5e save\./);
+  expect(screen.getByRole("alert").textContent).toMatch(/^Action neededThis browser is not letting Alchemy 5e save\./);
   cleanup();
 
   useStorage.setState({ inMemory: false });
@@ -113,7 +113,7 @@ test("the import route shows the import steps", () => {
   renderAt("/import");
   expect(screen.getByRole("heading", { level: 1, name: "Import" })).toBeTruthy();
   expect(screen.getByLabelText("Load homebrew file")).toBeTruthy();
-  expect(screen.getByLabelText("Import dmv-export bundle")).toBeTruthy();
+  expect(screen.getByLabelText("Import dmv-export.json")).toBeTruthy();
   expect(screen.getByLabelText("Import character file")).toBeTruthy();
 });
 
@@ -156,8 +156,8 @@ test("New character opens the builder on Name with the focus in the field, with 
   expect(screen.getByRole("link", { name: "Back to List" }).getAttribute("href")).toBe("/characters");
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Name");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Character name" })));
-  // The Class step shows 1 left.
-  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();
+  // The Class step shows Choose 1.
+  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Class, choose 1" })).toBeTruthy();
 
   openStep("Race");
   await pickIn(section("Race"), "Dwarf");
@@ -231,7 +231,14 @@ test("Try again on the note of a failed save at the top of the app saves again, 
 
 test("Export them now on the note of a browser that does not save starts Export everything (ORC-172)", async () => {
   const downloads: string[] = [];
-  vi.stubGlobal("URL", { ...URL, createObjectURL: () => "blob:test", revokeObjectURL: () => {} });
+  // A chunk can load during this test, and the load makes a URL, so the stub is a class.
+  vi.stubGlobal(
+    "URL",
+    class extends URL {
+      static createObjectURL = () => "blob:test";
+      static revokeObjectURL = () => {};
+    },
+  );
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(this.download);
   });
@@ -240,7 +247,9 @@ test("Export them now on the note of a browser that does not save starts Export 
   renderAt("/");
 
   const note = screen.getByRole("alert");
-  expect(note.textContent).toBe("ActThis browser is not letting Alchemy 5e save. Your characters are kept only until you close this tab. Export them now");
+  expect(note.textContent).toBe(
+    "Action neededThis browser is not letting Alchemy 5e save. Your characters are kept only until you close this tab. Export them now",
+  );
   // A link button with no icon, as the other actions of the notes.
   expect(within(note).getByRole("button", { name: "Export them now" }).querySelector("svg")).toBeNull();
   fireEvent.click(within(note).getByRole("button", { name: "Export them now" }));
@@ -324,7 +333,10 @@ test("the first page of the Compendium shows the types that have a card as links
   const cards = within(screen.getByRole("list", { name: "Types" })).getAllByRole("listitem");
   const link = (card: HTMLElement) => within(card).getByRole("link");
   expect(cards.map((card) => [link(card).textContent, link(card).getAttribute("href")])).toEqual(
-    ["Classes", "Spells", "Races", "Backgrounds", "Feats"].map((name, i) => [name, `/compendium/${["classes", "spells", "races", "backgrounds", "feats"][i]}`]),
+    ["Classes", "Spells", "Races", "Backgrounds", "Feats", "Weapons", "Armor", "Gear", "Magic items"].map((name) => [
+      name,
+      `/compendium/${name.toLowerCase().replace(" ", "-")}`,
+    ]),
   );
   await waitFor(() => expect(cards[1].textContent).toBe("Spells319319 SRD"));
   expect(cards[4].textContent).toBe("Feats21 SRD1 homebrew");

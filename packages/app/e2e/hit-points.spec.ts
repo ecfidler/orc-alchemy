@@ -105,7 +105,7 @@ test("the keyboard: Enter opens a popup with the focus in its field, Enter in th
   await page.keyboard.press("Enter");
   const popup = page.getByRole("dialog", { name: "Hit points" });
   await expect(popup.getByRole("textbox", { name: "Amount" })).toBeFocused();
-  await expect(popup.getByText("Enter: damage. +8: heal.")).toBeVisible();
+  await expect(popup.getByText("Type a number and press Enter to take damage. Type +8 to heal.")).toBeVisible();
   await page.keyboard.type("9");
   await page.keyboard.press("Enter");
   await expect(popup).toHaveCount(0);

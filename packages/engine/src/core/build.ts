@@ -180,6 +180,7 @@ function combineRefSelections<S>(selections: readonly ActiveSelection<S>[]): Act
     max,
     // Two single-selects in one pool take two choices.
     multiselect: selections.some((s) => s.multiselect) || max === null || max > 1,
+    ...(selections.some((s) => s.allowDuplicates) ? { allowDuplicates: true } : {}),
     options: [...options.values()].sort(compareMergedOptions),
   };
 }

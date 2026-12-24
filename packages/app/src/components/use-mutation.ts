@@ -1,10 +1,10 @@
-// useMutation (ORC-58), which makes an engine mutation on the open character with the loaded content. A refusal of the
-// engine shows in the status toast of the builder (ORC-343). usePendingMutation (ORC-369) makes it after the next
-// paint, so the button that started it shows that it is busy first.
+// useMutation (ORC-58), which makes an engine mutation with the loaded content, on the character that the controls
+// work on (state/builder-character.tsx). A refusal of the engine shows in the status toast of the builder (ORC-343).
+// usePendingMutation (ORC-369) makes it after the next paint, so the button that started it shows that it is busy first.
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Content, type Engine, engine, type StrictEntity } from "../engine/engine.ts";
-import { useCharacter, useCharacterContent } from "../state/character.ts";
+import { useBuilderCharacterStore, useBuilderContent } from "../state/builder-character.tsx";
 import { useBuilderStatus } from "./builder-context.tsx";
 
 type Mutation = (e: Engine, entity: StrictEntity, options: Content) => StrictEntity;
@@ -15,11 +15,12 @@ type Mutation = (e: Engine, entity: StrictEntity, options: Content) => StrictEnt
  * inline text that comes and goes would move the page. The function returns false after a refusal, and else true.
  */
 export function useMutation(): (mutate: Mutation) => boolean {
-  const content = useCharacterContent();
+  const character = useBuilderCharacterStore();
+  const content = useBuilderContent();
   const say = useBuilderStatus();
   return function run(mutate: Mutation) {
     try {
-      useCharacter.getState().update((entity) => mutate(engine(), entity, content));
+      character.getState().update((entity) => mutate(engine(), entity, content));
       return true;
     } catch (error) {
       say(error instanceof Error ? error.message : String(error), "error");
@@ -29,7 +30,7 @@ export function useMutation(): (mutate: Mutation) => boolean {
 }
 
 /** Calls `then` after the browser paints the next frame: a timeout from the frame callback runs after its paint. */
-function afterPaint(then: () => void) {
+export function afterPaint(then: () => void) {
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(then, 0));
   else setTimeout(then, 0);
 }

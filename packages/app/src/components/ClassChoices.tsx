@@ -11,14 +11,14 @@ import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
 import { hasSearch, shownOptions } from "../engine/selection-control.ts";
 import { useOpenStep, useStepFrame } from "./builder-context.tsx";
 import { SubclassDetail } from "./ClassDetail.tsx";
-import { ChooseAction } from "./MainPick.tsx";
+import { ChooseAction, optionItem } from "./MainPick.tsx";
 import { useOptionPack } from "./OptionDetail.tsx";
 import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
 import { Comma } from "./selection-heading.tsx";
 
 /**
- * The choice rows of the picked class option, in groups by level with "Level 3" at the left, or the one row "No
- * choice at this level." for a class with no choice. Each row is open or closed by its own state (ChoiceRowView).
+ * The choice rows of the picked class option, in groups by level with "Level 3" at the left, or the one row "This
+ * class has nothing to choose at this level." for a class with no choice at its levels. Each row is open or closed by its own state (ChoiceRowView).
  */
 export function ClassChoices({ option }: { option: BuilderOption }) {
   const levels = useMemo(() => choiceLevels(option), [option]);
@@ -27,7 +27,7 @@ export function ClassChoices({ option }: { option: BuilderOption }) {
       {levels.length === 0 ? (
         <div className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong @max-[479px]/choices:grid-cols-1">
           <span className="@max-[479px]/choices:hidden" />
-          <p className="flex min-h-[42px] items-center font-sans text-[13.5px] text-ink-muted">No choice at this level.</p>
+          <p className="flex min-h-[42px] items-center font-sans text-[13.5px] text-ink-muted">This class has nothing to choose at this level.</p>
         </div>
       ) : (
         levels.map(({ level, rows }) => (
@@ -132,7 +132,7 @@ function ChoiceRowView({ row, classKey }: { row: ChoiceRow; classKey: string }) 
  * subclass dialog. The button keeps its place and its size, and after the pick and the close of the dialog, the focus
  * goes back to it.
  */
-function SubclassControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
+export function SubclassControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { replace, dialog, pending } = usePick(selection, { finalFocus: button });
@@ -191,10 +191,7 @@ function SubclassList({ selection, classKey, options, current, onChoose }: Subcl
   const id = useId();
   const unavailable = useUnavailable(selection);
   const packOf = useOptionPack(SUBCLASS_TYPE);
-  const items: ListPanelItem<string>[] = options.map((option) => {
-    const reason = unavailable.get(option.key);
-    return { value: option.key, label: option.name, aside: packOf(option.key), ...(reason !== undefined && { unavailable: reason }) };
-  });
+  const items = options.map((option) => optionItem(option, packOf(option.key), unavailable.get(option.key)));
 
   const action = (item: ListPanelItem<string>, place: ListPanelPlace) => (
     <ChooseAction

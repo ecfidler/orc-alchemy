@@ -6,7 +6,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
 import { loadSpellContent } from "../engine/spells.ts";
-import { FULL_REASON } from "./Spells.tsx";
+import { FULL_REASON } from "./SpellPicker.tsx";
 import { box, caster, chosen, known, open, openPopup, region } from "./spells-step-testing.tsx";
 
 // The prepare boxes wait for the spell records (ORC-288), so the records load first.
@@ -20,7 +20,7 @@ test("the step shows the heading, the picks and the Add spells button of a selec
   open("spells-wizard-1-step", caster("wizard"));
   const cantrips = region("Wizard Cantrips Known");
   // The picks to make are an inline note in the heading.
-  expect(cantrips.getByRole("heading").textContent).toBe("Wizard Cantrips Known,3 left");
+  expect(cantrips.getByRole("heading").textContent).toBe("Wizard Cantrips Known,Choose 3");
   // The list of the picks is there before the first pick, so the pick does not move the button (ORC-352, ORC-357).
   expect(chosen("Wizard Cantrips Known")).toEqual([]);
   expect(cantrips.getByRole("button", { name: "Add spells: Wizard Cantrips Known" }).textContent).toBe("Add spells");
@@ -33,7 +33,7 @@ test("a box in the popup adds a cantrip and removes it; the count of the popup a
   open("spells-wizard-1-add", caster("wizard"));
   const popup = openPopup("Wizard Cantrips Known");
   // The title is the heading of the selection, with its count as the left mark.
-  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,3 left");
+  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,Choose 3");
   // The list has only the options of the selection: the cantrips, by level.
   expect(popup.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Cantrips", "Acid Splash"]);
   fireEvent.click(box("Acid Splash"));
@@ -43,14 +43,14 @@ test("a box in the popup adds a cantrip and removes it; the count of the popup a
   await notBusy();
   expect(box("Acid Splash")).toBeChecked();
   expect(known(0)).toBe(1);
-  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,2 left");
-  expect(region("Wizard Cantrips Known").getByRole("heading", { hidden: true }).textContent).toBe("Wizard Cantrips Known,2 left");
+  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,Choose 2");
+  expect(region("Wizard Cantrips Known").getByRole("heading", { hidden: true }).textContent).toBe("Wizard Cantrips Known,Choose 2");
   expect(chosen("Wizard Cantrips Known")).toEqual(["Acid Splash"]);
   // A second click removes it.
   fireEvent.click(box("Acid Splash"));
   await notBusy();
   expect(box("Acid Splash")).not.toBeChecked();
-  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,3 left");
+  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,Choose 3");
   expect(chosen("Wizard Cantrips Known")).toEqual([]);
   // Space on a row changes its box too.
   const row = popup.getByRole("button", { name: "Fire Bolt, not chosen" });
@@ -81,7 +81,7 @@ test("at the maximum the other boxes are disabled, with the reason; the count is
   expect(box("Light")).not.toHaveAttribute("aria-disabled", "true");
   fireEvent.click(box("Light"));
   await notBusy();
-  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,1 left");
+  expect(popup.getByRole("heading", { level: 2 }).textContent).toBe("Wizard Cantrips Known,Choose 1");
   expect(box("Mending")).not.toHaveAttribute("aria-disabled", "true");
   expect(box("Mending")).not.toHaveAttribute("aria-describedby");
   expect(chosen("Wizard Cantrips Known")).toEqual(["Acid Splash", "Fire Bolt"]);

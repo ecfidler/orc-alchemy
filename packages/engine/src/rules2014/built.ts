@@ -3,7 +3,17 @@
 
 import type { StrictEntity } from "../core/entity.ts";
 import { type GrantSource, modifiersFor } from "../core/modifiers.ts";
-import type { ItemRecharge, ItemRecover, ItemUseOption, ItemUses } from "../format/srd51-schema.ts";
+import type {
+  FeatureCost2014,
+  ItemRecharge,
+  ItemRecover,
+  ItemUseOption,
+  ItemUses,
+  ResourceUnit2014,
+  RestRule2014,
+  ShortRestRecoveryKind2014,
+  SpeedBonusCondition2014,
+} from "../format/srd51-schema.ts";
 import type {
   Ability2014,
   AbilityScores2014,
@@ -14,8 +24,11 @@ import type {
   Skill2014,
   SpecialSpeedKind2014,
 } from "./constants.ts";
+import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
+import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
 
 export * from "./constants.ts";
+export type { FeatureCost2014, PactSlots2014, ResourceUnit2014, RestRule2014, ShortRestRecoveryKind2014, SpeedBonusCondition2014, SpellProgression2014 };
 
 /** Partial or full character-level override of an item's uses or consumed flag. */
 export interface ItemFactOverride2014 {
@@ -58,6 +71,8 @@ export interface EntityValues2014 {
   mainHandWeapon?: string | null;
   offHandWeapon?: string | null;
   attunedItems?: readonly string[];
+  /** Direct prepared spell keys per class (ORC-120). */
+  preparedSpells?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Stored 2014 character entity: plain typed JSON with no Transit tags. */
@@ -127,10 +142,11 @@ export interface ArmorStats2014 {
   magicalAcBonus?: number;
 }
 
-/** Non-armor AC bonus (for example Ring of Protection, Staff of Power, Bracers of Defense). */
+/** Non-armor AC bonus (for example Ring of Protection, Defense Fighting Style, Bracers of Defense). */
 export interface AcBonusEntry2014 {
   value: number;
   unarmoredOnly?: boolean;
+  armoredOnly?: boolean;
   source: string;
 }
 
@@ -182,17 +198,31 @@ export interface WeaponAttack2014 {
   magicBonus: number;
 }
 
-/** Placeholder cantrip attack row populated by ORC-540. */
+/** Structured cantrip attack row computed from SRD 5.1/pack `attack` metadata (ORC-540). */
 export interface CantripAttack2014 {
   key: string;
   name: string;
   source: string;
+  attackType?: "melee" | "ranged";
   attackBonus?: number;
   save?: Ability2014;
   saveDc?: number;
   damage: string;
+  damageDice: string;
+  damageModifier: number;
   damageType: string;
   beams?: number;
+}
+
+/** Feature-granted damage bonus for cantrips (for example Agonizing Blast). */
+export interface CantripDamageBonus2014 {
+  /** Specific cantrip key, or omitted to apply to all cantrips. */
+  spell?: string;
+  /** Ability modifier added to damage (for example `"cha"` for Agonizing Blast). */
+  ability?: Ability2014;
+  /** Flat damage bonus added to damage. */
+  flat?: number;
+  source: string;
 }
 
 /** Supported area shapes for 2014 special attacks. */
@@ -262,46 +292,131 @@ export interface Feature2014 {
   pickGroup?: string;
   section: FeatureSection2014;
   uses?: FeatureUses2014;
+  cost?: FeatureCost2014;
+  resourceId?: string;
 }
 
-/** One class or pack resource pool (populated natively in ORC-240). */
+/** One evaluated level-scaled fact on a class resource (for example Rage damage `+2`). */
+export interface ResourceFactValue2014 {
+  label: string;
+  value: string;
+}
+
+/** Link between a class resource and a feature that spends from or modifies it. */
+export interface ResourceOptionLink2014 {
+  featureId: string;
+  featureName: string;
+  cost?: FeatureCost2014;
+}
+
+/** One class or pack resource pool (ORC-240). */
 export interface Resource2014 {
   id: string;
+  key: string;
+  classKey: string;
   name: string;
   source: string;
+  sources: readonly string[];
+  memberIds: readonly string[];
+  sharedKey?: string;
   max: number | "unlimited";
   recharge: ItemRecharge;
+  unit: ResourceUnit2014;
+  rest: readonly RestRule2014[];
+  die?: number;
+  facts: readonly ResourceFactValue2014[];
+  options: readonly ResourceOptionLink2014[];
+  replaces: readonly string[];
+  text?: string;
+  gained?: number;
 }
 
-/** Placeholder class spellcasting summary (populated in ORC-540). */
+/** Bonus hit points per level in a class (for example Draconic Resilience). */
+export interface HpPerLevelBonus2014 {
+  classKey: string;
+  amount: number;
+  source: string;
+}
+
+/** Conditional or unconditional walking speed bonus (for example Fast Movement, Unarmored Movement). */
+export interface ConditionalSpeedBonus2014 {
+  amount: number;
+  condition: SpeedBonusCondition2014;
+  source: string;
+}
+
+/** Ability-based bonus applied to all saving throws (for example Paladin Aura of Protection). */
+export interface SaveBonusAbility2014 {
+  ability: Ability2014;
+  min: number;
+  source: string;
+}
+
+/** Structured short-rest slot recovery metadata (Arcane Recovery, Natural Recovery) for ORC-542. */
+export interface ShortRestRecovery2014 {
+  kind: ShortRestRecoveryKind2014;
+  classKey: string;
+  source: string;
+}
+
+/** How a 2014 spellcasting class acquires its spell list. */
+export type KnownMode2014 = "schedule" | "all" | "acquire";
+
+/** Structured casting-cost metadata for an Eldritch Invocation spell (replaces `INVOCATION_SPELLS`). */
+export interface InvocationSpellCost2014 {
+  featureId: string;
+  featureName: string;
+  usesPactSlot: boolean;
+  uses?: FeatureUses2014;
+}
+
+/** Structured special spell entry on a class (invocations, Mystic Arcanum, always-prepared, ritual-only, at-will). */
+export interface ClassSpellEntry2014 {
+  spell: string;
+  source: string;
+  level?: number;
+  alwaysPrepared?: boolean;
+  ritualOnly?: boolean;
+  atWill?: boolean;
+  uses?: FeatureUses2014;
+  invocationCost?: InvocationSpellCost2014;
+  mysticArcanumLevel?: number;
+  castNote?: string;
+}
+
+/** Class spellcasting summary for one 2014 caster class (ORC-540). */
 export interface ClassSpellcasting2014 {
   classKey: string;
   ability: Ability2014;
+  progression: SpellProgression2014;
   saveDc: number;
   attackBonus: number;
-  knownMode: "schedule" | "all" | "acquire";
+  knownMode: KnownMode2014;
+  preparedFactor?: 1 | 2;
+  preparedCount?: number;
+  maxSpellLevel: number;
   cantrips: readonly string[];
   spells: readonly string[];
+  spellbook?: readonly string[];
+  prepared: readonly string[];
   alwaysPrepared: readonly string[];
   ritualOnly: readonly string[];
   atWill: readonly string[];
+  specialSpells: readonly ClassSpellEntry2014[];
 }
 
-/** Placeholder innate spell entry (populated in ORC-540). */
+/** Racial or feat innate spell entry with computed save DC and attack bonus (ORC-540, ORC-494). */
 export interface InnateSpell2014 {
   spell: string;
   source: string;
   ability: Ability2014;
   saveDc: number;
   attackBonus: number;
+  castLevel?: number;
+  atWill?: boolean;
+  ritualOnly?: boolean;
   uses?: FeatureUses2014;
   castNote?: string;
-}
-
-/** Pact Magic slots (populated in ORC-540). */
-export interface PactSlots2014 {
-  count: number;
-  level: number;
 }
 
 /** One inventory row carried by the character. */
@@ -365,6 +480,7 @@ export interface Built2014 {
   classes: readonly string[];
   classLevels: Readonly<Record<string, number>>;
   subclasses: Readonly<Record<string, string>>;
+  pactBoon: string | null;
   hitDice: Readonly<Record<string, number>>;
   totalLevel: number;
   proficiencyBonusModifier: number;
@@ -381,6 +497,7 @@ export interface Built2014 {
   saveBonuses: AbilityScores2014;
   saveAdvantages: readonly { against: string; source: string }[];
   skillProficiencies: readonly Skill2014[];
+  skillGrants: readonly Skill2014[];
   expertise: readonly Skill2014[];
   skillBonuses: Readonly<Record<Skill2014, number>>;
   passivePerception: number;
@@ -421,9 +538,28 @@ export interface Built2014 {
   features: readonly Feature2014[];
   resources: readonly Resource2014[];
 
+  // Class mechanic accumulators (resolved by RULES_2014 / combat)
+  pendingFeatures: readonly PendingFeature2014[];
+  pendingResources: readonly PendingResource2014[];
+  slotCostTags: readonly SlotCostTag2014[];
+  hpPerLevelBonuses: readonly HpPerLevelBonus2014[];
+  archeryBonus: number;
+  duelingBonus: number;
+  conditionalSpeedBonuses: readonly ConditionalSpeedBonus2014[];
+  jackOfAllTrades: boolean;
+  remarkableAthlete: boolean;
+  allSaveBonusAbilities: readonly SaveBonusAbility2014[];
+  martialArtsDie: number | null;
+  sneakAttackDice: number;
+  shortRestRecoveries: readonly ShortRestRecovery2014[];
+
   // Spellcasting
+  /** Active class or innate spellcasting sources (cycle-free input for attunement prerequisites). */
+  spellcasterSources: readonly string[];
   spellcasting: readonly ClassSpellcasting2014[];
   innateSpells: readonly InnateSpell2014[];
+  preparedSpells: Readonly<Record<string, readonly string[]>>;
+  cantripDamageBonuses: readonly CantripDamageBonus2014[];
   spellSlots: readonly number[];
   pactSlots: PactSlots2014 | null;
   spellAttackBonus: number;

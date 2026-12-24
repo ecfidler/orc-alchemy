@@ -3,6 +3,7 @@
 // and packages/app/src/engine/{condition-texts,sheet-text}.ts.
 
 import type { ExhaustionLevel2014, Records2014, ToolCategory2014 } from "../src/format/srd51-schema.ts";
+import { SRD51_TOOL_COSTS } from "./srd51-costs.ts";
 import { SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
 export const ABILITIES_2014: Records2014["abilities"][] = [
@@ -236,7 +237,8 @@ export const TOOL_CATEGORY_BY_KEY: ReadonlyMap<string, ToolCategory2014> = new M
 
 export const TOOLS_2014: Records2014["tools"][] = TOOL_DEFS.map((t) => {
   const weight = SRD51_MISSING_EQUIPMENT_WEIGHTS[t.key];
-  return weight !== undefined ? { ...t, weight } : { ...t };
+  const cost = SRD51_TOOL_COSTS[t.key];
+  return { ...t, ...(weight !== undefined ? { weight } : {}), ...(cost !== undefined ? { cost } : {}) };
 });
 
 export const WEAPON_PROPERTIES_2014: Records2014["weaponProperties"][] = [

@@ -104,8 +104,8 @@ test("the count leaves out the skipped rows", () => {
   const rows = usesRows(plugin);
   expect(usesCount(plugin, [])).toBe(REVIEW_ROWS.length);
   expect(usesCount(plugin, [rows[0].id, rows[1].id, "not a row"])).toBe(REVIEW_ROWS.length - 2);
-  expect(usesCountText(1)).toBe("1 feature may have uses");
-  expect(usesCountText(3)).toBe("3 features may have uses");
+  expect(usesCountText(1)).toBe("1 feature may have interactivity to set up");
+  expect(usesCountText(3)).toBe("3 features may have interactivity to set up");
 });
 
 test("withChoices sets :frequency and a changed :type at each path, and keeps every other key", () => {

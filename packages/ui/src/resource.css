@@ -166,6 +166,49 @@
   .ui-chevron-button:where([data-open]) > .ui-chevron {
     transform: rotate(90deg);
   }
+  /*
+   * A name that opens something (`onOpenPopup`, ORC-562): the chevron alone
+   * closes the row, and the name is a button beside it. The chevron is 24px
+   * wide for a mouse, and its left part is in the margin of the row, so the
+   * name stays in line with the names of the other rows. A list that scrolls
+   * needs 8px of padding at the left for it; its focus ring is inside it, so
+   * the list does not clip the ring. Under 720px each of the two has a tap
+   * area (ui-tap-area) of 40px or more.
+   */
+  .ui-chevron-name {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .ui-button.ui-chevron-alone {
+    flex: none;
+    align-self: stretch;
+    margin-left: -8px;
+    padding: 0 6px 0 8px;
+    outline-offset: -2px;
+    --ui-tap-inset: -10px 0 -10px -16px;
+  }
+  .ui-button.ui-name-button {
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+    --ui-tap-inset: -10px 0;
+  }
+  /*
+   * With no hover, a dotted line shows that a name opens something (a touch
+   * mark, ORC-485): `ui-touch-underline` on a Button whose text opens
+   * something, and `ui-touch-underline-open` on a Token whose text is a
+   * button.
+   */
+  @media (hover: none) {
+    .ui-button.ui-touch-underline,
+    .ui-touch-underline-open > .ui-token-open {
+      text-decoration: underline dotted;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+    }
+  }
   .ui-use-bubble:where([data-closes]) .ui-use-bubble-body,
   :where([data-closes]) .ui-closes-text {
     padding-left: 16px;
@@ -212,5 +255,103 @@
     letter-spacing: 0.02em;
     text-transform: none;
     cursor: default;
+  }
+
+  /*
+   * Under 720px (ORC-570): each control of a count has a tap area 40px high.
+   * The area is out of sight. In a narrow bubble, the uses of a pool have
+   * their unit and their tag in two lines beside them, thus the tag does not
+   * wrap beside the minus. An option with no text stays on one line with its
+   * cost button.
+   */
+  @media (max-width: 719.98px) {
+    .ui-use-pool-step {
+      --ui-tap-inset: -6px -2px;
+    }
+    .ui-use-pool .ui-use-pool-count {
+      --ui-tap-inset: -7px 0;
+    }
+    .ui-use-count-pill {
+      --ui-tap-inset: -12px -6px;
+    }
+    /* A circle that changes is 24px wide and 40px high; the negative margin keeps the group its size. */
+    :where(.ui-use-bubble-count, .ui-use-count) > .ui-slot-circles:where([data-changes]) > .ui-slot-circle {
+      height: 40px;
+      margin-block: -8px;
+    }
+    .ui-use-pool-form :is(.ui-button, .ui-use-pool-amount),
+    .ui-cost-form :is(.ui-button, .ui-cost-amount) {
+      min-height: 40px;
+    }
+    @container (max-width: 380px) {
+      /* The side of a pool with no action: the pool, then its unit and its tag. `data-pool` is the number of these lines. */
+      .ui-use-bubble-side:where([data-pool]:not([data-action])) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0 6px;
+        align-items: center;
+        justify-items: start;
+      }
+      .ui-use-bubble-side:where([data-pool]) > :is(.ui-use-pool, .ui-use-pool-count) {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+      }
+      .ui-use-bubble-side:where([data-pool]) > :is(.ui-use-bubble-unit, .ui-use-bubble-tag) {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        letter-spacing: 0.04em;
+        line-height: 15px;
+      }
+      .ui-use-bubble-side:where([data-pool="2"]) > .ui-use-bubble-unit {
+        grid-row: 1;
+      }
+      .ui-use-bubble-side:where([data-pool="2"]) > .ui-use-bubble-tag {
+        grid-row: 2;
+      }
+      /* A name that is a button (ORC-562) is above the count, thus the two share the room between them. */
+      .ui-use-bubble:where([data-opens]) .ui-use-bubble-name {
+        padding-bottom: 8px;
+      }
+      .ui-use-bubble:where([data-opens][data-circles]) .ui-use-bubble-name {
+        padding-bottom: 15px;
+      }
+      .ui-use-bubble-grid .ui-name-button {
+        --ui-tap-inset: -14px 0 -4px;
+      }
+      .ui-use-bubble-grid .ui-chevron-alone {
+        --ui-tap-inset: -14px 0 -4px -16px;
+      }
+    }
+    @container ui-option-group (max-width: 380px) {
+      .ui-resource-option:not([data-closed], :has(.ui-closes-text)) {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        min-height: 30px;
+      }
+    }
+  }
+
+  /*
+   * In a very narrow bubble, at each window width, a pool has a line of its own. Its unit, its tag and its action are
+   * below it, and go on more lines when they do not fit on one.
+   */
+  @container (max-width: 240px) {
+    .ui-use-bubble-side:where([data-pool]) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      max-width: 100%;
+    }
+    .ui-use-bubble-side:where([data-pool]) > :is(.ui-use-pool, .ui-use-pool-count) {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+      min-width: 0;
+      order: -1;
+    }
+    .ui-use-bubble-side:where([data-pool]) > .ui-use-bubble-unit {
+      order: -1;
+    }
   }
 }

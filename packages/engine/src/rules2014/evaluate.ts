@@ -3,7 +3,7 @@
 
 import { type AvailableSelection, describeSelections } from "../core/availability.ts";
 import { build, buildWithContributions, findProblems, hasActiveSelectionTag, type Problem } from "../core/build.ts";
-import { optionsAt, type StrictEntity } from "../core/entity.ts";
+import { flattenOptions, optionsAt, type StrictEntity } from "../core/entity.ts";
 import type { Contributions, Modifier, Reader } from "../core/modifiers.ts";
 import { nameToKey, type Template } from "../core/template.ts";
 import { validatePackEnvelope } from "../format/pack-validation.ts";
@@ -26,6 +26,7 @@ import { getBuiltIn2014, getSrd51, withSrd51Monsters } from "./built-in.ts";
 import { type Content2014, findRecord2014, type RecordEntry2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014 } from "./equipment.ts";
 import { failedItemPrereqs2014, ITEM_PREREQ_DEPS_2014, magicArmorStats2014, meetsItemPrereqs2014, resolveItemUses } from "./magic-items.ts";
+import { normalizePreparedSpellsMap } from "./spell-helpers.ts";
 import { createTemplate2014 } from "./template.ts";
 
 /** Options for evaluating or querying 2014 rules content. */
@@ -106,9 +107,17 @@ export function getRecord2014<T extends RecordType2014>(type: T, key: string, op
   return findRecord2014(contentForRecordType2014(type, options), type, key);
 }
 
-/** Returns true if any active selection of `entity` needs monster data. */
+/**
+ * Returns true if `entity` needs monster data (active `"monsters"` selection,
+ * Druid level 2+ Wild Shape, Pact of the Chain, or `find-familiar` selected or
+ * prepared) without loading `srd51-monsters.json`.
+ */
 export function needsMonsters2014(entity: Entity2014, options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014): boolean {
-  return hasActiveSelectionTag(templateFor2014(options), entity, "monsters");
+  if (hasActiveSelectionTag(templateFor2014(options), entity, "monsters")) return true;
+  if (optionsAt(entity, ["class", "druid", "levels"]).length >= 2) return true;
+  const flat = flattenOptions(entity);
+  if (flat.some(({ path }) => path.at(-1) === "pact-of-the-chain" || path.at(-1) === "find-familiar")) return true;
+  return Object.values(entity.values?.preparedSpells ?? {}).some((spells) => spells.includes("find-familiar"));
 }
 
 function mergeManualItemFacts(entity: Entity2014): Readonly<Record<string, ItemFactOverride2014>> | undefined {
@@ -155,6 +164,7 @@ function collectCleanValues(values: NonNullable<Entity2014["values"]>): Partial<
   if (values.variantEncumbrance !== undefined) clean.variantEncumbrance = values.variantEncumbrance;
   if (values.mainHandWeapon !== undefined) clean.mainHandWeapon = values.mainHandWeapon;
   if (values.offHandWeapon !== undefined) clean.offHandWeapon = values.offHandWeapon;
+  if (values.preparedSpells !== undefined) clean.preparedSpells = normalizePreparedSpellsMap(values.preparedSpells);
   return clean;
 }
 

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./2014": "./src/rules2014/index.ts",
+    "./2014/item-uses-suggestions": "./src/rules2014/item-uses-suggestions.ts",
     "./2024": "./src/rules2024/evaluate.ts",
     "./2024/built-in": "./src/rules2024/built-in.ts",
     "./golden/characters": "./golden/characters/index.ts"
@@ -35,6 +36,7 @@
     "extract-srd-text": "bun scripts/extract-srd-text.ts",
     "generate-corpus": "bun scripts/generate-corpus.ts",
     "diff-report": "bun scripts/diff-report.ts"
+    "extract-srd51-cost-text": "bun scripts/extract-srd51-cost-text.ts",
   },
   "dependencies": {
     "zod": "4.6.7"

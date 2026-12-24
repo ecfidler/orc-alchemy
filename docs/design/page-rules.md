@@ -4,7 +4,7 @@ title: Page rules
 description: The design rules that apply to each page of Alchemy 5e - no layout shift, text that comes and goes, repeated text, a control that cannot act, one form for one job, a removal, where a value is kept, hover, and the rules that the sheet applies - each with the decisions of the owner that it comes from.
 tags: [design, rules]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-17T22:10:00Z }
+generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-515/write-the-rules-that-the-repeated-decisions-give
 ---
 
@@ -20,6 +20,9 @@ The rules for the look of a control are in the
 [Theme spec](theme.md): [Button weight](theme.md#button-weight), the tap
 area on a phone ([Small screens and motion](theme.md#small-screens-and-motion))
 and the one small text size ([Type and texture](theme.md#type-and-texture)).
+
+The rules for labels and other user-facing text are in the
+[UI text rules](ui-text.md).
 
 When a rule of this document and the spec of a page disagree, the spec
 of the page wins for that page, if it names the exception. If it does
@@ -70,6 +73,10 @@ It is a question for the owner.
 * The button that saves a form is the exception. It is always on. A
   save with problems does not save: it lists the problems beside the
   button (ORC-489).
+* A disabled Level up button is a second exception. Its reason is a
+  tooltip and not a line on the page
+  ([Level up spec](level-up.md#when-the-character-cannot-level-up),
+  ORC-590).
 
 ## One form for one job
 
@@ -94,7 +101,8 @@ It is a question for the owner.
 * An empty thing goes with no question (ORC-455).
 * A change to the play state has no undo. A second click reverses it
   (ORC-265). A cast is the exception, because it has more than one
-  effect: its toast has an Undo button (ORC-487).
+  effect: its toast has an Undo button (ORC-487). A new level has an
+  Undo for the same reason, on a note with no timer (ORC-587).
 * The app does not remove data of the user by itself (ORC-266).
 
 ## Where a value is kept

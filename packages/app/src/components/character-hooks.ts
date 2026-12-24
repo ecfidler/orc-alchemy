@@ -29,7 +29,8 @@ export function useCreateCharacter() {
       const entity = random ? prepareToLimit(e, e.autofill(e.emptyCharacter(), content), content) : newCharacter(e);
       navigate(`/build/${await addCharacter(entity, "2014", null)}#${stepHash(NAME_STEP)}`);
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      console.error(error);
+      setError("The character could not be made. Reload the page and try again.");
     }
   }
 

@@ -13,6 +13,16 @@
     "equipmentWithUses": 1,
     "equipmentConsumed": 17,
     "languages": 16,
-    "tools": 39
+    "tools": 39,
+    "classes": 12,
+    "subclasses": 12,
+    "races": 9,
+    "subraces": 13,
+    "backgrounds": 1,
+    "feats": 1,
+    "spells": 319,
+    "invocations": 32,
+    "boons": 3,
+    "cantripsWithAttack": 10
   }
 }

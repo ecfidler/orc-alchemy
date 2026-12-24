@@ -133,7 +133,27 @@ function BubblePartExamples() {
   );
 }
 
-/** The resource group and its options: a pool, Unlimited, and all spent. */
+/** A name that opens something: the chevron alone closes the group. */
+function NameButtonGroup() {
+  const [open, setOpen] = useState(true);
+  const [said, setSaid] = useState("");
+  return (
+    <>
+      <ResourceGroup
+        title="Kettle"
+        tag="Each week"
+        uses={3}
+        open={open}
+        onOpenChange={setOpen}
+        onOpenPopup={() => setSaid("Kettle: its page opens.")}
+        options={<ResourceOption name="Pour">Pour one cup.</ResourceOption>}
+      />
+      <Said>{said}</Said>
+    </>
+  );
+}
+
+/** The resource group and its options: a pool, Unlimited, all spent, and a name that opens something. */
 function GroupExamples() {
   const [said, setSaid] = useState("");
   return (
@@ -175,6 +195,9 @@ function GroupExamples() {
         >
           The tokens come back each week.
         </ResourceGroup>
+      </Example>
+      <Example label="A name that opens something: the chevron alone closes the group" className="w-full max-w-xl">
+        <NameButtonGroup />
       </Example>
     </Examples>
   );

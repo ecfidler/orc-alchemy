@@ -3,15 +3,25 @@
 
 import { z } from "zod";
 import { Ability, CURRENT_VERSION, FORMAT, PackInfo, Size, SkillKey } from "./schema.ts";
+import { ClassRecord2014Schema, DmvKey, ItemRecharge, SubclassRecord2014Schema, TOOL_CATEGORIES_2014 } from "./srd51-class-schema.ts";
+import { MonsterRecord2014Schema } from "./srd51-monster-schema.ts";
+import {
+  BackgroundRecord2014Schema,
+  BoonRecord2014Schema,
+  FeatRecord2014Schema,
+  InvocationRecord2014Schema,
+  RaceRecord2014Schema,
+  SubraceRecord2014Schema,
+} from "./srd51-origin-schema.ts";
+
+export * from "./srd51-class-schema.ts";
+export * from "./srd51-monster-schema.ts";
+export * from "./srd51-origin-schema.ts";
 
 /** Pack id of the built-in SRD 5.1 content pack. */
 export const SRD51_PACK = "srd51";
 /** Pack id of the lazy-loaded SRD 5.1 monsters pack. */
 export const SRD51_MONSTERS_PACK = "srd51-monsters";
-
-/** Bare DMV key pattern. Permits trailing hyphens kept by Contract C3 (for example `rations-1-day-`). */
-export const DMV_KEY_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-export const DmvKey = z.string().regex(DMV_KEY_PATTERN, "A 2014 key starts with a lowercase letter or digit and uses lowercase letters, digits, and hyphens");
 
 /** Record list keys of a 2014 content pack. */
 export const RECORD_TYPES_2014 = [
@@ -48,13 +58,6 @@ export const RECORD_TYPES_2014 = [
 export type RecordType2014 = (typeof RECORD_TYPES_2014)[number];
 
 // Item uses and charges (ORC-527).
-
-export const STANDARD_ITEM_RECHARGES = ["short-rest", "long-rest", "dawn", "turn", "none"] as const;
-export type StandardItemRecharge = (typeof STANDARD_ITEM_RECHARGES)[number];
-
-/** Standard rest/dawn/turn/none cadence, or short recharge text such as "7 days". */
-export const ItemRecharge = z.union([z.enum(STANDARD_ITEM_RECHARGES), z.string().min(1)]);
-export type ItemRecharge = StandardItemRecharge | (string & {});
 
 /** Recovery rule on recharge: `"all"`, a fixed integer, or a dice roll such as `"1d6 + 1"`. */
 export const ItemRecover = z.union([z.literal("all"), z.int().min(1), z.string().min(1)]);
@@ -398,9 +401,6 @@ export const LanguageRecord2014 = z.strictObject({
   exotic: z.boolean(),
 });
 
-export const TOOL_CATEGORIES_2014 = ["musical-instrument", "artisans-tools", "misc-tool", "gaming-set", "vehicle"] as const;
-export type ToolCategory2014 = (typeof TOOL_CATEGORIES_2014)[number];
-
 export const ToolRecord2014 = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
@@ -460,12 +460,52 @@ export const ExhaustionLevel2014 = z.strictObject({
 });
 export type ExhaustionLevel2014 = z.infer<typeof ExhaustionLevel2014>;
 
-/** Placeholder record schema for future 2014 slices (ORC-540, ORC-240, ORC-541). */
-export const FutureRecord2014 = z.looseObject({
+// Spells (ORC-540).
+
+export const SPELL_SCHOOLS_2014 = ["abjuration", "conjuration", "divination", "enchantment", "evocation", "illusion", "necromancy", "transmutation"] as const;
+export type SpellSchool2014 = (typeof SPELL_SCHOOLS_2014)[number];
+
+export const SpellComponents2014 = z.strictObject({
+  verbal: z.boolean(),
+  somatic: z.boolean(),
+  material: z.boolean(),
+  materialComponent: z.string().min(1).optional(),
+});
+export type SpellComponents2014 = z.infer<typeof SpellComponents2014>;
+
+export const SpellAttackScaling2014 = z.strictObject({
+  mode: z.enum(["dice", "beams"]),
+  perTier: z.int().min(1),
+  tiers: z.array(z.int().min(1)).min(1),
+});
+export type SpellAttackScaling2014 = z.infer<typeof SpellAttackScaling2014>;
+
+export const SpellAttackData2014 = z.strictObject({
+  kind: z.enum(["attack", "save"]),
+  attackType: z.enum(["melee", "ranged"]).optional(),
+  save: Ability.optional(),
+  damage: WeaponDamage2014.optional(),
+  scaling: SpellAttackScaling2014.optional(),
+});
+export type SpellAttackData2014 = z.infer<typeof SpellAttackData2014>;
+
+export const SpellRecord2014 = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
+  level: z.int().min(0).max(9),
+  school: z.enum(SPELL_SCHOOLS_2014),
+  castingTime: z.string().min(1),
+  range: z.string().min(1),
+  components: SpellComponents2014,
+  duration: z.string().min(1),
+  concentration: z.boolean(),
+  ritual: z.boolean(),
+  description: z.string().min(1),
+  higherLevels: z.string().min(1).optional(),
+  classes: z.array(DmvKey),
+  attack: SpellAttackData2014.optional(),
 });
-export type FutureRecord2014 = z.infer<typeof FutureRecord2014>;
+export type SpellRecord2014 = z.infer<typeof SpellRecord2014>;
 
 /** Schema for each record list in a 2014 pack. */
 export const RECORD_SCHEMAS_2014 = {
@@ -488,50 +528,22 @@ export const RECORD_SCHEMAS_2014 = {
   magicItemTypes: MagicItemTypeRecord2014,
   magicItemRarities: MagicItemRarityRecord2014,
   featPrerequisites: FeatPrerequisiteRecord2014,
-  classes: FutureRecord2014,
-  subclasses: FutureRecord2014,
-  races: FutureRecord2014,
-  subraces: FutureRecord2014,
-  backgrounds: FutureRecord2014,
-  feats: FutureRecord2014,
-  spells: FutureRecord2014,
-  invocations: FutureRecord2014,
-  boons: FutureRecord2014,
-  monsters: FutureRecord2014,
+  classes: ClassRecord2014Schema,
+  subclasses: SubclassRecord2014Schema,
+  races: RaceRecord2014Schema,
+  subraces: SubraceRecord2014Schema,
+  backgrounds: BackgroundRecord2014Schema,
+  feats: FeatRecord2014Schema,
+  spells: SpellRecord2014,
+  invocations: InvocationRecord2014Schema,
+  boons: BoonRecord2014Schema,
+  monsters: MonsterRecord2014Schema,
 } as const satisfies Record<RecordType2014, z.ZodType>;
 
 /** Record type map for a 2014 pack. */
-export interface Records2014 {
-  equipment: EquipmentRecord2014;
-  weapons: WeaponRecord2014;
-  armor: ArmorRecord2014;
-  treasure: TreasureRecord2014;
-  magicItems: MagicItemRecord2014;
-  abilities: z.infer<typeof AbilityRecord2014>;
-  skills: z.infer<typeof SkillRecord2014>;
-  damageTypes: z.infer<typeof DamageTypeRecord2014>;
-  conditions: z.infer<typeof ConditionRecord2014>;
-  languages: z.infer<typeof LanguageRecord2014>;
-  tools: z.infer<typeof ToolRecord2014>;
-  weaponProperties: z.infer<typeof WeaponPropertyRecord2014>;
-  sizes: z.infer<typeof SizeRecord2014>;
-  creatureTypes: z.infer<typeof CreatureTypeRecord2014>;
-  alignments: z.infer<typeof AlignmentRecord2014>;
-  challengeRatings: z.infer<typeof ChallengeRatingRecord2014>;
-  magicItemTypes: z.infer<typeof MagicItemTypeRecord2014>;
-  magicItemRarities: z.infer<typeof MagicItemRarityRecord2014>;
-  featPrerequisites: z.infer<typeof FeatPrerequisiteRecord2014>;
-  classes: FutureRecord2014;
-  subclasses: FutureRecord2014;
-  races: FutureRecord2014;
-  subraces: FutureRecord2014;
-  backgrounds: FutureRecord2014;
-  feats: FutureRecord2014;
-  spells: FutureRecord2014;
-  invocations: FutureRecord2014;
-  boons: FutureRecord2014;
-  monsters: FutureRecord2014;
-}
+export type Records2014 = {
+  [K in RecordType2014]: z.infer<(typeof RECORD_SCHEMAS_2014)[K]>;
+};
 export type AnyRecord2014 = Records2014[RecordType2014];
 
 export const Envelope2014 = z.object({

@@ -83,7 +83,7 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
                   groupName={token.auto ? `${conditionName(token.condition)}, 0 hit points` : conditionName(token.condition)}
                   look={token.auto ? "dashed" : "plain"}
                   note={token.auto ? "0 hit points" : undefined}
-                  className={INCAPACITATING.has(token.condition) ? "touch-underline-open [border-width:2px]" : "touch-underline-open"}
+                  className={INCAPACITATING.has(token.condition) ? "ui-touch-underline-open [border-width:2px]" : "ui-touch-underline-open"}
                   popup={{
                     open: rule === token.condition,
                     onOpenChange: (open) => setRule(open ? token.condition : null),
@@ -140,7 +140,7 @@ function ExhaustionToken({ level, narrow, open, onOpenChange, popupWidthOf, onAc
       label={EXHAUSTION_NAME}
       groupName={EXHAUSTION_NAME}
       size="small"
-      className={`touch-underline-open [&_.ui-slot-circle:last-child]:[--circle:var(--danger)] ${narrow ? "[&>.ui-slot-circles]:[--circle-tap:40px] [&_.ui-slot-circle]:w-[30px]" : ""}`}
+      className={`ui-touch-underline-open [&_.ui-slot-circle:last-child]:[--circle:var(--danger)] ${narrow ? "[&>.ui-slot-circles]:[--circle-tap:40px] [&_.ui-slot-circle]:w-[30px]" : ""}`}
       popupOnHover
       popup={{
         open,

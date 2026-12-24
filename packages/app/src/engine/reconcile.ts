@@ -39,7 +39,7 @@ const notFound = (path: string[]) => new Error(`The option ${path.join(" / ")} i
  * new option, or null to remove it; a selection left with no option goes
  * too. missing gives the result when the path is not in the parent.
  */
-function changeOptionAt(parent: Node, path: string[], change: (option: Node, selection: Node) => Node | null, missing: () => Node): Node {
+export function changeOptionAt(parent: Node, path: string[], change: (option: Node, selection: Node) => Node | null, missing: () => Node): Node {
   const [selectionKey, optionKey, ...rest] = path;
   const selections = parent[SELECTIONS];
   if (!Array.isArray(selections)) return missing();
@@ -115,7 +115,7 @@ export function withoutOption(entity: StrictEntity, path: string[]): StrictEntit
 }
 
 /** The node of the option at path in the parent, or undefined. path alternates selection and option keys. */
-function findOption(parent: Node, path: string[]): Node | undefined {
+export function findOption(parent: Node, path: string[]): Node | undefined {
   let found: Node | undefined;
   changeOptionAt(
     parent,

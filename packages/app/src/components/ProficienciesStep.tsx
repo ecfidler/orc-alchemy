@@ -6,28 +6,35 @@ import { type ReactNode, useId, useMemo } from "react";
 import { type BuilderSelection, type BuilderStep, templateShape } from "../engine/builder.ts";
 import { engine } from "../engine/engine.ts";
 import { fixedProficiencies, type ProficiencyGroup, proficiencyGroups, proficiencyNames } from "../engine/proficiencies.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { SourceTag } from "./SourceTag.tsx";
 import { StepGroup } from "./StepGroup.tsx";
 
-/** The groups of the step, with the "Already has" items of the open character. */
-function useGroups(step: BuilderStep): ProficiencyGroup[] {
-  const { entity, built, content } = useOpenCharacter();
+/** The groups of the step, with the "Already has" items of the character when `alreadyHas` is true. */
+function useGroups(step: BuilderStep, alreadyHas: boolean): ProficiencyGroup[] {
+  const { entity, built, content } = useBuilderEvaluation();
   const { tops, picks } = useStepFrame();
   return useMemo(() => {
-    const fixed = entity === null || built === null ? [] : fixedProficiencies({ engine: engine(), entity, built, content, tops, picks });
+    const fixed = !alreadyHas || entity === null || built === null ? [] : fixedProficiencies({ engine: engine(), entity, built, content, tops, picks });
     const names = proficiencyNames(templateShape(content));
     return proficiencyGroups(step.selections, { fixed, tops, classes: built?.classes ?? [], names });
-  }, [entity, built, content, tops, picks, step]);
+  }, [entity, built, content, tops, picks, step, alreadyHas]);
+}
+
+interface ProficienciesStepProps {
+  step: BuilderStep;
+  section: (selection: BuilderSelection) => ReactNode;
+  /** False leaves out what the character already has: the page of a new level shows only its choices (ORC-605). */
+  alreadyHas?: boolean;
 }
 
 /**
  * The groups of the step. `section` renders one selection with its control, and the sections that its picks open,
  * as the other steps do (Selection in Builder.tsx). The section headings are h4, under the h3 of the group.
  */
-export function ProficienciesStep({ step, section }: { step: BuilderStep; section: (selection: BuilderSelection) => ReactNode }) {
-  const groups = useGroups(step);
+export function ProficienciesStep({ step, section, alreadyHas = true }: ProficienciesStepProps) {
+  const groups = useGroups(step, alreadyHas);
   return (
     <SectionLevelProvider level={4}>
       {groups.map((group) => (

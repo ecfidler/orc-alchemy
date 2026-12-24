@@ -261,9 +261,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     })),
 
     armorClass: built.armorClass,
-    wornArmorClass: built.armorClass,
-    // The 2024 sheet has no play state, so no AC pick: its one row is the worn pair, and its AC shows.
-    acPick: null,
+    // The 2024 sheet has no play state: its one row is the worn pair, and its AC shows.
     armorClassOptions: [
       {
         armor: built.wornArmor === null ? null : named("equipment")(built.wornArmor),
@@ -329,7 +327,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     vulnerabilities: [],
 
     languages: built.languages.map(name("languages")),
-    tools: byName(built.toolProficiencies.map((tool) => ({ ...named("equipment")(tool), bonus: built.proficiencyBonus }))),
+    tools: byName(built.toolProficiencies.map((tool) => ({ ...named("equipment")(tool), bonus: built.proficiencyBonus, expertise: false }))),
     weaponProficiencies: built.weaponProficiencies.map(keyToName),
     armorProficiencies: built.armorTraining.map(keyToName),
 

@@ -167,14 +167,14 @@ test("a warlock shows the Pact entry with the diamonds, and no entry of circles;
   const dialog = await renderLive(fixture("warlock-10-drow"));
   // One entry: rows, though its slots are of the 5th level.
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
-  expect(entryNames(dialog)).toEqual(["Pact 5th"]);
+  expect(entryNames(dialog)).toEqual(["Pact (5th)"]);
   const [pact] = within(block(dialog)).getAllByRole("slider");
   expect([pact!.getAttribute("aria-label"), pact!.getAttribute("aria-valuetext"), pact!.getAttribute("data-shape")]).toEqual([
     "Pact slots, 5th level",
     "0 of 2 spent",
     "diamond",
   ]);
-  expect(within(block(dialog)).getByRole("button", { name: "Pact 5th, go to 5th level" })).toBeTruthy();
+  expect(within(block(dialog)).getByRole("button", { name: "Pact (5th), go to 5th level" })).toBeTruthy();
   const fifth = headingRow(dialog, "5th level");
   expect(fifth.textContent).toBe("5th levelPact");
   expect(headingGroups(dialog, "5th level")).toEqual([{ slider: false, marked: 0, shape: "diamond" }]);
@@ -191,14 +191,14 @@ test("e2e/wizard-3-warlock-2.strict.json is the wizard 3 / warlock 2, by the bui
 test("a wizard 3 / warlock 2: the 1st-level heading has the circles, then the Pact label and the diamonds", async () => {
   const dialog = await renderLive(e2eFile("wizard-3-warlock-2"));
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
-  expect(entryNames(dialog)).toEqual(["1st", "2nd", "Pact 1st"]);
+  expect(entryNames(dialog)).toEqual(["1st", "2nd", "Pact (1st)"]);
   expect(headingGroups(dialog, "1st level").map((group) => group.shape)).toEqual([null, "diamond"]);
 }, 20_000);
 
-test("a cleric 5 / warlock 3 shows rows, with the Pact entry after the levels: Pact 2nd", async () => {
+test("a cleric 5 / warlock 3 shows rows, with the Pact entry after the levels: Pact (2nd)", async () => {
   const dialog = await renderLive(cleric5Warlock3());
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("rows");
-  expect(entryNames(dialog)).toEqual(["1st", "2nd", "3rd", "Pact 2nd"]);
+  expect(entryNames(dialog)).toEqual(["1st", "2nd", "3rd", "Pact (2nd)"]);
   // The 2nd-level heading: the circles, then the Pact label and the diamonds at the right end.
   expect(headingGroups(dialog, "2nd level").map((group) => group.shape)).toEqual([null, "diamond"]);
   expect(headingRow(dialog, "2nd level").textContent).toBe("2nd levelPact");
@@ -207,7 +207,7 @@ test("a cleric 5 / warlock 3 shows rows, with the Pact entry after the levels: P
 test("a multiclass warlock shows its 5th-level circles and then the Pact entry; its heading shows circles, then diamonds", async () => {
   const dialog = await renderLive(e2eFile("warlock-10-sorcerer-9"));
   expect(grid(dialog)!.getAttribute("data-layout")).toBe("columns");
-  expect(entryNames(dialog)).toEqual(["1st", "2nd", "3rd", "4th", "5th", "Pact5th"]);
+  expect(entryNames(dialog)).toEqual(["1st", "2nd", "3rd", "4th", "5th", "Pact(5th)"]);
   expect(
     within(block(dialog))
       .getAllByRole("slider")

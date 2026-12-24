@@ -3,7 +3,8 @@
 // weights (ORC-528), item uses/fixes (ORC-527), and reference catalogs (ORC-539).
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import * as dmv from "@pubdoor/dmv";
 import { CURRENT_VERSION, FORMAT } from "../src/format/schema.ts";
 import { loadPack2014 } from "../src/format/srd51-load.ts";
@@ -39,6 +40,8 @@ import {
   TOOLS_2014,
   WEAPON_PROPERTIES_2014,
 } from "./srd51-catalogs.ts";
+import { buildSrd51ClassesAndSubclasses } from "./srd51-classes.ts";
+import { SRD51_MISSING_ARMOR_COSTS, SRD51_MISSING_EQUIPMENT_COSTS, SRD51_MISSING_WEAPON_COSTS } from "./srd51-costs.ts";
 import { MAGIC_ITEM_EXTRA_MODIFIERS, MAGIC_ITEM_TRAITS } from "./srd51-magic-item-modifiers.ts";
 import {
   CONSUMED_EQUIPMENT_SET,
@@ -48,9 +51,13 @@ import {
   MAGIC_ITEM_USES,
   REPLACED_ENGINE_FEATURES,
 } from "./srd51-magic-item-uses.ts";
+import { SRD51_ATTRIBUTION, writeSrd51MonstersPack } from "./srd51-monsters.ts";
+import { buildSrd51Origins } from "./srd51-origins.ts";
+import { SRD51_SPELL_CLASSES } from "./srd51-spell-classes.ts";
+import { convertSpells } from "./srd51-spells.ts";
 import { parseDmvWeight, SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
-const ENGINE_DIR = resolve(import.meta.dirname, "..");
+const ENGINE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(ENGINE_DIR, "../..");
 const DMV_DIR = resolve(REPO_ROOT, "node_modules/@pubdoor/dmv");
 const DMV_CONTENT_DIR = resolve(DMV_DIR, "dist/content");
@@ -62,40 +69,13 @@ type RawRecord = Record<string, unknown>;
 const ARCANE_FOCI = new Set(["crystal", "orb", "rod", "staff", "wand"]);
 const DRUIDIC_FOCI = new Set(["sprig-of-mistletoe", "totem", "wooden-staff", "yew-wand"]);
 const HOLY_SYMBOLS = new Set(["amulet", "emblem", "reliquary"]);
-const CLASS_ATTUNEMENT_KEYS = new Set([
-  "barbarian",
-  "bard",
-  "cleric",
-  "druid",
-  "fighter",
-  "monk",
-  "paladin",
-  "ranger",
-  "rogue",
-  "sorcerer",
-  "warlock",
-  "wizard",
-]);
-const RACE_ATTUNEMENT_KEYS = new Set(["dragonborn", "dwarf", "elf", "gnome", "half-elf", "half-orc", "halfling", "human", "tiefling"]);
-const ALIGNMENT_ATTUNEMENT_KEYS = new Set([
-  "good",
-  "evil",
-  "lawful",
-  "chaotic",
-  "neutral",
-  "non-good",
-  "non-evil",
-  "non-lawful",
-  "non-chaotic",
-  "lawful-good",
-  "lawful-neutral",
-  "lawful-evil",
-  "neutral-good",
-  "neutral-evil",
-  "chaotic-good",
-  "chaotic-neutral",
-  "chaotic-evil",
-]);
+const CLASS_ATTUNEMENT_KEYS = new Set("barbarian bard cleric druid fighter monk paladin ranger rogue sorcerer warlock wizard".split(" "));
+const RACE_ATTUNEMENT_KEYS = new Set("dragonborn dwarf elf gnome half-elf half-orc halfling human tiefling".split(" "));
+const ALIGNMENT_ATTUNEMENT_KEYS = new Set(
+  "good evil lawful chaotic neutral non-good non-evil non-lawful non-chaotic lawful-good lawful-neutral lawful-evil neutral-good neutral-evil chaotic-good chaotic-neutral chaotic-evil".split(
+    " ",
+  ),
+);
 
 function readDmvJson(filename: string): RawRecord[] {
   return JSON.parse(readFileSync(resolve(DMV_CONTENT_DIR, filename), "utf8")) as RawRecord[];
@@ -135,7 +115,7 @@ function convertArmor(rawList: RawRecord[]): ArmorRecord2014[] {
     const key = String(raw.key);
     const details = extractArmorDetails(raw);
     const weight = parseDmvWeight(raw.weight) ?? SRD51_MISSING_ARMOR_WEIGHTS[key];
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_ARMOR_COSTS[key];
     const record: ArmorRecord2014 = { key, name: String(raw.name), ...details };
     if (weight !== undefined) record.weight = weight;
     if (cost !== undefined) record.cost = cost;
@@ -201,7 +181,7 @@ function convertWeapons(rawList: RawRecord[]): WeaponRecord2014[] {
   return rawList.map((raw) => {
     const fields = extractWeaponFields(raw);
     const weight = parseDmvWeight(raw.weight);
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_WEAPON_COSTS[String(raw.key)];
     const record: WeaponRecord2014 = {
       key: String(raw.key),
       name: String(raw.name),
@@ -244,7 +224,7 @@ function convertEquipment(rawList: RawRecord[]): EquipmentRecord2014[] {
     if (category === "ammunition" && weight !== undefined && bundleQty && bundleQty > 1) {
       weight = roundWeight(weight / bundleQty);
     }
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_EQUIPMENT_COSTS[key];
     const record: EquipmentRecord2014 = { key, name: String(raw.name), category };
     if (weight !== undefined) record.weight = weight;
     if (bundleQty !== undefined) record.bundleQuantity = bundleQty;
@@ -503,6 +483,9 @@ function main(): void {
   const weaponByKey = new Map(weapons.map((w) => [w.key, w]));
   const equipByKey = new Map(equipment.map((e) => [e.key, e]));
   const magicItems = convertMagicItems(readDmvJson("magic-items.json"), armorByKey, weaponByKey, equipByKey);
+  const spells = convertSpells(readDmvJson("spells.json"), SRD51_SPELL_CLASSES);
+  const { classes, subclasses } = buildSrd51ClassesAndSubclasses();
+  const { races, subraces, backgrounds, feats, invocations, boons } = buildSrd51Origins();
 
   const pack: Pack2014 = {
     format: FORMAT,
@@ -512,8 +495,7 @@ function main(): void {
       id: SRD51_PACK,
       name: "System Reference Document 5.1",
       license: "CC-BY-4.0",
-      attribution:
-        'This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.',
+      attribution: SRD51_ATTRIBUTION,
       modified: true,
     },
     equipment,
@@ -537,15 +519,15 @@ function main(): void {
     featPrerequisites: FEAT_PREREQUISITES_2014,
     exhaustionLevels: EXHAUSTION_LEVELS_2014,
     deathSaveRules: DEATH_SAVE_RULES_2014,
-    classes: [],
-    subclasses: [],
-    races: [],
-    subraces: [],
-    backgrounds: [],
-    feats: [],
-    spells: [],
-    invocations: [],
-    boons: [],
+    classes,
+    subclasses,
+    races,
+    subraces,
+    backgrounds,
+    feats,
+    spells,
+    invocations,
+    boons,
     monsters: [],
   };
 
@@ -572,12 +554,23 @@ function main(): void {
       equipmentConsumed: equipment.filter((e) => e.consumed === true).length,
       languages: languages.length,
       tools: TOOLS_2014.length,
+      classes: classes.length,
+      subclasses: subclasses.length,
+      races: races.length,
+      subraces: subraces.length,
+      backgrounds: backgrounds.length,
+      feats: feats.length,
+      spells: spells.length,
+      invocations: invocations.length,
+      boons: boons.length,
+      cantripsWithAttack: spells.filter((s) => s.level === 0 && s.attack !== undefined).length,
     },
   };
 
   writeFileSync(OUT_PACK, `${JSON.stringify(loaded.pack, null, 2)}\n`, "utf8");
   writeFileSync(OUT_PROVENANCE, `${JSON.stringify(provenance, null, 2)}\n`, "utf8");
   console.log("Wrote srd51.json and srd51.provenance.json:", JSON.stringify(provenance.counts));
+  writeSrd51MonstersPack(readDmvJson("monsters.json"), ENGINE_DIR, dmvPkg);
 }
 
 main();

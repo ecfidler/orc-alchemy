@@ -116,7 +116,13 @@ export function weaponOptions2014(content: Content2014): Option<Built2014>[] {
   });
 }
 
-function expandPackRows(content: Content2014, record: EquipmentRecord2014, quantity: number, layer: InventoryItem2014["layer"]): InventoryItem2014[] {
+/** Expands an equipment pack into its zero-weight container row plus weighted content rows. */
+export function expandPackRows2014(
+  content: Content2014,
+  record: EquipmentRecord2014,
+  quantity: number,
+  layer: InventoryItem2014["layer"],
+): InventoryItem2014[] {
   const rows: InventoryItem2014[] = [
     {
       key: record.key,
@@ -161,7 +167,7 @@ export function equipmentOptions2014(content: Content2014): Option<Built2014>[] 
         m2014.deferred((value) => {
           const quantity = parseQuantity(value);
           if (record.category === "pack" && record.contents) {
-            const rows = expandPackRows(content, record, quantity, layer);
+            const rows = expandPackRows2014(content, record, quantity, layer);
             return m2014.update("inventory", (items) => [...items, ...rows]);
           }
           return m2014.push("inventory", {

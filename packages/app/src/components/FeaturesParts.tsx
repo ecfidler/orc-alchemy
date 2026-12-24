@@ -15,5 +15,5 @@ export const MOVE_ROW_NAME = "relative top-0.5 font-semibold";
 
 /** The text of a tab with no entries, in play and in the Organize mode. */
 export function NoEntries() {
-  return <p className="m-0 text-ink-muted">This tab has no entries.</p>;
+  return <p className="m-0 text-ink-muted">No entries yet. Choose Organize, then add entries.</p>;
 }

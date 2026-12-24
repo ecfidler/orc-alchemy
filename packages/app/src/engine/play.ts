@@ -23,7 +23,7 @@ const CONCENTRATION = "orc-alchemy.play/concentration";
 const CONDITIONS = "orc-alchemy.play/conditions";
 const EXHAUSTION = "orc-alchemy.play/exhaustion";
 const INSPIRATION = "orc-alchemy.play/inspiration";
-const AC_PICK = "orc-alchemy.play/ac-pick";
+export const AC_PICK = "orc-alchemy.play/ac-pick";
 
 const SUCCESSES = "~:successes";
 const FAILURES = "~:failures";

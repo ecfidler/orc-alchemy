@@ -484,17 +484,56 @@
    * The circles of the bubble: 15px, as a group that does not change. A
    * group that changes keeps the 15px drawing, with a 24px tap area.
    */
-  .ui-use-bubble-count > .ui-slot-circles {
+  .ui-use-bubble-count > .ui-slot-circles,
+  .ui-use-count > .ui-slot-circles {
     --circle-size: 15px;
     --circle-tap: 24px;
   }
   /* A free circle has the fill of the bubble. */
-  .ui-use-bubble-count > .ui-slot-circles > .ui-slot-circle:where(:not([data-marked])),
-  .ui-use-bubble-count > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked]))::before {
+  :where(.ui-use-bubble-count, .ui-use-count) > .ui-slot-circles > .ui-slot-circle:where(:not([data-marked])),
+  :where(.ui-use-bubble-count, .ui-use-count) > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked]))::before {
     background: var(--bubble);
   }
-  .ui-use-bubble-count > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked])) {
+  :where(.ui-use-bubble-count, .ui-use-count) > .ui-slot-circles:where([data-changes]) > .ui-slot-circle:where(:not([data-marked])) {
     background: none;
+  }
+  /* The count of UseCount: the circles, or the uses left in a pill with the outline and the fill of the bubble. */
+  .ui-use-count {
+    display: inline-flex;
+    align-items: center;
+  }
+  .ui-use-count-pill {
+    display: inline-block;
+    min-width: 28px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 17px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--bubble);
+    border: 1.5px solid var(--info);
+    border-radius: 999px;
+  }
+  .ui-use-count-pill:where([data-spent]) {
+    color: var(--ink-muted);
+    background: transparent;
+    border-style: dashed;
+    border-color: var(--ink-muted);
+  }
+  .ui-use-count-pill:where(button) {
+    cursor: pointer;
+    text-underline-offset: 2px;
+  }
+  .ui-use-count-pill:where(button):hover {
+    text-decoration: underline;
+  }
+  .ui-use-count-pill:where(button):focus-visible {
+    outline: 2px solid var(--focus-ring, var(--info));
+    outline-offset: 2px;
   }
   /*
    * A pool: minus, the uses left / max, plus. The number keeps the width of
@@ -581,6 +620,23 @@
     }
     .ui-use-bubble-body {
       grid-area: body;
+    }
+  }
+  /* A very narrow bubble: the tag goes below the count when the two do not fit on one line. */
+  @container (max-width: 240px) {
+    .ui-use-bubble-grid {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .ui-use-bubble-name,
+    .ui-use-bubble-body {
+      flex: 1 0 100%;
+    }
+    .ui-use-bubble-side {
+      order: 1;
+    }
+    .ui-use-bubble-body {
+      order: 2;
     }
   }
   /* All uses spent: a dashed muted outline and muted text, with no cross-out. */

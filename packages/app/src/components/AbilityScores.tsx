@@ -36,7 +36,7 @@ import { packItemByOptionKey } from "../engine/custom.ts";
 import { plainRecord } from "../engine/origin-detail.ts";
 import type { Ability } from "../engine/sheet.ts";
 import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { SourceTag } from "./SourceTag.tsx";
@@ -67,7 +67,7 @@ const HELD_HINT = "Now pick the score to swap with. Escape puts it down.";
 export function AbilityScores({ selection }: { selection: BuilderSelection }) {
   const id = useId();
   const hintId = useId();
-  const { entity, built, selections, sheet } = useOpenCharacter();
+  const { entity, built, selections, sheet } = useBuilderEvaluation();
   const key = keyAbility(sheet);
   const splitClass = useSplitClassName();
   const arrange = arrangeOrder(sheet, usePackClassAbilities(sheet?.classes[0]?.key));
@@ -199,7 +199,7 @@ export function AbilityScores({ selection }: { selection: BuilderSelection }) {
           <Button
             onClick={arrangeFor}
             disabled={ABILITIES.every((a) => arranged?.[a] === scores[a])}
-            title={`The highest score to the key ability of the ${arrangeName}`}
+            title={`The highest score to the main ability of the ${arrangeName}`}
             className="min-w-0"
           >
             <span className="truncate">Arrange for {arrangeName}</span>
@@ -338,12 +338,12 @@ const tokenText = ({ label, amount }: Increase) => `${bonusStr(amount)} ${label}
  * The increases of one ability, as source tags in an area of a fixed size: two lines of one tag. More than two fold
  * into one tag "+3 more" (foldIncreases). A screen reader gets the whole list. A source tag (SourceTag.tsx) is not a ui
  * Token: it has no X and the lighter rule border (docs/design/theme.md, "Source tag"). With `keyOf`, the name of a
- * class, the first tag is "Key ability": the key ability of that class (ORC-488). It takes one of the two lines.
+ * class, the first tag is "Key ability": the main ability of that class (ORC-488). It takes one of the two lines.
  */
 function IncreaseTokens({ increases, keyOf }: { increases: Increase[]; keyOf?: string }) {
   const room = keyOf ? INCREASE_ROOM - 1 : INCREASE_ROOM;
   const shown = foldIncreases(increases, room);
-  const all = [keyOf && `${keyOf}: key ability`, ...increases.map(tokenText)].filter(Boolean).join(", ");
+  const all = [keyOf && `${keyOf}: main ability`, ...increases.map(tokenText)].filter(Boolean).join(", ");
   return (
     <div
       data-tokens=""
@@ -391,7 +391,7 @@ function Grip() {
  */
 export function AbilityIncreases({ selection }: { selection: BuilderSelection }) {
   const id = useId();
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuilderEvaluation();
   const run = useMutation();
   const { actualPath, max } = selection;
   const full = max !== null && selection.selected.length >= max;
@@ -450,6 +450,7 @@ export function BoundedNumberField({
   max,
   value,
   onCommit,
+  disabled,
   className = "w-14 text-center",
 }: {
   label: string;
@@ -457,6 +458,7 @@ export function BoundedNumberField({
   max?: number;
   value: number | null;
   onCommit: (value: number) => void;
+  disabled?: boolean;
   /** The classes of the field, for its size and look. */
   className?: string;
 }) {
@@ -466,6 +468,7 @@ export function BoundedNumberField({
       min={min}
       max={max}
       value={value}
+      disabled={disabled}
       onValueChange={(n) => {
         if (n !== null && n >= min && (max === undefined || n <= max) && n !== value) onCommit(n);
       }}

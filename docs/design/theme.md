@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-18T21:46:13Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -127,7 +127,7 @@ row to the test.
   Import (ORC-430), the guide to moving from Dungeon Master's Vault
   (ORC-432), Characters (ORC-484), the homebrew forms (ORC-489),
   Preferences and the Not found page (ORC-490), the page of a pack and
-  the Review uses page (ORC-491) have it too. The other pages keep their
+  the Review interactivity page (ORC-491) have it too. The other pages keep their
   titles for now.
 * **Entry heading:** the name of a feature or a trait in a Compendium
   entry is Newsreader 19px, semibold, line height 1.3. It is larger than
@@ -236,12 +236,18 @@ The homebrew forms (ORC-195) add these parts. The
   dark.
 * **SelectBox:** a select that fills a box, with its label at the top.
 * **XButton:** a square X button with no text. Its `aria-label` names it.
+  With `icon` it draws the `x` pixel icon in place of the X of two lines,
+  as on the toast (ORC-578).
 * **Button `wide`** and **Fieldset `look="section"`:** a full-width button
   with the text on the left, and a section title in Inter caps, with a rule
   after it.
 * **Button `plain`** (ORC-285): a button with the look of the text around
   it: its font and color, no box. A mouse over it underlines its text. Use
   it for a name in a list that opens more.
+* **ReasonButton** (ORC-602): a disabled button can have a tooltip with
+  its reason. The tooltip is an ink box with paper text, Inter 13px, at
+  most 260px wide, under the button and on top of the page. It shows under
+  a mouse, on keyboard focus and after a tap, and Escape hides it.
 * **ListRow** (ORC-285): a row of a list as a button, the full width,
   flat, with a hairline under it, and an optional part at its end. It has
   the panel fill under a mouse or the focus. While it is current
@@ -266,21 +272,28 @@ The homebrew forms (ORC-195) add these parts. The
   stays on the title row.
 * **Flash (`ui-flash`):** a part that the user just added flashes once in
   the note yellow (`--note`), 10px past its edges, with rounded corners.
-* **Toast** (ORC-326): a region fixed at the bottom centre of the screen,
-  16px above the bottom edge and the safe area. It takes no space in the
-  page. It shows one status text on the surface of the small popup
-  (`--paper-raised`, an ink border, the `--note-shadow` offset shadow),
-  and above it one note in the note yellow with a folded corner and one
-  action button. The text hides after 6 seconds, but not while the
-  focus is on the toast or the pointer is on its X; the note stays. On a phone it
-  keeps a 16px gutter, and a long text wraps. It is above a modal dialog
-  and under a small popup or a menu. The text and the note are at least
-  320px wide (less on a narrow screen), and the text has a small X
-  ("Dismiss the message") at its right end. An error (a refusal) has the `--paper`
-  color on a `--danger` fill and border, 5.6 : 1 light and 6.9 : 1 dark
-  (ORC-372). An error is above the small popups too. Only the X and the
-  buttons of the note take a tap: a tap on the text or on the note goes
-  through to the page under it (ORC-486).
+* **Toast** (ORC-326): one or two sticky notes at the top centre of the
+  screen, 16px below the top edge and the safe area (ORC-578). They take
+  no space in the page. A note has a flat color, `--note-ink` text (Inter
+  18px, weight 500), a 24px folded corner at the bottom right and a soft
+  shadow. It is not tilted. It is 640px wide, or the width of the screen
+  less a 16px gutter on each side, and 80px high or more. A long text
+  wraps.
+  * The colors are the colors of the [alert note](#alert-note): blue
+    (`--note-blue`) for the status text, red (`--note-red`) for an error
+    (a refusal), and yellow (`--note`) for the one note above the status.
+    They stay light in dark mode.
+  * Each text that the user can close has the same X, the `x` pixel icon
+    at the middle of its right side. There is no "Dismiss" button. One
+    action button can come before the X, for example "Undo". A note that
+    only an action can solve has that action and no X, for example "Try
+    again" when the Compendium does not load.
+  * The status text hides after 6 seconds, but not while the focus is on
+    the toast or the pointer is on one of its buttons. The note stays.
+  * It is above a modal dialog and under a small popup or a menu. An
+    error is above the small popups too (ORC-372).
+  * Only the buttons take a tap: a tap on the text or on the note goes
+    through to the page under it (ORC-486).
 
 The picker controls (ORC-196) replace the groups of checkboxes on the
 homebrew forms. They have no game words: the app gives the lists.
@@ -336,7 +349,8 @@ homebrew forms. They have no game words: the app gives the lists.
   the Spells panel (ORC-270). The owner can then give its own header in
   place of the title row; the title still names the dialog for a screen
   reader. The footer is optional. A wide Dialog with no footer closes
-  with an X in its header, 44px at 600px and less (ORC-284). A Dialog of
+  with an X in its header. Under 720px the X of each Dialog is 44px
+  (ORC-284, ORC-570). A Dialog of
   another size can have no footer too, for content to read, such as the
   About modal of the builder (ORC-347). Such a Dialog can still have a
   footer row with only the owner's actions and no Cancel, for example
@@ -347,7 +361,11 @@ homebrew forms. They have no game words: the app gives the lists.
   focus when it opens. With `fill`, a wide Dialog is the height of the
   window less its 16px margins, and its body has no padding and no
   scroll: the owner lays it out, for example as two panes that scroll
-  apart (ORC-285).
+  apart (ORC-285). A Dialog of the normal size can have a step rail, in a
+  row between the title and the body. The row does not scroll with the
+  body. It can also have a fixed height, 640px or the height of the window
+  less its 16px margins, so that it keeps one size when its body changes.
+  The Level up popup has both (ORC-600).
 * **AlertDialog** (ORC-163): a question with a Cancel button and an action
   button, which `confirm()` shows. Cancel has the focus when it opens. It
   can have a body below the question (ORC-344), for example the list of
@@ -396,9 +414,9 @@ homebrew forms. They have no game words: the app gives the lists.
   a 1.5px border, a 4px `--note` bar on its left and semibold text. Its X
   can have another name, for example "Put back {first value}". When the X
   goes and the token stays, the focus goes to the token's name button.
-* **AddButton:** a `wide` button, "+ Add a part" on the left and the number
-  of options that remain ("15 more") on the right. With `detail`, the
-  button shows that text after the label in place of the count: small and
+* **AddButton:** a `wide` button, "+ Add a skill" on the left and the number
+  of options that remain ("15 options", or "1 option") on the right
+  (ORC-572). With `detail`, the button shows that text after the label in place of the count: small and
   muted, cut with "…", and on a second line that wraps in a button that is
   narrower than 520px.
 * **Picker:** Tokens, in the order of the options, then an AddButton that
@@ -475,13 +493,13 @@ words.
   does not move. A step with picks left shows the number as an inline
   note after its name. A step with picks to remove shows a red inline
   note, "Remove 1". The name of the button has the marks in words:
-  "Class, 2 picks left". A step with nothing to pick is faded, and it
+  "Class, choose 2". A step with nothing to pick is faded, and it
   still opens. Its text is the muted color mixed 86 percent with the
   paper, at a regular weight, so it keeps 4.5 : 1. Each step keeps the
   place of its mark, also with no mark, so a new mark moves no other
   step (ORC-488). The row does not wrap. When it is wider than its column,
   it scrolls sideways, and the current step scrolls into view.
-* **LeftMark:** the mark at the right of a selection heading: "2 left" as
+* **LeftMark:** the mark at the right of a selection heading: "Choose 2" as
   a yellow inline note, "Remove 1" as a red inline note, or the `check`
   icon and "Done" in muted Inter. The three marks are in one box with a
   fixed height and a minimum width, so the heading keeps its place and
@@ -491,8 +509,7 @@ words.
 The [Compendium spec](compendium.md) adds one part (ORC-390). It has no
 game words. The lists, the spells table and the level table use it.
 
-* **Table:** a real `<table>` with the look of the inventory tables of
-  the Equipment step. The column headings are Inter 12.5px bold, at the
+* **Table:** a real `<table>`. The column headings are Inter 12.5px bold, at the
   bottom of the heading rows. A body row is 15px Newsreader, with a
   `--rule` hairline above it and 4px padding. The first cell of each row
   is the row heading, in the body weight. A number column is at the
@@ -571,7 +588,7 @@ The rows of each icon are in `packages/ui/src/Icon.tsx`. `Button` and
 | `dice` | A control that makes a random result: Random character and Re-roll, and the roll buttons and "Roll all" of the hit points of a class block in the builder (ORC-351). |
 | `save` | The Save button of the action row, which writes the character and closes nothing. |
 | `lock` | A value that cannot change. `LockIcon` draws it with no space after it. |
-| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). |
+| `up`, `down` | The sort mark of a table heading that sorts: `up` for the ascending order, `down` for the descending order (ORC-390). Each is a small triangle and not an arrow (ORC-404). `up` is also the icon of the Level up button on the sheet (ORC-600). |
 
 A confirm dialog shows the check and the x only when its cancel text is
 "Cancel". With another text, for example "Stay", the action can be the one
@@ -644,8 +661,8 @@ round applies them and does not ask the question again.
   Edit, and Done of the builder. Cancel is a ghost button. Close, or
   the X, of a view that the user only reads is a ghost button.
 * When two or more actions of a view are equal, each of them is a ghost
-  button. The action row of the sheet is the example: Rest, Edit and
-  Export.
+  button. The action row of the sheet is the example: Rest, Level up,
+  Edit and Export.
 * A button that deletes something or drops the work of the user is
   never solid. In a question that deletes or drops something, the safe
   button is the solid one and has the focus: Cancel, or Stay in the
@@ -718,7 +735,7 @@ the same yellow in dark mode.
 * **Inline note:** a small form of the note, in the line of text. The line
   grows to fit it, so it covers nothing. The builder step rail shows its
   count of picks left as an inline note. A selection with picks left
-  has "n left" as an inline note at the right of its heading. A
+  has "Choose n" as an inline note at the right of its heading. A
   selection with no pick left has the `check` icon and "Done" there. See
   [Marks, not sentences](character-builder.md#marks-not-sentences). Too many picks
   is a red (`--note-red`) inline note, on the step rail and in the
@@ -738,6 +755,9 @@ small shadow. Inter 13.5px, weight 500. The color gives the meaning:
 | `--note-red` | Something failed | "Save failed" (Try again) |
 | `--note-blue` | Information | An import summary |
 
+A badge in capitals at the start names the tone: "Action needed" (yellow),
+"Failed" (red) or "Note" (blue) (ORC-573).
+
 Only blue alert notes have a dismiss button.
 
 ## Note line
@@ -745,7 +765,7 @@ Only blue alert notes have a dismiss button.
 A flat yellow line in the flow of a form, for something that the user can
 act on there (ORC-206). `--note` fill, `--note-ink` text, Inter 13.5px. It
 is not tilted, and it has no corner and no shadow. A link button at its
-end is its action. The homebrew forms show suggested uses on it.
+end is its action. The homebrew forms show suggested interactivity on it.
 
 ## Use bubble
 
@@ -757,17 +777,34 @@ The outline around a limited-use feature (ORC-146).
 * The rest type ("Long rest", "Short rest") in small caps in the top right.
   A 2024 feature can have two rules, or a rest that gives back fewer than
   all uses. The tag then names each rest, with the number of uses in
-  parentheses when it is not all: "Short rest (1), Long rest" (ORC-238).
+  after a colon when it is not all: "Short rest: +1, Long rest" (ORC-238, ORC-573).
 * A pool (for example Lay on Hands) shows its number large under the rest
   type, as current / max.
 * More than 8 uses show as a pool. A feature with 0 uses or fewer has no
   bubble. It is a plain feature.
+* **The count in a line of the Equipment box** (ORC-561). The line has
+  the count with no outline (`UseCount`). It shows at most 4 circles; the
+  [Inventory spec](inventory.md#a-line-of-the-box) gives the reason. More
+  uses show the uses left in a pill: `--info` outline, `--bubble` fill,
+  Inter 13px, with no minus and no plus. With no use left, the pill is
+  dashed `--ink-muted`.
+* **The Use button** of a consumable item is a small ghost button in the
+  place of the count. At a quantity of 0, it is disabled and keeps its
+  place.
 * When all uses are spent, the outline becomes dashed `--ink-muted` and the
   text greys. There is no cross-out.
 * When the bubble is 380px wide or less, no column is kept free for the
   rest type (ORC-176). The name and the text use the full width, and the
   circles and the rest type share the line under the name. An action, for
   example a cost button, is on that line too, beside the rest type.
+* Under 720px, the unit and the rest type of a pool in such a bubble are
+  in two lines beside the number, thus the rest type does not wrap
+  (ORC-570). A pool with an action keeps the one line.
+* When the bubble of a pool is 240px wide or less, at each window width,
+  the parts go below each other (ORC-570). The pool is under the name.
+  The unit, the rest type and the action are below it, and go on more
+  lines when they do not fit on one. The text is last. A bubble with
+  circles keeps its one line.
 * **Recorded.** The app records spent uses. A click on a circle is a sheet
   change. A pool has a minus button and a plus button beside its number,
   and a click on the number opens a popup. A feature with the unit `turn`
@@ -788,7 +825,7 @@ The outline around a limited-use feature (ORC-146).
   * "Unlimited" shows in place of the count, at 19px. An Unlimited bubble
     is never spent.
   * The rest rules of a 2014 resource are in the tag, as for a 2024
-    feature: "Short rest (4), Long rest". The number in parentheses is
+    feature: "Short rest: +4, Long rest". The number after the colon is
     what the rest gives back, when it is not all. A rule that starts at
     a higher level than the class level does not show.
   * An action, for example a cost button, shows under the rest type.
@@ -801,14 +838,15 @@ The outline around a limited-use feature (ORC-146).
   cost button under its rest type. When the group is 380px wide or less,
   the cost button of an open option goes on the line below its text, at
   the right (ORC-481). The group is a CSS container, so this also
-  applies in a narrow desktop column.
+  applies in a narrow desktop column. Under 720px, an open option with no
+  text keeps its cost button beside its name (ORC-570).
 * **Closed bubble** (ORC-473). With a chevron before the name, a bubble
   can close. A closed bubble keeps its name, its mark, its count, its die,
   its rest type and its action, and hides its text, its facts and its
   unit. A closed resource also hides its rest type.
 * **Cost button.** A ghost button, 12.5px, with the cost and the unit: "1
   point", "3 points". When less than the cost is left, it is disabled and
-  keeps its place. A cost that the player chooses has the button "Spend…".
+  keeps its place. A cost that the player chooses has the button "Spend ki points…", with the unit of the pool (ORC-573).
   It opens a small popup with a number field (1 at first, from 1 to the
   count that is left) and Spend. The popup is on top of the page and does
   not move the layout.
@@ -841,7 +879,7 @@ for the logo, the navigation and the content. The app fills the slots.
 * **Home** has no tab. The rail logo links to `/`. On Home no tab is current.
 * **Storage alerts** become alert notes at the top of the page block. Each
   one has a link button as its action (ORC-172):
-  * "Not saving" has "Export them now", which starts Export everything. A
+  * "Not saving" has "Export them now", which starts Export all characters and homebrew. A
     message of the export shows at the end of the note.
   * "Updated in another tab" has "Reload this page".
   * "Save failed" has "Try again", which saves the pending changes of the
@@ -874,7 +912,7 @@ screen (ORC-428). Ethan chose these rules in a decision round.
   page block holds the alert notes and the page.
   * **Text, 720px:** forms, settings and pages of prose. Home, Import,
     the guide to moving from Dungeon Master's Vault, Preferences, the
-    homebrew forms, Review uses, the first page of the Compendium, a
+    homebrew forms, Review interactivity, the first page of the Compendium, a
     Compendium entry, and Not found.
   * **Standard, 960px:** lists and the sheet. Characters, My Content, a
     pack page, the sheet, the 2024 rules preview, and a Compendium list
@@ -922,7 +960,7 @@ question 5.
   one character have the same title. A character with no name has
   "Unnamed character", as in the Characters list. A Compendium entry has
   the name of the entry ("Fireball - Alchemy 5e"). A pack page has the
-  name of the pack, and Review uses has its h1 ("Review uses: Tome of
+  name of the pack, and Review interactivity has its h1 ("Review interactivity: Tome of
   Tricks - Alchemy 5e").
 * **A homebrew form** has its h1: "New race - Alchemy 5e", "Edit spell:
   Fireball - Alchemy 5e".
@@ -1054,9 +1092,9 @@ page has the Standard width.
 * **The title:** "Characters", a page title.
 * **The action row:** one row that wraps, 16px under the title. In order:
   New character and Random character (buttons), then "Import homebrew and
-  characters" and "Export everything" (links with their icons). The row
+  characters" and "Export all characters and homebrew" (links with their icons). The row
   is aligned on the baseline of its text.
-* **The note of Export everything:** one line of its own under the row,
+* **The note of Export all characters and homebrew:** one line of its own under the row,
   15px, `--ink-muted`, 720px wide at most. A message of the export shows
   on a line under the note.
 * **The list:** 24px under the note, with a 1.5px `--rule-strong` line
@@ -1154,9 +1192,9 @@ the width of the page that the address asked for.
   texts. `docs/design/compendium.md`, "An entry that is not there", gives
   them.
 * **A pack that is not stored** (`/content/pack/<pack>` and
-  `/content/review-uses/<pack>`, ORC-491): the heading is "There is no
+  `/content/review-interactivity/<pack>`, ORC-491): the heading is "There is no
   pack {name}", the text is "The pack was possibly deleted from this
-  browser.", and the button is "Back to My Content". The Review uses page
+  browser.", and the button is "Back to My Content". The Review interactivity page
   of a pack with no rows has the same frame.
 * **A homebrew item that is not there** (`/content/edit/...`, ORC-512):
   the form uses the frame, with no text. The heading is "There is no
@@ -1258,8 +1296,9 @@ same row.
   `/characters`. When the row is narrower than 720px, it shows "Back". Its
   accessible name stays "Back to List".
 * When the row is narrower than 720px, "Unsaved changes" shows "Unsaved".
-  Screen readers still read "Unsaved changes". The whole row stays on one
-  line at 390px.
+  Screen readers still read "Unsaved changes". At 390px the row of the
+  builder stays on one line, and the row of the sheet takes two lines
+  (ORC-600).
 * On the right, from left to right: the save status in muted text ("Saved"
   or "Unsaved changes"), then a ghost Save button. Save is the same size as
   the other buttons, and shows only while there are unsaved changes.
@@ -1270,12 +1309,14 @@ same row.
 * A move to another page starts the save of the pending changes at once,
   so Done and "Go to the sheet" do not wait 7.5 s for it (ORC-488).
 * The page actions come after Save. On the sheet, they are a Rest button
-  with the moon icon, a ghost Edit (to the builder) and a ghost Export.
+  with the moon icon, a ghost Level up button with the `up` icon, a ghost
+  Edit (to the builder) and a ghost Export.
   The action row has no solid button (ORC-485). Rest opens a menu with Short
-  rest, Long rest and Dawn. Narrower than
-  720px, the buttons after the save status (Save, Rest, Edit and Export)
-  show their labels only, so that the row stays on one line at 390px
-  (ORC-318). Narrower than 720px, each button of the row is 40px tall
+  rest, Long rest and Dawn recharge. Narrower than
+  720px, the buttons after the save status (Save, Rest, Level up, Edit and
+  Export) show their labels only (ORC-318). On a phone the row takes two
+  lines, because Level up does not fit beside the other buttons (ORC-600).
+  Narrower than 720px, each button of the row is 40px tall
   (ORC-485). The builder uses the same row, so its buttons are also 40px
   tall there. See the
   [Sheet interactivity spec](sheet-interactivity.md#rests). In the
@@ -1287,7 +1328,7 @@ same row.
   when that save fails does a blue info note under the row say that the
   unsaved changes were recovered (ORC-488).
 * Why an export failed shows as an alert line under the row, not in it,
-  so the row keeps its one line (ORC-137). In the character list, it shows
+  so the buttons of the row do not move (ORC-137). In the character list, it shows
   on a line under the character's row, after Export and Delete.
 
 ## Header
@@ -1346,44 +1387,51 @@ use the same rule: "1d4−1". The builder uses the same rule.
   Gold box shows all coins (`cp`, `sp`, `ep`, `gp`, `pp` treasure items)
   converted to gold pieces. Other treasure stays in the list.
 
-  The gear lines are in one column or in two columns (ORC-498). In one
-  column, the lines wrap beside the Gold box, then run the full width under
-  it. In two columns, the lines go down the first column, then down the
-  second column under the Gold box. The first column has half the lines
-  plus one, because the Gold box is about two lines tall. A list reads
-  down, and the kinds of items (weapons, armor, magic items, gear) stay
-  together. The order in the DOM is the same in the two layouts.
+  The [Inventory spec](inventory.md#the-equipment-box) gives the
+  behaviour of the box: the order of the lines, the scroll after 20
+  lines, and what each door of the footer opens (ORC-561). This section gives
+  the look.
 
-  On the two-column sheet, the [column balance](#column-balance) chooses
-  one or two Equipment columns. The phone tabs and the builder preview in
-  one column always use one Equipment column. In two columns, a long name
-  wraps, and a long word breaks, in the half column of about 143px.
-
-  A custom item of the Equipment step is a gear line as the other items, in
-  the order of the names (ORC-121). A custom item with a blank name shows
-  as "Unnamed item". The quantity follows the name: "Torch ×10" (ORC-485).
-  A quantity of 1 has no count.
-
-  The muted note "(equipped)" shows only on an item that changes a value of
-  the sheet now: the armor and the shield of the row with the "E" in **AC
-  by armor**, when they are equipped. An AC pick can show a pair that is
-  not equipped. Then no item has the note, and the worn armor also has no
-  note, because it does not make the AC that shows. Other equipped items
-  have no note. Each carried weapon has a row in Attacks, equipped or not,
-  so the note on a weapon tells nothing (ORC-485).
+  * **The group Equipped.** The small label "Equipped" is above the
+    equipped items, and an ink rule is below them.
+  * **A line.** The name and the quantity: "Torch ×10" (ORC-485). At the
+    right end is the count of the uses or the Use button (see
+    [Use bubble](#use-bubble)). On a phone, a line is 40px high, and the
+    name has the dotted line of a [touch mark](#touch-marks). A custom
+    item with a blank name shows as "Unnamed item".
+  * **The columns.** The lines are in one column or in two columns
+    (ORC-498). In one column, the lines wrap beside the Gold box, then
+    run the full width under it. In two columns, the lines go down the
+    first column, then down the second column under the Gold box. The
+    first column has half the lines plus one, because the Gold box is
+    about two lines tall. The order in the DOM is the same in the two
+    layouts. On the two-column sheet, the
+    [column balance](#column-balance) chooses one or two Equipment
+    columns. The phone tabs and the builder preview in one column always
+    use one Equipment column. In two columns, a long name wraps, and a
+    long word breaks, in the half column of about 143px.
+  * **The footer** stays in view below the list. "+ Add item" is the
+    dashed button of "+ Add condition", with the full width of its row
+    and its label at the left. The weight line has "Weight" and
+    "96 / 135 lb."; the mark ("Over capacity") is before the numbers, in
+    `--danger` small caps. The line stays one line. The link "Inventory"
+    is at the end of the label row, thus the box has the same height with
+    a mark and with none (ORC-570).
+  * **The Gold box** is a button with the hover ring, and the corner mark
+    on a touch screen.
 * **Other proficiencies & languages.**
 * **Defenses** (resistances and immunities), shown only when the character
   has any.
 * **AC by armor**, a table of the AC with each armor the character has. The
-  row whose AC shows in the Armor Class box has an "E" in a box and bold text, and
-  the worn pair has the tag "worn". The key "E: shown in AC", in the label
+  row whose AC shows in the Armor Class box has a check mark and bold text, and
+  the worn pair has the tag "worn". The key "✓ In the Armor Class box", in the label
   style, is at the end of the label row (ORC-485).
 
 The last three parts can move under the right column. See
 [Column balance](#column-balance).
 
 The [Sheet interactivity spec](sheet-interactivity.md) has the rules for
-the ability highlight, inspiration and the AC pick.
+the ability highlight, inspiration and the Show AC for menu.
 
 ## Column balance
 
@@ -1483,7 +1531,7 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
 * **Conditions and statuses**, a box in a row under the hit points. It holds
   tokens for the concentration mark, the conditions and exhaustion, and
   the button "+ Add condition".
-* The panel has no status line. A **status toast** at the bottom centre
+* The panel has no status line. A **status toast** at the top centre
   of the screen says what the last action changed, and shows the
   concentration note (ORC-326). It takes no space in the sheet. The
   [Sheet interactivity spec](sheet-interactivity.md) has the rules for
@@ -1548,12 +1596,12 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     fit go in a **More** menu at the end of the row. When the open tab is
     in the menu, the More button shows its name. A name is cut at 132px
     with three dots, and its title is the full name.
-  * **The All tab** has five sections, each with a small caps heading on a
-    rule: Resources (one bubble for each count), Actions, Bonus Actions,
-    Reactions, and Features, Traits, and Feats.
+  * **The All tab** has six sections, each with a small caps heading on a
+    rule: Resources (one bubble for each count), Items, Actions, Bonus
+    Actions, Reactions, and Features, Traits, and Feats.
   * **The other tabs** are a tab for each class, Race (Species in 2024),
-    Background, Feats and Other. A tab with no entry does not show. In a
-    class tab, a resource shows as a resource group, with its options on
+    Background, Feats, Items and Other. A tab with no entry does not show.
+    In a class tab, a resource shows as a resource group, with its options on
     the blue line (see [Use bubble](#use-bubble)). A pick group has the
     name of the selection in bold, and its options below it on a 1.5px
     `--rule-strong` line at the left. An option below a group heading has
@@ -1570,6 +1618,10 @@ Life cleric 9 is short, thus it gets two columns, and the area is 336px.
     closed entry shows its name, its type mark, its uses, its rest type and its cost
     button. A closed resource shows its name and its count only. A closed
     pick group shows only its heading. A closed option is one line.
+    When the name opens something, as the name of an item opens the
+    Inventory (ORC-562), the name is a button of its own, and the chevron
+    alone closes the row. On a screen with no hover, that name has the
+    dotted touch mark.
   * **The box height.** On a wide sheet the box is at most the height of
     the window, and at least 400px. The tab row stays at the top and the
     footer at the bottom, and only the list between them scrolls. The
@@ -1727,6 +1779,9 @@ mouse, the sheet does not change.
 * **Condition names and Death saves:** the same dotted line under the
   name of each condition token that opens its rules, and under the words
   "Death saves" of the box label (ORC-486).
+* **Item names:** the same dotted line under the name of an item in the
+  Equipment box and in Features & traits, which opens the Inventory
+  (ORC-562).
 
 ## Not on the sheet in M8
 
@@ -1744,7 +1799,7 @@ A smaller tap area that a different section gives, for example 24px or
 28px, is for 720px and wider.
 
 The builder, the homebrew forms, My Content, the page of a pack and the
-Review uses page have these tap areas (ORC-488, ORC-489, ORC-491). On My
+Review interactivity page have these tap areas (ORC-488, ORC-489, ORC-491). On My
 Content and the page of a pack, a row of a table is 40px tall, and a link
 of the row has the height of the row as its tap area.
 
@@ -1762,8 +1817,9 @@ The phone layout of the character sheet is ORC-173. These rules apply:
   2. **Spells:** Spellcasting.
   3. **Features:** Features & traits, with the rules of
      [Phone layout](#phone-layout).
-  4. **More:** Equipment (with the Gold box), Other proficiencies &
-     languages, Defenses, AC by armor and Notes.
+  4. **Gear & notes:** Equipment (with the Gold box), Other proficiencies &
+     languages, Defenses, AC by armor and Notes. The tab was "More" before
+     ORC-573.
 * A tab with nothing in it does not show. A non-caster has no Spells tab.
 * The sheet always opens on Stats. The app does not remember the tab, and
   the tab is not in the URL.
@@ -1829,9 +1885,11 @@ behaviour: which rows stick, what scrolls, the footer row and the dialogs.
   `ui-tap-links` classes of `@orc-alchemy/ui` give the areas.
 * A resource group and a group part are CSS containers. When one is
   380px wide or less, the cost button of an open option goes on the line
-  below its text, at the right. A closed option stays one line.
+  below its text, at the right. A closed option stays one line, and so
+  does an open option with no text.
 * In a use bubble of 380px or less, the cost button is on the line under
-  the name, beside the rest type ([Use bubble](#use-bubble)).
+  the name, beside the rest type. The unit and the rest type of a pool
+  are in two lines beside its number ([Use bubble](#use-bubble)).
 * The Organize rows keep their form.
 
 # Build order

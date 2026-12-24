@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
 import { shownOptions } from "../engine/selection-control.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { usePick } from "./SelectionControl.tsx";
 import { StepGroup } from "./StepGroup.tsx";
 import { useDraft } from "./use-draft.ts";
@@ -22,11 +22,11 @@ const fieldOf = (key: string): DescriptionField => {
 };
 
 /**
- * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Details", before
+ * The four groups of the step and their fields, in order (ORC-504). Alignment is the first field of "Alignment and player", before
  * these. Each group stays open: no control closes it.
  */
 const GROUPS: { name: string; fields: DescriptionField[] }[] = [
-  { name: "Details", fields: ["player-name", "xps"].map(fieldOf) },
+  { name: "Alignment and player", fields: ["player-name", "xps"].map(fieldOf) },
   { name: "Appearance", fields: ["age", "sex", "height", "weight", "hair", "eyes", "skin", "image-url"].map(fieldOf) },
   { name: "Personality", fields: ["personality-trait-1", "personality-trait-2", "ideals", "bonds", "flaws"].map(fieldOf) },
   { name: "Backstory", fields: ["description", "faction-name", "faction-image-url"].map(fieldOf) },
@@ -34,7 +34,7 @@ const GROUPS: { name: string; fields: DescriptionField[] }[] = [
 
 /** `alignment`: the alignment selection of the character, the first field of the step. */
 export function Description({ alignment }: { alignment?: BuilderSelection }) {
-  const { entity } = useOpenCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   if (!entity) return null;
   return (

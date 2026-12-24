@@ -1,5 +1,6 @@
 // The entry frame and the entries of the races, subraces, backgrounds and feats (ORC-395, docs/design/compendium.md
-// "The entry frame", "The text of an entry" and "The parts of each type"), and of the eldritch invocations (ORC-398).
+// "The entry frame", "The text of an entry" and "The parts of each type"), of the eldritch invocations (ORC-398), and
+// of the item types, which show the item view of the Inventory (ORC-566, ORC-567).
 // The text of an SRD item comes from its SRD text file, which loads when the entry opens; the text of a pack item comes
 // from its record. The entries of the classes and the subclasses are in ClassEntry.tsx, and the parts of a spell in
 // SpellEntry.tsx.
@@ -10,11 +11,14 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
+import { opensElsewhere } from "../components/link-click.ts";
 import { usePageTitle } from "../components/page-title.ts";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { featIncreaseText } from "../engine/feat-text.ts";
 import { TOOL_CHOICES } from "../engine/origin-detail.ts";
 import { capitalized } from "../engine/sheet-text.ts";
+import { ItemView } from "../items/ItemView.tsx";
+import { magicItemList } from "../items/item-lines.ts";
 import { ClassParts, SubclassParts } from "./ClassEntry.tsx";
 import { EntryText } from "./EntryText.tsx";
 import {
@@ -43,6 +47,7 @@ import {
   TYPES,
   type TypeWord,
 } from "./index.ts";
+import { isItemType, PLAIN_LISTS } from "./item-types.ts";
 import { entryPath, itemId, sourceName } from "./list.ts";
 import { SpellParts } from "./SpellEntry.tsx";
 import { type Block, loadSrdText, type SrdBackground, type SrdFeat, type SrdInvocation, type SrdRace, type SrdTextFiles, type SrdTrait } from "./srd-text.ts";
@@ -72,27 +77,27 @@ function BackLink({ item, index }: { item: CompendiumItem; index: CompendiumInde
   const from = (useLocation().state as FromList | null)?.list;
   const [text, to] = backOf(item, index);
   const back = (event: MouseEvent) => {
-    if (from === undefined || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (from === undefined || opensElsewhere(event)) return;
     event.preventDefault();
     navigate(-1);
   };
   return (
     <ButtonLink icon="left" render={<Link to={from ?? to} onClick={back} />}>
-      {text}
+      Back to {text}
     </ButtonLink>
   );
 }
 
-/** The words of a source in a sentence: "the SRD" or "the pack Tome of Tricks". */
-const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : `the pack ${sourceName(item.source)}`);
+/** The words of a source in a sentence: "the SRD" or the name of the pack, "Tome of Tricks". */
+const sourceWords = (item: CompendiumItem) => (item.source === "SRD" ? "the SRD" : sourceName(item.source));
 
 /**
- * The page of an entry: the link back, the name, the source with the Edit button of a pack item, the line about the
+ * The page of an entry: the link back, the name, the source with the Edit button of a homebrew item, the line about the
  * other source when a character does not get this item, and the parts of the type. The text has the measure of a text
  * page (44rem); a table can use the full width.
  */
 export function EntryPage({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
-  const used = index.itemFor(item.type, item.key);
+  const used = index.usedInstead(item);
   // The name of the entry is the tab title too (ORC-512).
   usePageTitle(item.name);
   // The class icon, before the name of an SRD class.
@@ -123,13 +128,13 @@ export function EntryPage({ item, index }: { item: CompendiumItem; index: Compen
         </p>
         <EditButton item={item} />
       </div>
-      {used !== undefined && used !== item && (
+      {used && (
         <p className="mt-1">
-          Characters use the{" "}
+          Characters get the{" "}
           <Link to={entryPath(used)} className="underline">
             {used.name} of {sourceWords(used)}
-          </Link>
-          .
+          </Link>{" "}
+          in place of this one.
         </p>
       )}
       <div className="mt-5">
@@ -154,7 +159,20 @@ function TypeParts({ item, index }: { item: CompendiumItem; index: CompendiumInd
   if (item.type === "classes") return <ClassParts item={item} index={index} />;
   if (item.type === "subclasses") return <SubclassParts item={item} index={index} />;
   if (item.type === "spells") return <SpellParts item={item} index={index} />;
+  if (item.type === "magic-items") return <MagicItemParts item={item} index={index} />;
+  if (isItemType(item.type)) return <ItemView item={{ list: PLAIN_LISTS[item.type], key: item.key }} index={index} />;
   return null;
+}
+
+/**
+ * The parts of a magic item (ORC-567): the item view of a homebrew item from its record, or of the name of an SRD item,
+ * which one of its engine options gives.
+ */
+function MagicItemParts({ item, index }: { item: CompendiumItem; index: CompendiumIndex }) {
+  const record = item.record ?? item.engineRecord;
+  if (record === undefined) return null;
+  const list = magicItemList(record);
+  return <ItemView item={item.record ? { list, key: item.key, record } : { list, key: String(record.key), ofName: true }} index={index} />;
 }
 
 /**

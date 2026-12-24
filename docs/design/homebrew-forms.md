@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Homebrew forms spec
-description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested uses for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
+description: The settled design of the homebrew content forms for M9 - layout, the leave guard and the draft of a form, field styling, modifiers added from a list, pickers and tokens, feature uses with a sheet preview, the Resources section and the Cost control of the class forms, suggested interactivity for imported content, engine 0.4.0, and the Customize dialog of M5.1 for feats, backgrounds and races, with the guided Custom Origin dialog.
 tags: [design, homebrew, forms]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T17:08:38Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-180/map-improve-the-homebrew-content-forms-and-feature-uses
 sources:
   - id: orc-180
@@ -57,8 +57,8 @@ replace the grid.[^builder-notes]
 # Terms
 
 `GLOSSARY.md` at the repository root defines the terms of this document:
-**Modifier**, **Common modifier**, **Picker**, **Token**, **Uses** and
-**Suggested uses**.
+**Modifier**, **Common modifier**, **Picker**, **Token**, **Interactivity**,
+**Uses** and **Suggested interactivity**.
 
 In this document, a token is always a pick on a form. A color or size of
 the theme is a "theme token". An "ability modifier" is the game value, not
@@ -109,7 +109,7 @@ Save and Cancel. A change to the frame changes each form.
 * **Sections:** the title of each section is also a heading of level 2.
   Thus a screen reader lists the sections of a long form. The titles in a
   [preview](#preview) are not headings.
-* **Pack field:** "Option source (pack)" is at most 26rem wide. A click
+* **Pack field:** "Pack to save in" is at most 26rem wide. A click
   opens the list of the stored packs, and so does a letter. A line under the field
   says: "The pack to save the spell in or the name of a new pack." When
   the name is not a stored pack, the line says: "This is a new pack that
@@ -126,8 +126,7 @@ Save and Cancel. A change to the frame changes each form.
   the foot of the window, at each width. The bar has the `--paper` fill
   and a `--rule-strong` line above it. At the end of the form it is in the
   flow, so it hides nothing. A control that gets the focus scrolls clear
-  of the bar. A toast shows above the bar. A save that fails says why in
-  the bar.
+  of the bar. A save that fails says why in the bar.
 * **Enter** in a one-line field does not save. Save is the button. Enter
   in a text area starts a new line, and Enter on a button clicks it.
 * **After a save**, the status toast of the app says what the save did:
@@ -300,7 +299,7 @@ Scenarios:
   draft, and removes the note. The
   [status toast](sheet-interactivity.md#the-status-toast) says
   "Discarded the changes." with **Undo**, and the focus goes to Undo. The
-  toast shows above the bar and takes no space, so nothing moves.
+  toast takes no space, so nothing moves.
 * **Undo** puts the changes, the draft and the note back, and the focus
   goes to Discard changes. The draft and the note get one time: the time
   of the last write of the draft, or the time of the click for a change
@@ -412,9 +411,9 @@ pass (ORC-489).
   still saves. A row with no level applies from level 1, and a selection
   with no amount gives one pick, so an empty Level or Amount is not a
   reason for the line.
-* **Spell rows:** "Unlocks at" shows "Level 3". The spell level shows
+* **Spell rows:** "At character level" shows "Level 3". The spell level shows
   Cantrip, 1st, 2nd, 3rd. Under 640px the Ability select and the spell
-  select each go on a line of their own, under Unlocks at, the spell level
+  select each go on a line of their own, under At character level, the spell level
   and the X.
 * **Ability score increases (race, subrace):** six boxes. A click anywhere
   in a box opens its select. The width of the section sets the boxes in a
@@ -434,7 +433,7 @@ from a list.
 * The button shows examples after its label: the names of the first three
   modifiers that are not on the form, in form order, then the number of the
   others. Example: "Skill or Tool Proficiency, Languages, Weapon
-  Proficiency and 11 more". If three or fewer modifiers are left, it shows
+  Proficiency and 11 other modifiers" (ORC-573). If three or fewer modifiers are left, it shows
   only their names.
 * The examples are small muted text on the line of the label, and "…" cuts
   text that is too long. The button keeps the height of the other buttons.
@@ -497,7 +496,7 @@ Use this table to choose the control for a group.
 
 * The add button is full width, under the tokens. The text is on the left
   ("+ Add a skill"). The number of options that remain is on the right
-  ("15 more").
+  ("15 options").
 * The button opens a modal with the list of options.
 * The modal stays open after a pick. The picked item leaves the list.
 * Done, the X, Esc or a click outside closes the modal. The footer shows
@@ -554,7 +553,7 @@ form already has this control for extra cantrips.
 ## Feat
 
 Always shown: name, description, Prerequisites, Ability Increase Options,
-Uses of the feat, Features. The other 14 groups are in the add list.
+Interactivity of the feat, Features. The other 14 groups are in the add list.
 
 | Group | Control |
 |---|---|
@@ -562,13 +561,13 @@ Uses of the feat, Features. The other 14 groups are in the add list.
 | Ability Increase Options | Checkbox row, with the saving throw line as one checkbox |
 | Skill or Tool Proficiency, Languages, Weapon Proficiency Choice, Hit Points, Speed Bonuses, Initiative Bonuses | Number toggle |
 | Armor Proficiency | Checkbox row |
-| Weapon Proficiency (improvised), Medium Armor, Misc. Modifiers, Spellcasting | Picker. Each sentence is one token. |
+| Weapon Proficiency (improvised), Medium Armor, Other benefits (was "Misc. Modifiers", with the add button "Add another benefit", ORC-573), Spellcasting | Picker. Each sentence is one token. |
 | Damage Resistances | Picker |
 | Skill Proficiency or Expertise, Tool Proficiency or Expertise | Picker |
 
 The one prerequisite picker is always shown, because it holds the race
-prerequisites, which are a common modifier. For "Uses of the feat" and
-Features, see [Uses on a feat](#uses-on-a-feat).
+prerequisites, which are a common modifier. For "Interactivity of the
+feat" and Features, see [Uses on a feat](#uses-on-a-feat).
 
 ## Race
 
@@ -699,8 +698,8 @@ Spells" for a cleric and "Expanded Spells" for a warlock.
 ## Magic item
 
 Always shown: name, type, rarity, description, base weapon or armor (when it
-applies), base weapon details (a new weapon only), Attunement, Item
-properties, and Uses, the last section (ORC-532). See
+applies), base weapon properties (a new weapon only), Attunement, Item
+properties, and Interactivity, the last section (ORC-532, ORC-547). See
 [The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form).
 
 Add list (7): Ability scores, Saving throw bonus, Speed bonus, Damage
@@ -710,7 +709,7 @@ immunities.
 | Group | Control |
 |---|---|
 | Base weapon, base armor | Select: Any / Specific / New weapon. "Specific" shows a picker. |
-| Base weapon details | Checkbox row |
+| Base weapon properties | Checkbox row |
 | Requires attunement | One checkbox |
 | Attunement limits | Picker with search. No picks means any creature. |
 | Damage resistances, vulnerabilities and immunities; condition immunities | Picker |
@@ -729,7 +728,9 @@ The four damage and condition groups are pickers. Languages is a picker
 with search.
 
 Actions / features is the feature list, with the monster types (Other,
-Action, Legendary Action). The form stores the uses of a monster feature,
+Action, Legendary Action). Other is no stored type: it holds the traits,
+the reactions and the bonus actions of a monster, thus it is not
+"Passive". The form stores the uses of a monster feature,
 but nothing reads a scaled amount on a monster: the engine resolves a
 scaled amount only for the features of a character.
 
@@ -752,13 +753,14 @@ The feature list is shared by the race, subrace, background, class,
 subclass, feat and monster forms.
 
 * A feature is a card with a name, a type (Action, Bonus Action, Reaction,
-  Other), text, and the uses control.
+  Passive), text, and the Interactivity control. The type Passive is the
+  stored `:other`; the form called it "Other" before ORC-573.[^orc-573]
 * In the class and subclass forms, the card also has the Cost control,
-  after the uses control. See [Cost](#cost).
+  after the Interactivity control. See [Cost](#cost).
 * "+ Add a feature" is a full-width add button.
 * The X on a feature that has content opens a confirm dialog: "Delete
   "Hold Breath"?" with Cancel and Delete feature. Content is a name, text,
-  uses, or a type other than Other. An empty feature is deleted at once.
+  uses, or a type other than Passive. An empty feature is deleted at once.
   The Delete feature button has the trash icon, not the check (ORC-489).
 * **Order (ORC-511).** The order of the cards is the order of the
   features in the saved record, on the sheet and in the Compendium entry.
@@ -821,6 +823,9 @@ Scenarios:
 
 # Uses
 
+The form says "Interactivity" for the uses, the pool, the recharge and the
+cost of a feature (ORC-547).[^orc-547] "Use" stays the unit of a count.
+
 ## Stored shape
 
 Uses are the `:frequency` of a feature: `{:units <unit> :amount <amount>}`.
@@ -864,15 +869,15 @@ amount that the `:frequency` keeps.
 ## Uses control
 
 A segmented toggle None / Fixed / Scaled / By level, under the label
-"Uses".
+"Interactivity".
 
 * **Fixed:** an "Amount" select with 1 to 20, then 25, 30, 40, 50 and 100.
 * **Scaled:**
   * "Equal to": Proficiency bonus, each ability modifier, and a level. The
     level reads "<Class> level × n" in a class or subclass form, and
     "Character level × n" in other forms.
-  * "n": for a level and for the proficiency bonus. "Proficiency bonus ×
-    n" with n above 1 is an amount that the app computes.
+  * "Times" (ORC-573): for a level and for the proficiency bonus.
+    "Proficiency bonus × n" with n above 1 is an amount that the app computes.
   * "Plus": −3 to +5.
   * "Minimum": None, or 0 to 5. When the user picks an ability modifier, the
     form sets the minimum to 1. The user can change it.
@@ -922,7 +927,7 @@ most users copy content from another source.
 
 ## The Uses section of the magic item form
 
-The magic item form has a section "Uses" as its last section, after
+The magic item form has a section "Interactivity" as its last section, after
 Other modifiers. It always shows (ORC-532). The
 [Inventory spec](inventory.md#the-uses-of-an-item) gives the shape of
 the uses of an item and their source.
@@ -930,24 +935,29 @@ the uses of an item and their source.
 * The help line under the rule of the section: "A character with this
   item gains this ability on the sheet. It can be modified by hand in
   their inventory." (the owner's text).
-* **The fields** are those of the uses form of the Inventory panel,
+* **The fields** are those of the interactivity form of the Inventory panel,
   built one time: "Uses" (an amount, or empty), "Unit name", "Recharges"
   (Short rest, Long rest, Dawn, Turn, None, Other), "When the uses come
   back" (the text of Other), "Regains" (All, A number, A roll), "Roll",
   "Consumable", and "Options". An option has a name, and "Cost", "Spend…"
   or "Own uses". "+ Add option" adds a row. The amount has no Scaled and
   no By level.
-* An empty Uses field hides the other fields. The form keeps their
-  values until Save.
+* An empty Uses field hides Unit name, Recharges and Regains. Consumable
+  and Options stay, because an item can have only options. The form keeps
+  the hidden values until Save. Recharges and Regains stay while an option
+  has its own uses. The own uses of an option follow the two fields. When
+  the stored values of an option differ from those of the item, the option
+  keeps its values. When the item has no amount and no recharge, the fields
+  start with the recharge of the first option that has its own uses.
 * The X of an option removes the row. A note says "Removed the option
   Fireball." with Undo.
-* One Uses section serves each base item of the magic item.
+* One Interactivity section serves each base item of the magic item.
 * The form has no Weight field and no Cost field. A magic weapon or
   armor has the weight of its base item.
 * **Save** writes the uses into the item map of the record under the key
   `orc-alchemy.items/uses`, and Consumable under the key
   `orc-alchemy.items/consumed`. `validate.magicItem` keeps the keys.
-  Export everything writes them. A change shows on each character that
+  Export all characters and homebrew writes them. A change shows on each character that
   has the item. Uses by hand on a character stay. A spent count above
   the new amount shows as all spent. The stored count stays.
 * Save is always on (page rules, a control that cannot act).
@@ -964,7 +974,7 @@ cost buttons. Nothing is saved. "Start again" resets the spent counts.
 **The suggestion line.** When the item has no uses and its text gives a
 suggestion, the yellow line of a feature card is under the Uses field,
 with "Use this". The line also writes the options that the rules find.
-The rules are `suggestItemUses` of the port (see
+The rules are `readItemUses` of the port (see
 [Suggested uses](#suggested-uses)).
 
 * A hint, with no button, shows when the text names uses but no clear
@@ -985,7 +995,8 @@ Scenarios:
 
 ## Uses on a feat
 
-* A "Uses of the feat" section has Type, the uses control and the preview.
+* An "Interactivity of the feat" section has Type, the Interactivity
+  control and the preview.
   It is for the feat's own entry on the sheet. The form writes `:type` and
   `:frequency` on the feat. It is not a modifier: it comes after "+ Add a
   modifier" and before Features.
@@ -997,7 +1008,7 @@ Scenarios:
 
 * The engine puts every pack feature in `built.traits`. `engine/sheet-features.ts`
   sorts them by type: Action to Actions, Bonus Action to Bonus Actions,
-  Reaction to Reactions. A feature with no type, or with Other, stays in
+  Reaction to Reactions. A feature with no type, or with Passive, stays in
   "Features, Traits, and Feats".
 * A feature with 0 uses or fewer shows no bubble. It is a plain feature.
 * A feature with a unit and no amount shows 1 use, as today.
@@ -1020,15 +1031,15 @@ look is in the prototype
   full-width add button.
 * A resource is a card. It always has these fields:
   * **Name.**
-  * **Unit name**, in two fields: "One unit" and "More than one". The
+  * **Unit name**, in two fields: "Unit name" and "Unit name, plural". The
     second field fills itself from the first until the user changes it.
   * **Level**: the class level that gives the resource.
-  * **Text.**
-  * **Amount**: the Uses control without None. See
+  * **Description.**
+  * **Amount**: the Interactivity control without None. See
     [Uses control](#uses-control).
   * **Recharges**: Short rest / Long rest / Dawn. A resource has no
     Turn. It is the first rest rule, and it gives back all.
-* One **Add a part** button at the end of the card opens a list: Die,
+* One **Add a die, rest rule or fact** button at the end of the card opens a list: Die,
   Rest rule, Fact by level. This is the pattern of "Add a modifier". A
   part that the user adds is a block with an X.
   * **Die:** a list of rows with "From level" and a die size.
@@ -1076,7 +1087,7 @@ resource. The forms have no Group field.
 ## The Cost control
 
 * Each feature card of the class form and the subclass form has a
-  **Cost** control, after Uses: None / A resource / A spell slot.
+  **Cost** control, after Interactivity: None / A resource / A spell slot.
 * **A resource** shows two selects.
   * "Resource": the resources of the form and those of its class. In a
     subclass of an SRD class, the list has the SRD resource of that
@@ -1098,7 +1109,7 @@ resource. The forms have no Group field.
   the selection, and a link that opens the list of its options.
 * In the list, an option shows "As the others" until the user gives it
   its own amount.
-* With no resource in the block, the picks have no cost, and they are a
+* With no resource in the block ("No cost" in the select), the picks have no cost, and they are a
   group of their own on the sheet.
 * At Save, the form removes the pick costs of each selection that no
   Selections row gives. During the edit it keeps them, so a row that
@@ -1111,12 +1122,32 @@ The app reads the text of a feature and suggests uses and a type. It uses
 fixed text rules in the browser, and no AI model. The app never saves a
 suggestion without the user.
 
-The text of a magic item has rules of its own, `suggestItemUses` of the
-port (ORC-527). They read four sentence shapes: "has N charges" (the
-amount and the unit name), "regains … expended charges daily at dawn"
-(Dawn, with all or a roll), "can't be used again until the next dawn" (1
-use, Dawn), and "until N days have passed" (the recharge Other with the
-text). The port tests them against the SRD records. See
+The text of a magic item has rules of its own, `readItemUses` of the
+port (ORC-527). They read five sentence shapes:
+
+* "has N charges": the amount and the unit name.
+* "regains … charges" at dawn or at the end of a rest: Dawn, Short rest or
+  Long rest. What comes back is all, a number or a roll.
+* "can't be used again until the next dawn": Dawn, with 1 use or the number
+  of uses that the sentence gives.
+* "can't be used again until N days have passed": 1 use or the number of
+  uses that the sentence gives, and the recharge Other with the text.
+* "can't be used again until you finish a … rest": Short rest or Long rest,
+  with 1 use or the number of uses that the sentence gives. "A short or long
+  rest" is Short rest.
+
+When the sentence of "can't be used again" gives no number, the sentence
+directly before it can: "You can use this property three times. It can't
+be used again until …" is 3 uses (ORC-570).
+
+A quote of the text shows it without the marks of Markdown emphasis and
+links (ORC-570).
+
+A text with two different amounts of charges, or with charges that come
+back at another time, gives a hint. The reader also gives the options
+("fireball (3 charges)", "1 or more of its charges to cast the … spell"), a
+hint for a text with no clear amount, and the place in the text. The port
+tests the rules against the SRD records. See
 [The Uses section of the magic item form](#the-uses-section-of-the-magic-item-form)
 and [Review abilities: Magic items](#review-abilities-magic-items).
 
@@ -1179,7 +1210,7 @@ Test the rules with a small test pack that has one feature for each rule
 and for each case that is not read. Keep the pack in the app's test files.
 Do not put it under `fixtures/`, which is a copy of the fork. Do not use a
 private pack in a test. The tests of the line in the form and of the Review
-uses page use the same test pack.
+interactivity page use the same test pack.
 
 ### Rules that guard a wrong suggestion
 
@@ -1262,15 +1293,16 @@ the features and the selection picks of one class or subclass together.
 ## In the form
 
 When a feature has no uses and its text gives a suggestion, a yellow line
-is under the uses control: The text says "…". Suggested: 1 use, short rest.
+is under the Interactivity control: The text says "…". Suggested: 1 use, short rest.
 [Use this]. One click fills the control. The same line shows for a type,
-when the type is Other.
+when the type is Passive (on a monster: Other).
 
-* The lines are under the Uses toggles and above the preview. Uses and type
+* The lines are under the Interactivity toggles and above the preview. Uses and type
   each have their own line and their own "Use this" button.
-* For a hint, the line has no button: The text says "…" It may name uses,
-  but no clear amount. Set the uses by hand.
-* Other is no stored type, `""` (the monster's Other) or `:other`.
+* For a hint, the line has no button: The text says "…" The text may
+  describe interactivity, but gives no clear amount. Set it by hand.
+* Passive is the stored `:other`. The monster's Other is no stored type,
+  `""`.
 * The lines show on the monster form too. A type line shows only when the
   type list of the form has that type, so a monster gets no line for a
   bonus action or a reaction.
@@ -1292,13 +1324,15 @@ when the type is Other.
 
 ## After an import
 
-* When features of the packs of an imported file have suggested uses, the
-  import log shows an offer: "N features have suggested uses".[^orc-424]
+* When features of the packs of an imported file have suggested
+  interactivity, the import log shows an offer: "N features have suggested
+  interactivity".[^orc-424] [^orc-547] Its text says: "With interactivity,
+  a feature has clickable usage trackers on the sheet".
   * A skipped feature is not counted. A feature whose text gives only a
     hint is not counted. The offer says how many such features need a
-    look by hand.
-  * **Add the N suggested uses** writes each suggestion to its feature,
-    in each pack of the file. It writes what Save on the Review uses page
+    look by hand: "Set N other features by hand on the Review page."
+  * **Add interactivity to the N features** writes each suggestion to its feature,
+    in each pack of the file. It writes what Save on the Review interactivity page
     writes for a row that the user did not change. It writes each plain
     use, each resource and each option. It also replaces a stored plain
     use when the text gives a resource.
@@ -1309,29 +1343,29 @@ when the type is Other.
     also counts as one option. The
     count N counts features, so it leaves out the selection rows. With
     only selection rows, the log shows no offer.
-  * **Review each one first** opens the Review uses page of the pack. It
+  * **Review each one first** opens the Review interactivity page of the pack. It
     shows when the features are in one pack. With more packs, the lines
     below the offer have a link for each pack.
   * **Not now** hides the offer and stores nothing. The lines below stay.
-* After the add, the log says "Added uses to N features.". The lines
+* After the add, the log says "Added interactivity to N features.". The lines
   below count the features that stay.
 * The line after the add has an **Undo** button while the import log is
   open. Undo writes back the pack records as they were before the add.
   The button goes when the user leaves the page.
 * The offer does not block the page, and the user can ignore it.
 * With one feature, the texts are singular: "1 feature has suggested
-  uses", "Add the suggested uses" and "Review it first".
+  interactivity", "Add interactivity to the feature" and "Review it first".
 
 ## Review abilities: Magic items
 
 The homebrew magic items have a page of their own (ORC-527, ORC-532).
-They are in no pack, so the Review uses page of a pack does not list
+They are in no pack, so the Review interactivity page of a pack does not list
 them.
 
 * My Content, in the section of the magic items, shows the line "3 magic
   items may have active abilities to track during play. Review them"
   when magic items with no uses have a suggestion. "Review them" opens
-  the page. The import log of a dmv-export bundle with magic items shows
+  the page. The import log of a dmv-export.json file with magic items shows
   the same line.
 * The page title is "Review abilities: Magic items". The text under it:
   "The text of these magic items may give abilities. Check the abilities
@@ -1339,11 +1373,22 @@ them.
   text).
 * The page reads the `magicItems` store. It lists each magic item that
   has no uses and whose text gives a suggestion or a hint.
-* A row has the rules of a feature row of the Review uses page: the
+* A row has the rules of a feature row of the Review interactivity page: the
   item, the matched sentence, the suggestion in the uses fields of the
   form, and a checkbox. Save writes the checked rows, as the form does.
+* The route is `/content/review-abilities`. The number in the line counts
+  the magic items with a suggestion that are not skipped. A hint alone
+  gives no line.
+* The import result shows the line only when a magic item of the file has
+  a suggestion. The number is of all stored magic items, as the page lists
+  them.
+* A magic item with Consumable on has no row.
+* The skipped rows are in `localStorage` under a key of their own,
+  `skipped-magic-items`, by item key. Delete and a rename forget the
+  skipped row of the item.
 * "Abilities" replaces "uses" in the texts of this page only. The field
-  labels stay. ORC-547 reviews the word in the other texts.
+  labels stay. In the other texts, ORC-547 changed the word to
+  "Interactivity".
 
 Scenarios:
 
@@ -1355,22 +1400,32 @@ Scenarios:
 
 ## Review uses page
 
-* The import log says "N features may have uses", with a **Review uses**
-  link. The page of a pack has the same line, and the row of the pack in
-  the packs table of My Content has a "Review N" link.
-* The link opens the Review uses page for that pack.
+* The import log says "N features may have interactivity to set up.", with
+  a **Review them** link ("1 feature may have interactivity to set up.
+  Review it").[^orc-547] The page of a pack has the same line, and the row
+  of the pack in the packs table of My Content has a "Review N features"
+  link, named "Review interactivity in <pack>" for a screen reader.
+* The link opens the Review interactivity page for that pack, with the
+  title "Review interactivity: <pack>".
+* The text under the title: "These features have no interactivity yet,
+  but their text may describe some, such as a certain number of actions
+  per rest. Check the rows to save, and change a suggestion where it is not
+  right. An unchecked row with a suggestion is skipped."
+* A row with only a hint says: "The text may describe interactivity, but
+  gives no clear amount. Set it by hand." The line in the form says the
+  same.
 * The page lists each feature that has no uses and whose text gives a
   suggestion or a hint. A feat is listed too, and its uses go on the feat.
   A feature with stored uses is listed only when its text gives a
   resource (see the resource rows below).
 * A row shows the feature under its item, the matched sentence with the
-  phrase marked, and the suggestion in the uses control of the form. The
+  phrase marked, and the suggestion in the Interactivity control of the form. The
   user can change the suggestion in the row.
 * Each row has a checkbox. A row with a suggestion starts checked. A row
   with only a hint shows "No suggestion" and starts unchecked. It becomes
   checked when the user fills its control.
 * One toggle checks all rows or unchecks all rows. Its box is mixed
-  when some rows are checked, as the box in the On heading of the page
+  when some rows are checked, as the box in the In characters heading of the page
   of a pack.[^orc-491]
 * **Save** writes `:frequency` (and `:type`) for the checked rows to the
   stored pack. This is the same save as the form, so the sheet shows the
@@ -1424,8 +1479,10 @@ The page also has rows for a resource and its options.[^orc-460]
 The build (ORC-207) settled these points, which the list above does not
 state:
 
-* The route is `/content/review-uses/<pack>`. A pack with no rows shows a
-  short message, and a pack that is not stored says so. Both have the
+* The route is `/content/review-interactivity/<pack>`. The old route
+  `/content/review-uses/<pack>` goes to it (ORC-547). A pack with no rows
+  shows the message "No feature in this pack has interactivity to be reviewed.", and a
+  pack that is not stored says so. Both have the
   frame of the [Not found page](theme.md#not-found-page), with the button
   "Back to My Content". A pack with no rows has no Save.
 * The features are the `:traits` of a race, subrace, background, class,
@@ -1453,13 +1510,13 @@ state:
   pack name. A row is named by its content type, item key, the place of
   the feature and its name. Delete on My Content forgets the skipped rows
   of the pack. An import does not change them.
-* The count "N features may have uses" is of the rows that are not
+* The count "N features may have interactivity to set up" is of the rows that are not
   skipped, so the hint rows stay in it. In the import log, each pack of the
   file that has rows gets its own line.
 * Nothing is stored before Save. When a shown row is not as it started
   (its checkbox, its type or its uses), a link, Back or "Back to My
-  Content" asks "The uses on this page have changes that are not saved.
-  Leave anyway?" with Stay and Leave. A reload then shows the warning of
+  Content" asks "The interactivity on this page has changes that are not
+  saved. Leave anyway?" with Stay and Leave. A reload then shows the warning of
   the browser (ORC-214).
 * "Show skipped" is not a change. A change to a row that "Show skipped"
   hides does not count, because Save does not store it. Save does not
@@ -1492,11 +1549,11 @@ incorrectly and can fail.
 Added by ORC-310. Old packs can name a weapon that the engine does not
 have in the weapon proficiency choice of a race, such as `:thunder-cannon`
 from the UA Artificer of the old app. Engine 0.4.0 then cannot build the
-template. Every save on a form or on the Review uses page then fails, and
+template. Every save on a form or on the Review interactivity page then fails, and
 a reload quarantines the pack.
 
 * When the app imports a file, it removes each such key from the choice.
-  The import log shows each removal under Data cleanup.
+  The import log shows each removal under Text and key fixes.
 * When the app loads the stored packs, it removes such keys and stores
   the changed packs again. It writes each removal only to the console.
 * The known keys are the SRD weapons and the SRD magic weapons. These are
@@ -1540,7 +1597,7 @@ section says so.
 * The dialog is the ui `Dialog`. The title is "Customize {name}", or "Edit
   custom {type}" for a copy, for example "Edit custom background".
 * The body is the type's form, the same form as on My Content. The form
-  has no "Option source (pack)" field.
+  has no "Pack to save in" field.
 * The footer has **Cancel** and **Save** only. There is no delete button.
 * The validator checks the form at each change, as on My Content. The
   problems show in the same way, and a Save with problems saves nothing.
@@ -2019,3 +2076,5 @@ layout (ORC-359).
 [^orc-460]: Prototype the Resource section of the class and subclass forms, <https://linear.app/orc-alchemy/issue/ORC-460>
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-491]: My Content, the pack page and Review uses: an Impeccable polish, <https://linear.app/orc-alchemy/issue/ORC-491>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>

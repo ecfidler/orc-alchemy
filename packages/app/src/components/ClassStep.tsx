@@ -4,23 +4,12 @@
 // header has the icon, the name, the level control, About and Change, and with two or more classes Remove and a button
 // that closes or opens the block. The body has Choices (ORC-350), Hit points and the other-steps list. Change opens
 // the cards in a dialog, and the modal of a card there has "Change to {class}". "Add a class" below the blocks opens the
-// cards of the other classes, and the modal has "Add {class}". A change of class, a lower level and Remove ask first
-// when they remove picks (useChangeQuestion, ORC-344).
-import { Button, Dialog, LeftMark, type ListPanelItem, PixelIcon } from "@orc-alchemy/ui";
+// cards of the other classes, and the modal has "Add {class}". Level up of a block opens the Level up popup
+// (ORC-601). A change of class, a lower level and Remove ask first when they remove picks (useChangeQuestion, ORC-344).
+import { Button, Dialog, LeftMark, PixelIcon } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
-import {
-  blockMark,
-  type ClassNeeds,
-  canAddClass,
-  characterLevel,
-  classLevel,
-  classStepLines,
-  levelRefusal,
-  needsReason,
-  raiseLevel,
-  unavailableClasses,
-} from "../engine/class-block.ts";
+import { blockMark, canAddClass, characterLevel, classLevel, classStepLines, levelRefusal, levelUpRefusal, raiseLevel } from "../engine/class-block.ts";
 import {
   type ClassHitPoints,
   type ClassHitPointsMethod,
@@ -30,18 +19,18 @@ import {
   typeHitPoints,
   withAverageHitPoints,
 } from "../engine/classes.ts";
-import { engine } from "../engine/engine.ts";
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
-import { useOpenCharacter } from "../state/character.ts";
-import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
+import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
+import { useBuilderCharacter, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
+import { useBuilderLevelUp, useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
-import { ClassCards, ClassModal, ClassName, useClassName, useSplitClassName } from "./ClassCards.tsx";
+import { ClassCards, ClassModal, ClassName, OtherClassCards, useClassName } from "./ClassCards.tsx";
 import { ClassChoices } from "./ClassChoices.tsx";
 import { ClassHitPointsSection } from "./ClassHitPoints.tsx";
 import { classIcon } from "./class-icons.ts";
 import { LevelControl } from "./LevelControl.tsx";
-import { BlockFrame, BlockSection, ChooseAction, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
+import { BlockFrame, BlockSection, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -55,7 +44,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
   const run = useMutation();
   const say = useBuilderStatus();
   const [change, question] = useChangeQuestion();
-  const { entity, built } = useOpenCharacter();
+  const { entity, built } = useBuilderEvaluation();
   const options = shownOptions(selection);
   const optionOf = (key: string) => selection.options.find((o) => o.key === key)!;
   const free = options.filter((o) => !o.selected);
@@ -162,6 +151,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
             option={option}
             level={level}
             canRaise={levelRefusal(picked, key, level + 1) === null}
+            levelUpReason={levelUpRefusal(characterLevel(picked), key)}
             others={free}
             many={many}
             changeButton={(button) => {
@@ -207,6 +197,8 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
  */
 function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disabled: boolean; onAdd: (key: string) => void }) {
   const [open, setOpen] = useState(false);
+  const entity = useBuilderCharacter((state) => state.entity);
+  const content = useBuilderContent();
   return (
     <>
       <Button
@@ -220,10 +212,13 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
         Add a class
       </Button>
       <Dialog open={open} onOpenChange={setOpen} title="Add a class" footer={false}>
-        {open && (
-          <AddClassCards
+        {open && entity !== null && (
+          <OtherClassCards
             options={options}
-            onAdd={(key) => {
+            entity={entity}
+            content={content}
+            verb="Add"
+            onChoose={(key) => {
               setOpen(false);
               onAdd(key);
             }}
@@ -234,41 +229,6 @@ function AddClass({ options, disabled, onAdd }: { options: BuilderOption[]; disa
   );
 }
 
-/** The cards of the dialog of "Add a class", with what each class that the character cannot take needs. */
-function AddClassCards({ options, onAdd }: { options: BuilderOption[]; onAdd: (key: string) => void }) {
-  const id = useId();
-  const { entity, content } = useOpenCharacter();
-  const splitClass = useSplitClassName();
-  const needs = useMemo(
-    () => (entity === null ? new Map<string, ClassNeeds>() : unavailableClasses(engine(), entity, content, options)),
-    [entity, content, options],
-  );
-  return (
-    <ClassCards
-      options={options}
-      needs={needs}
-      action={(option, close) => {
-        const need = needs.get(option.key);
-        // The name without its pack: "Add Artificer (Alternate)" (ORC-488).
-        const { name } = splitClass(option.name, option.key);
-        const item: ListPanelItem<string> = { value: option.key, label: name, ...(need !== undefined && { unavailable: needsReason(need) }) };
-        return (
-          <ChooseAction
-            item={item}
-            verb="Add"
-            reasonId={`${id}-reason`}
-            pickedText={null}
-            onChoose={(key) => {
-              close();
-              onAdd(key);
-            }}
-          />
-        );
-      }}
-    />
-  );
-}
-
 interface ClassBlockProps {
   /** The class selection, for the lines of the other-steps list. */
   selection: BuilderSelection;
@@ -276,6 +236,8 @@ interface ClassBlockProps {
   level: number;
   /** The class can have one more level: the plus button is enabled. */
   canRaise: boolean;
+  /** Why Level up is disabled; null when it is enabled. */
+  levelUpReason: string | null;
   /** The classes that Change can give in the place of this one: those the character does not have. */
   others: BuilderOption[];
   /** The character has two or more classes: the header has Remove and the button that closes or opens the block. */
@@ -289,17 +251,31 @@ interface ClassBlockProps {
   hitPoints: ReactNode;
 }
 
-/** The height of the About, Change and Remove buttons of a class block: the height of the level buttons (ORC-488). */
+/** The height of the Level up, About, Change and Remove buttons of a class block: the height of the level buttons (ORC-488). */
 const HEAD_BUTTON = "h-[34px]";
 
 /**
  * A class block (spec, "The class block"): the header has the icon, the name (an h3), the level control, and the ghost
- * buttons About and Change; with two or more classes also Remove and a button that closes or opens the block. A closed
+ * buttons Level up, About and Change; with two or more classes also Remove and a button that closes or opens the block. A closed
  * block shows its left mark after the name. The body has Choices, Hit points and the other-steps list. The parts of
  * the header have fixed places, so a change of level or of class does not move it. The block keeps its closed state
  * while the step is open; with one class it is open, as it has no button to open it.
  */
-function ClassBlock({ selection, option, level, canRaise, others, many, changeButton, levelField, onLevel, onReplace, onRemove, hitPoints }: ClassBlockProps) {
+function ClassBlock({
+  selection,
+  option,
+  level,
+  canRaise,
+  levelUpReason,
+  others,
+  many,
+  changeButton,
+  levelField,
+  onLevel,
+  onReplace,
+  onRemove,
+  hitPoints,
+}: ClassBlockProps) {
   const nameId = useId();
   const bodyId = useId();
   const icon = classIcon(option.key);
@@ -328,6 +304,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
             </div>
             <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
               <LevelControl name={name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
+              <ClassLevelUp classKey={option.key} name={name} reason={levelUpReason} />
               {/* The buttons have the height of the level buttons, 34px (40px on a phone), and Remove is in a group of its
               own, apart from Change (ORC-488). */}
               <span className="inline-flex items-center gap-2">
@@ -386,6 +363,29 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
         />
       </Dialog>
     </section>
+  );
+}
+
+/**
+ * The Level up button of a class block (ORC-601, docs/design/level-up.md "In the builder"). It opens the popup for the
+ * class on the page Hit points, and the end of the popup is one change of the builder.
+ * `reason` disables it, and shows in its tooltip (ORC-602).
+ */
+function ClassLevelUp({ classKey, name, reason }: { classKey: string; name: string; reason: string | null }) {
+  const say = useBuilderStatus();
+  const levelUp = useBuilderLevelUp();
+  return (
+    <LevelUpButton
+      classKey={classKey}
+      page="hit-points"
+      reason={reason}
+      // The toast of the last action must not cover the popup, and its Undo is for the character before the level.
+      onOpen={() => say("")}
+      onCover={levelUp.cover}
+      onEnd={levelUp.end}
+      aria-label={`Level up ${name}`}
+      className={HEAD_BUTTON}
+    />
   );
 }
 

@@ -63,6 +63,10 @@
   .ui-modal:where([data-fill]) {
     height: calc(100dvh - 32px);
   }
+  /* A dialog with a fixed height keeps its size when its body changes. */
+  .ui-modal:where([data-fixed-height]) {
+    height: min(640px, calc(100dvh - 32px));
+  }
   /* On a phone the dialog fills the screen. */
   @media (max-width: 600px) {
     .ui-modal {
@@ -84,19 +88,42 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
+    gap: var(--ui-modal-head-gap);
     padding-right: 12px;
+    --ui-modal-head-gap: 12px;
+    --ui-modal-x-size: 30px;
   }
   .ui-modal-own-head {
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* On a phone the X is a 44px target. */
-  @media (max-width: 600px) {
-    .ui-modal-x {
-      width: 44px;
-      height: 44px;
+  /* Under 720px the X is a 44px target. */
+  @media (max-width: 719.98px) {
+    .ui-modal-head:where([data-x]) {
+      --ui-modal-x-size: 44px;
     }
+    .ui-modal-x {
+      width: var(--ui-modal-x-size);
+      height: var(--ui-modal-x-size);
+    }
+  }
+  /*
+   * On a phone, an owner's header with `data-title-row` has its title in a row of its own. The X is in that row, at the
+   * top, and the rows below the title go under the X, to the end of the header.
+   */
+  @media (max-width: 600px) {
+    .ui-modal-own-head > [data-title-row] {
+      margin-right: calc(-1 * (var(--ui-modal-x-size) + var(--ui-modal-head-gap)));
+    }
+    .ui-modal-own-head:has(> [data-title-row]) + .ui-modal-x {
+      align-self: flex-start;
+      margin-top: -6px;
+    }
+  }
+  /* The row between the title and the body. The part in it draws its own line, as the step rail does. */
+  .ui-modal-rail {
+    flex: none;
+    padding: 0 20px;
   }
   .ui-modal-body {
     flex: 1 1 auto;
@@ -204,5 +231,24 @@
     font-size: 19px;
     font-weight: 600;
     line-height: 1.2;
+  }
+
+  /*
+   * The tooltip of a disabled button (ReasonButton): an ink box. The gap to the button is a part of the positioner, so
+   * a mouse can go from the button to the tooltip.
+   */
+  .ui-tooltip-positioner {
+    padding-block: 7px;
+  }
+  .ui-tooltip {
+    box-sizing: border-box;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 6px 10px;
+    color: var(--paper);
+    background: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
   }
 }

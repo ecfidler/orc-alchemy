@@ -1,6 +1,5 @@
-// The Equipment step (ORC-59): the inventory lists, custom items, hands and
-// attunement, read from the strict entity, and the writes the old builder
-// and sheet make. This file owns the Transit keys of the stored items and of
+// The items of a character (ORC-59): the inventory lists, custom items, hands and
+// attunement, read from the strict entity, and their writes. This file owns the Transit keys of the stored items and of
 // the hands (orcpub.dnd.e5.character.equipment/*). items/facts.ts owns the
 // keys orc-alchemy.items/*, and items/equipped.ts reads the attunement and
 // type keys of the magic item records. The keys of the strict entity are in
@@ -8,10 +7,12 @@
 
 import { customElements, customIdOf, newCustomIdFor, type RemovedItem, removeItemFacts, withCustomId, withCustomIds } from "../items/facts.ts";
 import { type CustomList, customIdentity, type ItemList, itemIdentity } from "../items/identity.ts";
-import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
-import { type AcPick, setAcPick } from "./play.ts";
+import { magicItemList } from "../items/item-lines.ts";
+import type { Built2014, Engine, StrictEntity } from "./engine.ts";
+import { AC_PICK, type AcPick, setAcPick, stored } from "./play.ts";
+import { sameJson } from "./same-json.ts";
 import { srdList } from "./srd-lists.ts";
-import { KEY, keyOf, MAP_VALUE, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
+import { KEY, keyOf, MAP_VALUE, OPTION, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
 const QUANTITY = "~:orcpub.dnd.e5.character.equipment/quantity";
 const EQUIPPED = "~:orcpub.dnd.e5.character.equipment/equipped?";
@@ -82,9 +83,8 @@ const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
 /**
  * The items of an inventory list that the starting equipment picks give, such as the Mace of the "Cleric Weapon" pick
  * (ORC-506): the items of the built character's list that no inventory list of the entity stores, and for an item that
- * the list stores, the rest of the built quantity. The engine adds them from the pick, so the player changes them with
- * the pick, not in the table. A magic weapon or a magic armor is not an
- * other magic item.
+ * the list stores, the rest of the built quantity. The engine adds them from the pick, so the entity does not store them.
+ * A magic weapon or a magic armor is not an other magic item.
  */
 export function pickedItems(built: Built2014, entity: StrictEntity, list: string): Item[] {
   const accessor = BUILT_LISTS[list];
@@ -102,87 +102,6 @@ export function pickedItems(built: Built2014, entity: StrictEntity, list: string
     if (elsewhere.has(key) || quantity <= 0) return [];
     return [{ key, quantity, equipped: !own.has(key) && item[`${EQUIPMENT_NS}equipped?`] === true }];
   });
-}
-
-/** The items in each SRD pack, by the key of the pack: the quantity of each item by its key (ORC-510). */
-export type PackContents = Map<string, Map<string, number>>;
-
-let packs: Promise<PackContents> | undefined;
-
-/**
- * The items in each SRD pack, such as the bedroll and the 10 torches of the Explorer's Pack, from the engine's
- * equipment list. The map is made once; after a failed load, the next call tries again.
- */
-export function packContents(): Promise<PackContents> {
-  packs ??= srdList("equipment").then(
-    (list) =>
-      new Map(
-        list.flatMap((item) => {
-          const items = item.items;
-          if (typeof items !== "object" || items === null) return [];
-          return [[item.key, new Map(Object.entries(items).map(([key, quantity]) => [key, Number(quantity)]))]];
-        }),
-      ),
-    (error) => {
-      packs = undefined;
-      throw error;
-    },
-  );
-  return packs;
-}
-
-/** The keys of the options that the entity picks, at each depth of its tree. */
-function pickedOptionKeys(entity: StrictEntity): Set<string> {
-  const keys = new Set<string>();
-  const walk = (node: StrictNode) => {
-    for (const selection of selectionsOf(node))
-      for (const option of optionsOf(selection)) {
-        keys.add(keyOf(option));
-        walk(option);
-      }
-  };
-  walk(rootOf(entity));
-  return keys;
-}
-
-/**
- * The picked items (pickedItems) with each pack that a starting equipment pick gives as one item of the pack, with the
- * quantity 1 (ORC-510): the items of the pack leave the list. A pack folds only when the entity picks it and the picked
- * items hold all the items of the pack. The sheet still lists the items of the pack.
- */
-export function foldPacks(picked: Item[], entity: StrictEntity, packs: PackContents): Item[] {
-  const chosen = pickedOptionKeys(entity);
-  const left = new Map(picked.map((item) => [item.key, item.quantity]));
-  const carried = new Set(picked.filter((item) => item.equipped).map((item) => item.key));
-  const folded: Item[] = [];
-  for (const [pack, contents] of packs) {
-    if (!chosen.has(pack) || ![...contents].every(([key, quantity]) => (left.get(key) ?? 0) >= quantity)) continue;
-    for (const [key, quantity] of contents) left.set(key, (left.get(key) ?? 0) - quantity);
-    // The pack is carried when each of its items is.
-    folded.push({ key: pack, quantity: 1, equipped: [...contents.keys()].every((key) => carried.has(key)) });
-  }
-  const rest = picked.flatMap((item) => {
-    const quantity = left.get(item.key) ?? 0;
-    return quantity > 0 ? [{ ...item, quantity }] : [];
-  });
-  return [...rest, ...folded];
-}
-
-/**
- * The weights with the weight of each pack added (ORC-510): the weight × the quantity of each of its items with a known
- * weight. A pack without an item of known weight has no weight.
- */
-export function withPackWeights(weights: Map<string, number>, packs: PackContents): Map<string, number> {
-  const result = new Map(weights);
-  for (const [pack, contents] of packs) {
-    const known = [...contents].filter(([key]) => weights.has(key));
-    if (known.length > 0 && !weights.has(pack))
-      result.set(
-        pack,
-        known.reduce((sum, [key, quantity]) => sum + weights.get(key)! * quantity, 0),
-      );
-  }
-  return result;
 }
 
 /** A character value, such as "worn-armor", as stored. */
@@ -207,22 +126,43 @@ export const customItems = (entity: StrictEntity, valueKey: CustomList): CustomI
     starting: item[BACKGROUND_STARTING] === true || item[CLASS_STARTING] === true,
   }));
 
-/** Sets whether an item is carried, as the old builder: the other keys stay. */
-export function setCarried(e: Engine, entity: StrictEntity, list: string, key: string, equipped: boolean, content?: Content) {
-  const [, item] = storedValues(entity, list).find(([k]) => k === key)!;
-  return e.setField(entity, [list, key], { ...item, [EQUIPPED]: equipped }, content);
+/**
+ * Writes the value of a stored item. The write is in the tree of the entity: setField of the engine needs the content
+ * of the item, and refuses an item whose homebrew content is off, whose quantity the user can still change.
+ */
+function writeStoredItem(entity: StrictEntity, list: string, key: string, value: ItemValue): StrictEntity {
+  const root = rootOf(entity);
+  const write = (option: StrictNode) => (keyOf(option) === key ? { ...option, [MAP_VALUE]: value } : option);
+  return {
+    ...root,
+    [SELECTIONS]: selectionsOf(root).map((selection) => {
+      if (keyOf(selection) !== list) return selection;
+      const { [OPTION]: _one, ...rest } = selection;
+      return { ...rest, [OPTIONS]: optionsOf(selection).map(write) };
+    }),
+  };
 }
 
-/** Sets an item's quantity, as the old builder: it keeps only equipped?, so the starting-equipment flags go. */
-export function setQuantity(e: Engine, entity: StrictEntity, list: string, key: string, quantity: number, content?: Content) {
+/** Sets the stored equipped state of an item: the other keys stay. */
+export function setCarried(entity: StrictEntity, list: string, key: string, equipped: boolean): StrictEntity {
   const [, item] = storedValues(entity, list).find(([k]) => k === key)!;
-  return e.setField(entity, [list, key], { [EQUIPPED]: item[EQUIPPED] === true, [QUANTITY]: quantity }, content);
+  return writeStoredItem(entity, list, key, { ...item, [EQUIPPED]: equipped });
 }
 
-/** Puts an item key, or "none", in a hand. The main hand also sets the off hand to none, as the old sheet. */
-export function wield(e: Engine, entity: StrictEntity, key: Hand, itemKey: string) {
-  const next = e.setValue(entity, key, `~:${itemKey}`);
-  return key === "main-hand-weapon" ? e.setValue(next, "off-hand-weapon", "~:none") : next;
+/**
+ * An item with a new quantity. A quantity that the user changed takes the starting flag off, as in the old app, so the
+ * item stays when its class or background goes (character-builder.md "The starting equipment", ORC-565).
+ */
+function withNewQuantity(item: ItemValue, quantity: number): ItemValue {
+  if (Number(item[QUANTITY] ?? 1) === quantity) return { ...item, [QUANTITY]: quantity };
+  const { [BACKGROUND_STARTING]: _background, [CLASS_STARTING]: _class, ...rest } = item;
+  return { ...rest, [QUANTITY]: quantity };
+}
+
+/** Sets the quantity of a stored item, as the quantity field of the Inventory (ORC-558): the starting flag goes, the other keys stay. */
+export function setStoredQuantity(entity: StrictEntity, list: ItemList, key: string, quantity: number): StrictEntity {
+  const item = storedItemValue(entity, list, key);
+  return item === undefined ? entity : writeStoredItem(entity, list, key, withNewQuantity(item, quantity));
 }
 
 /**
@@ -245,6 +185,20 @@ export function withoutWorn(e: Engine, entity: StrictEntity, itemKey: string): S
   return writeWornPair(e, entity, { armor: keep(armor), shield: keep(shield) });
 }
 
+/** The character values that a remove of an item can change: the worn pair, the attunement list and the AC pick. */
+const WORN_VALUES = [...(["worn-armor", "wielded-shield", "attuned-magic-items"] as const).map((key) => `orcpub.dnd.e5.character/${key}`), AC_PICK];
+
+/** Each value of WORN_VALUES that differs from `before` to `after`, with its stored value in `before` (undefined for none). */
+export type WornValues = [key: string, value: unknown][];
+
+/** The values of WORN_VALUES that a change from `before` to `after` changed, as they were before it, for restoreWornValues. */
+export const snapshotWornValues = (before: StrictEntity, after: StrictEntity): WornValues =>
+  WORN_VALUES.flatMap((key): WornValues => (sameJson(stored(before, key), stored(after, key)) ? [] : [[key, stored(before, key)]]));
+
+/** Writes the values of a snapshot (snapshotWornValues) back; a value of none removes the key. */
+export const restoreWornValues = (e: Engine, entity: StrictEntity, values: WornValues): StrictEntity =>
+  values.reduce((next, [key, value]) => e.setValue(next, key, value ?? null), entity);
+
 /** Adds or removes an item from the attuned magic items. */
 export function setAttuned(e: Engine, entity: StrictEntity, itemKey: string, attuned: boolean) {
   const others = attunedItems(entity).filter((k) => k !== itemKey);
@@ -255,12 +209,40 @@ export function setAttuned(e: Engine, entity: StrictEntity, itemKey: string, att
   );
 }
 
-/** Adds a custom item, as the old "Add Custom Item", with a new id (ORC-551). The custom items without an id get one. */
-export function addCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList) {
+/**
+ * Adds a custom item of the Inventory (ORC-559, inventory.md "The custom item"): an element with the name, the quantity
+ * and a new id, at the end of its vector. Gives the entity and the id. The custom items without an id get one first.
+ */
+export function addNamedCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, name: string, quantity: number) {
   const next = withCustomIds(e, entity);
-  const item = withCustomId({ [NAME]: "New Custom Item", [QUANTITY]: 1, [EQUIPPED]: true }, newCustomIdFor(next));
-  return e.setValue(next, valueKey, [...customElements(next, valueKey), item]);
+  const id = newCustomIdFor(next);
+  const item = withCustomId({ [NAME]: name, [QUANTITY]: quantity }, id);
+  return { entity: e.setValue(next, valueKey, [...customElements(next, valueKey), item]), id };
 }
+
+/**
+ * Moves a custom item by its id to the end of the other vector, as a change of its type does (inventory.md "The custom
+ * item"): the element keeps all its keys, the id with them, and its facts stay.
+ */
+export function moveCustomItem(e: Engine, entity: StrictEntity, from: CustomList, id: string, to: CustomList): StrictEntity {
+  const next = withCustomIds(e, entity);
+  const items = customElements(next, from);
+  const element = items.find((item) => customIdOf(item) === id);
+  if (element === undefined || from === to) return next;
+  const moved = e.setValue(
+    next,
+    from,
+    items.filter((item) => item !== element),
+  );
+  return e.setValue(moved, to, [...customElements(moved, to), element]);
+}
+
+/**
+ * Stores a new item of an inventory list with the quantity 1, not equipped (ORC-559, inventory.md "Add an item"): the
+ * engine stores a new item with its flag on, and a new item is not in use.
+ */
+export const storeNewItem = (e: Engine, entity: StrictEntity, list: ItemList, key: string): StrictEntity =>
+  writeStoredItem(e.addInventoryItem(entity, list, key), list, key, { [QUANTITY]: 1, [EQUIPPED]: false });
 
 /**
  * A custom item, as a writer names it: its id, or, for an item that the old app saved with no id, its index in the
@@ -279,21 +261,14 @@ function indexOf(entity: StrictEntity, valueKey: CustomList, ref: CustomItemRef)
  * Changes one custom item by its id (ORC-551, inventory.md "The writers keep the id"): the change writes its key, and
  * the other keys of the element stay, the id with them. The other items do not change.
  */
-export function changeCustomItem(
-  e: Engine,
-  entity: StrictEntity,
-  valueKey: CustomList,
-  ref: CustomItemRef,
-  change: { name: string } | { equipped: boolean } | { quantity: number },
-) {
+export function changeCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, ref: CustomItemRef, change: { name: string } | { quantity: number }) {
   const next = withCustomIds(e, entity);
   const index = indexOf(next, valueKey, ref);
   if (index < 0) return next;
   const items = customElements(next, valueKey).map((item, i) => {
     if (i !== index) return item;
     if ("name" in change) return { ...item, [NAME]: change.name };
-    if ("equipped" in change) return { ...item, [EQUIPPED]: change.equipped };
-    return { ...item, [QUANTITY]: change.quantity };
+    return withNewQuantity(item, change.quantity);
   });
   return e.setValue(next, valueKey, items);
 }
@@ -353,6 +328,21 @@ export function removeStoredItem(e: Engine, entity: StrictEntity, list: ItemList
   return removeItemFacts(e, next, itemIdentity(list, key));
 }
 
+/** The stored value of an item of an inventory list, with all its keys; undefined when the list does not store the item. */
+export const storedItemValue = (entity: StrictEntity, list: ItemList, key: string): ItemValue | undefined =>
+  storedValues(entity, list).find(([k]) => k === key)?.[1];
+
+/** Stores an item again with its value from storedItemValue, as Undo of a remove does (ORC-558). */
+export function restoreStoredItem(e: Engine, entity: StrictEntity, list: ItemList, key: string, value: ItemValue): StrictEntity {
+  return writeStoredItem(e.addInventoryItem(entity, list, key), list, key, value);
+}
+
+/** Puts a custom element back in its vector at `index`, as Undo of a remove does (ORC-558). */
+export function restoreCustomItem(e: Engine, entity: StrictEntity, valueKey: CustomList, index: number, element: Record<string, unknown>): StrictEntity {
+  const items = customElements(entity, valueKey);
+  return e.setValue(entity, valueKey, [...items.slice(0, index), element, ...items.slice(index)]);
+}
+
 const FRACTIONS: Record<string, number> = { "": 0, "½": 0.5, "¼": 0.25, "/2": 0.5, "/4": 0.25 };
 
 /**
@@ -368,29 +358,39 @@ function pounds(weight: unknown): number | null {
   return match[2]?.startsWith("/") ? whole * FRACTIONS[match[2]] : whole + FRACTIONS[match[2] ?? ""];
 }
 
-let weights: Promise<Map<string, number>> | undefined;
+const weights = new Map<boolean, Promise<Map<string, number>>>();
 
 /**
- * The weight in pounds of one of each SRD item with a weight, by key: from the engine's weapon, armor, equipment and
- * magic item lists. The weight of ammunition is for its bundle, for example 20 arrows, so one piece has a part of it.
- * A magic weapon has the weight of its base weapon (ORC-377, engine 0.4.2). The map is made once; after a failed
- * load, the next call tries again.
+ * The weight in pounds of one of each SRD item with a weight, by its identity (`equipment/rope-hempen`), because one key
+ * can be in two lists (ORC-564): from the engine's weapon, armor, equipment and magic item lists. The weight of
+ * ammunition is for its bundle, for example 20 arrows, so one piece has a part of it. A magic weapon has the weight of
+ * its base weapon (ORC-377, engine 0.4.2). Without `withMagic`, the large magic item list does not load, and the map has
+ * no magic item. Each map is made once; after a failed load, the next call tries again.
  */
-export function itemWeights(): Promise<Map<string, number>> {
-  weights ??= Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), srdList("magic-items")]).then(
-    (lists) => {
+export function itemWeights(withMagic = true): Promise<Map<string, number>> {
+  const made = weights.get(withMagic);
+  if (made !== undefined) return made;
+  const load = Promise.all([srdList("weapons"), srdList("armor"), srdList("equipment"), withMagic ? srdList("magic-items") : []]).then(
+    ([weapons, armor, equipment, magic]) => {
       const map = new Map<string, number>();
-      for (const item of lists.flat()) {
-        const lb = pounds(item.weight);
-        const ammunition = item["orcpub.dnd.e5.weapons/type"] === "ammunition" && typeof item["sell-qty"] === "number";
-        if (lb !== null) map.set(item.key, ammunition ? lb / (item["sell-qty"] as number) : lb);
-      }
+      const read = (items: typeof weapons, listOf: (item: (typeof weapons)[number]) => ItemList) => {
+        for (const item of items) {
+          const lb = pounds(item.weight);
+          const ammunition = item["orcpub.dnd.e5.weapons/type"] === "ammunition" && typeof item["sell-qty"] === "number";
+          if (lb !== null) map.set(itemIdentity(listOf(item), item.key), ammunition ? lb / (item["sell-qty"] as number) : lb);
+        }
+      };
+      read(weapons, () => "weapons");
+      read(armor, () => "armor");
+      read(equipment, () => "equipment");
+      read(magic, magicItemList);
       return map;
     },
     (error) => {
-      weights = undefined;
+      weights.delete(withMagic);
       throw error;
     },
   );
-  return weights;
+  weights.set(withMagic, load);
+  return load;
 }

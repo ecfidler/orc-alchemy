@@ -38,6 +38,7 @@ export interface AvailableSelection {
   options: AvailableOption[];
   ref?: string[];
   multiselect?: true;
+  allowDuplicates?: true;
   sequential?: true;
   requireValue?: true;
 }
@@ -88,7 +89,10 @@ export function describeSelections<S>(entity: StrictEntity<NoInfer<S>>, built: S
     const singleWithChoice = !selection.multiselect && chosen.length > 0;
     const targetBuilt = singleWithChoice ? build(clearSelectionAt(entity, path, chosen), template) : built;
 
-    const options = orderOptions(selection).map((option) => describeOption(option, targetBuilt, !singleWithChoice && chosenSet.has(option.key)));
+    const atMax = selection.max !== null && chosen.length >= selection.max;
+    const options = orderOptions(selection).map((option) =>
+      describeOption(option, targetBuilt, !singleWithChoice && chosenSet.has(option.key) && (!selection.allowDuplicates || atMax)),
+    );
     const sources: SelectionSource[] = selection.sources?.length
       ? selection.sources.map((s) => ({ ...s, path: [...s.path] }))
       : [{ path: [...selection.path], name: selection.name, min: selection.min, max: selection.max }];
@@ -111,6 +115,7 @@ export function describeSelections<S>(entity: StrictEntity<NoInfer<S>>, built: S
       options,
       ...(selection.ref ? { ref: [...selection.ref] } : {}),
       ...(selection.multiselect ? { multiselect: true as const } : {}),
+      ...(selection.allowDuplicates ? { allowDuplicates: true as const } : {}),
       ...(selection.sequential ? { sequential: true as const } : {}),
       ...(selection.requireValue ? { requireValue: true as const } : {}),
     };

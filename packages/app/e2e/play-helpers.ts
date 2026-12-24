@@ -37,10 +37,20 @@ export const storedValues = (page: Page) =>
       }),
   );
 
+/**
+ * Waits for the sheet, and shows its features. A narrow sheet has them in a tab. On a wide sheet this waits for the
+ * Inventory button, which comes with the items: the parts of the sheet take their final places then.
+ */
+export async function showFeatures(page: Page) {
+  const tab = page.getByRole("tab", { name: "Features", exact: true });
+  await expect(tab.or(page.getByRole("button", { name: "Inventory", exact: true }))).toBeVisible();
+  if (await tab.isVisible()) await tab.click();
+}
+
 /** The vitals panel of the sheet: the shaded panel with the Hit points box. */
 export const vitals = (page: Page) => page.locator(".ui-panel").filter({ has: page.getByRole("button", { name: /^Hit points, / }) });
 
-/** The toast of the sheet page at the bottom of the screen (ORC-326). */
+/** The toast of the sheet page at the top of the screen (ORC-326, ORC-578). */
 export const toast = (page: Page) => page.locator(".ui-toast");
 
 /**
@@ -66,7 +76,7 @@ export const concentrationNote = (page: Page) => toast(page).getByRole("status",
  * The place and size of the vitals panel and of each part in it, but for the parts in the box, which can move
  * (ORC-322). The captions under the speed and the hit points, and the circles are parts too (ORC-323). The place is
  * in the page, not in the window, so a scroll is not a move: a click can scroll the page to get a target out from
- * under the toast, which on a phone is 320px wide (ORC-372).
+ * under the toast, which on a phone is as wide as the screen less its gutters (ORC-578).
  */
 export const layout = (page: Page) =>
   vitals(page).evaluate((panel) =>

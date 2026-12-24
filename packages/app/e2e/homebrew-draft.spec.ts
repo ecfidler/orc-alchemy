@@ -39,7 +39,7 @@ for (const width of [1280, 390]) {
     await discard.click();
     await expect(name).toHaveValue("");
     await expect(note).toBeHidden();
-    // The status toast says it, with Undo, and shows above the bar of the form.
+    // The status toast says it, with Undo, and shows at the top of the screen, clear of the bar of the form.
     const toast = page.locator("[data-toast-status]");
     await expect(toast).toHaveText("Discarded the changes.");
     const undo = page.getByRole("button", { name: "Undo" });

@@ -5,7 +5,7 @@ import { summaryCard } from "./sheet-panel.ts";
 
 // ORC-204: feature uses made in a form show as use bubbles on a character's sheet.
 
-const uses = (page: Page, n: number) => page.getByRole("group", { name: `Feature ${n} Uses` });
+const uses = (page: Page, n: number) => page.getByRole("group", { name: `Feature ${n} Interactivity` });
 const combobox = (page: Page, name: string) => page.getByRole("combobox", { name, exact: true });
 
 /** Adds feature n with a name and a type. */
@@ -24,7 +24,7 @@ test("a feature with fixed uses and one with scaled uses show their bubbles on t
   await addFeature(page, 2, "Tidal Reserve", "Bonus Action");
   await uses(page, 2).getByRole("button", { name: "Scaled" }).click();
   await pickOption(combobox(page, "Feature 2 equal to"), "Character level × n");
-  await pickOption(combobox(page, "Feature 2 n"), "10");
+  await pickOption(combobox(page, "Feature 2 times"), "10");
   await page.getByRole("group", { name: "Feature 2 Recharges" }).getByRole("button", { name: "Short rest" }).click();
   // The preview, for the example character of level 5.
   await expect(page.getByRole("group", { name: "Feature 2 preview" }).getByRole("button", { name: "Tidal Reserve, 50 of 50 left" })).toBeVisible();

@@ -6,6 +6,7 @@ import { notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { character } from "../engine/test-level-up.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
@@ -103,7 +104,7 @@ test("a selection of 7 options or more and two picks has a picker with the picks
   expect(Object.keys(built()["skill-profs"] ?? {})).toEqual(["perception"]);
   const again = within(section("Skills: Fighter")).getByRole("button", { name: "Add a skill" });
   expect(again.hasAttribute("aria-disabled")).toBe(false);
-  expect(document.getElementById(again.getAttribute("aria-describedby")!)?.textContent).toBe("7 more");
+  expect(document.getElementById(again.getAttribute("aria-describedby")!)?.textContent).toBe("7 options");
 });
 
 test("an option that gives what the character has is not available: a locked row in a picker, a dimmed card with the reason", async () => {
@@ -114,7 +115,7 @@ test("an option that gives what the character has is not available: a locked row
   ]);
   const halfElf = section("Skills: Half-Elf");
   // A locked option is not in the count: 18 skills, 2 from Acolyte.
-  expect(within(halfElf).getByRole("button", { name: "Add a skill" }).textContent).toBe("Add a skill16 more");
+  expect(within(halfElf).getByRole("button", { name: "Add a skill" }).textContent).toBe("Add a skill16 options");
   fireEvent.click(within(halfElf).getByRole("button", { name: "Add a skill" }));
   const dialog = await screen.findByRole("dialog", { name: "Skills: Half-Elf" });
   const insight = within(dialog).getByRole("button", { name: "Insight" });
@@ -201,6 +202,24 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
 });
 
+test("with a second feat to pick, a pick in the modal of a narrow part gives the focus to About, and the list stays (ORC-611)", async () => {
+  // A Fighter 6 whose two improvements are feats, with Str 15.
+  const improvements = Object.fromEntries([4, 6].map((level) => [`class/fighter/levels/level-${level}/asi-or-feat`, ["feat"]]));
+  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((key, i) => [`~:orcpub.dnd.e5.character/${key}`, 15 - i]));
+  const entity = engine().setField(character("fighter", 6, improvements), ["ability-scores", "standard-scores"], scores) as StrictEntity;
+  useCharacter.getState().load("selection-control", entity);
+  render(<Builder step="Feats" />);
+  const feats = section("Feats");
+  // jsdom has no container queries: hide the panel as the narrow style does.
+  feats.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
+  fireEvent.click(within(feats).getByRole("button", { name: "Grappler" }));
+  const modal = await screen.findByRole("dialog", { name: "Grappler" });
+  fireEvent.click(within(modal).getByRole("button", { name: "Choose Grappler" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(within(feats).getByRole("button", { name: "About Grappler" })));
+  expect(within(feats).getByRole("button", { name: "Grappler" })).toHaveAttribute("data-picked", "");
+});
+
 test("a full selection of more than one pick disables the cards that are not picked (ORC-442)", async () => {
   open("Proficiencies");
   const card = (skill: string) => within(section("Skills: Barbarian")).getByRole("button", { name: skill });
@@ -248,7 +267,7 @@ test("the selections that a pick opens are flat sections in Choices, each with i
   // The subrace is a section of Choices in the block of the race, not a block in a block, and nothing has a rule at the left.
   expect(choices.contains(subrace)).toBe(true);
   expect(subrace.querySelector("[data-main-pick], .border")).toBeNull();
-  expect(within(subrace).getByRole("heading").textContent).toBe("Subrace,1 left");
+  expect(within(subrace).getByRole("heading").textContent).toBe("Subrace,Choose 1");
   expect(document.querySelector(".border-l")).toBeNull();
   await pickIn(subrace, "Hill Dwarf");
   // Now the Dwarf has its one subrace: it is a fact of the panel, and the block has no Choices.

@@ -20,5 +20,14 @@ export const SKILL_EXPERT = {
   "~:props": { "~:skill-tool-choice": 1 },
 };
 
+/** A pack feat with one point for Strength or Charisma, and with the skill or tool of Skill Expert (ORC-605). */
+export const STAGE_FIGHTER = {
+  ...SKILL_EXPERT,
+  "~:key": "~:stage-fighter",
+  "~:name": "Stage Fighter",
+  "~:description": "You fight for a crowd.",
+  "~:ability-increases": { "~#set": ["~:orcpub.dnd.e5.character/str", "~:orcpub.dnd.e5.character/cha"] },
+};
+
 /** The path of Skill Expert's skill choice. */
 export const SKILL = ["feats", "skill-expert", "skill-tool-1"];

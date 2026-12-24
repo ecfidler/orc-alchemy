@@ -1,21 +1,24 @@
 /* The step rail and the left mark (docs/design/theme.md, "Controls"; docs/design/character-builder.md, "The step rail"). */
 
 @layer components {
-  /* One row on a rule. It does not wrap: it scrolls sideways when it is wider than its column. */
+  /*
+   * One row on a rule. It does not wrap: it scrolls sideways when it is wider than its column. It never scrolls up or
+   * down: with only overflow-x, one pixel too much gives a vertical scrollbar in a browser that shows scrollbars.
+   */
   .ui-rail-list {
     position: relative;
     display: flex;
     margin: 0;
     padding: 0;
     list-style: none;
-    overflow-x: auto;
+    overflow: auto hidden;
     scrollbar-width: thin;
     border-bottom: 1px solid var(--rule-strong);
   }
   .ui-rail-item {
     flex: 1 0 auto;
   }
-  /* The bottom border of the current step is on the rule, so the row keeps its height. */
+  /* The bottom border of the current step is on the rule. Each step has that border, so the row keeps its height. */
   .ui-rail-step {
     display: inline-flex;
     align-items: center;
@@ -23,9 +26,9 @@
     gap: 3px;
     width: 100%;
     min-height: 40px;
-    margin-bottom: -1px;
-    /* 6px at the sides, so the ten steps with the places of their marks fit a 1036px rail (ORC-488). */
-    padding: 8px 6px 7px;
+    /* 5px at the sides, so the ten steps with the places of their marks fit the rail of a 1280px window: 1036px (ORC-488),
+       and 1021px when the page has a 15px scrollbar (ORC-595). */
+    padding: 8px 5px 7px;
     border-bottom: 3px solid transparent;
     font-family: var(--font-sans);
     font-size: 13.5px;

@@ -1,10 +1,11 @@
 import { AlertNote, AlertNotes, Button, ButtonLink, useConfirm } from "@orc-alchemy/ui";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import type { RouteObject } from "react-router";
-import { Link, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useBlocker, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import { AppShell } from "../components/AppShell.tsx";
-import { Builder, SPELLS_STEP } from "../components/Builder.tsx";
+import { Builder } from "../components/Builder.tsx";
+import { reviewUsesPath } from "../components/builders/review-uses.ts";
 import { CharacterActions, CharacterList, UNNAMED } from "../components/CharacterList.tsx";
 import { CharacterSheet } from "../components/CharacterSheet.tsx";
 import { DmvExporter } from "../components/DmvExporter.tsx";
@@ -21,33 +22,44 @@ import { Preferences } from "../components/Preferences.tsx";
 import { usePageTitle } from "../components/page-title.ts";
 import type { PageHandle } from "../components/page-width.ts";
 import { RestButton } from "../components/RestButton.tsx";
+import { ReviewAbilities } from "../components/ReviewAbilities.tsx";
 import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
-import { type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
+import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
 import type { CastAction } from "../engine/cast.ts";
 import { applyCast, applyCastUndo, applySlotCost, type CastUndo, sheetSlotLayout } from "../engine/cast-apply.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
 import { applyConditions } from "../engine/conditions-apply.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import { engine } from "../engine/engine.ts";
 import type { HitDiceAction } from "../engine/hit-dice.ts";
 import { applyHitDice } from "../engine/hit-dice-apply.ts";
 import type { HitPointAction } from "../engine/hit-points.ts";
 import { applyHitPoints } from "../engine/hit-points-apply.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { type AcPick, type DeathSaves, setAcPick, setDeathSaves, setInspiration } from "../engine/play.ts";
+import { type DeathSaves, setDeathSaves, setInspiration } from "../engine/play.ts";
 import type { RestAction } from "../engine/rest.ts";
 import { applyRest } from "../engine/rest-apply.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
 import { featureUses } from "../engine/sheet-features.ts";
 import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
 import { setFeatureSpent } from "../engine/spent.ts";
+import type { Inventory } from "../items/inventory.ts";
+import { itemHandlers } from "../items/item-handlers.ts";
+import { sheetWithItems } from "../items/sheet-items.ts";
+import { useInventory } from "../items/use-inventory.ts";
+import { SheetLevelUpButton } from "../level-up/LevelUpButton.tsx";
+import { useLevelUpNote } from "../level-up/level-up-note.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { flushAutosave, readCharacter, useCharacter, useOpenCharacter } from "../state/character.ts";
+import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
+import { changeWithStatus, type Said } from "../state/sheet-change.ts";
 import { useStorage } from "../storage/characters.ts";
+
+type SheetRender = (id: string, sheet: Sheet) => ReactNode;
+type OpenCharacterProps = { inventory?: Inventory | null; actions: SheetRender; children: SheetRender };
 
 /**
  * Opens the character at the route's :id, and renders children once it is
@@ -56,11 +68,13 @@ import { useStorage } from "../storage/characters.ts";
  * change on its way to the record is not one), then the page's
  * `actions`, which get the id and the sheet, as `children` do. A draft found on open saves at
  * once; a note under the row says so only when that save fails (ORC-488).
+ * With `inventory`, the sheet has the item rows, without the engine entries that the items replace (ORC-562).
  */
-function OpenCharacter({ actions, children }: { actions: (id: string, sheet: Sheet) => ReactNode; children: (id: string, sheet: Sheet) => ReactNode }) {
+function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
   const { id } = useParams() as { id: string };
   const openId = useCharacter((state) => state.id);
-  const { sheet, dirty, unsaved } = useOpenCharacter();
+  const { sheet: engineSheet, dirty, unsaved } = useOpenCharacter();
+  const sheet = useMemo(() => engineSheet && sheetWithItems(engineSheet, inventory), [engineSheet, inventory]);
   // The problem keeps the id of its character: at the address of another character, the frame of this one does not show.
   const [problem, setProblem] = useState<{ id: string; kind: "missing" | "unreadable" } | null>(null);
   const shown = problem?.id === id ? problem.kind : null;
@@ -120,7 +134,8 @@ function OpenCharacter({ actions, children }: { actions: (id: string, sheet: She
           <ButtonLink icon="left" render={<Link to="/characters" aria-label="Back to List" />}>
             Back<span className="@max-[719px]:hidden"> to List</span>
           </ButtonLink>
-          {/* Narrower than 720px, the buttons show their labels only (the icons are additions), so the row stays on one line at 390px. */}
+          {/* Narrower than 720px, the buttons show their labels only (the icons are additions). At 390px the row of the
+              builder stays on one line, and the row of the sheet takes two, because it has Level up (ORC-600). */}
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 @max-[719px]:[&_.ui-button>.ui-icon]:hidden">
             <span role="status" aria-label="Save status" className="text-sm text-ink-muted">
               {unsaved ? (
@@ -161,27 +176,6 @@ function spendSlots(sheet: Sheet, group: SlotGroup, spent: number) {
 /** Prepares a spell of a class, or stops preparing it, as a sheet change: it saves at once (ORC-287). */
 function prepareSpell(spell: SpellRef, prepared: boolean) {
   useCharacter.getState().sheetChange((entity) => setPrepared(engine(), entity, spell.source, spell.key, prepared));
-}
-
-/** What an action gives the status toast: its text, the concentration note after Damage, and the undo of a cast (ORC-502). */
-interface Said {
-  status: string;
-  note?: ConcentrationNote;
-  undo?: CastUndo;
-}
-
-/**
- * Applies `apply` as one sheet change: it saves at once. Returns the text of
- * the status toast that `apply` gives, its concentration note, and its undo.
- */
-function changeWithStatus(apply: (entity: StrictEntity) => { entity: StrictEntity } & Said): Said {
-  let said: Said = { status: "" };
-  useCharacter.getState().sheetChange((entity) => {
-    const { entity: next, ...rest } = apply(entity);
-    said = rest;
-    return next;
-  });
-  return said;
 }
 
 /**
@@ -246,11 +240,6 @@ function changeInspiration(on: boolean) {
   useCharacter.getState().sheetChange((entity) => setInspiration(engine(), entity, on));
 }
 
-/** Writes the AC pick, or removes it for null, as a sheet change: it saves at once (ORC-325). It never writes the worn armor or shield. */
-function changeAcPick(pick: AcPick | null) {
-  useCharacter.getState().sheetChange((entity) => setAcPick(engine(), entity, pick));
-}
-
 /**
  * Writes the spent uses of a feature or of a resource count by its id as a sheet change: it saves at once (ORC-316,
  * ORC-467, ORC-469). The features and the resource counts of the sheet are for the move of a record saved before
@@ -260,9 +249,9 @@ function changeUses(sheet: Sheet, id: string, spent: number) {
   useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheet), id, spent));
 }
 
-/** Writes the ids of the closed entries of "Features & traits" as a sheet change: it saves with the character (ORC-473). */
+/** Writes the ids of the closed entries of "Features & traits": it saves with the character (ORC-473), and is a change of the view only (ORC-607). */
 function changeClosed(ids: readonly string[]) {
-  useCharacter.getState().sheetChange((entity) => setClosedIds(engine(), entity, ids));
+  useCharacter.getState().viewChange((entity) => setClosedIds(engine(), entity, ids));
 }
 
 /** Writes the organization of "Features & traits" as a sheet change: it saves with the character (ORC-474). */
@@ -270,12 +259,21 @@ function changeOrganization(next: Organization) {
   useCharacter.getState().sheetChange((entity) => setOrganization(engine(), entity, next));
 }
 
+/**
+ * What a toast of the sheet keeps with its text: the concentration note, the undo of a cast, the undo of a change of an
+ * item (a remove, a Use, the way back to the source of the uses) as one sheet change, and the added item.
+ */
+type StatusParts = { note?: ConcentrationNote; undo?: CastUndo; itemUndo?: () => void; item?: string };
+
 function SheetPage() {
   // The closed entries and the organization of "Features & traits" are in the record (ORC-473, ORC-474).
   const entity = useCharacter((state) => state.entity);
+  // The items of the character, for the Inventory popup (ORC-556).
+  const inventory = useInventory();
+  const content = useCharacterContent();
   const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
   const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
-  // Why an export failed shows under the action row, so the row keeps its one line. It belongs to the character it came from.
+  // Why an export failed shows under the action row, so the buttons of the row do not move. It belongs to the character it came from.
   const { id: openId } = useParams();
   const [exported, setExported] = useState<{ id: string; message: string | null } | null>(null);
   const exportMessage = exported !== null && exported.id === openId ? exported.message : null;
@@ -285,36 +283,48 @@ function SheetPage() {
   // The status toast of the sheet (ORC-326): what the last action changed, also a cast in the Spells panel. It starts
   // empty, and it belongs to its character. Each action gives the text a new key, so that the toast shows a text that
   // is the same as the last one again, and a screen reader reads it again. The concentration note comes with Damage;
-  // the next action, or its Dismiss button, removes it (ORC-322).
-  // A refusal (ORC-486), for example an empty Amount field, shows on the danger red and keeps the note of the last action.
-  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502). Each other action takes it away.
-  const [status, setStatus] = useState<{
-    id: string | undefined;
-    text: string;
-    key: number;
-    note?: ConcentrationNote;
-    refused?: boolean;
-    undo?: CastUndo;
-  }>({ id: undefined, text: "", key: 0 });
+  // the next action, or its X, removes it (ORC-322).
+  // A refusal (ORC-486), for example an empty Amount field, shows on a red note and keeps the note of the last action.
+  // The text of a cast keeps what the cast changed, for its Undo button (ORC-502), and the text of the remove of an item
+  // keeps the item (ORC-558). Each other action takes it away.
+  const [status, setStatus] = useState<{ id: string | undefined; text: string; key: number; refused?: boolean } & StatusParts>({
+    id: undefined,
+    text: "",
+    key: 0,
+  });
   const statusText = status.id === openId ? status.text : "";
-  const castUndo = status.id === openId && status.text !== "" ? status.undo : undefined;
-  const say = (text: string, note?: ConcentrationNote, undo?: CastUndo) => setStatus((last) => ({ id: openId, text, key: last.key + 1, note, undo }));
-  const refuse = (text: string) => setStatus((last) => ({ ...last, id: openId, text, key: last.key + 1, refused: true, undo: undefined }));
+  const noUndo = { undo: undefined, itemUndo: undefined, item: undefined };
+  // The undo and the item of the toast stay only while the toast of this character shows its text.
+  const { undo: castUndo, itemUndo, item: statusItem } = statusText !== "" ? status : noUndo;
+  const say = (text: string, parts: StatusParts = {}) => setStatus((last) => ({ id: openId, text, key: last.key + 1, ...parts }));
+  const refuse = (text: string) => setStatus((last) => ({ ...last, ...noUndo, id: openId, text, key: last.key + 1, refused: true }));
   // A change of the spent slots keeps the text of the toast, but it is the next action, so it takes the note and the
-  // undo of a cast away.
-  const dropNote = () => setStatus((last) => ({ ...last, note: undefined, undo: undefined }));
+  // undo away.
+  const dropNote = () => setStatus((last) => ({ ...last, ...noUndo, note: undefined }));
   // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
-  const hideText = () => setStatus((last) => ({ ...last, id: openId, text: "", key: last.key + 1, refused: false, undo: undefined }));
+  const hideText = () => setStatus((last) => ({ ...last, ...noUndo, id: openId, text: "", key: last.key + 1, refused: false }));
   const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
     spendSlots(sheet, group, spent);
     dropNote();
   };
+  const levelUp = useLevelUpNote("sheetChangeWithCustom", say);
   return (
     <OpenCharacter
+      inventory={inventory}
       actions={(id, sheet) => (
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
           <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
+          <SheetLevelUpButton
+            sheet={sheet}
+            onOpen={hideText}
+            onCover={levelUp.cover}
+            onEnd={(end) => {
+              levelUp.end(end);
+              // The level is the next action, so it takes the concentration note and the Undo of the last one away.
+              say("");
+            }}
+          />
           <ButtonLink icon="pencil" render={<Link to={`/build/${id}`} />}>
             Edit
           </ButtonLink>
@@ -330,19 +340,28 @@ function SheetPage() {
           <CharacterSheet
             sheet={sheet}
             characterId={id}
+            inventory={inventory}
             onSpendSlots={(group, spent) => spend(sheet, group, spent)}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{
               status: statusText,
               statusKey: status.key,
               statusRefused: status.refused,
-              onUndo: castUndo && (() => say(undoCast(sheet, castUndo))),
+              // The Undo of a change of an item has no text of its own: the item is back as it was.
+              onUndo: castUndo
+                ? () => say(undoCast(sheet, castUndo))
+                : itemUndo &&
+                  (() => {
+                    itemUndo();
+                    say("");
+                  }),
               concentrationNote: status.id === openId ? status.note : undefined,
               onDismissNote: dropNote,
+              levelUpNote: levelUp.note,
               onRefusal: refuse,
               onHitPoints: (action) => {
                 const { status: text, note } = changeHitPoints(sheet, action);
-                say(text, note);
+                say(text, { note });
               },
               onHitDice: (action) => say(changeHitDice(sheet, action)),
               // A change of the circles is the next action, so it takes the text of the last one away.
@@ -366,11 +385,8 @@ function SheetPage() {
                 changeInspiration(on);
                 say("");
               },
-              // The number in the box is the result, so the toast says nothing (sheet-interactivity.md, "Text of a change").
-              onAcPick: (pick) => {
-                changeAcPick(pick);
-                say("");
-              },
+              ...itemHandlers(content, inventory, { say, refuse }),
+              statusItem,
               // A chevron changes the view, not the play state, so the toast keeps its text.
               closed,
               onClosed: changeClosed,
@@ -391,7 +407,7 @@ function SheetPage() {
               concentration={sheet.concentration}
               onCast={(action) => {
                 const { status: text, undo } = castSpell(sheet, action);
-                say(text, undefined, undo);
+                say(text, { undo });
               }}
               uses={featureUses(sheet)}
             />
@@ -400,6 +416,12 @@ function SheetPage() {
       )}
     </OpenCharacter>
   );
+}
+
+/** The old path of the Review interactivity page, content/review-uses/:pack, goes to the new path (ORC-547). */
+function OldReviewPath() {
+  const { pack = "" } = useParams();
+  return <Navigate to={reviewUsesPath(pack)} replace />;
 }
 
 /**
@@ -434,7 +456,7 @@ function BuildPage() {
 /** The title of the Characters page: its h1 and its tab title. */
 const CHARACTERS = "Characters";
 
-const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry") => () =>
+const compendium = (name: "CompendiumLayout" | "TypeList" | "Entry" | "HomebrewEntry") => () =>
   import("../compendium/Compendium.tsx").then((pages) => ({ Component: pages[name] }));
 
 /**
@@ -482,11 +504,21 @@ export const routes: RouteObject[] = [
             ),
           })),
           {
-            path: "content/review-uses/:pack",
+            path: "content/review-interactivity/:pack",
             handle: page("text"),
             element: (
               <EngineGate>
                 <ReviewUses />
+              </EngineGate>
+            ),
+          },
+          { path: "content/review-uses/:pack", handle: page("text"), element: <OldReviewPath /> },
+          {
+            path: "content/review-abilities",
+            handle: page("text"),
+            element: (
+              <EngineGate>
+                <ReviewAbilities />
               </EngineGate>
             ),
           },
@@ -508,8 +540,8 @@ export const routes: RouteObject[] = [
               </EngineGate>
             ),
           },
-          // The Compendium (ORC-391): its code, the index and the SRD files are chunks of their own, which load only when a
-          // Compendium page opens.
+          // The Compendium (ORC-391): its pages, the index and the SRD files are chunks of their own. The pages load only
+          // when a Compendium page opens. The Inventory loads the text of an item, and the index for an item with links.
           {
             path: "compendium",
             lazy: compendium("CompendiumLayout"),
@@ -519,9 +551,11 @@ export const routes: RouteObject[] = [
                 handle: page("text", "Compendium"),
                 lazy: () => import("../compendium/CompendiumHome.tsx").then(({ CompendiumHome }) => ({ Component: CompendiumHome })),
               },
-              // The spells table has eight columns, so it takes the full column; the other lists are standard.
+              // The spells table is a wide table, so it takes the full column. The other lists are standard (theme.md, Page
+              // widths).
               { path: ":type", handle: page(({ type }) => (type === "spells" ? "full" : "standard")), lazy: compendium("TypeList") },
               { path: ":type/srd/:key", handle: page("text"), lazy: compendium("Entry") },
+              { path: ":type/homebrew/:key", handle: page("text"), lazy: compendium("HomebrewEntry") },
               { path: ":type/pack/:pack/:key", handle: page("text"), lazy: compendium("Entry") },
             ],
           },
@@ -531,8 +565,13 @@ export const routes: RouteObject[] = [
             handle: page("standard"),
             lazy: () => import("../components/Dev2024Sheet.tsx").then(({ Dev2024Sheet }) => ({ Component: Dev2024Sheet })),
           },
-          // The gallery of the UI package (ORC-417). Its own chunk; Preferences has the only link to it.
-          { path: "dev/ui", handle: page("full", "UI gallery"), lazy: () => import("@orc-alchemy/ui/gallery").then(({ Gallery }) => ({ Component: Gallery })) },
+          // The gallery of the UI package (ORC-417), with the item view of the app (ORC-555). Its own chunk; Preferences has
+          // the only link to it.
+          {
+            path: "dev/ui",
+            handle: page("full", "UI gallery"),
+            lazy: () => import("../items/item-view-gallery.tsx").then(({ GalleryPage }) => ({ Component: GalleryPage })),
+          },
           {
             path: "*",
             handle: page("text"),

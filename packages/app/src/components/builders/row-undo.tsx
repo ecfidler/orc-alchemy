@@ -18,11 +18,13 @@ interface Removed<T> {
  * null: put it directly before the add button of the list. After the X the focus is on Undo. Undo puts the row back at
  * its place, or at the end of a list that is shorter now. After Undo or Dismiss the focus is on the add button.
  * `clear()` takes the note away with no Undo and does not move the focus, for an edit after which Undo can break a
- * rule of the list (ORC-512).
+ * rule of the list (ORC-512). `name` ends the names of Undo and of the dismiss button, for a page with more than one
+ * list: "Undo, Wand of Embers".
  */
 export function useRowUndo<T>(
   rows: T[],
   setRows: (rows: T[]) => void,
+  name?: string,
 ): {
   remove: (index: number, text: string) => void;
   clear: () => void;
@@ -44,10 +46,11 @@ export function useRowUndo<T>(
   };
   const note = last && (
     <div ref={box} className="mt-[10px]">
-      <AlertNote tone="info" onDismiss={close}>
+      <AlertNote tone="info" onDismiss={close} dismissName={name && `Dismiss, ${name}`}>
         {last.text}{" "}
         <Button
           variant="link"
+          aria-label={name && `Undo, ${name}`}
           onClick={() => {
             const at = Math.min(last.index, rows.length);
             setRows([...rows.slice(0, at), last.row, ...rows.slice(at)]);

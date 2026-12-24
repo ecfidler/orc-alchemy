@@ -258,7 +258,7 @@ test("keyboard: Long rest and Dawn open with the focus on their first control, a
   await openWithValues(page, WIZARD, TIRED);
   for (const [name, first] of [
     ["Long rest", dialog(page, "Long rest").getByRole("checkbox", { name: "Ate and drank" })],
-    ["Dawn", dialog(page, "Dawn").getByRole("textbox", { name: "Arcane Recovery" })],
+    ["Dawn recharge", dialog(page, "Dawn recharge").getByRole("textbox", { name: "Regain: Arcane Recovery" })],
   ] as const) {
     await restButton(page).focus();
     await page.keyboard.press("Enter");
@@ -279,7 +279,7 @@ test("keyboard: Long rest and Dawn open with the focus on their first control, a
   }
 });
 
-for (const name of ["Short rest", "Long rest", "Dawn"]) {
+for (const name of ["Short rest", "Long rest", "Dawn recharge"]) {
   test(`at 390px the ${name} dialog fills the screen`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openWithValues(page, WIZARD, TIRED);
@@ -289,22 +289,23 @@ for (const name of ["Short rest", "Long rest", "Dawn"]) {
   });
 }
 
-test("at 390px the action row stays on one line, and the buttons show their labels without the icons", async ({ page }) => {
+test("at 390px the action row takes two lines, and the buttons show their labels without the icons", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openWithValues(page, MULTICLASS, PLAY);
   const row = page.getByRole("link", { name: "Back to List" }).locator("..");
   // The middle of each part, so the save status, which is text, counts as on the line of the buttons.
-  const middles = await row.evaluate((element) =>
+  const parts = await row.evaluate((element) =>
     [...element.querySelectorAll("a, button, [role=status]")].map((part) => {
       const { top, height } = part.getBoundingClientRect();
-      return Math.round(top + height / 2);
+      return { text: part.textContent, middle: Math.round(top + height / 2) };
     }),
   );
-  const button = await restButton(page).boundingBox();
-  const edit = await page.getByRole("link", { name: "Edit", exact: true }).boundingBox();
-  expect(middles).toHaveLength(5);
-  expect(new Set(middles).size, `middles ${middles}`).toBe(1);
-  expect(button && edit && button.y === edit.y && button.x < edit.x).toBe(true);
+  // Level up does not fit on the line of the others, so Back is on a line of its own (ORC-600).
+  const [back, ...rest] = parts;
+  expect(rest.map(({ text }) => text)).toEqual(["Saved", "Rest", "Level up", "Edit", "Export"]);
+  expect(new Set(rest.map(({ middle }) => middle)).size, JSON.stringify(parts)).toBe(1);
+  // The buttons are 40px tall, with 12px between the lines.
+  expect(rest[0].middle - back.middle).toBe(52);
   await expect(restButton(page).locator("svg")).toBeHidden();
   await expect(page.getByRole("link", { name: "Edit", exact: true }).locator("svg")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -328,13 +329,13 @@ test("the menu has Dawn only when the character has a feature with Dawn uses; wi
   await page.keyboard.press("Escape");
   await openWithValues(page, WIZARD);
   await restButton(page).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn nothing spent"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn recharge nothing to recharge"]);
   await expect(page.getByRole("menuitem", { name: /^Dawn/ })).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await openWithValues(page, WIZARD, { "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/day": { "Arcane Recovery": 1 } } });
   await restButton(page).click();
-  await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn"]);
-  await expect(page.getByRole("menuitem", { name: "Dawn" })).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("menuitem")).toHaveText(["Short rest", "Long rest", "Dawn recharge"]);
+  await expect(page.getByRole("menuitem", { name: "Dawn recharge" })).not.toHaveAttribute("aria-disabled", "true");
 });
 
 const longChanges = (page: Page) => dialog(page, "Long rest").getByRole("region", { name: "This rest will change" }).getByRole("listitem");
@@ -356,7 +357,7 @@ test("Long rest lists its changes, writes them at once, and keeps inspiration an
   ]);
   await expect(dialog(page, "Long rest").getByRole("checkbox", { name: "Ate and drank" })).toBeChecked();
   await expect(dialog(page, "Long rest").getByRole("checkbox", { name: "Dawn came during the rest" })).toBeChecked();
-  await expect(dialog(page, "Long rest").getByRole("textbox", { name: "Arcane Recovery" })).toHaveValue("1");
+  await expect(dialog(page, "Long rest").getByRole("textbox", { name: "Regain: Arcane Recovery" })).toHaveValue("1");
   await dialog(page, "Long rest").getByRole("button", { name: "Finish" }).click();
   await expect(dialog(page, "Long rest")).toHaveCount(0);
   await expect(statusLine(page)).toHaveText("Long rest finished.");
@@ -386,7 +387,7 @@ test("Long rest with both checkboxes off keeps the exhaustion level and the Dawn
   await dialog(page, "Long rest").getByRole("checkbox", { name: "Ate and drank" }).click();
   await expect(longChanges(page).last()).toHaveText("ExhaustionNo change");
   await dialog(page, "Long rest").getByRole("checkbox", { name: "Dawn came during the rest" }).click();
-  await expect(dialog(page, "Long rest").getByRole("textbox", { name: "Arcane Recovery" })).toBeDisabled();
+  await expect(dialog(page, "Long rest").getByRole("textbox", { name: "Regain: Arcane Recovery" })).toBeDisabled();
   await dialog(page, "Long rest").getByRole("button", { name: "Finish" }).click();
   await expect(statusLine(page)).toHaveText("Long rest finished.");
   await expect
@@ -438,21 +439,21 @@ test("Dawn gives back the number in each field, and a field at 0 says that nothi
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, WIZARD, TIRED);
   const before = await storedValues(page);
-  await openRest(page, "Dawn");
-  const field = dialog(page, "Dawn").getByRole("textbox", { name: "Arcane Recovery" });
+  await openRest(page, "Dawn recharge");
+  const field = dialog(page, "Dawn recharge").getByRole("textbox", { name: "Regain: Arcane Recovery" });
   await expect(field).toHaveValue("1");
-  await expect(dialog(page, "Dawn").getByText("Nothing will change.")).toHaveCount(0);
-  const size = await layout(page, "Dawn");
+  await expect(dialog(page, "Dawn recharge").getByText("Nothing will change.")).toHaveCount(0);
+  const size = await layout(page, "Dawn recharge");
   await field.fill("0");
-  await expect(dialog(page, "Dawn").getByText("Nothing will change.")).toBeVisible();
-  expect(await layout(page, "Dawn")).toEqual(size);
+  await expect(dialog(page, "Dawn recharge").getByText("Nothing will change.")).toBeVisible();
+  expect(await layout(page, "Dawn recharge")).toEqual(size);
   // Finish with nothing to change works, and changes nothing.
-  await dialog(page, "Dawn").getByRole("button", { name: "Finish" }).click();
-  await expect(statusLine(page)).toHaveText("Dawn finished.");
+  await dialog(page, "Dawn recharge").getByRole("button", { name: "Finish" }).click();
+  await expect(statusLine(page)).toHaveText("Dawn recharge finished.");
   await page.waitForTimeout(800);
   expect(await storedValues(page)).toEqual(before);
-  await openRest(page, "Dawn");
-  await dialog(page, "Dawn").getByRole("button", { name: "Finish" }).click();
+  await openRest(page, "Dawn recharge");
+  await dialog(page, "Dawn recharge").getByRole("button", { name: "Finish" }).click();
   const { "~:orc-alchemy.play/uses-spent": _, ...rest } = before;
   await expect.poll(() => storedValues(page)).toEqual(rest);
   await page.reload();

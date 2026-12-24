@@ -1,10 +1,11 @@
 // Applies a rest to the strict entity (ORC-318, ORC-319): it reads what the
 // rest can change (rest.ts), keeps only the picks that the rules allow, and
 // writes all the changes together with play.ts, spent.ts and spells.ts, for
-// one sheet change. A rest reads the features and the resources of the sheet:
-// a use comes back by the unit of its feature, the count of a resource by its
-// rest rules (ORC-471), and the count of an id that no feature has now does
-// not change (ORC-467).
+// one sheet change. A rest reads the features, the resources and the items of
+// the sheet: a use comes back by the unit of its feature, the count of a
+// resource by its rest rules (ORC-471), the count of an item by its recharge
+// (ORC-563), and the count of an id that the sheet does not have now, such as
+// a removed item, does not change (ORC-467).
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { maxHalved } from "./conditions.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
@@ -36,7 +37,7 @@ type RestSheet = Parameters<typeof shortRest>[0] & Parameters<typeof longRest>[0
 /**
  * The spent counts by id before the rest (spent.ts spentToWrite, with the features and the resource counts of the
  * sheet: sheet-resources.ts sheetSpentFeatures), and `uses`: a copy that the caller can change, with each use of
- * `back` (rest.ts) less the units that the rest gives back. A count of an id that no feature has now stays.
+ * `back` (rest.ts) less the units that the rest gives back. A count of an id that the sheet does not have now stays.
  */
 function usesAfter(entity: StrictEntity, sheet: Pick<Sheet, "features" | "resources">, back: readonly RestUse[]) {
   const before: ReadonlyMap<string, number> = spentToWrite(entity, sheetSpentFeatures(sheet));
@@ -81,7 +82,8 @@ function giveBackDawn(uses: Map<string, number>, dawn: readonly RestUse[], back:
  *   hit points stop at the maximum, and the death save counts clear.
  * - The Pact Magic slots come back.
  * - The spent uses of the features with the unit `short-rest` or `rest`
- *   come back, and the resource counts by their short rest rules.
+ *   come back, the resource counts by their short rest rules, and the item
+ *   counts with a short rest recharge.
  * - With picks of Arcane Recovery, the picked slots come back and its use
  *   is spent.
  *
@@ -124,7 +126,8 @@ function applyShortRest(e: Engine, entity: StrictEntity, sheet: RestSheet, rest:
  * - The spent uses of the features with the unit `short-rest`, `rest` or
  *   `long-rest` come back. Round, minute and hour uses stay. The resource
  *   counts come back by their long rest rules, or by their short rest rules
- *   when they have no long rest rule.
+ *   when they have no long rest rule. The item counts with a short rest or a
+ *   long rest recharge come back.
  * - The spent hit dice of hitDiceBack come back, the largest die first.
  * - With "Ate and drank", the exhaustion level goes down by 1.
  * - With "Dawn came during the rest", the numbers of the Dawn list come back.

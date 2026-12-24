@@ -10,7 +10,12 @@ import { THEME_SECTIONS } from "./theme.tsx";
 /** The sections in page order: the theme, the controls of a form, then the parts that open or that lay out a page. */
 export const GALLERY_SECTIONS: readonly GallerySection[] = [...THEME_SECTIONS, ...CONTROL_SECTIONS, ...SURFACE_SECTIONS];
 
-export function Gallery() {
+/**
+ * The gallery page. `sections` are sections of the app that come after the sections of the package, such as the item
+ * view (ORC-555): the package cannot import the parts of the app, so the app gives them.
+ */
+export function Gallery({ sections = [] }: { sections?: readonly GallerySection[] }) {
+  const all = [...GALLERY_SECTIONS, ...sections];
   // The app loads the page in its own chunk, after the browser went to the place that the address names. So the
   // page goes there itself, one time, when it shows.
   useEffect(() => {
@@ -23,7 +28,7 @@ export function Gallery() {
       <p className="mt-1 text-sm text-ink-muted">Each control of the UI package in its states. The data is sample data.</p>
       <nav aria-label="Sections" className="mt-4">
         <ul className="flex flex-wrap gap-x-4 gap-y-1 font-sans text-[13px] font-semibold">
-          {GALLERY_SECTIONS.map(({ id, title }) => (
+          {all.map(({ id, title }) => (
             <li key={id}>
               <a href={`#${id}`} className="underline">
                 {title}
@@ -32,7 +37,7 @@ export function Gallery() {
           ))}
         </ul>
       </nav>
-      {GALLERY_SECTIONS.map(({ id, title, Body }) => (
+      {all.map(({ id, title, Body }) => (
         <section key={id} aria-labelledby={id} className="mt-10 min-w-0">
           <h2 id={id} className="mb-4 scroll-mt-4 border-b border-rule pb-1 text-lg font-medium">
             {title}

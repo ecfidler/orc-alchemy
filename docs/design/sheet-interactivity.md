@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:24:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -140,35 +140,37 @@ A cast in the Spells panel uses the same toast, and so does a cost button
 of a resource option
 ([Features and traits](features-and-traits.md#the-status-toast)).
 
-* The toast is at the bottom centre of the screen, 16px above the bottom
-  edge and above the safe area of a phone. It is over the page and takes
-  no space in it, so a text that comes and goes moves nothing. The
+* The toast is at the top centre of the screen, 16px below the top edge
+  and below the safe area of a phone.[^orc-578] It is over the page and
+  takes no space in it, so a text that comes and goes moves nothing. The
   vitals panel has no status line and no reserved space for one.
-* The text is on a plain surface: the paper, an ink border and the
-  shadow of the small popup. A long text wraps. On a phone the toast
-  keeps a 16px gutter on each side.
-* The toast is at least 320px wide, or the width of the screen less the
-  gutters when that is less. The text starts at the left.[^orc-372]
-* The text has an X at its right end, with the name "Dismiss the
+* The text is on a blue sticky note with a folded corner. The
+  [Theme spec](theme.md#controls) gives the look, the size and the
+  colors. A long text wraps.
+* The text has an X at the middle of its right side, with the name "Dismiss the
   message". The X hides the text at once, and the focus goes back to
   where it was before it went into the toast. The next action shows its text again. The X is
   out of the live region, so a screen reader does not read it with the
-  text. The concentration note keeps its own Dismiss button.
+  text. The concentration note has the same X, with the name "Dismiss the
+  concentration note".
 * The text of a cast also has an **Undo** button, before the X. It shows
   and hides with the text. It is out of the live region too. See
   [Undo a cast](#undo-a-cast).[^orc-502]
-* A refusal shows on the danger red, with the paper color for the text
-  and the X. On the sheet, a refusal is the note of a field in a popup or
+* A refusal shows on a red sticky note.[^orc-372] On the sheet, a refusal is the note of a field in a popup or
   a rest dialog: an Amount with no number, or a roll that is not valid.
   The popup or the dialog stays open, and it has no note line of its own
   (ORC-486). An action with nothing to do says nothing. The builder uses
   the same toast for its refusals.
-* Only the X, the Undo button and the Dismiss button take a tap. A tap or a click on the
+* Only the X of each note and the Undo button take a tap. A tap or a click on the
   text or on the note goes through to the page under it, so the toast
   never blocks a control (ORC-486).
 * The text hides after 6 seconds. It does not hide while the focus is
   on the toast, or the pointer is on its X or its Undo button. The time starts again when
-  they leave.
+  they leave. After a click on a button of the toast, a pointer that has not
+  moved does not hold the text, also when an X comes under it.
+* The note of a new level is the exception: it is a note above the text
+  and has no timer. It stays until the next change to the character. See
+  the [Level up spec](level-up.md#the-note-with-undo).[^orc-587]
 * The next action replaces the text and starts the time again. The same
   text twice also shows again.
 * An action with nothing to say, for example a change of the death save
@@ -178,12 +180,25 @@ of a resource option
 * The toast is above the Spells panel and the rest dialogs, and under a
   small popup or a menu. A refusal is above the popups too, because it
   is about the popup that is open.
-* When a rest dialog opens, the toast hides its text. The text is about
+* When a rest dialog or the Level up popup opens, the toast hides its text. The text is about
   the sheet, and the dialog covers the sheet (ORC-486). The concentration
   note stays.
 * It fades in and out. With `prefers-reduced-motion: reduce` it does
   not move or fade.
 * The text is a polite live region that is always in the page.
+
+Scenarios:
+
+* **When** the user takes 24 damage, **then** the toast says "24 damage."
+  at the top centre, 16px below the top edge, and nothing in the sheet
+  moves.
+* **Given** a concentration on Bless, **when** the user takes 24 damage,
+  **then** the note "Concentration on Bless: Constitution save, DC 12."
+  shows above the text.
+* **When** 6 seconds go by with no focus and no pointer on the toast,
+  **then** the text hides and the concentration note stays.
+* **When** the user clicks Damage with no number, **then** the popup stays
+  open and the toast shows the refusal on a red note.
 
 # The record
 
@@ -281,8 +296,9 @@ vulnerability. The app does not apply them.
 
 * **Damage** is the solid button: it is the action of most turns.
 * Enter in the field does Damage. When the field starts with "+", for
-  example "+8", Enter does Heal. A hint under the field says "Enter:
-  damage. +8: heal." (ORC-486)
+  example "+8", Enter does Heal. A hint under the field says "Type a
+  number and press Enter to take damage. Type +8 to heal." (ORC-486,
+  ORC-573)
 * When the sheet is narrower than 720px, the buttons are 40px tall.
 
 **Damage**
@@ -334,15 +350,14 @@ has one field and the buttons **Set temp HP** and **Remove**.
 When the character has a concentration mark, a yellow note line shows
 after Damage. It gives the DC of the Constitution save: 10, or half the
 damage if that is higher, rounded down. Example: "Concentration on
-Bless: Constitution save, DC 10." The note has a Dismiss button.
+Bless: Constitution save, DC 10." The note has an X.
 
 * The note shows in [the status toast](#the-status-toast), above the
-  text of the action.[^orc-326] It is a yellow sticky note with a folded
-  corner. It takes no space in the sheet, so it moves nothing.
-* The note does not hide with the time. It stays until Dismiss, or until
+  text of the action.[^orc-326] It is a yellow sticky note. It takes no space in the sheet, so it moves nothing.
+* The note does not hide with the time. It stays until its X, or until
   the next action. Each action that ends the mark, for example the X of
   the mark or a long rest, is a next action.
-* After Dismiss, the focus goes back to where it was
+* After a click on the X, the focus goes back to where it was
   before it went into the toast.
 * The app does not roll the save.
 * Damage or Set HP that takes the hit points to 0 ends the
@@ -439,7 +454,7 @@ and an ink slash on a spent circle. The app now records the spent uses.
   click on a spent circle gives the last spent one back.
 * **Pools** (more than 8 uses): a minus button and a plus button change
   the number of uses left by one. A click on the number opens a popup
-  with a number field and the buttons **Spend**, **Regain** and **Set**.
+  with a number field and the buttons **Spend**, **Regain** and **Set to**.
   Spend and Regain stop at 0 and at the maximum.
 * **The count.** The record keeps one spent count for each feature,
   under the id of the feature. Two features with the same name in two
@@ -477,17 +492,19 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
 
 ## The Rest button
 
-* One **Rest** button is in the action row, before Edit. It has the moon
-  icon of the pixel icon set, before its label.
-* It opens a menu: **Short rest**, **Long rest** and **Dawn**. The menu
-  has Dawn only when the character has one feature or more with Dawn
+* One **Rest** button is in the action row, before Level up and Edit. It
+  has the moon icon of the pixel icon set, before its label.
+* It opens a menu: **Short rest**, **Long rest** and **Dawn recharge**
+  (ORC-573).[^orc-573] The menu
+  has Dawn recharge only when the character has one feature or more with Dawn
   uses, a resource with a dawn rule, or an item with Dawn uses. When nothing that comes back at
-  dawn is spent, Dawn is disabled, with the note "nothing spent"
-  (ORC-486).
+  dawn is spent, Dawn recharge is disabled, with the note "nothing to
+  recharge" (ORC-486).
 * The icon is an addition to the label, as the Theme spec says for each
   icon. When the action row is narrower than 720px, the button shows the
-  label only, as Save, Edit and Export do. The row stays on one line at
-  390px.
+  label only, as Save, Edit and Export do. On a phone the row takes two
+  lines, because it also has the Level up button
+  ([Level up spec](level-up.md#on-the-sheet)).
 * Each entry opens a dialog. A rest is a bulk action, and the dialog is
   its confirmation.
 
@@ -522,7 +539,7 @@ The decisions are in ORC-301, and the look is in ORC-309.[^orc-301] [^orc-309]
 * Each dialog is up to 520px wide (the narrow Dialog). At 600px and less
   it fills the screen.
 * After Finish, the status toast says "Short rest finished.", "Long rest
-  finished." or "Dawn finished."
+  finished." or "Dawn recharge finished."
 * A row that says "No change" is in the muted ink, so the rows that
   change stand out (ORC-486).
 
@@ -624,19 +641,21 @@ for a character at 0 hit points.
 
 Dawn is the time when the uses of the group `day` come back. Many magic
 items give back a rolled number of charges, so the app asks for each
-number.
+number. The menu item and the dialog are "Dawn recharge" (ORC-573).
 
 * The dialog lists each resource with a dawn rule, then each feature
   with Dawn uses, then each item with Dawn uses. Each row has a number
-  field for the uses that come back.
+  field, with the small label "Regain", for the uses that come back. The
+  Long rest dialog uses the same label in its Dawn list.
 * Each field starts at the most that comes back: the spent count of a
   feature, thus all uses come back. For a resource, it is the count that
   its dawn rule gives back. For an item, it is all, its number, or the
   smaller of the spent count and the highest result of its roll
   ([Inventory § Rests and Dawn](inventory.md#rests-and-dawn)).
-* The field stops at that count.
+* The field stops at that count. For a roll of an item, it stops at the
+  spent count.
 * A row with no spent use shows "No change" and has no field.
-* In the Dawn dialog, these rows are the list "This rest will change".
+* In the Dawn recharge dialog, these rows are the list "This rest will change".
 
 # Casting a spell
 
@@ -794,8 +813,8 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   does not end the concentration (ORC-487).
 * A cantrip or an at-will spell that needs concentration has an outline
   **Concentrate** button in the place of the Cast control. It sets the
-  mark and spends nothing. The hint says "This sets the concentration
-  mark and spends nothing."
+  mark and spends nothing. The hint says "Marks you as concentrating. It
+  spends no spell slot." (ORC-573)
 * While the mark is set for this spell, the Concentrate button is
   disabled. The hint then says "You are concentrating on this spell."
 * A spell with a slot or a use that needs concentration has a line under
@@ -843,7 +862,9 @@ the toast of the cast (ORC-487).[^orc-502]
 * After a click on Undo, the focus goes back to where it was before it
   went into the toast, as after the X.
 * The app keeps the state before the cast with the toast. It has no
-  general undo stack.
+  general undo stack. The Undo of a new level is a different one: it puts
+  back the whole character
+  ([Level up spec](level-up.md#the-note-with-undo)).[^orc-587]
 
 # Conditions and statuses
 
@@ -1034,8 +1055,9 @@ of ORC-304.
   pair and removes the value. With no such value, the best pair shows,
   as before, and its armor and shield count as equipped.
 * The Armor Class box has no caption for the pick.
-* In the table "AC by armor", the row whose AC shows has an "E" in a box and bold
-  text. The worn pair has the tag "worn".
+* In the table "AC by armor", the row whose AC shows has a check icon and bold
+  text. A legend under the table says what the icon means: "In the Armor
+  Class box" (ORC-573). The worn pair has the tag "worn".
 * When the stored value names a pair that is not in the table, the app
   ignores it, with no message. The AC of the worn armor shows.
 * The mark is on the worn row. When no row is worn, the box shows the
@@ -1110,8 +1132,8 @@ circles apply to each group of circles here.
   the page, also while the Spells panel is open, so a screen reader
   reads each new text, also a text that is the same as the last one.
 * The concentration note has the status role and the name
-  "Concentration note". Its Dismiss button is a Tab stop. The toast is
-  at the end of the page, so Dismiss comes after the last control of the
+  "Concentration note". Its X is a Tab stop. The toast is
+  at the end of the page, so the X comes after the last control of the
   sheet.
 * The Stable tag and the Dead label are in the name of the Death saves
   box.
@@ -1137,7 +1159,7 @@ The changes are in the same pull request as this document.
   hit points get captions. The Hit points box has two parts. The Hit
   dice box is a button. The death save circles change. The vitals panel
   gets the Conditions and statuses box. The sheet page gets the status
-  toast at the bottom of the screen (ORC-326).
+  toast at the top of the screen (ORC-326, ORC-578).
 * **Use bubble:** the "Look only" rule goes. The app records uses. A
   pool gets its minus and plus buttons. The unit `day` shows as "Dawn".
 * **Paper patterns:** the rule "No layout shift" for play state.
@@ -1227,3 +1249,6 @@ test for the rule [No layout shift](#no-layout-shift).
 [^orc-372]: Status toast: a red look for errors, a dismiss button and a minimum width, <https://linear.app/orc-alchemy/issue/ORC-372>
 [^orc-471]: Rests with resources, <https://linear.app/orc-alchemy/issue/ORC-471>
 [^orc-502]: Cast: an Undo button in the cast toast, <https://linear.app/orc-alchemy/issue/ORC-502>
+[^orc-578]: Status toast: larger sticky notes at the top of the screen, <https://linear.app/orc-alchemy/issue/ORC-578>
+[^orc-587]: Hit points at a level up, and what happens to damage, spent slots and spent uses, <https://linear.app/orc-alchemy/issue/ORC-587>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>

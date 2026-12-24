@@ -60,7 +60,7 @@ test("a Cleric with Insight and Religion that takes Acolyte is asked, and Cancel
   expect(choose).toHaveAttribute("aria-busy", "true");
   const dialog = await screen.findByRole("alertdialog", { name: "Change to Acolyte?" });
   expect(document.querySelector('[aria-busy="true"]')).toBeNull();
-  expect(within(dialog).getByText("These picks go:")).toBeTruthy();
+  expect(within(dialog).getByText("This removes these picks:")).toBeTruthy();
   expect(questionRows(dialog)).toEqual([["Proficiencies", "Skills: Insight, Religion"]]);
   expect(
     within(dialog)
@@ -83,7 +83,7 @@ test("after Change, the Cleric skills go before Acolyte comes, and the Cleric pi
   expect(selectionAt("background")?.selected).toEqual(["acolyte"]);
   expect(selectionAt("class/cleric/skill-proficiency")).toMatchObject({ selected: [], remaining: 2 });
   // The step that had the picks shows its new count: the 2 Cleric skills, and the 2 languages of Acolyte.
-  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, 4 picks left" })).toBeTruthy();
+  expect(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: "Proficiencies, choose 4" })).toBeTruthy();
   // The block of Acolyte takes the place of the list, and the focus goes to its Change button.
   await waitFor(() => expect(document.activeElement).toBe(within(section("Background")).getByRole("button", { name: "Change Background" })));
 });

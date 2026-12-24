@@ -4,10 +4,12 @@
 // (ORC-476).
 import type { Built2014, ContentItem } from "@pubdoor/dmv";
 import { useEffect, useState } from "react";
+import { itemIdentity } from "../items/identity.ts";
+import { engineMagicIds, magicItemList } from "../items/item-lines.ts";
 import { type PackResources, readPackResources } from "../resources/pack-resources.ts";
 import { isMap, LANGUAGE_TYPE, MAGIC_ITEM_NS, magicItemKey, magicItemName, nameToKw, packItems, untag, WEAPON_NS } from "./content.ts";
 import type { Content } from "./engine.ts";
-import { bonusStr, capitalized } from "./sheet-text.ts";
+import { bonusStr, capitalized, keyToName } from "./sheet-text.ts";
 import { type SrdListName, srdList } from "./srd-lists.ts";
 
 /** The damage dice of a weapon: "1d8 slashing", and "1d10" in two hands. */
@@ -37,6 +39,8 @@ interface SrdContent extends SheetContent {
   /** The weapons and the ammunition: the bases of a custom magic weapon. */
   baseWeapons: ContentItem[];
   baseArmor: ContentItem[];
+  /** The identities of the engine's own magic items: a custom magic item with such an option key does not change its name and its dice. */
+  engineMagic: ReadonlySet<string>;
 }
 
 const W = WEAPON_NS;
@@ -80,6 +84,7 @@ function srdContent(lists: Record<(typeof BASE_LISTS)[number], ContentItem[]>, m
     weaponDice,
     baseWeapons: [...lists.weapons, ...lists.equipment.filter((item) => item[`${W}type`] === "ammunition")],
     baseArmor: lists.armor,
+    engineMagic: engineMagicIds(magicItems),
   };
 }
 
@@ -139,16 +144,19 @@ function baseWeaponsOf(item: Record<string, unknown>, srd: SrdContent): ContentI
  * a weapon or an armor with more than one base item into one item for each base, named "<item>, <base>" and keyed by
  * that name, such as "Emberbrand, Longsword" and "emberbrand-longsword"; a weapon with one base keeps its own name
  * and key. A custom weapon has the dice of its base, with its own magical damage type. A custom weapon of its own
- * kind has its dice in its own weapon fields.
+ * kind has its dice in its own weapon fields. The engine gives its own item for an option key that both have, so that
+ * item keeps its name and its dice (docs/design/compendium.md, "Two items with the same key").
  */
 function addCustomItem(item: Record<string, unknown>, srd: SrdContent, itemNames: Map<string, string>, weaponDice: Map<string, WeaponDice>) {
   const name = magicItemName(item);
   if (name === "") return;
   const key = magicItemKey(item);
   const magicalType = untag(item[`~:${MAGIC_ITEM_NS}magical-damage-type`]);
-  itemNames.set(key, name);
+  const list = magicItemList(item);
+  const isEngines = (option: string) => srd.engineMagic.has(itemIdentity(list, option));
+  if (!isEngines(key)) itemNames.set(key, name);
   const ownDice = diceOf((field) => item[`~:${W}${field}`], magicalType);
-  if (ownDice !== null) weaponDice.set(key, ownDice);
+  if (ownDice !== null && !isEngines(key)) weaponDice.set(key, ownDice);
   const type = untag(item[`~:${MAGIC_ITEM_NS}type`]);
   // For armor, a name for each base is enough: a name that the engine does not make is not read.
   const bases = type === "weapon" ? baseWeaponsOf(item, srd) : type === "armor" ? srd.baseArmor : [];
@@ -156,6 +164,7 @@ function addCustomItem(item: Record<string, unknown>, srd: SrdContent, itemNames
   for (const base of bases) {
     const baseName = `${name}, ${base.name}`;
     const baseKey = oneWeapon ? key : nameToKw(baseName);
+    if (isEngines(baseKey)) continue;
     if (!oneWeapon) itemNames.set(baseKey, baseName);
     const baseDice = srd.weaponDice.get(base.key);
     if (baseDice !== undefined) weaponDice.set(baseKey, magicalType === "" ? baseDice : { ...baseDice, type: magicalType });
@@ -181,13 +190,16 @@ function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetCo
   return { itemNames, languageNames, weaponDice, ...(packs.length === 0 ? {} : { packResources: readPackResources(homebrew) }) };
 }
 
-// The last result of sheetContent. Each component that reads the open character asks for the same one.
-let memo: { srd: SrdContent; homebrew: Content["homebrew"]; magicItems: Content["magicItems"]; result: SheetContent } | null = null;
+// The last results of sheetContent, the newest first. Each component that reads a character asks for the same one. Two
+// are kept: the one of the open character, and the one of a draft with other custom content beside it (ORC-598).
+let memo: { srd: SrdContent; homebrew: Content["homebrew"]; magicItems: Content["magicItems"]; result: SheetContent }[] = [];
 
 function sheetContent(srd: SrdContent, content: Content): SheetContent {
-  if (memo === null || memo.srd !== srd || memo.homebrew !== content.homebrew || memo.magicItems !== content.magicItems)
-    memo = { srd, homebrew: content.homebrew, magicItems: content.magicItems, result: withCustom(srd, content) };
-  return memo.result;
+  const { homebrew, magicItems } = content;
+  const kept = memo.find((m) => m.srd === srd && m.homebrew === homebrew && m.magicItems === magicItems);
+  const entry = kept ?? { srd, homebrew, magicItems, result: withCustom(srd, content) };
+  if (memo[0] !== entry) memo = [entry, ...memo.filter((m) => m !== entry)].slice(0, 2);
+  return entry.result;
 }
 
 /**
@@ -200,6 +212,9 @@ export const preloadSheetContent = (): Promise<void> =>
     () => undefined,
     (error) => console.error(error),
   );
+
+/** The name of an SRD item that is not a magic item, by its key, from the loaded lists; before they load, the name made from the key. */
+export const itemName = (key: string): string => loadedContent.get("base")?.itemNames.get(key) ?? keyToName(key);
 
 /** The SRD content that the character needs: with the magic item list when it carries a magic weapon, magic armor or another magic item. */
 const srdKindOf = (built: Built2014): SrdKind =>

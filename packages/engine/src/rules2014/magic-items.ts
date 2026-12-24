@@ -21,6 +21,7 @@ import {
   m2014,
   SKILLS_2014,
   type Skill2014,
+  SPELLCASTER_CLASSES_2014,
   type WeaponStats2014,
 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, layerOf2014, recordsOf2014 } from "./content.ts";
@@ -40,12 +41,12 @@ export function itemOptionSpentId(list: string, key: string, optionName: string)
 
 const BELT_OF_GIANT_STRENGTH_SET: ReadonlySet<string> = new Set(BELT_OF_GIANT_STRENGTH_KEYS);
 
-const SPELLCASTER_CLASSES_2014: ReadonlySet<string> = new Set(["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"]);
+const SPELLCASTER_CLASS_SET_2014: ReadonlySet<string> = new Set(SPELLCASTER_CLASSES_2014);
 
 /** Built fields read when evaluating structured magic-item prerequisites. */
-export const ITEM_PREREQ_DEPS_2014 = ["classes", "spellcasting", "innateSpells", "alignment", "race"] as const;
+export const ITEM_PREREQ_DEPS_2014 = ["classes", "spellcasterSources", "alignment", "race"] as const;
 
-type PrereqSubject = Pick<Built2014, (typeof ITEM_PREREQ_DEPS_2014)[number]>;
+type PrereqSubject = Pick<Built2014, (typeof ITEM_PREREQ_DEPS_2014)[number]> & Partial<Pick<Built2014, "spellcasting" | "innateSpells">>;
 
 function matchesAlignmentToken(alignment: string, token: string): boolean {
   if (alignment === token) return true;
@@ -66,7 +67,12 @@ function testItemPrereq(prereq: MagicItemPrerequisite2014, subject: PrereqSubjec
     case "class":
       return prereq.classes.some((cls) => subject.classes.includes(cls));
     case "spellcaster":
-      return subject.spellcasting.length > 0 || subject.innateSpells.length > 0 || subject.classes.some((cls) => SPELLCASTER_CLASSES_2014.has(cls));
+      return (
+        subject.spellcasterSources.length > 0 ||
+        (subject.spellcasting?.length ?? 0) > 0 ||
+        (subject.innateSpells?.length ?? 0) > 0 ||
+        subject.classes.some((cls) => SPELLCASTER_CLASS_SET_2014.has(cls))
+      );
     case "alignment":
       return subject.alignment !== null && prereq.alignments.some((token) => matchesAlignmentToken(subject.alignment as string, token));
     case "race":
@@ -81,8 +87,7 @@ export function meetsItemPrereqs2014(record: MagicItemRecord2014, q: Reader<Buil
   if (!record.prerequisites?.length) return true;
   const subject: PrereqSubject = {
     classes: q("classes"),
-    spellcasting: q("spellcasting"),
-    innateSpells: q("innateSpells"),
+    spellcasterSources: q("spellcasterSources"),
     alignment: q("alignment"),
     race: q("race"),
   };

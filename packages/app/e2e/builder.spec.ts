@@ -161,7 +161,7 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
   await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells");
   await addFirstClass(page, "Wizard");
   await expect(preview.getByLabel("Class", { exact: true })).toHaveText("Wizard 1");
-  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 9 picks left");
+  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, choose 9");
   await stepButton(page, "Spells").click();
 
   // A box in the "Add spells" popup of each selection adds the spell (ORC-357).
@@ -170,14 +170,14 @@ test("a new wizard 1 picks a cantrip and a spell on the Spells step, and prepare
   const spells = builder.getByRole("region", { name: /^Wizard Spells Known/ });
   await expect(spells.getByRole("list", { name: "Chosen: Wizard Spells Known" })).toHaveText("Magic Missile");
   // 2 cantrips and 5 spells left to pick, and 1 spell to prepare (ORC-504).
-  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, 8 picks left");
+  await expect(stepButton(page, "Spells")).toHaveAccessibleName("Spells, choose 8");
 
   // The standard scores have Int 12: a wizard 1 prepares up to 2 spells, but the spellbook has only 1, so 1 is left
   // (ORC-504).
   const prepared = builder.getByRole("region", { name: "Prepared spells: Wizard" });
   // The count is the left mark of the heading (ORC-488).
   const mark = prepared.locator("h3 .ui-left-mark");
-  await expect(mark).toHaveText("1 left");
+  await expect(mark).toHaveText("Choose 1");
   // The sheet lists only prepared spells: none yet, then Magic Missile.
   const spellTable = page.getByRole("dialog", { name: "Sheet" }).getByRole("table", { name: "Spells by level" });
   const firstLevel = spellTable.getByRole("row", { name: /^1st / });
@@ -223,7 +223,7 @@ test("the Spells step prepares in the panel: no limit on the boxes, and a red co
   const prepared = await openClericSpells(page);
   // The step shows the count as the left mark of its heading (ORC-488).
   const mark = prepared.locator("h3 .ui-left-mark");
-  await expect(mark).toHaveText("4 left");
+  await expect(mark).toHaveText("Choose 4");
   const panel = await openPreparer(page);
   // The count of the panel's prepare bar: the page behind the panel is hidden from the accessibility tree.
   const count = panel.locator("[data-prepare-count]").first();
@@ -267,29 +267,29 @@ test("the rail and the headings show the picks left as marks, and a pick changes
   await expect(page.getByText(/more '.*' selection/)).toHaveCount(0);
   // A new character has a class to pick. The name has no mark, and the alignment is optional, so no mark (ORC-488).
   await expect(stepButton(page, "Name")).toHaveAccessibleName("Name");
-  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, 1 pick left");
+  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, choose 1");
   await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies");
   await expect(stepButton(page, "Description")).toHaveAccessibleName("Description");
   await expect(stepButton(page, "Equipment")).toHaveAccessibleName("Equipment");
-  await expect(stepButton(page, "Race")).toHaveAccessibleName("Race, 1 pick left");
-  // The mark on a step is the number only; the mark at a heading is "1 left", in the heading text.
+  await expect(stepButton(page, "Race")).toHaveAccessibleName("Race, choose 1");
+  // The mark on a step is the number only; the mark at a heading is "Choose 1", in the heading text.
   await expect(stepButton(page, "Race").locator(".ui-inline-note")).toHaveText("1");
   await openStep(page, "Race");
-  await expect(builder.getByRole("heading", { name: "Race, 1 left", exact: true })).toBeVisible();
+  await expect(builder.getByRole("heading", { name: "Race, Choose 1", exact: true })).toBeVisible();
 
   await pickIn(section(page, "Race"), "Human");
   await expect(summaryCard(page).getByLabel("Race", { exact: true })).toHaveText("Human");
   // The block of the Human (ORC-348) has the left mark of the step.
-  await expect(builder.getByRole("heading", { name: "Human, 2 left", exact: true })).toBeVisible();
+  await expect(builder.getByRole("heading", { name: "Human, Choose 2", exact: true })).toBeVisible();
   // The human's subrace and its choices are new picks on the same step.
-  await expect(stepButton(page, "Race")).toHaveAccessibleName("Race, 2 picks left");
+  await expect(stepButton(page, "Race")).toHaveAccessibleName("Race, choose 2");
 
   // A fighter has a fighting style to pick on the Class step, and 2 skills on the Proficiencies step, with the
   // language of the human.
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 1 pick left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 1");
   await addFirstClass(page, "Fighter");
-  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, 1 pick left");
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 3 picks left");
+  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, choose 1");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 3");
 });
 
 test("a pick does not move the heading of its selection, or change its size", async ({ page }) => {
@@ -299,11 +299,11 @@ test("a pick does not move the heading of its selection, or change its size", as
   await openStep(page, "Proficiencies");
   const skills = builder.getByRole("region", { name: /^Skills: Barbarian/ }).first();
   const heading = skills.getByRole("heading").first();
-  await expect(heading).toHaveAccessibleName("Skills: Barbarian, 2 left");
+  await expect(heading).toHaveAccessibleName("Skills: Barbarian, Choose 2");
   const before = await heading.boundingBox();
-  // 2 left, then 1 left, then Done: the same box each time.
+  // Choose 2, then Choose 1, then Done: the same box each time.
   await skills.getByRole("button", { name: "Athletics", exact: true }).click();
-  await expect(heading).toHaveAccessibleName("Skills: Barbarian, 1 left");
+  await expect(heading).toHaveAccessibleName("Skills: Barbarian, Choose 1");
   expect(await heading.boundingBox()).toEqual(before);
   await skills.getByRole("button", { name: "Survival", exact: true }).click();
   await expect(heading).toHaveAccessibleName("Skills: Barbarian, Done");
@@ -312,7 +312,7 @@ test("a pick does not move the heading of its selection, or change its size", as
   const title = builder.getByRole("heading", { level: 2 });
   const titleBox = await title.boundingBox();
   await skills.getByRole("button", { name: "Survival", exact: true }).click();
-  await expect(heading).toHaveAccessibleName("Skills: Barbarian, 1 left");
+  await expect(heading).toHaveAccessibleName("Skills: Barbarian, Choose 1");
   expect(await heading.boundingBox()).toEqual(before);
   expect(await title.boundingBox()).toEqual(titleBox);
 });
@@ -332,8 +332,8 @@ test("a new character opens on Name with the focus in the field; Enter writes th
   await expect(preview.getByLabel("Name", { exact: true })).toHaveText("Brannor Ironfist");
   await expect(stepButton(page, "Name")).toHaveAccessibleName("Name");
   // The Class step shows its left mark, and the heading of the class selection too.
-  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, 1 pick left");
-  await expect(builder.getByRole("heading", { name: "Class, 1 left", exact: true })).toBeVisible();
+  await expect(stepButton(page, "Class")).toHaveAccessibleName("Class, choose 1");
+  await expect(builder.getByRole("heading", { name: "Class, Choose 1", exact: true })).toBeVisible();
 });
 
 test("the Description step has no name field, and writes XP on blur as an int", async ({ page }) => {

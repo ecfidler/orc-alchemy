@@ -5,27 +5,24 @@
 // with the left mark, the names of its picks by level in a space that keeps its size, and an "Add spells" button. The
 // button opens a popup with the parts of the Spells panel of the sheet (SpellPanes): the search, the list by level, a
 // box at the left of each row that adds the spell or removes it, and the spell view. A name opens the popup at its
-// spell.
-import { Button, Checkbox, Dialog, Label, LeftMark, LockIcon, leftMarkText } from "@orc-alchemy/ui";
-import { Fragment, type RefObject, useId, useRef, useState } from "react";
+// spell. The popup is in SpellPicker.tsx.
+import { Button, Label, LeftMark } from "@orc-alchemy/ui";
+import { Fragment, useId, useRef, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
-import { notAvailableText } from "../engine/selection-control.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { classesWithoutSpells, noSpellsText } from "../engine/spell-feature.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
 import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
 import { setPrepared } from "../engine/spells.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
-import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
-import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
-import { SpellPanes } from "./SpellPanes.tsx";
+import { SelectionControl } from "./SelectionControl.tsx";
+import { SpellPicker } from "./SpellPicker.tsx";
 import { SpellsPanel } from "./SpellsPanel.tsx";
-import { SpellView } from "./SpellView.tsx";
 import { Comma, HEADING_CLASSES, Heading } from "./selection-heading.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -61,10 +58,13 @@ export function sizerGroups(groups: SpellGroup<OptionSpell>[], reserved: number)
   return labels.map((label, i) => (i === 0 ? { label, names, extraLabels: labels.slice(1) } : { label, names: names.slice(0, 1), extraLabels: [] }));
 }
 
-/** The reason of a box that the count disables. */
-export const FULL_REASON = "Remove a spell first.";
-/** The reason of the box of the one pick of a selection of one pick, for example Mystic Arcanum. */
-const ONE_PICK_REASON = "Pick another spell in its place.";
+/** What the Level up popup changes in a selection of the Spells step (ORC-606). */
+interface NewSpellsProps {
+  /** The text of the button that opens the popup. */
+  addText?: string;
+  /** The reasons that come before those of the builder, by option key: the level locks the spell that it replaces. */
+  locked?: ReadonlyMap<string, string>;
+}
 
 /**
  * A selection of the Spells step. A selection whose options are spells (isSpellSelection) has the "Add spells" popup.
@@ -72,10 +72,10 @@ const ONE_PICK_REASON = "Pick another spell in its place.";
  * records tell the two apart, so the selection shows when they load. If the load fails, each selection has the control
  * of its kind.
  */
-export function SpellStepSelection({ selection }: { selection: BuilderSelection }) {
+export function SpellStepSelection({ selection, ...level }: { selection: BuilderSelection } & NewSpellsProps) {
   const lookup = useSpellLookup();
   if (lookup === null) return null;
-  return isSpellSelection(selection, lookup) ? <SpellSelection selection={selection} lookup={lookup} /> : <OtherSelection selection={selection} />;
+  return isSpellSelection(selection, lookup) ? <SpellSelection selection={selection} lookup={lookup} {...level} /> : <OtherSelection selection={selection} />;
 }
 
 /**
@@ -110,7 +110,7 @@ function OpenedSelections({ selection }: { selection: BuilderSelection }) {
  * A spell selection: its heading with the left mark, the names of its picks by level, and the "Add spells" button that
  * opens the popup. The selections that a picked spell opens are flat sections after it, with their own headings.
  */
-function SpellSelection({ selection, lookup }: { selection: BuilderSelection; lookup: SpellLookup }) {
+function SpellSelection({ selection, lookup, addText = "Add spells", locked }: { selection: BuilderSelection; lookup: SpellLookup } & NewSpellsProps) {
   const id = useId();
   const name = useSectionName(selection);
   const groups = optionSpellGroups(selection, lookup);
@@ -131,10 +131,20 @@ function SpellSelection({ selection, lookup }: { selection: BuilderSelection; lo
       <section aria-labelledby={id} className="@container/spells space-y-2">
         <Heading id={id} selection={selection} />
         <PickedNames name={name} groups={groups} reserved={reservedPicks(selection)} onOpen={openAt} />
-        <Button ref={add} icon="sparkles" aria-haspopup="dialog" aria-label={`Add spells: ${name}`} onClick={(event) => openAt(event.currentTarget)}>
-          Add spells
+        <Button ref={add} icon="sparkles" aria-haspopup="dialog" aria-label={`${addText}: ${name}`} onClick={(event) => openAt(event.currentTarget)}>
+          {addText}
         </Button>
-        <SpellPicker open={open} onOpenChange={setOpen} selection={selection} name={name} groups={groups} lookup={lookup} at={at} finalFocus={finalFocus} />
+        <SpellPicker
+          open={open}
+          onOpenChange={setOpen}
+          selection={selection}
+          name={name}
+          locked={locked}
+          groups={groups}
+          lookup={lookup}
+          at={at}
+          finalFocus={finalFocus}
+        />
       </section>
       <OpenedSelections selection={selection} />
     </>
@@ -173,7 +183,7 @@ function PickedNames({
       </li>
     ));
   return (
-    <div className="grid">
+    <div className="grid" data-picked-names="">
       <ul aria-label={`Chosen: ${name}`} className={NAMES_CLASSES}>
         {picked.length === 0 && <li className="text-ink-muted">None</li>}
         {groups.length > 1
@@ -216,202 +226,13 @@ function LevelLabel({ children }: { children: string }) {
 }
 
 /**
- * The "Add spells" popup of a spell selection: a wide Dialog with the parts of the Spells panel (SpellPanes). The
- * header has the heading of the selection and its count, as the left mark: "2 left", then a green "Done" when nothing
- * is left to pick. A box adds the spell, or removes it, at once; the builder saves it. At the maximum the boxes of the
- * other spells are disabled, with the reason. A selection with no maximum does not disable a box. A spell that the
- * character cannot take has the lock, a dimmed name and its reason. The footer has one "Done" button. Done, the X and
- * Escape close the popup, and the focus goes to `finalFocus`.
- */
-function SpellPicker({
-  open,
-  onOpenChange,
-  selection,
-  name,
-  groups,
-  lookup,
-  at,
-  finalFocus,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  selection: BuilderSelection;
-  name: string;
-  groups: SpellGroup<OptionSpell>[];
-  lookup: SpellLookup;
-  at: SpellRef | undefined;
-  finalFocus: () => HTMLElement | null;
-}) {
-  const panes = useRef<HTMLDivElement>(null);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      size="wide"
-      fill
-      footer={false}
-      title={name}
-      header={
-        <h2 className="flex items-center gap-3 text-[22px] leading-[1.15] font-semibold max-[600px]:text-[19px]">
-          <span className="min-w-0">
-            {name}
-            <Comma />
-          </span>
-          {/* "Done" is green: nothing is left to pick. */}
-          <LeftMark left={selection.remaining} success />
-        </h2>
-      }
-      initialFocus={() => panes.current?.querySelector<HTMLElement>(`[${INITIAL_FOCUS}]`) ?? null}
-      finalFocus={finalFocus}
-    >
-      <PickerBody selection={selection} name={name} groups={groups} lookup={lookup} at={at} panes={panes} onDone={() => onOpenChange(false)} />
-    </Dialog>
-  );
-}
-
-/** The body of the popup: the panes, and the footer with Done. */
-function PickerBody({
-  selection,
-  name,
-  groups,
-  lookup,
-  at,
-  panes,
-  onDone,
-}: {
-  selection: BuilderSelection;
-  name: string;
-  groups: SpellGroup<OptionSpell>[];
-  lookup: SpellLookup;
-  at: SpellRef | undefined;
-  panes: RefObject<HTMLDivElement>;
-  onDone: () => void;
-}) {
-  const done = useRef<HTMLButtonElement>(null);
-  // A box is busy until its pick shows (usePick, ORC-376).
-  const pick = usePick(selection);
-  const unavailable = useUnavailable(selection);
-  const mark = spellMark(selection, unavailable, pick);
-  return (
-    <>
-      <SpellPanes
-        groups={groups}
-        lookup={lookup}
-        at={at}
-        panes={panes}
-        fallback={() => done.current}
-        // A change of the count goes in the live region, with the selection: "Wizard Cantrips Known: 2 left".
-        messages={[`${name}: ${leftMarkText(selection.remaining)}`]}
-        marks={mark}
-        view={(spell, { record, mark }) => (
-          <SpellView name={spell.name} spell={record}>
-            {mark && <PickLine mark={mark} />}
-          </SpellView>
-        )}
-      />
-      <div className="flex flex-none justify-end border-t border-rule-strong px-[18px] py-2.5 max-[600px]:px-4">
-        <Button ref={done} variant="solid" icon="check" onClick={onDone}>
-          Done
-        </Button>
-      </div>
-      {pick.dialog}
-    </>
-  );
-}
-
-/**
- * The mark of each row of the popup: a box that adds the spell or removes it, or the lock and the reason for a spell
- * that the character cannot take. At the maximum, a box of a spell that is not picked is disabled, with the reason
- * FULL_REASON. A pick on its way counts toward the maximum, and its own box stays enabled and is busy. In a selection
- * of one pick, a box replaces the pick, and the box of the pick cannot change.
- */
-function spellMark(
-  selection: BuilderSelection,
-  unavailable: Map<string, string>,
-  { select, deselect, replace, pending }: Pick<ReturnType<typeof usePick>, "select" | "deselect" | "replace" | "pending">,
-): (spell: OptionSpell) => RowMark {
-  // A pick on its way counts, so a fast second click cannot go over the maximum.
-  const adding = selection.options.filter((option) => !option.selected && pending.has(option.key)).length;
-  const full = selection.max !== null && selection.remaining - adding <= 0;
-  return (spell) => {
-    const reason = unavailable.get(spell.key);
-    if (reason !== undefined) return { kind: "locked", reason, state: "not available" };
-    const state = spell.selected ? "chosen" : "not chosen";
-    const name = `Chosen: ${spell.name}`;
-    if (!selection.multiselect)
-      return {
-        kind: "box",
-        box: {
-          checked: spell.selected,
-          name,
-          busy: pending.has(spell.key),
-          disabled: spell.selected,
-          description: spell.selected ? ONE_PICK_REASON : undefined,
-          onChange: (on) => on && replace(spell.key),
-        },
-        state,
-      };
-    // A box whose pick is on its way stays as it is: only the other boxes lock at the maximum.
-    const locked = full && !spell.selected && !pending.has(spell.key);
-    return {
-      kind: "box",
-      box: {
-        checked: spell.selected,
-        name,
-        busy: pending.has(spell.key),
-        disabled: locked,
-        description: locked ? FULL_REASON : undefined,
-        onChange: (on) => (on ? select(spell.key) : deselect(spell.key)),
-      },
-      state,
-    };
-  };
-}
-
-/**
- * The line of the spell view under the name: the box with "Chosen" or "Not chosen", and the reason when the box is
- * disabled; for a spell that the character cannot take, the lock and "Not available. {reason}".
- */
-function PickLine({ mark }: { mark: RowMark }) {
-  const reasonId = useId();
-  if (mark.kind === "none") return null;
-  if (mark.kind === "locked")
-    return (
-      <p className="flex items-center gap-2.5 font-sans text-[13.5px] text-ink-muted">
-        <LockIcon />
-        {notAvailableText(mark.reason)}
-      </p>
-    );
-  const { box } = mark;
-  return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-[13.5px]">
-      <Checkbox
-        label={box.checked ? "Chosen" : "Not chosen"}
-        name="Chosen"
-        checked={box.checked}
-        disabled={box.disabled}
-        busy={box.busy}
-        aria-describedby={box.description ? reasonId : undefined}
-        onCheckedChange={box.onChange}
-        className="gap-2.5"
-      />
-      {box.description && (
-        <span id={reasonId} className="text-ink-muted">
-          {box.description}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/**
  * The prepare section of each class that prepares (ORC-437, docs/design/spells-panel.md "The builder"): its prepare
  * count (ORC-288) and the names of its prepared spells, in place of a box for each spell. The "Prepare spells" button
  * opens the Spells panel of the sheet in prepare mode, where the user prepares spells with the rules of the panel.
  * An always-prepared spell, for example a domain spell, is on a line of its own, because it is not in the count.
  */
 export function PreparedSpells() {
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuilderEvaluation();
   const lookup = useSpellLookup();
   const run = useMutation();
   const [open, setOpen] = useState(false);
@@ -468,7 +289,7 @@ export function PreparedSpells() {
  * empty line of a step. `selections` are the selections of the Spells step.
  */
 export function NoSpellsLines({ selections }: { selections: readonly BuilderSelection[] }) {
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuilderEvaluation();
   const splitClass = useSplitClassName();
   if (!sheet) return null;
   return classesWithoutSpells(sheet, selections).map((klass) => (

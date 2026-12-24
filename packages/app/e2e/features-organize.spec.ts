@@ -79,7 +79,7 @@ test("a new user tab gets a copy of an entry; it stays after a reload; Reset rem
   await expect(panel(page).getByRole("group", { name: "Ki", exact: true })).toBeVisible();
 
   await features(page).getByRole("button", { name: "Organize" }).click();
-  await features(page).getByRole("button", { name: "Reset" }).click();
+  await features(page).getByRole("button", { name: "Reset tabs" }).click();
   const reset = page.getByRole("alertdialog", { name: "Reset Features & traits?" });
   await expect(reset.getByRole("listitem")).toHaveText(["Your tab: Combat."]);
   await reset.getByRole("button", { name: "Reset" }).click();

@@ -4,7 +4,7 @@ import { FramedBox } from "@orc-alchemy/ui";
 import { rollDisadvantage } from "../engine/conditions.ts";
 import type { Edition } from "../engine/edition.ts";
 import type { Sheet } from "../engine/sheet.ts";
-import { bonusStr } from "../engine/sheet-text.ts";
+import { beamsNote, bonusStr, weaponNotes } from "../engine/sheet-text.ts";
 import { type CantripAttack, cantripAttacks, hasCasterCantrips } from "../engine/spell-attacks.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { Features } from "./EntrySection.tsx";
@@ -77,11 +77,12 @@ function Attacks({ sheet, cantrips }: { sheet: Sheet; cantrips: CantripAttack[] 
                 {/* Under 720px the cell and its header have 8px at the left, not 4px, beside the 14.5px text (ORC-485). */}
                 <Td className="whitespace-nowrap @max-[719px]:pl-2">
                   {weapon.damage ?? bonusStr(weapon.damageModifier)}
-                  {weapon.versatileDamage !== undefined && <span className={ATTACK_NOTE}> ({weapon.versatileDamage} two-handed)</span>}
-                  {/* A weapon with dice gives the off-hand damage, "(off-hand 1d6)"; one with no dice gives the modifier (ORC-485). */}
-                  {weapon.offHandDamageModifier !== null && (
-                    <span className={ATTACK_NOTE}> (off-hand {weapon.offHandDamage ?? bonusStr(weapon.offHandDamageModifier)})</span>
-                  )}
+                  {weaponNotes(weapon).map((note) => (
+                    <span key={note} className={ATTACK_NOTE}>
+                      {" "}
+                      {note}
+                    </span>
+                  ))}
                 </Td>
               </tr>
             ))}
@@ -102,6 +103,7 @@ function Attacks({ sheet, cantrips }: { sheet: Sheet; cantrips: CantripAttack[] 
  * save of the target and the DC, "DEX DC 15". A save is a roll of the target, so it has no mark.
  */
 function CantripRow({ cantrip, disadvantage }: { cantrip: CantripAttack; disadvantage: readonly string[] }) {
+  const beams = beamsNote(cantrip.beams);
   return (
     <tr>
       <Td>{cantrip.name}</Td>
@@ -117,7 +119,7 @@ function CantripRow({ cantrip, disadvantage }: { cantrip: CantripAttack; disadva
       </Td>
       <Td className="whitespace-nowrap @max-[719px]:pl-2">
         {cantrip.damage ?? "—"}
-        {cantrip.beams !== null && cantrip.beams > 1 && <span className={ATTACK_NOTE}> ({cantrip.beams} beams)</span>}
+        {beams && <span className={ATTACK_NOTE}> {beams}</span>}
       </Td>
     </tr>
   );

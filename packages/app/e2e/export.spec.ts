@@ -35,7 +35,7 @@ test("export everything downloads a dmv-export bundle that imports back", async 
 
   await page.goto("/characters");
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export everything" }).click();
+  await page.getByRole("button", { name: "Export all characters and homebrew" }).click();
   const download = await downloading;
   expect(download.suggestedFilename()).toBe("dmv-export.json");
   const bundle = JSON.parse(readFileSync(await download.path(), "utf8"));
@@ -43,7 +43,7 @@ test("export everything downloads a dmv-export bundle that imports back", async 
   expect(bundle.characters).toHaveLength(2);
 
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles(await download.path());
+  await page.getByLabel("Import dmv-export.json").setInputFiles(await download.path());
   await expect(page.getByRole("heading", { name: "Imported 2 characters" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Brannor Ironfist", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Fimble Nackle", exact: true })).toBeVisible();
@@ -51,7 +51,7 @@ test("export everything downloads a dmv-export bundle that imports back", async 
 
 test("export everything with nothing stored says so", async ({ page }) => {
   await page.goto("/characters");
-  await page.getByRole("button", { name: "Export everything" }).click();
+  await page.getByRole("button", { name: "Export all characters and homebrew" }).click();
   await expect(page.getByRole("alert")).toHaveText("There are no characters or homebrew to export");
 });
 
@@ -102,14 +102,14 @@ test("export everything of a character with custom content shows no warning, and
 
   await page.goto("/characters");
   const downloading = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export everything" }).click();
+  await page.getByRole("button", { name: "Export all characters and homebrew" }).click();
   const download = await downloading;
   await expect(page.getByRole("note")).toHaveCount(0);
   const bundle = JSON.parse(readFileSync(await download.path(), "utf8"));
   expect(bundle.characters.map((c: { custom?: object }) => c.custom !== undefined).sort()).toEqual([false, true]);
 
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles(await download.path());
+  await page.getByLabel("Import dmv-export.json").setInputFiles(await download.path());
   await expect(page.getByRole("heading", { name: "Imported 2 characters" })).toBeVisible();
   await page.getByRole("button", { name: "Ser Aldric", exact: true }).click();
   await expect(page.getByText("Grappler (Custom)").first()).toBeVisible();

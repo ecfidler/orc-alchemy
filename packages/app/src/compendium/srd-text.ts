@@ -16,6 +16,9 @@ export const MARKED_LINK = /\[\[([^:|\]]+):([^|\]]+)\|(.+?)\]\]/g;
  */
 export type Block = string | { lead: string; text: string } | { list: string[] } | { table: { columns: string[]; rows: string[][] } } | { heading: string };
 
+/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:" or "Spell save DC =". */
+export const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
+
 /** A string of a block without its marks: the text of each marked link, and italic text as plain text. */
 const unmarked = (text: string) => text.replace(MARKED_LINK, "$3").replace(/_(.+?)_/g, "$1");
 
@@ -28,11 +31,40 @@ export function blocksText(blocks: readonly Block[]): string {
   return blocks
     .flatMap((block) => {
       if (typeof block === "string") return [unmarked(block)];
-      if ("lead" in block) return [`${unmarked(block.lead)}. ${unmarked(block.text)}`];
+      if ("lead" in block) return [`${unmarked(leadText(block.lead))} ${unmarked(block.text)}`];
       if ("list" in block) return block.list.map(unmarked);
       return [];
     })
     .join(" ");
+}
+
+/** A name to look up. The engine, a record and the SRD text can differ in the apostrophe, the hyphen, and the period after a lead. */
+export const plainName = (name: string) => name.replace(/\.$/, "").replaceAll("\u2019", "'").replaceAll("-", " ").toLowerCase();
+
+/** The name in a small heading. */
+export const headingOf = (block: Block) => (typeof block === "object" && "heading" in block ? block.heading : undefined);
+
+/** Where a part of a text is: its first block, and the block after its last one. */
+export interface PartRange {
+  from: number;
+  to: number;
+}
+
+/** The part of the text under the name: from the block that `startOf` gives the name for, to the next one that it gives a name for. */
+export function partRange(text: readonly Block[], name: string, startOf: (block: Block) => string | undefined): PartRange | undefined {
+  const from = text.findIndex((block) => plainName(startOf(block) ?? "") === plainName(name));
+  if (from < 0) return undefined;
+  const next = text.findIndex((block, i) => i > from && startOf(block) !== undefined);
+  return { from, to: next < 0 ? text.length : next };
+}
+
+/** The part of a feature of the class, or of one of its subclasses, under the name (partRange). The first feature that has the name counts. */
+export function srdFeaturePart(srd: SrdClass, name: string, startOf: (block: Block) => string | undefined): Block[] | undefined {
+  for (const { text } of [...srd.features, ...srd.subclasses.flatMap((s) => s.features)]) {
+    const range = partRange(text, name, startOf);
+    if (range) return text.slice(range.from, range.to);
+  }
+  return undefined;
 }
 
 /**
@@ -41,16 +73,9 @@ export function blocksText(blocks: readonly Block[]): string {
  * class in a subclass form show it (ORC-477).
  */
 export function srdFeatureText(srd: SrdClass | undefined, name: string): string {
-  const features = [...(srd?.features ?? []), ...(srd?.subclasses.flatMap((s) => s.features) ?? [])];
-  const feature = features.find((f) => f.name === name);
-  if (feature) return blocksText(feature.text);
-  for (const { text } of features) {
-    const at = text.findIndex((block) => typeof block === "object" && "heading" in block && block.heading === name);
-    if (at < 0) continue;
-    const end = text.findIndex((block, i) => i > at && typeof block === "object" && "heading" in block);
-    return blocksText(text.slice(at + 1, end < 0 ? undefined : end));
-  }
-  return "";
+  if (srd === undefined) return "";
+  const feature = [...srd.features, ...srd.subclasses.flatMap((s) => s.features)].find((f) => f.name === name);
+  return blocksText(feature?.text ?? srdFeaturePart(srd, name, headingOf)?.slice(1) ?? []);
 }
 
 /** A trait of a race, or the feature of a background: its name and its text. */
@@ -91,13 +116,10 @@ export interface SrdRace {
  */
 export function srdTraitTexts(race: SrdRace, subrace?: string): TraitTextOf {
   const traits = [...race.traits, ...(race.subraces.find((s) => s.name === subrace)?.traits ?? [])];
-  const texts = new Map(traits.map((t) => [traitKey(t.name), blocksText(t.text)]));
-  if (race.facts.darkvision) texts.set(traitKey("Darkvision"), race.facts.darkvision);
-  return (name) => texts.get(traitKey(name));
+  const texts = new Map(traits.map((t) => [plainName(t.name), blocksText(t.text)]));
+  if (race.facts.darkvision) texts.set(plainName("Darkvision"), race.facts.darkvision);
+  return (name) => texts.get(plainName(name));
 }
-
-/** A trait name to look up: the SRD text has curly apostrophes, and a record can have straight ones ("Artificer's Lore"). */
-const traitKey = (name: string) => name.replaceAll("\u2019", "'").toLowerCase();
 
 /** A background. The SRD background has no tool proficiencies, so it has no `tools` fact. */
 export interface SrdBackground {
@@ -161,12 +183,53 @@ export interface SrdClass {
   subclasses: SrdSubclass[];
 }
 
+/** An item with a name and a text: an armor, a weapon property, or the special text of a weapon (ORC-555). */
+export interface SrdItemText {
+  key: string;
+  name: string;
+  text: Block[];
+}
+
+/** A group of gear, such as "Musical Instrument": the SRD paragraph that each item of the group shows. */
+export interface SrdGearGroup {
+  key: string;
+  name: string;
+  text: Block[];
+}
+
+/**
+ * A gear item, by its engine key. An item has its own `text`, or the key of its `group`, or neither: an item with only
+ * facts. `name` is the name in the SRD text: the lead of its paragraph, or the name of its table row. An item of a group
+ * has no name; the group has the SRD name.
+ */
+export interface SrdGearItem {
+  key: string;
+  name?: string;
+  text?: Block[];
+  group?: string;
+}
+
+/** gear.json: the groups and the items. */
+export interface SrdGear {
+  groups: SrdGearGroup[];
+  items: SrdGearItem[];
+}
+
+/** weapon-properties.json: the text of each property, and the special text of the Lance and the Net. */
+export interface SrdWeaponProperties {
+  properties: SrdItemText[];
+  special: SrdItemText[];
+}
+
 /** The content of each text file. */
 export interface SrdTextFiles {
   races: SrdRace[];
   backgrounds: SrdBackground[];
   feats: SrdFeat[];
   invocations: SrdInvocation[];
+  gear: SrdGear;
+  armor: SrdItemText[];
+  "weapon-properties": SrdWeaponProperties;
 }
 
 // One import for each file, with its literal path, so that the bundler makes a chunk for each.
@@ -175,6 +238,9 @@ const IMPORTS: Record<keyof SrdTextFiles, () => Promise<{ default: unknown }>> =
   backgrounds: () => import("./srd/backgrounds.json"),
   feats: () => import("./srd/feats.json"),
   invocations: () => import("./srd/invocations.json"),
+  gear: () => import("./srd/gear.json"),
+  armor: () => import("./srd/armor.json"),
+  "weapon-properties": () => import("./srd/weapon-properties.json"),
 };
 
 // One import for each class, for the same reason. A class entry loads only the file of its class.

@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useRef, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { TOAST_DURATION, Toast } from "./Toast.tsx";
 
@@ -30,7 +30,7 @@ function Page({ text = "5 damage.", withNote = false }: { text?: string; withNot
         status={said.text}
         statusKey={said.key}
         noteName="Test note"
-        note={shown ? { text: "Roll a save.", action: { label: "Dismiss", name: "Dismiss the test note", onClick: () => setShown(false) } } : null}
+        note={shown ? { text: "Roll a save.", dismiss: { name: "Dismiss the test note", onClick: () => setShown(false) } } : null}
       />
     </>
   );
@@ -108,10 +108,10 @@ test("the status does not hide while the pointer is on the toast", () => {
   expect(toast.isConnected).toBe(true);
 });
 
-test("a click on the note's action that sends no pointerleave does not hold the next status", () => {
+test("a click on the X of the note that sends no pointerleave does not hold the next status", () => {
   render(<Page withNote />);
   fireEvent.click(screen.getByRole("button", { name: "Act" }));
-  const dismiss = within(note()).getByRole("button", { name: "Dismiss the test note" });
+  const dismiss = screen.getByRole("button", { name: "Dismiss the test note" });
   fireEvent.pointerOver(dismiss);
   // The click takes the note away from under the pointer, and no pointerleave comes.
   fireEvent.click(dismiss);
@@ -126,7 +126,7 @@ test("a click on the note's action that sends no pointerleave does not hold the 
 test("the status does not hide while the focus is on the toast", () => {
   render(<Page withNote />);
   fireEvent.click(screen.getByRole("button", { name: "Act" }));
-  const dismiss = within(note()).getByRole("button", { name: "Dismiss the test note" });
+  const dismiss = screen.getByRole("button", { name: "Dismiss the test note" });
   act(() => dismiss.focus());
   wait(TOAST_DURATION * 2);
   expect(status().textContent).toBe("5 damage.");
@@ -136,21 +136,42 @@ test("the status does not hide while the focus is on the toast", () => {
   expect(status().textContent).toBe("");
 });
 
-test("the note is a named status with its action; it stays after the time, and the action takes it away", () => {
+test("the note is a named status with an X out of the live region; it stays after the time, and the X takes it away", () => {
   render(<Page withNote />);
   expect(note().getAttribute("aria-live")).toBe("polite");
-  expect(note().textContent).toBe("Roll a save. Dismiss");
+  expect(note().textContent).toBe("Roll a save.");
   wait(TOAST_DURATION * 2);
-  expect(note().textContent).toBe("Roll a save. Dismiss");
-  fireEvent.click(within(note()).getByRole("button", { name: "Dismiss the test note" }));
+  expect(note().textContent).toBe("Roll a save.");
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss the test note" }));
   expect(note().textContent).toBe("");
+  expect(screen.queryByRole("button", { name: "Dismiss the test note" })).toBeNull();
 });
 
-test("after the note's action, the focus goes back to where it was before it came into the toast", () => {
+test("the note and the status have the same X, the pixel icon (ORC-578)", () => {
+  render(<Page withNote />);
+  fireEvent.click(screen.getByRole("button", { name: "Act" }));
+  const xs = ["Dismiss the test note", "Dismiss the message"].map((name) => screen.getByRole("button", { name }));
+  expect(xs.map((x) => [x.className, x.textContent, x.querySelectorAll("svg.ui-icon").length])).toEqual([
+    ["ui-x-button ui-toast-x", "", 1],
+    ["ui-x-button ui-toast-x", "", 1],
+  ]);
+  expect(note().contains(xs[0]!)).toBe(false);
+});
+
+test('a note can have an action and no X, for example "Try again"', () => {
+  const onClick = vi.fn();
+  render(<Toast status="" statusKey={0} noteName="Test note" note={{ text: "It did not load.", action: { label: "Try again", onClick } }} />);
+  expect(note().textContent).toBe("It did not load.");
+  expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Try again"]);
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(onClick).toHaveBeenCalledOnce();
+});
+
+test("after the X of the note, the focus goes back to where it was before it came into the toast", () => {
   render(<Page withNote />);
   const other = screen.getByRole("button", { name: "Other" });
   act(() => other.focus());
-  const dismiss = within(note()).getByRole("button", { name: "Dismiss the test note" });
+  const dismiss = screen.getByRole("button", { name: "Dismiss the test note" });
   act(() => dismiss.focus());
   fireEvent.click(dismiss);
   expect(document.activeElement).toBe(other);
@@ -159,6 +180,35 @@ test("after the note's action, the focus goes back to where it was before it cam
   wait(TOAST_DURATION);
   wait(200);
   expect(status().textContent).toBe("");
+});
+
+/** A page whose Undo takes away the row that had the focus. */
+function GonePage() {
+  const [row, setRow] = useState(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  return (
+    <>
+      <h1 ref={heading} tabIndex={-1}>
+        Rows
+      </h1>
+      {row && <button type="button">Row</button>}
+      <Toast
+        status=""
+        statusKey={0}
+        fallbackFocus={heading}
+        note={row ? { text: "The row is here.", action: { label: "Undo", onClick: () => setRow(false) } } : null}
+      />
+    </>
+  );
+}
+
+test("when the action of the note takes away the element that had the focus, the focus goes to the fallback (ORC-607)", () => {
+  render(<GonePage />);
+  act(() => screen.getByRole("button", { name: "Row" }).focus());
+  const undo = screen.getByRole("button", { name: "Undo" });
+  act(() => undo.focus());
+  fireEvent.click(undo);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Rows" }));
 });
 
 test("the X of the status hides it at once, and is out of the live region (ORC-372)", () => {

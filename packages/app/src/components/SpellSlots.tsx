@@ -54,13 +54,12 @@ function PactWord() {
   return <span className="font-serif font-semibold">Pact</span>;
 }
 
-/** The name of the "Pact" entry of the block: "Pact 2nd", with the slot level under the word in a column. */
+/** The name of the "Pact" entry of the block: "Pact (2nd)", with the slot level under the word in a column. */
 function PactEntryName({ level, column }: { level: number; column: boolean }) {
   return (
     <>
       <PactWord />
-      {column ? <br /> : " "}
-      {ordinal(level)}
+      {column ? <br /> : " "}({ordinal(level)})
     </>
   );
 }
@@ -174,7 +173,7 @@ function Entry({
   const isPact = slots.group === "pact";
   const name = isPact ? <PactEntryName level={slots.level} column={column} /> : ordinal(slots.level);
   // The visible name starts the accessible name of the Pact link, so a user of voice control can say it.
-  const goTo = isPact ? `Pact ${ordinal(slots.level)}, go to ${levelHeading(slots.level)}` : `Go to ${levelHeading(slots.level)}`;
+  const goTo = isPact ? `Pact (${ordinal(slots.level)}), go to ${levelHeading(slots.level)}` : `Go to ${levelHeading(slots.level)}`;
   const size = column ? "text-[15px] leading-[1.15]" : "text-base";
   const link: ReactNode = onGoTo ? (
     // A dotted underline shows that the name goes somewhere, and the tooltip says where (ORC-487). The padding makes

@@ -36,8 +36,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is
     [`docs/design/2024-content-format.md`](../../docs/design/2024-content-format.md).
-  - `srd51-schema.ts` (Zod 4) and `srd51-load.ts` validate 2014 (SRD 5.1)
-    content packs with bare DMV keys (Contract C3).
+  - `srd51-schema.ts`, `srd51-class-schema.ts`, `srd51-origin-schema.ts`,
+    `srd51-monster-schema.ts`, and `srd51-load.ts` validate 2014 (SRD 5.1)
+    content packs, classes, subclasses, origins, invocations, boons,
+    monsters, and resources with bare DMV keys (Contract C3).
   - `zod-issues.ts` and `pack-validation.ts` share Zod issue mapping and
     pack-envelope checks across both loaders.
 - `rules2014/` is the 2014 (SRD 5.1) rules engine (ORC-539).
@@ -49,9 +51,23 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   - `content.ts` resolves records with 3-layer precedence
     (`characterCustom` > enabled packs > built-in SRD 5.1) and exposes
     `srd51Catalogs`.
+  - `class-builder.ts`, `class-effects.ts`, `class-selections.ts`, and
+    `resources.ts` compile 2014 classes, subclasses, declarative effects,
+    choices, starting equipment, scaled feature uses, and shared resource
+    pools (ORC-240).
+  - `origin-builder.ts`, `origin-choices.ts`, and `invocation-builder.ts`
+    compile 2014 races, subraces, backgrounds, feats, Eldritch Invocations,
+    Pact Boons, and dynamic Dragonborn Breath Weapon scaling (ORC-541,
+    ORC-495).
   - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
     armor, weapons, gear, treasure, magic items, attunement gating, and
-    4-level item uses.
+    4-level item uses. The app reads the text of a homebrew magic item with
+    `readItemUses` of `item-uses-suggestions.ts`
+    (`@orc-alchemy/engine/2014/item-uses-suggestions`), which loads no other
+    module.
+  - `spell-slots.ts`, `spellcasting.ts`, and `cantrip-attacks.ts` compute
+    single-class and multiclass spell slots, Pact Magic, prepared spells,
+    innate spells, Mystic Arcanum, and structured cantrip attacks.
   - `template.ts`, `evaluate.ts`, and `lifecycle.ts` build the 2014 template,
     evaluate `Entity2014`, and run tree and class lifecycle mutations.
 - `rules2024/` is the 2024 (SRD 5.2.1) rules engine.
@@ -76,28 +92,33 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   (ORC-237). Its README has the rules and the plan of the 14 characters.
 - `srd52/srd52.test.ts` compares the built-in pack with the text of the SRD
   5.2.1 PDF, in `srd52/fixtures/`.
+- `rules2014/srd51-costs.test.ts` compares the costs in `srd51.json` with
+  the cost tables of the SRD 5.1 text, in `rules2014/fixtures/`.
 
 `content/` holds the built-in packs `srd51.json` (SRD 5.1) and `srd52.json`
-(SRD 5.2.1), the on-demand monsters pack `srd52-monsters.json`, their
-provenance files (`srd51.provenance.json`, `srd52.provenance.json`, and
+(SRD 5.2.1), the on-demand monsters packs `srd51-monsters.json` and
+`srd52-monsters.json`, their provenance files (`srd51.provenance.json`,
+`srd51-monsters.provenance.json`, `srd52.provenance.json`, and
 `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
-`scripts/` makes them, the differential corpus, and the 2014 difference report (ORC-98, ORC-224, ORC-236, ORC-239, ORC-539):
+`scripts/` makes them, the differential corpus, and the 2014 difference report (ORC-98, ORC-224, ORC-236, ORC-239, ORC-539, ORC-541):
 
 ```bash
-bun run import-srd51                                          # writes content/srd51.json and provenance
+bun run import-srd51                                          # writes content/srd51.json, srd51-monsters.json, and provenance
 bun run import-srd <5e-srd-api checkout>                      # writes 2024 packs in content/
 bun run import-srd <5e-srd-api checkout> --check              # compares a new run with content/
 bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
+bun run extract-srd51-cost-text <SRD-OGL_V5.1.txt>            # writes src/rules2014/fixtures/
 bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
 bun run diff-report [--out <dir>] [--corpus-dir <dir>] [--suite all|golden|legacy|corpus] [--quiet] # compares @pubdoor/dmv vs 2014 engine
 ```
 
 The 2024 content format spec, section _The source data_, gives the steps for
 `srd52.json`. After that import, `content/srd52.json` is the source: rules
-tickets add effects to it by hand. `content/srd51.json` is regenerated
-deterministically from `@pubdoor/dmv` and the curated SRD 5.1 tables in
-`scripts/srd51-*.ts` with `bun run import-srd51`.
+tickets add effects to it by hand. `content/srd51.json` and
+`content/srd51-monsters.json` are regenerated deterministically from
+`@pubdoor/dmv` and the curated SRD 5.1 tables in `scripts/srd51-*.ts` with
+`bun run import-srd51`.
 
 `scripts/generate-corpus.ts` generates the 2014 differential corpus in
 `fixtures/corpus/` (ORC-98). `scripts/diff-report.ts` evaluates every golden,

@@ -1,7 +1,7 @@
 // The rules of a class block that are not its Choices or its hit points (ORC-351, docs/design/character-builder.md
 // "The class block" and "A second class"): the level of a class and of the character, a higher level of a class and
 // the highest levels, the left mark of a closed block, the class that the character cannot take as a second class and
-// what it needs, and the character level at which no class can be added.
+// what it needs, the character level at which no class can be added, and the class that Level up raises.
 
 import type { BuilderOption, BuilderSelection, BuilderStep } from "./builder.ts";
 import { choiceLevels, IMPROVEMENT_KEY } from "./class-choices.ts";
@@ -26,6 +26,18 @@ const CHARACTER_LEVEL_TEXT = `A character has ${MAX_CHARACTER_LEVEL} levels at m
 /** True when the character can have one more class: its level is below MAX_CHARACTER_LEVEL. "Add a class" is disabled else. */
 export const canAddClass = (characterLevel: number) => characterLevel < MAX_CHARACTER_LEVEL;
 
+/** The class selection of the builder steps of a character. */
+export const classSelection = (steps: BuilderStep[]) => steps.find(({ name }) => name === "Class")?.selections.find(({ key }) => key === "class");
+
+/**
+ * The class options of the character, in the order of its picks and not of the options: the first pick is the first
+ * class. A class of a pack that is not loaded has no option, so it is not in the list.
+ */
+export function characterClasses(steps: BuilderStep[]): BuilderOption[] {
+  const selection = classSelection(steps);
+  return (selection?.selected ?? []).flatMap((key) => selection!.options.find((option) => option.key === key) ?? []);
+}
+
 /** The level of a class option: the picks of its levels selection. */
 export const classLevel = (option: BuilderOption) => option.selections.find((s) => s.key === "levels")?.selected.length ?? 1;
 
@@ -44,6 +56,22 @@ export function levelRefusal(options: BuilderOption[], classKey: string, level: 
   const now = option === undefined ? 0 : classLevel(option);
   if (level > now && characterLevel(options) - now + level > MAX_CHARACTER_LEVEL) return CHARACTER_LEVEL_TEXT;
   return null;
+}
+
+/** The class that the Level up popup opens with on the sheet: the one with the highest level, or the first of equals; null with none. */
+export function defaultClass(classes: { key: string; level: number }[]): string | null {
+  // A class of a pack that is not loaded has the level 0: the app cannot raise it.
+  const [highest] = classes.filter(({ level }) => level > 0).sort((a, b) => b.level - a.level);
+  return highest?.key ?? null;
+}
+
+/**
+ * Why the character cannot get a level, as the tooltip of the disabled Level up button; null when it can. `classKey` is
+ * the class that would get the level, null with none (defaultClass).
+ */
+export function levelUpRefusal(totalLevel: number, classKey: string | null): string | null {
+  if (totalLevel >= MAX_CHARACTER_LEVEL) return `You cannot level up: level ${MAX_CHARACTER_LEVEL} is the highest level.`;
+  return classKey === null ? "You cannot level up: choose a class in the character builder first." : null;
 }
 
 /**

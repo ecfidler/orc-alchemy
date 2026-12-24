@@ -32,8 +32,8 @@ const DIALOGS: Record<RestKind, (props: RestDialogProps & { random?: () => numbe
 
 /**
  * The Rest button of the action row, with the moon icon: a menu of the
- * rests (Dawn only with Dawn uses), and the dialog of each. Dawn stays in
- * the menu, disabled, with the note "nothing spent" when no Dawn use is
+ * rests (Dawn recharge only with Dawn uses), and the dialog of each. Dawn recharge stays in
+ * the menu, disabled, with the note "nothing to recharge" when no Dawn use is
  * spent (ORC-486). At the close of a dialog, the focus goes back to the
  * button.
  */
@@ -53,7 +53,7 @@ export function RestButton({ sheet, onRest, onOpen, onRefusal, random }: RestBut
         icon="moon"
         size="normal"
         buttonRef={button}
-        items={restKinds(sheet).map((entry) => [entry, REST_NAMES[entry], entry === "dawn" && !dawnSpent ? "nothing spent" : undefined] as const)}
+        items={restKinds(sheet).map((entry) => [entry, REST_NAMES[entry], entry === "dawn" && !dawnSpent ? "nothing to recharge" : undefined] as const)}
         disabledValues={dawnSpent ? undefined : (["dawn"] as RestKind[])}
         onPick={(entry) => {
           onOpen?.();

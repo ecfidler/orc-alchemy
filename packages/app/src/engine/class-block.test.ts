@@ -1,6 +1,6 @@
 // The rules of a class block (ORC-351, docs/design/character-builder.md "The class block" and "A second class"): a
 // second class that the character cannot take and what it needs, the highest character level, the left mark of a
-// closed block, and Remove of a class with picks.
+// closed block, Remove of a class with picks, and the class that Level up raises.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
@@ -12,7 +12,9 @@ import {
   classLevel,
   classNeeds,
   classStepLines,
+  defaultClass,
   levelRefusal,
+  levelUpRefusal,
   needsReason,
   needsText,
   raiseLevel,
@@ -203,4 +205,22 @@ test("Remove of the first class with picks: the question lists its picks; the ne
   const [wizard] = classHitPoints(after, built, [option("wizard")]);
   expect(wizard.levels).toEqual([{ level: 1, path: null, value: 6, stored: null }]);
   expect(wizard.total).toBe(built["max-hit-points"]);
+});
+
+const classes = (...list: [key: string, level: number][]) => list.map(([key, level]) => ({ key, level }));
+
+test("the class with the highest level is picked, and the first of equals", () => {
+  expect(defaultClass(classes(["fighter", 3], ["rogue", 5]))).toBe("rogue");
+  expect(defaultClass(classes(["fighter", 3], ["rogue", 3]))).toBe("fighter");
+  // A class of a pack that is not loaded has the level 0.
+  expect(defaultClass(classes(["rune-knight", 0], ["rogue", 1]))).toBe("rogue");
+  expect(defaultClass(classes(["rune-knight", 0]))).toBeNull();
+  expect(defaultClass([])).toBeNull();
+});
+
+test("a character at level 20 or more, or with no class to raise, cannot level up, and the text gives the reason", () => {
+  expect(levelUpRefusal(19, "fighter")).toBeNull();
+  for (const level of [20, 21]) expect(levelUpRefusal(level, "fighter")).toBe("You cannot level up: level 20 is the highest level.");
+  expect(levelUpRefusal(20, null)).toBe("You cannot level up: level 20 is the highest level.");
+  expect(levelUpRefusal(0, null)).toBe("You cannot level up: choose a class in the character builder first.");
 });

@@ -1,0 +1,182 @@
+// Regression tests for ORC-240 review fixes: repeatable starting-equipment picks,
+// non-repeatable explicit-feature feats, unsorted stepAt2014, shared resource text,
+// clean SRD features without synthetic stubs, Oath of Devotion Channel Divinity,
+// Monk Empty Body, subclass choice IDs, and Cleric warhammer category proficiency.
+
+import { describe, expect, it } from "vitest";
+import { addClass, emptyCharacter, evaluate, getRecord, select, setClassLevel } from "../facade.ts";
+import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
+import { type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
+import type { AbilityScores2014, Entity2014 } from "./built.ts";
+import { resolveFeaturesAndResources2014, stepAt2014 } from "./resources.ts";
+import { setAbilityScores } from "./template.ts";
+
+const OPTS = { rules: "2014" } as const;
+
+function makeHero(scores: Partial<AbilityScores2014> = {}): Entity2014 {
+  const base: AbilityScores2014 = { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14, ...scores };
+  return setAbilityScores(emptyCharacter("2014"), base, "manual-entry");
+}
+
+function makePack(id: string, data: Partial<Pack2014>): Pack2014 {
+  const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
+  return {
+    format: FORMAT,
+    version: CURRENT_VERSION,
+    rules: "2014",
+    pack: { id, name: id, version: "1.0.0" },
+    ...emptyLists,
+    exhaustionLevels: [],
+    deathSaveRules: [],
+    ...data,
+  } as Pack2014;
+}
+
+describe("ORC-240 review regression tests", () => {
+  it("allows Ranger to pick two identical simple melee weapons in starting equipment", () => {
+    let ranger = addClass(makeHero(), "ranger", OPTS);
+    const weaponSel = ["class", "ranger", "starting-equipment-melee-weapon"];
+    const subSel = [...weaponSel, "simple-melee-weapon", "starting-equipment-simple-melee-weapon"];
+    ranger = select(ranger, weaponSel, "simple-melee-weapon", OPTS);
+    ranger = select(ranger, subSel, "club", OPTS);
+    ranger = select(ranger, subSel, "club", OPTS);
+    const { built, problems } = evaluate(ranger, OPTS);
+    expect(problems).toEqual([]);
+    expect(built.inventory.filter((i) => i.key === "club")).toHaveLength(2);
+  });
+
+  it("flags duplicate picks of a non-repeatable feat that defines explicit features", () => {
+    const featPack = makePack("explicit-feat-pack", {
+      feats: [
+        {
+          key: "alert-custom",
+          name: "Alert Custom",
+          features: [{ id: "custom/alert", name: "Alert Custom", text: "+5 initiative", source: "alert-custom", section: "trait" }],
+        },
+      ],
+    });
+    const opts = { rules: "2014" as const, packs: [featPack] };
+    const dupEntity: Entity2014 = {
+      selections: [
+        { key: "feats", options: [{ key: "alert-custom" }] },
+        {
+          key: "class",
+          options: [
+            {
+              key: "fighter",
+              selections: [
+                {
+                  key: "levels",
+                  options: [
+                    { key: "level-1" },
+                    { key: "level-2" },
+                    { key: "level-3" },
+                    {
+                      key: "level-4",
+                      selections: [
+                        {
+                          key: "asi-or-feat",
+                          option: { key: "feat", selections: [{ key: "feats", option: { key: "alert-custom" } }] },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const { problems } = evaluate(dupEntity, opts);
+    expect(problems.some((p) => p.kind === "prerequisite" && p.reason.includes("Alert Custom"))).toBe(true);
+  });
+
+  it("handles unsorted steps in stepAt2014 and omits undefined text on merged shared resources", () => {
+    const unsorted = [
+      { from: 17, value: 6 },
+      { from: 1, value: 2 },
+      { from: 12, value: 5 },
+      { from: 6, value: 4 },
+    ];
+    expect(stepAt2014(unsorted, 1)).toBe(2);
+    expect(stepAt2014(unsorted, 5)).toBe(2);
+    expect(stepAt2014(unsorted, 6)).toBe(4);
+    expect(stepAt2014(unsorted, 16)).toBe(5);
+    expect(stepAt2014(unsorted, 17)).toBe(6);
+
+    const { resources } = resolveFeaturesAndResources2014({
+      existingFeatures: [],
+      pendingFeatures: [],
+      pendingResources: [
+        {
+          classKey: "cleric",
+          source: "Cleric",
+          spec: { key: "cd", name: "Channel Divinity", level: 2, shared: "cd", amount: { kind: "number", value: 1 }, rest: [{ rest: "short", amount: "all" }] },
+        },
+        {
+          classKey: "paladin",
+          source: "Paladin",
+          spec: { key: "cd", name: "Channel Divinity", level: 3, shared: "cd", amount: { kind: "number", value: 1 }, rest: [{ rest: "short", amount: "all" }] },
+        },
+      ],
+      slotCostTags: [],
+      classLevels: { cleric: 2, paladin: 3 },
+      totalLevel: 5,
+      proficiencyBonus: 3,
+      abilityModifiers: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    });
+    expect(Object.hasOwn(resources[0], "text")).toBe(false);
+  });
+
+  it("omits synthetic scaling stubs, replaces Oath of Devotion Channel Divinity cleanly, and avoids duplicate Monk Empty Body", () => {
+    const stubPattern = /\(\d+d\d+\)|\((?:3rd|5th|7th|9th|13th|17th) Level\)|Extra Attack \([23]\)|Martial Arts \(d\d+\)|Unarmored Movement \(\+/;
+    for (const key of ["fighter", "monk", "rogue", "paladin"]) {
+      const rec = getRecord("classes", key, OPTS);
+      expect(rec?.features?.some((f) => stubPattern.test(f.name))).toBe(false);
+    }
+    for (const key of ["life-domain", "oath-of-devotion"]) {
+      const rec = getRecord("subclasses", key, OPTS);
+      expect(rec?.features?.some((f) => stubPattern.test(f.name))).toBe(false);
+    }
+
+    // Oath of Devotion Paladin 3 has a single Channel Divinity feature and it is in resource.replaces
+    let pal = setClassLevel(addClass(makeHero(), "paladin", OPTS), "paladin", 3, OPTS);
+    pal = select(pal, ["class", "paladin", "levels", "level-3", "sacred-oath"], "oath-of-devotion", OPTS);
+    const palBuilt = evaluate(pal, OPTS).built;
+    const cdFeatures = palBuilt.features.filter((f) => f.name === "Channel Divinity");
+    expect(cdFeatures.map((f) => f.id)).toEqual(["subclass/paladin/oath-of-devotion/channel-divinity"]);
+    expect(palBuilt.resources.find((r) => r.key === "channel-divinity")?.replaces).toEqual(["subclass/paladin/oath-of-devotion/channel-divinity"]);
+
+    // Monk 18 has Empty Body: Invisibility and Astral Projection without a duplicate unlinked Empty Body
+    const monk18 = evaluate(setClassLevel(addClass(makeHero(), "monk", OPTS), "monk", 18, OPTS), OPTS).built;
+    expect(monk18.features.some((f) => f.name === "Empty Body")).toBe(false);
+    expect(monk18.features.some((f) => f.name === "Empty Body: Invisibility" && f.resourceId === "resource/monk/ki")).toBe(true);
+    expect(monk18.features.some((f) => f.name === "Empty Body: Astral Projection" && f.resourceId === "resource/monk/ki")).toBe(true);
+
+    // Hunter subclass choice option uses subclass/<class>/<subclass>/<option> feature id
+    let ranger = setClassLevel(addClass(makeHero(), "ranger", OPTS), "ranger", 3, OPTS);
+    ranger = select(ranger, ["class", "ranger", "levels", "level-3", "ranger-archetype"], "hunter", OPTS);
+    ranger = select(ranger, ["class", "ranger", "levels", "level-3", "ranger-archetype", "hunter", "hunters-prey"], "colossus-slayer", OPTS);
+    expect(evaluate(ranger, OPTS).built.features.find((f) => f.name === "Colossus Slayer")?.id).toBe("subclass/ranger/hunter/colossus-slayer");
+  });
+
+  it("checks weapon-category proficiency for Cleric starting equipment warhammer", () => {
+    const martialPack = makePack("martial-race-pack", {
+      races: [{ key: "war-born", name: "War-Born", weaponProficiencies: ["martial"] }],
+    });
+    const opts = { rules: "2014" as const, packs: [martialPack] };
+
+    const plainCleric = addClass(makeHero(), "cleric", opts);
+    const plainWarhammer = evaluate(plainCleric, opts)
+      .selections.find((s) => s.key === "starting-equipment-cleric-weapon")
+      ?.options.find((o) => o.key === "warhammer");
+    expect(plainWarhammer?.available).toBe(false);
+
+    const martialCleric = select(plainCleric, ["race"], "war-born", opts);
+    const martialWarhammer = evaluate(martialCleric, opts)
+      .selections.find((s) => s.key === "starting-equipment-cleric-weapon")
+      ?.options.find((o) => o.key === "warhammer");
+    expect(martialWarhammer?.available).toBe(true);
+  });
+});

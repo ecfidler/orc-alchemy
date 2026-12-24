@@ -147,7 +147,7 @@ export function hitDieText({ die, constitution, otherPerLevel }: ClassHitPoints)
 }
 
 /** The engine's write of the hit points of the level at `path`. */
-const write = (e: Engine, entity: StrictEntity, path: string[], method: HitPointsMethod, value: number, content?: Content) =>
+export const writeHitPoints = (e: Engine, entity: StrictEntity, path: string[], method: HitPointsMethod, value: number, content?: Content) =>
   e.setField(entity, [...path, method], value, content) as StrictEntity;
 
 /**
@@ -169,10 +169,10 @@ export function setHitPointsMethod(
   for (const { level, path, stored } of hp.levels) {
     if (path === null) continue;
     const before = kept.find((l) => l.level === level);
-    if (method === "average") next = write(e, next, path, "average", average, content);
+    if (method === "average") next = writeHitPoints(e, next, path, "average", average, content);
     else if (before?.value != null && (before.stored === "roll" || before.stored === "manual-entry"))
-      next = write(e, next, path, before.stored, before.value, content);
-    else if (stored === "average") next = write(e, next, path, "manual-entry", average, content);
+      next = writeHitPoints(e, next, path, before.stored, before.value, content);
+    else if (stored === "average") next = writeHitPoints(e, next, path, "manual-entry", average, content);
   }
   return next;
 }
@@ -193,7 +193,7 @@ export function keptLevels(
 
 /** The entity with a number typed in for the level at `path`. */
 export const typeHitPoints = (e: Engine, entity: StrictEntity, path: string[], value: number, content?: Content) =>
-  write(e, entity, path, "manual-entry", value, content);
+  writeHitPoints(e, entity, path, "manual-entry", value, content);
 
 /**
  * The entity with a roll of the die at each of the levels (a roll button, or Roll all with each level that can
@@ -202,7 +202,7 @@ export const typeHitPoints = (e: Engine, entity: StrictEntity, path: string[], v
 export function rollLevels(e: Engine, entity: StrictEntity, hp: ClassHitPoints, levels: number[], random: () => number = Math.random, content?: Content) {
   let next = entity;
   for (const { level, path } of hp.levels)
-    if (path !== null && levels.includes(level)) next = write(e, next, path, "roll", rollHitPoints(hp.die, random), content);
+    if (path !== null && levels.includes(level)) next = writeHitPoints(e, next, path, "roll", rollHitPoints(hp.die, random), content);
   return next;
 }
 
@@ -219,6 +219,6 @@ export function withAverageHitPoints(e: Engine, entity: StrictEntity, classKey: 
   let next = entity;
   for (const s of selections)
     if (s.key === "hit-points" && s.actualPath[0] === "class" && s.actualPath[1] === classKey && s.selected.length === 0)
-      next = write(e, next, s.actualPath, "average", averageHitPoints(die), content);
+      next = writeHitPoints(e, next, s.actualPath, "average", averageHitPoints(die), content);
   return next;
 }

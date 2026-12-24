@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T03:33:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -89,7 +89,9 @@ In this document:
 * The Customize dialog and the Custom Origin dialog of the
   [Homebrew forms spec](homebrew-forms.md#customize) do not change. Only
   the buttons that open them move.
-* The Level up wizard is a later project.
+* The Level up popup, which adds one level to a class, has its own spec:
+  the [Level up spec](level-up.md). This document has only its button in
+  the class block.
 
 # General rules
 
@@ -124,9 +126,11 @@ and after the change.
 The builder does not say in a sentence how many picks are left.[^orc-330]
 
 * The "Still to do" list and the line "Every choice is made." go.
-* A **left mark** is a yellow inline note with a count: "2 left". It
-  shows on the step in the rail as the number only, and at the right of
-  the heading of each selection.
+* A **left mark** is a yellow inline note that says what to do and how
+  many: "Choose 2". Until ORC-572 it said "2 left", which a user who is
+  new to the 5e rules could not read.[^orc-572] It shows on the step in
+  the rail as the number only, and at the right of the heading of each
+  selection.
 * A selection with too many picks has a red mark, "Remove 1". The step
   in the rail shows the red mark too.
 * A selection with no pick left shows a check icon and "Done".
@@ -134,7 +138,7 @@ The builder does not say in a sentence how many picks are left.[^orc-330]
 * A selection heading with a mark does not show the name of its step
   again. On the Class, Background and Race steps, the heading of the
   main selection shows only the mark. The name stays in the heading for a screen
-  reader: "Race, 1 left".[^orc-429]
+  reader: "Race, Choose 1".[^orc-429]
 * The rail counts each pick one time, on the step where the player
   makes the pick.
 
@@ -153,7 +157,7 @@ A change that removes picks asks first.[^orc-333] [^orc-335]
 * The question is the ui `AlertDialog`. Its title names the change:
   "Replace Half-Elf with Dwarf?", "Lower Fighter to level 3?", "Remove
   Rogue?".
-* The body is the line "These picks go:" and a list. Each row has the
+* The body is the line "This removes these picks:" and a list. Each row has the
   step or the level at the left, and the selection and the pick at the
   right: "Proficiencies", "Skills: Perception, Stealth".
 * The buttons are Cancel and the action. The table below gives the
@@ -173,7 +177,7 @@ These changes ask:
 | Remove a class | Each pick of the class on each step | "Remove Rogue?" | Remove |
 | A different background or race | Each pick of the old one on each step | "Replace Half-Elf with Dwarf?" | Replace |
 | A background or a race that gives a skill, a language or a tool that the player picked for a different source | Those picks | "Change to Acolyte?" | Change |
-| A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?" | Change |
+| A different starting equipment pick, or a click that removes the pick, when the item of the old pick has a change from the Inventory | The changes of the item | "Change Weapon to Warhammer?", "Remove Mace?" | Change, Remove |
 
 When one change is in two rows, the dialog lists the picks of the two
 rows, and the action is Replace.
@@ -223,7 +227,7 @@ engine gets the change.
   panel, the reason is beside the disabled Choose button: "Not
   available. It needs the class Paladin."
 * A refusal of the engine that still occurs shows in the status toast,
-  as an error: on the danger red, with an X to dismiss it.[^orc-372] The
+  as an error: on a red note, with an X to dismiss it.[^orc-372] The
   refusals of a class level are errors too.
 * The "Custom" option of the engine does not show. If an imported
   character has it, it shows, with its lists in pickers.
@@ -335,6 +339,12 @@ step.[^orc-330]
   scroll cue of the [Theme spec](theme.md#controls) ("Scroll cue") on
   each side that has more steps. The shade is under the text of the
   steps. When the ten steps fit, no shade shows.[^orc-504]
+* The rail scrolls only sideways, never up and down. So in a browser
+  that always shows scrollbars, it has no scrollbar when the ten steps
+  fit, and only the one along its bottom when they do not. While
+  each mark is a one-digit count, the ten steps fit a window 1280px
+  wide, also when the page has a scrollbar of 15px. A wider mark, such
+  as "Remove 1", can make the rail scroll.[^orc-595]
 * The step title is an `<h2>` with "Step 4 of 10" at its right.
 * Back and Next are below the step. Next names the step that follows:
   "Next: Background". The Name step has no Back. The Description step
@@ -345,7 +355,7 @@ step.[^orc-330]
 * On the last step, a row of buttons above Back and "Go to the sheet"
   names each step that still has picks, with its mark: "Proficiencies
   2", "Equipment 7". A click opens that step. The name of a button has
-  the mark in words, as the rail: "Equipment, 7 picks left". With no
+  the mark in words, as the rail: "Equipment, choose 7". With no
   pick left, the row does not show.[^orc-488]
 * Alignment is an optional field. It is not a pick left: it puts no
   mark on the Description step, and the step does not open first for
@@ -372,11 +382,11 @@ The step that opens:[^orc-333]
 Scenarios of the spells to prepare:[^orc-504]
 
 * **Given** a Life cleric 9 with 8 of 12 spells prepared, **when** the
-  builder shows, **then** the Prepared spells heading says "4 left" and
-  the Spells button of the rail has the name "Spells, 4 picks left".
+  builder shows, **then** the Prepared spells heading says "Choose 4" and
+  the Spells button of the rail has the name "Spells, choose 4".
 * **Given** the same cleric, **when** the user opens Description,
-  **then** the row "Steps with picks left" has the button "Spells, 4
-  picks left".
+  **then** the row "Steps with picks left" has the button "Spells,
+  choose 4".
 * **Given** a wizard with 1 spell in the spellbook and a limit of 3,
   **when** the Spells step counts, **then** it has 1 pick left. **When**
   the wizard prepares the spell, **then** it has 0.
@@ -397,6 +407,13 @@ Scenarios of the scroll cue:[^orc-504]
   at the left side only.
 * **Given** a page 1280px wide, **when** the ten steps fit, **then** no
   shade shows.
+
+Scenarios of the scrollbar:[^orc-595]
+
+* **Given** a browser that shows scrollbars and a page 1280px wide,
+  **when** the ten steps fit, **then** the rail has no scrollbar.
+* **Given** a page 390px wide, **when** the user scrolls the rail,
+  **then** it moves sideways and not up or down.
 
 ## The summary card
 
@@ -508,7 +525,7 @@ replaced.
 A new character has no class.[^orc-333] The standard scores stay. It has
 no class equipment.
 
-* The Class step shows the left mark "1 left" and the class cards.
+* The Class step shows the left mark "Choose 1" and the class cards.
 * The sheet, the summary card and the full sheet panel must show a
   character with no class. The class line is empty, the level is empty,
   and the hit points are empty.
@@ -572,7 +589,11 @@ no class equipment.
 After the pick, each class is a **class block**.
 
 * The header has the icon, the name, the level control, and the ghost
-  buttons About and Change.
+  buttons Level up, About and Change.
+* Level up opens the Level up popup with this class picked. The
+  [Level up spec](level-up.md#in-the-builder) gives the button and the
+  popup.[^orc-585] The plus button of the level control does not open it:
+  it raises the class at once, and the new choices wait on their steps.
 * About opens the modal of the class, with no Choose button.
 * Change opens the class cards in a dialog. A click on a card opens the
   modal of that class, with the button "Change to {class}". The new
@@ -601,10 +622,12 @@ After the pick, each class is a **class block**.
   the block before it for the last block. After Cancel of the question,
   the focus goes back to the button that asked.[^orc-350]
 * The header does not move when the level or the class changes. On a
-  narrow part, the level control, About and Change go to a second row
-  below the name.[^orc-349]
+  narrow part, the level control, Level up, About and Change go below
+  the name, on a phone in two rows.[^orc-349] With two or more classes, the
+  header has more buttons, and they can go below the name on a wide page
+  too.[^orc-585]
 * The buttons of the header have the height of the level buttons,
-  34px. About and Change are one group. Remove and the button that
+  34px. Level up is beside the level control. About and Change are one group. Remove and the button that
   closes the block are a second group, apart from Change.[^orc-488]
 
 ## Choices
@@ -712,7 +735,7 @@ Each class block has one Hit points section.
   levels with no hit points. It shows with By level, or when a level has
   no hit points.[^orc-351]
 * A typed number counts when it is from 1 to the die. Another number
-  changes nothing. Level 1 of the first class shows "max" in the place
+  changes nothing. Level 1 of the first class shows "max die" in the place
   of the roll button.[^orc-351]
 * The total of a class is the hit points of its levels, and at each
   level the Constitution modifier and the other bonuses of each level,
@@ -848,7 +871,7 @@ The main pick of each step is a list with a detail panel.[^orc-332]
   Choose button. A click on the row shows the option in the
   panel.[^orc-347]
 * Above the list, the heading of the selection has the left mark:
-  "Background" and "1 left".[^orc-347]
+  "Background" and "Choose 1".[^orc-347]
 * The facts of a race are Ability scores, "Size, speed", Languages,
   Skills, Tools, Weapons, Cantrip, Spells and Subrace, each only when the
   race gives it. Cantrip is a cantrip choice, such as that of the High
@@ -986,7 +1009,9 @@ pick block, with the label style of each other builder field. See
 
 When the part of the step is narrower than 560px, the list has the full
 width and a height of 400px. A tap on a name opens the detail in a modal,
-with the Choose button. See [The list and the panel](#the-list-and-the-panel).
+with the Choose button. The modal closes when the pick is made, and the
+focus goes where it goes on a wide page. See
+[The list and the panel](#the-list-and-the-panel).
 
 The page of the builder is narrow below 860px.[^orc-353]
 
@@ -1007,7 +1032,7 @@ The page is a phone page below 720px.[^orc-508]
   right. Its buttons are taps of 40px, in one row, and their labels stay
   on one line, so the bar is always 57px tall.
 * After the step, a place of the bar's height keeps the last part of the
-  step above the bar. The status toast shows above the bar.
+  step above the bar.
 * The summary line has the parts that have a value: a character with no
   class has "No class", and with no race it has no speed.
 * A summary line of 36px stays at the top of the window, under the rail:
@@ -1061,15 +1086,15 @@ narrower one. The last bullet of the list below gives the widths.
   2. The base score.
   3. The increases from other sources, as source tags (see the
      [Theme spec](theme.md)): "+2 Race", "+1 Subrace", "+2 Improvement".
-     The box of the key ability of the first class has the tag "Key
-     ability" first, with an ink border, in one of the two places of
+     The box of the key ability of the first class has the tag "Main
+     ability" first (ORC-573), with an ink border, in one of the two places of
      the tag area. The key ability of an SRD class is the first ability
      of its order for the "Arrange for {class}" button: its
      spellcasting ability, or Strength for a Barbarian, a Fighter or a
      Paladin, Dexterity for a Monk, a Ranger or a Rogue.[^orc-505] The
      key ability of a pack class is its spellcasting ability. A pack
      class with no spellcasting ability has no tag. The `title`
-     of the tag area and the text for a screen reader say "Cleric: key
+     of the tag area and the text for a screen reader say "Cleric: main
      ability".[^orc-488]
   4. The total and the modifier, large, on a shaded band at the bottom.
 * The boxes do not move and do not change their size when the method or
@@ -1217,8 +1242,8 @@ prepared spells stay as today.
   spells...". The Prepared spells section of each class shows the
   rule.[^orc-488]
 * The heading of the Prepared spells section of a class has the prepare
-  count as the left mark at its right, as each other selection: "1
-  left", "Done" or "Remove 1". A class with no known limit shows its
+  count as the left mark at its right, as each other selection:
+  "Choose 1", "Done" or "Remove 1". A class with no known limit shows its
   count as text under the heading: "8 prepared".[^orc-488]
 * The Random character prepares spells. After the autofill, each class
   that prepares spells has spells prepared up to its limit, or each
@@ -1264,7 +1289,7 @@ prepared spells stay as today.
   list by level, the spell view, the keyboard rules and the two views of a
   narrow page. The parts are shared code, not a copy.
   * The title is the heading of the selection. The count is at its right,
-    as the left mark: "2 left", "Remove 1", or a green "Done" when
+    as the left mark: "Choose 2", "Remove 1", or a green "Done" when
     nothing is left to pick. A selection with no maximum shows the green
     "Done" when it has its minimum.
   * The list has only the options of the selection, by level, A to Z in a
@@ -1288,7 +1313,7 @@ prepared spells stay as today.
   * The footer has one "Done" button. Done, the X and Escape close the
     popup, and the focus goes back to the control that opened it.
   * A change of the count is in a polite live region: "Wizard Cantrips
-    Known: 2 left".
+    Known: Choose 2".
 * The selections that a picked spell opens are flat sections after the
   selection, with their own headings and marks.
 * The step has no option cards, no level filter and no search for a spell
@@ -1337,32 +1362,39 @@ step.[^orc-506]
   more, the cells are two in a row. A pick that opens a section makes
   its cell taller, so the rows below it move down. The cells above it
   and the cell beside it do not move.
-* **The mark "Removed"** (ORC-533). A picked option card gets the muted
-  mark "Removed" after its name when the Inventory has none of its item:
-  the user removed it, or set its quantity to 0.
+* **The mark "Removed"** (ORC-533). A picked option card gets the mark
+  "Removed" under its name when the Inventory has none of its item: the
+  user removed it, or set its quantity to 0. Each card of the group keeps
+  the line of the mark, so the mark moves nothing. A pick of a list has
+  the mark beside its Change button, and a pick of a picker has the line
+  "Removed: Mace" under the picks.
 * **Ask first** (the owner's note, ORC-533). A new pick, or a click that
   removes a pick, asks first when the item of the old pick has a change
   from the Inventory that the new pick loses: the quantity, the equipped
   state, the removal, uses by hand, or spent uses. The question is the
   `AlertDialog` of [A change that removes picks](#a-change-that-removes-picks):
   the title "Change Weapon to Warhammer?", the line "These changes will
-  be lost:" and one row for each item ("Mace", "Quantity 2, equipped"),
-  Cancel solid with the focus, and Change as a ghost button. A pick whose
-  item has no such change changes at once, as today. The notes are not
+  be lost:" and one row for each item with what the user changed ("Mace",
+  "Quantity 2, not equipped"), Cancel solid with the focus, and Change as
+  a ghost button. A click that removes a pick has the title "Remove
+  Mace?" and the button Remove. A pick whose item has no such change
+  changes at once, as today. The notes are not
   lost and are not in the list: they stay in the record under the
   identity of the item, so they show again when the item comes back
   ([Inventory § An item from a starting equipment pick](inventory.md#an-item-from-a-starting-equipment-pick)).
 * **A replace of the first class or the background** keeps the engine
   rule: the fixed starting items of the old one go with their facts. The
-  question lists them under "Equipment", beside the picks. An item whose
+  question lists them under "Equipment", beside the picks. When no pick
+  goes, a fixed item opens the question only when the user changed it, its
+  notes too, because the notes of a fixed item go with it. An item whose
   quantity the user changed has lost its starting flag and stays.
 * The step mark counts only the starting picks. The Inventory adds no
   pick. The summary card does not change.
 
 Scenarios:
 
-* **Given** a Cleric whose Mace of the pick "Cleric Weapon" has notes,
-  **when** the user picks Warhammer, **then** the question "Change
+* **Given** a Cleric whose Mace of the pick "Cleric Weapon" has the
+  quantity 2, **when** the user picks Warhammer, **then** the question "Change
   Weapon to Warhammer?" lists the Mace, and Cancel keeps the Mace.
 * **Given** a Cleric whose Mace has no change, **when** the user picks
   Warhammer, **then** the pick changes with no question.
@@ -1381,8 +1413,9 @@ section gives what differs in the builder.
   is above the part.
 * The part has the header boxes Weight, Attuned and Gold, the search and
   "+ Add item", the list and the item panel. The step opens with the
-  first item in the panel. On a phone, the list and the item are two
-  views in the same box.
+  first item in the panel. On a phone, and when the part is less than
+  560px wide, the list and the item are two views in the same box, and
+  the step opens with the list.
 * "+ Add item" opens the list to add from of the Inventory, with "A
   custom item" first. The "Add items" `ListModal`, the "Add custom item"
   buttons, the tables, the Carried and Attuned columns, the Starting tag
@@ -1390,7 +1423,7 @@ section gives what differs in the builder.
 * Each item of a starting pack is its own row in Gear. The fold of a pack
   into one row goes.[^orc-510]
 * Equip and Attune are the box of the item panel.
-* The item panel shows the uses and "Change uses", with no control that
+* The item panel shows the uses and "Change interactivity", with no control that
   spends a use and no Use button.
 * The switch "Variant encumbrance" is under the part. It is off at the
   start ([Inventory § The mark](inventory.md#the-mark)).
@@ -1404,7 +1437,7 @@ Scenarios:
 * **Given** an Explorer's Pack from a pick, **when** the part shows,
   **then** each item of the pack is its own row in Gear.
 * **Given** a Staff of Fire in the part, **when** the panel shows it,
-  **then** it shows the count and "Change uses", and no cost button and
+  **then** it shows the count and "Change interactivity", and no cost button and
   no Use button.
 
 # The Description step
@@ -1429,7 +1462,7 @@ Scenarios:
 
   | Group | Fields, in order |
   |---|---|
-  | Details | Alignment, Player Name, Experience Points |
+  | Alignment and player | Alignment, Player Name, Experience Points |
   | Appearance | Age, Sex, Height, Weight, Hair Color, Eye Color, Skin Color, Image URL |
   | Personality | Personality Trait 1, Personality Trait 2, Ideals, Bonds, Flaws |
   | Backstory | Description/Backstory, Faction Name, Faction Image URL |
@@ -1441,9 +1474,10 @@ Scenarios:
 
 Scenarios of the groups:[^orc-504]
 
-* **When** the step opens, **then** it shows the headings "Details",
-  "Appearance", "Personality" and "Backstory", in this order.
-* **When** the step opens, **then** the group "Details" holds
+* **When** the step opens, **then** it shows the headings "Alignment and
+  player", "Appearance", "Personality" and "Backstory", in this order.
+  The first group was "Details" before ORC-573.[^orc-573]
+* **When** the step opens, **then** the group "Alignment and player" holds
   "Alignment", "Player Name" and "Experience Points", in this order, and
   each other group holds the fields of the table, in its order.
 * **When** a screen reader reads a field of the group "Appearance",
@@ -1454,8 +1488,8 @@ Scenarios of the groups:[^orc-504]
 # Keyboard and screen reader
 
 * The rail is a list of buttons in a `<nav>` with the label "Steps".
-  The left mark of a step is part of the name of its button: "Class, 2
-  picks left".
+  The left mark of a step is part of the name of its button: "Class,
+  choose 2".
 * A left mark at a heading is in the heading text for a screen reader.
 * A swap of two scores works with the keyboard: Enter or Space on a
   chip picks it up, and Enter or Space on a second chip swaps the two.
@@ -1564,8 +1598,7 @@ one depends only on parts of the frame.
 
 # Out of scope
 
-* **The Level up wizard.** It is a project of its own, after this
-  builder is done.
+* **The Level up popup.** The [Level up spec](level-up.md) has it.
 * **A builder for 2024 characters.**
 * **A redesign of the inside of the Spells and Equipment steps**, other
   than the "Add spells" popup, the "Add items" list modal and the
@@ -1616,3 +1649,7 @@ one depends only on parts of the frame.
 [^orc-506]: Builder: starting equipment as rows of the inventory tables, <https://linear.app/orc-alchemy/issue/ORC-506>
 [^orc-508]: Builder: a bar of Back, Sheet and Next at the foot of a phone page, and a summary line, <https://linear.app/orc-alchemy/issue/ORC-508>
 [^orc-510]: Builder: a starting pack as one row of the Equipment table, <https://linear.app/orc-alchemy/issue/ORC-510>
+[^orc-585]: Where the Level up button is, and how it works beside the plus button of the builder, <https://linear.app/orc-alchemy/issue/ORC-585>
+[^orc-572]: Builder: make the count labels specific ("Choose 2", "15 options"), <https://linear.app/orc-alchemy/issue/ORC-572>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
+[^orc-595]: The step rail of the builder shows a vertical scrollbar when the browser shows scrollbars, <https://linear.app/orc-alchemy/issue/ORC-595>

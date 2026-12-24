@@ -8,10 +8,13 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { CUSTOM_PACK, characterContent } from "../engine/custom.ts";
 import { srdBackgroundRecord } from "../engine/custom-background.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { setQuantity } from "../engine/equipment.ts";
+import { setStoredQuantity } from "../engine/equipment.ts";
 import { missingContent, remapOption, withoutOption } from "../engine/reconcile.ts";
+import { setSpentCounts, spentCounts } from "../engine/spent.ts";
 import { ARTISAN, BACKGROUND_PACK, SAGE, TAGGED_BACKGROUNDS, withSage } from "../engine/test-backgrounds.ts";
 import { fighter20 } from "../engine/test-feats.ts";
+import { changeItemFacts, itemFacts } from "../items/facts.ts";
+import { setItemQuantity } from "../items/item-changes.ts";
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
@@ -69,7 +72,7 @@ test("Customize on a pack background makes '<Name> (Custom)', selects it by the 
   for (const legend of ["Skill proficiencies", "Languages", "Tool proficiencies", "Starting equipment", "Features"])
     expect(within(dialog).getByRole("group", { name: legend })).toBeTruthy();
   expect(within(dialog).queryByRole("button", { name: "Add a modifier" })).toBeNull();
-  expect(within(dialog).queryByRole("combobox", { name: "Option source (pack)" })).toBeNull();
+  expect(within(dialog).queryByRole("combobox", { name: "Pack to save in" })).toBeNull();
   expect(save(dialog).disabled).toBe(false);
   fireEvent.click(save(dialog));
   await closed();
@@ -148,9 +151,9 @@ test("Customize on the SRD background opens a form with its name and description
 test("Customize with no edits keeps an inventory that the user changed, with each item once", async () => {
   const e = engine();
   // The user added two lamps, and changed the incense of the background to 7.
-  let entity = e.addInventoryItem(fighter20(), "equipment", "lamp");
-  entity = setQuantity(e, entity, "equipment", "lamp", 2);
-  entity = setQuantity(e, entity, "equipment", "incense", 7);
+  let entity: StrictEntity = e.addInventoryItem(fighter20(), "equipment", "lamp");
+  entity = setStoredQuantity(entity, "equipment", "lamp", 2);
+  entity = setStoredQuantity(entity, "equipment", "incense", 7);
   await useHomebrew.getState().saveItem(BACKGROUND_PACK, TAGGED_BACKGROUNDS, SAGE);
   act(() => useCharacter.getState().load("customize", entity));
   render(<Builder />);
@@ -325,4 +328,30 @@ test("Edit custom shows the line too, for an edit of the copy", async () => {
   fireEvent.click(save(dialog));
   await closed();
   expect(Object.keys(evaluate().built["tool-profs"])).toEqual(["thieves-tools"]);
+});
+
+test("a starting pick that the copy does not offer goes with the changes of its item from the Inventory (ORC-565)", async () => {
+  const CHOICE = "~:equipment-choices";
+  const smith = { ...SAGE, [CHOICE]: [{ "~:name": "Tools", "~:options": { "~:smiths-tools": 1, "~:lute": 1 } }] };
+  await useHomebrew.getState().saveItem(BACKGROUND_PACK, TAGGED_BACKGROUNDS, smith);
+  const e = engine();
+  const { content } = useHomebrew.getState();
+  let entity = e.select(fighter20(), ["background"], "sage", content) as StrictEntity;
+  entity = e.select(entity, ["background", "sage", "starting-equipment-tools"], "lute", content) as StrictEntity;
+  entity = setItemQuantity(e, entity, "equipment/lute", 3);
+  entity = setSpentCounts(e, changeItemFacts(e, entity, "equipment/lute", { uses: { amount: 2 }, notes: "Mine" }), new Map([["item/equipment/lute", 1]]));
+  act(() => useCharacter.getState().load("customize", entity));
+  render(<Builder />);
+  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Background/ }));
+  fireEvent.click(within(backgroundBlock()).getByRole("button", { name: "Customize Sage" }));
+  const dialog = await dialogNamed("Customize Sage");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Remove Choice: Tools" }));
+  expect(await within(dialog).findByText(/^Save removes this pick|^Save removes these picks/)).toHaveTextContent("Lute");
+  fireEvent.click(save(dialog));
+  await closed();
+  const after = useCharacter.getState().entity!;
+  expect(evaluate().built.equipment).not.toHaveProperty("lute");
+  // The notes stay in the record.
+  expect(itemFacts(after, "equipment/lute")).toEqual({ notes: "Mine" });
+  expect(spentCounts(after).size).toBe(0);
 });

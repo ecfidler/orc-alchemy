@@ -179,7 +179,7 @@ test("a drag of a chip with a touch swaps the two scores", async ({ page }) => {
 test("the half-elf's increases: a token in the box, the left mark, and a plus that would pass 20 is disabled", async ({ page }) => {
   await abilitiesStep(page, { halfElf: true });
   const increases = section(page, "Ability Score Increase: Half-Elf");
-  await expect(increases.getByRole("heading")).toHaveText(/2 left$/);
+  await expect(increases.getByRole("heading")).toHaveText(/Choose 2$/);
   // The half-elf's Cha +2 is fixed, so Cha is not offered.
   await expect(increases.getByRole("button", { name: "Increase Charisma" })).toBeDisabled();
   await expect(box(page, "Charisma").locator("[data-source-tag]")).toHaveText(["+2 Race"]);
@@ -190,5 +190,5 @@ test("the half-elf's increases: a token in the box, the left mark, and a plus th
   await expect(increases.getByRole("button", { name: "Increase Strength" })).toBeDisabled();
   await increases.getByRole("button", { name: "Increase Wisdom" }).click();
   await expect(box(page, "Wisdom").locator("[data-source-tag]")).toHaveText(["+1 Race"]);
-  await expect(increases.getByRole("heading")).toHaveText(/1 left$/);
+  await expect(increases.getByRole("heading")).toHaveText(/Choose 1$/);
 });
