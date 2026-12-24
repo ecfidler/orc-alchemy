@@ -86,7 +86,7 @@ export const sheet: Sheet = {
   conditionImmunities: [],
   vulnerabilities: [],
   languages: ["Common", "Dwarvish"],
-  tools: [{ key: "smiths-tools", name: "Smith's Tools", bonus: 2 }],
+  tools: [{ key: "smiths-tools", name: "Smith's Tools", bonus: 2, expertise: false }],
   weaponProficiencies: [],
   armorProficiencies: [],
   spellcasting: {

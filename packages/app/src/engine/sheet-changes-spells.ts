@@ -1,4 +1,5 @@
 // The spells and slots that change between two sheets (ORC-597, docs/design/level-up.md "Spells and slots").
+import type { ReplacementKind } from "./level-up.ts";
 import type { KnownSpell, Named, Sheet } from "./sheet.ts";
 import { casterName, casterPairs, changeOf, countChange, type ValueChange } from "./sheet-changes-numbers.ts";
 import { byName, ordinal } from "./sheet-text.ts";
@@ -16,7 +17,7 @@ export type SpellLine =
 
 /** A replacement of the level: the pick that went and the pick that came. */
 export interface Replaced {
-  kind: "spell" | "invocation";
+  kind: ReplacementKind;
   old: Named;
   now: Named;
 }

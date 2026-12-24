@@ -11,11 +11,11 @@ import { character } from "../engine/test-level-up.ts";
 import {
   closeApp,
   hero,
+  openChanges,
   openHitPoints,
   openPage,
   openPopup,
   openStep,
-  openSummary,
   pickInDraft,
   popup,
   press,
@@ -32,31 +32,38 @@ beforeAll(async () => {
 afterEach(closeApp);
 
 /** The lines of the group as a screen reader reads them. */
-const lines = async (group: string) => [...(await screen.findByRole("region", { name: group })).querySelectorAll(":scope > ul > li")].map(read);
+const lines = (group: string) => [...within(popup()).getByRole("region", { name: group }).querySelectorAll(":scope > ul > li")].map(read);
 const spellLines = () => lines("Spells and slots");
 
 const LIFE = { "class/cleric/levels/level-1/divine-domain": ["life-domain"] };
 const BARD = "class/bard/bard-spells-known";
 const INVOCATIONS = "class/warlock/eldritch-invocations";
 
-/** Picks the old and the new side of a replacement on the page Spells, in the lists of its two boxes. */
-async function replace(kind: "Spell" | "Invocation", old: string, now: string, choose: (dialog: HTMLElement, name: string) => void) {
-  for (const [box, name] of [
-    [`${kind} to replace`, old],
-    [`New ${kind.toLowerCase()}`, now],
-  ]) {
-    press(`Choose: ${box}`);
-    const dialog = await screen.findByRole("dialog", { name: box });
-    choose(dialog, name);
-    await notBusy();
-    const done = within(dialog).queryByRole("button", { name: "Done" });
-    if (done) fireEvent.click(done);
+/** Picks one side of a replacement on the page Spells, in the list of its box. */
+async function choose(box: string, name: string) {
+  press(`Choose: ${box}`);
+  const dialog = await screen.findByRole("dialog", { name: box });
+  if (/spell/i.test(box)) fireEvent.click(within(dialog).getByRole("checkbox", { name: `Chosen: ${name}` }));
+  else {
+    fireEvent.click(within(dialog).getByRole("button", { name }));
+    fireEvent.click(within(dialog).getByRole("button", { name: `Choose ${name}` }));
   }
+  await notBusy();
+  const done = within(dialog).queryByRole("button", { name: "Done" });
+  if (done) fireEvent.click(done);
+}
+
+/** A Bard 2 with five spells on the page Spells of its next level. */
+async function openBardSpells() {
+  await openPage(hero("bard", 2, { [BARD]: ["sleep", "charm-person", "bane", "heroism", "identify"] }));
+  await openHitPoints();
+  pickInDraft({ [BARD]: ["hold-person"] });
+  openStep("Spells");
 }
 
 test("when a Life Cleric 4 levels up to 5, then Always prepared has its spells, and the spells to prepare from are a number that opens to their names", async () => {
   await summaryOf(hero("cleric", 4, LIFE));
-  expect(await spellLines()).toEqual([
+  expect(spellLines()).toEqual([
     "Always prepared Beacon of Hope, Revivify",
     "3rd-level spells to prepare from 17 spells",
     expect.stringMatching(/^Spells you can prepare \d to \d$/),
@@ -72,27 +79,30 @@ test("when a Life Cleric 4 levels up to 5, then Always prepared has its spells, 
 });
 
 test("when Sleep is replaced by Shatter, then Replaced spell says Sleep to Shatter, and Shatter is in no other line", async () => {
-  await openPage(hero("bard", 2, { [BARD]: ["sleep", "charm-person", "bane", "heroism", "identify"] }));
-  await openHitPoints();
-  pickInDraft({ [BARD]: ["hold-person"] });
-  openStep("Spells");
-  await replace("Spell", "Sleep", "Shatter", (dialog, name) => fireEvent.click(within(dialog).getByRole("checkbox", { name: `Chosen: ${name}` })));
-  openSummary();
-  const all = await spellLines();
+  await openBardSpells();
+  await choose("Spell to replace", "Sleep");
+  await choose("New spell", "Shatter");
+  await openChanges();
+  const all = spellLines();
   expect(all).toEqual(["New spell Hold Person", "Replaced spell Sleep to Shatter", "1st-level slots 3 to 4", "2nd-level slots 2"]);
   expect(popup().textContent!.match(/Shatter/g)).toHaveLength(1);
+});
+
+test("given Sleep picked under Spell to replace and nothing under New spell, when the Summary opens, then it has no Replaced spell", async () => {
+  await openBardSpells();
+  await choose("Spell to replace", "Sleep");
+  await openChanges();
+  expect(spellLines()).toEqual(["New spell Hold Person", "1st-level slots 3 to 4", "2nd-level slots 2"]);
 });
 
 test("when an invocation replaces another, then Replaced invocation has the two names, and the new one is not a new feature", async () => {
   await openPage(hero("warlock", 2, { [INVOCATIONS]: ["armor-of-shadows", "devils-sight"] }));
   await openHitPoints();
   openStep("Spells");
-  await replace("Invocation", "Devil's Sight", "Eldritch Sight", (dialog, name) => {
-    fireEvent.click(within(dialog).getByRole("button", { name }));
-    fireEvent.click(within(dialog).getByRole("button", { name: `Choose ${name}` }));
-  });
-  openSummary();
-  await waitFor(async () => expect(await spellLines()).toContain("Replaced invocation Devil's Sight to Eldritch Sight"));
+  await choose("Invocation to replace", "Devil's Sight");
+  await choose("New invocation", "Eldritch Sight");
+  await openChanges();
+  await waitFor(() => expect(spellLines()).toContain("Replaced invocation Devil's Sight to Eldritch Sight"));
   expect(popup().textContent!.match(/Eldritch Sight/g)).toHaveLength(1);
 });
 
@@ -104,8 +114,8 @@ test("given a Wizard who takes Fighter 1, when the Summary opens, then Proficien
   fireEvent.click(await screen.findByRole("button", { name: "Choose Fighter" }));
   await waitFor(() => expect(screen.getByRole("dialog", { name: "Level up: Fighter 1, a new class" })).toBeTruthy());
   press("Next: Hit points");
-  openSummary();
-  const all = await lines("Proficiencies");
+  await openChanges();
+  const all = lines("Proficiencies");
   expect(all.map((line) => line.split(" ")[0])).toEqual(["Weapons", "Armor"]);
   expect(all[1]).toMatch(/^Armor .*Light.*Medium.*Shields/i);
 });

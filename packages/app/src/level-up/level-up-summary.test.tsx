@@ -6,7 +6,7 @@ import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
 import { character } from "../engine/test-level-up.ts";
-import { closeApp, hero, lastDraft, openHitPoints, openPage, openPopup, openSummary, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
+import { closeApp, hero, lastDraft, openChanges, openHitPoints, openPage, openPopup, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
 vi.mock("../engine/sheet-changes.ts", { spy: true });
@@ -80,7 +80,7 @@ async function clericOne(level: number) {
   fireEvent.click(await screen.findByRole("button", { name: "Choose Cleric" }));
   await waitFor(() => expect(screen.getByRole("dialog", { name: "Level up: Cleric 1, a new class" })).toBeTruthy());
   press("Next: Hit points");
-  openSummary();
+  await openChanges();
 }
 
 test("given a Wizard 4 who takes Cleric 1, when one save DC rises and one is new, then the line says 2 values changed", async () => {
@@ -101,7 +101,7 @@ test("the popup compares the two sheets only when the Summary opens", async () =
   await openHitPoints();
   press("Average");
   expect(sheetChanges).not.toHaveBeenCalled();
-  openSummary();
+  await openChanges();
   expect(sheetChanges).toHaveBeenCalled();
   expect(readLine("Hit point maximum")).toMatch(/^Hit point maximum \d+ to \d+$/);
 });

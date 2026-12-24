@@ -16,6 +16,9 @@ export const MARKED_LINK = /\[\[([^:|\]]+):([^|\]]+)\|(.+?)\]\]/g;
  */
 export type Block = string | { lead: string; text: string } | { list: string[] } | { table: { columns: string[]; rows: string[][] } } | { heading: string };
 
+/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:" or "Spell save DC =". */
+export const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
+
 /** A string of a block without its marks: the text of each marked link, and italic text as plain text. */
 const unmarked = (text: string) => text.replace(MARKED_LINK, "$3").replace(/_(.+?)_/g, "$1");
 
@@ -28,7 +31,7 @@ export function blocksText(blocks: readonly Block[]): string {
   return blocks
     .flatMap((block) => {
       if (typeof block === "string") return [unmarked(block)];
-      if ("lead" in block) return [`${unmarked(block.lead).replace(/(\w)$/, "$1.")} ${unmarked(block.text)}`];
+      if ("lead" in block) return [`${unmarked(leadText(block.lead))} ${unmarked(block.text)}`];
       if ("list" in block) return block.list.map(unmarked);
       return [];
     })

@@ -25,6 +25,7 @@ export interface LevelUpFrame {
   after: LevelUpState;
   classKey: string;
   className: string;
+  subclassKey: string | undefined;
   /** The new level of the class. */
   level: number;
   /** True when the character did not have the class before the level. */

@@ -6,7 +6,7 @@ import { setBaseScores } from "../engine/abilities.ts";
 import { treeNodes } from "../engine/builder.ts";
 import { subclassChoice } from "../engine/class-detail.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type LevelUpState, levelUpChoices, startLevelUp } from "../engine/level-up.ts";
+import { type LevelUpState, levelUpChoices, levelUpClass, startLevelUp } from "../engine/level-up.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
 import { loadSheetContent } from "../engine/sheet-content.ts";
 import { character, type Picks, pick, SRD, stateOf } from "../engine/test-level-up.ts";
@@ -25,7 +25,7 @@ const featuresOf = async (entity: StrictEntity, classKey: string, picks: Picks =
 async function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) {
   const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
   const { newFeatures: sheet } = levelUpChanges(engine(), before, after, await loadSheetContent(after.built, content), null);
-  const frame = { after, classKey, level: after.built.levels[classKey]["class-level"], choices: levelUpChoices(before.steps, after.steps, []), replaced: [] };
+  const frame = { ...levelUpClass(before, after, classKey), choices: levelUpChoices(before.steps, after.steps, []) };
   return { after, features: newFeatures(sheet, frame, texts ?? (await loadLevelTexts(classKey)), { homebrew: content.homebrew, custom: undefined }) };
 }
 const namesOf = (features: { name: string }[]) => features.map(({ name }) => name);

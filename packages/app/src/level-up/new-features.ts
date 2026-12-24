@@ -13,7 +13,7 @@ import {
   srdFeatures,
   srdOptionName,
   srdPlace,
-  subclassText,
+  subclassSentence,
   type TextSources,
 } from "../compendium/option-text.ts";
 import { plainName, type SrdFeature } from "../compendium/srd-text.ts";
@@ -21,11 +21,9 @@ import { isFeatSelection } from "../components/FeatPick.tsx";
 import { isInvocations } from "../components/InvocationPick.tsx";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { isSubclass } from "../engine/class-choices.ts";
-import { subclassDescription } from "../engine/class-detail.ts";
 import type { LevelUpChoice } from "../engine/level-up.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { isChoiceName } from "../engine/sheet-changes.ts";
-import type { Replaced } from "../engine/sheet-changes-spells.ts";
 import type { LevelUpFrame } from "./frame.ts";
 
 /** A new feature of the Summary. It has no text only when neither the files, a pack nor the sheet has one. */
@@ -39,19 +37,13 @@ type Placed = NewFeature & { at: number };
 
 const LAST = Number.POSITIVE_INFINITY;
 
-/** Features of the class text that are only a choice, with a name that is not that of the choice of the builder. */
-const OTHER_CHOICES = ["additional fighting style", "bonus cantrip"];
+export type NewFeaturesFrame = Pick<LevelUpFrame, "classKey" | "subclassKey" | "level" | "choices">;
 
-export type NewFeaturesFrame = Pick<LevelUpFrame, "after" | "classKey" | "level" | "choices"> & {
-  /** The replacements of the level: a new invocation that replaced one is in Spells and slots. */
-  replaced: readonly Replaced[];
-};
-
-/** The new features, in the order of the class text. `sheet` has the new features of the sheet (sheetChanges). */
-export function newFeatures(sheet: readonly SheetFeature[], frame: NewFeaturesFrame, texts: LevelTexts, packs: Omit<TextSources, "srd">): NewFeature[] {
-  const { after, classKey, level, choices, replaced } = frame;
+/** The new features, in the order of the class text. `sheetFeatures` has the new features of the sheet (sheetChanges). */
+export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFeaturesFrame, texts: LevelTexts, packs: Omit<TextSources, "srd">): NewFeature[] {
+  const { classKey, subclassKey, level, choices } = frame;
   const sources = { ...packs, srd: texts.srd };
-  const srd = srdFeatures(sources, classKey, after.built.levels[classKey].subclass ?? undefined);
+  const srd = srdFeatures(sources, classKey, subclassKey);
   const all = [...srd.ofClass, ...srd.ofSubclass];
   const nameAt = (name: string) => {
     const at = all.findIndex((feature) => plainName(feature.name) === plainName(name));
@@ -59,9 +51,7 @@ export function newFeatures(sheet: readonly SheetFeature[], frame: NewFeaturesFr
   };
 
   const found = levelPicks(choices, sources, texts);
-  const came = replaced.filter(({ kind }) => kind === "invocation").map(({ now }) => now.name);
-  const isReplacement = ({ name, source }: SheetFeature) => source.kind === "class" && came.some((picked) => isNameOf(name, picked));
-  const left = sheet.filter((feature) => !isReplacement(feature) && !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)));
+  const left = sheetFeatures.filter((feature) => !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)));
   // A pick shows one time: with its text, or else as its features with the text of the sheet, or else by its name alone.
   const picks = found.filter((pick) => pick.text !== undefined || !left.some((feature) => isFeatureOf(feature, pick)));
   const isOfClass = ({ source }: SheetFeature) => source.kind === "class" && source.key === classKey;
@@ -117,11 +107,7 @@ const levelPicks = (choices: readonly LevelUpChoice[], sources: TextSources, tex
 
 /** The pick of a class choice, or nothing for a pick that is not a feature. */
 function classPick(choice: BuilderSelection, option: BuilderOption, sources: TextSources): LevelPick[] {
-  if (isSubclass(choice)) {
-    // The sentence of an SRD subclass is not in the class file.
-    const description = subclassText(sources, option.key)?.description ?? subclassDescription(option.key);
-    return [{ choice, option, text: description === "" ? undefined : { from: "pack", text: description } }];
-  }
+  if (isSubclass(choice)) return [{ choice, option, text: subclassSentence(sources, option.key) }];
   const text = classOptionText(sources, choice, option);
   // An option of the engine with no text, such as a favored terrain, is in the text of a feature or in another group.
   if (text === undefined && !isPackChoice(sources, choice)) return [];
@@ -136,14 +122,12 @@ function classPick(choice: BuilderSelection, option: BuilderOption, sources: Tex
 function isFeatureOf({ name, source, group }: SheetFeature, { choice, option }: LevelPick): boolean {
   if (isFeatSelection(choice)) return source.kind === "feat" && source.key === option.key;
   if (source.kind !== "class" || source.key !== choice.actualPath[1]) return false;
-  return isNameOf(name, option.name) || (group?.key === choice.key && plainName(name).startsWith(`${plainName(option.name)} `));
+  const [feature, picked] = [plainName(name), plainName(option.name)];
+  return feature === picked || feature.endsWith(`: ${picked}`) || (group?.key === choice.key && feature.startsWith(`${picked} `));
 }
-
-/** True for the name of a pick as the engine gives it to a feature, with or without the name of the choice before it. */
-const isNameOf = (feature: string, picked: string) => plainName(feature) === plainName(picked) || plainName(feature).endsWith(`: ${plainName(picked)}`);
 
 /** True for a feature of the class text that is only a choice: what the player picks shows in its place. */
 function isOnlyChoice({ name }: SrdFeature, choices: readonly LevelUpChoice[], subclassTitle: string | undefined): boolean {
-  const names = [...OTHER_CHOICES, ...choices.map(({ selection }) => selection.name), subclassTitle ?? ""].map(plainName);
+  const names = [...choices.map(({ selection }) => selection.name), subclassTitle ?? ""].map(plainName);
   return isChoiceName(name) || names.includes(plainName(name));
 }

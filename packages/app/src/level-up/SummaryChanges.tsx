@@ -3,6 +3,8 @@
 // SummaryFeatures.tsx has the features.
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
+import { type LevelTexts, loadLevelTexts } from "../compendium/option-text.ts";
+import { useLoaded } from "../compendium/use-loaded.ts";
 import { engine } from "../engine/engine.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
 import { replacedPicks } from "../engine/level-up-replacement.ts";
@@ -24,13 +26,19 @@ function useSheetChanges({ before, after }: LevelUpFrame, replaced: Replaced[]):
   return useMemo(() => levelUpChanges(engine(), before, after, sheetContent, lookup, replaced), [before, after, sheetContent, lookup, replaced]);
 }
 
+/** The list. It shows when the texts of the features are there, so that no group moves the others down. */
 export function SummaryChanges({ frame }: { frame: LevelUpFrame }) {
+  const { value: texts } = useLoaded(`level-up/${frame.classKey}`, () => loadLevelTexts(frame.classKey));
+  return texts && <Changes frame={frame} texts={texts} />;
+}
+
+function Changes({ frame, texts }: { frame: LevelUpFrame; texts: LevelTexts }) {
   const { after, replacements } = frame;
   const replaced = useMemo(() => replacedPicks(after.steps, replacements), [after.steps, replacements]);
   const { newFeatures, scaledFeatures, spells, numbers, proficiencies } = useSheetChanges(frame, replaced);
   return (
     <>
-      <NewFeatures frame={frame} sheet={newFeatures} replaced={replaced} />
+      <NewFeatures frame={frame} sheetFeatures={newFeatures} texts={texts} />
       <ScaledFeatures features={scaledFeatures} />
       <Lines title="Spells and slots">
         {spells.map((line, i) => (

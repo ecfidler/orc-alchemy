@@ -1,13 +1,11 @@
 // The features of the Summary (ORC-609, docs/design/level-up.md "New features" and "Features that scale").
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useMemo, useState } from "react";
-import { loadLevelTexts, type OptionText } from "../compendium/option-text.ts";
+import type { LevelTexts, OptionText } from "../compendium/option-text.ts";
 import { blocksText } from "../compendium/srd-text.ts";
-import { useLoaded } from "../compendium/use-loaded.ts";
 import { TextView } from "../components/OptionTextPick.tsx";
 import type { SheetFeature } from "../engine/sheet.ts";
 import type { ScaledFeature } from "../engine/sheet-changes.ts";
-import type { Replaced } from "../engine/sheet-changes-spells.ts";
 import type { TextPiece } from "../engine/text-changes.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -15,15 +13,11 @@ import type { LevelUpFrame } from "./frame.ts";
 import { type NewFeature, newFeatures } from "./new-features.ts";
 import { SummaryGroup } from "./SummaryGroup.tsx";
 
-/** The new features with their full texts. `sheet` has the new features of the sheet. Nothing while the texts load. */
-export function NewFeatures({ frame, sheet, replaced }: { frame: LevelUpFrame; sheet: SheetFeature[]; replaced: Replaced[] }) {
+/** The new features with their full texts. `sheetFeatures` has the new features of the sheet. */
+export function NewFeatures({ frame, sheetFeatures, texts }: { frame: LevelUpFrame; sheetFeatures: SheetFeature[]; texts: LevelTexts }) {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
-  const { value: texts } = useLoaded(`level-up/${frame.classKey}`, () => loadLevelTexts(frame.classKey));
-  const features = useMemo(
-    () => (texts === undefined ? [] : newFeatures(sheet, { ...frame, replaced }, texts, { homebrew, custom })),
-    [sheet, frame, replaced, texts, homebrew, custom],
-  );
+  const features = useMemo(() => newFeatures(sheetFeatures, frame, texts, { homebrew, custom }), [sheetFeatures, frame, texts, homebrew, custom]);
   return (
     <SummaryGroup title="New features" isEmpty={features.length === 0}>
       <div className="space-y-3">
@@ -64,7 +58,7 @@ function NewFeatureView({ feature: { name, text } }: { feature: NewFeature }) {
   const cut = text && cutText(text);
   return (
     <FeatureView name={name}>
-      {text && (cut && !isOpen ? <p className="text-[16px]">{cut}</p> : <TextView text={text} />)}
+      {text && (cut && !isOpen ? <p className="text-[16px]">{cut}</p> : <TextView text={text} headingLevel={5} />)}
       {cut && (
         <Button
           variant="link"
@@ -99,22 +93,18 @@ export function ScaledFeatures({ features }: { features: ScaledFeature[] }) {
   );
 }
 
-/** A piece of the sentence. A screen reader reads a change as "from 2d6 to 3d6". */
+/** A piece of the sentence. A screen reader reads a change as "from 2d6 to 3d6". Words with nothing on the other side are only struck out or bold. */
 function Piece({ piece }: { piece: TextPiece }) {
   if (piece.kind === "same") return piece.text;
   const { old, new: now } = piece;
   if (old === null) return <b className="font-bold">{now}</b>;
+  const struck = <s className="text-ink-muted decoration-1">{old}</s>;
+  if (now === null) return struck;
   return (
     <>
       <span className="sr-only">from </span>
-      <s className="text-ink-muted decoration-1">{old}</s>
-      <span className="sr-only"> to {now ?? "nothing"}</span>
-      {now !== null && (
-        <b aria-hidden="true" className="font-bold">
-          {" "}
-          {now}
-        </b>
-      )}
+      {struck}
+      <span className="sr-only"> to</span> <b className="font-bold">{now}</b>
     </>
   );
 }

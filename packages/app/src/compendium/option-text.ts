@@ -25,7 +25,7 @@ import {
   srdFeaturePart,
 } from "./srd-text.ts";
 
-/** A text to show: the blocks of an SRD text, or the plain text of a pack, which has no marks. */
+/** A text to show: the blocks of an SRD text, or a plain text with no marks: that of a pack or of the sheet. */
 export type OptionText = { from: "srd"; blocks: readonly Block[] } | { from: "pack"; text: string };
 
 /** A feature of a subclass. A feature of a pack can have no level and no text. */
@@ -102,6 +102,11 @@ export function subclassText({ homebrew, custom, srd }: TextSources, key: string
     rows: featureRows(subclass.features),
     features: subclass.features.map(({ name, level, text }) => ({ name, level, text: { from: "srd", blocks: text } })),
   };
+}
+
+/** The sentence of the subclass, or the text that the pack gives for it; undefined with none. The sentence of an SRD subclass is not in the class file. */
+export function subclassSentence(sources: TextSources, key: string): OptionText | undefined {
+  return packText(subclassText(sources, key)?.description ?? subclassDescription(key));
 }
 
 /** The name that starts the part of an option in the text of a feature: a small heading or a bold lead. */

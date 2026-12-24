@@ -266,7 +266,7 @@ export interface Sheet {
   vulnerabilities: string[];
 
   languages: string[];
-  tools: (Named & { bonus: number })[];
+  tools: (Named & { bonus: number; expertise: boolean })[];
   weaponProficiencies: string[];
   armorProficiencies: string[];
 
@@ -405,6 +405,8 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
   const abilityKey = (ability: Ability) => `orcpub.dnd.e5.character/${ability}` as const;
   const skillProfs = built["skill-profs"] ?? {};
   const expertise = built["skill-expertise"] ?? [];
+  // The types of the engine do not name this key.
+  const toolExpertise = (built["tool-expertise"] as string[] | null | undefined) ?? [];
   // The rows of the table "AC by armor" and of the menu "Show AC for", without a removed armor or shield of a pick.
   const acOptions = acTableRows(entity, built);
   const inUse = weaponsInUse({ entity, built });
@@ -521,7 +523,13 @@ export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetC
     vulnerabilities: toResistances(built["damage-vulnerabilities"]),
 
     languages: (built.languages ?? []).map(languageName),
-    tools: byName(Object.keys(built["tool-profs"] ?? {}).map((key) => ({ ...namedItem(key), bonus: built["tool-bonus"]?.[key] ?? 0 }))),
+    tools: byName(
+      Object.keys(built["tool-profs"] ?? {}).map((key) => ({
+        ...namedItem(key),
+        bonus: built["tool-bonus"]?.[key] ?? 0,
+        expertise: toolExpertise.includes(key),
+      })),
+    ),
     weaponProficiencies: (built["weapon-profs"] ?? []).map(itemName),
     armorProficiencies: (built["armor-profs"] ?? []).map(keyToName),
 

@@ -117,7 +117,13 @@ export async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
   await openPage(entity);
   await openHitPoints();
   pickInDraft(picks);
+  await openChanges();
+}
+
+/** Opens the Summary, and waits for the list of changes: it shows when the texts of the features are there. */
+export async function openChanges() {
   openSummary();
+  await screen.findByRole("region", { name: "Numbers" });
 }
 
 /** The text that a screen reader reads: without the parts that are hidden from it. */

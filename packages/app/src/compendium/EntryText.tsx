@@ -8,7 +8,7 @@ import { Link } from "react-router";
 import { useItemPartLevel } from "../components/item-headings.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
-import { type Block, MARKED_LINK } from "./srd-text.ts";
+import { type Block, leadText, MARKED_LINK } from "./srd-text.ts";
 
 /** The id of the Pact Boon feature on the entry of the Warlock. A mark of a pact boon opens the entry at it. */
 export const PACT_BOON_ID = "pact-boon";
@@ -80,9 +80,6 @@ function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
   parts.push(text.slice(at));
   return <>{parts}</>;
 }
-
-/** A lead ends with a period, unless it has its own end mark, such as "Hit Dice:" or "Spell save DC =". */
-const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
 function BlockView({

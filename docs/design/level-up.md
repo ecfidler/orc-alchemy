@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T02:43:31Z }
+generated: { by: claude-code/agent, at: 2026-12-24T02:52:22Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -867,9 +867,9 @@ Scenarios:
   Purity of Body, Slippery Mind, Primal Champion and Improved Critical. A
   homebrew class has no such text, so only the number that changes shows.
 * A feature that is only the choice itself does not show: Ability Score
-  Improvement, Expertise, Magical Secrets, Bonus Proficiencies, Mystic
-  Arcanum, Bonus Cantrip, Additional Fighting Style, the line that names
-  the subclass choice, and a feature with the name of a choice of the
+  Improvement, Expertise, Magical Secrets, Additional Magical Secrets,
+  Bonus Proficiencies, Mystic Arcanum, Bonus Cantrip, Additional Fighting
+  Style, the line that names the subclass choice, and a feature with the name of a choice of the
   level, such as Fighting Style or Metamagic. What the player picked shows
   in its place.
 * The features are in the order of the class text, then those of the
@@ -902,6 +902,10 @@ Scenarios:
   the text ends with "…" and "Show all" is under it.
 * **Given** a class text file that does not load, **when** the Summary
   opens, **then** each new feature has the text of the sheet.
+* **When** a Paladin 1 levels up to 2 and picks Protection, **then** "New
+  features" has Protection, Spellcasting and Divine Smite, in this order.
+* **When** a Fighter 2 levels up to 3 and picks Champion, **then** "New
+  features" has Champion with its sentence, and then Improved Critical.
 * **When** a Monk 1 levels up to 2, **then** Ki and Flurry of Blows each
   have their own text, and the text of Ki does not have that of Flurry of
   Blows.
@@ -1015,6 +1019,9 @@ names.
 
 Scenarios:
 
+* **When** a Rogue 5 levels up to 6 and picks Expertise in Thieves' Tools,
+  **then** the line "Expertise" has Thieves' Tools, and "Numbers" has no
+  line "Tools".
 * **Given** a Wizard who takes Fighter 1, **when** the Summary opens,
   **then** the group has "Weapons" and "Armor" with what a second class
   gets, and no saving throws.

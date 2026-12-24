@@ -129,7 +129,9 @@ function abilityLines(before: Sheet, after: Sheet): NumberLine[] {
     {
       label: "Tools",
       counted: "scores",
-      changes: pairs(before.tools, after.tools, (t) => t.key).flatMap(([old, now]) => (old ? changeOf(now.name, bonus(old.bonus), bonus(now.bonus)) : [])),
+      changes: pairs(before.tools, after.tools, (t) => t.key).flatMap(([old, now]) =>
+        old && (old.expertise || !now.expertise) ? changeOf(now.name, bonus(old.bonus), bonus(now.bonus)) : [],
+      ),
     },
   ];
 }
