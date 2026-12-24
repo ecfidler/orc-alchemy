@@ -19,7 +19,8 @@ import { ImprovementPage } from "./ImprovementPage.tsx";
 import type { LevelUpEnd } from "./level-up-note.ts";
 import { LostPicks, lostPicks } from "./lost-picks.tsx";
 import { ProficienciesPage } from "./ProficienciesPage.tsx";
-import { BUILT_PAGES, type LevelUpOpening, type LevelUpRun, startRun } from "./run.ts";
+import { type LevelUpOpening, type LevelUpRun, startRun } from "./run.ts";
+import { SpellsPage } from "./SpellsPage.tsx";
 import { SummaryPage } from "./SummaryPage.tsx";
 
 export interface LevelUpPopupProps {
@@ -80,7 +81,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
   // The page Class choices then has the texts of its options when it opens. It shows a load that fails itself.
   useEffect(() => void loadClassText(run.classKey).catch(() => {}), [run.classKey]);
 
-  const pages = frame.pages.filter(({ id }) => BUILT_PAGES.includes(id));
+  const { pages } = frame;
   // A page goes away with the pick that gave it.
   const at = Math.max(
     0,
@@ -179,6 +180,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
         {page.id === "class-choices" && <ClassChoicesPage frame={frame} />}
         {page.id === "improvement" && <ImprovementPage frame={frame} />}
         {page.id === "proficiencies" && <ProficienciesPage frame={frame} />}
+        {page.id === "spells" && <SpellsPage frame={frame} />}
         {page.id === "summary" && <SummaryPage frame={frame} onPage={goTo} onLeave={leave} />}
       </StepFrameProvider>
       {question}

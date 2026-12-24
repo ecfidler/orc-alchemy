@@ -3,7 +3,7 @@
 // Choose button. The texts come from compendium/option-text.ts. The page Class choices of the Level up popup has it, and
 // the builder can show it too (ORC-594).
 import { Button, ListPanel, type ListPanelItem, type ListPanelPlace } from "@orc-alchemy/ui";
-import { type ReactNode, useEffect, useId, useMemo, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef } from "react";
 import { EntryText } from "../compendium/EntryText.tsx";
 import { PlainText, useLoaded } from "../compendium/entry-parts.tsx";
 import { classOptionText, type FeatureText, loadClassText, type OptionText, subclassText, type TextSources } from "../compendium/option-text.ts";
@@ -98,7 +98,7 @@ function OtherPick({ selection, sources }: PickProps) {
 }
 
 /** A text. The text of an option has no small headings, and the text of a feature is under its h5. */
-const TextView = ({ text }: { text: OptionText }) => (
+export const TextView = ({ text }: { text: OptionText }) => (
   <div className="text-[16px]">{text.from === "srd" ? <EntryText blocks={text.blocks} headingLevel={6} /> : <PlainText text={text.text} />}</div>
 );
 
@@ -108,6 +108,8 @@ interface OptionTextPickProps {
   noun: string;
   packOf?: (key: string) => string | undefined;
   detail: (option: BuilderOption, place: ListPanelPlace) => ReactNode;
+  /** The reasons that come before those of the builder, by option key: a new level locks the pick that it replaces. */
+  locked?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -115,91 +117,138 @@ interface OptionTextPickProps {
  * and asks first when that removes other picks (usePick). In a selection of more than one, a picked option has a Remove
  * button in the place of Choose, and the others are locked when it is full.
  */
-function OptionTextPick({ selection, noun, packOf, detail }: OptionTextPickProps) {
-  const id = useId();
+export function OptionTextPick({ selection, locked, ...list }: OptionTextPickProps) {
   const unavailable = useUnavailable(selection);
+  const focus = useActionFocus(selection.selected);
+  const { select, deselect, replace, dialog, pending } = usePick(selection, { finalFocus: focus.next });
   const options = shownOptions(selection);
-  const byKey = new Map(options.map((option) => [option.key, option]));
+  const many = picksMany(selection);
+  const full = many && isFull(selection, pending);
+  const reasonOf = ({ key, selected }: BuilderOption) =>
+    selected ? undefined : (locked?.get(key) ?? unavailable.get(key) ?? (full && !pending.has(key) ? FULL_SELECTION : undefined));
+  return (
+    <>
+      <OptionTextList
+        {...list}
+        label={selection.name}
+        options={options}
+        reasonOf={reasonOf}
+        pending={pending}
+        focus={focus}
+        onChoose={many ? select : replace}
+        onRemove={many ? deselect : undefined}
+      />
+      {dialog}
+    </>
+  );
+}
 
-  // The button that made a pick or removed one goes away with it. The focus then goes to what takes its place.
+/** Where the focus goes after a pick in an OptionTextList. */
+interface ActionFocus {
+  /** The place of the button of the current option, in the panel and in the modal of a narrow part. */
+  actions: { current: Record<ListPanelPlace, HTMLSpanElement | null> };
+  /** What takes the place of the button that made the change: the finalFocus of a question. */
+  next: RefObject<HTMLElement | null>;
+  /** Notes that the user asked for a change. When the picks change, the focus then goes to `next`. */
+  ask: () => void;
+}
+
+/** The button that makes a pick or removes one goes away with it. The focus then goes to what takes its place. */
+export function useActionFocus(picks: readonly string[]): ActionFocus {
   const actions = useRef<Record<ListPanelPlace, HTMLSpanElement | null>>({ panel: null, modal: null });
-  const nextFocus = useMemo(
-    () => ({
-      get current(): HTMLElement | null {
-        const { panel, modal } = actions.current;
-        const action = modal ?? panel;
-        return action?.querySelector<HTMLElement>("button:not(:disabled)") ?? action;
+  const asked = useRef(false);
+  const focus = useMemo(
+    (): ActionFocus => ({
+      actions,
+      next: {
+        get current(): HTMLElement | null {
+          const { panel, modal } = actions.current;
+          const action = modal ?? panel;
+          return action?.querySelector<HTMLElement>("button:not(:disabled)") ?? action;
+        },
+      },
+      ask: () => {
+        asked.current = true;
       },
     }),
     [],
   );
-  const { select, deselect, replace, dialog, pending } = usePick(selection, { finalFocus: nextFocus });
-  const asked = useRef(false);
-  const picks = selection.selected.join();
+  const key = picks.join();
   // biome-ignore lint/correctness/useExhaustiveDependencies: a change of the picks is the trigger.
   useEffect(() => {
     if (!asked.current) return;
     asked.current = false;
-    nextFocus.current?.focus();
-  }, [picks]);
+    focus.next.current?.focus();
+  }, [key]);
+  return focus;
+}
+
+interface OptionTextListProps extends Pick<OptionTextPickProps, "noun" | "packOf" | "detail"> {
+  /** The name of the list. */
+  label: string;
+  /** The options that show; a picked one has `selected`. */
+  options: BuilderOption[];
+  /** Why the option cannot be picked, or undefined. */
+  reasonOf: (option: BuilderOption) => string | undefined;
+  /** The keys of the options whose change is on its way. */
+  pending: ReadonlySet<string>;
+  focus: ActionFocus;
+  onChoose: (key: string) => void;
+  /** With it, a picked option has a Remove button. Without it, it has the text "Chosen". */
+  onRemove?: (key: string) => void;
+}
+
+/** The options in a ListPanel with their details, and the button of the current one. */
+export function OptionTextList({ label, options, noun, packOf, detail, reasonOf, pending, focus, onChoose, onRemove }: OptionTextListProps) {
+  const id = useId();
+  const byKey = new Map(options.map((option) => [option.key, option]));
+  const picked = options.filter((option) => option.selected).map((option) => option.key);
   const asking = (change: (key: string) => void) => (key: string) => {
-    asked.current = true;
+    focus.ask();
     change(key);
   };
-
-  const many = picksMany(selection);
-  const full = many && isFull(selection, pending);
-  const items = options.map((option) => {
-    const locked = full && !option.selected && !pending.has(option.key);
-    const reason = option.selected ? undefined : (unavailable.get(option.key) ?? (locked ? FULL_SELECTION : undefined));
-    return optionItem(option, packOf?.(option.key), reason);
-  });
   const action = (item: ListPanelItem<string>, place: ListPanelPlace) => {
-    const picked = byKey.get(item.value)?.selected ?? false;
+    const isPicked = picked.includes(item.value);
     return (
       <span
         ref={(element) => {
-          actions.current[place] = element;
+          focus.actions.current[place] = element;
         }}
         tabIndex={-1}
         className="flex w-full flex-wrap items-center justify-end gap-3 outline-none"
       >
-        {many && picked ? (
-          <Button icon="x" aria-busy={pending.has(item.value) || undefined} onClick={() => asking(deselect)(item.value)}>
+        {onRemove && isPicked ? (
+          <Button icon="x" aria-busy={pending.has(item.value) || undefined} onClick={() => asking(onRemove)(item.value)}>
             Remove {item.label}
           </Button>
         ) : (
           <ChooseAction
             item={item}
             reasonId={`${id}-${place}`}
-            pickedText={picked ? "Chosen" : null}
-            onChoose={asking(many ? select : replace)}
+            pickedText={isPicked ? "Chosen" : null}
+            onChoose={asking(onChoose)}
             busy={pending.has(item.value)}
           />
         )}
       </span>
     );
   };
-
   return (
-    <>
-      <ListPanel
-        label={selection.name}
-        items={items}
-        // A player who comes back to the page sees the pick, and the heading of the page keeps the focus.
-        defaultCurrent={selection.selected[0] ?? null}
-        focusCurrent={false}
-        showFirst
-        picked={selection.selected}
-        search={hasSearch(options.length) ? { placeholder: `Search ${options.length} ${noun}` } : undefined}
-        detail={(item, place) => {
-          const option = byKey.get(item.value);
-          return option && detail(option, place);
-        }}
-        action={action}
-        emptyText=""
-      />
-      {dialog}
-    </>
+    <ListPanel
+      label={label}
+      items={options.map((option) => optionItem(option, packOf?.(option.key), reasonOf(option)))}
+      // A player who comes back to the page sees the pick, and the heading of the page keeps the focus.
+      defaultCurrent={picked[0] ?? null}
+      focusCurrent={false}
+      showFirst
+      picked={picked}
+      search={hasSearch(options.length) ? { placeholder: `Search ${options.length} ${noun}` } : undefined}
+      detail={(item, place) => {
+        const option = byKey.get(item.value);
+        return option && detail(option, place);
+      }}
+      action={action}
+      emptyText=""
+    />
   );
 }

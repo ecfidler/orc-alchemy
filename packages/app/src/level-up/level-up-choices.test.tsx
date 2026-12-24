@@ -9,7 +9,7 @@ import { type Content, loadEngine } from "../engine/engine.ts";
 import { character } from "../engine/test-level-up.ts";
 import { RUNE_PACK, runeOrcbrew } from "../engine/test-subclasses.ts";
 import { useHomebrew } from "../state/homebrew.ts";
-import { bard2, closeApp, heading, openHitPoints, openPage, openSummary, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
+import { bard2, closeApp, heading, openHitPoints, openPage, popup, popupClosed, press, railNames } from "./test-level-up-popup.tsx";
 
 // One test makes the load of the text file fail.
 vi.mock("../compendium/option-text.ts", { spy: true });
@@ -109,9 +109,7 @@ test("the Circle of the Land opens its land below it, with the circle spells of 
   const land = await choice("Land Type");
   expect(circle.compareDocumentPosition(land) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(await panel(land, "Arctic")).getByRole("table").textContent).toContain("hold person, spike growth");
-  // The page Spells is not in the rail before ORC-606 builds it. The box of the Summary names each page with a choice left.
-  openSummary();
-  expect(within(popup()).getByText(/^Still to choose/).textContent).toMatch(/^Still to choose: .*Class choices, Spells\./);
+  expect(railNames()).toContain("Spells, choose 1");
 });
 
 test("a favored enemy has no text, so it has the control of the builder", async () => {

@@ -5,6 +5,7 @@
 // (LevelUpDraft), and gives the replacements to levelUpChoices too, which then keeps them apart from the new picks.
 
 import { type BuilderOption, type BuilderSelection, type BuilderStep, treeNodes } from "./builder.ts";
+import { INVOCATIONS_KEY } from "./class-choices.ts";
 import type { Content, Engine, StrictEntity } from "./engine.ts";
 import { type LevelUpState, type Replacement, type ReplacementKind, replacedReason } from "./level-up.ts";
 import { byPath, pathKey } from "./picks-over-max.ts";
@@ -26,7 +27,7 @@ interface KindRule {
 // Metamagic and Mystic Arcanum have other keys.
 const KINDS: KindRule[] = [
   { kind: "spell", limit: 1, isList: (key) => key.includes("spells-known") },
-  { kind: "invocation", limit: 1, isList: (key) => key === "eldritch-invocations" },
+  { kind: "invocation", limit: 1, isList: (key) => key === INVOCATIONS_KEY },
 ];
 
 /** A list in which the level can replace a pick, with the sides picked so far. */

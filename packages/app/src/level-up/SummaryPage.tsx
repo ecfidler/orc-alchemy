@@ -7,7 +7,6 @@ import { opensElsewhere } from "../components/link-click.ts";
 import { stepHash } from "../engine/builder.ts";
 import { firstOpenStep, type LevelUpPageId } from "../engine/level-up.ts";
 import type { LevelUpFrame } from "./frame.ts";
-import { BUILT_PAGES } from "./run.ts";
 import { SummaryChanges } from "./SummaryChanges.tsx";
 
 export interface SummaryPageProps {
@@ -42,13 +41,9 @@ function OpenChoices({ frame, onPage, onLeave }: SummaryPageProps) {
           {open.map(({ id, name }, i) => (
             <Fragment key={id}>
               {i > 0 && ", "}
-              {BUILT_PAGES.includes(id) ? (
-                <Button variant="link" onClick={() => onPage(id)}>
-                  {name}
-                </Button>
-              ) : (
-                name
-              )}
+              <Button variant="link" onClick={() => onPage(id)}>
+                {name}
+              </Button>
             </Fragment>
           ))}
           . You can also choose later in the character builder.

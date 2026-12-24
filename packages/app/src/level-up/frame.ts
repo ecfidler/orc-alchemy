@@ -27,7 +27,7 @@ export interface LevelUpFrame {
   isNew: boolean;
   choices: LevelUpChoice[];
   hitPoints: LevelUpHitPoints;
-  /** Each page with something to do, also one that has no UI yet (BUILT_PAGES). */
+  /** Each page with something to do. */
   pages: LevelUpPage[];
 }
 
