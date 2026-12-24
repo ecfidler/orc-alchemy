@@ -5,8 +5,10 @@ import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { engine } from "../engine/engine.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
+import { replacedPicks } from "../engine/level-up-replacement.ts";
 import type { SheetChanges } from "../engine/sheet-changes.ts";
 import type { NumberLine, ValueChange } from "../engine/sheet-changes-numbers.ts";
+import type { Replaced, SpellLine } from "../engine/sheet-changes-spells.ts";
 import { useSheetContent } from "../engine/sheet-content.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
@@ -16,21 +18,36 @@ import { NewFeatures, ScaledFeatures } from "./SummaryFeatures.tsx";
 import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** What changes from the sheet of the open character to the sheet that the end of the popup gives. */
-function useSheetChanges({ before, after }: LevelUpFrame): SheetChanges {
+function useSheetChanges({ before, after }: LevelUpFrame, replaced: Replaced[]): SheetChanges {
   const sheetContent = useSheetContent(after.built, useBuilderContent());
   const lookup = useSpellLookup();
-  return useMemo(() => levelUpChanges(engine(), before, after, sheetContent, lookup), [before, after, sheetContent, lookup]);
+  return useMemo(() => levelUpChanges(engine(), before, after, sheetContent, lookup, replaced), [before, after, sheetContent, lookup, replaced]);
 }
 
 export function SummaryChanges({ frame }: { frame: LevelUpFrame }) {
-  const { newFeatures, scaledFeatures, numbers } = useSheetChanges(frame);
+  const { after, replacements } = frame;
+  const replaced = useMemo(() => replacedPicks(after.steps, replacements), [after.steps, replacements]);
+  const { newFeatures, scaledFeatures, spells, numbers, proficiencies } = useSheetChanges(frame, replaced);
   return (
     <>
-      <NewFeatures frame={frame} sheet={newFeatures} />
+      <NewFeatures frame={frame} sheet={newFeatures} replaced={replaced} />
       <ScaledFeatures features={scaledFeatures} />
+      <Lines title="Spells and slots">
+        {spells.map((line, i) => (
+          // Two classes can each have the line "Spells you can prepare".
+          <SpellRow key={`${line.label} ${i}`} line={line} />
+        ))}
+      </Lines>
       <Lines title="Numbers">
         {numbers.map((line) => (
           <NumberRow key={line.label} line={line} />
+        ))}
+      </Lines>
+      <Lines title="Proficiencies">
+        {proficiencies.map(({ label, names }) => (
+          <Row key={label} label={label}>
+            {names.join(", ")}
+          </Row>
         ))}
       </Lines>
     </>
@@ -88,18 +105,32 @@ function Row({ label, more, children }: { label: string; more?: ReactNode; child
 const countText = ({ counted, changes }: NumberLine) =>
   counted !== null && changes.every((change) => change.direction === "up") ? `${changes.length} ${counted} increased` : `${changes.length} values changed`;
 
+/** A line with one change: "Hit point maximum 31 → 38", "Ability scores Charisma 16 (+3) → 18 (+4)". */
+function ChangeRow({ label, change }: { label: string; change: ValueChange }) {
+  return (
+    <Row label={label}>
+      {change.name !== null && `${change.name} `}
+      <FromTo from={change.old} to={change.new} />
+    </Row>
+  );
+}
+
+/** A line of spells: their names, how many there are with the names after a click, or a value that changes. */
+function SpellRow({ line }: { line: SpellLine }) {
+  if (line.kind === "value") return <ChangeRow label={line.label} change={line.change} />;
+  const names = line.spells.map((spell) => spell.name).join(", ");
+  if (line.kind === "names") return <Row label={line.label}>{names}</Row>;
+  return (
+    <Row label={line.label} more={names}>
+      {line.spells.length} {line.spells.length === 1 ? "spell" : "spells"}
+    </Row>
+  );
+}
+
 /** A kind of number: its one change, or how many changes it has, and each of them after a click. */
 function NumberRow({ line }: { line: NumberLine }) {
   const { label, changes } = line;
-  if (changes.length === 1) {
-    const [change] = changes;
-    return (
-      <Row label={label}>
-        {change.name !== null && `${change.name} `}
-        <FromTo from={change.old} to={change.new} />
-      </Row>
-    );
-  }
+  if (changes.length === 1) return <ChangeRow label={label} change={changes[0]} />;
   return (
     <Row label={label} more={<Values changes={changes} />}>
       {countText(line)}

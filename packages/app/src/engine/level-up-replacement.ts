@@ -12,6 +12,7 @@ import { byPath, pathKey } from "./picks-over-max.ts";
 import { changeOptionAt, findOption } from "./reconcile.ts";
 import { type RemovedRow, rowsOf } from "./removed-picks.ts";
 import { pickSources, topSources, unavailableOptions } from "./selection-control.ts";
+import type { Replaced } from "./sheet-changes-spells.ts";
 import { splitLevelPrefix } from "./spells.ts";
 import { keyOf, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf } from "./strict.ts";
 
@@ -229,4 +230,18 @@ export function replacementQuestion(
   if (wasMade && to.old === now.old) return underNext.length === 0 ? null : { goes: nameOf(now.next!), comes: nameOf(to.next), rows: underNext };
   const rows = [...replacementRows(before, list, to.old), ...underNext];
   return rows.length === 0 ? null : { goes: nameOf(to.old), comes: nameOf(to.next), rows };
+}
+
+export const optionName = (selection: BuilderSelection | undefined, key: string) =>
+  splitLevelPrefix(selection?.options.find((option) => option.key === key)?.name ?? key).name;
+
+/** The replacements that have their two picks, with the names of the picks. `steps` are the steps of the draft. */
+export function replacedPicks(steps: BuilderStep[], replacements: readonly Replacement[]): Replaced[] {
+  const complete = replacements.flatMap(({ kind, path, old, next }) => (old === null || next === null ? [] : [{ kind, path: path.join("/"), old, next }]));
+  if (complete.length === 0) return [];
+  const nodes = new Map(steps.flatMap((step) => treeNodes(step.selections, { picked: true })).map((node) => [node.actualPath.join("/"), node]));
+  return complete.map(({ kind, path, old, next }) => {
+    const named = (key: string) => ({ key, name: optionName(nodes.get(path), key) });
+    return { kind, old: named(old), now: named(next) };
+  });
 }

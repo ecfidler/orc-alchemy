@@ -25,7 +25,7 @@ const featuresOf = async (entity: StrictEntity, classKey: string, picks: Picks =
 async function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) {
   const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
   const { newFeatures: sheet } = levelUpChanges(engine(), before, after, await loadSheetContent(after.built, content), null);
-  const frame = { after, classKey, level: after.built.levels[classKey]["class-level"], choices: levelUpChoices(before.steps, after.steps, []) };
+  const frame = { after, classKey, level: after.built.levels[classKey]["class-level"], choices: levelUpChoices(before.steps, after.steps, []), replaced: [] };
   return { after, features: newFeatures(sheet, frame, texts ?? (await loadLevelTexts(classKey)), { homebrew: content.homebrew, custom: undefined }) };
 }
 const namesOf = (features: { name: string }[]) => features.map(({ name }) => name);

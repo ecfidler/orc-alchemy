@@ -8,6 +8,7 @@ import type { LevelUpState } from "./level-up.ts";
 import { currentHitPoints, exhaustion, setCurrentHitPoints } from "./play.ts";
 import { toSheet } from "./sheet.ts";
 import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
+import type { Replaced } from "./sheet-changes-spells.ts";
 import type { SheetContent } from "./sheet-content.ts";
 import type { SpellLookup } from "./spell-records.ts";
 import { setAllSpentSlots, slotLayout, slotPositions, spentByGroup } from "./spells.ts";
@@ -41,6 +42,12 @@ export function levelUpEnd(e: Engine, before: LevelUpState, after: LevelUpState)
   return setAllSpentSlots(e, entity, slotLayout(after.built), spentByGroup(before.entity, slotLayout(before.built))) as StrictEntity;
 }
 
-/** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. */
-export const levelUpChanges = (e: Engine, before: LevelUpState, after: LevelUpState, content: SheetContent | null, lookup: SpellLookup | null): SheetChanges =>
-  sheetChanges(toSheet(before.built, before.entity, content), toSheet(after.built, levelUpEnd(e, before, after), content), lookup);
+/** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. `replaced` has the replacements of the level (replacedPicks). */
+export const levelUpChanges = (
+  e: Engine,
+  before: LevelUpState,
+  after: LevelUpState,
+  content: SheetContent | null,
+  lookup: SpellLookup | null,
+  replaced: readonly Replaced[] = [],
+): SheetChanges => sheetChanges(toSheet(before.built, before.entity, content), toSheet(after.built, levelUpEnd(e, before, after), content), lookup, replaced);

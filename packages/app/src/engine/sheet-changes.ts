@@ -1,9 +1,9 @@
 // What a level changes on the sheet (ORC-597, docs/design/level-up.md "The Summary"): the sheet before and the sheet
-// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing. It
-// does not know the replacements of the level: the lines "Replaced spell" and "Replaced invocation" come with ORC-610.
+// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing. The
+// sheets do not have the replacements of the level, so the caller gives them.
 import type { Sheet, SheetFeature } from "./sheet.ts";
 import { type NumberLine, numberChanges, pairs } from "./sheet-changes-numbers.ts";
-import { type SpellLine, spellChanges } from "./sheet-changes-spells.ts";
+import { type Replaced, type SpellLine, spellChanges } from "./sheet-changes-spells.ts";
 import { allFeatures } from "./sheet-features.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
 import type { SpellLookup } from "./spell-records.ts";
@@ -34,14 +34,15 @@ export interface SheetChanges {
 
 /**
  * The changes from one sheet to the other. `lookup` gives the names of the spells and the damage of the attack cantrips
- * of a 2014 character. It is null for a 2024 sheet, whose spells have their names and have no rows in Attacks.
+ * of a 2014 character. It is null for a 2024 sheet, whose spells have their names and have no rows in Attacks. A new
+ * invocation in `replaced` is still in `newFeatures`: new-features.ts leaves it out.
  */
-export function sheetChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null): SheetChanges {
+export function sheetChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null, replaced?: readonly Replaced[]): SheetChanges {
   const features = featurePairs(before, after);
   return {
     newFeatures: newFeatures(before, after, features),
     scaledFeatures: scaledFeatures(after, features),
-    spells: spellChanges(before, after, lookup),
+    spells: spellChanges(before, after, lookup, replaced),
     numbers: numberChanges(before, after, lookup),
     proficiencies: proficiencyChanges(before, after),
   };

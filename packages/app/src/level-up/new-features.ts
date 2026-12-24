@@ -25,6 +25,7 @@ import { subclassDescription } from "../engine/class-detail.ts";
 import type { LevelUpChoice } from "../engine/level-up.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import { isChoiceName } from "../engine/sheet-changes.ts";
+import type { Replaced } from "../engine/sheet-changes-spells.ts";
 import type { LevelUpFrame } from "./frame.ts";
 
 /** A new feature of the Summary. It has no text only when neither the files, a pack nor the sheet has one. */
@@ -41,11 +42,14 @@ const LAST = Number.POSITIVE_INFINITY;
 /** Features of the class text that are only a choice, with a name that is not that of the choice of the builder. */
 const OTHER_CHOICES = ["additional fighting style", "bonus cantrip"];
 
-export type NewFeaturesFrame = Pick<LevelUpFrame, "after" | "classKey" | "level" | "choices">;
+export type NewFeaturesFrame = Pick<LevelUpFrame, "after" | "classKey" | "level" | "choices"> & {
+  /** The replacements of the level: a new invocation that replaced one is in Spells and slots. */
+  replaced: readonly Replaced[];
+};
 
 /** The new features, in the order of the class text. `sheet` has the new features of the sheet (sheetChanges). */
 export function newFeatures(sheet: readonly SheetFeature[], frame: NewFeaturesFrame, texts: LevelTexts, packs: Omit<TextSources, "srd">): NewFeature[] {
-  const { after, classKey, level, choices } = frame;
+  const { after, classKey, level, choices, replaced } = frame;
   const sources = { ...packs, srd: texts.srd };
   const srd = srdFeatures(sources, classKey, after.built.levels[classKey].subclass ?? undefined);
   const all = [...srd.ofClass, ...srd.ofSubclass];
@@ -55,7 +59,9 @@ export function newFeatures(sheet: readonly SheetFeature[], frame: NewFeaturesFr
   };
 
   const found = levelPicks(choices, sources, texts);
-  const left = sheet.filter((feature) => !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)));
+  const came = replaced.filter(({ kind }) => kind === "invocation").map(({ now }) => now.name);
+  const isReplacement = ({ name, source }: SheetFeature) => source.kind === "class" && came.some((picked) => isNameOf(name, picked));
+  const left = sheet.filter((feature) => !isReplacement(feature) && !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)));
   // A pick shows one time: with its text, or else as its features with the text of the sheet, or else by its name alone.
   const picks = found.filter((pick) => pick.text !== undefined || !left.some((feature) => isFeatureOf(feature, pick)));
   const isOfClass = ({ source }: SheetFeature) => source.kind === "class" && source.key === classKey;
@@ -130,9 +136,11 @@ function classPick(choice: BuilderSelection, option: BuilderOption, sources: Tex
 function isFeatureOf({ name, source, group }: SheetFeature, { choice, option }: LevelPick): boolean {
   if (isFeatSelection(choice)) return source.kind === "feat" && source.key === option.key;
   if (source.kind !== "class" || source.key !== choice.actualPath[1]) return false;
-  const [feature, picked] = [plainName(name), plainName(option.name)];
-  return feature === picked || feature.endsWith(`: ${picked}`) || (group?.key === choice.key && feature.startsWith(`${picked} `));
+  return isNameOf(name, option.name) || (group?.key === choice.key && plainName(name).startsWith(`${plainName(option.name)} `));
 }
+
+/** True for the name of a pick as the engine gives it to a feature, with or without the name of the choice before it. */
+const isNameOf = (feature: string, picked: string) => plainName(feature) === plainName(picked) || plainName(feature).endsWith(`: ${plainName(picked)}`);
 
 /** True for a feature of the class text that is only a choice: what the player picks shows in its place. */
 function isOnlyChoice({ name }: SrdFeature, choices: readonly LevelUpChoice[], subclassTitle: string | undefined): boolean {

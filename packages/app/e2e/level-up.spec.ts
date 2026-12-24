@@ -67,7 +67,7 @@ for (const [device, width, height] of [
     await expect(hitPoints(page)).toHaveAccessibleName(new RegExp(`\\b${maximum}\\b`));
   });
 
-test("on a phone, each control of the pages Class choices, ASI or Feat and Spells is 40px high or more", async ({ page }) => {
+test("on a phone, each control of the pages Class choices, ASI or Feat, Spells and Summary is 40px high or more", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   /** Opens the page of the popup from its rail, and checks the buttons that show. */
   const check = async (popup: Locator, name: string) => {
@@ -104,6 +104,14 @@ test("on a phone, each control of the pages Class choices, ASI or Feat and Spell
   const warlock = await openPopup();
   await check(warlock, "Spells");
   await expect(warlock.getByRole("region", { name: /^Replace an invocation/ })).toBeVisible();
+  // The spellcasting of a second class has a long text.
+  await warlock.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: "Class", exact: true }).click();
+  await warlock.getByRole("button", { name: "Multiclass" }).click();
+  await warlock.getByRole("button", { name: /^Bard/ }).click();
+  await page.getByRole("button", { name: "Choose Bard" }).click();
+  const bard = page.getByRole("dialog", { name: "Level up: Bard 1, a new class" });
+  await check(bard, "Summary");
+  await expect(bard.getByRole("button", { name: "Show all of Spellcasting" })).toBeVisible();
 });
 
 test("in a low window, Next opens the next page at its top; a reload with the popup open drops the draft", async ({ page }) => {

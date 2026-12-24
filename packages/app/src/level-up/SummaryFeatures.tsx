@@ -7,6 +7,7 @@ import { useLoaded } from "../compendium/use-loaded.ts";
 import { TextView } from "../components/OptionTextPick.tsx";
 import type { SheetFeature } from "../engine/sheet.ts";
 import type { ScaledFeature } from "../engine/sheet-changes.ts";
+import type { Replaced } from "../engine/sheet-changes-spells.ts";
 import type { TextPiece } from "../engine/text-changes.ts";
 import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -15,11 +16,14 @@ import { type NewFeature, newFeatures } from "./new-features.ts";
 import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** The new features with their full texts. `sheet` has the new features of the sheet. Nothing while the texts load. */
-export function NewFeatures({ frame, sheet }: { frame: LevelUpFrame; sheet: SheetFeature[] }) {
+export function NewFeatures({ frame, sheet, replaced }: { frame: LevelUpFrame; sheet: SheetFeature[]; replaced: Replaced[] }) {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
   const { value: texts } = useLoaded(`level-up/${frame.classKey}`, () => loadLevelTexts(frame.classKey));
-  const features = useMemo(() => (texts === undefined ? [] : newFeatures(sheet, frame, texts, { homebrew, custom })), [sheet, frame, texts, homebrew, custom]);
+  const features = useMemo(
+    () => (texts === undefined ? [] : newFeatures(sheet, { ...frame, replaced }, texts, { homebrew, custom })),
+    [sheet, frame, replaced, texts, homebrew, custom],
+  );
   return (
     <SummaryGroup title="New features" isEmpty={features.length === 0}>
       <div className="space-y-3">
