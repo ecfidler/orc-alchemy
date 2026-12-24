@@ -3,25 +3,25 @@
 // makes a pick yet, so each test puts its pick in the draft of the popup.
 import "fake-indexeddb/auto";
 import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import type { StoreApi } from "zustand";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { addAClass } from "../engine/new-character.ts";
-import { character, levelUp, type Picks, pick } from "../engine/test-level-up.ts";
-import type { BuilderCharacter } from "../state/builder-character.tsx";
+import { character, levelUp, pick } from "../engine/test-level-up.ts";
 import { flushAutosave, useCharacter } from "../state/character.ts";
 import { lostPicks } from "./lost-picks.tsx";
 import {
   bard2,
   closeApp,
   heading,
+  LORE,
   levelUpButton,
   named,
   openHitPoints,
   openPage,
   openPopup,
+  pickInDraft,
   popup,
   popupClosed,
   press,
@@ -29,31 +29,12 @@ import {
   withHitPoints,
 } from "./test-level-up-popup.tsx";
 
-const made = vi.hoisted(() => ({ drafts: [] as StoreApi<BuilderCharacter>[] }));
-vi.mock("../state/builder-character.tsx", async (original) => {
-  const module = await original<typeof import("../state/builder-character.tsx")>();
-  return {
-    ...module,
-    createDraft: (...args: Parameters<typeof module.createDraft>) => {
-      const draft = module.createDraft(...args);
-      made.drafts.push(draft);
-      return draft;
-    },
-  };
-});
+// pickInDraft finds the draft of the popup in the results of createDraft.
+vi.mock("../state/builder-character.tsx", { spy: true });
 
 beforeAll(() => loadEngine());
 afterEach(closeApp);
 
-/** Makes the picks in the draft of the open popup. */
-const pickInDraft = (picks: Picks) =>
-  act(() =>
-    made.drafts
-      .at(-1)!
-      .getState()
-      .update((entity) => pick(entity, picks)),
-  );
-const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college-of-lore"] };
 const BARD_SPELLS = "class/bard/bard-spells-known";
 const pressEscape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 const question = () => screen.findByRole("alertdialog");

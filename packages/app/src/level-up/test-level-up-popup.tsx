@@ -1,11 +1,12 @@
 // The setup of the tests of the Level up popup (ORC-600): a stored character open on its sheet with the real routes,
-// and the parts of the popup. A test file that needs the draft of the popup mocks createDraft (level-up-close.test.tsx).
+// and the parts of the popup. A test file that uses pickInDraft puts a spy on the module of createDraft.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
-import { character } from "../engine/test-level-up.ts";
+import { character, type Picks, pick } from "../engine/test-level-up.ts";
 import { routes } from "../routes/routes.tsx";
+import { createDraft } from "../state/builder-character.tsx";
 import { addCharacter, flushAutosave, useCharacter } from "../state/character.ts";
 import { getCharacter, getDraft } from "../storage/characters.ts";
 
@@ -87,3 +88,13 @@ export const method = () =>
     .getAllByRole("button")
     .find((button) => button.getAttribute("aria-pressed") === "true")?.textContent;
 export const hitPointMaximum = () => within(popup()).getByRole("group", { name: "Hit point maximum" }).textContent;
+
+/**
+ * Makes the picks in the draft of the open popup. The test file calls
+ * `vi.mock("../state/builder-character.tsx", { spy: true })`, so the last result of createDraft is that draft.
+ */
+export function pickInDraft(picks: Picks) {
+  const { value: draft } = vi.mocked(createDraft).mock.results.at(-1) as { value: ReturnType<typeof createDraft> };
+  act(() => draft.getState().update((entity) => pick(entity, picks)));
+}
+export const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college-of-lore"] };

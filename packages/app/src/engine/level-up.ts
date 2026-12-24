@@ -4,11 +4,23 @@
 //
 // A pick has no level stamp in the record, so the new choices come from a comparison of the builder steps before and
 // after the level (spec, "Only the choices of the new level"). The caller evaluates each state one time and gives it as
-// a LevelUpState. Only startLevelUp evaluates here, for the die of a new class. Each write of hit points evaluates in the
+// a LevelUpState (levelUpState). Of the other functions, only startLevelUp evaluates here, for the die of a new class. Each write of hit points evaluates in the
 // engine too, the draft that it gets: a draft that the caller evaluated before costs nothing, because the engine keeps it.
 
-import { type BuilderOption, type BuilderSelection, type BuilderStep, remainingOf, type StepName, treeNodes } from "./builder.ts";
-import { raiseLevel } from "./class-block.ts";
+import {
+  type BuilderOption,
+  type BuilderSelection,
+  type BuilderStep,
+  builderSteps,
+  DESCRIPTION_STEP,
+  EQUIPMENT_STEP,
+  remainingByStep,
+  remainingOf,
+  type StepName,
+  templateShape,
+  treeNodes,
+} from "./builder.ts";
+import { characterClasses, raiseLevel } from "./class-block.ts";
 import { IMPROVEMENT_KEY } from "./class-choices.ts";
 import {
   averageHitPoints,
@@ -35,15 +47,19 @@ export interface LevelUpState {
   steps: BuilderStep[];
 }
 
+/** The state of a character: one evaluate. */
+export function levelUpState(e: Engine, entity: StrictEntity, content: Content): LevelUpState {
+  const { built, selections } = e.evaluate(entity, content);
+  return { entity, built, steps: builderSteps(selections, templateShape(content)) };
+}
+
 // The start of the draft.
 
 /** The hit points of the class of a state; undefined when the character does not have the class. */
 function classSection({ entity, built, steps }: LevelUpState, classKey: string): ClassHitPoints | undefined {
-  const selection = steps.find((s) => s.name === "Class")?.selections.find((s) => s.key === "class");
-  // The order of the picks, not of the options: the first pick is the first class. A class of a pack that is not
-  // loaded has no option. The engine then counts the next class as the first one, and gives its level 1 the maximum.
-  const options = (selection?.selected ?? []).flatMap((key) => selection!.options.find((o) => o.key === key) ?? []);
-  return classHitPoints(entity, built, options).find((section) => section.classKey === classKey);
+  // When the pack of the first class is not loaded, the engine counts the next class as the first one, and gives its
+  // level 1 the maximum.
+  return classHitPoints(entity, built, characterClasses(steps)).find((section) => section.classKey === classKey);
 }
 
 const hitPointsPath = (classKey: string, level: number) => ["class", classKey, "levels", `level-${level}`, "hit-points"];
@@ -241,6 +257,22 @@ export function levelUpPages(choices: LevelUpChoice[], hitPoints: LevelUpHitPoin
     name,
     left: id === "hit-points" ? Number(hitPoints.value === null) : stepMark(choices.filter(({ page }) => page === id).map(({ selection }) => selection)),
   }));
+}
+
+/**
+ * The first builder step with a choice that the character had open before the level; null with none. The starting
+ * equipment and the fields of the description do not count (spec, "Choices that are left").
+ */
+export function firstOpenStep(before: BuilderStep[]): StepName | null {
+  const counts = remainingByStep(before);
+  const step = before.find(({ name }, i) => counts[i].toDo > 0 && name !== EQUIPMENT_STEP && name !== DESCRIPTION_STEP);
+  return step?.name ?? null;
+}
+
+/** The class of the level: its name and its new level. `isNew` is true when the character did not have it before the level. */
+export function levelUpClass(before: LevelUpState, after: LevelUpState, classKey: string): { className: string; level: number; isNew: boolean } {
+  const levels = after.built.levels[classKey];
+  return { className: levels["class-name"], level: levels["class-level"], isNew: before.built.levels[classKey] === undefined };
 }
 
 // The hit points of the new level.

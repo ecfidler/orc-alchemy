@@ -50,7 +50,7 @@ import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { useInventory } from "../items/use-inventory.ts";
-import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
+import { SheetLevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
@@ -313,9 +313,8 @@ function SheetPage() {
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
           <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
-          <LevelUpButton
+          <SheetLevelUpButton
             sheet={sheet}
-            characterId={id}
             onOpen={hideText}
             onEnd={(entity, custom) => {
               useCharacter.getState().sheetChangeWithCustom(custom, () => entity);

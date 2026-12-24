@@ -2,22 +2,23 @@
 // that are still open. The list of the changes comes under it (ORC-603).
 import { Button } from "@orc-alchemy/ui";
 import { Fragment } from "react";
-import { Link } from "react-router";
+import { Link, useParams } from "react-router";
+import { opensElsewhere } from "../components/link-click.ts";
 import { stepHash } from "../engine/builder.ts";
-import type { LevelUpPageId } from "../engine/level-up.ts";
+import { firstOpenStep, type LevelUpPageId } from "../engine/level-up.ts";
 import type { LevelUpFrame } from "./frame.ts";
-import { BUILT_PAGES, firstOpenStep } from "./run.ts";
+import { BUILT_PAGES } from "./run.ts";
 
 export interface SummaryPageProps {
   frame: LevelUpFrame;
-  /** The id of the open character, for the link to its builder. */
-  characterId: string;
   onPage: (page: LevelUpPageId) => void;
   /** Closes the popup and goes to the path. It asks first when there are picks to lose. */
   onLeave: (path: string) => void;
 }
 
-export function SummaryPage({ frame, characterId, onPage, onLeave }: SummaryPageProps) {
+export function SummaryPage({ frame, onPage, onLeave }: SummaryPageProps) {
+  // The sheet and the builder both have the id of the open character in their address.
+  const { id: characterId } = useParams() as { id: string };
   const open = frame.pages.filter(({ left }) => left > 0);
   const earlier = firstOpenStep(frame.before.steps);
   if (open.length === 0 && earlier === null) return null;
@@ -49,8 +50,8 @@ export function SummaryPage({ frame, characterId, onPage, onLeave }: SummaryPage
             to={builder}
             className="inline-flex items-center underline underline-offset-2 max-[719px]:min-h-10"
             onClick={(event) => {
-              // A click that opens another tab or window leaves the popup open.
-              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              // The popup then stays open.
+              if (opensElsewhere(event)) return;
               event.preventDefault();
               onLeave(builder);
             }}

@@ -5,7 +5,7 @@ import { Button, PixelIcon, Toggle, ToggleGroup } from "@orc-alchemy/ui";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { OtherClassCards, useSplitClassName } from "../components/ClassCards.tsx";
 import { classIcon } from "../components/class-icons.ts";
-import { classLevel } from "../engine/class-block.ts";
+import { characterClasses, classLevel, classSelection } from "../engine/class-block.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import type { LevelUpOpening } from "./run.ts";
 
@@ -22,28 +22,25 @@ const PICKED = '[aria-pressed="true"]';
 export function ClassPage({ opening, classKey, onPick }: ClassPageProps) {
   const { before, content } = opening;
   const splitClass = useSplitClassName();
-  const { own, others } = useMemo(() => {
-    const selection = before.steps.flatMap((step) => step.selections).find(({ key }) => key === "class")!;
-    return {
-      // In the order of the character. A class of a pack that is not loaded has no option: the app cannot raise it.
-      own: selection.selected.flatMap((key) => selection.options.find((option) => option.key === key) ?? []),
-      others: shownOptions(selection).filter(({ selected }) => !selected),
-    };
-  }, [before]);
+  const own = useMemo(() => characterClasses(before.steps), [before]);
+  const others = useMemo(() => shownOptions(classSelection(before.steps)!).filter(({ selected }) => !selected), [before]);
   const page = useRef<HTMLDivElement>(null);
   /** The picked card, for the focus after the modal of a new class and its question. */
-  const picked: RefObject<HTMLElement | null> = {
-    get current() {
-      return page.current?.querySelector<HTMLElement>(PICKED) ?? null;
-    },
-  };
+  const picked = useMemo<RefObject<HTMLElement | null>>(
+    () => ({
+      get current() {
+        return page.current?.querySelector<HTMLElement>(PICKED) ?? null;
+      },
+    }),
+    [],
+  );
   // The question gives the focus to the picked card before the class changes, so the new picked card takes it after that.
   const last = useRef(classKey);
   useEffect(() => {
     if (last.current === classKey) return;
     last.current = classKey;
-    page.current?.querySelector<HTMLElement>(PICKED)?.focus();
-  }, [classKey]);
+    picked.current?.focus();
+  }, [classKey, picked]);
   const started = others.find(({ key }) => key === classKey);
   const [multiclass, setMulticlass] = useState(started !== undefined);
 

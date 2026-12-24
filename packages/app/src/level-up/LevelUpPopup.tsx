@@ -18,8 +18,6 @@ import { SummaryPage } from "./SummaryPage.tsx";
 
 export interface LevelUpPopupProps {
   opening: LevelUpOpening;
-  /** The id of the open character, for the link to its builder. */
-  characterId: string;
   /** Closes the popup: the owner takes it away. */
   onClose: () => void;
   /** Gets the character with the level and its custom content, to save as one change. The popup then closes. */
@@ -47,7 +45,7 @@ interface PopupFrameProps extends LevelUpPopupProps {
   onClassChange: (classKey: string) => void;
 }
 
-function PopupFrame({ opening, characterId, onClose, onEnd, button, run, onClassChange }: PopupFrameProps) {
+function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: PopupFrameProps) {
   const { before } = opening;
   // From a class block, the page Class is in the rail once Back on Hit points opened it.
   const [classPage, setClassPage] = useState(opening.page === "class");
@@ -167,7 +165,7 @@ function PopupFrame({ opening, characterId, onClose, onEnd, button, run, onClass
         </h2>
         {page.id === "class" && <ClassPage opening={opening} classKey={run.classKey} onPick={changeClass} />}
         {page.id === "hit-points" && <HitPointsPage hitPoints={frame.hitPoints} />}
-        {page.id === "summary" && <SummaryPage frame={frame} characterId={characterId} onPage={goTo} onLeave={leave} />}
+        {page.id === "summary" && <SummaryPage frame={frame} onPage={goTo} onLeave={leave} />}
       </StepFrameProvider>
       {question}
     </Dialog>

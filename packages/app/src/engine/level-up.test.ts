@@ -5,11 +5,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
+import type { BuilderStep } from "./builder.ts";
 import { engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
-import { levelUpPages } from "./level-up.ts";
+import { firstOpenStep, levelUpPages } from "./level-up.ts";
 import { CLASS_PACKS } from "./test-classes.ts";
 import { FEAT_PACK, SKILL_EXPERT } from "./test-feats.ts";
-import { character, choice, levelUp, type Picks, pick } from "./test-level-up.ts";
+import { character, choice, levelUp, type Picks, pick, stateOf } from "./test-level-up.ts";
 
 beforeAll(() => loadEngine());
 
@@ -204,4 +205,12 @@ test("a homebrew class: its subclass at 3 and its improvement at 4", () => {
       .choices.map(({ selection, page }) => [selection.name, page]);
   expect(names(2)).toEqual([["Rune Path", "class-choices"]]);
   expect(names(3)).toEqual([["Ability Score Improvement or Feat", "improvement"]]);
+});
+
+test("the first step with an open choice; the steps Equipment and Description do not count", () => {
+  const { steps } = stateOf(character("fighter", 1));
+  expect(firstOpenStep(steps)).toBe("Class");
+  const only = (...names: string[]) => steps.map((step): BuilderStep => (names.includes(step.name) ? step : { ...step, selections: [] }));
+  expect(firstOpenStep(only("Proficiencies", "Equipment"))).toBe("Proficiencies");
+  expect(firstOpenStep(only("Equipment", "Description"))).toBeNull();
 });

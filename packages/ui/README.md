@@ -35,7 +35,7 @@ bun run test       # vitest
   file field styles (`src/file-field.css`), the
   flash (`src/flash.css`), the checkbox and radio styles
   (`src/check.css`), the number field styles (`src/number-field.css`), the
-  alert dialog, modal dialog and small popup styles (`src/dialog.css`),
+  alert dialog, modal dialog, small popup and tooltip styles (`src/dialog.css`),
   the select, combobox, autocomplete and menu styles (`src/select.css`),
   the list modal, token, picker, number toggle, segmented toggle and chips styles
   (`src/picker.css`),

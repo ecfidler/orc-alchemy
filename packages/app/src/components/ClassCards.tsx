@@ -1,6 +1,6 @@
 // The class cards and the modal of a class (ORC-349, ORC-351, docs/design/character-builder.md "The class cards" and
-// "A second class"): the cards of the first class, of Change and of "Add a class", and the modal that a card or About
-// opens.
+// "A second class"): the cards of the first class, of Change, of "Add a class" and of Multiclass in the Level up popup
+// (ORC-601), and the modal that a card or About opens.
 import { Button, Dialog, type ListPanelItem, PixelIcon } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption } from "../engine/builder.ts";
@@ -26,7 +26,8 @@ interface ClassCardsProps {
 /**
  * The class cards (spec, "The class cards"): 6 in a row, and 3 in a row when the part is narrower than 560px. A card
  * shows the class icon at 32px and the name; a class with no icon shows the name only, at the same size. A click on a
- * card opens the class in a modal, with the action. The modal gives the focus back to its card when it closes. A class
+ * card opens the class in a modal, with the action. The modal gives the focus back to its card when it closes, or after
+ * the action to `focusAfterAction` when that is set. A class
  * in `needs` cannot be taken: its card is dimmed, with what it needs below the name ("Needs Str 13"), and its card is a
  * little higher for two lines of that text (ORC-351). A long name, such as a homebrew class with the name of its pack,
  * makes its card higher, and the cards of its row get the same height. The pack of a pack class is small under its

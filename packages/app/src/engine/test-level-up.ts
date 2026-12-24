@@ -1,17 +1,22 @@
 // The setup of the Level up tests (ORC-596): a character with a class and picks, and the states that the popup compares.
 import { expect } from "vitest";
-import { builderSteps, templateShape } from "./builder.ts";
-import { type Built2014, type Content, engine, type StrictEntity } from "./engine.ts";
-import { type LevelUpChoice, type LevelUpState, levelUpChoices, levelUpHitPoints, levelUpPages, type Replacement, startLevelUp } from "./level-up.ts";
+import { type Content, engine, type StrictEntity } from "./engine.ts";
+import {
+  type LevelUpChoice,
+  type LevelUpState,
+  levelUpChoices,
+  levelUpHitPoints,
+  levelUpPages,
+  levelUpState,
+  type Replacement,
+  startLevelUp,
+} from "./level-up.ts";
 import { addFirstClass, newCharacter } from "./new-character.ts";
 
 export const SRD: Content = { homebrew: undefined };
 
-/** The state of an entity: one evaluate. */
-export function stateOf(entity: StrictEntity, content: Content = SRD): LevelUpState {
-  const { built, selections } = engine().evaluate(entity, content);
-  return { entity, built: built as Built2014, steps: builderSteps(selections, templateShape(content)) };
-}
+/** The state of an entity (levelUpState). */
+export const stateOf = (entity: StrictEntity, content: Content = SRD): LevelUpState => levelUpState(engine(), entity, content);
 
 /** Picks: the path of a selection, with slashes, and the keys of its options. */
 export type Picks = Record<string, string[]>;

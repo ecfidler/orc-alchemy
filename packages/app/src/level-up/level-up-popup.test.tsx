@@ -174,12 +174,13 @@ test("the end saves the custom content of the character with the level", async (
   const human = pick(bard2(), { race: ["human"], "race/human/variant": ["variant-human"] });
   const entity = engine().select(human, ["feats"], "x-custom", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity;
   const { record } = await openPage(entity, "sheet", pack);
+  const saved = (await record())!;
   await openHitPoints();
   press("Next: Summary");
   press("Level up");
-  expect(useCharacter.getState().custom).toEqual(pack);
   await flushAutosave();
-  expect((await record())?.custom).toEqual(pack);
+  const level3 = withHitPoints(engine().addLevel(entity, "bard", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity, "bard", 3, "average", 5);
+  expect(await record()).toEqual({ ...saved, entity: level3, custom: pack, updatedAt: expect.any(String) });
 });
 
 test("given a Bard 3 with choices left, when the user clicks Level up, then the builder marks them", async () => {
@@ -261,13 +262,16 @@ test("a class with a bonus at each level has the row Constitution and other bonu
 });
 
 test("given a Fighter 4 whose level 3 has no hit points, when the player picks Average for level 5 and ends the popup, then level 3 still has none", async () => {
-  await openPage([2, 4].reduce((entity, level) => withHitPoints(entity, "fighter", level, "average", 6), character("fighter", 4)));
+  const fighter4 = [2, 4].reduce((entity, level) => withHitPoints(entity, "fighter", level, "average", 6), character("fighter", 4));
+  const { record } = await openPage(fighter4);
+  const saved = (await record())!;
   await openHitPoints();
   press("Average");
   press("Next: Summary");
   press("Level up");
-  expect(stored("fighter", 5)?.method).toBe("average");
-  expect(stored("fighter", 3)).toBeNull();
+  await flushAutosave();
+  const fighter5 = withHitPoints(engine().addLevel(fighter4, "fighter") as StrictEntity, "fighter", 5, "average", 6);
+  expect(await record()).toEqual({ ...saved, entity: fighter5, updatedAt: expect.any(String) });
 });
 
 test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, when the player ends the popup, then the maximum rises by 2 and the builder marks the level", async () => {

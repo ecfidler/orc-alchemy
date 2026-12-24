@@ -6,10 +6,10 @@
 // the cards in a dialog, and the modal of a card there has "Change to {class}". "Add a class" below the blocks opens the
 // cards of the other classes, and the modal has "Add {class}". Level up of a block opens the Level up popup
 // (ORC-601). A change of class, a lower level and Remove ask first when they remove picks (useChangeQuestion, ORC-344).
-import { Button, Dialog, LeftMark, PixelIcon, ReasonButton } from "@orc-alchemy/ui";
+import { Button, Dialog, LeftMark, PixelIcon } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
-import { blockMark, canAddClass, characterLevel, classLevel, classStepLines, levelRefusal, raiseLevel } from "../engine/class-block.ts";
+import { blockMark, canAddClass, characterLevel, classLevel, classStepLines, levelRefusal, levelUpRefusal, raiseLevel } from "../engine/class-block.ts";
 import {
   type ClassHitPoints,
   type ClassHitPointsMethod,
@@ -21,10 +21,8 @@ import {
 } from "../engine/classes.ts";
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
-import { useLevelUpPopup } from "../level-up/LevelUpButton.tsx";
-import { levelUpRefusal } from "../level-up/run.ts";
+import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { useBuilderCharacter, useBuilderCharacterStore, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
-import { useCharacter } from "../state/character.ts";
 import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { ClassCards, ClassModal, ClassName, OtherClassCards, useClassName } from "./ClassCards.tsx";
@@ -153,7 +151,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
             option={option}
             level={level}
             canRaise={levelRefusal(picked, key, level + 1) === null}
-            noLevelUp={levelUpRefusal(characterLevel(picked), key)}
+            levelUpReason={levelUpRefusal(characterLevel(picked), key)}
             others={free}
             many={many}
             changeButton={(button) => {
@@ -239,7 +237,7 @@ interface ClassBlockProps {
   /** The class can have one more level: the plus button is enabled. */
   canRaise: boolean;
   /** Why Level up is disabled; null when it is enabled. */
-  noLevelUp: string | null;
+  levelUpReason: string | null;
   /** The classes that Change can give in the place of this one: those the character does not have. */
   others: BuilderOption[];
   /** The character has two or more classes: the header has Remove and the button that closes or opens the block. */
@@ -268,7 +266,7 @@ function ClassBlock({
   option,
   level,
   canRaise,
-  noLevelUp,
+  levelUpReason,
   others,
   many,
   changeButton,
@@ -306,7 +304,7 @@ function ClassBlock({
             </div>
             <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
               <LevelControl name={name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
-              <ClassLevelUp classKey={option.key} name={name} reason={noLevelUp} />
+              <ClassLevelUp classKey={option.key} name={name} reason={levelUpReason} />
               {/* The buttons have the height of the level buttons, 34px (40px on a phone), and Remove is in a group of its
               own, apart from Change (ORC-488). */}
               <span className="inline-flex items-center gap-2">
@@ -374,32 +372,19 @@ function ClassBlock({
  * `reason` disables it, and shows in its tooltip (ORC-602).
  */
 function ClassLevelUp({ classKey, name, reason }: { classKey: string; name: string; reason: string | null }) {
-  const button = useRef<HTMLButtonElement>(null);
   const say = useBuilderStatus();
   const character = useBuilderCharacterStore();
-  const characterId = useCharacter((state) => state.id) ?? "";
-  const [open, popup] = useLevelUpPopup({
-    characterId,
-    button,
-    onEnd: (entity, custom) => character.getState().updateWithCustom(custom, () => entity),
-  });
   return (
-    <>
-      <ReasonButton
-        ref={button}
-        aria-label={`Level up ${name}`}
-        reason={reason}
-        onClick={() => {
-          // The toast of the last action must not cover the popup, and its Undo is for the character before the level.
-          say("");
-          open(classKey, "hit-points");
-        }}
-        className={HEAD_BUTTON}
-      >
-        Level up
-      </ReasonButton>
-      {popup}
-    </>
+    <LevelUpButton
+      classKey={classKey}
+      page="hit-points"
+      reason={reason}
+      // The toast of the last action must not cover the popup, and its Undo is for the character before the level.
+      onOpen={() => say("")}
+      onEnd={(entity, custom) => character.getState().updateWithCustom(custom, () => entity)}
+      aria-label={`Level up ${name}`}
+      className={HEAD_BUTTON}
+    />
   );
 }
 

@@ -1,6 +1,5 @@
 // The gallery sections of the parts that open (ORC-417): Dialog, AlertDialog, ListModal, SmallPopup, SidePanel and Toast.
 // Each example has a button that opens its part. The part works and closes as in the app.
-
 import { type ReactNode, useRef, useState } from "react";
 import { AlertDialog, useConfirm } from "../../AlertDialog.tsx";
 import { Button } from "../../Button.tsx";

@@ -11,6 +11,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { EQUIPMENT_GROUPS } from "../components/builders/BackgroundForm.tsx";
 import { TOOLS } from "../components/builders/fields.tsx";
 import { classIcon } from "../components/class-icons.ts";
+import { opensElsewhere } from "../components/link-click.ts";
 import { usePageTitle } from "../components/page-title.ts";
 import { isMap, setItems, tag, untag } from "../engine/content.ts";
 import { featIncreaseText } from "../engine/feat-text.ts";
@@ -76,7 +77,7 @@ function BackLink({ item, index }: { item: CompendiumItem; index: CompendiumInde
   const from = (useLocation().state as FromList | null)?.list;
   const [text, to] = backOf(item, index);
   const back = (event: MouseEvent) => {
-    if (from === undefined || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (from === undefined || opensElsewhere(event)) return;
     event.preventDefault();
     navigate(-1);
   };

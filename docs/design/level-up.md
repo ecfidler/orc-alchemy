@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:24:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -206,6 +206,9 @@ Scenarios:
 
 The popup is a `Dialog` of 720px with a fixed height.[^orc-590]
 
+* When the popup opens, the status toast of the page hides its text and
+  its Undo, on the sheet and in the builder. The popup shows its own
+  refusals.
 * The title names the class and the new level: "Level up: Bard 3". For a
   class that the character does not have, it is "Level up: Wizard 1, a new
   class".

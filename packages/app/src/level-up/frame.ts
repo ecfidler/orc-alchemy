@@ -9,6 +9,7 @@ import {
   type LevelUpPage,
   type LevelUpState,
   levelUpChoices,
+  levelUpClass,
   levelUpHitPoints,
   levelUpPages,
 } from "../engine/level-up.ts";
@@ -19,7 +20,6 @@ export interface LevelUpFrame {
   before: LevelUpState;
   /** The draft as it is now. */
   after: LevelUpState;
-  classKey: string;
   className: string;
   /** The new level of the class. */
   level: number;
@@ -41,14 +41,10 @@ export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }
     const after: LevelUpState = { entity, built, steps };
     const choices = levelUpChoices(before.steps, steps, replacements);
     const hitPoints = levelUpHitPoints(before, after, classKey);
-    const levels = built.levels[classKey];
     return {
       before,
       after,
-      classKey,
-      className: levels["class-name"],
-      level: levels["class-level"],
-      isNew: before.built.levels[classKey] === undefined,
+      ...levelUpClass(before, after, classKey),
       choices,
       hitPoints,
       pages: levelUpPages(choices, hitPoints, classPage ? ["class"] : []),

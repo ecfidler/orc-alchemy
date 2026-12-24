@@ -8,21 +8,21 @@ type Node = { "~:orcpub.entity.strict/key": string; [part: string]: unknown };
 const KEY = "~:orcpub.entity.strict/key";
 const part = (node: object, list: "selections" | "options") => (node as Record<string, Node[]>)[`~:orcpub.entity.strict/${list}`];
 
-/** The Barbarian 5 of the fixtures without its last level. */
-function barbarian4() {
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../fixtures/characters/barbarian-5.strict.json"), "utf8"));
-  const barbarian = part(part(entity, "selections").find((selection) => selection[KEY] === "~:class")!, "options")[0];
-  part(part(barbarian, "selections").find((selection) => selection[KEY] === "~:levels")!, "options").pop();
-  return entity;
-}
-
-async function openBarbarian4(page: Page) {
+/** Imports the fixture character, with one class, and opens its sheet: "Barbarian 4". With `less`, without its last level. */
+async function importFixture(page: Page, fixture: string, sheet: string, { less }: { less: boolean }) {
+  const entity = JSON.parse(readFileSync(join(import.meta.dirname, `../../../fixtures/characters/${fixture}.strict.json`), "utf8"));
+  const [only] = part(part(entity, "selections").find((selection) => selection[KEY] === "~:class")!, "options");
+  if (less) part(part(only, "selections").find((selection) => selection[KEY] === "~:levels")!, "options").pop();
   await page.goto("/import");
   await page
     .getByLabel("Import character file")
-    .setInputFiles({ name: "barbarian-4.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(barbarian4())) });
-  await expect(page.getByText(/^Barbarian 4\b/).first()).toBeVisible();
+    .setInputFiles({ name: `${fixture}.json`, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(entity)) });
+  await expect(page.getByText(new RegExp(`^${sheet}\\b`)).first()).toBeVisible();
 }
+
+const openBarbarian4 = (page: Page) => importFixture(page, "barbarian-5", "Barbarian 4", { less: true });
+/** The Fighter 20 of the fixtures on its sheet. With 19, without its last level. */
+const openFighter = (page: Page, level: 19 | 20) => importFixture(page, "fighter-20", `Fighter ${level}`, { less: level === 19 });
 
 const hitPoints = (page: Page) => page.getByRole("button", { name: /^Hit points, / });
 
@@ -120,18 +120,6 @@ const HIGHEST_LEVEL = "You cannot level up: level 20 is the highest level.";
 const NO_CLASS = "You cannot level up: choose a class in the character builder first.";
 const levelUp = (page: Page) => page.getByRole("button", { name: "Level up", exact: true });
 const tooltip = (page: Page) => page.locator(".ui-tooltip");
-
-/** The Fighter 20 of the fixtures on its sheet. With 19, without its last level. */
-async function openFighter(page: Page, level: 19 | 20) {
-  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../fixtures/characters/fighter-20.strict.json"), "utf8"));
-  const fighter = part(part(entity, "selections").find((selection) => selection[KEY] === "~:class")!, "options")[0];
-  if (level === 19) part(part(fighter, "selections").find((selection) => selection[KEY] === "~:levels")!, "options").pop();
-  await page.goto("/import");
-  await page
-    .getByLabel("Import character file")
-    .setInputFiles({ name: "fighter.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(entity)) });
-  await expect(page.getByText(new RegExp(`^Fighter ${level}\\b`)).first()).toBeVisible();
-}
 
 /** Checks the place of the tooltip: under the button, inside the window, at most 260px wide, on top of the page. */
 async function expectUnder(page: Page, button: Locator) {
