@@ -116,7 +116,7 @@ function verifyUsesMatchesText(key: string, uses: ItemUses, description: string)
   const rollMaxes = maxRollValuesIn(combined);
   const errors: string[] = [];
 
-  if (!numberAppearsInText(uses.amount, combined, rollMaxes)) {
+  if (!numberAppearsInText(uses.amount ?? 0, combined, rollMaxes)) {
     errors.push(`${key}: amount ${uses.amount} not found in SRD text`);
   }
   if (typeof uses.recover === "string" && uses.recover !== "all") {

@@ -2,20 +2,22 @@
 // without calling @pubdoor/dmv (ORC-239).
 
 import type { OptionValue, StrictOption, StrictSelection } from "../src/core/entity.ts";
-import { ABILITIES_2014, type CustomItemInput2014, type Entity2014, type EntityValues2014 } from "../src/rules2014/built.ts";
+import {
+  ABILITIES_2014,
+  type CustomItemInput2014,
+  type CustomItemType2014,
+  type Entity2014,
+  type EntityValues2014,
+  ITEM_LISTS_2014,
+  type ItemFactsMap2014,
+  type ItemValue2014,
+  type Size2014,
+} from "../src/rules2014/built.ts";
 import { parseDmvWeight } from "./srd51-weights.ts";
 
 const ABILITY_KEYS: ReadonlySet<string> = new Set<string>(ABILITIES_2014);
 
-const EQUIPMENT_SELECTION_KEYS: ReadonlySet<string> = new Set([
-  "armor",
-  "weapons",
-  "equipment",
-  "treasure",
-  "magic-armor",
-  "magic-weapons",
-  "other-magic-items",
-]);
+const EQUIPMENT_SELECTION_KEYS: ReadonlySet<string> = new Set<string>(ITEM_LISTS_2014);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -92,21 +94,19 @@ function convertAbilityScoreMap(raw: Record<string, unknown>): Record<string, nu
   return out;
 }
 
-function convertEquipmentMapQuantity(raw: Record<string, unknown>): number {
-  for (const [k, v] of Object.entries(raw)) {
-    if (isDbIdKey(k)) continue;
-    if (stripTransitKeyword(k) === "quantity") {
-      return parseQuantityValue(v, 1, 1);
-    }
-  }
-  return 1;
+/** An item with its quantity and DMV's `equipped?` flag. A missing flag is off, as the app and DMV read it. */
+function convertItemValue(raw: Record<string, unknown>): ItemValue2014 {
+  const normalized = normalizeRecordKeys(raw);
+  const quantity = parseQuantityValue(normalized.quantity, 1, 0);
+  return { quantity, equipped: normalized["equipped?"] === true };
 }
 
 function extractOptionValue(normalized: Record<string, unknown>, selectionKey: string): OptionValue | undefined {
   const mapValue = normalized["map-value"];
+  // An item with no map has no flag, so it is not equipped.
+  if (EQUIPMENT_SELECTION_KEYS.has(selectionKey)) return convertItemValue(isRecord(mapValue) ? mapValue : { quantity: normalized["int-value"] });
   if (mapValue !== undefined && mapValue !== null && isRecord(mapValue)) {
     if (selectionKey === "ability-scores") return convertAbilityScoreMap(mapValue);
-    if (EQUIPMENT_SELECTION_KEYS.has(selectionKey)) return convertEquipmentMapQuantity(mapValue);
     return convertGenericValue(mapValue) as OptionValue;
   }
 
@@ -181,9 +181,16 @@ function convertNullableSlotKey(value: unknown): string | null | undefined {
   return undefined;
 }
 
-function convertCustomEquipment(raw: unknown): CustomItemInput2014[] | undefined {
+/** A slot of the worn pair, as the app reads it: `none` is nothing worn, and null is not stored. */
+function convertWornSlot(value: unknown): string | null | undefined {
+  const key = convertNullableSlotKey(value) ?? undefined;
+  return key === "none" ? null : key;
+}
+
+/** The items of custom-equipment (gear) or custom-treasure. */
+function convertCustomItems(raw: unknown, type: CustomItemType2014): CustomItemInput2014[] {
   const list = unwrapTransitArray(raw);
-  if (!list) return undefined;
+  if (!list) return [];
 
   const items: CustomItemInput2014[] = [];
   for (const entry of list) {
@@ -194,6 +201,8 @@ function convertCustomEquipment(raw: unknown): CustomItemInput2014[] | undefined
     const equippedRaw = normalized["equipped?"] ?? normalized.equipped;
     const weight = parseDmvWeight(normalized.weight);
     items.push({
+      ...(typeof normalized.id === "string" && normalized.id ? { id: normalized.id } : {}),
+      ...(type === "treasure" ? { type } : {}),
       name,
       quantity,
       ...(typeof equippedRaw === "boolean" ? { equipped: equippedRaw } : {}),
@@ -203,19 +212,47 @@ function convertCustomEquipment(raw: unknown): CustomItemInput2014[] | undefined
   return items;
 }
 
+/** A string or a key of the values that the app stores: a keyword without its tag, or a text without the escape of the app. */
+function convertAppText(text: string): string {
+  return text.startsWith("~:") ? text.slice(2) : text.replace(/^~(?=[~^`])/, "");
+}
+
+/** A value that the app stores, with plain keys and texts. A "/" stays: it is a part of the identity of an item. */
+function convertAppValue(value: unknown): unknown {
+  if (typeof value === "string") return convertAppText(value);
+  if (Array.isArray(value)) return value.map(convertAppValue);
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, part]) => [convertAppText(key), convertAppValue(part)]));
+}
+
+/** The item facts, the size, the variant encumbrance and the AC pick, which the app stores under its own keys. */
+function convertAppValues(raw: Record<string, unknown>): Partial<EntityValues2014> {
+  const facts = convertAppValue(raw["~:orc-alchemy.items/facts"]);
+  const size = convertAppValue(raw["~:orc-alchemy.items/size"]);
+  const variantEncumbrance = raw["~:orc-alchemy.items/variant-encumbrance"];
+  const pick = convertAppValue(raw["~:orc-alchemy.play/ac-pick"]);
+  const pickKey = (key: unknown) => (typeof key === "string" ? key : null);
+  return {
+    ...(isRecord(facts) ? { itemFacts: facts as ItemFactsMap2014 } : {}),
+    ...(typeof size === "string" ? { carryingSizeOverride: size as Size2014 } : {}),
+    ...(typeof variantEncumbrance === "boolean" ? { variantEncumbrance } : {}),
+    ...(isRecord(pick) && ("armor" in pick || "shield" in pick) ? { acPick: { armor: pickKey(pick.armor), shield: pickKey(pick.shield) } } : {}),
+  };
+}
+
 function convertValues(raw: unknown): Partial<EntityValues2014> | undefined {
   if (!isRecord(raw)) return undefined;
   const normalized = normalizeRecordKeys(raw);
-  const values: Partial<EntityValues2014> = {};
+  const values: Partial<EntityValues2014> = convertAppValues(raw);
 
   if (typeof normalized["character-name"] === "string") {
     values.name = normalized["character-name"];
   }
 
-  const wornArmor = convertNullableSlotKey(normalized["worn-armor"]);
+  const wornArmor = convertWornSlot(normalized["worn-armor"]);
   if (wornArmor !== undefined) values.wornArmor = wornArmor;
 
-  const wieldedShield = convertNullableSlotKey(normalized["wielded-shield"]);
+  const wieldedShield = convertWornSlot(normalized["wielded-shield"]);
   if (wieldedShield !== undefined) values.wieldedShield = wieldedShield;
 
   const mainHand = convertNullableSlotKey(normalized["main-hand-weapon"]);
@@ -229,8 +266,8 @@ function convertValues(raw: unknown): Partial<EntityValues2014> | undefined {
     values.attunedItems = attuned.filter((item): item is string => typeof item === "string").map(stripTransitKeyword);
   }
 
-  const customItems = convertCustomEquipment(normalized["custom-equipment"]);
-  if (customItems && customItems.length > 0) {
+  const customItems = [...convertCustomItems(normalized["custom-equipment"], "gear"), ...convertCustomItems(normalized["custom-treasure"], "treasure")];
+  if (customItems.length > 0) {
     values.customItems = customItems;
   }
 

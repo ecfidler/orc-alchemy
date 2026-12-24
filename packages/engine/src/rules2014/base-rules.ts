@@ -20,15 +20,16 @@ import {
   forEachAbility2014,
   type HitPointsLevel2014,
   MAX_ABILITY_SCORE,
-  MAX_ATTUNED_ITEMS_2014,
   m2014,
   type Size2014,
   SKILLS_2014,
   type Skill2014,
 } from "./built.ts";
-import { type AcSummary2014, computeArmorClass2014, computeMartialArtsUnarmed2014, computeUnarmedAttack2014, computeWeaponAttack2014 } from "./combat.ts";
+import { computeMartialArtsUnarmed2014, computeUnarmedAttack2014, computeWeaponAttack2014 } from "./combat.ts";
+import { unequippedWeaponKeys2014 } from "./inventory-rows.ts";
 import { type ResolveFeaturesInput2014, resolveFeaturesAndResources2014 } from "./resources.ts";
 import { pactSlots2014, type SlotContribution2014, spellSlots2014 } from "./spell-slots.ts";
+import { wornPairBase2014 } from "./worn-pair.ts";
 
 /** Returns a complete five-coin record with missing denominations defaulted to 0. */
 export function normalizeCoins(partial?: Partial<Coins>): Coins {
@@ -79,30 +80,6 @@ export function computeEncumbranceStatus2014(input: {
   if (input.totalWeight > input.strength * 10 * factor) return "heavily-encumbered";
   if (input.totalWeight > input.strength * 5 * factor) return "encumbered";
   return "normal";
-}
-
-function dedupeCapAttuned(requests: readonly string[]): string[] {
-  const active: string[] = [];
-  const seen = new Set<string>();
-  for (const key of requests) {
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (active.length < MAX_ATTUNED_ITEMS_2014) active.push(key);
-  }
-  return active;
-}
-
-const AC_DEPS = ["abilityModifiers", "armorClassFormulas", "wornArmorStats", "shieldStats", "carriedArmors", "acBonuses"] as const;
-
-function acSummary(q: Reader<Built2014>): AcSummary2014 {
-  return computeArmorClass2014({
-    modifiers: q("abilityModifiers"),
-    formulas: q("armorClassFormulas"),
-    wornArmor: q("wornArmorStats"),
-    shield: q("shieldStats"),
-    carriedArmors: q("carriedArmors"),
-    bonuses: q("acBonuses"),
-  });
 }
 
 function slotContributionsOf(q: Reader<Built2014>): SlotContribution2014[] {
@@ -248,37 +225,26 @@ export const base2014: Base<Built2014> = {
   conditionImmunities: [],
 
   // Armor Class and attacks
-  wornArmor: null,
-  wornArmorStats: null,
-  shield: null,
-  shieldStats: null,
+  ...wornPairBase2014(),
   carriedArmors: [],
   acBonuses: [],
   armorClassFormulas: [],
-  armorClassOptions: m2014.derived(AC_DEPS, (q) => acSummary(q).options),
-  armorClassFormula: m2014.derived(AC_DEPS, (q) => acSummary(q).bestKey),
-  baseArmorClass: m2014.derived(AC_DEPS, (q) => acSummary(q).baseAc),
-  armorClass: m2014.derived(AC_DEPS, (q) => acSummary(q).armorClass),
   initiative: m2014.derived(["abilityModifiers"], (q) => q("abilityModifiers").dex),
   attacksPerAction: 1,
   twoWeaponFighting: false,
-  mainHandWeapon: null,
-  offHandWeapon: null,
   weapons: [],
   weaponDamageBonuses: {},
   unarmedAttacks: [],
   weaponAttacks: m2014.derived(
     [
       "weapons",
+      "inventory",
       "unarmedAttacks",
       "abilities",
       "proficiencyBonus",
       "weaponProficiencies",
       "weaponDamageBonuses",
       "twoWeaponFighting",
-      "mainHandWeapon",
-      "offHandWeapon",
-      "shield",
       "archeryBonus",
       "duelingBonus",
       "martialArtsDie",
@@ -289,7 +255,7 @@ export const base2014: Base<Built2014> = {
       const scores = q("abilities");
       const proficiencyBonus = q("proficiencyBonus");
       const activeMartialArtsDie = !q("wornArmorStats") && !q("shieldStats") ? q("martialArtsDie") : null;
-      const seenWeapons = new Set<string>();
+      const seenWeapons = new Set<string>(unequippedWeaponKeys2014(q("inventory")));
       const uniqueWeapons = q("weapons").filter((weapon) => {
         if (seenWeapons.has(weapon.key)) return false;
         seenWeapons.add(weapon.key);
@@ -302,9 +268,6 @@ export const base2014: Base<Built2014> = {
           weaponProficiencies: q("weaponProficiencies"),
           weaponDamageBonuses: q("weaponDamageBonuses"),
           twoWeaponFighting: q("twoWeaponFighting"),
-          mainHandWeapon: q("mainHandWeapon"),
-          offHandWeapon: q("offHandWeapon"),
-          shield: q("shield"),
           archeryBonus: q("archeryBonus"),
           duelingBonus: q("duelingBonus"),
           martialArtsDie: activeMartialArtsDie,
@@ -351,8 +314,7 @@ export const base2014: Base<Built2014> = {
   // Equipment, weight, and magic items
   inventory: [],
   magicItems: [],
-  attunedRequests: [],
-  attunedItems: m2014.derived(["attunedRequests"], (q) => dedupeCapAttuned(q("attunedRequests"))),
+  attunedItems: [],
   itemUses: [],
   coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
   totalGoldValue: m2014.derived(["coins"], (q) => computeGoldValue(normalizeCoins(q("coins")))),

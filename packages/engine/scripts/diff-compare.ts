@@ -7,24 +7,18 @@ import dmvEquipmentList from "@pubdoor/dmv/content/equipment.json" with { type: 
 import dmvMagicItemsList from "@pubdoor/dmv/content/magic-items.json" with { type: "json" };
 import dmvWeaponsList from "@pubdoor/dmv/content/weapons.json" with { type: "json" };
 import { ABILITIES_2014, COIN_KEYS, COINS_PER_POUND, type Built2014 as EngineBuilt2014, SKILLS_2014 } from "../src/rules2014/built.ts";
+import { isDuelingWeapon2014 } from "../src/rules2014/combat.ts";
+import {
+  classifyKnownDifference,
+  INNATE_RACE_SOURCES,
+  type KnownDiffContext,
+  type KnownDifferenceTag,
+  type ProjectedSpellEntry,
+  type ProjectedWeaponAttack,
+  sortedUnique,
+} from "./diff-classify.ts";
 import { parseDmvWeight, SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
-export const KNOWN_DIFFERENCE_DESCRIPTIONS = {
-  "ORC-277": "SRD 5.1 spell fixes (tsunami, heroes-feast, rewritten spells, structured cantrip attacks)",
-  "ORC-494": "Racial innate spell and Warlock Mystic Arcanum fixes",
-  "ORC-495": "Dragonborn Breath Weapon damage scaling, save DC, and short-rest recharge fixes",
-  "ORC-527": "Magic-item charges, uses, and consumed flags",
-  "ORC-528": "Item weight fixes missing from @pubdoor/dmv (Shield 6 lb. and 33 tools/instruments)",
-  "tie-break-first-use": "Tie-breaking by first use (identical values in different order)",
-} as const;
-
-export type KnownDifferenceCode = keyof typeof KNOWN_DIFFERENCE_DESCRIPTIONS;
-export interface KnownDifferenceTag {
-  code: KnownDifferenceCode;
-  reason: string;
-}
-
-type ProjectedSpellEntry = { source: string; key: string };
 type ProjectedSpellModifier = { ability: string; saveDc: number; attackBonus: number };
 type ProjectedResource = { name: string; max: number | "unlimited"; recharge: string };
 
@@ -55,7 +49,7 @@ export interface ProjectedSheet {
   languages: string[];
   attacksPerAction: number;
   initiative: number;
-  weaponAttacks: { key: string; attackBonus: number; damageModifier: number; proficient: boolean }[];
+  weaponAttacks: ProjectedWeaponAttack[];
   specialAttacks: { name: string; damage: string | null; damageType: string | null; save: string | null; saveDc: number | null }[];
   cantripAttacks: unknown[];
   spellsKnown: ProjectedSpellEntry[];
@@ -108,32 +102,10 @@ export interface FieldDiff {
   intentional?: KnownDifferenceTag;
 }
 
-export interface KnownDiffContext {
-  missingWeightItems: readonly string[];
-  expectedMissingWeightDelta: number;
-  isDragonborn: boolean;
-  mysticArcanumSpells: readonly string[];
-  innateSources: readonly string[];
-}
-
 export const TRACKED_SHEET_FIELDS: readonly { group: SheetGroup; field: keyof ProjectedSheet }[] = (
   Object.entries(FIELDS_BY_GROUP) as [SheetGroup, readonly (keyof ProjectedSheet)[]][]
 ).flatMap(([group, fields]) => fields.map((field) => ({ group, field })));
 
-const ORC_277_SPELL_KEYS = new Set([
-  "tsunami",
-  "heroes-feast",
-  "animal-messenger",
-  "antipathy-sympathy",
-  "astral-projection",
-  "call-lightning",
-  "clone",
-  "control-weather",
-  "demiplane",
-  "find-greater-steed",
-  "simulacrum",
-]);
-const INNATE_RACE_SOURCES = new Set(["tiefling", "drow", "dark-elf", "dark-elf-drow-", "elf", "high-elf", "gnome", "forest-gnome", "dragonborn"]);
 const COIN_KEY_SET: ReadonlySet<string> = new Set(COIN_KEYS);
 const SORTED_SKILL_KEYS = Object.keys(SKILLS_2014).sort();
 
@@ -160,7 +132,6 @@ const DMV_MAGIC_SHIELD_KEYS = new Set(
 );
 
 const stripNs = (key: string): string => (key.includes("/") ? key.slice(key.lastIndexOf("/") + 1) : key);
-const sortedUnique = (values: readonly string[]): string[] => [...new Set(values)].sort();
 const normalizeSourceName = (source: string): string => source.trim().toLowerCase().replace(/\s+/g, "-");
 const sortedNumberRecord = (entries: readonly [string, number][]): Record<string, number> =>
   Object.fromEntries([...entries].sort(([a], [b]) => a.localeCompare(b)));
@@ -297,6 +268,11 @@ function projectDmvSpecialAttacks(dmv: DmvBuilt2014): ProjectedSheet["specialAtt
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** The AC with no armor and no shield. DMV has it in the AC table: its "armor-class" leaves out the other formulas and the item bonuses. */
+function projectDmvUnarmoredAc(dmv: DmvBuilt2014): number {
+  return (dmv["armor-class-with-armor"] ?? []).find((o) => o.armor === null && o.shield === null)?.ac ?? dmv["armor-class"];
+}
+
 function projectDmvArmorClass(dmv: DmvBuilt2014): number {
   const wornArmor = typeof dmv["worn-armor"] === "string" ? dmv["worn-armor"] : null;
   const wieldedShield = typeof dmv["wielded-shield"] === "string" ? dmv["wielded-shield"] : null;
@@ -319,7 +295,7 @@ export function projectDmvSheet(dmv: DmvBuilt2014): ProjectedSheet {
     proficiencyBonus: dmv["proficiency-bonus"],
     classLevels: sortedNumberRecord(Object.entries(dmv["class-level"] ?? {})),
     totalLevel: dmv["total-levels"],
-    unarmoredArmorClass: dmv["armor-class"],
+    unarmoredArmorClass: projectDmvUnarmoredAc(dmv),
     armorClass: projectDmvArmorClass(dmv),
     armorClassOptions: (dmv["armor-class-with-armor"] ?? []).map((o) => ({ armor: o.armor, shield: o.shield, ac: o.ac })),
     maxHitPoints: dmv["max-hit-points"],
@@ -457,6 +433,12 @@ function collectMissingWeightInfo(engine: EngineBuilt2014): { missingWeightItems
   return { missingWeightItems: [...matched].sort(), expectedMissingWeightDelta: Math.round(expectedDelta * 1_000_000) / 1_000_000 };
 }
 
+/** The lb. of the custom items of the engine that DMV does not count. */
+function collectCustomWeightDelta(dmv: DmvBuilt2014, engine: EngineBuilt2014): number {
+  const total = engine.inventory.reduce((sum, item) => sum + (item.custom ? (item.weight ?? 0) * item.quantity : 0), 0);
+  return Math.round((total - sumDmvCustomEquipmentWeight(dmv["custom-equipment"])) * 1_000_000) / 1_000_000;
+}
+
 function collectMysticArcanumAndInnate(dmv: DmvBuilt2014): { mysticArcanumSpells: string[]; innateSources: string[] } {
   const mystic = new Set<string>();
   const innate = new Set<string>();
@@ -479,104 +461,12 @@ export function extractKnownDiffContext(dmv: DmvBuilt2014, engine: EngineBuilt20
   return {
     missingWeightItems,
     expectedMissingWeightDelta,
+    customWeightDelta: collectCustomWeightDelta(dmv, engine),
+    duelingWeapons: engine.duelingBonus === 0 ? [] : engine.weapons.filter(isDuelingWeapon2014).map((w) => w.key),
     isDragonborn: dmvRace.includes("dragonborn") || engine.race === "dragonborn",
     mysticArcanumSpells,
     innateSources,
   };
-}
-
-function isSameMultisetInDifferentOrder(a: unknown, b: unknown): boolean {
-  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || a.length < 2) return false;
-  const serA = a.map((item) => JSON.stringify(item));
-  const serB = b.map((item) => JSON.stringify(item));
-  if (serA.every((item, idx) => item === serB[idx])) return false;
-  serA.sort();
-  serB.sort();
-  return serA.every((item, idx) => item === serB[idx]);
-}
-
-function classifySpellDiff(dmv: unknown, engine: unknown, context: KnownDiffContext): KnownDifferenceTag | undefined {
-  if (!Array.isArray(dmv) || !Array.isArray(engine)) return undefined;
-  const dmvEntries = dmv as ProjectedSpellEntry[];
-  const engineEntries = engine as ProjectedSpellEntry[];
-  const dmvSet = new Set(dmvEntries.map((e) => `${e.source}:${e.key}`));
-  const engineSet = new Set(engineEntries.map((e) => `${e.source}:${e.key}`));
-  const symDiff = [...dmvEntries.filter((e) => !engineSet.has(`${e.source}:${e.key}`)), ...engineEntries.filter((e) => !dmvSet.has(`${e.source}:${e.key}`))];
-  if (symDiff.length === 0) return undefined;
-  if (symDiff.every((entry) => ORC_277_SPELL_KEYS.has(entry.key))) {
-    return { code: "ORC-277", reason: `SRD 5.1 spell fixes: ${sortedUnique(symDiff.map((e) => e.key)).join(", ")} (ORC-277).` };
-  }
-  const mysticSet = new Set(context.mysticArcanumSpells);
-  const innateSet = new Set(context.innateSources);
-  const engineSources = new Set(engineEntries.map((e) => e.source));
-  const engineKeys = new Set(engineEntries.map((e) => e.key));
-  const matchesOrc494 = symDiff.every((entry) => {
-    const isInnate = INNATE_RACE_SOURCES.has(entry.source) || innateSet.has(entry.source);
-    return (isInnate && engineSources.has(entry.source)) || (mysticSet.has(entry.key) && engineKeys.has(entry.key));
-  });
-  return matchesOrc494 ? { code: "ORC-494", reason: "Racial innate spell / Warlock Mystic Arcanum representation fix (ORC-494)." } : undefined;
-}
-
-function classifySpellModifierDiff(dmv: unknown, engine: unknown): KnownDifferenceTag | undefined {
-  if (!dmv || !engine || typeof dmv !== "object" || typeof engine !== "object") return undefined;
-  const dmvMap = dmv as Record<string, unknown>;
-  const engineMap = engine as Record<string, unknown>;
-  const diffKeys = sortedUnique([...Object.keys(dmvMap), ...Object.keys(engineMap)]).filter((k) => JSON.stringify(dmvMap[k]) !== JSON.stringify(engineMap[k]));
-  return diffKeys.length > 0 && diffKeys.every((k) => INNATE_RACE_SOURCES.has(k) && Object.hasOwn(engineMap, k) && engineMap[k] !== undefined)
-    ? { code: "ORC-494", reason: `Racial innate spellcasting modifier fix for ${diffKeys.join(", ")} (ORC-494).` }
-    : undefined;
-}
-
-function normalizeNamedMap(items: unknown): Map<string, string[]> | undefined {
-  if (!Array.isArray(items)) return undefined;
-  const map = new Map<string, string[]>();
-  for (const item of items) {
-    if (!item || typeof item !== "object" || typeof (item as { name?: unknown }).name !== "string") return undefined;
-    const key = (item as { name: string }).name.trim().toLowerCase();
-    const list = map.get(key) ?? [];
-    list.push(JSON.stringify(item));
-    map.set(key, list);
-  }
-  return map;
-}
-
-function isBreathWeaponOnlyDiff(dmv: unknown, engine: unknown): boolean {
-  const mapA = normalizeNamedMap(dmv);
-  const mapB = normalizeNamedMap(engine);
-  if (!mapA || !mapB?.has("breath weapon")) return false;
-  const diffNames = sortedUnique([...mapA.keys(), ...mapB.keys()]).filter((name) => JSON.stringify(mapA.get(name)) !== JSON.stringify(mapB.get(name)));
-  return diffNames.length === 1 && diffNames[0] === "breath weapon";
-}
-
-function classifyWeightDiff(dmv: unknown, engine: unknown, context: KnownDiffContext): KnownDifferenceTag | undefined {
-  return typeof dmv === "number" &&
-    typeof engine === "number" &&
-    context.expectedMissingWeightDelta > 0 &&
-    Math.abs(engine - dmv - context.expectedMissingWeightDelta) < 1e-6
-    ? { code: "ORC-528", reason: `Item weights missing from @pubdoor/dmv: ${context.missingWeightItems.join(", ")} (ORC-528).` }
-    : undefined;
-}
-
-/** Classifies a single sheet field difference against known intentional differences. */
-export function classifyKnownDifference(
-  diff: { group: SheetGroup; field: string; dmv: unknown; engine: unknown },
-  context: KnownDiffContext,
-): KnownDifferenceTag | undefined {
-  if (diff.field === "itemUses") return { code: "ORC-527", reason: "Magic-item charges, uses, and consumed flags resolved natively (ORC-527)." };
-  if (diff.field === "totalWeight") return classifyWeightDiff(diff.dmv, diff.engine, context);
-  if (diff.field === "specialAttacks" && isBreathWeaponOnlyDiff(diff.dmv, diff.engine)) {
-    return { code: "ORC-495", reason: "Dragonborn Breath Weapon scaling, save DC, and short-rest recharge fix (ORC-495)." };
-  }
-  if (diff.field === "classResources" && context.isDragonborn && isBreathWeaponOnlyDiff(diff.dmv, diff.engine)) {
-    return { code: "ORC-495", reason: "Dragonborn Breath Weapon short-rest recharge fix (ORC-495)." };
-  }
-  if (diff.field === "cantripAttacks") return { code: "ORC-277", reason: "Structured cantrip attacks derived from SRD 5.1 spell data (ORC-277)." };
-  if (diff.field === "spellsKnown") return classifySpellDiff(diff.dmv, diff.engine, context);
-  if (diff.field === "spellModifiers") return classifySpellModifierDiff(diff.dmv, diff.engine);
-  if (isSameMultisetInDifferentOrder(diff.dmv, diff.engine)) {
-    return { code: "tie-break-first-use", reason: "Identical options ordered by first-use tie-breaking." };
-  }
-  return undefined;
 }
 
 /** Compares a `@pubdoor/dmv` `Built2014` against a `packages/engine` `Built2014`, returning all differing fields. */

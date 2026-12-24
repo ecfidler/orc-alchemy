@@ -7,13 +7,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { evaluate } from "../src/facade.ts";
 import {
   classifyKnownDifference,
-  compareBuiltSheets,
-  computeDmvTotalWeight,
-  extractKnownDiffContext,
   KNOWN_DIFFERENCE_DESCRIPTIONS,
   type KnownDiffContext,
   type KnownDifferenceCode,
   type KnownDifferenceTag,
+} from "./diff-classify.ts";
+import {
+  compareBuiltSheets,
+  computeDmvTotalWeight,
+  extractKnownDiffContext,
   type ProjectedSheet,
   projectDmvSheet,
   projectEngineSheet,
@@ -136,7 +138,7 @@ describe("transitToEntity2014", () => {
     });
 
     expect(entity.selections[0].option?.value).toEqual({ str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 });
-    expect(entity.selections[1].options?.[0]).toEqual({ key: "incense", value: 5 });
+    expect(entity.selections[1].options?.[0]).toEqual({ key: "incense", value: { quantity: 5, equipped: false } });
     expect(entity.values).toEqual({
       name: "",
       wornArmor: "chain-mail",
@@ -160,7 +162,7 @@ describe("transitToEntity2014", () => {
     const r6Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r6-quantity-string.strict.json"), "utf8"));
     const r6 = transitToEntity2014(r6Raw);
     const incense = r6.selections.find((s) => s.key === "equipment")?.options?.find((o) => o.key === "incense");
-    expect(incense?.value).toBe(5);
+    expect(incense?.value).toEqual({ quantity: 5, equipped: true });
 
     const r7Raw = JSON.parse(readFileSync(resolve(REPO_ROOT, "fixtures/legacy/r7-unqualified-keys.strict.json"), "utf8"));
     const r7 = transitToEntity2014(r7Raw);
@@ -186,6 +188,8 @@ describe("classifyKnownDifference and sheet comparison", () => {
   const emptyContext: KnownDiffContext = {
     missingWeightItems: [],
     expectedMissingWeightDelta: 0,
+    customWeightDelta: 0,
+    duelingWeapons: [],
     isDragonborn: false,
     mysticArcanumSpells: [],
     innateSources: [],
