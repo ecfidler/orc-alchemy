@@ -6,13 +6,19 @@ import type { Coin } from "../items/coins.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
 import type { UsesByHand } from "../items/item-changes.ts";
-import type { LevelUpNote } from "../level-up/level-up-note.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
 import type { FeaturesRecord } from "./features-record.ts";
 import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import type { AcPick, DeathSaves } from "./play.ts";
+
+/** The note of a new level (ORC-607): its text, its Undo and its X. */
+export interface LevelUpNote {
+  text: string;
+  onUndo: () => void;
+  onDismiss: () => void;
+}
 
 /**
  * The play controls of the sheet (docs/design/sheet-interactivity.md): the handlers that change the play state, and the

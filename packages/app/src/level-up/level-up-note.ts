@@ -3,6 +3,7 @@
 import type { ToastNote } from "@orc-alchemy/ui";
 import { useCallback, useState } from "react";
 import type { StrictEntity } from "../engine/engine.ts";
+import type { LevelUpNote } from "../engine/sheet-play.ts";
 import { useCharacter } from "../state/character.ts";
 
 /** The name of the region of the note, for a screen reader. */
@@ -17,13 +18,7 @@ export interface LevelUpEnd {
   text: string;
 }
 
-/** The note as data: its text, its Undo and its X. levelUpToastNote makes the note of the toast from it. */
-export interface LevelUpNote {
-  text: string;
-  onUndo: () => void;
-  onDismiss: () => void;
-}
-
+/** The note of the toast, with the Undo button and the X. */
 export const levelUpToastNote = ({ text, onUndo, onDismiss }: LevelUpNote): ToastNote => ({
   text,
   action: { label: "Undo", name: "Undo the level", onClick: onUndo },

@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
 import { type Content, engine, loadEngine, type Rules, type StrictEntity, useEvaluation } from "../engine/engine.ts";
-import { same } from "../engine/equipment.ts";
 import { FILE_VERSION } from "../engine/import.ts";
 import { missingContent, remapOption, type UnresolvedKey } from "../engine/reconcile.ts";
+import { sameJson } from "../engine/same-json.ts";
 import { toSheet } from "../engine/sheet.ts";
 import { useSheetContent } from "../engine/sheet-content.ts";
 import {
@@ -79,7 +79,7 @@ export const useCharacter = create<CharacterState>()((set, get) => {
     if (entity === null) throw new Error("No character is open");
     const next = mutate(entity);
     // An action can write what was there, such as damage of 0.
-    const changed = counted && !(same(next, entity) && same(custom, get().custom));
+    const changed = counted && !(sameJson(next, entity) && sameJson(custom, get().custom));
     set({ entity: next, custom, dirty: true, unsaved: dirty && unsaved, changes: changed ? changes + 1 : changes });
   };
   const sheetWrite: typeof write = (...change) => {

@@ -10,6 +10,7 @@ import { type CustomList, customIdentity, type ItemList, itemIdentity } from "..
 import { magicItemList } from "../items/item-lines.ts";
 import type { Built2014, Engine, StrictEntity } from "./engine.ts";
 import { AC_PICK, type AcPick, setAcPick, stored } from "./play.ts";
+import { sameJson } from "./same-json.ts";
 import { srdList } from "./srd-lists.ts";
 import { KEY, keyOf, MAP_VALUE, OPTION, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf, unkeyword, VALUES } from "./strict.ts";
 
@@ -190,12 +191,9 @@ const WORN_VALUES = [...(["worn-armor", "wielded-shield", "attuned-magic-items"]
 /** Each value of WORN_VALUES that differs from `before` to `after`, with its stored value in `before` (undefined for none). */
 export type WornValues = [key: string, value: unknown][];
 
-/** True when the two values are the same as JSON. */
-export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
 /** The values of WORN_VALUES that a change from `before` to `after` changed, as they were before it, for restoreWornValues. */
 export const snapshotWornValues = (before: StrictEntity, after: StrictEntity): WornValues =>
-  WORN_VALUES.flatMap((key): WornValues => (same(stored(before, key), stored(after, key)) ? [] : [[key, stored(before, key)]]));
+  WORN_VALUES.flatMap((key): WornValues => (sameJson(stored(before, key), stored(after, key)) ? [] : [[key, stored(before, key)]]));
 
 /** Writes the values of a snapshot (snapshotWornValues) back; a value of none removes the key. */
 export const restoreWornValues = (e: Engine, entity: StrictEntity, values: WornValues): StrictEntity =>
