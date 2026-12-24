@@ -498,6 +498,19 @@ function ToastExamples() {
           Show a note with an action
         </Button>
       </Example>
+      <Example label="A note with an action and an X">
+        <Button
+          onClick={() =>
+            setNote({
+              text: "The oven is now at 200 degrees.",
+              action: { label: "Undo", name: "Undo the change of the oven", onClick: () => setNote(null) },
+              dismiss: { name: "Dismiss the oven note", onClick: () => setNote(null) },
+            })
+          }
+        >
+          Show a note with Undo and an X
+        </Button>
+      </Example>
       <Toast
         status={state.status}
         statusKey={state.statusKey}

@@ -1,16 +1,16 @@
 // The header of the character sheet: the character name, then the class, background and race.
 import { Label } from "@orc-alchemy/ui";
-import { useId, useLayoutEffect, useRef } from "react";
+import { type RefObject, useId, useLayoutEffect, useRef } from "react";
 import type { Sheet } from "../engine/sheet.ts";
 
-/** The header of the sheet: the name box, and the box of the class, background and race. */
-export function SheetHeader({ sheet }: { sheet: Sheet }) {
+/** The header of the sheet: the name box, and the box of the class, background and race. `heading` gets the h1, the character name. */
+export function SheetHeader({ sheet, heading }: { sheet: Sheet; heading: RefObject<HTMLHeadingElement> }) {
   const race = sheet.subrace ? `${sheet.race} (${sheet.subrace})` : sheet.race;
   const classes = sheet.classes.map((c) => `${c.name} ${c.level}${c.subclass ? ` (${c.subclass})` : ""}`).join(" / ");
   return (
     <header className="grid items-start gap-3.5 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]">
       <div className="grid content-end rounded-[6px_26px_26px_6px] border-[1.5px] border-rule-strong bg-paper-raised px-[18px] py-1.5">
-        <Name>{sheet.name ?? "Unnamed character"}</Name>
+        <Name heading={heading}>{sheet.name ?? "Unnamed character"}</Name>
         <Label>Character name</Label>
       </div>
       <div className="grid grid-cols-[repeat(2,minmax(0,auto))] items-end gap-x-[18px] gap-y-1.5 rounded-md border-[1.5px] border-rule-strong px-3.5 py-2 @min-[720px]:grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,max-content)]">
@@ -28,8 +28,7 @@ export function SheetHeader({ sheet }: { sheet: Sheet }) {
  * size: a long name gets smaller, and wraps to two lines only when two lines
  * fit in that height.
  */
-function Name({ children }: { children: string }) {
-  const heading = useRef<HTMLHeadingElement>(null);
+function Name({ heading, children }: { heading: RefObject<HTMLHeadingElement>; children: string }) {
   const nameText = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const box = heading.current?.parentElement;
@@ -92,13 +91,15 @@ function Name({ children }: { children: string }) {
       observer.disconnect();
       document.fonts?.removeEventListener("loadingdone", fitName);
     };
-  }, [children]);
+  }, [children, heading]);
   // The name sits on the rule. A name too long for two lines at 12px keeps its start, and a hover shows all of it.
   // The span can be narrower than its text (min-w-0), so a long word does not set the width of the layout; a word
   // does not break, and the text that does not fit is cut off.
   return (
     <h1
       ref={heading}
+      // The place of the focus when the element that had it goes with a level (StatusToast).
+      tabIndex={-1}
       title={children}
       className="flex items-end-safe overflow-hidden border-b border-rule-strong pb-0.5 text-[clamp(26px,4vw,36px)] leading-[1.05] font-medium text-balance whitespace-nowrap"
     >

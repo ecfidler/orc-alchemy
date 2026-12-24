@@ -26,7 +26,7 @@ import { useInventory } from "../items/use-inventory.ts";
 import { useOpenCharacter } from "../state/character.ts";
 import { AbilityIncreases, AbilityScores } from "./AbilityScores.tsx";
 import { BuilderInventory } from "./BuilderInventory.tsx";
-import { BuilderStatusToast, OpenStepProvider, SectionLevelProvider, StepFrameProvider } from "./builder-context.tsx";
+import { BuilderPageToast, OpenStepProvider, SectionLevelProvider, StepFrameProvider } from "./builder-context.tsx";
 import { CarrySize } from "./CarrySize.tsx";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { ClassStep } from "./ClassStep.tsx";
@@ -146,7 +146,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   // On the last step, the steps that still have picks, as buttons with their marks (ORC-488).
   const open = next ? [] : steps.flatMap((s, i) => (counts[i].toDo > 0 || counts[i].tooMany > 0 ? [{ name: s.name, ...counts[i] }] : []));
   return (
-    <BuilderStatusToast>
+    <BuilderPageToast heading={title}>
       <div className="space-y-5">
         {step && <StepRail steps={rail} current={step.name} onStepChange={pickOnRail} />}
         {/* Under 860px, where the summary card does not show, a one-line summary under the rail (ORC-508). */}
@@ -205,7 +205,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
       <SidePanel open={sheetOpen && sheet !== null} onOpenChange={setSheetOpen} title="Sheet">
         {sheet && <PreviewSheet sheet={sheet} />}
       </SidePanel>
-    </BuilderStatusToast>
+    </BuilderPageToast>
   );
 }
 

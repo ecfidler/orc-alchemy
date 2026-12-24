@@ -36,7 +36,7 @@ function expectNothingTwice({ newFeatures, scaledFeatures, spells, numbers: line
     newFeatures.map((feature) => feature.name),
     scaledFeatures.map(({ feature }) => feature.name),
     spells.flatMap((line) => (line.kind === "value" ? [line.label] : line.spells.map((spell) => spell.name))),
-    lines.flatMap((line) => [line.label.replace(/^(Uses|Die) of /, ""), ...line.changes.flatMap((change) => change.name ?? [])]),
+    lines.flatMap((line) => [line.label.replace(/^Uses of | (die|recharge)$/g, ""), ...line.changes.flatMap((change) => change.name ?? [])]),
     proficiencies.flatMap((line) => line.names),
   ].map((names) => [...new Set(names)]);
   const all = groups.flat();
@@ -145,7 +145,20 @@ test("Bard 9 to 10: Expertise names its skills, and their bonus is not also in N
   });
   expect(changes.proficiencies).toEqual([{ label: "Expertise", names: ["Arcana", "Stealth"] }]);
   expect(numbers(changes, "Skills")).toBeUndefined();
-  expect(numbers(changes, "Die of Bardic Inspiration")).toEqual(["d8 → d10"]);
+  expect(numbers(changes, "Bardic Inspiration die")).toEqual(["d8 → d10"]);
+});
+
+test("Bard 4 to 5: Bardic Inspiration comes back on a short rest too", async () => {
+  const { changes } = await levelOf(hero("bard", 4), "bard");
+  expect(numbers(changes, "Bardic Inspiration recharge")).toEqual(["Long rest → Short rest, Long rest"]);
+  expect(numbers(changes, "Bardic Inspiration die")).toEqual(["d6 → d8"]);
+});
+
+test("Druid 3 to 4: the other values of Wild Shape have its name", async () => {
+  const { changes } = await levelOf(hero("druid", 3), "druid");
+  expect(numbers(changes, "Wild Shape max CR")).toEqual(["1/4 → 1/2"]);
+  expect(numbers(changes, "Wild Shape duration")).toEqual(["1 hour → 2 hours"]);
+  expect(numbers(changes, "Wild Shape recharge")).toBeUndefined();
 });
 
 test("a dragonborn Fighter 5 to 6: only Charisma rises, and Breath Weapon is in Damage", async () => {
@@ -184,7 +197,7 @@ test("Paladin 5 to 6: the aura raises all six saves, and the pool of Lay on Hand
   const { changes } = await levelOf(hero("paladin", 5), "paladin");
   expect(newNames(changes)).toEqual(["Aura of Protection"]);
   expect(numbers(changes, "Saving throws")).toHaveLength(6);
-  expect(numbers(changes, "Uses of Lay on Hands")).toEqual(["25 → 30"]);
+  expect(numbers(changes, "Lay on Hands")).toEqual(["25 → 30"]);
   expect(changes.scaledFeatures).toEqual([]);
 });
 
@@ -238,8 +251,8 @@ test("a homebrew class: its new resource, and a use that grows by a table", asyn
   expect(newNames(changes)).toEqual(["Vent", "Overdrive"]);
   expect(changes.numbers.slice(-3).map((line) => [line.label, ...line.changes.map(shown)])).toEqual([
     ["Steam points", "4"],
-    ["Die of Steam", "d6"],
-    ["Pressure of Steam", "Low"],
+    ["Steam die", "d6"],
+    ["Steam pressure", "Low"],
   ]);
   const later = await levelOf(packCharacter("tinker", 4), "tinker", {}, content);
   expect(numbers(later.changes, "Uses of Spark")).toEqual(["3 → Unlimited"]);
@@ -251,6 +264,15 @@ test("a new homebrew resource shows its count beside a new feature with its name
   const changes = sheetChanges(before, { ...after, features: { ...after.features, bonusActions } }, lookup);
   expect(newNames(changes)).toContain("Steam");
   expect(numbers(changes, "Steam points")).toEqual(["4"]);
+});
+
+test("a value whose label has the letters of its resource inside a word still gets the name of the resource", async () => {
+  const [before, after] = (await levelOf(hero("monk", 4), "monk")).sheets;
+  const withFact = (sheet: Sheet, value: string): Sheet => ({
+    ...sheet,
+    resources: { ...sheet.resources!, resources: sheet.resources!.resources.map((r) => ({ ...r, facts: [{ label: "Skill bonus", value }] })) },
+  });
+  expect(numbers(sheetChanges(withFact(before, "+1"), withFact(after, "+2"), lookup), "Ki skill bonus")).toEqual(["+1 → +2"]);
 });
 
 test("Monk 4 / Barbarian 4 to 5 with armor: each armor speed is compared with the armored speed", async () => {

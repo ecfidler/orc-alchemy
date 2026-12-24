@@ -2,11 +2,12 @@
 // and for the open step, the heading name of each section and where the character's picks come from (ORC-343). It
 // is a module of its own, so that selection-heading.tsx and the control of a selection can read it without an import
 // cycle with Builder.tsx.
-import { Toast, type ToastAction, type ToastTone } from "@orc-alchemy/ui";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { Toast, type ToastAction, type ToastProps, type ToastTone } from "@orc-alchemy/ui";
+import { createContext, type ReactNode, type RefObject, useCallback, useContext, useMemo, useState } from "react";
 import { type BuilderSelection, type BuilderStep, FEATS_STEP, PROFICIENCIES_STEP, type StepName } from "../engine/builder.ts";
 import { proficiencySectionNames } from "../engine/proficiencies.ts";
 import { featSectionNames, type PickSource, pickSources, sectionNames, type TopSource, topSources } from "../engine/selection-control.ts";
+import { LEVEL_UP_NOTE, type LevelUpNoteState, levelUpToastNote, useLevelUpNote } from "../level-up/level-up-note.ts";
 
 /**
  * Shows a text in the status toast of the builder page (spec, "No layout shift"): a text that comes and goes, for
@@ -20,18 +21,47 @@ const BuilderStatus = createContext<Say>(() => {});
 /** The function that shows a text in the status toast of the builder. Outside the builder it does nothing. */
 export const useBuilderStatus = () => useContext(BuilderStatus);
 
+/** The end of the Level up popup of a class block, and its cover of the note (useLevelUpNote). */
+const BuilderLevelUp = createContext<Pick<LevelUpNoteState, "end" | "cover">>({ end: () => {}, cover: () => {} });
+
+/** What a Level up button of the builder gives its popup (ORC-607). Outside the builder it does nothing. */
+export const useBuilderLevelUp = () => useContext(BuilderLevelUp);
+
+/** The text of a status toast as its props, and the function that shows a text in it. */
+function useStatusText() {
+  // Each text has a new key, so the toast shows a text that is the same as the last one again.
+  const [status, setStatus] = useState<Pick<ToastProps, "status" | "statusKey" | "tone" | "action">>({ status: "", statusKey: 0 });
+  const say = useCallback<Say>((text, tone, action) => setStatus((last) => ({ status: text, statusKey: last.statusKey + 1, tone, action })), []);
+  return { status, say };
+}
+
 /**
- * The status toast of the builder page (ui `Toast`), for the texts that `useBuilderStatus` gives in `children`. It is
- * at the top of the screen and takes no space in the page. Its text is a polite live region (role status).
+ * A status toast (ui `Toast`) for the texts that `useBuilderStatus` gives in `children`. It is at the top of the screen
+ * and takes no space in the page. Its text is a polite live region (role status).
  */
 export function BuilderStatusToast({ children }: { children: ReactNode }) {
-  // Each text has a new key, so the toast shows a text that is the same as the last one again.
-  const [status, setStatus] = useState<{ text: string; key: number; tone?: ToastTone; action?: ToastAction }>({ text: "", key: 0 });
-  const say = useCallback<Say>((text, tone, action) => setStatus((last) => ({ text, key: last.key + 1, tone, action })), []);
+  const { status, say } = useStatusText();
   return (
     <BuilderStatus.Provider value={say}>
       {children}
-      <Toast status={status.text} statusKey={status.key} tone={status.tone} action={status.action} />
+      <Toast {...status} />
+    </BuilderStatus.Provider>
+  );
+}
+
+/**
+ * The status toast of the builder page: BuilderStatusToast, with the note of a new level from `useBuilderLevelUp` above
+ * the text (ORC-607). `heading` gets the focus after a click on a button of the toast when the element that had it is
+ * gone, for example with the class that Undo removes.
+ */
+export function BuilderPageToast({ heading, children }: { heading: RefObject<HTMLElement | null>; children: ReactNode }) {
+  const { status, say } = useStatusText();
+  const { note, end, cover } = useLevelUpNote("updateWithCustom", say);
+  const levelUp = useMemo(() => ({ end, cover }), [end, cover]);
+  return (
+    <BuilderStatus.Provider value={say}>
+      <BuilderLevelUp.Provider value={levelUp}>{children}</BuilderLevelUp.Provider>
+      <Toast {...status} note={note && levelUpToastNote(note)} noteName={LEVEL_UP_NOTE} fallbackFocus={heading} />
     </BuilderStatus.Provider>
   );
 }

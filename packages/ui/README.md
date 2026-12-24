@@ -844,7 +844,8 @@ bun run test       # vitest
     and above it one yellow `note` (`ToastNote`: `text`, and `dismiss` with
     `name` and `onClick` for an X that closes it, or an `action` with
     `label`, an optional `name` and `onClick` for a ghost `Button` that does
-    something else, for example "Try again"). Give a new `statusKey` with each
+    something else, for example "Try again", or the two together, for
+    example "Undo" and an X). Give a new `statusKey` with each
     text, also the same text: the toast shows it again and starts the
     time again. The text hides after `duration` (`TOAST_DURATION`, 6000
     ms), with a short fade; "" hides it at once. Only its buttons take
@@ -855,7 +856,9 @@ bun run test       # vitest
     does not hold it.
     The note stays until the owner takes it away. After a click on
     a button of the note, the focus goes back to where it was before it went
-    into the toast. The status and the note are polite live regions
+    into the toast. When the action removed that element, the focus goes
+    to `fallbackFocus`, a ref to an element that stays, for example the
+    heading of the page with `tabIndex={-1}`. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
     names the note region. The status has the same X ("Dismiss the message")

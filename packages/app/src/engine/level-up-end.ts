@@ -6,6 +6,10 @@ import { shownMaxHitPoints } from "./conditions.ts";
 import type { Engine, StrictEntity } from "./engine.ts";
 import type { LevelUpState } from "./level-up.ts";
 import { currentHitPoints, exhaustion, setCurrentHitPoints } from "./play.ts";
+import { toSheet } from "./sheet.ts";
+import { type SheetChanges, sheetChanges } from "./sheet-changes.ts";
+import type { SheetContent } from "./sheet-content.ts";
+import type { SpellLookup } from "./spell-records.ts";
 import { setAllSpentSlots, slotLayout, slotPositions, spentByGroup } from "./spells.ts";
 
 /** The draft with the current hit points risen by the rise of the maximum that shows. */
@@ -36,3 +40,7 @@ export function levelUpEnd(e: Engine, before: LevelUpState, after: LevelUpState)
   if (slotPositions(before.entity).size === 0) return entity;
   return setAllSpentSlots(e, entity, slotLayout(after.built), spentByGroup(before.entity, slotLayout(before.built))) as StrictEntity;
 }
+
+/** What the level changes on the sheet: from the sheet of the character before it to the sheet that levelUpEnd gives. */
+export const levelUpChanges = (e: Engine, before: LevelUpState, after: LevelUpState, content: SheetContent | null, lookup: SpellLookup | null): SheetChanges =>
+  sheetChanges(toSheet(before.built, before.entity, content), toSheet(after.built, levelUpEnd(e, before, after), content), lookup);

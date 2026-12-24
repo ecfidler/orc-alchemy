@@ -1,7 +1,7 @@
 // The Level up button (ORC-600, docs/design/level-up.md), which opens the popup: the one of the sheet's action row, and
 // the base of the one of a class block of the builder (ORC-601).
 import { type ButtonProps, ReasonButton } from "@orc-alchemy/ui";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { defaultClass, levelUpRefusal } from "../engine/class-block.ts";
 import { characterContent } from "../engine/custom.ts";
 import { engine } from "../engine/engine.ts";
@@ -21,15 +21,24 @@ export interface LevelUpButtonProps extends Pick<LevelUpPopupProps, "onEnd">, Pi
   reason: string | null;
   /** Runs when the popup opens: the toast hides the text of the last action, so it does not cover the popup. */
   onOpen?: () => void;
+  /** Gets true while the popup is open, and must not change between renders: the note of the last level hides then (useLevelUpNote). */
+  onCover: (covered: boolean) => void;
 }
 
 /**
  * The Level up button of the open character, with its popup. The button gets the focus when the popup closes, and
  * `onEnd` saves the character with the level as one change.
  */
-export function LevelUpButton({ classKey, page, reason, onOpen, onEnd, ...look }: LevelUpButtonProps) {
+export function LevelUpButton({ classKey, page, reason, onOpen, onCover, onEnd, ...look }: LevelUpButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [opening, setOpening] = useState<LevelUpOpening | null>(null);
+  const isOpen = opening !== null;
+  // Not in the handlers of the popup, because the popup also goes with its page or its step.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    onCover(true);
+    return () => onCover(false);
+  }, [isOpen, onCover]);
   const character = useBuilderCharacterStore();
   const open = () => {
     const { entity, custom } = character.getState();
@@ -49,7 +58,10 @@ export function LevelUpButton({ classKey, page, reason, onOpen, onEnd, ...look }
 }
 
 /** The button of the sheet: for the class with the highest level, on the page Class. */
-export function SheetLevelUpButton({ sheet, ...handlers }: { sheet: Pick<Sheet, "classes" | "totalLevel"> } & Pick<LevelUpButtonProps, "onOpen" | "onEnd">) {
+export function SheetLevelUpButton({
+  sheet,
+  ...handlers
+}: { sheet: Pick<Sheet, "classes" | "totalLevel"> } & Pick<LevelUpButtonProps, "onOpen" | "onCover" | "onEnd">) {
   const classKey = defaultClass(sheet.classes);
   return <LevelUpButton classKey={classKey} page="class" reason={levelUpRefusal(sheet.totalLevel, classKey)} icon="up" {...handlers} />;
 }

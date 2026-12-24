@@ -4,20 +4,24 @@ import "fake-indexeddb/auto";
 import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
-import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addAClass } from "../engine/new-character.ts";
+import { loadEngine } from "../engine/engine.ts";
 import { character, pick, stateOf } from "../engine/test-level-up.ts";
 import { useCharacter } from "../state/character.ts";
 import {
+  able,
   bard2,
+  block,
+  blockButton,
   closeApp,
   expectNoLevelUp,
+  fighterRogue,
   HIGHEST_LEVEL,
   heading,
   hitPointMaximum,
   LORE,
   method,
+  openBuilder,
+  openFromBlock,
   openHitPoints,
   openPage,
   openPopup,
@@ -27,6 +31,7 @@ import {
   press,
   railNames,
   tooltip,
+  withClass,
 } from "./test-level-up-popup.tsx";
 
 // pickInDraft finds the draft of the popup in the results of createDraft.
@@ -35,17 +40,6 @@ vi.mock("../state/builder-character.tsx", { spy: true });
 beforeAll(() => loadEngine());
 afterEach(closeApp);
 
-/** The character with these ability scores, for the prerequisites of a second class. */
-const able = (entity: StrictEntity, scores: Partial<typeof STANDARD_SCORES>) => setBaseScores(entity, "standard-scores", { ...STANDARD_SCORES, ...scores });
-
-/** The character with the class added, at the level. */
-function withClass(entity: StrictEntity, classKey: string, level: number): StrictEntity {
-  let next = addAClass(engine(), entity, classKey);
-  for (let n = 1; n < level; n++) next = engine().addLevel(next, classKey) as StrictEntity;
-  return next;
-}
-
-const fighterRogue = (fighter: number, rogue: number) => withClass(able(character("fighter", fighter), { str: 14, dex: 15 }), "rogue", rogue);
 /** A Bard 2 that can take a level of Rogue, but not of Wizard: its Intelligence is 10. */
 const nimbleBard2 = () => able(bard2(), { cha: 14, dex: 15, int: 10 });
 
@@ -199,22 +193,7 @@ test("a class of a pack that is not loaded has no card", async () => {
 
 // The class block of the builder.
 
-const block = (name: string) => within(screen.getByRole("region", { name, hidden: true }));
-const blockButton = (name: string) => block(name).getByRole<HTMLButtonElement>("button", { name: `Level up ${name}`, hidden: true });
 const levelOf = (name: string) => block(name).getByRole<HTMLInputElement>("textbox", { name: `${name} level`, hidden: true }).value;
-
-/** Opens the character on the step Class of the builder. */
-async function openBuilder(entity: StrictEntity) {
-  const page = await openPage(entity, "build");
-  await act(() => page.router.navigate(`/build/${page.id}#class`));
-  return page;
-}
-
-async function openFromBlock(name: string) {
-  act(() => blockButton(name).focus());
-  fireEvent.click(blockButton(name));
-  await screen.findByRole("dialog", { name: /^Level up: / });
-}
 
 test("given a Fighter 3 / Rogue 2, when the user clicks Level up in the block of the Rogue, then the popup opens with the title Level up: Rogue 3 on the page Hit points", async () => {
   await openBuilder(fighterRogue(3, 2));

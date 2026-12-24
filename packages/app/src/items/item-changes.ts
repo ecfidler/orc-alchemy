@@ -15,12 +15,12 @@ import {
   restoreCustomItem,
   restoreStoredItem,
   restoreWornValues,
-  same,
   setStoredQuantity,
   snapshotWornValues,
   storedItemValue,
   type WornValues,
 } from "../engine/equipment.ts";
+import { sameJson } from "../engine/same-json.ts";
 import { removePickedItem } from "./equipped.ts";
 import { changeItemFacts, customElements, customIdOf, type ItemFacts, itemFacts, plannedCustomIds, setItemFacts, withCustomIds } from "./facts.ts";
 import { CUSTOM_LISTS, type CustomList, customIdentity, type ItemList, itemIdentity, parseIdentity } from "./identity.ts";
@@ -173,7 +173,7 @@ export function undoRemove(e: Engine, entity: StrictEntity, undo: RemoveUndo): S
   let next = withCustomIds(e, entity);
   const { item } = undo;
   if (item && "list" in item && storedItemValue(next, item.list, item.key) === undefined) next = restoreStoredItem(e, next, item.list, item.key, item.value);
-  if (item && "custom" in item && !customElements(next, item.custom).some((element) => same(element, item.element))) {
+  if (item && "custom" in item && !customElements(next, item.custom).some((element) => sameJson(element, item.element))) {
     const place = Math.min(item.place, customElements(next, item.custom).length);
     next = restoreCustomItem(e, next, item.custom, place, item.element);
   }

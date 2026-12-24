@@ -13,6 +13,13 @@ import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
 import type { AcPick, DeathSaves } from "./play.ts";
 
+/** The note of a new level (ORC-607): its text, its Undo and its X. */
+export interface LevelUpNote {
+  text: string;
+  onUndo: () => void;
+  onDismiss: () => void;
+}
+
 /**
  * The play controls of the sheet (docs/design/sheet-interactivity.md): the handlers that change the play state, and the
  * text of the status toast. The sheet page gives it; without it, as in the builder preview, the sheet shows the play
@@ -104,4 +111,6 @@ export interface SheetPlay extends FeaturesRecord {
   concentrationNote?: ConcentrationNote | null;
   /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
+  /** The note of a new level, with its Undo and its X (ORC-607). It takes the place of the concentration note. */
+  levelUpNote?: LevelUpNote | null;
 }
