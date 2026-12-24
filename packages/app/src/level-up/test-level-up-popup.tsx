@@ -46,13 +46,19 @@ export const levelUpButton = () => screen.getByRole<HTMLButtonElement>("button",
 export const popup = () => screen.getByRole("dialog", { name: /^Level up: / });
 export const popupClosed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: /^Level up: / })).toBeNull());
 
-/** Opens the popup from the sheet, and waits for the focus on the heading of the page. */
+/** Opens the popup from the sheet, on the page Class, and waits for the focus on the heading of the page. */
 export async function openPopup() {
   act(() => levelUpButton().focus());
   fireEvent.click(levelUpButton());
   const dialog = await screen.findByRole("dialog", { name: /^Level up: / });
   await waitFor(() => expect(document.activeElement).toBe(heading()));
   return dialog;
+}
+
+/** Opens the popup from the sheet, and goes to the page Hit points. */
+export async function openHitPoints() {
+  await openPopup();
+  press("Next: Hit points");
 }
 
 /** The heading of the open page. The title of the popup is a heading of the same level, before it. */

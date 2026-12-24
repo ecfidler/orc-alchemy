@@ -1,11 +1,11 @@
 // The Level up button of the sheet's action row (ORC-600, docs/design/level-up.md, "On the sheet"), and the hook that
-// opens the popup from a button.
+// opens the popup from a button, also from a class block of the builder (ORC-601).
 import { Button } from "@orc-alchemy/ui";
 import { type RefObject, useRef, useState } from "react";
 import { characterContent } from "../engine/custom.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import type { Sheet } from "../engine/sheet.ts";
-import { useCharacter } from "../state/character.ts";
+import { useBuilderCharacterStore } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { LevelUpPopup, type LevelUpPopupProps } from "./LevelUpPopup.tsx";
 import { classToLevelUp, type LevelUpOpening, levelUpOpening } from "./run.ts";
@@ -17,8 +17,9 @@ import { classToLevelUp, type LevelUpOpening, levelUpOpening } from "./run.ts";
  */
 export function useLevelUpPopup({ characterId, button, onEnd }: Pick<LevelUpPopupProps, "characterId" | "onEnd"> & { button: RefObject<HTMLElement | null> }) {
   const [opening, setOpening] = useState<LevelUpOpening | null>(null);
+  const character = useBuilderCharacterStore();
   const open = (classKey: string, page: LevelUpPageId) => {
-    const { entity, custom } = useCharacter.getState();
+    const { entity, custom } = character.getState();
     if (entity === null) return;
     setOpening(levelUpOpening({ entity, custom }, characterContent(useHomebrew.getState().content, custom), classKey, page));
   };
@@ -46,8 +47,7 @@ export function LevelUpButton({ sheet, characterId, onOpen, onEnd }: LevelUpButt
         onClick={() => {
           if (classKey === null) return;
           onOpen?.();
-          // The page Class comes with ORC-601.
-          open(classKey, "hit-points");
+          open(classKey, "class");
         }}
       >
         Level up

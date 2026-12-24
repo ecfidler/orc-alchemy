@@ -1,7 +1,8 @@
-// The Level up popup from the sheet to the stored character (ORC-600, docs/design/level-up.md).
+// The Level up popup from the sheet, and from a class block of the builder (ORC-601), to the stored character (ORC-600, docs/design/level-up.md).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { builder, openStep, stepButton } from "./builder-helpers.ts";
 
 type Node = { "~:orcpub.entity.strict/key": string; [part: string]: unknown };
 const KEY = "~:orcpub.entity.strict/key";
@@ -37,10 +38,12 @@ for (const [device, width, height] of [
     const button = page.getByRole("button", { name: "Level up", exact: true });
     await button.click();
     const popup = page.getByRole("dialog", { name: "Level up: Barbarian 5" });
-    await expect(popup.getByRole("heading", { name: "Hit points", exact: true })).toBeFocused();
+    await expect(popup.getByRole("heading", { name: "Class", exact: true })).toBeFocused();
+    await expect(popup.getByRole("button", { name: "Barbarian Level 4 to 5" })).toHaveAttribute("aria-pressed", "true");
     const size = await popup.boundingBox();
     expect(size).toMatchObject(width === 390 ? { x: 0, y: 0, width, height } : { width: 720, height: 640 });
 
+    await popup.getByRole("button", { name: "Next: Hit points" }).click();
     await popup.getByRole("button", { name: "Roll or type" }).click();
     await popup.getByRole("textbox", { name: "Hit points from the d12" }).fill("11");
     const shown = await popup.getByRole("group", { name: "Hit point maximum" }).textContent();
@@ -69,6 +72,7 @@ test("in a low window, Next opens the next page at its top; a reload with the po
   await openBarbarian4(page);
   await page.getByRole("button", { name: "Level up", exact: true }).click();
   const popup = page.getByRole("dialog", { name: "Level up: Barbarian 5" });
+  await popup.getByRole("button", { name: "Next: Hit points" }).click();
   const body = popup.locator(".ui-modal-body");
   await body.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
   expect(await body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
@@ -79,4 +83,33 @@ test("in a low window, Next opens the next page at its top; a reload with the po
   await page.reload();
   await expect(page.getByText(/^Barbarian 4\b/).first()).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the player levels up a Barbarian 4 from its class block: the step Class stays open, and the stored character is a Barbarian 5", async ({ page }) => {
+  await openBarbarian4(page);
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await openStep(page, "Class");
+  const button = builder(page).getByRole("button", { name: "Level up Barbarian" });
+  await button.click();
+  const popup = page.getByRole("dialog", { name: "Level up: Barbarian 5" });
+  await expect(popup.getByRole("heading", { name: "Hit points", exact: true })).toBeFocused();
+  const steps = popup.getByRole("navigation", { name: "Pages" }).getByRole("button");
+  await expect(steps).toHaveCount(2);
+  // Back opens the page Class, which then stays in the rail.
+  await popup.getByRole("button", { name: "Back" }).click();
+  await expect(popup.getByRole("heading", { name: "Class", exact: true })).toBeFocused();
+  await popup.getByRole("button", { name: "Next: Hit points" }).click();
+  await expect(steps).toHaveCount(3);
+  await popup.getByRole("button", { name: "Average" }).click();
+  await popup.getByRole("button", { name: "Next: Summary" }).click();
+  await popup.getByRole("button", { name: "Level up", exact: true }).click();
+
+  await expect(popup).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(page).toHaveURL(/#class$/);
+  await expect(stepButton(page, "Class")).toHaveAttribute("aria-current", "step");
+  await expect(builder(page).getByRole("textbox", { name: "Barbarian level", exact: true })).toHaveValue("5");
+  await page.getByRole("link", { name: "Done" }).click();
+  await page.reload();
+  await expect(page.getByText(/^Barbarian 5\b/).first()).toBeVisible();
 });

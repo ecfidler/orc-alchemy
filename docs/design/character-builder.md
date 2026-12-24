@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -622,9 +622,9 @@ After the pick, each class is a **class block**.
   the block before it for the last block. After Cancel of the question,
   the focus goes back to the button that asked.[^orc-350]
 * The header does not move when the level or the class changes. On a
-  narrow part, the level control, Level up, About and Change go to a
-  second row below the name.[^orc-349] With two or more classes, the
-  header has more buttons, and it can take the second row on a wide page
+  narrow part, the level control, Level up, About and Change go below
+  the name, on a phone in two rows.[^orc-349] With two or more classes, the
+  header has more buttons, and they can go below the name on a wide page
   too.[^orc-585]
 * The buttons of the header have the height of the level buttons,
   34px. Level up is beside the level control. About and Change are one group. Remove and the button that

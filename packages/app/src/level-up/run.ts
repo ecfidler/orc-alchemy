@@ -34,7 +34,7 @@ export interface LevelUpRun {
  * The pages that have a UI. The popup leaves the others out of its rail, and the Summary names them as plain text. Each
  * ticket that builds a page adds it here, and the last one deletes this list.
  */
-export const BUILT_PAGES: readonly LevelUpPageId[] = ["hit-points", "summary"];
+export const BUILT_PAGES: readonly LevelUpPageId[] = ["class", "hit-points", "summary"];
 
 /** The class that the popup opens with on the sheet: the one with the highest level, or the first of equals; null with none. */
 export function defaultClass(classes: Pick<Sheet["classes"][number], "key" | "level">[]): string | null {

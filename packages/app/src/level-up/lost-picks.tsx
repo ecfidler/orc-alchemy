@@ -1,5 +1,5 @@
-// The picks that go when the player drops the draft of a level up (docs/design/level-up.md, "Closing the popup"): their
-// list, and the body of the question that comes first.
+// The picks that go when the player drops the draft of a level up, at a close or a change of the class
+// (docs/design/level-up.md, "Closing the popup" and "Class"): their list, for the question that comes first.
 import { type BuilderSelection, type BuilderStep, treeNodes } from "../engine/builder.ts";
 import type { LevelUpChoice, Replacement } from "../engine/level-up.ts";
 import { splitLevelPrefix } from "../engine/spells.ts";
@@ -31,19 +31,16 @@ export function lostPicks(choices: LevelUpChoice[], replacements: Replacement[],
   return [...picks, ...replaced];
 }
 
-/** The body of the question before the picks go. */
+/** The list of the picks, in the body of the question before they go. */
 export function LostPicks({ picks }: { picks: LostPick[] }) {
   return (
-    <div className="space-y-1.5 text-[15px]">
-      <p>These picks will not be saved:</p>
-      <ul className="list-disc space-y-0.5 pl-5">
-        {picks.map(({ name, text }, i) => (
-          // Two choices can have the same name and the same pick, and the list does not change while it shows.
-          <li key={i}>
-            <b className="font-semibold">{name}:</b> {text}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul className="list-disc space-y-0.5 pl-5 text-[15px]">
+      {picks.map(({ name, text }, i) => (
+        // Two choices can have the same name and the same pick, and the list does not change while it shows.
+        <li key={i}>
+          <b className="font-semibold">{name}:</b> {text}
+        </li>
+      ))}
+    </ul>
   );
 }

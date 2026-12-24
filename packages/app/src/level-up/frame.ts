@@ -31,8 +31,8 @@ export interface LevelUpFrame {
   pages: LevelUpPage[];
 }
 
-/** The frame of the run. Call it under the BuilderCharacterProvider of its draft. */
-export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }: LevelUpRun): LevelUpFrame {
+/** The frame of the run; `classPage` is true when the page Class shows. Call it under the BuilderCharacterProvider of its draft. */
+export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }: LevelUpRun, classPage: boolean): LevelUpFrame {
   const entity = useBuilderCharacter((character) => character.entity)!;
   const content = useBuilderContent();
   const { built, selections } = useEvaluation(entity, content) as ReturnType<Engine["evaluate"]>;
@@ -51,7 +51,7 @@ export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }
       isNew: before.built.levels[classKey] === undefined,
       choices,
       hitPoints,
-      pages: levelUpPages(choices, hitPoints, []),
+      pages: levelUpPages(choices, hitPoints, classPage ? ["class"] : []),
     };
-  }, [before, classKey, replacements, entity, built, steps]);
+  }, [before, classKey, replacements, classPage, entity, built, steps]);
 }

@@ -1,14 +1,16 @@
 // The class cards and the modal of a class (ORC-349, ORC-351, docs/design/character-builder.md "The class cards" and
 // "A second class"): the cards of the first class, of Change and of "Add a class", and the modal that a card or About
 // opens.
-import { Button, Dialog, PixelIcon } from "@orc-alchemy/ui";
-import { type ReactNode, useId, useState } from "react";
+import { Button, Dialog, type ListPanelItem, PixelIcon } from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption } from "../engine/builder.ts";
-import { type ClassNeeds, needsText } from "../engine/class-block.ts";
+import { type ClassNeeds, needsReason, needsText, unavailableClasses } from "../engine/class-block.ts";
 import { CLASS_TYPE } from "../engine/class-detail.ts";
 import { splitPack } from "../engine/content.ts";
+import { type Content, engine, type StrictEntity } from "../engine/engine.ts";
 import { ClassDetail } from "./ClassDetail.tsx";
 import { classIcon } from "./class-icons.ts";
+import { ChooseAction } from "./MainPick.tsx";
 import { useOptionPack } from "./OptionDetail.tsx";
 
 interface ClassCardsProps {
@@ -17,6 +19,8 @@ interface ClassCardsProps {
   needs?: Map<string, ClassNeeds>;
   /** The button of the modal of a card that makes the pick, with the function that closes the modal. */
   action: (option: BuilderOption, close: () => void) => ReactNode;
+  /** The element that gets the focus after the action closed the modal. Without it, and after another close, it is the card. */
+  focusAfterAction?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -28,11 +32,12 @@ interface ClassCardsProps {
  * makes its card higher, and the cards of its row get the same height. The pack of a pack class is small under its
  * name (ORC-429).
  */
-export function ClassCards({ options, action, needs }: ClassCardsProps) {
+export function ClassCards({ options, action, needs, focusAfterAction }: ClassCardsProps) {
   const id = useId();
   const splitClass = useSplitClassName();
   const [shown, setShown] = useState<BuilderOption | null>(null);
   const [open, setOpen] = useState(false);
+  const acted = useRef(false);
   return (
     <div className="@container/classes">
       <ul aria-label="Classes" className="grid grid-cols-3 gap-2 @min-[560px]/classes:grid-cols-6">
@@ -52,6 +57,7 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
                 aria-label={option.name}
                 aria-describedby={need === undefined ? undefined : needId}
                 onClick={() => {
+                  acted.current = false;
                   setShown(option);
                   setOpen(true);
                 }}
@@ -70,8 +76,65 @@ export function ClassCards({ options, action, needs }: ClassCardsProps) {
           );
         })}
       </ul>
-      {shown && <ClassModal option={shown} open={open} onOpenChange={setOpen} action={action(shown, () => setOpen(false))} />}
+      {shown && (
+        <ClassModal
+          option={shown}
+          open={open}
+          onOpenChange={setOpen}
+          action={action(shown, () => {
+            acted.current = true;
+            setOpen(false);
+          })}
+          finalFocus={() => (acted.current ? (focusAfterAction?.current ?? null) : null)}
+        />
+      )}
     </div>
+  );
+}
+
+interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "focusAfterAction"> {
+  /** The character that gets the class, and what it builds against: they tell which classes it cannot take. */
+  entity: StrictEntity;
+  content: Content;
+  /** The verb of the button of the modal: "Add {class}" or "Choose {class}". */
+  verb: "Add" | "Choose";
+  /** Gets the class key after the modal closes. */
+  onChoose: (key: string) => void;
+}
+
+/**
+ * The class cards of the classes that the character does not have, for "Add a class" and for Multiclass of the Level up
+ * popup. A class that the character cannot take is dimmed and shows what it needs, and its modal has the reason beside a
+ * disabled button.
+ */
+export function OtherClassCards({ options, focusAfterAction, entity, content, verb, onChoose }: OtherClassCardsProps) {
+  const id = useId();
+  const splitClass = useSplitClassName();
+  const needs = useMemo(() => unavailableClasses(engine(), entity, content, options), [entity, content, options]);
+  return (
+    <ClassCards
+      options={options}
+      needs={needs}
+      focusAfterAction={focusAfterAction}
+      action={(option, close) => {
+        const need = needs.get(option.key);
+        // The name without its pack: "Add Artificer (Alternate)" (ORC-488).
+        const { name } = splitClass(option.name, option.key);
+        const item: ListPanelItem<string> = { value: option.key, label: name, ...(need !== undefined && { unavailable: needsReason(need) }) };
+        return (
+          <ChooseAction
+            item={item}
+            verb={verb}
+            reasonId={`${id}-reason`}
+            pickedText={null}
+            onChoose={(key) => {
+              close();
+              onChoose(key);
+            }}
+          />
+        );
+      }}
+    />
   );
 }
 
@@ -103,16 +166,18 @@ export function ClassModal({
   open,
   onOpenChange,
   action,
+  finalFocus,
 }: {
   option: BuilderOption;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   action?: ReactNode;
+  finalFocus?: () => HTMLElement | null;
 }) {
   const { name, pack } = useClassName(option);
   return (
     // The title is the name without its pack: "From {pack}" is under it (ORC-488).
-    <Dialog open={open} onOpenChange={onOpenChange} title={name} size="narrow" footer={false} actions={action}>
+    <Dialog open={open} onOpenChange={onOpenChange} title={name} size="narrow" footer={false} actions={action} finalFocus={finalFocus}>
       {/* The features table shows a moment after the modal opens. On a wide page the detail has the height of the
       window from the open, so the table does not move the action row (ORC-488, spec "No layout shift"). The extra
       space is under the detail. On a phone the modal fills the screen already. */}

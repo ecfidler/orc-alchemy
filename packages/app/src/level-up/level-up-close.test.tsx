@@ -19,6 +19,7 @@ import {
   heading,
   levelUpButton,
   named,
+  openHitPoints,
   openPage,
   openPopup,
   popup,
@@ -59,7 +60,7 @@ const question = () => screen.findByRole("alertdialog");
 
 test("given no pick, when the user presses Escape, then the popup closes with no question, and the focus is on the Level up button", async () => {
   await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   // Hit points alone are not a pick.
   press("Roll or type");
   pressEscape();
@@ -71,7 +72,7 @@ test("given no pick, when the user presses Escape, then the popup closes with no
 
 test("given the pick College of Lore, when the user clicks the X, then the question shows with Continue focused, and Continue leaves the popup as it was", async () => {
   await openPage(named(bard2(), "Wren Calloway"));
-  await openPopup();
+  await openHitPoints();
   pickInDraft(LORE);
   press("Close");
   const asked = await question();
@@ -90,7 +91,7 @@ test("given the pick College of Lore, when the user clicks the X, then the quest
 test("given that question, when the user clicks Stop leveling up, then the popup closes, nothing is saved, and the next popup is new", async () => {
   const { record, draft, built } = await openPage(bard2());
   const saved = await record();
-  await openPopup();
+  await openHitPoints();
   pickInDraft(LORE);
   // The pick does not reach the open character, its record or its autosave draft.
   await flushAutosave();
@@ -111,7 +112,7 @@ test("given a Fighter 2 / Rogue 3 and a pick for Rogue 4, when the user presses 
   let both = addAClass(engine(), able, "rogue");
   for (let n = 1; n < 3; n++) both = engine().addLevel(both, "rogue") as typeof both;
   await openPage(both);
-  await openPopup();
+  await openHitPoints();
   expect(within(popup()).getAllByRole("heading", { level: 2 })[0].textContent).toBe("Level up: Rogue 4");
   pickInDraft({ "class/rogue/levels/level-4/asi-or-feat": ["ability-score-improvement"] });
   pressEscape();
@@ -147,7 +148,7 @@ const box = () => within(popup()).queryByText(/^Still to choose/)?.textContent;
 test("given no spell and no hit points picked, when the Summary opens, then the line names them, and Hit points opens its page", async () => {
   // A Bard 5 learns one spell.
   await openPage(withHitPoints(character("bard", 4), "bard", 2, "roll", 3));
-  await openPopup();
+  await openHitPoints();
   press("Next: Summary");
   expect(box()).toBe("Still to choose: Hit points, Spells. You can also choose later in the character builder.");
   // The page Spells has no UI yet, so its name is a text.
@@ -160,9 +161,9 @@ test("given no spell and no hit points picked, when the Summary opens, then the 
 
 test("given each choice of the level made and a choice open from before, when the Summary opens, then the box has only the line about earlier levels", async () => {
   await openPage(withHitPoints(character("barbarian", 4), "barbarian", 2, "average", 7));
-  await openPopup();
+  await openHitPoints();
   press("Average");
-  expect(railNames()).toEqual(["Hit points", "Summary"]);
+  expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
   press("Next: Summary");
   expect(box()).toBeUndefined();
   expect(within(popup()).getByText(/^Choices from earlier levels are still open/).textContent).toBe(
@@ -172,7 +173,7 @@ test("given each choice of the level made and a choice open from before, when th
 
 test("given a College of Lore pick, when the user clicks Open the character builder, then the question shows first", async () => {
   const { id, router } = await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   pickInDraft(LORE);
   press("Next: Summary");
   const link = () => within(popup()).getByRole("link", { name: "Open the character builder" });

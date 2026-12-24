@@ -20,6 +20,7 @@ import {
   hitPointMaximum,
   levelUpButton,
   method,
+  openHitPoints,
   openPage,
   openPopup,
   popup,
@@ -63,21 +64,21 @@ test("when the user clicks Level up on the sheet, then the popup opens with the 
   await openPage(bard2());
   const dialog = await openPopup();
   expect(within(dialog).getAllByRole("heading", { level: 2 })[0].textContent).toBe("Level up: Bard 3");
-  // The page Class comes first with ORC-601.
-  expect(heading().textContent).toBe("Hit points");
+  expect(heading().textContent).toBe("Class");
 });
 
-test("when a Barbarian 4 levels up, then the pages are Hit points and Summary", async () => {
+test("when a Barbarian 4 levels up, then the pages are Class, Hit points and Summary", async () => {
   await openPage(withHitPoints(character("barbarian", 4), "barbarian", 2, "average", 7));
-  await openPopup();
+  await openHitPoints();
   // Level 3 has no hit points, so nothing is picked.
-  expect(railNames()).toEqual(["Hit points, choose 1", "Summary"]);
+  expect(railNames()).toEqual(["Class", "Hit points, choose 1", "Summary"]);
 });
 
 test("when the user clicks Next, Back or a step of the rail, then the focus is on the heading of that page", async () => {
   await openPage(bard2());
   await openPopup();
   expect(within(popup()).getByRole<HTMLButtonElement>("button", { name: "Back" }).disabled).toBe(true);
+  press("Next: Hit points");
   press("Next: Summary");
   expect(heading().textContent).toBe("Summary");
   expect(document.activeElement).toBe(heading());
@@ -95,7 +96,7 @@ test("when the user clicks Next, Back or a step of the rail, then the focus is o
 
 test("when the user moves between the pages, then the hit points stay", async () => {
   await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   press("Roll or type");
   fireEvent.change(within(popup()).getByRole("textbox", { name: "Hit points from the d8" }), { target: { value: "8" } });
   press("Next: Summary");
@@ -109,7 +110,7 @@ test("when the user moves between the pages, then the hit points stay", async ()
 test("while the popup is open, the open character, its record and its autosave draft do not change", async () => {
   const { record, draft } = await openPage(bard2());
   const [open, saved] = [useCharacter.getState(), await record()];
-  await openPopup();
+  await openHitPoints();
   press("Roll or type");
   await flushAutosave();
   expect(useCharacter.getState()).toBe(open);
@@ -119,7 +120,7 @@ test("while the popup is open, the open character, its record and its autosave d
 
 test("when the user clicks Level up on the Summary, then the character gets the level as one sheet change, and the focus is on the Level up button", async () => {
   const { built, record } = await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   expect(hitPointMaximum()).toMatch(/^Hit point maximum15→ to 21$/);
   press("Next: Summary");
   const entities: unknown[] = [];
@@ -140,7 +141,7 @@ test("the end saves the custom content of the character with the level", async (
   const human = pick(bard2(), { race: ["human"], "race/human/variant": ["variant-human"] });
   const entity = engine().select(human, ["feats"], "x-custom", { homebrew: { [CUSTOM_PACK]: pack } }) as StrictEntity;
   const { record } = await openPage(entity, "sheet", pack);
-  await openPopup();
+  await openHitPoints();
   press("Next: Summary");
   press("Level up");
   expect(useCharacter.getState().custom).toEqual(pack);
@@ -150,7 +151,7 @@ test("the end saves the custom content of the character with the level", async (
 
 test("given a Bard 3 with choices left, when the user clicks Level up, then the builder marks them", async () => {
   const { router, id, built } = await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   press("Next: Summary");
   press("Level up");
   expect(built().levels.bard["class-level"]).toBe(3);
@@ -163,7 +164,7 @@ test("given a Bard 3 with choices left, when the user clicks Level up, then the 
 
 test("given a Bard 1, when the page opens for level 2, then Average is picked, and the roll and the field are disabled", async () => {
   await openPage(character("bard", 1));
-  await openPopup();
+  await openHitPoints();
   expect(method()).toBe("Average");
   expect(within(popup()).getByRole<HTMLButtonElement>("button", { name: "Roll a d8" }).disabled).toBe(true);
   expect(within(popup()).getByRole<HTMLInputElement>("textbox", { name: "Hit points from the d8" }).disabled).toBe(true);
@@ -176,29 +177,29 @@ const rows = () =>
 
 test("given a Bard 2 whose level 2 has the average, when the page opens, then Average is picked and the row From the d8 says 5", async () => {
   await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   expect(method()).toBe("Average");
   expect(rows()).toEqual(["From the d8: 5", "Constitution: +1"]);
 });
 
 test("given a Bard 2 whose level 2 was rolled, when the page opens, then nothing is picked and the step has the mark 1", async () => {
   await openPage(withHitPoints(character("bard", 2), "bard", 2, "roll", 3));
-  await openPopup();
+  await openHitPoints();
   expect(method()).toBeUndefined();
   expect(rows()[0]).toBe("From the d8: None");
-  expect(railNames()[0]).toBe("Hit points, choose 1");
+  expect(railNames()[1]).toBe("Hit points, choose 1");
   // The roll works at once: it picks "Roll or type".
   vi.spyOn(Math, "random").mockReturnValue(0.9);
   press("Roll a d8");
   await notBusy();
   expect(method()).toBe("Roll or type");
   expect(rows()[0]).toBe("From the d8: 8");
-  expect(railNames()[0]).toBe("Hit points");
+  expect(railNames()[1]).toBe("Hit points");
 });
 
 test("when the user types 9 for a d8, then the hit points of the level do not change; a roll can be repeated", async () => {
   await openPage(bard2());
-  await openPopup();
+  await openHitPoints();
   press("Roll or type");
   expect(rows()[0]).toBe("From the d8: 5");
   const field = within(popup()).getByRole("textbox", { name: "Hit points from the d8" });
@@ -222,13 +223,13 @@ test("when the user types 9 for a d8, then the hit points of the level do not ch
 
 test("a class with a bonus at each level has the row Constitution and other bonuses", async () => {
   await openPage(character("sorcerer", 1, { "class/sorcerer/levels/level-1/sorcerous-origin": ["draconic-bloodline"] }));
-  await openPopup();
+  await openHitPoints();
   expect(rows()[1]).toBe("Constitution and other bonuses: +2");
 });
 
 test("given a Fighter 4 whose level 3 has no hit points, when the player picks Average for level 5 and ends the popup, then level 3 still has none", async () => {
   await openPage([2, 4].reduce((entity, level) => withHitPoints(entity, "fighter", level, "average", 6), character("fighter", 4)));
-  await openPopup();
+  await openHitPoints();
   press("Average");
   press("Next: Summary");
   press("Level up");
@@ -240,7 +241,7 @@ test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, w
   const bard = setBaseScores(character("bard", 2), "standard-scores", { ...STANDARD_SCORES, con: 14 });
   const { built, router, id } = await openPage(withHitPoints(bard, "bard", 2, "roll", 3));
   const before = built()["max-hit-points"]!;
-  await openPopup();
+  await openHitPoints();
   press("Next: Summary");
   press("Level up");
   expect(built()["max-hit-points"]).toBe(before + 2);
@@ -253,8 +254,8 @@ test("given a Bard 2 with Constitution 14 whose level 3 has no hit points set, w
 test("a Barbarian 5 with each choice made gets level 6 with no question and no box on the Summary", async () => {
   const file = join(import.meta.dirname, "../../../../fixtures/characters/barbarian-5.strict.json");
   await openPage(JSON.parse(readFileSync(file, "utf8")));
-  await openPopup();
-  expect(railNames()).toEqual(["Hit points", "Summary"]);
+  await openHitPoints();
+  expect(railNames()).toEqual(["Class", "Hit points", "Summary"]);
   press("Next: Summary");
   expect(within(popup()).queryByText(/Still to choose|earlier levels/)).toBeNull();
 });
