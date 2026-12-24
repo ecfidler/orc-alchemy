@@ -87,7 +87,8 @@ test("the new invocations of a Warlock 2 have their names and a dialog with the 
 
   clickIn(dialog, "Book of Ancient Secrets");
   const book = within(dialog).getByRole("region", { name: "Book of Ancient Secrets" });
-  expect(within(book).getByRole("term").textContent).toBe("Prerequisite");
+  // The dialog has the names before the text file loads.
+  expect((await within(book).findByRole("term")).textContent).toBe("Prerequisite");
   expect(within(book).getByRole("definition").textContent).toBe("Pact of the Tome feature");
   expect(book.textContent).toContain("You can now inscribe magical rituals");
   expect(within(book).getByRole<HTMLButtonElement>("button", { name: "Choose Book of Ancient Secrets" }).disabled).toBe(true);
@@ -143,7 +144,7 @@ test("given a text file that does not load, when the page opens, then the invoca
   vi.mocked(loadInvocationTexts).mockRejectedValue(new Error("offline"));
   await openSpells(character("warlock", 1));
   const invocations = await section(INVOCATIONS);
-  fireEvent.click(within(invocations).getByRole("button", { name: /Add: / }));
+  fireEvent.click(await within(invocations).findByRole("button", { name: /Add: / }));
   fireEvent.click(await screen.findByRole("button", { name: /^(Add )?Devil's Sight/ }));
   await notBusy();
   expect(title(invocations)).toBe("Eldritch Invocations,Choose 1");
