@@ -1,4 +1,5 @@
 // The spells and slots that change between two sheets (ORC-597, docs/design/level-up.md "Spells and slots").
+import type { ReplacementKind } from "./level-up.ts";
 import type { KnownSpell, Named, Sheet } from "./sheet.ts";
 import { casterName, casterPairs, changeOf, countChange, type ValueChange } from "./sheet-changes-numbers.ts";
 import { byName, ordinal } from "./sheet-text.ts";
@@ -14,23 +15,42 @@ export type SpellLine =
   | { kind: "count"; label: string; spells: Named[] }
   | { kind: "value"; label: string; change: ValueChange };
 
+/** A replacement of the level: the pick that went and the pick that came. */
+export interface Replaced {
+  kind: ReplacementKind;
+  old: Named;
+  now: Named;
+}
+
 type LeveledSpell = KnownSpell & { level: number };
 const spellsOf = (sheet: Sheet): LeveledSpell[] => (sheet.spellcasting?.byLevel ?? []).flatMap(({ level, spells }) => spells.map((s) => ({ ...s, level })));
 const idOf = (spell: KnownSpell) => `${spell.source}/${spell.key}`;
 
-/** The spells and slots that change, in the order of the spec. The lookup gives the names of the spells. */
-export function spellChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null): SpellLine[] {
+/** The spells and slots that change, in the order of the spec. The lookup gives the names of the spells. A spell that replaced one is not also new. */
+export function spellChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null, replaced: readonly Replaced[] = []): SpellLine[] {
+  const nameOf = ({ key, name }: Named) => (lookup ? spellName(lookup, key, name) : name);
   /** Each spell once, by name. */
   const named = (spells: readonly LeveledSpell[]): Named[] =>
-    byName([...new Map(spells.map(({ key, name }) => [key, { key, name: lookup ? spellName(lookup, key, name) : name }])).values()]);
+    byName([...new Map(spells.map(({ key, name }) => [key, { key, name: nameOf({ key, name }) }])).values()]);
   const names = (label: string, spells: readonly LeveledSpell[], plural = label): SpellLine[] => {
     const list = named(spells);
     return list.length === 0 ? [] : [{ kind: "names", label: list.length === 1 ? label : plural, spells: list }];
   };
   const { cantrips, spells, always, toPrepare } = newSpells(before, after);
+  const came = new Set(replaced.flatMap(({ kind, now }) => (kind === "spell" ? [now.key] : [])));
+  const replacedLines = (kind: Replaced["kind"], name: (pick: Named) => string) =>
+    replaced
+      .filter((r) => r.kind === kind)
+      .flatMap(({ old, now }) => values(`Replaced ${kind}`, [{ name: null, old: name(old), new: name(now), direction: null }]));
   return [
     ...names("New cantrip", cantrips, "New cantrips"),
-    ...names("New spell", spells, "New spells"),
+    ...names(
+      "New spell",
+      spells.filter((s) => !came.has(s.key)),
+      "New spells",
+    ),
+    ...replacedLines("spell", nameOf),
+    ...replacedLines("invocation", (pick) => pick.name),
     ...names("Always prepared", always),
     ...[...new Set(toPrepare.map((s) => s.level))].map(
       (level): SpellLine => ({

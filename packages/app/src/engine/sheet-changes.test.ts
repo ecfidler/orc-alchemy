@@ -99,6 +99,14 @@ test("Rogue 4 to 5: Sneak Attack has 2d6 out and 3d6 in", async () => {
   expect(scaled(changes)).toEqual({ "Sneak Attack": [["2d6", "3d6"]] });
 });
 
+test("Rogue 5 to 6: Expertise names a tool too, and the bonus of the tool is not also in Numbers", async () => {
+  const { changes } = await levelOf(hero("rogue", 5), "rogue", {
+    "class/rogue/levels/level-6/expertise": ["one-skill-thieves-tools"],
+  });
+  expect(changes.proficiencies).toEqual([{ label: "Expertise", names: ["Thieves' Tools"] }]);
+  expect(numbers(changes, "Tools")).toBeUndefined();
+});
+
 test("Monk 4 to 5: Ki points and Martial Arts are in Numbers, and not in Features that scale", async () => {
   const { changes } = await levelOf(hero("monk", 4), "monk");
   expect(numbers(changes, "Ki points")).toEqual(["4 → 5"]);

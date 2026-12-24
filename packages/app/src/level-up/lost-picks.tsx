@@ -1,17 +1,14 @@
 // The picks that go when the player drops the draft of a level up, at a close or a change of the class
 // (docs/design/level-up.md, "Closing the popup" and "Class"): their list, for the question that comes first.
-import { type BuilderSelection, type BuilderStep, treeNodes } from "../engine/builder.ts";
+import type { BuilderStep } from "../engine/builder.ts";
 import type { LevelUpChoice, Replacement } from "../engine/level-up.ts";
-import { splitLevelPrefix } from "../engine/spells.ts";
+import { optionName, replacedPicks } from "../engine/level-up-replacement.ts";
 
 /** One line of the list: "Bard College: College of Lore". */
 export interface LostPick {
   name: string;
   text: string;
 }
-
-const optionName = (selection: BuilderSelection | undefined, key: string) =>
-  splitLevelPrefix(selection?.options.find((option) => option.key === key)?.name ?? key).name;
 
 /**
  * The picks of the level: one line for each choice with picks, and one for each replacement that has its two picks. The
@@ -21,13 +18,7 @@ export function lostPicks(choices: LevelUpChoice[], replacements: Replacement[],
   const picks = choices.flatMap(({ selection }) =>
     selection.selected.length === 0 ? [] : [{ name: selection.name, text: selection.selected.map((key) => optionName(selection, key)).join(", ") }],
   );
-  const complete = replacements.flatMap(({ path, old, next }) => (old === null || next === null ? [] : [{ path: path.join("/"), old, next }]));
-  if (complete.length === 0) return picks;
-  const nodes = new Map(steps.flatMap((step) => treeNodes(step.selections, { picked: true })).map((node) => [node.actualPath.join("/"), node]));
-  const replaced = complete.map(({ path, old, next }) => ({
-    name: "Replaced",
-    text: `${optionName(nodes.get(path), old)} with ${optionName(nodes.get(path), next)}`,
-  }));
+  const replaced = replacedPicks(steps, replacements).map(({ old, now }) => ({ name: "Replaced", text: `${old.name} with ${now.name}` }));
   return [...picks, ...replaced];
 }
 

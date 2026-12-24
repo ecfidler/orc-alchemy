@@ -304,10 +304,20 @@ export function firstOpenStep(before: BuilderStep[]): StepName | null {
   return step?.name ?? null;
 }
 
-/** The class of the level: its name and its new level. `isNew` is true when the character did not have it before the level. */
-export function levelUpClass(before: LevelUpState, after: LevelUpState, classKey: string): { className: string; level: number; isNew: boolean } {
+/** The class of the level: its name, its new level, and the key of its subclass. `isNew` is true when the character did not have it before the level. */
+export function levelUpClass(
+  before: LevelUpState,
+  after: LevelUpState,
+  classKey: string,
+): { classKey: string; className: string; subclassKey: string | undefined; level: number; isNew: boolean } {
   const levels = after.built.levels[classKey];
-  return { className: levels["class-name"], level: levels["class-level"], isNew: before.built.levels[classKey] === undefined };
+  return {
+    classKey,
+    className: levels["class-name"],
+    subclassKey: levels.subclass ?? undefined,
+    level: levels["class-level"],
+    isNew: before.built.levels[classKey] === undefined,
+  };
 }
 
 // The hit points of the new level.

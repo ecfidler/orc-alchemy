@@ -5,8 +5,8 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
-import { character, type Picks } from "../engine/test-level-up.ts";
-import { closeApp, lastDraft, openHitPoints, openPage, openPopup, openSummary, pickInDraft, popup, press } from "./test-level-up-popup.tsx";
+import { character } from "../engine/test-level-up.ts";
+import { closeApp, hero, lastDraft, openChanges, openHitPoints, openPage, openPopup, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
 vi.mock("../engine/sheet-changes.ts", { spy: true });
@@ -16,23 +16,6 @@ beforeEach(() => {
   vi.mocked(sheetChanges).mockClear();
 });
 afterEach(closeApp);
-
-const hero = (classKey: string, level: number, picks: Picks = {}) => setBaseScores(character(classKey, level, picks), "standard-scores", STANDARD_SCORES);
-
-/** Opens the Summary of the next level of the character, with the picks in the draft. */
-async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
-  await openPage(entity);
-  await openHitPoints();
-  pickInDraft(picks);
-  openSummary();
-}
-
-/** The text that a screen reader reads: without the parts that are hidden from it. */
-function read(element: Element) {
-  const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll("[aria-hidden]")) hidden.remove();
-  return copy.textContent!.replace(/\s+/g, " ").trim();
-}
 
 const numbers = () => within(popup()).getByRole("region", { name: "Numbers" });
 /** The line of Numbers that starts with the label, or undefined. */
@@ -97,7 +80,7 @@ async function clericOne(level: number) {
   fireEvent.click(await screen.findByRole("button", { name: "Choose Cleric" }));
   await waitFor(() => expect(screen.getByRole("dialog", { name: "Level up: Cleric 1, a new class" })).toBeTruthy());
   press("Next: Hit points");
-  openSummary();
+  await openChanges();
 }
 
 test("given a Wizard 4 who takes Cleric 1, when one save DC rises and one is new, then the line says 2 values changed", async () => {
@@ -118,7 +101,7 @@ test("the popup compares the two sheets only when the Summary opens", async () =
   await openHitPoints();
   press("Average");
   expect(sheetChanges).not.toHaveBeenCalled();
-  openSummary();
+  await openChanges();
   expect(sheetChanges).toHaveBeenCalled();
   expect(readLine("Hit point maximum")).toMatch(/^Hit point maximum \d+ to \d+$/);
 });

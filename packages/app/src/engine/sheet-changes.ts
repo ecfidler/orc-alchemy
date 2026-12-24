@@ -1,9 +1,9 @@
 // What a level changes on the sheet (ORC-597, docs/design/level-up.md "The Summary"): the sheet before and the sheet
-// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing. It
-// does not know the replacements of the level: the lines "Replaced spell" and "Replaced invocation" come with ORC-610.
+// after, compared in the five groups of the Summary. It gives data; the page writes the sentences. It evaluates nothing. The
+// sheets do not have the replacements of the level, so the caller gives them.
 import type { Sheet, SheetFeature } from "./sheet.ts";
 import { type NumberLine, numberChanges, pairs } from "./sheet-changes-numbers.ts";
-import { type SpellLine, spellChanges } from "./sheet-changes-spells.ts";
+import { type Replaced, type SpellLine, spellChanges } from "./sheet-changes-spells.ts";
 import { allFeatures } from "./sheet-features.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
 import type { SpellLookup } from "./spell-records.ts";
@@ -34,14 +34,15 @@ export interface SheetChanges {
 
 /**
  * The changes from one sheet to the other. `lookup` gives the names of the spells and the damage of the attack cantrips
- * of a 2014 character. It is null for a 2024 sheet, whose spells have their names and have no rows in Attacks.
+ * of a 2014 character. It is null for a 2024 sheet, whose spells have their names and have no rows in Attacks. A pick
+ * that replaced another is in the line of the replacement only.
  */
-export function sheetChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null): SheetChanges {
+export function sheetChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null, replaced: readonly Replaced[] = []): SheetChanges {
   const features = featurePairs(before, after);
   return {
-    newFeatures: newFeatures(before, after, features),
+    newFeatures: newFeatures(before, after, features).filter((feature) => !replaced.some((r) => isReplacement(feature, r))),
     scaledFeatures: scaledFeatures(after, features),
-    spells: spellChanges(before, after, lookup),
+    spells: spellChanges(before, after, lookup, replaced),
     numbers: numberChanges(before, after, lookup),
     proficiencies: proficiencyChanges(before, after),
   };
@@ -52,9 +53,16 @@ type FeaturePair = [old: SheetFeature | undefined, now: SheetFeature];
 const featurePairs = (before: Sheet, after: Sheet): FeaturePair[] => pairs(allFeatures(before.features), allFeatures(after.features), (f) => f.id);
 
 /** The features that are only the choice itself (spec, "New features"): what the player picked shows in their place. */
-const CHOICES = /^(ability score improvement|expertise|(additional )?magical secrets|bonus proficiencies|mystic arcanum( \(level \d\))?)$/i;
+const CHOICES =
+  /^(ability score improvement|expertise|(additional )?magical secrets|bonus proficiencies|mystic arcanum( \(level \d\))?|bonus cantrip|additional fighting style)$/i;
 
-const isChoice = ({ name }: SheetFeature, sheet: Sheet) => CHOICES.test(name) || sheet.classes.some((c) => name === `${c.name} Subclass`);
+export const isChoiceName = (name: string) => CHOICES.test(name);
+
+const isChoice = ({ name }: SheetFeature, sheet: Sheet) => isChoiceName(name) || sheet.classes.some((c) => name === `${c.name} Subclass`);
+
+/** True for the feature of the new invocation of a replacement. The engine names it "Eldritch Invocation: Eldritch Sight". */
+const isReplacement = ({ name, source }: SheetFeature, { kind, now }: Replaced) =>
+  kind === "invocation" && source.kind === "class" && (name === now.name || name.endsWith(`: ${now.name}`));
 
 /** The new features. A new special attack has a feature with its name, as Martial Arts; one with no such feature is new too. */
 function newFeatures(before: Sheet, after: Sheet, features: readonly FeaturePair[]): SheetFeature[] {
@@ -82,7 +90,7 @@ function scaledFeatures(after: Sheet, features: readonly FeaturePair[]): ScaledF
 function proficiencyChanges(before: Sheet, after: Sheet): ProficiencyLine[] {
   const kinds: [label: string, names: (sheet: Sheet) => string[]][] = [
     ["Skills", (sheet) => sheet.skills.filter((s) => s.proficient).map((s) => s.name)],
-    ["Expertise", (sheet) => sheet.skills.filter((s) => s.expertise).map((s) => s.name)],
+    ["Expertise", (sheet) => [...sheet.skills, ...sheet.tools].filter((s) => s.expertise).map((s) => s.name)],
     ["Saving throws", (sheet) => sheet.abilities.filter((a) => a.saveProficient).map((a) => ABILITY_NAMES[a.ability])],
     ["Tools", (sheet) => sheet.tools.map((t) => t.name)],
     ["Languages", (sheet) => sheet.languages],

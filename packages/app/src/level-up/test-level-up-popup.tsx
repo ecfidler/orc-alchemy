@@ -107,6 +107,32 @@ export function pickInDraft(picks: Picks) {
       .update((entity) => pick(entity, picks)),
   );
 }
+
+/** The character with the class at the level and the standard scores. */
+export const hero = (classKey: string, level: number, picks: Picks = {}) =>
+  setBaseScores(character(classKey, level, picks), "standard-scores", STANDARD_SCORES);
+
+/** Opens the Summary of the next level of the character, with the picks in the draft (pickInDraft). */
+export async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
+  await openPage(entity);
+  await openHitPoints();
+  pickInDraft(picks);
+  await openChanges();
+}
+
+/** Opens the Summary, and waits for the list of changes: it shows when the texts of the features are there. */
+export async function openChanges() {
+  openSummary();
+  await screen.findByRole("region", { name: "Numbers" });
+}
+
+/** The text that a screen reader reads: without the parts that are hidden from it. */
+export function read(element: Element) {
+  const copy = element.cloneNode(true) as Element;
+  for (const hidden of copy.querySelectorAll("[aria-hidden]")) hidden.remove();
+  return copy.textContent!.replace(/\s+/g, " ").trim();
+}
+
 export const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college-of-lore"] };
 
 // A character with two classes, and the class blocks of the builder.

@@ -97,9 +97,9 @@ function OtherPick({ selection, sources }: PickProps) {
   );
 }
 
-/** A text. The text of an option has no small headings, and the text of a feature is under its h5. */
-export const TextView = ({ text }: { text: OptionText }) => (
-  <div className="text-[16px]">{text.from === "srd" ? <EntryText blocks={text.blocks} headingLevel={6} /> : <PlainText text={text.text} />}</div>
+/** A text. Its small headings are under the heading of its feature, which is an h5 when `headingLevel` is not set. */
+export const TextView = ({ text, headingLevel = 6 }: { text: OptionText; headingLevel?: 5 | 6 }) => (
+  <div className="text-[16px]">{text.from === "srd" ? <EntryText blocks={text.blocks} headingLevel={headingLevel} /> : <PlainText text={text.text} />}</div>
 );
 
 interface OptionTextPickProps {

@@ -23,7 +23,9 @@ export interface LevelUpFrame {
   before: LevelUpState;
   /** The draft as it is now. */
   after: LevelUpState;
+  classKey: string;
   className: string;
+  subclassKey: string | undefined;
   /** The new level of the class. */
   level: number;
   /** True when the character did not have the class before the level. */
