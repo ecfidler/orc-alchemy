@@ -3,7 +3,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { expect, vi } from "vitest";
+import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
+import { addAClass } from "../engine/new-character.ts";
 import { character, type Picks, pick } from "../engine/test-level-up.ts";
 import { routes } from "../routes/routes.tsx";
 import { createDraft } from "../state/builder-character.tsx";
@@ -102,3 +104,33 @@ export function pickInDraft(picks: Picks) {
   );
 }
 export const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college-of-lore"] };
+
+// A character with two classes, and the class blocks of the builder.
+
+/** The character with these ability scores, for the prerequisites of a second class. */
+export const able = (entity: StrictEntity, scores: Partial<typeof STANDARD_SCORES>) =>
+  setBaseScores(entity, "standard-scores", { ...STANDARD_SCORES, ...scores });
+
+/** The character with the class added, at the level. */
+export function withClass(entity: StrictEntity, classKey: string, level: number): StrictEntity {
+  let next = addAClass(engine(), entity, classKey);
+  for (let n = 1; n < level; n++) next = engine().addLevel(next, classKey) as StrictEntity;
+  return next;
+}
+
+export const fighterRogue = (fighter: number, rogue: number) => withClass(able(character("fighter", fighter), { str: 14, dex: 15 }), "rogue", rogue);
+export const block = (name: string) => within(screen.getByRole("region", { name, hidden: true }));
+export const blockButton = (name: string) => block(name).getByRole<HTMLButtonElement>("button", { name: `Level up ${name}`, hidden: true });
+
+/** Opens the character on the step Class of the builder. */
+export async function openBuilder(entity: StrictEntity) {
+  const page = await openPage(entity, "build");
+  await act(() => page.router.navigate(`/build/${page.id}#class`));
+  return page;
+}
+
+export async function openFromBlock(name: string) {
+  act(() => blockButton(name).focus());
+  fireEvent.click(blockButton(name));
+  await screen.findByRole("dialog", { name: /^Level up: / });
+}

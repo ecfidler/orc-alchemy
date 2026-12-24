@@ -66,6 +66,7 @@ export function CharacterSheet({
 }) {
   const { spellcasting, equipment, details } = sheet;
   const article = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   // The first render guesses from the window: the sheet is never wider than the window, so a window under 720px gives
   // a narrow sheet, and a phone does not render layout F (and fit the name in it) first (ORC-485). The builder preview
   // can be hidden, so it starts wide as before. jsdom has a window of 1024px, so a test starts wide.
@@ -256,7 +257,7 @@ export function CharacterSheet({
 
   return (
     <article ref={article} className="@container grid max-w-[960px] gap-4">
-      <SheetHeader sheet={sheet} />
+      <SheetHeader sheet={sheet} heading={heading} />
 
       {tabbed ? (
         <Tabs label="Sheet sections" tabs={tabs.filter((tab) => tab.content)} />
@@ -280,7 +281,7 @@ export function CharacterSheet({
         </div>
       )}
       {/* The status toast takes no space in the sheet: it is at the top of the screen (ORC-326, ORC-578). A read-only sheet has none. */}
-      {play && <StatusToast play={play} onOpen={openStatusItem} />}
+      {play && <StatusToast play={play} heading={heading} onOpen={openStatusItem} />}
       {inventory && (
         <InventoryPopup
           open={inventoryOpen.open}

@@ -3,10 +3,11 @@
 // is a module of its own, so that selection-heading.tsx and the control of a selection can read it without an import
 // cycle with Builder.tsx.
 import { Toast, type ToastAction, type ToastTone } from "@orc-alchemy/ui";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, type RefObject, useCallback, useContext, useMemo, useState } from "react";
 import { type BuilderSelection, type BuilderStep, FEATS_STEP, PROFICIENCIES_STEP, type StepName } from "../engine/builder.ts";
 import { proficiencySectionNames } from "../engine/proficiencies.ts";
 import { featSectionNames, type PickSource, pickSources, sectionNames, type TopSource, topSources } from "../engine/selection-control.ts";
+import { LEVEL_UP_NOTE, type LevelUpNoteState, useLevelUpNote } from "../level-up/level-up-note.ts";
 
 /**
  * Shows a text in the status toast of the builder page (spec, "No layout shift"): a text that comes and goes, for
@@ -20,18 +21,36 @@ const BuilderStatus = createContext<Say>(() => {});
 /** The function that shows a text in the status toast of the builder. Outside the builder it does nothing. */
 export const useBuilderStatus = () => useContext(BuilderStatus);
 
+/** The end of the Level up popup of a class block, and its cover of the note (useLevelUpNote). */
+const BuilderLevelUp = createContext<Pick<LevelUpNoteState, "end" | "cover">>({ end: () => {}, cover: () => {} });
+
+/** What a Level up button of the builder gives its popup (ORC-607). Outside the builder it does nothing. */
+export const useBuilderLevelUp = () => useContext(BuilderLevelUp);
+
 /**
  * The status toast of the builder page (ui `Toast`), for the texts that `useBuilderStatus` gives in `children`. It is
- * at the top of the screen and takes no space in the page. Its text is a polite live region (role status).
+ * at the top of the screen and takes no space in the page. Its text is a polite live region (role status). Above the text
+ * is the note of a new level, from `useBuilderLevelUp`. `heading` gets the focus after a click on a button of the toast
+ * when the element that had it is gone, for example with the class that Undo removes.
  */
-export function BuilderStatusToast({ children }: { children: ReactNode }) {
+export function BuilderStatusToast({ heading, children }: { heading?: RefObject<HTMLElement | null>; children: ReactNode }) {
   // Each text has a new key, so the toast shows a text that is the same as the last one again.
   const [status, setStatus] = useState<{ text: string; key: number; tone?: ToastTone; action?: ToastAction }>({ text: "", key: 0 });
   const say = useCallback<Say>((text, tone, action) => setStatus((last) => ({ text, key: last.key + 1, tone, action })), []);
+  const { note, end, cover } = useLevelUpNote("updateWithCustom", say);
+  const levelUp = useMemo(() => ({ end, cover }), [end, cover]);
   return (
     <BuilderStatus.Provider value={say}>
-      {children}
-      <Toast status={status.text} statusKey={status.key} tone={status.tone} action={status.action} />
+      <BuilderLevelUp.Provider value={levelUp}>{children}</BuilderLevelUp.Provider>
+      <Toast
+        status={status.text}
+        statusKey={status.key}
+        tone={status.tone}
+        action={status.action}
+        note={note}
+        noteName={LEVEL_UP_NOTE}
+        fallbackFocus={heading}
+      />
     </BuilderStatus.Provider>
   );
 }

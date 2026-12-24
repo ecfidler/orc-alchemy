@@ -22,8 +22,8 @@ import {
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { LevelUpButton } from "../level-up/LevelUpButton.tsx";
-import { useBuilderCharacter, useBuilderCharacterStore, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
-import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
+import { useBuilderCharacter, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
+import { useBuilderLevelUp, useBuilderStatus, useStepFrame } from "./builder-context.tsx";
 import { useChangeQuestion } from "./ChangeQuestion.tsx";
 import { ClassCards, ClassModal, ClassName, OtherClassCards, useClassName } from "./ClassCards.tsx";
 import { ClassChoices } from "./ClassChoices.tsx";
@@ -373,7 +373,7 @@ function ClassBlock({
  */
 function ClassLevelUp({ classKey, name, reason }: { classKey: string; name: string; reason: string | null }) {
   const say = useBuilderStatus();
-  const character = useBuilderCharacterStore();
+  const levelUp = useBuilderLevelUp();
   return (
     <LevelUpButton
       classKey={classKey}
@@ -381,7 +381,8 @@ function ClassLevelUp({ classKey, name, reason }: { classKey: string; name: stri
       reason={reason}
       // The toast of the last action must not cover the popup, and its Undo is for the character before the level.
       onOpen={() => say("")}
-      onEnd={(entity, custom) => character.getState().updateWithCustom(custom, () => entity)}
+      onCover={levelUp.cover}
+      onEnd={levelUp.end}
       aria-label={`Level up ${name}`}
       className={HEAD_BUTTON}
     />

@@ -51,6 +51,7 @@ import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { SheetLevelUpButton } from "../level-up/LevelUpButton.tsx";
+import { useLevelUpNote } from "../level-up/level-up-note.ts";
 import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
@@ -248,9 +249,9 @@ function changeUses(sheet: Sheet, id: string, spent: number) {
   useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheet), id, spent));
 }
 
-/** Writes the ids of the closed entries of "Features & traits" as a sheet change: it saves with the character (ORC-473). */
+/** Writes the ids of the closed entries of "Features & traits": it saves with the character (ORC-473), and is a change of the view only (ORC-607). */
 function changeClosed(ids: readonly string[]) {
-  useCharacter.getState().sheetChange((entity) => setClosedIds(engine(), entity, ids));
+  useCharacter.getState().viewChange((entity) => setClosedIds(engine(), entity, ids));
 }
 
 /** Writes the organization of "Features & traits" as a sheet change: it saves with the character (ORC-474). */
@@ -306,6 +307,7 @@ function SheetPage() {
     spendSlots(sheet, group, spent);
     dropNote();
   };
+  const levelUp = useLevelUpNote("sheetChangeWithCustom", say);
   return (
     <OpenCharacter
       inventory={inventory}
@@ -316,8 +318,9 @@ function SheetPage() {
           <SheetLevelUpButton
             sheet={sheet}
             onOpen={hideText}
-            onEnd={(entity, custom) => {
-              useCharacter.getState().sheetChangeWithCustom(custom, () => entity);
+            onCover={levelUp.cover}
+            onEnd={(end) => {
+              levelUp.end(end);
               // The level is the next action, so it takes the concentration note and the Undo of the last one away.
               say("");
             }}
@@ -354,6 +357,7 @@ function SheetPage() {
                   }),
               concentrationNote: status.id === openId ? status.note : undefined,
               onDismissNote: dropNote,
+              levelUpNote: levelUp.note,
               onRefusal: refuse,
               onHitPoints: (action) => {
                 const { status: text, note } = changeHitPoints(sheet, action);

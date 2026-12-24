@@ -5,13 +5,14 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPath, useLocation, useNavigate } from "react-router";
 import { BuilderStatusToast, StepFrameProvider, useBuilderStatus } from "../components/builder-context.tsx";
 import { UNNAMED } from "../components/CharacterList.tsx";
-import { engine, type StrictEntity } from "../engine/engine.ts";
+import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
 import { BuilderCharacterProvider, useBuilderCharacter } from "../state/builder-character.tsx";
 import { ClassPage } from "./ClassPage.tsx";
 import { useLevelUpFrame } from "./frame.ts";
 import { HitPointsPage } from "./HitPointsPage.tsx";
+import type { LevelUpEnd } from "./level-up-note.ts";
 import { LostPicks, lostPicks } from "./lost-picks.tsx";
 import { BUILT_PAGES, type LevelUpOpening, type LevelUpRun, startRun } from "./run.ts";
 import { SummaryPage } from "./SummaryPage.tsx";
@@ -20,8 +21,8 @@ export interface LevelUpPopupProps {
   opening: LevelUpOpening;
   /** Closes the popup: the owner takes it away. */
   onClose: () => void;
-  /** Gets the character with the level and its custom content, to save as one change. The popup then closes. */
-  onEnd: (entity: StrictEntity, custom: object | undefined) => void;
+  /** Gets the character with the level, to save as one change (useLevelUpNote). The popup then closes. */
+  onEnd: (end: LevelUpEnd) => void;
   /** The Level up button that opened the popup: it gets the focus back. */
   button: RefObject<HTMLElement | null>;
 }
@@ -81,12 +82,12 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
   // Without the page Class, Back on the first page opens it.
   const back = pages[at - 1]?.id ?? (page.id === "class" ? undefined : "class");
 
+  const name = before.built["character-name"]?.trim() || UNNAMED;
   const picksToLose = () => lostPicks(frame.choices, run.replacements, frame.after.steps);
   /** True when the draft can go: it has no picks, or the player says so. */
   const canStop = async () => {
     const picks = picksToLose();
     if (picks.length === 0) return true;
-    const name = before.built["character-name"]?.trim() || UNNAMED;
     return confirm(`Stop leveling up? ${name} stays at level ${before.built["total-levels"]}.`, "Stop leveling up", "Continue", {
       strong: "cancel",
       body: (
@@ -121,7 +122,8 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
     navigate(path, { replace: path === here });
   };
   const end = () => {
-    onEnd(levelUpEnd(engine(), before, frame.after), custom);
+    const text = `${name} is now level ${frame.after.built["total-levels"]}.`;
+    onEnd({ entity: levelUpEnd(engine(), before, frame.after), custom, text });
     onClose();
   };
 

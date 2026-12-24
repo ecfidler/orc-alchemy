@@ -38,6 +38,12 @@ interface CharacterState {
    * draft write.
    */
   unsaved: boolean;
+  /**
+   * Counts the changes that the user asked for, on any page, and the opens of a character. A part of a page that lasts
+   * until the next change keeps the count that it started at, for example the note of a new level (ORC-607). A save, and
+   * a change of the view (viewChange), do not count.
+   */
+  changes: number;
   /** Opens a character, as stored or, with dirty, with the changes of its draft, and with its custom content. */
   load: (id: string, entity: StrictEntity, dirty?: boolean, custom?: object) => void;
   /** Applies an engine mutation, such as (e) => engine().select(e, path, key). The custom content stays. */
@@ -59,36 +65,42 @@ interface CharacterState {
   sheetChange: (mutate: (entity: StrictEntity) => StrictEntity) => void;
   /** As sheetChange, and replaces the custom content in the same change: the end of the Level up popup (ORC-600). */
   sheetChangeWithCustom: (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity) => void;
+  /** As sheetChange, for what the record keeps of the view, such as the closed features: it saves, but `changes` does not count it. */
+  viewChange: (mutate: (entity: StrictEntity) => StrictEntity) => void;
 }
 
-/** True while sheetChangeWithCustom applies its change, so the autosave below gives it the short delay. */
+/** True while a sheet change is applied, so the autosave below gives it the short delay. */
 let inSheetChange = false;
 
-export const useCharacter = create<CharacterState>()((set, get) => ({
-  id: null,
-  entity: null,
-  custom: undefined,
-  dirty: false,
-  unsaved: false,
-  load: (id, entity, dirty = false, custom = undefined) => set({ id, entity, dirty, unsaved: false, custom }),
-  update: (mutate) => get().updateWithCustom(get().custom, mutate),
-  updateWithCustom: (custom, mutate) => {
-    const { entity, dirty, unsaved } = get();
+export const useCharacter = create<CharacterState>()((set, get) => {
+  const write = (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity, counted: boolean) => {
+    const { entity, dirty, unsaved, changes } = get();
     if (entity === null) throw new Error("No character is open");
-    set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved });
-  },
-  sheetChange: (mutate) => get().sheetChangeWithCustom(get().custom, mutate),
-  sheetChangeWithCustom: (custom, mutate) => {
-    const { entity, dirty, unsaved } = get();
-    if (entity === null) throw new Error("No character is open");
+    set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved, changes: counted ? changes + 1 : changes });
+  };
+  const sheetWrite: typeof write = (...change) => {
     inSheetChange = true;
     try {
-      set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved });
+      write(...change);
     } finally {
       inSheetChange = false;
     }
-  },
-}));
+  };
+  return {
+    id: null,
+    entity: null,
+    custom: undefined,
+    dirty: false,
+    unsaved: false,
+    changes: 0,
+    load: (id, entity, dirty = false, custom = undefined) => set({ id, entity, dirty, unsaved: false, custom, changes: get().changes + 1 }),
+    update: (mutate) => get().updateWithCustom(get().custom, mutate),
+    updateWithCustom: (custom, mutate) => write(custom, mutate, true),
+    sheetChange: (mutate) => get().sheetChangeWithCustom(get().custom, mutate),
+    sheetChangeWithCustom: (custom, mutate) => sheetWrite(custom, mutate, true),
+    viewChange: (mutate) => sheetWrite(get().custom, mutate, false),
+  };
+});
 
 /** What the open character builds against: the loaded content with its custom content (characterContent). */
 export function useCharacterContent(): Content {

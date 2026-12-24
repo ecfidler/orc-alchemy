@@ -2,6 +2,7 @@
 // the text of the status toast. Out of sheet.ts so that the sheet file stays
 // short (ORC-486).
 
+import type { ToastNote } from "@orc-alchemy/ui";
 import type { Coin } from "../items/coins.ts";
 import type { InventoryItem } from "../items/inventory.ts";
 import type { AddOption, CustomFields } from "../items/item-adds.ts";
@@ -104,4 +105,6 @@ export interface SheetPlay extends FeaturesRecord {
   concentrationNote?: ConcentrationNote | null;
   /** Takes the concentration note away after a click on its X (ORC-326). */
   onDismissNote: () => void;
+  /** The note of a new level, with its Undo and its X (ORC-607). It takes the place of the concentration note. */
+  levelUpNote?: ToastNote | null;
 }

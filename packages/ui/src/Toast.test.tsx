@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { TOAST_DURATION, Toast } from "./Toast.tsx";
 
@@ -180,6 +180,35 @@ test("after the X of the note, the focus goes back to where it was before it cam
   wait(TOAST_DURATION);
   wait(200);
   expect(status().textContent).toBe("");
+});
+
+/** A page whose Undo takes away the row that had the focus. */
+function GonePage() {
+  const [row, setRow] = useState(true);
+  const heading = useRef<HTMLHeadingElement>(null);
+  return (
+    <>
+      <h1 ref={heading} tabIndex={-1}>
+        Rows
+      </h1>
+      {row && <button type="button">Row</button>}
+      <Toast
+        status=""
+        statusKey={0}
+        fallbackFocus={heading}
+        note={row ? { text: "The row is here.", action: { label: "Undo", onClick: () => setRow(false) } } : null}
+      />
+    </>
+  );
+}
+
+test("when the action of the note takes away the element that had the focus, the focus goes to the fallback (ORC-607)", () => {
+  render(<GonePage />);
+  act(() => screen.getByRole("button", { name: "Row" }).focus());
+  const undo = screen.getByRole("button", { name: "Undo" });
+  act(() => undo.focus());
+  fireEvent.click(undo);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Rows" }));
 });
 
 test("the X of the status hides it at once, and is out of the live region (ORC-372)", () => {

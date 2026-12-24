@@ -1,4 +1,4 @@
-import { type FocusEvent, type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type FocusEvent, type PointerEvent, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, XButton } from "./Button.tsx";
 
@@ -43,6 +43,11 @@ export interface ToastProps {
   statusKey: number;
   /** The note above the status, or null. It stays until the owner takes it away, for example after a click on its X. */
   note?: ToastNote | null;
+  /**
+   * Gets the focus after a click on a button of the note or the status, when the element that had the focus before is
+   * gone, for example because the action removed it. The page does not scroll to it.
+   */
+  fallbackFocus?: RefObject<HTMLElement | null>;
   /** The name of the status region of the note, for example "Concentration note". */
   noteName?: string;
   /** The time in ms that the status shows. */
@@ -68,7 +73,16 @@ type Phase = "open" | "leaving" | "closed";
  * regions that are always in the page; the X and the action are out of the region, so a screen reader does not read them
  * with the text. The toast is in a portal at the end of the body.
  */
-export function Toast({ status, statusKey, action = null, note = null, noteName = "Note", duration = TOAST_DURATION, tone = "status" }: ToastProps) {
+export function Toast({
+  status,
+  statusKey,
+  action = null,
+  note = null,
+  noteName = "Note",
+  fallbackFocus,
+  duration = TOAST_DURATION,
+  tone = "status",
+}: ToastProps) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
@@ -100,9 +114,12 @@ export function Toast({ status, statusKey, action = null, note = null, noteName 
     if (clicked.from === "note" ? note !== null && phase !== "closed" : phase !== "closed" && statusKey === clicked.key) return;
     restore.current = null;
     const active = document.activeElement;
-    if ((active === null || active === document.body) && cameFrom.current?.isConnected) cameFrom.current.focus();
+    if ((active === null || active === document.body) && cameFrom.current) {
+      if (cameFrom.current.isConnected) cameFrom.current.focus();
+      else fallbackFocus?.current?.focus({ preventScroll: true });
+    }
     if (!root.current?.contains(document.activeElement)) setFocus(false);
-  }, [note, phase, statusKey]);
+  }, [note, phase, statusKey, fallbackFocus]);
   // A click on the X or the action of the note or the status takes away the element under the pointer,
   // and the browser can then send no pointerleave. When the note or the status goes away, or the action replaces the
   // status, the toast is held only if the pointer is still on it. The test is a hit test at the last point of the

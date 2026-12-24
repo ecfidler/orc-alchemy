@@ -146,7 +146,7 @@ export function Builder({ step: urlStep, onStepChange, sheetLink }: BuilderProps
   // On the last step, the steps that still have picks, as buttons with their marks (ORC-488).
   const open = next ? [] : steps.flatMap((s, i) => (counts[i].toDo > 0 || counts[i].tooMany > 0 ? [{ name: s.name, ...counts[i] }] : []));
   return (
-    <BuilderStatusToast>
+    <BuilderStatusToast heading={title}>
       <div className="space-y-5">
         {step && <StepRail steps={rail} current={step.name} onStepChange={pickOnRail} />}
         {/* Under 860px, where the summary card does not show, a one-line summary under the rail (ORC-508). */}
