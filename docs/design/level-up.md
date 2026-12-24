@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:24:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:50:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -925,12 +925,20 @@ One line for each kind of number that changes:
   tools, passive Perception, initiative, Armor Class, each speed, attack
   bonuses, damage, spell save DC and spell attack bonus.
 * Each resource by its name, "Ki points: 4 → 5", and the count of each
-  other feature, "Uses of Indomitable: 1 → 2".
+  other feature, "Uses of Indomitable: 1 → 2". A count that the sheet
+  shows as a pool has only the name of its feature, "Lay on Hands: 5 →
+  10".
 * "Damage" has the weapons, the special attacks such as Martial Arts and
   Breath Weapon, and the cantrips that attack, which grow at character
   levels 5, 11 and 17. The sheet shows each of them in Attacks.
-* Each other value of a resource that changes, with its name on the sheet,
-  such as the die of Bardic Inspiration or the damage of Rage.
+* Each other value of a resource that changes, with the name of the
+  resource first: "Bardic Inspiration die", "Wild Shape max CR", "Rage
+  damage".
+* The rest rules of a resource, when they change, in the words of the tag
+  on the sheet: "Bardic Inspiration recharge: Long rest → Short rest, Long
+  rest".
+* A speed that is not the only one has its name on the sheet: "Speed
+  (unarmored)", "Speed (Hide armor)".
 
 A kind with one change shows the old and the new value in its line. A kind
 with more changes shows how many, and opens to each value:
@@ -939,7 +947,7 @@ with more changes shows how many, and opens to each value:
 |---|---|
 | Ability scores, saving throws, skills, tools and spell numbers that rise | "18 scores increased" |
 | Attack bonuses or damage that rise | "3 attacks increased" |
-| One or more of them go down | "3 values changed" |
+| One or more of them go down, or are new | "3 values changed" |
 
 A new value with nothing before it shows alone, with no arrow.
 
@@ -952,6 +960,8 @@ Scenarios:
   with 1d4 changed to 1d6.
 * **When** only Charisma rises, **then** the line "Ability scores" says
   "Charisma 16 (+3) → 18 (+4)".
+* **When** a Bard 4 levels up to 5, **then** the line "Bardic Inspiration
+  recharge" says "Long rest → Short rest, Long rest".
 
 ## Proficiencies
 

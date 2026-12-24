@@ -6,6 +6,7 @@ import { useMutation, usePendingMutation } from "../components/use-mutation.ts";
 import type { ClassHitPointsMethod } from "../engine/classes.ts";
 import { rollLevelUp, setLevelUpMethod, typeLevelUp } from "../engine/level-up.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { FromTo } from "./FromTo.tsx";
 import type { LevelUpFrame } from "./frame.ts";
 
 const METHODS = [
@@ -61,13 +62,8 @@ export function HitPointsPage({ hitPoints }: { hitPoints: LevelUpFrame["hitPoint
         <span id={totalId} className="font-sans text-[13px] tracking-[0.05em] text-ink-muted uppercase">
           Hit point maximum
         </span>
-        <span className="text-[30px] leading-none font-semibold tabular-nums">
-          <span className="text-ink-muted">{from}</span>
-          <span aria-hidden="true" className="mx-2 text-ink-muted">
-            →
-          </span>
-          <span className="sr-only"> to </span>
-          {to}
+        <span className="text-[30px] leading-none font-semibold">
+          <FromTo from={from} to={to} />
         </span>
       </p>
     </div>

@@ -1,9 +1,9 @@
 // The numbers that change between two sheets (ORC-597, docs/design/level-up.md "Numbers").
 import { UNLIMITED, type Unlimited } from "../resources/amount.ts";
-import { type ResourceEntry, resourceEntries } from "../resources/sheet-resources.ts";
+import { type ResourceEntry, resourceEntries, restTag } from "../resources/sheet-resources.ts";
 import { dieName, type HitDie } from "./hit-dice.ts";
 import type { Sheet, SheetFeature, Speed, Spellcaster, WeaponAttack } from "./sheet.ts";
-import { allFeatures, specialAttackParts } from "./sheet-features.ts";
+import { allFeatures, specialAttackParts, usesDisplay } from "./sheet-features.ts";
 import { ABILITY_NAMES, beamsNote, bonusStr, capitalized, weaponNotes } from "./sheet-text.ts";
 import { type CantripAttack, cantripAttacks } from "./spell-attacks.ts";
 import type { SpellLookup } from "./spell-records.ts";
@@ -223,9 +223,18 @@ function casterLines(before: Sheet, after: Sheet): NumberLine[] {
 /** The label of a resource count: its unit when the unit has the name of the resource, "Ki points" for Ki, or else the name. */
 const resourceLabel = ({ resource: { name, unit } }: ResourceEntry) => (unit.many.toLowerCase().startsWith(name.toLowerCase()) ? capitalized(unit.many) : name);
 
+/** The label of another value of a resource: "Wild Shape max CR". "Rage damage" starts with the name of its resource already. */
+const valueLabel = (resource: string, value: string) =>
+  `${value} `.toLowerCase().startsWith(`${resource} `.toLowerCase())
+    ? value
+    : `${resource} ${value.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())}`;
+
+/** The label of the uses of a feature: "Uses of Indomitable", or the name alone for a pool, "Lay on Hands", whose units are not uses. */
+const usesLabel = ({ name, uses }: SheetFeature) => (usesDisplay(uses).kind === "pool" ? name : `Uses of ${name}`);
+
 /**
- * The count of each resource, the count of each other feature, and the other values of the resources: the die and the
- * facts. A new feature is in New features with its text, so the count of the resource that replaces it is not here. A
+ * The count of each resource, the count of each other feature, and the other values of the resources: the die, the
+ * facts and the rest rules. A new feature is in New features with its text, so the count of the resource that replaces it is not here. A
  * resource of a pack replaces no feature, so a new one is here, also when a new feature has its name.
  */
 function countLines(before: Sheet, after: Sheet): NumberLine[] {
@@ -242,22 +251,26 @@ function countLines(before: Sheet, after: Sheet): NumberLine[] {
     counts.push(single(resourceLabel(entry), changeOf(null, oldAmount === undefined ? null : amount(oldAmount), amount(entry.count.amount))));
     const die = (size: number | undefined): Value | null => (size === undefined ? null : { text: dieName(size), size });
     const newDie = die(resource.die);
-    if (newDie) values.push(single(`Die of ${resource.name}`, changeOf(null, die(old?.resource.die), newDie)));
+    if (newDie) values.push(single(valueLabel(resource.name, "die"), changeOf(null, die(old?.resource.die), newDie)));
     for (const { label, value } of resource.facts) {
       const oldFact = old?.resource.facts.find((fact) => fact.label === label);
-      // "Rage damage" has the name of its resource; "Duration" needs it.
-      const name = label.toLowerCase().includes(resource.name.toLowerCase()) ? label : `${label} of ${resource.name}`;
-      values.push(single(name, changeOf(null, oldFact && fact(oldFact.value), fact(value))));
+      values.push(single(valueLabel(resource.name, label), changeOf(null, oldFact && fact(oldFact.value), fact(value))));
     }
+    // Only a change of the rest rules has a line, in the words of the tag on the sheet.
+    const rests = restTag(resource.rest);
+    if (old && rests) values.push(single(valueLabel(resource.name, "recharge"), changeOf(null, restValue(restTag(old.resource.rest)), restValue(rests)!)));
   }
   const replaced = new Set(after.resources?.replaced);
   const uses = allFeatures(after.features).flatMap((f) => {
     const old = had.get(f.id);
     if (!old || !f.uses || replaced.has(f.id)) return [];
-    return [single(`Uses of ${f.name}`, changeOf(null, old.uses && amount(old.uses.amount), amount(f.uses.amount)))];
+    return [single(usesLabel(f), changeOf(null, old.uses && amount(old.uses.amount), amount(f.uses.amount)))];
   });
   return [...counts, ...uses, ...values];
 }
 
 /** The value of a fact: text, whose size is known only when it is a number, such as "+3". */
 const fact = (text: string): Value => ({ text, size: /^[+-]?\d+$/.test(text) ? Number(text) : null });
+
+/** "Short rest, Long rest". */
+const restValue = (tag: string[] | undefined): Value | null => (tag ? { text: tag.join(", "), size: null } : null);

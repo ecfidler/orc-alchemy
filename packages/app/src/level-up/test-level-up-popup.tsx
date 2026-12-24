@@ -88,11 +88,17 @@ export const method = () =>
 export const hitPointMaximum = () => within(popup()).getByRole("group", { name: "Hit point maximum" }).textContent;
 
 /**
- * Makes the picks in the draft of the open popup. The test file calls
- * `vi.mock("../state/builder-character.tsx", { spy: true })`, so the last result of createDraft is that draft.
+ * The draft of the open popup. The test file calls `vi.mock("../state/builder-character.tsx", { spy: true })`, so the
+ * last result of createDraft is that draft.
  */
+export const lastDraft = () => (vi.mocked(createDraft).mock.results.at(-1) as { value: ReturnType<typeof createDraft> }).value;
+
+/** Makes the picks in the draft of the open popup (lastDraft). */
 export function pickInDraft(picks: Picks) {
-  const { value: draft } = vi.mocked(createDraft).mock.results.at(-1) as { value: ReturnType<typeof createDraft> };
-  act(() => draft.getState().update((entity) => pick(entity, picks)));
+  act(() =>
+    lastDraft()
+      .getState()
+      .update((entity) => pick(entity, picks)),
+  );
 }
 export const LORE: Picks = { "class/bard/levels/level-3/bard-college": ["college-of-lore"] };

@@ -1,5 +1,5 @@
-// The page Summary of the Level up popup (docs/design/level-up.md, "Choices that are left"): the box with the choices
-// that are still open. The list of the changes comes under it (ORC-603).
+// The page Summary of the Level up popup (docs/design/level-up.md, "The Summary"): the box with the choices that are still
+// open, and under it the list of what the level changes on the sheet.
 import { Button } from "@orc-alchemy/ui";
 import { Fragment } from "react";
 import { Link, useParams } from "react-router";
@@ -8,6 +8,7 @@ import { stepHash } from "../engine/builder.ts";
 import { firstOpenStep, type LevelUpPageId } from "../engine/level-up.ts";
 import type { LevelUpFrame } from "./frame.ts";
 import { BUILT_PAGES } from "./run.ts";
+import { SummaryChanges } from "./SummaryChanges.tsx";
 
 export interface SummaryPageProps {
   frame: LevelUpFrame;
@@ -16,7 +17,17 @@ export interface SummaryPageProps {
   onLeave: (path: string) => void;
 }
 
-export function SummaryPage({ frame, onPage, onLeave }: SummaryPageProps) {
+export function SummaryPage(props: SummaryPageProps) {
+  return (
+    <div className="space-y-5">
+      <OpenChoices {...props} />
+      <SummaryChanges frame={props.frame} />
+    </div>
+  );
+}
+
+/** The box with the choices of the level, and of earlier levels, that are still open. Nothing when no choice is. */
+function OpenChoices({ frame, onPage, onLeave }: SummaryPageProps) {
   // The sheet and the builder both have the id of the open character in their address.
   const { id: characterId } = useParams() as { id: string };
   const open = frame.pages.filter(({ left }) => left > 0);
