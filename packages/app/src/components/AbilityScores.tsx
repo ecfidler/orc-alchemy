@@ -39,6 +39,7 @@ import { ABILITIES, ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
 import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { useSplitClassName } from "./ClassCards.tsx";
+import { isFull } from "./SelectionControl.tsx";
 import { SourceTag } from "./SourceTag.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useAnnounce } from "./status-line.ts";
@@ -394,10 +395,9 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
   const id = useId();
   const { sheet } = useBuilderEvaluation();
   const { pending, later } = usePendingMutation();
-  const { actualPath, max } = selection;
-  // A point that is on its way counts, so a fast click on another plus cannot go over the maximum.
-  const onTheirWay = ABILITIES.filter((ability) => pending.has(`increase ${ability}`)).length;
-  const full = max !== null && selection.selected.length + onTheirWay >= max;
+  const { actualPath } = selection;
+  // Only a point that is added counts toward the maximum while it is on its way.
+  const full = isFull(selection, new Set([...pending].filter((id) => id.startsWith("increase "))));
   return (
     <section aria-labelledby={id} className="@container/increases space-y-2">
       <Heading id={id} selection={selection} name={increaseSectionName(selection)} />

@@ -180,9 +180,7 @@ test("the spells of a list that are not available are those that the engine refu
   let entity = character("wizard", 3, { "class/wizard/wizard-cantrips-known": ["light"], "class/wizard/wizard-spells-known": ["sleep", "identify"] });
   entity = e.select(entity, ["race"], "elf") as StrictEntity;
   entity = e.select(entity, ["race", "elf", "subrace"], "high-elf") as StrictEntity;
-  entity = e.setField(entity, ["ability-scores", "manual-entry"], {
-    ...Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((a) => [`~:orcpub.dnd.e5.character/${a}`, 15])),
-  }) as StrictEntity;
+  entity = setBaseScores(entity, "manual-entry", { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 });
   entity = e.addClass(entity, "bard") as StrictEntity;
   entity = pick(entity, { "class/bard/bard-cantrips-known": ["mage-hand"], "class/bard/bard-spells-known": ["charm-person"] });
   const { steps, input } = build(entity);

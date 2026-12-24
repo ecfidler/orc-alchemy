@@ -36,6 +36,12 @@ export function loadSpellContent(): Promise<SpellContent> {
 
 const NO_SPELLS: SpellContent = new Map();
 
+/** The spells that the built character knows, flat: each with its level and the source that gives it, such as "Wizard". */
+export const knownSpells = (built: Built2014) =>
+  Object.entries(built["spells-known"] ?? {}).flatMap(([level, known]) =>
+    (known?.__entries ?? []).map(([[source, key], spell]) => ({ level: Number(level), source, key, spell })),
+  );
+
 /**
  * The SRD spells; null until they load. If the load fails, for example
  * offline or after a new deploy, it gives no SRD spells: the caller then

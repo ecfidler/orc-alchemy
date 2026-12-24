@@ -7,6 +7,7 @@
 import { type BuilderOption, type BuilderSelection, type BuilderStep, sourcedHeading, treeNodes } from "./builder.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { withoutOption } from "./reconcile.ts";
+import { knownSpells } from "./spells.ts";
 
 /** The control of a selection: option cards, the ui Picker with tokens, or a Choose button with the ui ListModal. */
 export type ControlKind = "cards" | "picker" | "list";
@@ -271,11 +272,6 @@ function dryRunReason(input: AvailabilityInput, selection: BuilderSelection, key
   return message === null ? null : refusalReason(message);
 }
 
-/** The keys of the spells that the built character knows, at each level. */
-function knownSpells(built: Built2014): Set<string> {
-  return new Set(Object.values(built["spells-known"] ?? {}).flatMap((spells) => (spells?.__entries ?? []).map(([[, key]]) => key)));
-}
-
 /**
  * The reason of each option of the selection that the character cannot take, by option key. A picked option and an
  * option with no prerequisite are always available.
@@ -291,10 +287,10 @@ function knownSpells(built: Built2014): Set<string> {
 export function unavailableOptions(input: AvailabilityInput, selection: BuilderSelection): Map<string, string> {
   const reasons = new Map<string, string>();
   const kind = proficiencyKind(selection);
-  const known = selection.options.some((option) => option.teachesSpell) ? knownSpells(input.built) : null;
+  const known = new Set(knownSpells(input.built).map(({ key }) => key));
   for (const option of selection.options) {
     if (option.selected || option.prereqs === 0) continue;
-    if (option.teachesSpell && !known!.has(option.key)) continue;
+    if (option.teachesSpell && !known.has(option.key)) continue;
     const id = `${JSON.stringify(selection.actualPath)}|${option.key}`;
     const reason = cached(input, id, () => {
       if (kind === "skill" || kind === "tool") {

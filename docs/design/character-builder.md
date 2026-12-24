@@ -274,6 +274,13 @@ the pick at once.
   new level 1 character. The spell box is faster since ORC-615
   ([Speed](level-up.md#speed) of the Level up popup).
 
+Scenarios:
+
+* **When** the user clicks the plus of Strength, **then** that plus is
+  busy until the point shows in the box.
+* **Given** one point left, **when** the user clicks a plus, **then** each
+  other plus is disabled at once.
+
 # The page
 
 From the top, the builder page has the action row, the step rail, and

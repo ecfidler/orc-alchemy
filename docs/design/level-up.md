@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T06:32:29Z }
+generated: { by: claude-code/agent, at: 2026-12-24T06:41:31Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -418,7 +418,8 @@ Scenarios:
 * A change of the class starts the level again: the hit points go too.
   The card of the new class is busy until then
   ([A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way)).
-  After a question, the card is busy from the answer.
+  After a question, the card is busy from the answer. While it is busy, a
+  click on another class does nothing.
 
 Scenarios:
 
@@ -435,6 +436,11 @@ Scenarios:
   **then** the class changes with no question.
 * **When** the user picks another class, **then** its card is busy until
   the title names the class.
+* **Given** the question about a College of Lore pick, **when** the user
+  clicks "Change the class", **then** the card of the new class is busy
+  until the title names the class.
+* **Given** the card of a class that is busy, **when** the user clicks
+  another class, **then** the class of the first click gets the level.
 * **Given** a character with each class, **when** the page opens, **then**
   it has no button "Multiclass".
 
@@ -1160,9 +1166,9 @@ and so does the Level up button until the popup is there. The app builds
 the list of the Summary only when that page opens.
 
 These are the times from the click to the frame that shows the result
-(ORC-611; the spell pick was measured again in ORC-615). Each is a
-median, from the production build in headless Chromium in a cloud
-container. The two phone columns are the same machine with the
+(ORC-611; ORC-615 measured the spell pick and the list of new spells
+again). Each is a median, from the production build in headless Chromium
+in a cloud container. The two phone columns are the same machine with the
 processor slowed down 4 and 6 times, not a real phone.
 
 | Step | Desktop | Phone, 4 times slower | Phone, 6 times slower |
@@ -1173,7 +1179,7 @@ processor slowed down 4 and 6 times, not a real phone.
 | Pick a subclass | 0.1 s | 0.7 s | 0.8 s |
 | Pick a spell | 0.1 s | 0.5 s | 0.6 s |
 | Raise an ability score | 0.1 s | 0.3 s | 0.4 s |
-| Open the list of new spells of a replacement | 0.2 s | 0.6 s | 1.0 s |
+| Open the list of new spells of a replacement | 0.1 s | 0.3 s | 0.4 s |
 | Open the Summary | 0.02 s | 0.1 s | 0.1 s |
 | End the level | 0.05 s | 0.2 s | 0.3 s |
 | Undo | 0.04 s | 0.1 s | 0.1 s |
@@ -1186,7 +1192,8 @@ processor slowed down 4 and 6 times, not a real phone.
   Before ORC-615 it asked about each spell of the list. In the same test,
   a Wizard 6 then took 0.3 s, 1.6 s and 2.5 s. A Wizard 12 has a longer
   list: 0.8 s, 4.2 s and 8.2 s before, and 0.1 s, 0.5 s and 0.8 s now. The
-  Spells step of the builder has the same check.
+  Spells step of the builder and the list of new spells of a replacement
+  have the same check.
 
 # What 2024 needs
 

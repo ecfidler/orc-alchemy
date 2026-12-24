@@ -192,6 +192,16 @@ test("when the user picks another class of the character, then its card is busy 
   expect(title()).toBe("Level up: Rogue 2");
 });
 
+test("given the card of a class that is busy, when the user clicks another class, then the class of the first click gets the level", async () => {
+  await openPage(withClass(withClass(nimbleBard2(), "rogue", 1), "fighter", 1));
+  await openPopup();
+  pressCard("Rogue");
+  pressCard("Fighter");
+  expect(busyCards()).toEqual(["RogueLevel 1 to 2"]);
+  await notBusy();
+  expect(title()).toBe("Level up: Rogue 2");
+});
+
 test("given a College of Lore pick, when the user chooses the new class Rogue, then its card is busy after the question and not before", async () => {
   await openPage(nimbleBard2());
   await openPopup();

@@ -102,8 +102,9 @@ export function keptReplacements(lists: ReplacementList[], replacements: Replace
 /**
  * The options that cannot be the new side, with their reasons, by option key: the pick that goes, a pick that the list
  * has, also a new one of the level, and else the reason of the builder. A full list refuses each option, which is no
- * reason, so the engine gets a draft with one pick of the list less. It dry-runs each option: the caller asks when the
- * list opens, and keeps the answer for the draft.
+ * reason, so the engine gets a draft with one pick of the list less. It dry-runs each
+ * invocation, and each spell that the character knows: the caller asks when the list opens, and keeps the answer for
+ * the draft.
  */
 export function replacementLocks(e: Engine, after: LevelUpState, list: ReplacementList, content: Content): Map<string, string> {
   const { kind, path, old, next } = list;
