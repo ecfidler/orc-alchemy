@@ -5,7 +5,7 @@ import { unqualify, untag } from "./content.ts";
 import type { SheetFeatureType } from "./feature-identity.ts";
 import { type PathContext, pickGroup, readFeaturePath } from "./feature-path.ts";
 import type { Sheet, SheetFeature } from "./sheet.ts";
-import { abilityOfKey, bonusStr, byName, nameOf, sentence, unitAmount } from "./sheet-text.ts";
+import { abilityOfKey, bonusStr, byName, capitalized, nameOf, sentence, unitAmount } from "./sheet-text.ts";
 import { featureSpent } from "./spent.ts";
 
 /** The name of the unit `day` on the sheet and in the forms (sheet-interactivity.md, "Feature uses"). The stored unit stays `day`. */
@@ -286,4 +286,17 @@ export function toSpecialAttack(attack: NonNullable<Built2014["attacks"]>[number
   const name = nameOf(a);
   const { source, id, level } = readFeaturePath(a, name, context);
   return { id, source, level, type: "none", name, text: sentence(text) };
+}
+
+/** The numbers in the text of a special attack. The sheet has only the text, so this reads back the last parts that toSpecialAttack writes. */
+export function specialAttackParts(text: string): { toHit: number | null; save: { ability: string; dc: number } | null; damage: string | null } {
+  const last = (part: RegExp) => [...text.matchAll(part)].at(-1);
+  const toHit = last(/([+−])(\d+) to hit/g);
+  const save = last(/DC(\d+) (\w+) save/g);
+  const damage = last(/(\d+d\d+(?:[+−]\d+)?)(?: ([a-z]+))? damage/g);
+  return {
+    toHit: toHit ? Number(toHit[2]) * (toHit[1] === "+" ? 1 : -1) : null,
+    save: save ? { ability: save[2]!, dc: Number(save[1]) } : null,
+    damage: damage ? [damage[1]!, ...(damage[2] ? [capitalized(damage[2])] : [])].join(" ") : null,
+  };
 }

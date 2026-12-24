@@ -162,7 +162,7 @@ function rowName(node: BuilderSelection): string {
  * The rows of the picks at the paths, named from the steps of the entity that has them. The picks of a row are in the
  * order of the selection's picks.
  */
-function rowsOf(paths: string[][], steps: BuilderStep[], own: string | null): RemovedRow[] {
+export function rowsOf(paths: string[][], steps: BuilderStep[], own: string | null): RemovedRow[] {
   const home = homes(steps);
   const nodes = byPath(steps);
   const className = (key: string) => nodes.get("class")?.options.find((option) => option.key === key)?.name ?? key;
