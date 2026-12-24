@@ -4,83 +4,20 @@
 // structured class spellcasting adapters (ORC-540).
 
 import type { Modifier, ModifierOptions, Reader } from "../core/modifiers.ts";
-import { setValue } from "../core/mutations.ts";
 import { type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
 import type { ClassSpellcastingRecord2014, SpellRecord2014 } from "../format/srd51-schema.ts";
-import {
-  type Ability2014,
-  ADD_ORDER_2014,
-  type Built2014,
-  type CantripDamageBonus2014,
-  type ClassSpellcasting2014,
-  type ClassSpellEntry2014,
-  type Entity2014,
-  type FeatureUses2014,
-  type InnateSpell2014,
-  type KnownMode2014,
-  m2014,
-} from "./built.ts";
+import { ADD_ORDER_2014, type Built2014, type ClassSpellcasting2014, type ClassSpellEntry2014, type KnownMode2014, m2014 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
+import {
+  appendKnownSpell2014,
+  classSpellEntryModifier2014,
+  dedupeSpellKeys2014,
+  preparedSpellCount2014,
+  SPELL_NUMBER_DEPS_2014,
+  spellNumbers2014,
+  updateClassSpellEntry2014,
+} from "./spell-helpers.ts";
 import { highestSpellLevel2014, type SpellProgression2014, spellcastingStartLevel2014 } from "./spell-slots.ts";
-
-/** Spell save DC and spell attack bonus for one spellcasting ability. */
-export interface SpellNumbers2014 {
-  saveDc: number;
-  attackBonus: number;
-}
-
-/** Dependencies required when calling `spellNumbers2014`. */
-export const SPELL_NUMBER_DEPS_2014 = ["abilityModifiers", "proficiencyBonus", "spellAttackBonus", "spellSaveDcBonus"] as const;
-
-/** Computes `saveDc` (`8 + mod + pb + spellSaveDcBonus`) and `attackBonus` (`mod + pb + spellAttackBonus`). */
-export function spellNumbers2014(q: Reader<Built2014>, ability: Ability2014): SpellNumbers2014 {
-  const mod = q("abilityModifiers")[ability];
-  const pb = q("proficiencyBonus");
-  return { saveDc: 8 + mod + pb + q("spellSaveDcBonus"), attackBonus: mod + pb + q("spellAttackBonus") };
-}
-
-/** 2014 prepared spell count: `Math.max(1, abilityMod + Math.floor(classLevel / factor))` (1 Cleric/Druid/Wizard, 2 Paladin). */
-export function preparedSpellCount2014(abilityMod: number, classLevel: number, factor: 1 | 2 = 1): number {
-  return Math.max(1, abilityMod + Math.floor(classLevel / factor));
-}
-
-function dedupeKeys(keys: readonly string[]): string[] {
-  return [...new Set(keys.filter(Boolean))];
-}
-
-/** Normalizes and deduplicates a `preparedSpells` map from entity values. */
-export function normalizePreparedSpellsMap(raw: Readonly<Record<string, readonly string[]>> | undefined): Record<string, string[]> {
-  if (!raw) return {};
-  const out: Record<string, string[]> = {};
-  for (const [classKey, spells] of Object.entries(raw)) {
-    if (Array.isArray(spells)) out[classKey] = dedupeKeys(spells);
-  }
-  return out;
-}
-
-/** Reads the directly prepared spell keys for `classKey` on `entity` (ORC-120). */
-export function getPreparedSpells(entity: Entity2014, classKey: string): readonly string[] {
-  const list = entity.values?.preparedSpells?.[classKey];
-  return list ? dedupeKeys(list) : [];
-}
-
-/** Replaces the directly prepared spell keys for `classKey` on `entity` (ORC-120). */
-export function setPreparedSpells(entity: Entity2014, classKey: string, spells: readonly string[]): Entity2014 {
-  const current = entity.values?.preparedSpells ?? {};
-  const deduped = dedupeKeys(spells);
-  if (deduped.length === 0) {
-    const { [classKey]: _, ...rest } = current;
-    return setValue(entity, "preparedSpells", Object.keys(rest).length > 0 ? rest : undefined);
-  }
-  return setValue(entity, "preparedSpells", { ...current, [classKey]: deduped });
-}
-
-/** Toggles `spellKey` in the prepared spell list for `classKey` on `entity` (ORC-120). */
-export function togglePreparedSpell(entity: Entity2014, classKey: string, spellKey: string): Entity2014 {
-  const current = getPreparedSpells(entity, classKey);
-  const next = current.includes(spellKey) ? current.filter((k) => k !== spellKey) : [...current, spellKey];
-  return setPreparedSpells(entity, classKey, next);
-}
 
 /** Returns every spell in `content` (SRD 5.1 + enabled packs + `characterCustom`) whose `classes` includes `classKey`. */
 export function classSpellList2014(content: Content2014, classKey: string, maxLevel?: number): SpellRecord2014[] {
@@ -89,46 +26,20 @@ export function classSpellList2014(content: Content2014, classKey: string, maxLe
     .filter((spell) => spell.classes.includes(classKey) && (maxLevel === undefined || spell.level <= maxLevel));
 }
 
-function updateClassEntry(
-  entries: readonly ClassSpellcasting2014[],
-  classKey: string,
-  update: (entry: ClassSpellcasting2014) => ClassSpellcasting2014,
-): ClassSpellcasting2014[] {
-  return entries.map((entry) => (entry.classKey === classKey ? update(entry) : entry));
-}
-
-function appendSpecialSpell(entries: readonly ClassSpellcasting2014[], classKey: string, special: ClassSpellEntry2014): ClassSpellcasting2014[] {
-  return updateClassEntry(entries, classKey, (entry) => ({
-    ...entry,
-    alwaysPrepared: special.alwaysPrepared ? dedupeKeys([...entry.alwaysPrepared, special.spell]) : entry.alwaysPrepared,
-    ritualOnly: special.ritualOnly ? dedupeKeys([...entry.ritualOnly, special.spell]) : entry.ritualOnly,
-    atWill: special.atWill ? dedupeKeys([...entry.atWill, special.spell]) : entry.atWill,
-    specialSpells: [...entry.specialSpells, special],
-  }));
-}
-
-function appendKnownSpell(entries: readonly ClassSpellcasting2014[], classKey: string, spellKey: string, isCantrip: boolean): ClassSpellcasting2014[] {
-  return updateClassEntry(entries, classKey, (entry) => {
-    if (isCantrip) return { ...entry, cantrips: dedupeKeys([...entry.cantrips, spellKey]) };
-    const spells = dedupeKeys([...entry.spells, spellKey]);
-    return entry.knownMode === "acquire" ? { ...entry, spells, spellbook: dedupeKeys([...(entry.spellbook ?? []), spellKey]) } : { ...entry, spells };
-  });
-}
-
 function appendAlwaysPreparedSpells(
   entries: readonly ClassSpellcasting2014[],
   content: Content2014,
   classKey: string,
   spellKeys: readonly string[],
 ): ClassSpellcasting2014[] {
-  return updateClassEntry(entries, classKey, (entry) => {
+  return updateClassSpellEntry2014(entries, classKey, (entry) => {
     const active = spellKeys.filter((key) => {
       const record = findRecord2014(content, "spells", key);
       return record === undefined || record.level <= entry.maxSpellLevel;
     });
     return active.length === 0
       ? entry
-      : { ...entry, spells: dedupeKeys([...entry.spells, ...active]), alwaysPrepared: dedupeKeys([...entry.alwaysPrepared, ...active]) };
+      : { ...entry, spells: dedupeSpellKeys2014([...entry.spells, ...active]), alwaysPrepared: dedupeSpellKeys2014([...entry.alwaysPrepared, ...active]) };
   });
 }
 
@@ -159,15 +70,15 @@ export function spellOption2014(
     alsoAddToKnown?: boolean;
   },
 ): Option<Built2014> {
-  const mods: Modifier<Built2014>[] = [];
-  const baseModOpts: ModifierOptions<Built2014> = { ...opts?.modOpts, order: ADD_ORDER_2014, name: sourceName };
-  if (opts?.special) {
-    const special = opts.special;
-    mods.push(m2014.update("spellcasting", (entries) => appendSpecialSpell(entries, classKey, special), baseModOpts));
-  }
-  if (!opts?.special || opts.alsoAddToKnown) {
-    mods.push(m2014.update("spellcasting", (entries) => appendKnownSpell(entries, classKey, spell.key, spell.level === 0), baseModOpts));
-  }
+  const mods: Modifier<Built2014>[] = opts?.special
+    ? [classSpellEntryModifier2014(classKey, opts.special, sourceName, { modOpts: opts.modOpts, alsoAddToKnown: opts.alsoAddToKnown })]
+    : [
+        m2014.update("spellcasting", (entries) => appendKnownSpell2014(entries, classKey, spell.key, spell.level === 0), {
+          ...opts?.modOpts,
+          order: ADD_ORDER_2014,
+          name: sourceName,
+        }),
+      ];
   return option<Built2014>({
     key: spell.key,
     name: spell.name,
@@ -320,7 +231,11 @@ export function expandedSpellsSelection2014(
       key: spellKey,
       name: spellKey,
       modifiers: [
-        m2014.update("spellcasting", (entries) => appendKnownSpell(entries, classKey, spellKey, false), { ...gateFor(0), order: ADD_ORDER_2014, name: title }),
+        m2014.update("spellcasting", (entries) => appendKnownSpell2014(entries, classKey, spellKey, false), {
+          ...gateFor(0),
+          order: ADD_ORDER_2014,
+          name: title,
+        }),
       ],
     });
   });
@@ -415,18 +330,6 @@ export function mysticArcanumSelection2014(
 /** Structured spellcasting specification accepted on 2014 class records. */
 export type ClassSpellcastingSpec2014 = ClassSpellcastingRecord2014;
 
-/** Structured innate spell specification accepted on 2014 race, feat, or class records. */
-export interface InnateSpellSpec2014 {
-  spell: string;
-  ability: Ability2014;
-  minLevel?: number;
-  castLevel?: number;
-  atWill?: boolean;
-  ritualOnly?: boolean;
-  uses?: FeatureUses2014;
-  castNote?: string;
-}
-
 function buildClassSpellcastingEntry(content: Content2014, classKey: string, spec: ClassSpellcastingSpec2014, q: Reader<Built2014>): ClassSpellcasting2014 {
   const classLevel = q("classLevels")[classKey] ?? 0;
   const maxSpellLevel = highestSpellLevel2014(spec.progression, classLevel);
@@ -436,21 +339,21 @@ function buildClassSpellcastingEntry(content: Content2014, classKey: string, spe
   const listKey = spec.spellListKey ?? classKey;
 
   const specialSpells = spec.specialSpells ? [...spec.specialSpells] : [];
-  const alwaysPrepared = dedupeKeys([...(spec.alwaysPrepared ?? []), ...specialSpells.filter((s) => s.alwaysPrepared).map((s) => s.spell)]);
-  const ritualOnly = dedupeKeys([...(spec.ritualOnly ?? []), ...specialSpells.filter((s) => s.ritualOnly).map((s) => s.spell)]);
-  const atWill = dedupeKeys([...(spec.atWill ?? []), ...specialSpells.filter((s) => s.atWill).map((s) => s.spell)]);
-  const cantrips = dedupeKeys(spec.cantrips ?? []);
+  const alwaysPrepared = dedupeSpellKeys2014([...(spec.alwaysPrepared ?? []), ...specialSpells.filter((s) => s.alwaysPrepared).map((s) => s.spell)]);
+  const ritualOnly = dedupeSpellKeys2014([...(spec.ritualOnly ?? []), ...specialSpells.filter((s) => s.ritualOnly).map((s) => s.spell)]);
+  const atWill = dedupeSpellKeys2014([...(spec.atWill ?? []), ...specialSpells.filter((s) => s.atWill).map((s) => s.spell)]);
+  const cantrips = dedupeSpellKeys2014(spec.cantrips ?? []);
 
-  const spellbook = spec.knownMode === "acquire" ? dedupeKeys(spec.spellbook ?? spec.spells ?? []) : undefined;
+  const spellbook = spec.knownMode === "acquire" ? dedupeSpellKeys2014(spec.spellbook ?? spec.spells ?? []) : undefined;
   const spells =
     spec.knownMode === "all"
-      ? dedupeKeys([
+      ? dedupeSpellKeys2014([
           ...classSpellList2014(content, listKey, maxSpellLevel)
             .filter((s) => s.level >= 1)
             .map((s) => s.key),
           ...(spec.spells ?? []),
         ])
-      : dedupeKeys([...(spec.spells ?? []), ...(spellbook ?? [])]);
+      : dedupeSpellKeys2014([...(spec.spells ?? []), ...(spellbook ?? [])]);
 
   return {
     classKey,
@@ -465,7 +368,7 @@ function buildClassSpellcastingEntry(content: Content2014, classKey: string, spe
     cantrips,
     spells,
     ...(spellbook !== undefined ? { spellbook } : {}),
-    prepared: dedupeKeys(q("preparedSpells")[classKey] ?? []),
+    prepared: dedupeSpellKeys2014(q("preparedSpells")[classKey] ?? []),
     alwaysPrepared,
     ritualOnly,
     atWill,
@@ -552,34 +455,4 @@ export function buildClassSpellcastingParts2014(
     }),
   ];
   return { modifiers, selections: [], levelSelections: buildSpellLevelSelections(content, classKey, className, spec) };
-}
-
-/** Compiles innate spell specs on a race, feat, or class into `innateSpells` modifiers. */
-export function buildInnateSpellModifiers2014(sourceKey: string, sourceName: string, specs: readonly InnateSpellSpec2014[]): Modifier<Built2014>[] {
-  return specs.flatMap((spec) => {
-    const when = (q: Reader<Built2014>) => Math.max(1, q("totalLevel")) >= (spec.minLevel ?? 1);
-    return [
-      m2014.push("spellcasterSources", `${sourceKey}:${spec.spell}`, { deps: ["totalLevel"], when, name: sourceName }),
-      m2014.push(
-        "innateSpells",
-        (q): InnateSpell2014 => ({
-          spell: spec.spell,
-          source: sourceKey,
-          ability: spec.ability,
-          ...spellNumbers2014(q, spec.ability),
-          ...(spec.castLevel !== undefined ? { castLevel: spec.castLevel } : {}),
-          ...(spec.atWill ? { atWill: true } : {}),
-          ...(spec.ritualOnly ? { ritualOnly: true } : {}),
-          ...(spec.uses ? { uses: spec.uses } : {}),
-          ...(spec.castNote ? { castNote: spec.castNote } : {}),
-        }),
-        { deps: ["totalLevel", ...SPELL_NUMBER_DEPS_2014], when, name: sourceName },
-      ),
-    ];
-  });
-}
-
-/** Compiles cantrip damage bonus specs on a class, race, or feat into `cantripDamageBonuses` modifiers. */
-export function buildCantripDamageBonusModifiers2014(sourceName: string, specs: readonly CantripDamageBonus2014[]): Modifier<Built2014>[] {
-  return specs.map((spec) => m2014.push("cantripDamageBonuses", spec, { name: spec.source || sourceName }));
 }

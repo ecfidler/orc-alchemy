@@ -42,15 +42,7 @@ interface BaselineSelection {
   options?: BaselineOption[];
 }
 
-const SKIP_POOL_OPTION_KEYS = new Set([
-  "feats",
-  "eldritch-invocations",
-  "pact-boon",
-  "bard-magical-secrets",
-  "spell-mastery-level-1-spell",
-  "spell-mastery-level-2-spell",
-  "signature-spells",
-]);
+const SKIP_POOL_OPTION_KEYS = new Set(["bard-magical-secrets", "spell-mastery-level-1-spell", "spell-mastery-level-2-spell", "signature-spells"]);
 
 function isDynamicPoolKey(key: string): boolean {
   return SKIP_POOL_OPTION_KEYS.has(key) || key.endsWith("-spells-known") || key.endsWith("-cantrips-known") || key.startsWith("mystic-arcanum-spell-level-");

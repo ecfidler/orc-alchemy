@@ -1,6 +1,20 @@
 // Public barrel for the 2014 (SRD 5.1) rules engine (ORC-539, ORC-540, ORC-240).
 
-export type { ClassRecord2014, ScaledAmount2014, SubclassRecord2014 } from "../format/srd51-schema.ts";
+export type {
+  BackgroundRecord2014,
+  BoonRecord2014,
+  BreathWeaponSpec2014,
+  ClassRecord2014,
+  FeatRecord2014,
+  InvocationRecord2014,
+  MonsterRecord2014,
+  ProseBlock2014,
+  ProseTrait2014,
+  RaceRecord2014,
+  ScaledAmount2014,
+  SubclassRecord2014,
+  SubraceRecord2014,
+} from "../format/srd51-schema.ts";
 export { base2014, computeCoinWeight, computeEncumbranceStatus2014, computeGoldValue, normalizeCoins, RULES_2014 } from "./base-rules.ts";
 export {
   ABILITIES_2014,
@@ -114,10 +128,10 @@ export {
 } from "./class-builder.ts";
 export {
   ABILITY_NAMES_2014,
-  addUnique2014,
   asiOptions2014,
   asiOrFeatSelection2014,
   buildChoicePoolOptions2014,
+  buildStartingEquipmentChoice2014,
   buildStartingEquipmentSelections2014,
   classMulticlassPrereqs2014,
   equipmentGrantModifiers2014,
@@ -129,8 +143,6 @@ export {
   meetsPrimaryAbility2014,
   type PoolContext2014,
   primaryAbilityLabel2014,
-  skillName2014,
-  titleFromKey2014,
   upsertHitPointRoll2014,
 } from "./class-selections.ts";
 export {
@@ -180,6 +192,13 @@ export {
   needsMonsters2014,
   templateFor2014,
 } from "./evaluate.ts";
+export {
+  buildBoonOption2014,
+  buildInvocationOption2014,
+  type NestedClassChoiceBuilder2014,
+  proseBlocksToText2014,
+  type RecordPoolContext2014,
+} from "./invocation-builder.ts";
 export { type SuggestedItemUses, suggestItemUses } from "./item-uses-suggestions.ts";
 export {
   addClass2014,
@@ -203,6 +222,18 @@ export {
   resolveMagicItemWeight2014,
 } from "./magic-items.ts";
 export {
+  buildBackgroundOption2014,
+  buildBreathWeaponModifiers2014,
+  buildFeatOption2014,
+  buildRaceOption2014,
+} from "./origin-builder.ts";
+export {
+  addUnique2014,
+  grantSkillModifiers2014,
+  skillName2014,
+  titleFromKey2014,
+} from "./pool-helpers.ts";
+export {
   type AmountNumbers2014,
   DEFAULT_RESOURCE_UNIT_2014,
   evaluateScaledAmount2014,
@@ -220,6 +251,20 @@ export {
   type Unlimited2014,
 } from "./resources.ts";
 export {
+  buildCantripDamageBonusModifiers2014,
+  buildInnateSpellModifiers2014,
+  classSpellEntryModifier2014,
+  getPreparedSpells,
+  type InnateSpellSpec2014,
+  normalizePreparedSpellsMap,
+  preparedSpellCount2014,
+  SPELL_NUMBER_DEPS_2014,
+  type SpellNumbers2014,
+  setPreparedSpells,
+  spellNumbers2014,
+  togglePreparedSpell,
+} from "./spell-helpers.ts";
+export {
   classPactSlots2014,
   classSpellSlots2014,
   highestSpellLevel2014,
@@ -236,28 +281,17 @@ export {
 } from "./spell-slots.ts";
 export {
   alwaysPreparedSpellsModifier2014,
-  buildCantripDamageBonusModifiers2014,
   buildClassSpellcastingParts2014,
-  buildInnateSpellModifiers2014,
   type ClassSpellcastingSpec2014,
   cantripsKnownSelection2014,
   classSpellList2014,
   expandedSpellsSelection2014,
-  getPreparedSpells,
-  type InnateSpellSpec2014,
   magicalSecretsSelection2014,
   mysticArcanumSelection2014,
-  normalizePreparedSpellsMap,
-  preparedSpellCount2014,
-  SPELL_NUMBER_DEPS_2014,
-  type SpellNumbers2014,
-  setPreparedSpells,
   signatureSpellsSelection2014,
   spellMasterySelections2014,
-  spellNumbers2014,
   spellOption2014,
   spellPoolOptions2014,
   spellsKnownSelection2014,
-  togglePreparedSpell,
 } from "./spellcasting.ts";
 export { type AbilityScoreMethod2014, createTemplate2014, setAbilityScores } from "./template.ts";
