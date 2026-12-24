@@ -6,7 +6,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
 import { loadSpellContent } from "../engine/spells.ts";
-import { FULL_REASON } from "./Spells.tsx";
+import { FULL_REASON } from "./SpellPicker.tsx";
 import { box, caster, chosen, known, open, openPopup, region } from "./spells-step-testing.tsx";
 
 // The prepare boxes wait for the spell records (ORC-288), so the records load first.

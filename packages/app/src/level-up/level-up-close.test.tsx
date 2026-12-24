@@ -133,9 +133,8 @@ test("given no spell and no hit points picked, when the Summary opens, then the 
   await openHitPoints();
   openSummary();
   expect(box()).toBe("Still to choose: Hit points, Spells. You can also choose later in the character builder.");
-  // The page Spells has no UI yet, so its name is a text.
   const line = within(within(popup()).getByText(/^Still to choose/));
-  expect(line.getAllByRole("button").map((button) => button.textContent)).toEqual(["Hit points"]);
+  expect(line.getAllByRole("button").map((button) => button.textContent)).toEqual(["Hit points", "Spells"]);
   fireEvent.click(line.getByRole("button", { name: "Hit points" }));
   expect(heading().textContent).toBe("Hit points");
   expect(document.activeElement).toBe(heading());

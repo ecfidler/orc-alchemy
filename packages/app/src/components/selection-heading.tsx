@@ -46,5 +46,21 @@ export function HeadingName({ name }: { name: string }) {
   );
 }
 
+/**
+ * The title of a wide dialog that makes the picks of a selection: its name, and its count at the right. "Done" is green
+ * there: nothing is left to pick. Without `left` it has no count.
+ */
+export function CountTitle({ title, left }: { title: string; left: number | undefined }) {
+  return (
+    <h2 className="flex items-center gap-3 text-[22px] leading-[1.15] font-semibold max-[600px]:text-[19px]">
+      <span className="min-w-0">
+        {title}
+        {left !== undefined && <Comma />}
+      </span>
+      {left !== undefined && <LeftMark left={left} success />}
+    </h2>
+  );
+}
+
 /** The classes of a selection heading: the name at the left, and the mark at the right. */
 export const HEADING_CLASSES = "flex items-center gap-3 font-sans text-[15px] font-bold leading-6";

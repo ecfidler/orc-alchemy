@@ -7,12 +7,15 @@ import {
   type LevelUpChoice,
   type LevelUpHitPoints,
   type LevelUpPage,
+  type LevelUpPageId,
   type LevelUpState,
   levelUpChoices,
   levelUpClass,
   levelUpHitPoints,
   levelUpPages,
+  type Replacement,
 } from "../engine/level-up.ts";
+import { type ReplacementList, replacementLists } from "../engine/level-up-replacement.ts";
 import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import type { LevelUpRun } from "./run.ts";
 
@@ -27,7 +30,10 @@ export interface LevelUpFrame {
   isNew: boolean;
   choices: LevelUpChoice[];
   hitPoints: LevelUpHitPoints;
-  /** Each page with something to do, also one that has no UI yet (BUILT_PAGES). */
+  /** The replacements of the run, and the lists in which the level can replace a pick. */
+  replacements: Replacement[];
+  replacementLists: ReplacementList[];
+  /** Each page with something to do. */
   pages: LevelUpPage[];
 }
 
@@ -41,13 +47,19 @@ export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }
     const after: LevelUpState = { entity, built, steps };
     const choices = levelUpChoices(before.steps, steps, replacements);
     const hitPoints = levelUpHitPoints(before, after, classKey);
+    const lists = replacementLists(before.steps, steps, classKey, replacements);
+    const also: LevelUpPageId[] = [];
+    if (classPage) also.push("class");
+    if (lists.length > 0) also.push("spells");
     return {
       before,
       after,
       ...levelUpClass(before, after, classKey),
       choices,
       hitPoints,
-      pages: levelUpPages(choices, hitPoints, classPage ? ["class"] : []),
+      replacements,
+      replacementLists: lists,
+      pages: levelUpPages(choices, hitPoints, also),
     };
   }, [before, classKey, replacements, classPage, entity, built, steps]);
 }

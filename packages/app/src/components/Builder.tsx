@@ -16,6 +16,7 @@ import {
   openingStep,
   PROFICIENCIES_STEP,
   remainingByStep,
+  SPELLS_STEP,
   type StepName,
   useBuilderSteps,
 } from "../engine/builder.ts";
@@ -44,9 +45,6 @@ import { SelectionSection } from "./SelectionSection.tsx";
 import { NoSpellsLines, PreparedSpells, SpellStepSelection } from "./Spells.tsx";
 import { StartingEquipment, startingPicksOf } from "./StartingEquipment.tsx";
 import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
-
-/** The name of the builder's Spells step, for example for a link to it (`/build/{id}#spells`, stepHash). */
-export const SPELLS_STEP: StepName = "Spells";
 
 /** The one line of a step that has nothing to pick for this character (spec, "The step rail"). */
 const EMPTY_LINE: Partial<Record<StepName, string>> = {

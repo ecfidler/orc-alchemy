@@ -1,14 +1,15 @@
 // The text of an option where the player picks it (ORC-604, docs/design/level-up.md "The text of an option"): a subclass
 // with its features, and an option of another choice of a class, such as a Fighting Style. An SRD option has the text of
 // the file of its class, and an option of a pack has the text of its record. This is the only module that finds these
-// texts: a view gets them as OptionText and SubclassText, and does not read the files or the records itself.
+// texts: a view gets them as OptionText and SubclassText, and does not read the files or the records itself. An eldritch
+// invocation has its prerequisite too (ORC-606), and a text file of its own.
 
 import type { BuilderSelection } from "../engine/builder.ts";
 import { type ClassFeatureRow, SUBCLASS_TYPE, subclassDescription } from "../engine/class-detail.ts";
 import { maps, tag, trimmedString } from "../engine/content.ts";
 import { optionOrigin } from "../engine/custom.ts";
 import type { Content, ContentType } from "../engine/engine.ts";
-import { type Block, loadSrdClass, type SrdClass, srdFeaturePart } from "./srd-text.ts";
+import { type Block, loadSrdClass, loadSrdText, type SrdClass, type SrdInvocation, srdFeaturePart } from "./srd-text.ts";
 
 /** A text to show: the blocks of an SRD text, or the plain text of a pack, which has no marks. */
 export type OptionText = { from: "srd"; blocks: readonly Block[] } | { from: "pack"; text: string };
@@ -134,4 +135,25 @@ export function classOptionText(sources: TextSources, choice: OptionChoice, opti
   }
   const blocks = srd === null ? undefined : srdOptionBlocks(srd, option.name);
   return blocks && { from: "srd", blocks };
+}
+
+export const INVOCATION_TYPE: ContentType = "orcpub.dnd.e5/invocations";
+
+/** The texts of the eldritch invocations of the SRD. The file loads one time. */
+export const loadInvocationTexts = (): Promise<SrdInvocation[]> => loadSrdText("invocations");
+
+export interface InvocationText {
+  /** What it requires, such as "5th level". Undefined with none, and for a pack, whose record has no prerequisite. */
+  prerequisite?: OptionText;
+  text?: OptionText;
+}
+
+/** The text of the eldritch invocation with the key; undefined when neither a pack nor the SRD file has it. */
+export function invocationText({ homebrew, custom }: Omit<TextSources, "srd">, srd: SrdInvocation[], key: string): InvocationText | undefined {
+  const origin = optionOrigin(homebrew, custom, INVOCATION_TYPE, key);
+  if (origin.from !== "built-in") return { text: packText(field(origin.item, "description")) };
+  const found = srd.find((invocation) => invocation.key === key);
+  if (found === undefined) return undefined;
+  const { prerequisite, description } = found;
+  return { prerequisite: prerequisite === undefined ? undefined : { from: "srd", blocks: [prerequisite] }, text: { from: "srd", blocks: description } };
 }

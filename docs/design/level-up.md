@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T01:00:53Z }
+generated: { by: claude-code/agent, at: 2026-12-24T02:16:35Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -525,7 +525,8 @@ where the player picks it.[^orc-590]
   builder, because its record does not list its choices as features.
 * An option with no text of its own shows only its name.
 * When a text file cannot load, the choice gets the control of the
-  builder, so the player can still pick.
+  builder, so the player can still pick. The lists of a replacement then
+  show the names of the invocations with no text.
 
 Scenarios:
 
@@ -587,14 +588,17 @@ Scenarios:
   the level gives more than one. The builder keeps "Add spells".[^orc-590]
 * The button opens the "Add spells" popup of the
   [builder](character-builder.md#the-spells-and-equipment-steps) on top.
-  Its count is that of the new level. A spell that the character knows is
-  not in the list. The one exception is the spell that a replacement takes
-  away, which shows locked ([The control](#the-control)).
+  Its count is that of the new level. The old picks of the list are not in
+  it. The one exception is the spell that a replacement takes away, which
+  shows locked ([The control](#the-control)). A spell that the character
+  knows from another list, for example in Magical Secrets, shows locked
+  with the reason of the builder.
 * New invocations have the same form: their names, and "Add new
   invocation" or "Add new invocations". The button opens a wide dialog
   with the list, the prerequisite and the text of each invocation, and
   "Done".
-* Below the list that it belongs to is the optional replacement.
+* Below the list that it belongs to is the optional replacement. The
+  rituals of a new Book of Ancient Secrets come below that.
 
 Scenarios:
 
@@ -665,6 +669,11 @@ Scenarios:
   invocation you replace."
 * In the engine, a replacement is `deselect` and then `select`. A full
   list refuses the other order.
+* A class can have two lists of known spells, but only with a homebrew
+  subclass. The part then shows below each list. After a pick in one part,
+  the buttons "Choose" of the other are disabled, and that part says "You
+  can replace only one spell at each level." "Keep the old spell" in the
+  first part enables them again.
 
 Scenarios:
 
@@ -688,6 +697,10 @@ Scenarios:
 * **Given** a homebrew subclass with a list of known spells and picks from
   before, **when** its class gains a level, **then** "Replace a spell"
   shows for that list.
+* **Given** a homebrew subclass with two lists of known spells, **when** the
+  user picks a "Spell to replace" for one list, **then** the buttons of the
+  other list are disabled, with "You can replace only one spell at each
+  level."
 
 ## An invocation with its own picks
 
@@ -698,6 +711,10 @@ builder: the title "Replace Book of Ancient Secrets with Devil's Sight?",
 the line "This removes these picks:" with the rituals, and the buttons
 Cancel and Replace.
 
+The new invocation can also be Book of Ancient Secrets, with rituals that
+the user has already chosen for it. The same question comes when the user
+then changes one of the two sides, or clicks "Keep the old invocation".
+
 Scenarios:
 
 * **Given** Book of Ancient Secrets with the ritual Alarm, **when** the
@@ -705,6 +722,9 @@ Scenarios:
   lists Alarm.
 * **Given** that question, **when** the user clicks Cancel, **then** "New
   invocation" says "None".
+* **Given** Book of Ancient Secrets as the new invocation, with the ritual
+  Alarm, **when** the user clicks "Keep the old invocation", **then** the
+  question lists Alarm.
 
 # What happens in play
 
