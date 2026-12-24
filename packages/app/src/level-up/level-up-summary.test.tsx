@@ -6,7 +6,7 @@ import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
 import { character, type Picks } from "../engine/test-level-up.ts";
-import { closeApp, lastDraft, openHitPoints, openPage, openPopup, pickInDraft, popup, press } from "./test-level-up-popup.tsx";
+import { closeApp, lastDraft, openHitPoints, openPage, openPopup, openSummary, pickInDraft, popup, press } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
 vi.mock("../engine/sheet-changes.ts", { spy: true });
@@ -20,11 +20,11 @@ afterEach(closeApp);
 const hero = (classKey: string, level: number, picks: Picks = {}) => setBaseScores(character(classKey, level, picks), "standard-scores", STANDARD_SCORES);
 
 /** Opens the Summary of the next level of the character, with the picks in the draft. */
-async function openSummary(entity: StrictEntity, picks: Picks = {}) {
+async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
   await openPage(entity);
   await openHitPoints();
   pickInDraft(picks);
-  press("Next: Summary");
+  openSummary();
 }
 
 /** The text that a screen reader reads: without the parts that are hidden from it. */
@@ -50,7 +50,7 @@ function openLine(label: string) {
 }
 
 test("when a Bard 8 levels up to 9, then the line Skills says 18 scores increased, and a click shows 18 skills with their old and new bonus", async () => {
-  await openSummary(hero("bard", 8));
+  await summaryOf(hero("bard", 8));
   expect(readLine("Skills")).toBe("Skills 18 scores increased");
   const skills = openLine("Skills");
   expect(skills).toHaveLength(18);
@@ -58,7 +58,7 @@ test("when a Bard 8 levels up to 9, then the line Skills says 18 scores increase
 });
 
 test("when a Monk 4 levels up to 5, then Damage has Martial Arts with its old and new die, and Ki points has its count", async () => {
-  await openSummary(hero("monk", 4));
+  await summaryOf(hero("monk", 4));
   expect(readLine("Damage")).toBe("Damage Martial Arts 1d4+2 to 1d6+2");
   expect(readLine("Ki points")).toBe("Ki points 4 to 5");
   expect(within(line("Ki points") as HTMLElement).queryByRole("button")).toBeNull();
@@ -67,7 +67,7 @@ test("when a Monk 4 levels up to 5, then Damage has Martial Arts with its old an
 test("when only Charisma rises, then the line Ability scores has its old and new score", async () => {
   const row = "class/bard/levels/level-4/asi-or-feat";
   const cha = "orcpub.dnd.e5.character/cha";
-  await openSummary(hero("bard", 3), { [row]: ["ability-score-improvement"], [`${row}/ability-score-improvement/asi`]: [cha, cha] });
+  await summaryOf(hero("bard", 3), { [row]: ["ability-score-improvement"], [`${row}/ability-score-improvement/asi`]: [cha, cha] });
   expect(readLine("Ability scores")).toBe("Ability scores Charisma 8 (−1) to 10 (+0)");
 });
 
@@ -75,7 +75,7 @@ test("given three weapons, when their attack bonuses rise, then the line says 3 
   const e = engine();
   let fighter = hero("fighter", 4);
   for (const weapon of ["longsword", "mace", "handaxe"]) fighter = e.addInventoryItem(fighter, "weapons", weapon) as StrictEntity;
-  await openSummary(fighter);
+  await summaryOf(fighter);
   expect(readLine("Attack bonuses")).toBe("Attack bonuses 3 attacks increased");
   expect(openLine("Attack bonuses")).toContain("Longsword +4 to +5");
 
@@ -97,7 +97,7 @@ async function clericOne(level: number) {
   fireEvent.click(await screen.findByRole("button", { name: "Choose Cleric" }));
   await waitFor(() => expect(screen.getByRole("dialog", { name: "Level up: Cleric 1, a new class" })).toBeTruthy());
   press("Next: Hit points");
-  press("Next: Summary");
+  openSummary();
 }
 
 test("given a Wizard 4 who takes Cleric 1, when one save DC rises and one is new, then the line says 2 values changed", async () => {
@@ -118,7 +118,7 @@ test("the popup compares the two sheets only when the Summary opens", async () =
   await openHitPoints();
   press("Average");
   expect(sheetChanges).not.toHaveBeenCalled();
-  press("Next: Summary");
+  openSummary();
   expect(sheetChanges).toHaveBeenCalled();
   expect(readLine("Hit point maximum")).toMatch(/^Hit point maximum \d+ to \d+$/);
 });

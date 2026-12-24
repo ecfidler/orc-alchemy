@@ -484,7 +484,11 @@ builder. When the options have a text, the control is a `ListPanel`: the
 options at the left, the text of the current one at the right, and the
 button "Choose Archery" under the text ([The text of an
 option](#the-text-of-an-option)). In a choice of more than one pick, a
-picked option has "Remove Quickened Spell" in its place.
+picked option has "Remove Quickened Spell" in its place. In a choice of
+one pick, the picked option has the text "Chosen" there.
+
+When the page opens, each list shows the text of its pick, or of its
+first option when it has none. The focus stays on the heading of the page.
 
 A choice whose options have no text keeps the control of the builder.
 These are Favored Enemy, Favored Terrain and the dragon ancestors.
@@ -517,6 +521,8 @@ where the player picks it.[^orc-590]
 * The table of a subclass has the feature names of the SRD text. The
   engine names some features differently, for example "Skill Proficiency"
   for Bonus Proficiencies.
+* The table of a pack subclass is that of the subclass dialog in the
+  builder, because its record does not list its choices as features.
 * An option with no text of its own shows only its name.
 * When a text file cannot load, the choice gets the control of the
   builder, so the player can still pick.
@@ -1058,6 +1064,8 @@ Scenarios:
 * The rail is a navigation with the name "Pages". The mark of a step is in
   its name: "Spells, choose 1".
 * A card of the page Class is a toggle button with a pressed state.
+* After Choose or Remove on the page Class choices, the focus goes to the
+  button that takes its place, or to the text "Chosen".
 * A line of the Summary that opens is a button with `aria-expanded`.
 * An arrow between two values reads "to".
 * "Show all" reads "Show all of Cutting Words".
@@ -1075,6 +1083,8 @@ Scenarios:
 
 * **When** the user clicks Next, **then** the focus is on the heading of the
   next page and the page is at its top.
+* **When** the user chooses Careful Spell, **then** the focus is on
+  "Remove Careful Spell".
 * **When** a screen reader reads the rail step of a page with one spell
   left, **then** it says "Spells, choose 1".
 * **Given** the popup from the sheet, **when** the level is done, **then**

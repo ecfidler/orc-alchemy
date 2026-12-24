@@ -11,7 +11,7 @@ import { SUBCLASS_TYPE } from "../engine/class-detail.ts";
 import { hasSearch, shownOptions } from "../engine/selection-control.ts";
 import { useOpenStep, useStepFrame } from "./builder-context.tsx";
 import { SubclassDetail } from "./ClassDetail.tsx";
-import { ChooseAction } from "./MainPick.tsx";
+import { ChooseAction, optionItem } from "./MainPick.tsx";
 import { useOptionPack } from "./OptionDetail.tsx";
 import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.tsx";
 import { Comma } from "./selection-heading.tsx";
@@ -132,7 +132,7 @@ function ChoiceRowView({ row, classKey }: { row: ChoiceRow; classKey: string }) 
  * subclass dialog. The button keeps its place and its size, and after the pick and the close of the dialog, the focus
  * goes back to it.
  */
-function SubclassControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
+export function SubclassControl({ selection, classKey }: { selection: BuilderSelection; classKey: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const { replace, dialog, pending } = usePick(selection, { finalFocus: button });
@@ -191,10 +191,7 @@ function SubclassList({ selection, classKey, options, current, onChoose }: Subcl
   const id = useId();
   const unavailable = useUnavailable(selection);
   const packOf = useOptionPack(SUBCLASS_TYPE);
-  const items: ListPanelItem<string>[] = options.map((option) => {
-    const reason = unavailable.get(option.key);
-    return { value: option.key, label: option.name, aside: packOf(option.key), ...(reason !== undefined && { unavailable: reason }) };
-  });
+  const items = options.map((option) => optionItem(option, packOf(option.key), unavailable.get(option.key)));
 
   const action = (item: ListPanelItem<string>, place: ListPanelPlace) => (
     <ChooseAction

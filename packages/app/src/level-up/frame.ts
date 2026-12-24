@@ -7,6 +7,7 @@ import {
   type LevelUpChoice,
   type LevelUpHitPoints,
   type LevelUpPage,
+  type LevelUpPageId,
   type LevelUpState,
   levelUpChoices,
   levelUpClass,
@@ -30,6 +31,10 @@ export interface LevelUpFrame {
   /** Each page with something to do, also one that has no UI yet (BUILT_PAGES). */
   pages: LevelUpPage[];
 }
+
+/** The selections of the choices on the page, in order, each with its new part only. */
+export const pageSelections = ({ choices }: LevelUpFrame, page: LevelUpPageId) =>
+  choices.filter((choice) => choice.page === page).map(({ selection }) => selection);
 
 /** The frame of the run; `classPage` is true when the page Class shows. Call it under the BuilderCharacterProvider of its draft. */
 export function useLevelUpFrame(before: LevelUpState, { classKey, replacements }: LevelUpRun, classPage: boolean): LevelUpFrame {

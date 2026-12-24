@@ -2,7 +2,9 @@
 // "Choices"): the parts of the detail of an option (OptionDetailView), with the class icon and the features table.
 // The rules of what it shows are in engine/class-detail.ts.
 import { type ListPanelPlace, PixelIcon } from "@orc-alchemy/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { PlainText } from "../compendium/entry-parts.tsx";
+import type { SubclassText } from "../compendium/option-text.ts";
 import {
   CLASS_TYPE,
   type ClassFeatureRow,
@@ -134,19 +136,46 @@ export function ClassDetail({ optionKey, name, pack }: { optionKey: string; name
   );
 }
 
+/** The features table that the engine makes for a subclass, once it is made. */
+function MadeSubclassTable({ classKey, optionKey }: { classKey: string; optionKey: string }) {
+  const features = useSubclassFeatures(classKey, optionKey);
+  return features && features.length > 0 ? <FeaturesTable rows={features} /> : null;
+}
+
 /**
- * The detail of a subclass in the subclass dialog (ORC-350): its name as a heading in the panel, the pack, the
- * description (the help of the record of a pack subclass, or else the SRD sentence), and the features table of the
- * subclass, once it is made.
+ * The detail of a subclass (ORC-350): its name as a heading in the panel, the pack, the description, and the features
+ * table. Without `text`, as in the subclass dialog, the description is the help of the record of a pack subclass, or
+ * else the SRD sentence, and the engine makes the table. With `text` (subclassText), the text gives the description and
+ * its own table, when it has one, and `children` shows below the table, for the text of each feature.
  */
-export function SubclassDetail({ classKey, optionKey, name, place }: { classKey: string; optionKey: string; name: string; place: ListPanelPlace }) {
+export function SubclassDetail({
+  classKey,
+  optionKey,
+  name,
+  place,
+  text,
+  children,
+}: {
+  classKey: string;
+  optionKey: string;
+  name: string;
+  place: ListPanelPlace;
+  text?: SubclassText;
+  children?: ReactNode;
+}) {
   const help = usePackHelp(SUBCLASS_TYPE, optionKey);
   const pack = useOptionPack(SUBCLASS_TYPE)(optionKey);
-  const features = useSubclassFeatures(classKey, optionKey);
-  const description = subclassDescription(optionKey, help);
+  // A text of a pack can have more than one paragraph.
+  const description = text === undefined ? subclassDescription(optionKey, help) : "";
   return (
     <OptionDetailView name={name} pack={pack} detail={{ description, facts: [], traits: [] }} place={place}>
-      {features && features.length > 0 && <FeaturesTable rows={features} />}
+      {text && text.description !== "" && (
+        <div className="text-[16px]">
+          <PlainText text={text.description} />
+        </div>
+      )}
+      {text?.rows ? <FeaturesTable rows={text.rows} /> : <MadeSubclassTable classKey={classKey} optionKey={optionKey} />}
+      {children}
     </OptionDetailView>
   );
 }

@@ -96,6 +96,9 @@
  * My Content and the page of a pack have the same taps (ORC-491, docs/design/compendium.md "My Content"): they put
  * data-my-content on the root. A row of their tables is 40px tall there, and a link of a row has a tap area of the
  * height of the row. The Review uses page has the mark of the forms, thus their taps and their bar.
+ *
+ * The Level up popup puts data-level-up on the root while it is open (ORC-604, docs/design/level-up.md "Keyboard and
+ * screen reader"). A row of its lists is 40px tall too.
  */
 @layer components {
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
@@ -123,7 +126,7 @@
     }
     /* The fields of the uses of an item (`data-uses-fields`) have these sizes in the Inventory popup too, where the root
     has no mark (ORC-570). */
-    :is(:root:is([data-builder], [data-forms], [data-my-content]), [data-uses-fields])
+    :is(:root:is([data-builder], [data-forms], [data-my-content], [data-level-up]), [data-uses-fields])
       :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox):not(
         :where(.ui-toast *)
       ) {
@@ -142,20 +145,24 @@
       align-content: center;
     }
     /* A link with the look of a button is inline: a flex box gives it the height. */
-    :root:is([data-builder], [data-forms], [data-my-content]) a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
+    :root:is([data-builder], [data-forms], [data-my-content], [data-level-up])
+      a.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    :is(:root:is([data-builder], [data-forms], [data-my-content]), [data-uses-fields]) .ui-x-button:not(:where(.ui-toast *)) {
+    :is(:root:is([data-builder], [data-forms], [data-my-content], [data-level-up]), [data-uses-fields]) .ui-x-button:not(:where(.ui-toast *)) {
       min-width: 40px;
       min-height: 40px;
     }
-    :root:is([data-builder], [data-forms], [data-my-content]) .ui-check {
+    :root[data-level-up] .ui-list-row.ui-list-panel-row {
+      min-height: 40px;
+    }
+    :root:is([data-builder], [data-forms], [data-my-content], [data-level-up]) .ui-check {
       position: relative;
     }
     /* The area is around the 12px inside of the 14px box: 12px and 14px above and below it are 40px. */
-    :root:is([data-builder], [data-forms], [data-my-content]) .ui-check::after {
+    :root:is([data-builder], [data-forms], [data-my-content], [data-level-up]) .ui-check::after {
       content: "";
       position: absolute;
       inset: -14px -8px;

@@ -203,10 +203,7 @@ export function OptionList({ selection, options, picked, pickedText, noun, packO
   const byKey = new Map(options.map((option) => [option.key, option]));
   const items: ListPanelItem<string>[] = [...options]
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((option) => {
-      const reason = unavailable.get(option.key);
-      return { value: option.key, label: option.name, aside: packOf(option.key), ...(reason !== undefined && { unavailable: reason }) };
-    });
+    .map((option) => optionItem(option, packOf(option.key), unavailable.get(option.key)));
 
   function action(item: ListPanelItem<string>, place: ListPanelPlace) {
     if (fixedRow && item.value === FIXED_ROW) return fixedRow.action(place);
@@ -245,10 +242,19 @@ export function OptionList({ selection, options, picked, pickedText, noun, packO
   );
 }
 
+/** An option as a row of a list with a detail panel, with its pack and the reason why the character cannot take it. */
+export const optionItem = ({ key, name }: BuilderOption, pack?: string, reason?: string): ListPanelItem<string> => ({
+  value: key,
+  label: name,
+  aside: pack,
+  ...(reason !== undefined && { unavailable: reason }),
+});
+
 /**
  * The action row of the panel of an option in a list with a detail panel: for the picked option the check icon and
  * `pickedText`, for an option that the character cannot take the reason beside a disabled Choose button, and else
- * "Choose {name}", which calls `onChoose` and is busy while the pick is on its way. The main pick and the subclass dialog (ORC-350) share it.
+ * "Choose {name}", which calls `onChoose` and is busy while the pick is on its way. The
+ * main pick, the subclass dialog (ORC-350) and the choices of a new level (ORC-604) share it.
  */
 export function ChooseAction({
   item,

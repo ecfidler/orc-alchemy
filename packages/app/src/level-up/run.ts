@@ -31,7 +31,7 @@ export interface LevelUpRun {
  * The pages that have a UI. The popup leaves the others out of its rail, and the Summary names them as plain text. Each
  * ticket that builds a page adds it here, and the last one deletes this list.
  */
-export const BUILT_PAGES: readonly LevelUpPageId[] = ["class", "hit-points", "summary"];
+export const BUILT_PAGES: readonly LevelUpPageId[] = ["class", "hit-points", "class-choices", "summary"];
 
 /** A new run for the class: a new draft, with the custom content of the character and no picks. */
 export const startRun = ({ before, custom, content }: LevelUpOpening, classKey: string): LevelUpRun => ({

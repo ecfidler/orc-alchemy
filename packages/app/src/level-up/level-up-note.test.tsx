@@ -23,6 +23,7 @@ import {
   openHitPoints,
   openPage,
   openPopup,
+  openSummary,
   popupClosed,
   press,
 } from "./test-level-up-popup.tsx";
@@ -44,7 +45,7 @@ const open = () => useCharacter.getState().entity!;
 
 /** From the page Hit points to the end of the popup. */
 async function finish() {
-  press("Next: Summary");
+  openSummary();
   press("Level up");
   await popupClosed();
 }
@@ -81,7 +82,7 @@ test("when a level is done on the sheet, then the note says the name and the new
 test("given the note, when one minute goes by and the user closes and opens a feature, then the note is still there", async () => {
   await openPage(wren());
   await openHitPoints();
-  press("Next: Summary");
+  openSummary();
   // Before the note shows, so that a timer of the note is one of these.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {

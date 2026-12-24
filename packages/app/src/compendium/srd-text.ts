@@ -35,22 +35,35 @@ export function blocksText(blocks: readonly Block[]): string {
     .join(" ");
 }
 
+/** A name to look up. The engine, a record and the SRD text can differ in the apostrophe, the hyphen, and the period after a lead. */
+const plainName = (name: string) => name.replace(/\.$/, "").replaceAll("\u2019", "'").replaceAll("-", " ").toLowerCase();
+
+/** The name in a small heading. */
+const headingOf = (block: Block) => (typeof block === "object" && "heading" in block ? block.heading : undefined);
+
+/**
+ * The part of a feature of the class, or of one of its subclasses, under the name: the blocks from the one that `startOf`
+ * gives the name for, to the next one that it gives a name for. The first feature that has the name counts.
+ */
+export function srdFeaturePart(srd: SrdClass, name: string, startOf: (block: Block) => string | undefined): Block[] | undefined {
+  for (const { text } of [...srd.features, ...srd.subclasses.flatMap((s) => s.features)]) {
+    const at = text.findIndex((block) => plainName(startOf(block) ?? "") === plainName(name));
+    if (at < 0) continue;
+    const end = text.findIndex((block, i) => i > at && startOf(block) !== undefined);
+    return text.slice(at, end < 0 ? undefined : end);
+  }
+  return undefined;
+}
+
 /**
  * The text of the SRD feature of the class with the name, from the class or one of its subclasses, or else the part
  * of a feature under a heading with the name, as Sorcery Points in Font of Magic; "" with none. The resources of a
  * class in a subclass form show it (ORC-477).
  */
 export function srdFeatureText(srd: SrdClass | undefined, name: string): string {
-  const features = [...(srd?.features ?? []), ...(srd?.subclasses.flatMap((s) => s.features) ?? [])];
-  const feature = features.find((f) => f.name === name);
-  if (feature) return blocksText(feature.text);
-  for (const { text } of features) {
-    const at = text.findIndex((block) => typeof block === "object" && "heading" in block && block.heading === name);
-    if (at < 0) continue;
-    const end = text.findIndex((block, i) => i > at && typeof block === "object" && "heading" in block);
-    return blocksText(text.slice(at + 1, end < 0 ? undefined : end));
-  }
-  return "";
+  if (srd === undefined) return "";
+  const feature = [...srd.features, ...srd.subclasses.flatMap((s) => s.features)].find((f) => f.name === name);
+  return blocksText(feature?.text ?? srdFeaturePart(srd, name, headingOf)?.slice(1) ?? []);
 }
 
 /** A trait of a race, or the feature of a background: its name and its text. */
@@ -91,13 +104,10 @@ export interface SrdRace {
  */
 export function srdTraitTexts(race: SrdRace, subrace?: string): TraitTextOf {
   const traits = [...race.traits, ...(race.subraces.find((s) => s.name === subrace)?.traits ?? [])];
-  const texts = new Map(traits.map((t) => [traitKey(t.name), blocksText(t.text)]));
-  if (race.facts.darkvision) texts.set(traitKey("Darkvision"), race.facts.darkvision);
-  return (name) => texts.get(traitKey(name));
+  const texts = new Map(traits.map((t) => [plainName(t.name), blocksText(t.text)]));
+  if (race.facts.darkvision) texts.set(plainName("Darkvision"), race.facts.darkvision);
+  return (name) => texts.get(plainName(name));
 }
-
-/** A trait name to look up: the SRD text has curly apostrophes, and a record can have straight ones ("Artificer's Lore"). */
-const traitKey = (name: string) => name.replaceAll("\u2019", "'").toLowerCase();
 
 /** A background. The SRD background has no tool proficiencies, so it has no `tools` fact. */
 export interface SrdBackground {

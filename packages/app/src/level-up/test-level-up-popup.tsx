@@ -84,6 +84,10 @@ export const railNames = () =>
     .getAllByRole("button")
     .map((step) => step.getAttribute("aria-label"));
 export const press = (name: string) => fireEvent.click(within(popup()).getByRole("button", { name }));
+/** Opens the page from the rail. Its step can have a mark: "Spells, choose 1". */
+export const openStep = (page: string) =>
+  fireEvent.click(within(within(popup()).getByRole("navigation", { name: "Pages" })).getByRole("button", { name: new RegExp(`^${page}(,|$)`) }));
+export const openSummary = () => openStep("Summary");
 /** The method of the hit points that is pressed, or undefined. */
 export const method = () =>
   within(within(popup()).getByRole("group", { name: "Hit points of this level" })).queryByRole("button", { pressed: true })?.textContent;

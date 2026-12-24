@@ -4,7 +4,7 @@
 // are ORC-340 (docs/design/character-builder.md, "The step rail"). The summary
 // card beside the step and the full sheet panel are ORC-341 ("The summary card").
 import { Button, ButtonLink, NoteCount, railMarkWords, SidePanel, SkipButton, StepRail } from "@orc-alchemy/ui";
-import { cloneElement, type ReactElement, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, type ReactElement, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import {
   type BuilderSelection,
   type BuilderStep,
@@ -40,10 +40,10 @@ import { SubraceText } from "./OptionDetail.tsx";
 import { ProficienciesStep } from "./ProficienciesStep.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { SelectionControl } from "./SelectionControl.tsx";
+import { SelectionSection } from "./SelectionSection.tsx";
 import { NoSpellsLines, PreparedSpells, SpellStepSelection } from "./Spells.tsx";
 import { StartingEquipment, startingPicksOf } from "./StartingEquipment.tsx";
 import { SummaryCard, SummaryLine } from "./SummaryCard.tsx";
-import { Heading } from "./selection-heading.tsx";
 
 /** The name of the builder's Spells step, for example for a link to it (`/build/{id}#spells`, stepHash). */
 export const SPELLS_STEP: StepName = "Spells";
@@ -331,7 +331,6 @@ export function Selection({ selection }: { selection: BuilderSelection }) {
 }
 
 function Options({ selection }: { selection: BuilderSelection }) {
-  const id = useId();
   const { actualPath } = selection;
   // The classes are the class cards and the class blocks (ORC-349).
   const isClass = actualPath.length === 1 && actualPath[0] === "class";
@@ -372,11 +371,10 @@ function Options({ selection }: { selection: BuilderSelection }) {
   const subrace = isSubraceChoice(selection) ? selection.options.find((o) => o.selected && o.key !== CUSTOM_KEY) : undefined;
   return (
     <>
-      <section aria-labelledby={id} className="space-y-2">
-        <Heading id={id} selection={selection} />
+      <SelectionSection selection={selection}>
         {!selection.sequential && <SelectionControl selection={selection} />}
         {subrace && <SubraceText raceKey={actualPath[1]} subraceKey={subrace.key} />}
-      </section>
+      </SelectionSection>
       {sections}
     </>
   );

@@ -85,8 +85,21 @@ function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
 const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
-function BlockView({ block, index, headingId, labelId }: { block: Block; index?: CompendiumIndex; headingId: string; labelId?: string }) {
-  const Heading = `h${useItemPartLevel() ?? 4}` as const;
+function BlockView({
+  block,
+  index,
+  headingId,
+  labelId,
+  headingLevel,
+}: {
+  block: Block;
+  index?: CompendiumIndex;
+  headingId: string;
+  labelId?: string;
+  headingLevel?: 4 | 5 | 6;
+}) {
+  const partLevel = useItemPartLevel() ?? 4;
+  const Heading = `h${headingLevel ?? partLevel}` as const;
   if (typeof block === "string") {
     return (
       <p>
@@ -134,15 +147,17 @@ function BlockView({ block, index, headingId, labelId }: { block: Block; index?:
 /**
  * The blocks of a text of an SRD item, in order. A table after a small heading has the heading as its name; another
  * table has the names of its columns. Without `index`, as in the builder (ORC-435), each mark of a link is plain text.
+ * `headingLevel` is the level of the small headings; without it, the level comes from the Inventory (useItemPartLevel),
+ * or is 4.
  */
-export function EntryText({ blocks, index }: { blocks: readonly Block[]; index?: CompendiumIndex }) {
+export function EntryText({ blocks, index, headingLevel }: { blocks: readonly Block[]; index?: CompendiumIndex; headingLevel?: 4 | 5 | 6 }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-[0.55em]">
       {blocks.map((block, i) => {
         const before = blocks[i - 1];
         const labelId = typeof before === "object" && "heading" in before ? `${id}-${i - 1}` : undefined;
-        return <BlockView key={i} block={block} index={index} headingId={`${id}-${i}`} labelId={labelId} />;
+        return <BlockView key={i} block={block} index={index} headingId={`${id}-${i}`} labelId={labelId} headingLevel={headingLevel} />;
       })}
     </div>
   );

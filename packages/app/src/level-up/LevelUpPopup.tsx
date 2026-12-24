@@ -3,12 +3,15 @@
 import { Button, Dialog, StepRail, useConfirm } from "@orc-alchemy/ui";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPath, useLocation, useNavigate } from "react-router";
+import { loadClassText } from "../compendium/option-text.ts";
 import { BuilderStatusToast, StepFrameProvider, useBuilderStatus } from "../components/builder-context.tsx";
 import { UNNAMED } from "../components/CharacterList.tsx";
+import { usePhoneTaps } from "../components/phone-taps.ts";
 import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
 import { BuilderCharacterProvider, useBuilderCharacter } from "../state/builder-character.tsx";
+import { ClassChoicesPage } from "./ClassChoicesPage.tsx";
 import { ClassPage } from "./ClassPage.tsx";
 import { useLevelUpFrame } from "./frame.ts";
 import { HitPointsPage } from "./HitPointsPage.tsx";
@@ -29,6 +32,7 @@ export interface LevelUpPopupProps {
 
 /** The popup is open while it is mounted. Each opening is a new popup, with a new draft. */
 export function LevelUpPopup(props: LevelUpPopupProps) {
+  usePhoneTaps("level-up");
   // A change of the class puts a new run here, and the popup keeps its page.
   const [run, setRun] = useState(() => startRun(props.opening, props.opening.classKey));
   return (
@@ -70,6 +74,9 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
     heading.current?.scrollIntoView?.({ block: "start" });
     heading.current?.focus({ preventScroll: true });
   }, [visit]);
+
+  // The page Class choices then has the texts of its options when it opens. It shows a load that fails itself.
+  useEffect(() => void loadClassText(run.classKey).catch(() => {}), [run.classKey]);
 
   const pages = frame.pages.filter(({ id }) => BUILT_PAGES.includes(id));
   // A page goes away with the pick that gave it.
@@ -167,6 +174,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
         </h2>
         {page.id === "class" && <ClassPage opening={opening} classKey={run.classKey} onPick={changeClass} />}
         {page.id === "hit-points" && <HitPointsPage hitPoints={frame.hitPoints} />}
+        {page.id === "class-choices" && <ClassChoicesPage frame={frame} />}
         {page.id === "summary" && <SummaryPage frame={frame} onPage={goTo} onLeave={leave} />}
       </StepFrameProvider>
       {question}
