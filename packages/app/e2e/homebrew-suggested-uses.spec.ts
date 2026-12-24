@@ -20,15 +20,15 @@ async function addSongOfCourage(page: Page) {
 
 test("the uses line and the type line fill the controls with one click each, and go away", async ({ page }) => {
   await addSongOfCourage(page);
-  const usesButton = page.getByRole("button", { name: "Feature 1 uses: Use this" });
+  const usesButton = page.getByRole("button", { name: "Feature 1 interactivity: Use this" });
   const typeButton = page.getByRole("button", { name: "Feature 1 type: Use this" });
   await expect(line(usesButton)).toContainText("Suggested: Charisma modifier uses (minimum 1), long rest.");
   await expect(line(typeButton)).toContainText("Suggested type: Bonus Action.");
-  await expect(group(page, "Feature 1 Uses").getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group(page, "Feature 1 Interactivity").getByRole("button", { name: "None" })).toHaveAttribute("aria-pressed", "true");
 
   await usesButton.click();
   await expect(usesButton).toHaveCount(0);
-  await expect(group(page, "Feature 1 Uses").getByRole("button", { name: "Scaled" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group(page, "Feature 1 Interactivity").getByRole("button", { name: "Scaled" })).toHaveAttribute("aria-pressed", "true");
   await expect(combobox(page, "Feature 1 equal to")).toHaveText("Charisma modifier");
   await expect(combobox(page, "Feature 1 minimum")).toHaveText("1");
   await expect(group(page, "Feature 1 Recharges").getByRole("button", { name: "Long rest" })).toHaveAttribute("aria-pressed", "true");
@@ -44,9 +44,9 @@ test("the feat's own section shows the line of the feat's description", async ({
   await page.goto("/content/new/feat");
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Tide-Touched");
   await page.getByRole("textbox", { name: "Description", exact: true }).fill(text("Tidal Surge"));
-  const usesButton = page.getByRole("button", { name: "Feat uses: Use this" });
+  const usesButton = page.getByRole("button", { name: "Feat interactivity: Use this" });
   await expect(line(usesButton)).toContainText("Suggested: 1 use, long rest.");
   await usesButton.click();
-  await expect(group(page, "Feat Uses").getByRole("button", { name: "Fixed" })).toHaveAttribute("aria-pressed", "true");
+  await expect(group(page, "Feat Interactivity").getByRole("button", { name: "Fixed" })).toHaveAttribute("aria-pressed", "true");
   await expect(usesButton).toHaveCount(0);
 });

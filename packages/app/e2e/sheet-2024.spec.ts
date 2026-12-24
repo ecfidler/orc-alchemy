@@ -23,14 +23,14 @@ test("without the 2024 rules preview, the page is not found", async ({ page }) =
 test("Preferences turns the 2024 rules preview on and links to it (ORC-308)", async ({ page }) => {
   await page.goto("/preferences");
   const experimental = page.getByRole("region", { name: "Experimental" });
-  await experimental.getByRole("checkbox", { name: "2024 rules preview" }).click();
+  await experimental.getByRole("checkbox", { name: "Show the 2024 rules preview page" }).click();
   await experimental.getByRole("link", { name: "Open the 2024 rules preview" }).click();
   await expect(page).toHaveURL(/\/dev\/2024$/);
   await expect(page.getByText("2024 rules preview", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Brunhild" })).toBeVisible();
 
   await page.goto("/preferences");
-  await experimental.getByRole("checkbox", { name: "2024 rules preview" }).click();
+  await experimental.getByRole("checkbox", { name: "Show the 2024 rules preview page" }).click();
   await page.goto("/dev/2024");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
@@ -63,7 +63,7 @@ test("shows the golden Fighter at level 20 with its Weapon Mastery properties an
   // Second Wind: 4 uses; one back on a Short Rest, all on a Long Rest.
   const secondWind = page.getByRole("group", { name: "Second Wind" });
   await expect(secondWind.getByRole("img", { name: "Second Wind uses spent: 0 of 4" })).toBeVisible();
-  await expect(secondWind.getByText("Short rest (1), Long rest")).toBeVisible();
+  await expect(secondWind.getByText("Short rest: +1, Long rest")).toBeVisible();
   await expect(page.getByText("Origin feat")).toBeVisible();
 });
 

@@ -36,7 +36,7 @@ import {
   shapeProblem,
 } from "../storage/packs.ts";
 import { type ItemRef, packOn, sameItem, withItemsEnabled } from "./item-on.ts";
-import { forgetSkipped } from "./skipped-uses.ts";
+import { forgetSkipped, forgetSkippedItem } from "./skipped-uses.ts";
 
 interface HomebrewState {
   /** The stored packs that read and build, sorted by name. */
@@ -115,7 +115,7 @@ interface HomebrewState {
   loadMagicItems: (items: object[]) => Promise<void>;
   /** Turns a magic item on or off. Throws if it is not stored. */
   setMagicItemEnabled: (key: string, enabled: boolean) => Promise<void>;
-  /** Removes a magic item from storage. */
+  /** Removes a magic item from storage, and forgets its skipped row of the page Review abilities: Magic items. */
   removeMagicItem: (key: string) => Promise<void>;
   /**
    * Stores one item, as its type's validator returned it, under its key in
@@ -387,6 +387,7 @@ export const useHomebrew = create<HomebrewState>()((set, get) => {
     removeMagicItem: (key) =>
       queued(async () => {
         await deleteMagicItem(key);
+        forgetSkippedItem(key);
         await loggedDelete(deleteFormDraft(magicItemDraftId(key)));
         set(withMagicItems(get().magicItems.filter((r) => r.id !== key)));
       }),

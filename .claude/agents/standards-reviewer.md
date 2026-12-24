@@ -41,4 +41,4 @@ For each finding give `file:line`, quote the hunk, cite the rule (source file an
 
 ## Round 2
 
-The orchestrator resumes you with the fix commit and its triage of each round-1 finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches, and report only new or unresolved findings.
+The orchestrator gives you the round-1 findings, the fix commit and its triage of each finding: fixed, or kept with a reason. A finding kept with a reason is settled. Check that the fixes are correct, review the fix diff and the code it touches, and report only new or unresolved findings.

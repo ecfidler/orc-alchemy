@@ -76,7 +76,7 @@ test("act and failed notes are alerts; an info note is a status with a dismiss b
     </AlertNotes>,
   );
   const [act, failed] = screen.getAllByRole("alert");
-  expect(act.textContent).toBe("ActDo this. Do it");
+  expect(act.textContent).toBe("Action neededDo this. Do it");
   expect(within(act).getByRole("button", { name: "Do it" })).toBeTruthy();
   expect(failed.textContent).toBe("FailedIt failed.");
   expect(within(failed).queryByRole("button")).toBeNull();

@@ -8,10 +8,9 @@
 // hundreds of rows stays quick. The page has the frame of a homebrew form
 // (ORC-491): the Back button, the page title, and the bar with Save at the
 // foot of the window. What a Save did shows in the status toast.
-import { Button, Checkbox, Toast } from "@orc-alchemy/ui";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { Checkbox, Toast } from "@orc-alchemy/ui";
+import { memo, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
 import type { Choice } from "../engine/builder-choices.ts";
 import { sameRecord } from "../engine/content.ts";
 import { AMOUNT_KEY } from "../resources/pack-keys.ts";
@@ -34,25 +33,29 @@ import {
   usesCountText,
 } from "./builders/review-uses.ts";
 import { UsesControl } from "./builders/UsesControl.tsx";
-import { BackToMyContent, MyContentNotFound, PackNotFound } from "./content-parts.tsx";
+import { MyContentNotFound, PackNotFound } from "./content-parts.tsx";
 import { useLeaveGuard } from "./leave-guard.tsx";
 import { usePageTitle } from "./page-title.ts";
 import { usePhoneTaps } from "./phone-taps.ts";
 import { Quotes, ReviewResourceRow, ROW_TAG } from "./ReviewResourceRow.tsx";
+import { ReviewBar, ReviewHeader, ReviewToolbar, rowsText } from "./review-page.tsx";
+import { message, useReviewRows } from "./review-rows.ts";
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** The words of the review link: "Review it" or "Review them". The name of a link that names its pack starts with them. */
+const reviewText = (count: number) => (count === 1 ? "Review it" : "Review them");
 
 /**
- * "N features may have uses. Review uses", with the link to the pack's
- * page, for the import log and My Content. With namePack, the link is named
- * "Review uses in <pack>", for a page that shows more than one pack.
+ * "N features may have interactivity to set up. Review them", with the link
+ * to the pack's page, for the import log and My Content. With namePack, the
+ * link is named "Review them in <pack>", for a page that shows more
+ * than one pack.
  */
 export function ReviewUsesLink({ pack, count, namePack = false }: { pack: string; count: number; namePack?: boolean }) {
   return (
     <>
       {usesCountText(count)}.{" "}
-      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `Review uses in ${pack}` : undefined} className="underline">
-        Review uses
+      <Link to={reviewUsesPath(pack)} aria-label={namePack ? `${reviewText(count)} in ${pack}` : undefined} className="underline">
+        {reviewText(count)}
       </Link>
     </>
   );
@@ -97,7 +100,7 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
 
   const noRows = shown.length === 0 && skippedCount === 0;
   // The page title, also of the frame of a pack with no rows. It is the tab title too (ORC-512).
-  const title = `Review uses: ${pack}`;
+  const title = `Review interactivity: ${pack}`;
   usePageTitle(title);
 
   return (
@@ -105,15 +108,14 @@ function Review({ pack, plugin }: { pack: string; plugin: object }) {
       {noRows ? (
         // A pack with no rows has the frame of the Not found page: there is nothing to save.
         <MyContentNotFound heading={title}>
-          <p>No features in this pack may have uses.</p>
+          <p>No feature in this pack has interactivity to be reviewed.</p>
         </MyContentNotFound>
       ) : (
         <>
-          <BackToMyContent />
-          <h1 className={`mt-5 [overflow-wrap:anywhere] ${PAGE_TITLE}`}>{title}</h1>
+          <ReviewHeader title={title} />
           <p className="mt-3">
-            These features have no uses, and their text may name some, or a resource. Check the rows to save, and change the uses where the suggestion is not
-            right. Save writes the checked rows to the pack. An unchecked row with a suggestion is then skipped in this browser.
+            These features have no interactivity yet, but their text may describe some, such as a certain number of actions per rest. Check the rows to save,
+            and change a suggestion where it is not right. An unchecked row with a suggestion is skipped.
           </p>
           <WithChoices>
             {({ classes }) => (
@@ -169,12 +171,7 @@ function Rows({
   skippedCount: number;
   onSaved: (status: string) => void;
 }) {
-  const starts = useMemo(() => new Map(rows.map((row) => [row.id, startDraft(row, skipped.includes(row.id))])), [rows, skipped]);
-  const [drafts, setDrafts] = useState<Record<string, PageDraft>>({});
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const draftOf = (row: PageRow) => drafts[row.id] ?? starts.get(row.id)!;
-  const byId = (id: string) => (starts.has(id) ? (drafts[id] ?? starts.get(id)) : undefined);
+  const { starts, drafts, byId, draftOf, allChecked, someChecked, change, checkAll, saving, error, save } = useReviewRows(rows, skipped, startDraft);
   // The rows that Save writes: checked, with something to store, and with the row of their new resource.
   const savedRows = rowsToSave(rows, byId);
   const saved = new Set(savedRows.map(({ row }) => row.id));
@@ -188,45 +185,28 @@ function Rows({
       : "This row needs the resource of a skipped row. Turn on Show skipped, and check that row first.";
   };
   const checkedRows = rows.filter((row) => draftOf(row).checked && needsOf(row) === undefined);
-  const allChecked = rows.length > 0 && rows.every((row) => draftOf(row).checked);
-  // The box of all the rows is mixed when some rows are checked, as the box in the On heading of the page of a pack.
-  const someChecked = !allChecked && rows.some((row) => draftOf(row).checked);
   // Changed when a shown row is not as it started. Show skipped is not a change, and a Save starts the rows again.
   const changed = rows.some((row) => drafts[row.id] !== undefined && !sameRecord(drafts[row.id], starts.get(row.id)));
-  const guard = useLeaveGuard(changed, "The uses on this page have changes that are not saved. Leave anyway?");
+  const guard = useLeaveGuard(changed, "The interactivity on this page has changes that are not saved. Leave anyway?");
 
-  const change = useCallback(
-    (id: string, next: (draft: PageDraft) => PageDraft) => setDrafts((all) => ({ ...all, [id]: next(all[id] ?? starts.get(id)!) })),
-    [starts],
-  );
-  const checkAll = (checked: boolean) =>
-    setDrafts((all) => Object.fromEntries(rows.map((row) => [row.id, { ...(all[row.id] ?? starts.get(row.id)!), checked }])));
-
-  async function save() {
-    setError(null);
-    setSaving(true);
-    try {
-      // The items as stored now, each with the drafts of its saved rows.
-      const stored = useHomebrew.getState().packs.find((p) => p.id === pack)?.plugin ?? plugin;
-      const changes = pageChanges(stored, savedRows);
-      if (changes.length > 0) await useHomebrew.getState().saveItems(pack, changes);
-      // The ids to skip are of the rows before the write: the skipped rows before, without the saved rows, and the
-      // unchecked rows with a suggestion. Then the ids of the features that moved down get their new index.
-      const skip = rows.filter((row) => hasSuggestion(row) && !saved.has(row.id)).map((row) => row.id);
-      const before = skippedOf(useSkippedUses.getState(), pack).filter((id) => !saved.has(id));
-      const merged = [...new Set([...before, ...skip])];
-      replaceSkipped(
-        pack,
-        shiftSkipped(
-          merged,
-          savedRows.map(({ row }) => row),
-        ),
-      );
-      onSaved(`Saved ${rowsText(saved.size)}. Skipped ${skip.length}.`);
-    } catch (e) {
-      setError(message(e));
-      setSaving(false);
-    }
+  async function write() {
+    // The items as stored now, each with the drafts of its saved rows.
+    const stored = useHomebrew.getState().packs.find((p) => p.id === pack)?.plugin ?? plugin;
+    const changes = pageChanges(stored, savedRows);
+    if (changes.length > 0) await useHomebrew.getState().saveItems(pack, changes);
+    // The ids to skip are of the rows before the write: the skipped rows before, without the saved rows, and the
+    // unchecked rows with a suggestion. Then the ids of the features that moved down get their new index.
+    const skip = rows.filter((row) => hasSuggestion(row) && !saved.has(row.id)).map((row) => row.id);
+    const before = skippedOf(useSkippedUses.getState(), pack).filter((id) => !saved.has(id));
+    const merged = [...new Set([...before, ...skip])];
+    replaceSkipped(
+      pack,
+      shiftSkipped(
+        merged,
+        savedRows.map(({ row }) => row),
+      ),
+    );
+    onSaved(`Saved ${rowsText(saved.size)}. Skipped ${skip.length}.`);
   }
 
   // The rows of one item go together, under its name.
@@ -240,11 +220,15 @@ function Rows({
   return (
     <>
       {guard.dialog}
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b-[1.5px] border-rule-strong pb-2">
-        <Checkbox label="All rows" checked={allChecked} mixed={someChecked} onCheckedChange={checkAll} disabled={rows.length === 0} />
-        <Checkbox label={`Show skipped (${skippedCount})`} name="Show skipped" checked={showSkipped} onCheckedChange={onShowSkipped} />
-      </div>
-      {rows.length === 0 && <p className="mt-4">Every row is skipped. Turn on Show skipped to see them.</p>}
+      <ReviewToolbar
+        rows={rows.length}
+        allChecked={allChecked}
+        someChecked={someChecked}
+        onCheckAll={checkAll}
+        skipped={skippedCount}
+        showSkipped={showSkipped}
+        onShowSkipped={onShowSkipped}
+      />
       <div className="mt-4 space-y-6">
         {items.map((itemRows) => {
           const { one, itemName, contentType, key } = itemRows[0];
@@ -264,30 +248,13 @@ function Rows({
           );
         })}
       </div>
-      {/* The bar stays at the foot of the window, as the bar of a homebrew form, so Save is in reach from each row of a
-          long page (index.css). The count of the checked rows is beside Save. A save that fails says why in the bar. */}
-      <div data-form-bar="" className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Button variant="solid" icon="check" onClick={() => void save()} disabled={saving}>
-          Save {rowsText(saved.size)}
-        </Button>
-        <span className="font-sans text-[13.5px] text-ink-muted" aria-live="polite">
-          {checkedRows.length} of {rows.length} checked
-        </span>
-        {error && (
-          <p role="alert" className="min-w-0 basis-full text-danger sm:basis-auto">
-            {error}
-          </p>
-        )}
-      </div>
+      <ReviewBar saved={saved.size} checked={checkedRows.length} rows={rows.length} saving={saving} error={error} onSave={() => void save(write)} />
     </>
   );
 }
 
 /** The draft of a row of plain uses. */
 type UsesDraft = Extract<PageDraft, { kind: "uses" }>;
-
-/** "1 row", "6 rows". */
-const rowsText = (n: number) => `${n} ${n === 1 ? "row" : "rows"}`;
 
 /**
  * One feature: its checkbox, the text that it matched with the phrases
@@ -329,7 +296,7 @@ const Row = memo(function Row({
       }
     >
       <Quotes text={String(row.feature["~:description"])} matches={type ? [uses.match, type.suggestion.match] : [uses.match]} />
-      {uses.kind === "hint" && <p className="text-[14.5px] text-ink-muted">The text may name uses, but gives no clear amount. Set the uses by hand.</p>}
+      {uses.kind === "hint" && <p className="text-[14.5px] text-ink-muted">The text may describe interactivity, but gives no clear amount. Set it by hand.</p>}
       {type && (
         <div className="flex">
           <SelectField label="Type" name={`${name} type`} value={draft.choice.type ?? ""} options={row.types} onSelect={setType} />

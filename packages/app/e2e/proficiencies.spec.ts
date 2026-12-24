@@ -24,7 +24,7 @@ const group = (page: Page, name: string) => builder(page).getByRole("group", { n
 const alreadyHas = (page: Page, name: string) => group(page, name).getByRole("group", { name: "Already has" }).locator("[data-source-tag]");
 /** The group headings and the section headings of the step, in page order, without their marks. */
 const outline = (page: Page) =>
-  builder(page).evaluate((b) => [...b.querySelectorAll("h3, h4")].map((h) => `${h.tagName} ${h.textContent?.replace(/,(\d+ left|Done|Remove \d+)$/, "")}`));
+  builder(page).evaluate((b) => [...b.querySelectorAll("h3, h4")].map((h) => `${h.tagName} ${h.textContent?.replace(/,(Choose \d+|Done|Remove \d+)$/, "")}`));
 
 test("a rogue has its skills and then its Expertise in the Skills group", async ({ page }) => {
   await character(page, { klass: "Rogue" });
@@ -51,11 +51,11 @@ test("a half-elf acolyte has one Languages section that names each source, what 
 test("the rail counts these picks on the Proficiencies step only, and the Race and Background steps do not show them", async ({ page }) => {
   await character(page, { race: "Half-Elf", background: "Acolyte" });
   // 2 skills of the half-elf, and 3 languages: 1 of the half-elf and 2 of the acolyte.
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 5 picks left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 5");
   await expect(stepButton(page, "Race")).toHaveAccessibleName("Race");
   await expect(stepButton(page, "Background")).toHaveAccessibleName("Background");
   await pickIn(section(page, "Skills: Half-Elf"), "Perception");
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 4 picks left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 4");
   for (const step of ["Race", "Background"]) {
     await openStep(page, step);
     await expect(builder(page).getByRole("heading", { name: /^(Skill|Languages|Tool)/ })).toHaveCount(0);

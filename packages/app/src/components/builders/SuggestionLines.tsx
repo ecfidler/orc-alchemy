@@ -86,10 +86,10 @@ export function SuggestionLines({
             match={uses.match}
             text={`Suggested: ${suggestedUsesText(uses.uses)}.`}
             onUse={() => onUses(suggestedUsesValue(uses.uses))}
-            buttonName={`${name} uses: Use this`}
+            buttonName={`${name} interactivity: Use this`}
           />
         ) : (
-          <Line match={uses.match} text="It may name uses, but no clear amount. Set the uses by hand." />
+          <Line match={uses.match} text="The text may describe interactivity, but gives no clear amount. Set it by hand." />
         ))}
       {type && typeOption && (
         <Line match={type.match} text={`Suggested type: ${typeOption[1]}.`} onUse={() => onType(typeOption[0])} buttonName={`${name} type: Use this`} />

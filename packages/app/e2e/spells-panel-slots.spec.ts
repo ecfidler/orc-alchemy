@@ -176,7 +176,7 @@ test("a wizard 20 shows nine columns, and a wizard 5 shows rows; a warlock has t
   // One entry: a row, though its slots are of the 5th level.
   await expect(block(page).locator("[data-layout=rows]")).toBeVisible();
   await expect(blockSlider(page, "Pact slots, 5th level")).toHaveAttribute("data-shape", "diamond");
-  await expect(block(page).getByRole("button", { name: "Pact 5th, go to 5th level" })).toBeVisible();
+  await expect(block(page).getByRole("button", { name: "Pact (5th), go to 5th level" })).toBeVisible();
   await expect(headingRow(page, "5th level")).toContainText("Pact");
   await importFile(page, "warlock-10-sorcerer-9.strict.json");
   await page.getByRole("button", { name: "All spells" }).click();

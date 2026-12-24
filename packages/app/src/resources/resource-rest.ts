@@ -15,8 +15,11 @@ export function rulesAt(rules: readonly RestRule[], rest: Rest): RestRule[] {
   return rest === "long" && own.length === 0 ? rules.filter((rule) => rule.rest === "short") : own;
 }
 
-/** The units that a rule gives back: all the spent units, or its number, and never more than the spent count. */
-export const ruleBack = (rule: RestRule, spent: number) => Math.max(0, rule.amount === "all" ? spent : Math.min(spent, rule.amount));
+/** What an amount gives back: all the spent units, or its number, and never more than the spent count. The uses of an item have the same rule. */
+export const amountBack = (amount: RestRule["amount"], spent: number) => Math.max(0, amount === "all" ? spent : Math.min(spent, amount));
+
+/** The units that a rule gives back. */
+export const ruleBack = (rule: RestRule, spent: number) => amountBack(rule.amount, spent);
 
 /**
  * The counts of the resources that a rest gives back, one for each count in the order of the section Resources

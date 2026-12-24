@@ -35,5 +35,4 @@ export const type = (label: string, value: string) =>
   fireEvent.change(screen.queryByRole("textbox", { name: label }) ?? screen.getByRole("combobox", { name: label }), { target: { value } });
 export const group = (name: string) => within(screen.getByRole("group", { name }));
 export const stored = (key: string) => useHomebrew.getState().magicItems.find((r) => r.id === key);
-export const MI = "~:orcpub.dnd.e5.magic-items/";
 export const W = "~:orcpub.dnd.e5.weapons/";

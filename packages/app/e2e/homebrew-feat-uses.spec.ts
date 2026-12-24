@@ -15,11 +15,11 @@ async function makeStormcaller(page: Page) {
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Stormcaller");
   await page.getByRole("textbox", { name: "Description", exact: true }).fill("You call a gust of wind that pushes one creature 10 feet.");
   await pickOption(combobox(page, "Feat type"), "Action");
-  await group(page, "Feat Uses").getByRole("button", { name: "Fixed" }).click();
+  await group(page, "Feat Interactivity").getByRole("button", { name: "Fixed" }).click();
   await pickOption(combobox(page, "Feat amount"), "3");
-  await addFeature(page, 1, "Steady Footing", "Other", "You have advantage on saving throws against being knocked prone.");
+  await addFeature(page, 1, "Steady Footing", "Passive", "You have advantage on saving throws against being knocked prone.");
   await addFeature(page, 2, "Rolling Gait", "Bonus Action", "You take the Dash action.");
-  await group(page, "Feature 2 Uses").getByRole("button", { name: "Scaled" }).click();
+  await group(page, "Feature 2 Interactivity").getByRole("button", { name: "Scaled" }).click();
   await pickOption(combobox(page, "Feature 2 equal to"), "Character level × n");
   await group(page, "Feature 2 Recharges").getByRole("button", { name: "Short rest" }).click();
 }

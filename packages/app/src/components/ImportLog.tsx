@@ -29,7 +29,7 @@ interface Change {
   }[];
 }
 
-/** The change types the old panel shows to the user, by section. Any other type goes under Advanced details. */
+/** The change types the old panel shows to the user, by section. Any other type goes under Other automatic fixes. */
 const SECTIONS: { types: string[]; title: (changes: Change[]) => string }[] = [
   { types: ["key-renamed"], title: (changes) => `Key renames (${changes.length})` },
   {
@@ -41,7 +41,7 @@ const SECTIONS: { types: string[]; title: (changes: Change[]) => string }[] = [
   },
   {
     types: ["string-fix", "text-normalization", "renamed-plugin-key", "normalized-ability-key", "defaulted-choose", "removed-unknown-weapon"],
-    title: (changes) => `Data cleanup (${changes.length})`,
+    title: (changes) => `Text and key fixes (${changes.length})`,
   },
 ];
 const USER_TYPES = new Set(SECTIONS.flatMap((s) => s.types));
@@ -69,25 +69,25 @@ function ChangeText({ change }: { change: Change }) {
     case "fixed-option-pack":
       return (
         <>
-          Fixed empty option-pack at <Code>{show(path)}</Code>
+          Fixed empty pack name at <Code>{show(path)}</Code>
         </>
       );
     case "removed-nil":
       return (
         <>
-          Removed nil <Code>{bare(field)}</Code> at <Code>{show(path)}</Code>
+          Removed empty <Code>{bare(field)}</Code> at <Code>{show(path)}</Code>
         </>
       );
     case "replaced-nil":
       return (
         <>
-          Replaced <Code>{bare(field)} nil</Code> with <Code>{show(to)}</Code>
+          Replaced empty <Code>{bare(field)}</Code> with <Code>{show(to)}</Code>
         </>
       );
     case "preserved-nil":
       return (
         <>
-          Kept <Code>{bare(field)}</Code> nil at <Code>{show(path)}</Code>
+          Kept <Code>{bare(field)}</Code> empty at <Code>{show(path)}</Code>
         </>
       );
     case "string-fix":
@@ -95,7 +95,7 @@ function ChangeText({ change }: { change: Change }) {
     case "removed-nil-key":
       return (
         <>
-          Removed nil key at <Code>{show(path)}</Code>
+          Removed empty key at <Code>{show(path)}</Code>
         </>
       );
     case "text-normalization":
@@ -151,7 +151,8 @@ function ChangeText({ change }: { change: Change }) {
         </>
       );
     default:
-      return <>{JSON.stringify(change)}</>;
+      // A change type with no text of its own shows its data, under the title "Other automatic fixes".
+      return <Code>{JSON.stringify(change)}</Code>;
   }
 }
 
@@ -216,7 +217,7 @@ interface PackUndo {
  * ORC-424). While some features have a suggestion, a note offers to add them all in one step, with a link to review
  * them first and a button that hides the note. The add writes each suggestion to its feature, as Save on the Review
  * uses page writes a checked row, and then a line says how many features got uses. Below is "N features may have
- * uses" for each pack that still has such features, with a link to its Review uses page. The count is of the stored
+ * uses" for each pack that still has such features, with a link to its Review interactivity page. The count is of the stored
  * pack, without its skipped rows. With more than one pack, each line names its pack.
  */
 function SuggestedUses({ result }: { result: LastImport }) {
@@ -254,7 +255,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
     [packs, stored, skipped],
   );
   // The offer counts the features, not the selection rows, and shows while it writes a feature. A pack with only
-  // selection rows has no offer: its line below links to its Review uses page.
+  // selection rows has no offer: its line below links to its Review interactivity page.
   const suggested = found.reduce((sum, { offer }) => sum + offer.counts.features, 0);
   const offered = suggested > 0;
   // The rows of a feature that the offer does not write: the hints, and the rows whose resource row is skipped. As the
@@ -326,17 +327,17 @@ function SuggestedUses({ result }: { result: LastImport }) {
   return (
     <>
       {offered && !hidden && (
-        <section aria-label="Add the suggested uses" className="border border-rule-strong bg-panel p-3">
-          <h4 className="font-bold">{featuresHave(suggested)} suggested uses</h4>
+        <section aria-label="Add the suggested interactivity" className="border border-rule-strong bg-panel p-3">
+          <h4 className="font-bold">{featuresHave(suggested)} suggested interactivity</h4>
           <p className="text-[15px]">
-            {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With uses, a feature gets
-            its use bubbles on the sheet.
+            {suggested === 1 ? "Its text names" : "The text of each one names"} a number of uses, for example “once per long rest”. With interactivity, a
+            feature has clickable usage trackers on the sheet.
             {kinds !== null && ` ${kinds}`}
-            {byHand > 0 && ` ${byHand} more ${byHand === 1 ? "feature needs" : "features need"} a look by hand.`}
+            {byHand > 0 && ` Set ${byHand} other ${byHand === 1 ? "feature" : "features"} by hand on the Review page.`}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button variant="solid" icon="check" onClick={() => void add()} disabled={adding}>
-              {suggested === 1 ? "Add the suggested uses" : `Add the ${suggested} suggested uses`}
+              {suggested === 1 ? "Add interactivity to the feature" : `Add interactivity to the ${suggested} features`}
             </Button>
             {found.length === 1 && (
               <ButtonLink render={<Link to={reviewUsesPath(found[0].id)} />}>{suggested === 1 ? "Review it first" : "Review each one first"}</ButtonLink>
@@ -350,7 +351,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
       {error && <p role="alert">{error}</p>}
       {added !== null && (
         <p className="flex flex-wrap items-baseline gap-x-4">
-          <span role="status">Added uses to {added === 1 ? "1 feature" : `${added} features`}.</span>
+          <span role="status">Added interactivity to {added === 1 ? "1 feature" : `${added} features`}.</span>
           {undo !== null && (
             <Button variant="link" onClick={() => void undoAdd()} disabled={adding}>
               Undo
@@ -359,7 +360,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
         </p>
       )}
       {found.length > 0 && (
-        <ul aria-label="Suggested uses">
+        <ul aria-label="Suggested interactivity">
           {found.map(({ id, n }) => (
             <li key={id}>
               {packs.length > 1 && `${id}: `}
@@ -375,7 +376,7 @@ function SuggestedUses({ result }: { result: LastImport }) {
 /**
  * The log of one homebrew import, in the sections of the old app's import
  * log panel: errors, skipped items, the automatic fixes by kind, and the
- * other changes under Advanced details, closed. It also lists the key
+ * other changes under Other automatic fixes, closed. It also lists the key
  * conflicts the import found, and the backgrounds in the loaded packs whose
  * key is not the key of their name. Under the notice, it offers to add the
  * suggested uses of the packs of the file, and says how many features of each
@@ -428,7 +429,7 @@ export function ImportLog({ result }: { result: LastImport }) {
         );
       })}
       {advanced.length > 0 && (
-        <Section title={`Advanced details (${advanced.length})`} open={false}>
+        <Section title={`Other automatic fixes (${advanced.length})`} open={false}>
           <ChangeList changes={advanced} />
         </Section>
       )}

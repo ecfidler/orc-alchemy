@@ -5,14 +5,15 @@
 // and gives the entity with those picks removed before the engine gets the change, so the engine never gets the two
 // picks together (the dead end of the ORC-329 research: a Cleric with Insight and Religion takes Acolyte).
 
-import { type BuilderSelection, type BuilderStep, builderSteps, levelOfKey, STEP_NAMES, type StepName, templateShape, treeNodes } from "./builder.ts";
+import { isStartingSelection, type LostItem, lostFixedItems, lostPickItems, withoutLostItems } from "../items/starting-picks.ts";
+import { type BuilderSelection, type BuilderStep, EQUIPMENT_STEP, levelOfKey, STEP_NAMES, type StepName } from "./builder.ts";
 import { replaceClass } from "./class-block.ts";
 import type { Content, Engine, StrictEntity } from "./engine.ts";
+import { byPath, type ChangeInput, homes, isInventory, pathKey, picksOf, picksOverMax, selectionsByPath, stepsOf } from "./picks-over-max.ts";
 import { isExpertise } from "./proficiencies.ts";
 import { isSoleSubracePick, withSoleSubrace } from "./race-step.ts";
 import { withoutOption } from "./reconcile.ts";
 import { proficiencyKind } from "./selection-control.ts";
-import { keyOf, optionsOf, rootOf, type StrictNode, selectionsOf } from "./strict.ts";
 
 /** A change that can remove picks. Each key is an option key, as the engine takes it. */
 export type PickChange =
@@ -24,6 +25,19 @@ export type PickChange =
   | { kind: "lower-level"; classKey: string; level: number }
   /** The class removed (removeClass). */
   | { kind: "remove-class"; classKey: string };
+
+/**
+ * A change of a starting equipment pick (ORC-565): `remove` are the picks that go first, and `add` the new pick, null
+ * for a click that only removes a pick. A selection of one pick loses its old pick to the new one by itself. `heading`
+ * is the heading of its section, such as "Cleric Weapon".
+ */
+export interface StartingPickChange {
+  kind: "starting-pick";
+  path: string[];
+  remove: string[];
+  add: string | null;
+  heading: string;
+}
 
 /** The button of the question that makes the change. */
 export type ChangeAction = "Replace" | "Remove" | "Change";
@@ -52,23 +66,28 @@ export interface ChangeQuestion {
   rows: RemovedRow[];
 }
 
-/** What planChange reads: the engine, the character, and the content that it builds against. */
-export interface ChangeInput {
-  engine: Engine;
-  entity: StrictEntity;
-  content: Content;
+/** The question before a change of a starting equipment pick: "Change Weapon to Warhammer?", and the items whose changes are lost. */
+export interface LostChangesQuestion {
+  title: string;
+  action: ChangeAction;
+  items: LostItem[];
 }
 
 export interface ChangePlan {
   /** The entity that the plan is for. */
   entity: StrictEntity;
-  /** The question to ask, or null when no pick goes: then the change asks nothing. */
-  question: ChangeQuestion | null;
+  /**
+   * The question to ask, or null when the change asks nothing: no pick goes, and no item goes that the user changed in
+   * the Inventory.
+   */
+  question: ChangeQuestion | LostChangesQuestion | null;
   /**
    * The entity paths of the picks that go (selection and option keys from the root): the picks that the change
    * itself removes, and the picks that the builder removes before it.
    */
   removed: string[][];
+  /** What the change loses besides picks, as a text for each: an item with its changes, or a fixed starting item. */
+  lost: string[];
   /**
    * The entity of the plan with the picks removed that the engine keeps, and then with the change. Throws as the engine
    * does. For another entity, make a new plan.
@@ -76,43 +95,9 @@ export interface ChangePlan {
   apply: () => StrictEntity;
 }
 
-/** The path of each option of the entity, at any depth, as selection and option keys from the root. A pick comes before the picks under it. */
-function picksOf(entity: StrictEntity): string[][] {
-  const walk = (node: StrictNode, at: string[]): string[][] =>
-    selectionsOf(node).flatMap((selection) =>
-      optionsOf(selection).flatMap((option) => {
-        const path = [...at, keyOf(selection), keyOf(option)];
-        return [path, ...walk(option, path)];
-      }),
-    );
-  return walk(rootOf(entity), []);
-}
-
 /** The number of levels of the class in the entity. */
 const levelsOf = (entity: StrictEntity, classKey: string) =>
   picksOf(entity).filter((path) => path.length === 4 && path[0] === "class" && path[1] === classKey && path[2] === "levels").length;
-
-/** The builder steps of the entity. */
-const stepsOf = ({ engine, entity, content }: ChangeInput): BuilderStep[] => builderSteps(engine.evaluate(entity, content).selections, templateShape(content));
-
-/**
- * Each selection of the steps, and the selections under its options, with the step that shows it. A selection that
- * moved to a step is in the selections of that step.
- */
-function homes(steps: BuilderStep[]): Map<BuilderSelection, StepName> {
-  const home = new Map<BuilderSelection, StepName>();
-  const seen = new Set<BuilderSelection>();
-  for (const step of steps) for (const node of treeNodes(step.selections, { seen })) home.set(node, step.name);
-  return home;
-}
-
-/** The selections of the steps by the text of their actualPath. */
-function byPath(steps: BuilderStep[]): Map<string, BuilderSelection> {
-  return new Map([...homes(steps).keys()].map((node) => [node.actualPath.join("/"), node]));
-}
-
-/** A top-level inventory list, such as Equipment: its items are not picks of an option. */
-const isInventory = (node: BuilderSelection) => node.actualPath.length === 1 && node.tags.includes("equipment");
 
 /** The engine's change, with no pick removed first. */
 function mutate(e: Engine, entity: StrictEntity, content: Content, change: PickChange): StrictEntity {
@@ -228,42 +213,6 @@ function rowsOf(paths: string[][], steps: BuilderStep[], own: string | null): Re
   return merged;
 }
 
-const pathKey = (path: string[]) => path.join("/");
-
-/** The selections of the steps of the entity by the text of their actualPath. */
-export const selectionsByPath = (input: ChangeInput): Map<string, BuilderSelection> => byPath(stepsOf(input));
-
-/**
- * The picks that cannot stay in their selection after a change (ORC-354). `was` and `now` are the selections before and
- * after the change (selectionsByPath), and `after` is the entity after it.
- *
- * * A selection that has more picks than its max after the change loses its last picks, as many as the change adds.
- * * A selection that the change closes loses each of its picks, also when it had more picks than its max before. The
- *   change closes a selection when the selection is not in the steps after it, or when its max goes from more than 0
- *   to 0, as the top-level ["feats"] selection, which stays in the steps with a max of 0. Such a selection keeps its
- *   picks in the entity when its path is not under the old option, such as the languages of a High Elf at
- *   ["languages"].
- *
- * The items of an inventory list do not count.
- */
-export function picksOverMax(was: Map<string, BuilderSelection>, now: Map<string, BuilderSelection>, after: StrictEntity): string[][] {
-  const left = new Set(picksOf(after).map(pathKey));
-  const over = (count: number, max: number | null) => (max === null ? 0 : Math.max(0, count - max));
-  const result: string[][] = [];
-  for (const path of new Set([...was.keys(), ...now.keys()])) {
-    const before = was.get(path);
-    const next = now.get(path);
-    // The path is a key of one of the two maps.
-    const node = (next ?? before)!;
-    if (isInventory(node)) continue;
-    const closed = next === undefined || (next.max === 0 && (before?.max ?? 0) > 0);
-    const picks = next?.selected ?? node.selected.filter((key) => left.has(pathKey([...node.actualPath, key])));
-    const extra = closed ? picks.length : over(picks.length, next.max) - (before === undefined ? 0 : over(before.selected.length, before.max));
-    if (extra > 0) result.push(...picks.slice(-extra).map((key) => [...node.actualPath, key]));
-  }
-  return result;
-}
-
 /**
  * The plan of a change: the picks that it removes, the question that names them, and the entity after it.
  *
@@ -283,10 +232,13 @@ export function picksOverMax(was: Map<string, BuilderSelection>, now: Map<string
  *   a different source. The fixed ones are the proficiencies that the change adds to the character with no picked
  *   skill, tool or language.
  *
- * The question is null when no pick goes. `apply` removes the picks that the engine keeps from the entity of the
- * plan, and then makes the change.
+ * The fixed starting items of the old class or background go too, with their facts (ORC-565). The question lists them
+ * beside the picks. A fixed item opens the question by itself only when the user changed it in the Inventory.
+ *
+ * The question is null when no pick and no changed item goes. `apply` removes the picks that the engine keeps from the
+ * entity of the plan, makes the change, and takes away what the lost starting items leave (withoutLostItems).
  */
-export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
+export function planChange(input: ChangeInput, change: PickChange): ChangePlan & { question: ChangeQuestion | null } {
   const { engine: e, entity, content } = input;
   const steps = stepsOf(input);
   const nodes = byPath(steps);
@@ -338,7 +290,7 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
   const kept = [...collisions, ...overMax];
   // With no pick over a max, the change is the one made above. A change that the engine refuses is made again, so that
   // apply throws with its message.
-  const apply = () =>
+  const changed = () =>
     overMax.length === 0 && after !== null
       ? after
       : mutate(
@@ -347,10 +299,19 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
           content,
           change,
         );
+  // The starting equipment of the old option: its fixed items, and the character that keeps only its other picks.
+  const fixed = after === null ? [] : lostFixedItems(input, after);
+  const startingPicks = dropped.filter((path) => isStartingSelection(nodes.get(pathKey(path.slice(0, -1)))!));
+  const apply = () => {
+    const next = changed();
+    const keeps = startingPicks.reduce((result, path) => withoutOption(result, path), entity);
+    return withoutLostItems({ before: input, after: next, kept: keeps }, fixed);
+  };
   const removed = [...dropped, ...overMax, ...collisions];
-  if (removed.length === 0) return { entity, question: null, removed, apply };
+  const lost = fixed.map(({ identity, name, changed }) => `${identity ?? name}: ${changed}`);
+  if (removed.length === 0 && !fixed.some((item) => item.changed)) return { entity, question: null, removed, lost, apply };
 
-  const replaced = dropped.length + overMax.length > 0;
+  const replaced = dropped.length + overMax.length + fixed.length > 0;
   const title = (() => {
     switch (change.kind) {
       case "pick":
@@ -369,5 +330,62 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan {
     change.kind === "lower-level" || change.kind === "remove-class" ? "Remove" : change.kind === "replace-class" || replaced ? "Replace" : "Change";
   // The class of the change: its levels need no class name in the question.
   const own = change.kind === "pick" ? (change.path[0] === "class" ? change.path[1] : null) : change.kind === "replace-class" ? change.from : change.classKey;
-  return { entity, question: { title, action, rows: rowsOf(removed, steps, own) }, removed, apply };
+  return {
+    entity,
+    question: {
+      title,
+      action,
+      rows: withFixedItems(
+        rowsOf(removed, steps, own),
+        fixed.map(({ name }) => name),
+      ),
+    },
+    removed,
+    lost,
+    apply,
+  };
+}
+
+/** The rows with the fixed starting items after the rows of the Equipment step, in the order of the steps: "Starting equipment: Shield". */
+function withFixedItems(rows: RemovedRow[], names: string[]): RemovedRow[] {
+  if (names.length === 0) return rows;
+  const row: RemovedRow = { place: EQUIPMENT_STEP, selection: "Starting equipment", picks: names };
+  const later = STEP_NAMES.slice(STEP_NAMES.indexOf(EQUIPMENT_STEP) + 1) as string[];
+  const at = rows.findIndex(({ place }) => later.includes(place));
+  return at < 0 ? [...rows, row] : [...rows.slice(0, at), row, ...rows.slice(at)];
+}
+
+/** The heading of a starting equipment section in a title, without the name of its class or background: "Cleric Weapon" is "Weapon". */
+function titleHeading(heading: string, sources: string[]): string {
+  const source = sources.find((name) => heading.startsWith(`${name} `));
+  return source === undefined ? heading : heading.slice(source.length + 1);
+}
+
+/**
+ * The plan of a change of a starting equipment pick (ORC-565, character-builder.md "The starting equipment"). The
+ * question lists the items that the character loses with a change from the Inventory, and is null when there is none:
+ * the picks under the old pick go with no question. `apply` makes the change and takes away what the lost items leave.
+ */
+export function planStartingPick(input: ChangeInput, change: StartingPickChange): ChangePlan & { question: LostChangesQuestion | null } {
+  const { engine: e, entity, content } = input;
+  const { path, remove, add } = change;
+  const made = () => {
+    const less = remove.reduce((next, key) => e.deselect(next, path, key, content) as StrictEntity, entity);
+    return add === null ? less : (e.select(less, path, add, content) as StrictEntity);
+  };
+  let after: StrictEntity | null = null;
+  try {
+    after = made();
+  } catch {
+    // The engine refuses the change: apply makes it again, so that it throws with the message.
+  }
+  const items = after === null ? [] : lostPickItems({ before: input, after });
+  const apply = () => withoutLostItems({ before: input, after: after ?? made() });
+  const lost = items.map(({ identity, changes }) => `${identity}: ${changes}`);
+  if (items.length === 0) return { entity, question: null, removed: [], lost, apply };
+  const selection = selectionsByPath(input).get(pathKey(path));
+  const nameOf = (key: string) => selection?.options.find((option) => option.key === key)?.name ?? key;
+  const title =
+    add === null ? `Remove ${remove.map(nameOf).join(", ")}?` : `Change ${titleHeading(change.heading, selection?.sources ?? [])} to ${nameOf(add)}?`;
+  return { entity, question: { title, action: add === null ? "Remove" : "Change", items }, removed: [], lost, apply };
 }

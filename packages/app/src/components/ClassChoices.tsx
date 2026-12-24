@@ -17,8 +17,8 @@ import { SelectionControl, usePick, useUnavailable } from "./SelectionControl.ts
 import { Comma } from "./selection-heading.tsx";
 
 /**
- * The choice rows of the picked class option, in groups by level with "Level 3" at the left, or the one row "No
- * choice at this level." for a class with no choice. Each row is open or closed by its own state (ChoiceRowView).
+ * The choice rows of the picked class option, in groups by level with "Level 3" at the left, or the one row "This
+ * class has nothing to choose at this level." for a class with no choice at its levels. Each row is open or closed by its own state (ChoiceRowView).
  */
 export function ClassChoices({ option }: { option: BuilderOption }) {
   const levels = useMemo(() => choiceLevels(option), [option]);
@@ -27,7 +27,7 @@ export function ClassChoices({ option }: { option: BuilderOption }) {
       {levels.length === 0 ? (
         <div className="grid grid-cols-[62px_minmax(0,1fr)] border-t border-rule-strong @max-[479px]/choices:grid-cols-1">
           <span className="@max-[479px]/choices:hidden" />
-          <p className="flex min-h-[42px] items-center font-sans text-[13.5px] text-ink-muted">No choice at this level.</p>
+          <p className="flex min-h-[42px] items-center font-sans text-[13.5px] text-ink-muted">This class has nothing to choose at this level.</p>
         </div>
       ) : (
         levels.map(({ level, rows }) => (

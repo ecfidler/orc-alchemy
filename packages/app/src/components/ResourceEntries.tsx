@@ -1,7 +1,7 @@
 // The resources in the box of "Features & traits" (features-and-traits.md, "The resource control" and "The All tab";
 // ORC-469): the section Resources, with one bubble for each count, and the cost button of an option, also of a slot
 // cost (ORC-470).
-import { CostButton, CostMenu, UseBubble } from "@orc-alchemy/ui";
+import { CostButton, CostMenu, MAX_CIRCLES, UseBubble } from "@orc-alchemy/ui";
 import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
 import type { SheetFeature } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
@@ -17,7 +17,7 @@ export const RESOURCES_TITLE = "Resources";
 const countProps = ({ resource, count, spent }: ResourceEntry, onUses: SheetPlay["onUses"] | undefined) => {
   if (count.amount === UNLIMITED) return { unlimited: true as const };
   const change = { spent, onSpentChange: onUses && ((next: number) => onUses(count.id, next)) };
-  return count.amount > 8 ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
+  return count.amount > MAX_CIRCLES ? { pool: count.amount, unit: resource.unit.many, ...change } : { uses: count.amount, ...change };
 };
 
 /**
@@ -85,7 +85,7 @@ const USE = { one: "use", many: "uses" };
 /**
  * The cost button of an option. In the All tab (`form` "all") it names the resource and shows no count, "1 ki point"
  * or "1 Channel Divinity", and "Spend ki points…" for a cost that the player chooses. In a class tab ("tab") it shows
- * "1 ki point" or "1 use", and "Spend…" for a chosen cost. It is disabled when the count left is below the cost. A
+ * "1 ki point" or "1 use", and also "Spend ki points…" for a chosen cost (ORC-573). It is disabled when the count left is below the cost. A
  * click spends the cost from the count of the resource, once for a shared count; from an Unlimited resource it
  * changes no count. A slot cost has the button "Spend a slot" (SlotCost). An option with no cost, an option whose
  * resource the character does not have, and a sheet with no play have no button.
@@ -107,16 +107,7 @@ export function optionCost(feature: SheetFeature, { resources, slots, onCost }: 
         ? { id: count.id, spent: null, status: costStatus(feature.name, amount, resource.unit, UNLIMITED) }
         : { id: count.id, spent: spent + amount, status: costStatus(feature.name, amount, resource.unit, left - amount) },
     );
-  return (
-    <CostButton
-      name={feature.name}
-      cost={cost.kind === "chosen" ? "choose" : cost.amount}
-      left={left}
-      unit={unit}
-      label={cost.kind === "chosen" && form === "all" ? `Spend ${unit.many}…` : undefined}
-      onSpend={spend}
-    />
-  );
+  return <CostButton name={feature.name} cost={cost.kind === "chosen" ? "choose" : cost.amount} left={left} unit={unit} onSpend={spend} />;
 }
 
 /** The text of the button of a slot cost. It is also the title of its menu. */

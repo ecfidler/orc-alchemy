@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T08:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-22T03:04:39Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -44,7 +44,7 @@ pages. This document links to them and does not copy them:
 
 * [Compendium spec](compendium.md): the lists and the entries of
   Weapons, Armor, Gear and Magic items.
-* [Homebrew forms spec](homebrew-forms.md): the Uses section of the
+* [Homebrew forms spec](homebrew-forms.md): the Interactivity section of the
   magic item form and the page "Review abilities: Magic items".
 * [Character builder spec](character-builder.md): the Equipment step
   with the Inventory part, and the size control of the race step.
@@ -89,7 +89,7 @@ Do not copy these parts of the prototypes:
 **Custom item**, **Item notes**, **Consumable**, **Unit name**, **Base
 item**, **Item view**, **Total weight**, **Carrying capacity**, **Size
 for the capacity**, **Variant encumbrance** and **Coins**. It also
-defines **Uses**, **Option**, **Use bubble**, **Resource**, **Dawn**,
+defines **Interactivity**, **Uses**, **Option**, **Use bubble**, **Resource**, **Dawn**,
 **Play state** and **Sheet change**.
 
 In this document, the **box** is the Equipment box of the sheet. The
@@ -107,7 +107,7 @@ The **identity** of an item is a term of this spec only. See
   of the data fits 2024. [What 2024 needs](#what-2024-needs) lists the
   rest.
 * The sheet, the builder and the Compendium change. The homebrew magic
-  item form gets a Uses section.
+  item form gets an Interactivity section.
 * The app keeps the SRD 5.1 data of the items that the engine does not
   give (the uses, the consumable items, the missing weights and the gear
   categories) in one place: the 2014 content of the port,
@@ -135,7 +135,7 @@ These rules of the owner come up most often here:
   when the user changes it. The app reads an old value as it is.
 * **One form for one job.** The popup, the Equipment step of the
   builder and the magic item form share the list, the item panel, the
-  list to add from and the uses form. Each is built one time.
+  list to add from and the interactivity form. Each is built one time.
 
 # Items
 
@@ -209,8 +209,8 @@ character carries each item of the Inventory.[^orc-523]
   the worn pair, stored as `worn-armor` and `wielded-shield`. A
   character has one equipped armor and one equipped shield at most. To
   equip a second armor takes off the first one, with no question. The
-  toast names the two items: "Hide armor equipped in place of Leather
-  armor."
+  toast names the two items by their item names: "Hide equipped in
+  place of Leather."
 * **Magic items.** Each magic item has an equip control, also a magic
   item with only text. For a magic weapon, a magic armor or a magic
   shield, the app keeps the stored flag the same as the equipped state,
@@ -232,7 +232,7 @@ Scenarios:
   table has no Dagger row.
 * **Given** a character with Leather armor equipped, **when** the user
   equips Hide armor, **then** the Leather armor is not equipped and the
-  toast says "Hide armor equipped in place of Leather armor."
+  toast says "Hide equipped in place of Leather."
 * **Given** an Armor of Resistance that is not equipped, **when** the
   sheet builds, **then** the character has no resistance from it.
 
@@ -311,9 +311,13 @@ Scenarios:
 
 # The uses of an item
 
+The interactivity of an item is what it does on the sheet: its count of
+uses, its recharge, and its options with their costs. "Use" stays the
+unit of a count (ORC-547).[^orc-547]
+
 ## The parts of the uses
 
-The uses of an item have the shape of a resource, without the amounts by
+The interactivity of an item has the shape of a resource, without the amounts by
 level, the die and the facts.[^orc-524]
 
 | Part | What it holds | Example |
@@ -353,10 +357,10 @@ type ItemOption = {
 };
 ```
 
-The app reads the shape of the port
+The facts of a character have this shape. The SRD data and the record of a
+homebrew magic item have the shape of the port
 ([2014 engine spec § Magic item charges, uses, and attunement](2014-engine.md#magic-item-charges-uses-and-attunement)),
-so the record of a homebrew magic item and the facts of a character
-have the same shape as the SRD data.
+and the app reads that shape into this one ([The record](#the-record)).
 
 ## The source of the uses
 
@@ -370,6 +374,9 @@ The first source in this order that has a value wins.[^orc-527]
 | 4 | The item data of `srd51.json` | An SRD magic item, and the SRD gear with uses or that is consumable |
 
 * The app reads no count of an item from the engine.
+* For a homebrew magic item with the key of an SRD item, the character has
+  the SRD item, thus the uses are those of the SRD item
+  ([Compendium § Two items with the same key](compendium.md#two-items-with-the-same-key)).
 * Uses by hand take the place of the uses of the source as a whole. The
   user can go back to the source (see [The uses form](#the-uses-form)).
 * A change in the magic item form shows on each character that has the
@@ -432,7 +439,7 @@ expect that word (ORC-532).
   Firearm bullet is one of the engine names outside SRD 5.1, and
   `srd51.json` has its record.
   The Healer's kit has 10 uses with no recharge, and is not consumable.
-* The custom item, the magic item form and the uses form have the
+* The custom item, the magic item form and the interactivity form have the
   checkbox "Consumable". The user can mark each item of a character by
   hand.
 * A consumable item has no count. It has a **Use** button in the box,
@@ -462,10 +469,10 @@ Scenarios:
   [Features and traits spec § The count](features-and-traits.md#the-count):
   circles for 8 uses or fewer, else the number with a minus and a plus,
   and a click on the number opens the count popup with Spend, Regain
-  and Set. The box shows at most 4 circles
+  and Set to. The box shows at most 4 circles
   ([A line of the box](#a-line-of-the-box)).
 * **An option** spends from the count with a cost button, as an option of
-  a resource: "1 charge", "3 charges", "Spend…". A button with too few
+  a resource: "1 charge", "3 charges", "Spend charges…". A button with too few
   uses is disabled.
 * **Equipped or not.** The uses of an item come back on a rest, and the
   count shows, when the item is equipped and when it is not.
@@ -502,7 +509,7 @@ the item gives the rule.
 * Charges that an event gives or takes, for example the Spell Absorption
   of the Staff of the Magi.
 * The limits of a cost that the player chooses, for example "1 to 3
-  charges". "Spend…" stops only at the count that is left.
+  charges". "Spend charges…" stops only at the count that is left.
 * A cost for a time, for example 1 charge for each hour of the Ivory
   Goats.
 * An option with a cost and its own limit, for example the wish of the
@@ -523,7 +530,7 @@ holds it, and no Compendium page shows it.
 | Weight of one | Optional, in lb. The total counts it times the quantity. The panel shows "0.5 lb. each" and "1.5 lb. in all". |
 | Cost | Optional, in gp. It never changes the coins. |
 | Notes | Optional plain text. For a custom item it is the only text. |
-| Uses | Optional, with the fields of [The uses form](#the-uses-form), and the checkbox Consumable |
+| Interactivity | Optional, with the fields of [The uses form](#the-uses-form), and the checkbox Consumable |
 
 * The type line of the panel says "Custom item, gear" or "Custom item,
   treasure".
@@ -538,7 +545,7 @@ holds it, and no Compendium page shows it.
   only a name comes back from the engine with the quantity 0.
 * **The writers keep the id.** The app writes each change of a custom
   item by its id, and keeps the keys of the element that it does not
-  change. `changeCustomItem` and `removeCustomItem` of today change.
+  change.
 
 Scenarios:
 
@@ -577,11 +584,19 @@ the user changed: the quantity, the equipped state and the removal.
 * The weight counts the quantity that the row shows. A removed item does
   not count.
 * When the user changes the pick in the builder, the app removes the
-  `picked` facts and the uses by hand of the items of the old pick. The
+  `picked` facts, the uses and Consumable by hand, and the spent uses of
+  the items that the character no longer has. A lost armor or shield
+  leaves the worn pair, and a lost magic item is no longer attuned. An
+  item that a different pick still gives keeps its changes. The
   notes stay in the record under the identity, so they show again when
   the item comes back. The builder asks first when an item of the old
   pick has a change that the new pick loses
   ([Character builder § The starting equipment](character-builder.md#the-starting-equipment)).
+* The same clean-up happens when the class or the background of the pick
+  is replaced, and when a save of the Customize dialog drops the pick. The
+  Customize dialog asks no second question: it names the picks that go.
+* A change of a pick hides the toast of a removed item, so its Undo does
+  not bring back an item or a change that went with the pick.
 * An item of the fixed starting equipment, such as the Shield of a
   Cleric, is a stored item with a starting flag. It needs none of this.
 * Each item of a starting pack is its own row.
@@ -614,7 +629,7 @@ Scenarios:
 * **Given** 20 arrows (1 lb.), a Shield (6 lb.) and 100 gp, **when** the
   weight popup opens, **then** Items is "7 lb.", Coins is "2 lb." and
   Total is "9 lb."
-* **Given** a Lute, **when** the panel shows it, **then** the weight is
+* **Given** a Dice set, **when** the panel shows it, **then** the weight is
   a dash and the total does not change.
 
 ## The carrying capacity
@@ -635,7 +650,10 @@ Scenarios:
 * A race with a trait such as Powerful Build: the user sets the size one
   step larger, one time.
 * The character record keeps the choice, and it goes with an export.
-  With no choice stored, the size of the race applies.
+  With no choice stored, the size of the race applies. A choice equal to
+  the size of the race is not stored, so the field follows a new race.
+* The field is disabled until the races load. When they cannot load, the
+  field starts empty, and the record keeps each choice.
 * The sheet and the popup have no size control. The owner put it in the
   builder, because the user sets it one time (ORC-531).
 
@@ -651,6 +669,12 @@ Scenarios:
   times). The size factor applies to the three limits.
 * The mark changes no value of the sheet: no speed and no roll. The text
   of the rule says what each step does.
+* The text under the switch is: "An optional rule. Carrying over 5 times
+  your Strength score in pounds drops your speed by 10 feet. Carrying
+  over 10 times your Strength score drops it by 20 feet, and gives you
+  disadvantage on ability checks, attack rolls and saving throws that
+  use Strength, Dexterity or Constitution. The sheet shows a mark beside
+  the weight. It does not change your speed or your rolls."
 * The switch changes nothing for the Strength column of the armor.
 * The app uses `computeEncumbranceStatus2014` of the port for the step.
 
@@ -700,7 +724,7 @@ the look.
 * **The count in the box** shows at most 4 circles, so that no line
   takes two rows (the owner's note). An item with 5 uses or more shows
   the number in a pill. A click on the number opens the count popup with
-  Spend, Regain and Set. This is an exception to the rule "circles for 8
+  Spend, Regain and Set to. This is an exception to the rule "circles for 8
   or fewer" of
   [Page rules § One form for one job](page-rules.md#one-form-for-one-job):
   the reason is the width of a line of the box (ORC-529). A click on a circle spends or gives back one
@@ -731,8 +755,10 @@ the look.
 * **The weight line** is always there: "Weight" and "96 / 135 lb." The
   mark is before the numbers ([The mark](#the-mark)). A click on the line
   opens the weight popup.
-* **The link "Inventory"** in the footer opens the popup with the first
-  item in the panel.
+* **The link "Inventory"** is at the end of the label row, below the
+  weight line. It opens the popup with the first item in the panel. The
+  weight line keeps one line with a mark, thus the box keeps its height
+  when the mark comes or goes, and when the Inventory loads (ORC-570).
 * **The Gold box** is a button with the hover ring, and the corner mark
   on a touch screen. It opens the coin popup.
 
@@ -763,7 +789,9 @@ The Inventory is a popup with all the items of the character.[^orc-530]
 
 * The frame is the wide dialog of the Spells panel: a header, a bar, the
   list at the left and the panel at the right, with no footer. The X,
-  Esc and a click outside close it.
+  Esc and a click outside close it. In a narrow popup with two panes the
+  list gives way first: it is 240px to 340px wide, and the panel keeps
+  290px.
 * The doors:
 
 | Door | The popup opens with |
@@ -830,7 +858,9 @@ The panel shows one item, from the top:
    "Remove", a ghost button, at the right.
 
 * The type line says if the item is a custom item ("Custom item, gear")
-  or a homebrew item ("Homebrew").
+  or a homebrew item. A homebrew item shows "Homebrew", then the line of
+  the item view with a lowercase first letter: "Homebrew, wand, rare". A
+  homebrew item with no record shows "Homebrew".
 * **The link** is "Open in the Compendium". When the entry has a
   different name, it names the entry: 'Open "Weapon, +1" in the
   Compendium'. The link opens the entry in the same tab. An item with no
@@ -880,18 +910,19 @@ Scenarios:
 * The quantity box shows the count with the count rule, the cost buttons of the
   options, the Use button of a consumable item, and the tag "Comes back"
   with the recharge.
-* Under the count is a link: "Change uses", or "Add uses" on an item with
-  none.
-* When the uses are set by hand, a second link goes back to the source:
-  "Back to the SRD uses" or "Back to the homebrew uses". A custom item
-  has "Remove the uses" in its place.
+* Under the count is a link: "Change interactivity", or "Add
+  interactivity" on an item with none (ORC-547).
+* When the interactivity is set by hand, a second link goes back to the
+  source: "Back to the SRD interactivity" or "Back to the homebrew
+  interactivity". A custom item has "Remove the interactivity" in its
+  place.
 
 ## The uses form
 
-* "Change uses" or "Add uses" opens the uses form in the quantity box,
-  in the place of the quantity and the uses. The item text moves
-  down. The form has Save and Cancel at its end.
-* The fields are those of the Uses section of the magic item form,
+* "Change interactivity" or "Add interactivity" opens the interactivity
+  form in the quantity box, in the place of the quantity and the uses.
+  The item text moves down. The form has Save and Cancel at its end.
+* The fields are those of the Interactivity section of the magic item form,
   built one time: "Uses", "Unit name", "Recharges" (Short rest, Long
   rest, Dawn, Turn, None, Other), "When the uses come back" (for Other),
   "Regains" (All, A number, A roll), "Roll", "Consumable", and "Options"
@@ -899,19 +930,19 @@ Scenarios:
   option". See
   [Homebrew forms § The Uses section of the magic item form](homebrew-forms.md#the-uses-section-of-the-magic-item-form).
 * Save writes the uses into the facts of the item. The toast says
-  "Staff of Fire: the uses are set by hand."
-* "Back to the SRD uses" removes the uses by hand. The toast says "Staff
-  of Fire: back to the SRD uses." with Undo (page rules, a removal).
+  "Staff of Fire: the interactivity is set by hand."
+* "Back to the SRD interactivity" removes the uses by hand. The toast
+  says "Staff of Fire: back to the SRD interactivity." with Undo (page rules, a removal).
 * The builder has the form too. It has no control that spends a use.
 
 Scenarios:
 
 * **When** the user sets the Staff of Fire to 12 charges and saves,
   **then** the count shows 12 and the toast says "Staff of Fire: the
-  uses are set by hand."
-* **When** the user clicks "Back to the SRD uses", **then** the count
+  interactivity is set by hand."
+* **When** the user clicks "Back to the SRD interactivity", **then** the count
   shows 10 and the toast has an Undo button.
-* **Given** a Lantern with no uses, **when** the user clicks "Add uses",
+* **Given** a Lantern with no uses, **when** the user clicks "Add interactivity",
   **then** the form opens with empty fields.
 
 ## Remove an item
@@ -922,7 +953,7 @@ The rule is [Page rules § A removal](page-rules.md#a-removal).
   water removed." with Undo.
 * An item with Notes or uses by hand asks first. The dialog title is
   "Remove Shrine water?", the list starts "These go with the item:" and
-  names "The notes" and "The uses that you set by hand". Cancel is the
+  names "The notes" and "The interactivity that you set by hand". Cancel is the
   solid button with the focus.
 * The facts of the item go with it, and Undo brings them back. The spent
   count stays in the record.
@@ -954,18 +985,23 @@ add from.
   A click on a row shows the item in the panel, with "In the inventory:
   2" and the button "Add to the inventory". The plus at the end of a row
   adds the item with no read.
-* The bar shows a solid "Done" and the count of this visit: "2 added".
+* The bar shows a solid "Done" and the count of this visit: "2 items added" (ORC-573).[^orc-573]
   Done goes back to the list of the character.
 * After an add, the popup stays in the list to add from. The toast says
-  "Rope, hempen (50 feet) added." For an item that the character has,
-  the add takes 1 more: "Dagger added. The character has 3."
+  "Rope, hempen added." For an item that the character has,
+  the add takes 1 more: "Dagger added. The character has 3." A new item
+  is not equipped.
+* A search shows at most 50 item rows. When it finds more, the line "Type
+  more to see more items." is after the rows.
 * **Magic items** have one row for each name, not for each engine option.
   A name with more than one option ("Weapon, +1") has no plus. Its row
   shows the count of base items: "15 base items". Its panel has the
   field "Base item". "Add to the inventory" stores the engine option of
   that base item.
 * The homebrew magic items that are on are rows of Magic items, with the
-  tag "Homebrew".
+  tag "Homebrew". A homebrew item with the key of an SRD item has no row
+  of its own: the row is the SRD item, which the character gets
+  ([The source of the uses](#the-source-of-the-uses)).
 * The engine items outside SRD 5.1 are rows of their type, with no link
   in their panel.
 * **A typed name.** When the search has text, the first row is the text
@@ -1069,9 +1105,11 @@ opens.
 | Weapon | The line, for example "Martial melee weapon". The facts Damage ("1d8 slashing"), Properties ("Versatile (1d10)", "Thrown (range 20/60)"), Weight and Cost. Then the part "Properties": the name and the SRD text of each property of the weapon, and the special text of the Lance and the Net. |
 | Armor | The line, for example "Medium armor" or "Shield". The facts Armor Class ("14 + Dex modifier (max 2)"), Strength, Stealth, Weight and Cost. Then the SRD sentence of the armor. |
 | Gear | The category as the line. The facts Weight and Cost. Then the SRD text. A pack lists its contents as links to the gear entries. |
-| Magic item | The SRD line, for example "Wondrous item, rare (requires attunement by a spellcaster)". The fact "Base items" when the name has more than one option. The facts Weight and Cost when the data has them. Then the text from the engine. |
+| Magic item | The SRD line, for example "Wondrous item, rare (requires attunement by a spellcaster)". The fact "Base items" when the name has more than one option. The facts Weight and Cost when the data has them. Then the text from the engine. A homebrew item shows the facts that [Compendium § The item types](compendium.md#the-item-types) gives. That section also has the rule for the commas in "Base items". The Inventory also shows the weight of the base item of a homebrew weapon or armor, and the Compendium entry does not. |
 | Treasure | The name and the quantity. A gem has its Notes. |
 
+* The facts are in a grid of two columns, as the facts of a spell. A
+  fact that holds a list (Contents, Base items) has a row of its own.
 * A fact that an item does not have gets no line.
 * The Wikipedia link of a weapon in the engine data does not show.
 * The cost shows in each place where the data has it. The app keeps no
@@ -1104,6 +1142,10 @@ while its item is equipped.[^orc-527]
   Charming. The item shows its one count. The six engine items outside
   SRD 5.1 with a count keep their entry until the cutover
   ([The item data](#the-item-data)), so ORC-527 counts 21 in all.
+  The names in `replacesEngineFeatures` are the names of the port, and
+  the engine has other names for 11 of the 15. Thus the app matches by
+  the item: the entry with a count of an item whose record has the field
+  goes.
 * **Two entries stay as text with no count:** the reaction of the Staff
   of the Magi and the bonus action of the Boots of Speed. Their engine
   count is not a count of the item, so the app shows no circles for
@@ -1129,6 +1171,10 @@ they do for a feature ([Sheet interactivity § Rests](sheet-interactivity.md#res
   field of the item: "1d6 + 4". The field starts at the smaller of the
   spent count and the highest result of the roll. The field stops at the
   spent count.
+* **A roll at a short rest or a long rest** has no field. The rest gives
+  back the highest result of the roll, and the user corrects the count by
+  hand. No SRD item has such a roll. Uses set by hand, a custom item and a
+  homebrew magic item can have it.
 * A rest reads the items that the character has now. A removed item
   does not change.
 
@@ -1150,7 +1196,7 @@ shows [the item view](#the-item-view), the same part as the item panel.
 
 # The magic item form
 
-The magic item form gets a Uses section as its last section, and magic
+The magic item form gets an Interactivity section as its last section, and magic
 items get the page "Review abilities: Magic items" (ORC-532).[^orc-532]
 The home of their rules is the
 [Homebrew forms spec](homebrew-forms.md#the-uses-section-of-the-magic-item-form).
@@ -1202,7 +1248,11 @@ type ItemFacts = {
   entry.
 * **The homebrew record** of a magic item gets the keys
   `orc-alchemy.items/uses` (the uses) and `orc-alchemy.items/consumed`
-  (the checkbox Consumable). The port reads the same keys.
+  (the checkbox Consumable). The port reads the same keys, and the stored
+  uses have the shape of the port. A count has its unit, its recharge and
+  what comes back: "use", "none" and "all" when the user leaves them empty.
+  A cost that the player chooses is "chosen", or the range that the record
+  has. A save keeps the keys of the stored uses that the app does not know.
 * **The old app and the export.** The name and the quantity of a custom
   item stay where the old app reads them. The id, the type Treasure of a
   new item and the values above are keys that the old app does not know.
@@ -1239,9 +1289,27 @@ The missing costs of the SRD weapons, armor and gear go into
 * The popup is a dialog with a name, "Inventory". The focus goes to the
   search field when the popup opens with the list, and to the panel
   heading when it opens with an item. Esc closes it, and the focus goes
-  back to the door.
+  back to the door. In a search field with text, Esc clears the text
+  first.
 * The list is a list of buttons, in groups with headings. Arrow keys
   move between rows. Enter shows the item in the panel.
+* When a click takes its own control away, the focus stays in the popup.
+  It moves only when no element has it:
+
+  | The click | The focus goes to |
+  | --- | --- |
+  | Save or Cancel of the uses form, or the link back to the source | The link that opens the uses form |
+  | Save or Cancel of the form of a custom item | Edit |
+  | "Add to the inventory" or Cancel of the form of a new custom item | The search field "Search all items" |
+  | The row of a type in the list to add from | The first row of the type |
+  | "All types" | The row of that type |
+  | Remove | The search field "Search items" |
+
+* These moves do not need a lost focus. "Done" gives the focus to
+  "+ Add item". Undo and the X of the toast give the focus back to the
+  element that had it before. On a phone, an item that opens gives it to its heading.
+  "Back to the list" gives it to the row of the item, and in the list to
+  add from to the search field.
 * The checkbox "Equipped" or "Attuned" has the name of the item in its
   name: "Equipped: Longsword".
 * A count reads as "7 of 10 charges left". A cost button reads its text.
@@ -1329,8 +1397,8 @@ document:
 
 **[Homebrew forms spec](homebrew-forms.md)**
 
-* § Magic item: the Uses section.
-* A new section: the Uses section of the magic item form.
+* § Magic item: the Interactivity section.
+* A new section: the Interactivity section of the magic item form.
 * A new section: the page "Review abilities: Magic items".
 
 **[Character builder spec](character-builder.md)**
@@ -1344,15 +1412,19 @@ document:
 goes, and [Page rules](page-rules.md#where-a-value-is-kept) gets a
 different example.
 
-These specs change with the code, in the build tickets:
+The build tickets of the box and of Equip changed this spec with the
+code:
 
-* **[Theme spec](theme.md)**, § Equipment and § Use bubble: the group
-  Equipped, the limit of 4 circles for a count in a line of the box
-  beside the rule of 8 circles of the Features list, the Use button,
-  the footer of the box, "Gear" in place of "Other", and the note
-  "(equipped)" that goes. § Left column: "Each carried weapon has a row
-  in Attacks" becomes "Each equipped weapon", and the sentence on the AC
-  pick goes. The build tickets of the box and of Equip make the change.
+* **[Theme spec](theme.md)**, § Use bubble: the limit of 4 circles for a
+  count in a line of the box, beside the rule of 8 circles of the
+  Features list, and the Use button. § Left column, the item Equipment:
+  the group Equipped and the footer of the box. The note "(equipped)",
+  the sentence on the AC pick and the sentence "Each carried weapon has a
+  row in Attacks" are gone. [Equipped](#equipped) gives the rule for the
+  weapons in Attacks.
+
+This spec changes with the code of the port:
+
 * **[2014 engine spec](2014-engine.md):** the port takes the decisions of
   this map that its spec does not have. A ticket of the 2014 port lists
   them: no weapon hands, attune past the limit with the effects on, the
@@ -1385,7 +1457,7 @@ order, Linear wins.
    and the switch.
 7. **The Compendium.** Weapons, Armor and Gear. Magic items with the
    homebrew entries.
-8. **The homebrew forms.** The Uses section of the magic item form. The
+8. **The homebrew forms.** The Interactivity section of the magic item form. The
    suggestions and the page "Review abilities: Magic items".
 9. **The last pass.** The phone layout, the keyboard, an end-to-end pass
    and the docs.
@@ -1451,4 +1523,6 @@ smallest choice that agrees with the written rules.
 [^orc-530]: Prototype the Inventory popup, <https://linear.app/orc-alchemy/issue/ORC-530>
 [^orc-531]: Prototype the changes to an item in the Inventory, <https://linear.app/orc-alchemy/issue/ORC-531>
 [^orc-532]: Prototype the Uses section of the magic item form, <https://linear.app/orc-alchemy/issue/ORC-532>
+[^orc-547]: Review the word "uses" in the texts that the user reads, <https://linear.app/orc-alchemy/issue/ORC-547>
+[^orc-573]: Make vague labels specific on each page of the site, <https://linear.app/orc-alchemy/issue/ORC-573>
 [^orc-533]: The Equipment step of the builder with the Inventory part, <https://linear.app/orc-alchemy/issue/ORC-533>

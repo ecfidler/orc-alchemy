@@ -75,7 +75,7 @@ const UNLOCK_LEVELS = range(1, 21).map((n): [number, string] => [n, `Level ${n}`
 /**
  * The spells, as the old option-spells: one row for each. "Add a spell"
  * shows a blank row, which is stored only when one of its fields is set, as
- * the old blank last row. "Unlocks at" gates the spell by character level;
+ * the old blank last row. "At character level" gates the spell by character level;
  * the spell's own level only filters the spell list. Under 640px, the
  * ability select and the spell select each go on a line of their own
  * (ORC-512).
@@ -106,12 +106,12 @@ export function Spells({ edit, lists, legend = "Spells" }: { edit: Edit; lists: 
               className={`grid grid-cols-[max-content_max-content_minmax(0,1fr)_auto] items-end gap-x-[10px] gap-y-2 border-b border-rule pb-2 sm:max-[719px]:grid-cols-[max-content_max-content_max-content_minmax(0,1fr)_auto] sm:border-b-0 sm:pb-0 ${ROW_IN_LIST} ${rowLabels(i > 0)}`}
             >
               <SelectField
-                label="Unlocks at"
+                label="At character level"
                 name={`Spell ${n} unlocks at`}
                 value={spell[tag("level")]}
                 options={UNLOCK_LEVELS}
                 onSelect={(v) => set(["level"], v)}
-                placeholder="-"
+                placeholder="Pick a level"
               />
               <SelectField
                 label="Spell level"

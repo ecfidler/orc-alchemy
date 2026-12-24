@@ -16,7 +16,8 @@
       "!**/*.strict.json",
       "!**/.impeccable",
       "!packages/engine/content",
-      "!packages/engine/src/srd52/fixtures"
+      "!packages/engine/src/srd52/fixtures",
+      "!packages/engine/src/rules2014/fixtures"
     ]
   },
   "formatter": {

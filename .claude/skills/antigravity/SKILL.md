@@ -2,7 +2,7 @@
 name: "antigravity"
 description: "Claude Code only, never Antigravity itself. Give a task to Google Antigravity through its headless CLI `agy -p`. Use when I ask for Antigravity, a second opinion or a second review from another model, or a task for Antigravity in a worktree."
 disable-model-invocation: false
-version: "0.4.0"
+version: "0.4.1"
 ---
 
 **For Claude Code only.** If you are Antigravity, ignore this skill and do not run `agy`.
@@ -45,7 +45,7 @@ Write the brief to `$R/brief.md` with Write, or with a quoted heredoc (`cat > "$
 - the files, the issue (`ORC-nn`), or the input file to read;
 - the non-interactive rule: "This is a non-interactive headless run. Do not ask clarifying questions or call `ask_question`. Make reasonable assumptions, list them under Open Questions, and complete the task. Do not run `agy` and do not use the `antigravity` skill.";
 - scope and boundaries. For a read-only task: "Read the diff and surrounding files, verify every `file:line` against the working tree, and leave all files unchanged. Do not call MCP tools." For a write task: "Edit only files in this worktree. Leave changes uncommitted, do not push or open a PR, and do not call MCP tools. Follow the repo check rules in `.claude/agents/worker.md` and run `<package checks>` before your report.";
-- the shape of the report, for example "findings grouped by severity, each with `file:line`, the problem, and the fix". Do not cap Antigravity's own answer at 300 words; the `antigravity` agent trims the report for the caller in step 4.
+- the shape of the report, for example "findings grouped by severity, each with `file:line`, the problem, and the fix". Put no length limit on Antigravity's own answer; the `antigravity` agent shortens it for the caller.
 
 For a read-only task, save the baseline working tree state and write the diff when reviewing a branch:
 

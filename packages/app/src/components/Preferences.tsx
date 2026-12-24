@@ -41,7 +41,7 @@ export function Preferences() {
       <Section title="Experimental" className="mt-8">
         <p className="mt-2 text-[15px] text-ink-muted">Features that are not finished. They can change or break.</p>
         <div className="mt-3 flex flex-col items-start gap-3">
-          <Checkbox checked={preview} onCheckedChange={setPreview} label="2024 rules preview" />
+          <Checkbox checked={preview} onCheckedChange={setPreview} label="Show the 2024 rules preview page" />
           {preview && (
             <Link to="/dev/2024" className="underline">
               Open the 2024 rules preview

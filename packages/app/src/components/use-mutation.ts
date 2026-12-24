@@ -29,7 +29,7 @@ export function useMutation(): (mutate: Mutation) => boolean {
 }
 
 /** Calls `then` after the browser paints the next frame: a timeout from the frame callback runs after its paint. */
-function afterPaint(then: () => void) {
+export function afterPaint(then: () => void) {
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => setTimeout(then, 0));
   else setTimeout(then, 0);
 }

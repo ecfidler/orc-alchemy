@@ -248,7 +248,7 @@ test("a cantrip that needs concentration has the Concentrate button; a cantrip w
   await openWithValues(page, CLERIC, { [CONCENTRATION]: "~:bless" });
   await openSpell(page, "Guidance");
   const concentrate = view(page).getByRole("button", { name: "Concentrate" });
-  await expect(concentrate).toHaveAccessibleDescription("This sets the concentration mark and spends nothing.");
+  await expect(concentrate).toHaveAccessibleDescription("Marks you as concentrating. It spends no spell slot.");
   await concentrate.click();
   const ask = page.getByRole("dialog", { name: "Concentrate on Guidance?" });
   await ask.getByRole("button", { name: "Concentrate and end Bless" }).click();

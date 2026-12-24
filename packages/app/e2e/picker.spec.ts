@@ -32,7 +32,7 @@ async function show(page: Page, name: string, theme: "light" | "dark" = "light")
 test("the picker with the keyboard: Enter opens it, the focus is in the search field, and Escape gives it back", async ({ page }) => {
   await show(page, "picker");
   const add = page.getByRole("button", { name: "Add a fruit" });
-  await expect(add).toHaveAccessibleDescription("17 more");
+  await expect(add).toHaveAccessibleDescription("17 options");
   await add.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Add fruit" });

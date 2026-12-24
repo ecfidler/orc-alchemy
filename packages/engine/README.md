@@ -56,7 +56,10 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     pools (ORC-240).
   - `equipment.ts`, `magic-items.ts`, and `item-uses-suggestions.ts` convert
     armor, weapons, gear, treasure, magic items, attunement gating, and
-    4-level item uses.
+    4-level item uses. The app reads the text of a homebrew magic item with
+    `readItemUses` of `item-uses-suggestions.ts`
+    (`@orc-alchemy/engine/2014/item-uses-suggestions`), which loads no other
+    module.
   - `spell-slots.ts`, `spellcasting.ts`, and `cantrip-attacks.ts` compute
     single-class and multiclass spell slots, Pact Magic, prepared spells,
     innate spells, Mystic Arcanum, and structured cantrip attacks.
@@ -84,6 +87,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
   (ORC-237). Its README has the rules and the plan of the 14 characters.
 - `srd52/srd52.test.ts` compares the built-in pack with the text of the SRD
   5.2.1 PDF, in `srd52/fixtures/`.
+- `rules2014/srd51-costs.test.ts` compares the costs in `srd51.json` with
+  the cost tables of the SRD 5.1 text, in `rules2014/fixtures/`.
 
 `content/` holds the built-in packs `srd51.json` (SRD 5.1) and `srd52.json`
 (SRD 5.2.1), the on-demand monsters pack `srd52-monsters.json`, their
@@ -97,6 +102,7 @@ bun run import-srd <5e-srd-api checkout>                      # writes 2024 pack
 bun run import-srd <5e-srd-api checkout> --check              # compares a new run with content/
 bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
+bun run extract-srd51-cost-text <SRD-OGL_V5.1.txt>            # writes src/rules2014/fixtures/
 bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
 ```
 

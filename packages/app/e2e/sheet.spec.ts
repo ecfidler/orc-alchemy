@@ -31,7 +31,7 @@ async function importGolden(page: Page, name: string) {
     magicItems: [readFileSync(join(magicItemsDir, itemsFile), "utf8")],
   };
   await page
-    .getByLabel("Import dmv-export bundle")
+    .getByLabel("Import dmv-export.json")
     .setInputFiles({ name: "dmv-export.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bundle)) });
   await page.getByRole("button", { name: readFixture(`${name}.expected.json`)["character-name"], exact: true }).click();
 }
@@ -50,7 +50,9 @@ test("importing fighter-1 opens its sheet, and at 1440px its two columns end nea
   // go under the right column. The column bottoms are then nearer than the height of the tallest movable part.
   await expect(page.locator("[data-equipment-list]")).toHaveAttribute("data-equipment-list", "2");
   const equipment = page.getByRole("group", { name: "Equipment", exact: true });
-  const lineLefts = await equipment.locator("p").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
+  // The lines render again when the items of the Inventory load, and a line that is gone has its left edge at 0.
+  await expect(equipment.getByRole("button", { name: "Inventory", exact: true })).toBeVisible();
+  const lineLefts = await equipment.locator("li").evaluateAll((lines) => new Set(lines.map((line) => Math.round(line.getBoundingClientRect().left))).size);
   expect(lineLefts).toBe(2);
   const column = (name: string) =>
     page.getByRole("group", { name, exact: true }).evaluate((group) => group.closest("[data-sheet-column]")?.getAttribute("data-sheet-column"));
@@ -105,7 +107,7 @@ test("a bundle's custom magic items load, and the sheet shows the ones the chara
   await importGolden(page, "fighter-5-custom-magic-items");
 
   await expect(page.getByRole("heading", { level: 1, name: "Durga Anvilmar" })).toBeVisible();
-  await expect(page.getByRole("list", { name: /^Unresolved content/ })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: /^Missing choices/ })).toHaveCount(0);
   // Emberbrand adds 1 to hit and 2 damage, and fire resistance. The names and the dice are from the sheet content (ORC-105).
   await expect(
     page.getByRole("table", { name: "Weapon attacks" }).getByRole("row", { name: "Emberbrand, Longsword +8 1d8+8 Slashing (1d10+8 two-handed)" }),
@@ -188,7 +190,7 @@ for (const width of [1440, 1024, 800, 390, 360]) {
     await expect(page).toHaveURL(/\/sheet\/[0-9a-f-]+$/);
     const tabs = width < 760 ? await page.getByRole("tab").allTextContents() : [];
     for (const tab of tabs.length > 0 ? tabs : [null]) {
-      if (tab) await page.getByRole("tab", { name: tab }).click();
+      if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${tab ?? "sheet"} tab`).toBeLessThanOrEqual(width);
     }
   });

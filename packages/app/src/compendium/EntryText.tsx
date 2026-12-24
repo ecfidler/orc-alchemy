@@ -5,6 +5,7 @@
 import { Table } from "@orc-alchemy/ui";
 import { Fragment, type ReactNode, useId } from "react";
 import { Link } from "react-router";
+import { useItemPartLevel } from "../components/item-headings.ts";
 import { type CompendiumIndex, type CompendiumItem, INVOCATIONS_CLASS, TYPES, type TypeWord } from "./index.ts";
 import { entryPath } from "./list.ts";
 import { type Block, MARKED_LINK } from "./srd-text.ts";
@@ -33,7 +34,7 @@ export const itemPath = (index: CompendiumIndex, item: CompendiumItem) => (item.
 
 /**
  * The address that a marked link opens, or undefined when no item has the key, or with no index. A mark of a pact boon
- * opens boonPath.
+ * opens boonPath. A mark of a magic item has the key of its name.
  */
 function linkTo(index: CompendiumIndex | undefined, word: string, key: string): string | undefined {
   if (index === undefined || !isTypeWord(word)) return undefined;
@@ -44,6 +45,9 @@ function linkTo(index: CompendiumIndex | undefined, word: string, key: string): 
   const item = index.itemFor(word, key);
   return item && entryPath(item);
 }
+
+/** The address of the entry of a gear item, for the contents of a pack in the item view; undefined for an item with no entry. */
+export const gearLink = (index: CompendiumIndex | undefined, key: string) => linkTo(index, "gear", key);
 
 /** A string with its marks: italic text, and each marked link as a link or as plain text. */
 function Marked({ text, index }: { text: string; index?: CompendiumIndex }) {
@@ -82,6 +86,7 @@ const leadText = (lead: string) => (/[.:!?=]$/.test(lead) ? lead : `${lead}.`);
 
 /** One block. `headingId` is the id of a small heading, and `labelId` names a table: the id of the heading before it. */
 function BlockView({ block, index, headingId, labelId }: { block: Block; index?: CompendiumIndex; headingId: string; labelId?: string }) {
+  const Heading = `h${useItemPartLevel() ?? 4}` as const;
   if (typeof block === "string") {
     return (
       <p>
@@ -109,9 +114,9 @@ function BlockView({ block, index, headingId, labelId }: { block: Block; index?:
   }
   if ("heading" in block) {
     return (
-      <h4 id={headingId} className="font-semibold">
+      <Heading id={headingId} className="font-semibold">
         <Marked text={block.heading} index={index} />
-      </h4>
+      </Heading>
     );
   }
   const { columns, rows } = block.table;

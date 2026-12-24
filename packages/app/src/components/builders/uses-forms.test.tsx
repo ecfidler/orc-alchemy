@@ -99,8 +99,8 @@ test.each(FORMS)("the %s form opens features with every shape of uses and saves 
     { initialEntries: [`/content/edit/${type}/${PACK}/${String(item["~:key"]).slice(2)}`] },
   );
   render(<RouterProvider router={router} />);
-  await screen.findByRole("group", { name: `Feature ${TRAITS.length} Uses` });
-  expect(screen.getByRole("button", { name: `Feature ${TRAITS.length} uses: Use this` })).toBeTruthy();
+  await screen.findByRole("group", { name: `Feature ${TRAITS.length} Interactivity` });
+  expect(screen.getByRole("button", { name: `Feature ${TRAITS.length} interactivity: Use this` })).toBeTruthy();
   expect(screen.getByRole("group", { name: "Feature 4 Recharges" }).textContent).toContain("Minute (from the pack)");
   const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
   await waitFor(() => expect(save.disabled).toBe(false));
@@ -129,10 +129,10 @@ test("the feat form: the feat's own section shows the line of its description, a
     { initialEntries: [`/content/edit/feat/${PACK}/tide-touched`] },
   );
   render(<RouterProvider router={router} />);
-  const featUses = await screen.findByRole("button", { name: "Feat uses: Use this" });
+  const featUses = await screen.findByRole("button", { name: "Feat interactivity: Use this" });
   expect(featUses.closest("p")!.textContent).toContain("Suggested: Wisdom modifier uses (minimum 1), long rest.");
   expect(screen.getByRole("button", { name: "Feat type: Use this" }).closest("p")!.textContent).toContain("Suggested type: Bonus Action.");
-  expect(screen.getByRole("button", { name: "Feature 1 uses: Use this" }).closest("p")!.textContent).toContain("Suggested: 2 uses, dawn.");
+  expect(screen.getByRole("button", { name: "Feature 1 interactivity: Use this" }).closest("p")!.textContent).toContain("Suggested: 2 uses, dawn.");
   const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
   await waitFor(() => expect(save.disabled).toBe(false));
   fireEvent.click(save);
@@ -155,7 +155,7 @@ test("the feat form: Use this on the feat's own section writes :frequency and :t
   fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
     target: { value: "As a bonus action, you breathe water. You can't use it again until you finish a long rest." },
   });
-  fireEvent.click(screen.getByRole("button", { name: "Feat uses: Use this" }));
+  fireEvent.click(screen.getByRole("button", { name: "Feat interactivity: Use this" }));
   fireEvent.click(screen.getByRole("button", { name: "Feat type: Use this" }));
   expect(screen.queryByRole("button", { name: /^Feat .*Use this$/ })).toBeNull();
   const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });

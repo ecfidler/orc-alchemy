@@ -5,6 +5,7 @@
 import "fake-indexeddb/auto";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { STEP_NAMES } from "../engine/builder.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
@@ -26,7 +27,12 @@ const title = () => builder().getByRole("heading", { level: 2 });
 /** A new character, a level 1 barbarian, or `entity`, in the builder at the step. */
 function open(step?: string, sheetLink?: ReactElement, entity: StrictEntity = engine().emptyCharacter() as StrictEntity) {
   useCharacter.getState().load("builder-frame", entity);
-  render(<Builder step={step} sheetLink={sheetLink} />);
+  // The Inventory of the sheet panel has links to the Compendium.
+  render(
+    <MemoryRouter>
+      <Builder step={step} sheetLink={sheetLink} />
+    </MemoryRouter>,
+  );
 }
 
 /** The value of each line of the summary card, by its label, and the six abilities. */
@@ -57,8 +63,8 @@ test("the rail has the ten steps in order, with the number of each, and the open
 test("the name of a step button has its count of picks left", () => {
   open();
   // A barbarian picks 2 skills, on the Proficiencies step, and has no feat to pick.
-  expect(rail().getByRole("button", { name: "Proficiencies, 2 picks left" })).toBeTruthy();
-  expect(rail().getByRole("button", { name: "Race, 1 pick left" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Proficiencies, choose 2" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Race, choose 1" })).toBeTruthy();
   expect(rail().getByRole("button", { name: "Feats" })).toBeTruthy();
 });
 
@@ -136,10 +142,10 @@ test("the last step has a button for each step with picks left, with its mark, a
   open("Description", <a href="/sheet/builder-frame" />);
   const list = within(builder().getByRole("list", { name: "Steps with picks left" }));
   const names = list.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-  expect(names).toContain("Proficiencies, 2 picks left");
+  expect(names).toContain("Proficiencies, choose 2");
   // Alignment is optional: Description is not a step with picks left.
   expect(names.some((name) => name?.startsWith("Description"))).toBe(false);
-  fireEvent.click(list.getByRole("button", { name: "Proficiencies, 2 picks left" }));
+  fireEvent.click(list.getByRole("button", { name: "Proficiencies, choose 2" }));
   expect(title().textContent).toBe("Proficiencies");
   cleanup();
   open("Description", <a href="/sheet/builder-frame" />, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
@@ -168,10 +174,10 @@ test("a step with nothing to pick is dimmed in the rail, still opens, and shows 
 
 test("a selection heading has its left mark, and a pick changes it", async () => {
   open("Race");
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Race,1 left");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Race,Choose 1");
   await pickIn(section("Race"), "Human");
   // The block of the race (ORC-348) has the left mark of the step: the subrace and the variant of the Human are left.
-  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Human,2 left");
+  expect(within(section("Race")).getAllByRole("heading")[0].textContent).toBe("Human,Choose 2");
 });
 
 test("a part in the builder's status toast shows a text in it; outside it the function does nothing", () => {
@@ -247,6 +253,20 @@ test("a character with no class and no race shows in the card and in the full sh
   await closeSheetPanel();
 });
 
+test("the sheet of the builder has the Inventory to read, with no control that changes it (ORC-570)", async () => {
+  open(undefined, undefined, engine().autofill(engine().emptyCharacter(), { seed: 7 }) as StrictEntity);
+  const before = JSON.stringify(useCharacter.getState().entity);
+  const panel = await openSheetPanel();
+  fireEvent.click(await within(panel).findByRole("button", { name: "Inventory" }));
+  const popup = await screen.findByRole("dialog", { name: "Inventory" });
+  expect(popup.querySelectorAll("[data-item-row]").length).toBeGreaterThan(0);
+  expect(within(popup).queryByRole("button", { name: "Add item" })).toBeNull();
+  expect(within(popup).queryByRole("button", { name: "Remove" })).toBeNull();
+  for (const checkbox of within(popup).queryAllByRole("checkbox"))
+    expect((checkbox as HTMLInputElement).disabled || checkbox.getAttribute("aria-disabled") === "true").toBe(true);
+  expect(JSON.stringify(useCharacter.getState().entity)).toBe(before);
+});
+
 /** The text of a heading that shows on the page: with no text for a screen reader only, and up to the comma before the mark. */
 const shownName = (heading: HTMLElement) => {
   const copy = heading.cloneNode(true) as HTMLElement;
@@ -264,21 +284,21 @@ test("no selection heading with a mark shows the name of its step again; a scree
       // A selection heading with a mark does not show the step name again.
       const marked = headings.filter((h) => h.querySelector(".ui-left-mark"));
       expect(marked.map(shownName), step).not.toContain(step);
-      // A heading with no mark keeps its name, such as the inventory list "Equipment" on the Equipment step.
+      // Each heading shows a name or a mark.
       expect(headings.map(shownName), step).not.toContain("");
       cleanup();
     }
   }
   open("Race", undefined, newCharacter(engine()));
   const race = within(section("Race")).getAllByRole("heading")[0];
-  expect([race.textContent, shownName(race)]).toEqual(["Race,1 left", "1 left"]);
+  expect([race.textContent, shownName(race)]).toEqual(["Race,Choose 1", "Choose 1"]);
 });
 
-test("the Class step of a new character shows 1 left in the rail and at its heading, and the first class can be added", async () => {
+test("the Class step of a new character shows Choose 1 in the rail and at its heading, and the first class can be added", async () => {
   open("Class", undefined, newCharacter(engine()));
-  expect(rail().getByRole("button", { name: "Class, 1 pick left" })).toBeTruthy();
+  expect(rail().getByRole("button", { name: "Class, choose 1" })).toBeTruthy();
   const classes = builder().getByRole("region", { name: /^Class/ });
-  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,1 left");
+  expect(within(classes).getAllByRole("heading")[0].textContent).toBe("Class,Choose 1");
   // No class block: only the class cards (ORC-349). A wizard needs INT 13 as a multiclass, but not as the first class.
   expect(within(classes).queryByRole("button", { name: "Change Wizard" })).toBeNull();
   await chooseFirstClass("Wizard");

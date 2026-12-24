@@ -196,7 +196,7 @@ test("Customize the SRD race: the note shows with no line of removed picks, and 
   // A feature of the copy with two uses, back on a long rest.
   await dialog.getByRole("button", { name: "Add a feature" }).click();
   await dialog.getByRole("textbox", { name: "Feature 1 name" }).fill("Second Wind of the Plains");
-  await dialog.getByRole("group", { name: "Feature 1 Uses" }).getByRole("button", { name: "Fixed" }).click();
+  await dialog.getByRole("group", { name: "Feature 1 Interactivity" }).getByRole("button", { name: "Fixed" }).click();
   await pickOption(dialog.getByRole("combobox", { name: "Feature 1 amount", exact: true }), "2");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();

@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { IDBFactory } from "fake-indexeddb";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
+import { MI, magicItem } from "../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { listCharacters } from "../storage/characters.ts";
@@ -44,7 +45,11 @@ const sectionTitles = (log: HTMLElement) => Array.from(log.querySelectorAll("sum
 
 test("the page shows the three steps in order: homebrew, bundle, one character", () => {
   renderPage();
-  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["1. Homebrew", "2. Character bundle", "3. One character"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+    "1. Homebrew",
+    "2. All characters (dmv-export.json)",
+    "3. One character",
+  ]);
 });
 
 test("a chosen pack is listed with its import log, and the list points to My Content", async () => {
@@ -61,18 +66,18 @@ test("a chosen pack is listed with its import log, and the list points to My Con
 
 // ORC-69: each drift fixture's automatic fixes are listed, in the old import log's sections.
 test.each([
-  ["drift-01-nil-nil-pairs", ["Data cleanup (1)"]],
-  ["drift-02-disabled-nil", ["Data cleanup (1)"]],
-  ["drift-03-empty-pack-names", ["Data cleanup (1)", "Advanced details (2)"]],
-  ["drift-04-trailing-commas", ["Data cleanup (1)"]],
-  ["drift-05-unicode", ["Data cleanup (1)"]],
+  ["drift-01-nil-nil-pairs", ["Text and key fixes (1)"]],
+  ["drift-02-disabled-nil", ["Text and key fixes (1)"]],
+  ["drift-03-empty-pack-names", ["Text and key fixes (1)", "Other automatic fixes (2)"]],
+  ["drift-04-trailing-commas", ["Text and key fixes (1)"]],
+  ["drift-05-unicode", ["Text and key fixes (1)"]],
   ["drift-06-missing-names", ["Field fixes (2 items)"]],
   ["drift-07-missing-fields", ["Field fixes (2 items)"]],
   ["drift-08-multi-plugin", []],
   ["drift-09-size-forms", []],
-  ["drift-10-ability-key-forms", ["Data cleanup (3)"]],
-  ["drift-11-skill-options-without-choose", ["Data cleanup (1)"]],
-  ["drift-12-ability-key-places", ["Data cleanup (8)"]],
+  ["drift-10-ability-key-forms", ["Text and key fixes (3)"]],
+  ["drift-11-skill-options-without-choose", ["Text and key fixes (1)"]],
+  ["drift-12-ability-key-places", ["Text and key fixes (8)"]],
 ])("%s imports and its log lists its automatic fixes", async (name, titles) => {
   renderPage();
   choose("Load homebrew file", `${name}.orcbrew`, orcbrew(`${name}.orcbrew`));
@@ -134,7 +139,7 @@ test("progressive by default: an invalid item is skipped and listed, and the res
 
 test("strict: an invalid item stops the whole file, and its log gives the errors", async () => {
   renderPage();
-  fireEvent.click(screen.getByRole("checkbox", { name: /^Strict/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Import nothing from the file/ }));
   choose("Load homebrew file", "p.orcbrew", withInvalidItem);
 
   const log = await screen.findByRole("region", { name: "Import log" });
@@ -155,7 +160,7 @@ test("a stored pack that could not be read shows a warning, and the other packs 
     renderPage(ImportPage);
     const warning = await screen.findByRole("alert", { name: "Unreadable homebrew packs" });
     expect(warning.textContent).toBe(
-      "The stored pack bad could not be read, so it is not used. It is kept in this browser as it is. The record is not a stored pack.",
+      "The homebrew pack bad could not be read, so it is not used. It is kept in this browser as it is. The record is not a stored pack.",
     );
     expect(within(screen.getByRole("list", { name: "Homebrew packs" })).getByRole("listitem", { name: "good" })).toBeTruthy();
   } finally {
@@ -169,7 +174,7 @@ test("a pasted character opens its sheet", async () => {
   renderPage();
   const button = screen.getByRole<HTMLButtonElement>("button", { name: "Import pasted character" });
   expect(button.disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("Paste the character's text"), { target: { value: fighter() } });
+  fireEvent.change(screen.getByLabelText("Paste the text of a character file"), { target: { value: fighter() } });
   fireEvent.click(button);
 
   expect(await screen.findByRole("heading", { name: "Sheet page" })).toBeTruthy();
@@ -177,7 +182,7 @@ test("a pasted character opens its sheet", async () => {
 
 test("pasted text that is not a character says why under step 3", async () => {
   renderPage();
-  fireEvent.change(screen.getByLabelText("Paste the character's text"), { target: { value: "<html>Not found</html>" } });
+  fireEvent.change(screen.getByLabelText("Paste the text of a character file"), { target: { value: "<html>Not found</html>" } });
   fireEvent.click(screen.getByRole("button", { name: "Import pasted character" }));
 
   const step = screen.getByRole("region", { name: "One character" });
@@ -186,10 +191,10 @@ test("pasted text that is not a character says why under step 3", async () => {
 
 test("the bundle step refuses a single character, and points to step 3", async () => {
   renderPage();
-  choose("Import dmv-export bundle", "fighter.json", fighter());
+  choose("Import dmv-export.json", "fighter.json", fighter());
 
-  const step = screen.getByRole("region", { name: "Character bundle" });
-  expect((await within(step).findByRole("alert")).textContent).toBe("This is not a dmv-export bundle. To import one character, use step 3.");
+  const step = screen.getByRole("region", { name: "All characters (dmv-export.json)" });
+  expect((await within(step).findByRole("alert")).textContent).toBe("This is not a dmv-export.json file. To import one character, use step 3.");
 });
 
 test("the character step refuses a bundle, and points to step 2", async () => {
@@ -197,7 +202,7 @@ test("the character step refuses a bundle, and points to step 2", async () => {
   choose("Import character file", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [JSON.parse(fighter())] }));
 
   const step = screen.getByRole("region", { name: "One character" });
-  expect((await within(step).findByRole("alert")).textContent).toBe("This is a dmv-export bundle. Import it in step 2.");
+  expect((await within(step).findByRole("alert")).textContent).toBe("This is a dmv-export.json file. Import it in step 2.");
 });
 
 test("a file with no pack the engine can read shows its error in the log, in place of the earlier file's log", async () => {
@@ -217,7 +222,7 @@ test("a bundle lists its characters, and its packs' log shows under step 1", asy
   const bundle = { format: "dmv-export", version: 1, characters: [JSON.parse(fighter())], homebrew: data };
 
   renderPage();
-  choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify(bundle));
+  choose("Import dmv-export.json", "dmv-export.json", JSON.stringify(bundle));
 
   const imported = await screen.findByRole("region", { name: "Imported characters" });
   expect(within(imported).getByRole("heading").textContent).toBe("Imported 1 character");
@@ -232,14 +237,35 @@ test("a bundle's magic items load before its characters, so their keys resolve; 
   const bundle = { format: "dmv-export", version: 1, characters: [character], magicItems: [edn, invalid] };
 
   renderPage();
-  choose("Import dmv-export bundle", "dmv-export.json", JSON.stringify(bundle));
+  choose("Import dmv-export.json", "dmv-export.json", JSON.stringify(bundle));
 
   const imported = await screen.findByRole("region", { name: "Imported characters" });
   expect(within(imported).getByRole("heading").textContent).toBe("Imported 1 character");
   expect(within(imported).getByText("Loaded 4 magic items")).toBeTruthy();
-  expect(within(imported).queryByRole("list", { name: /^Unresolved content/ })).toBeNull();
+  expect(within(imported).queryByRole("list", { name: /^Missing choices/ })).toBeNull();
   expect(within(imported).getByRole("alert").textContent).toMatch(/^Magic item skipped: Broken Shield: .*type is invalid/);
   expect(useHomebrew.getState().magicItems.map((r) => r.id)).toEqual(["circlet-of-the-hawk", "emberbrand", "pearl-of-stillwater", "wardens-plate"]);
+});
+
+test("the import result has the line of the abilities to review, when a magic item of the file has a suggestion (ORC-569)", async () => {
+  const horn = magicItem("Horn of Dawn", "wondrous-item", {
+    [`${MI}rarity`]: "~:rare",
+    [`${MI}description`]: "Once used, it can't be used again until the next dawn.",
+  });
+  const plain = magicItem("Plain Ring", "ring", { [`${MI}rarity`]: "~:common", [`${MI}description`]: "A plain ring." });
+  const importItems = async (magicItems: object[], loaded: string) => {
+    choose("Import dmv-export.json", "dmv-export.json", JSON.stringify({ format: "dmv-export", version: 1, characters: [], magicItems }));
+    await screen.findByText(loaded);
+  };
+  const line = () => screen.queryByText(/may have active abilities/);
+
+  renderPage();
+  await importItems([horn, plain], "Loaded 2 magic items");
+  expect(line()?.textContent).toBe("1 magic item may have active abilities to track during play. Review it");
+  expect(screen.getByRole("link", { name: "Review it" }).getAttribute("href")).toBe("/content/review-abilities");
+  // The stored horn still has a suggestion, but no item of this file has one.
+  await importItems([plain], "Loaded 1 magic item");
+  expect(line()).toBeNull();
 });
 
 // ORC-70: duplicate-external-b over -a has four key conflicts, custom-lineage among them.
@@ -271,7 +297,7 @@ test("a file with key conflicts stores nothing until each conflict has a choice"
 
   const lineage = within(step).getByRole("group", { name: "races: custom-lineage" });
   expect(
-    within(lineage).getByText("Imported: Custom Lineage (Variant) from duplicate-external-b. Loaded: Custom Lineage from duplicate-external-a."),
+    within(lineage).getByText("Imported: Custom Lineage (Variant) from duplicate-external-b. Already in the app: Custom Lineage from duplicate-external-a."),
   ).toBeTruthy();
   fireEvent.click(within(lineage).getByRole("radio", { name: "Replace the one from duplicate-external-a with the imported one" }));
   expect(apply().textContent).toBe("Choose for each conflict (1 of 4)");
@@ -290,7 +316,7 @@ test("Rename all, then Apply, imports the file with its keys renamed and lists t
   expect(await screen.findByRole("listitem", { name: "duplicate-external-b" })).toBeTruthy();
   expect(screen.queryByRole("region", { name: "Resolve key conflicts" })).toBeNull();
   const log = screen.getByRole("region", { name: "Import log" });
-  expect(sectionTitles(log)).toEqual(["Key renames (4)", "Data cleanup (1)"]);
+  expect(sectionTitles(log)).toEqual(["Key renames (4)", "Text and key fixes (1)"]);
   expect(Array.from(log.querySelectorAll("li"), (li) => li.textContent)).toContain(
     "Renamed key custom-lineage to custom-lineage-duplicate-external-b in duplicate-external-b",
   );
@@ -353,7 +379,7 @@ test("an internal conflict marks the copy that is off, and names the on pack as 
   choose("Load homebrew file", "ab.orcbrew", `{${pack("A")} ${pack("B", ":disabled? true ")}}`);
   const step = await screen.findByRole("region", { name: "Resolve key conflicts" });
 
-  expect(within(step).getByText("In more than one pack of the file: Keen in A; Keen in B (off).")).toBeTruthy();
+  expect(within(step).getByText("In more than one pack of the file: Keen in A; Keen in B (disabled).")).toBeTruthy();
   expect(within(step).getByRole("radio", { name: "Rename the one in B to keen-b" })).toBeTruthy();
   expect(within(step).getByRole("radio", { name: "Skip: keep only the one in A" })).toBeTruthy();
 });
@@ -370,9 +396,15 @@ test("Cancel import stores nothing of the file", async () => {
 // ORC-71: missing content on character import.
 const r8 = () => readFileSync(join(fixturesDir, "legacy/r8-unresolved-keys.strict.json"), "utf8");
 const unresolvedKeys = (name = "Unit Seven") =>
-  within(screen.getByRole("list", { name: `Unresolved content for ${name}` }))
+  within(screen.getByRole("list", { name: `Missing choices for ${name}` }))
     .getAllByRole("listitem")
-    .map((li) => li.textContent!.split(" (")[0]);
+    // The text nodes of the row are "{label}: {key}"; the Remap controls are elements after them.
+    .map((li) =>
+      [...li.childNodes]
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent)
+        .join(""),
+    );
 
 /** duplicate-external-b, parsed, with its races and subraces renamed as given. */
 function dupB(renames: { contentType: "orcpub.dnd.e5/races" | "orcpub.dnd.e5/subraces"; from: string; to: string }[]) {
@@ -382,7 +414,7 @@ function dupB(renames: { contentType: "orcpub.dnd.e5/races" | "orcpub.dnd.e5/sub
 
 async function importR8() {
   choose("Import character file", "r8-unresolved-keys.json", r8());
-  await screen.findByRole("list", { name: "Unresolved content for Unit Seven" });
+  await screen.findByRole("list", { name: "Missing choices for Unit Seven" });
 }
 
 test("a character with unresolved keys lists them; after its pack loads, Check again clears the list", async () => {
@@ -395,7 +427,7 @@ test("a character with unresolved keys lists them; after its pack loads, Check a
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
 
-  await waitFor(() => expect(screen.queryByRole("list", { name: "Unresolved content for Unit Seven" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Missing choices for Unit Seven" })).toBeNull());
   expect(screen.queryByRole("button", { name: "Check again" })).toBeNull();
 });
 
@@ -414,7 +446,7 @@ test("Remap gives the option the chosen suggestion, saves the character, and lis
   await pickOption(screen.getByRole("combobox", { name: "Replacement for ironwrought" }), /^Ironwrought.*\(ironwrought-v2/);
   fireEvent.click(remap);
 
-  await waitFor(() => expect(screen.queryByRole("list", { name: "Unresolved content for Unit Seven" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Missing choices for Unit Seven" })).toBeNull());
   const record = (await listCharacters()).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt)).at(-1)!;
   expect(JSON.stringify(record.entity)).toContain("~:ironwrought-v2");
   expect(engine().reconcileMissingContent(record.entity, useHomebrew.getState().homebrew).hasMissing).toBe(false);
@@ -423,7 +455,7 @@ test("Remap gives the option the chosen suggestion, saves the character, and lis
 test("character-test-2 lists its content keys and its other options", async () => {
   renderPage();
   choose("Import character file", "character-test-2.json", readFileSync(join(fixturesDir, "legacy/character-test-2.strict.json"), "utf8"));
-  await screen.findByRole("list", { name: "Unresolved content for Unnamed character" });
+  await screen.findByRole("list", { name: "Missing choices for Unnamed character" });
   expect(unresolvedKeys("Unnamed character")).toEqual([
     "Background: noble",
     "Feat: ritual-caster",
@@ -446,7 +478,7 @@ test("a key under another unresolved key offers no remap until that one resolves
   await screen.findByRole("listitem", { name: "duplicate-external-b" });
   await importR8();
 
-  const envoy = within(screen.getByRole("list", { name: "Unresolved content for Unit Seven" }))
+  const envoy = within(screen.getByRole("list", { name: "Missing choices for Unit Seven" }))
     .getAllByRole("listitem")
     .find((li) => li.textContent!.startsWith("Subrace: envoy"))!;
   expect(within(envoy).queryByRole("button", { name: "Remap envoy" })).toBeNull();

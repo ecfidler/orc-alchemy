@@ -146,7 +146,7 @@ describe("each cell of a level table that the engine gives as data agrees with t
   });
 });
 
-test("each marked link of a class file has a type word of the nine and a key that is in the index, and not the key of its own item", async () => {
+test("each marked link of a class file has a type word and a key that is in the index, and not the key of its own item", async () => {
   const index = makeIndex(await loadSrd(), undefined);
   // Each item on its own, so that a subclass is not in the text of its class.
   const items: { key: string }[] = classes.flatMap((c) => [{ ...c, subclasses: [] }, ...c.subclasses]);

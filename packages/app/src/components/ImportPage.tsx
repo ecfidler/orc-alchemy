@@ -2,6 +2,7 @@ import { Button, Checkbox, FieldLabel, FileField, TextArea } from "@orc-alchemy/
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { magicItemKey } from "../engine/content.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { isBundleText, readBundleHomebrew, readBundleMagicItems, readCharacterFile } from "../engine/import.ts";
 import type { UnresolvedKey } from "../engine/reconcile.ts";
@@ -10,6 +11,7 @@ import { restorePacks, useHomebrew } from "../state/homebrew.ts";
 import { packOn } from "../state/item-on.ts";
 import { ConflictResolution } from "./ConflictResolution.tsx";
 import { ImportLog } from "./ImportLog.tsx";
+import { ReviewAbilitiesLine } from "./ReviewAbilities.tsx";
 import { UnresolvedContent } from "./UnresolvedContent.tsx";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -107,7 +109,7 @@ function HomebrewImport() {
         hint="An .orcbrew file, such as all-content.orcbrew from My Content in Dungeon Master's Vault."
         onFile={onFile}
       />
-      <Checkbox label="Strict: if an item is invalid, import nothing from the file" checked={strict} onCheckedChange={setStrict} className="flex" />
+      <Checkbox label="Import nothing from the file if one item is invalid" checked={strict} onCheckedChange={setStrict} className="flex" />
       {error && <ErrorLine text={error} />}
       {pending && <ConflictResolution key={pending.id} pending={pending} />}
       {lastImport && <ImportLog result={lastImport} />}
@@ -121,7 +123,7 @@ function HomebrewImport() {
           <ul>
             {quarantined.map(({ id, reason }) => (
               <li key={id}>
-                The stored pack {id} could not be read, so it is not used. It is kept in this browser as it is. {reason}
+                The homebrew pack {id} could not be read, so it is not used. It is kept in this browser as it is. {reason}
               </li>
             ))}
           </ul>
@@ -130,7 +132,7 @@ function HomebrewImport() {
       {packs.length > 0 && (
         <>
           <p className="pt-2">
-            These packs are loaded. To enable or disable packs or items, export them, or delete them, use{" "}
+            These homebrew packs are loaded. To enable or disable packs or items, export them, or delete them, use{" "}
             <Link to="/content" className="underline underline-offset-2">
               My Content
             </Link>
@@ -160,8 +162,8 @@ interface Imported {
   failures: string[];
   /** How many homebrew packs the bundle had. */
   packs: number;
-  /** How many of the bundle's magic items were stored. */
-  magicItems: number;
+  /** The keys of the bundle's magic items that were stored. */
+  magicItems: string[];
 }
 
 /**
@@ -191,10 +193,10 @@ function CharacterImport() {
     try {
       const { name, text } = await read();
       if (step === "bundle" && !isBundleText(text)) {
-        throw new Error("This is not a dmv-export bundle. To import one character, use step 3.");
+        throw new Error("This is not a dmv-export.json file. To import one character, use step 3.");
       }
       if (step === "character" && isBundleText(text)) {
-        throw new Error("This is a dmv-export bundle. Import it in step 2.");
+        throw new Error("This is a dmv-export.json file. Import it in step 2.");
       }
       await loadEngine();
       await restorePacks(); // so each summary builds with the stored packs
@@ -218,7 +220,7 @@ function CharacterImport() {
           characters,
           failures,
           packs: bundle === null ? 0 : Object.keys(bundle.homebrew).length,
-          magicItems: magic?.items.length ?? 0,
+          magicItems: magic?.items.map(magicItemKey) ?? [],
         });
       }
     } catch (e) {
@@ -250,10 +252,10 @@ function CharacterImport() {
 
   return (
     <>
-      <section aria-label="Character bundle" className={STEP}>
-        <StepTitle number={2}>Character bundle</StepTitle>
+      <section aria-label="All characters (dmv-export.json)" className={STEP}>
+        <StepTitle number={2}>All characters (dmv-export.json)</StepTitle>
         <FileField
-          label="Import dmv-export bundle"
+          label="Import dmv-export.json"
           accept=".json,application/json"
           hint={
             <>
@@ -261,7 +263,7 @@ function CharacterImport() {
               <Link to="/import/dmv" className="underline underline-offset-2">
                 exporter bookmarklet
               </Link>
-              , or from Export everything in this app. It can hold homebrew and magic items too.
+              , or from Export all characters and homebrew in this app. It can hold homebrew and magic items too.
             </>
           }
           onFile={(file) => importText("bundle", () => textOf(file))}
@@ -272,7 +274,7 @@ function CharacterImport() {
         <StepTitle number={3}>One character</StepTitle>
         <FileField
           label="Import character file"
-          hint="A character file. The old app's public character link downloads a character file with no extension."
+          hint="A character file. The public character link of Dungeon Master's Vault downloads a character file with no extension."
           onFile={(file) => importText("character", () => textOf(file))}
         />
         <p
@@ -281,7 +283,7 @@ function CharacterImport() {
         >
           or
         </p>
-        <FieldLabel label="Paste the character's text">
+        <FieldLabel label="Paste the text of a character file">
           <TextArea value={pasted} onValueChange={setPasted} rows={4} className="font-mono text-xs" />
         </FieldLabel>
         <Button
@@ -308,10 +310,13 @@ function CharacterImport() {
               Loaded {imported.packs} homebrew {imported.packs === 1 ? "pack" : "packs"}
             </p>
           )}
-          {imported.magicItems > 0 && (
-            <p className="text-ink-muted">
-              Loaded {imported.magicItems} magic {imported.magicItems === 1 ? "item" : "items"}
-            </p>
+          {imported.magicItems.length > 0 && (
+            <>
+              <p className="text-ink-muted">
+                Loaded {imported.magicItems.length} magic {imported.magicItems.length === 1 ? "item" : "items"}
+              </p>
+              <ReviewAbilitiesLine among={imported.magicItems} />
+            </>
           )}
           <ul className="space-y-2">
             {imported.characters.map((character) => (

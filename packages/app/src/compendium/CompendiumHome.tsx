@@ -40,8 +40,7 @@ function SearchResults({ index, q }: { index: CompendiumIndex; q: string }) {
     return (
       <section key={type.word} aria-label={type.name} className="mt-5">
         <h2 className="flex items-baseline gap-3 text-[19px] leading-tight font-[560]">
-          {type.name}
-          <span className="text-[15px] font-normal text-ink-muted">{items.length}</span>
+          {type.name}, <span className="text-[15px] font-normal text-ink-muted">{plural(items.length, "match", "matches")}</span>
         </h2>
         <ul className="mt-1">
           {shown.map((item) => (

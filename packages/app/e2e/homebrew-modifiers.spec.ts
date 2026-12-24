@@ -8,7 +8,7 @@ const addModifier = (page: Page, name: string) => pickFromPicker(page.getByRole(
 test("Add, Remove and Undo a feat modifier with the keyboard", async ({ page }) => {
   await page.goto("/content/new/feat");
   const add = page.getByRole("button", { name: "Add a modifier" });
-  await expect(add).toHaveAccessibleDescription("Skill or Tool Proficiency, Languages, Weapon Proficiency and 11 more");
+  await expect(add).toHaveAccessibleDescription("Skill or Tool Proficiency, Languages, Weapon Proficiency and 11 other modifiers");
   await expect(page.getByRole("group", { name: "Hit Points", exact: true })).toHaveCount(0);
 
   // Enter opens the list, with the focus on its first row. The arrow keys move to Hit Points, and Enter adds it.
@@ -34,7 +34,7 @@ test("Add, Remove and Undo a feat modifier with the keyboard", async ({ page }) 
   await expect(one).toBeFocused();
   await page.keyboard.press("Space");
   await expect(one).toHaveAttribute("aria-pressed", "true");
-  await expect(add).toHaveAccessibleDescription("Skill or Tool Proficiency, Languages, Weapon Proficiency and 10 more");
+  await expect(add).toHaveAccessibleDescription("Skill or Tool Proficiency, Languages, Weapon Proficiency and 10 other modifiers");
 
   // The Remove link on the section rule is the control before it. Enter removes the section and puts the focus on Undo.
   await page.keyboard.press("Shift+Tab");
@@ -81,7 +81,7 @@ test("a new section flashes once, with rounded corners, and with reduced motion 
 test("the subrace form adds Hit Points from the list, and Remove and Undo keep its value", async ({ page }) => {
   await page.goto("/content/new/subrace");
   await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription(
-    "Hit Points, Damage Resistances, Damage Immunities and 7 more",
+    "Hit Points, Damage Resistances, Damage Immunities and 7 other modifiers",
   );
   await expect(page.getByRole("group", { name: "Hit Points", exact: true })).toHaveCount(0);
   await addModifier(page, "Hit Points");
@@ -117,7 +117,9 @@ test("the subclass form shows the level modifiers always, and adds Selections fr
 
 test("the magic item form puts a removed modifier's entries back with Undo", async ({ page }) => {
   await page.goto("/content/new/magicItem");
-  await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription("Ability scores, Saving throw bonus, Speed bonus and 4 more");
+  await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription(
+    "Ability scores, Saving throw bonus, Speed bonus and 4 other modifiers",
+  );
   await addModifier(page, "Damage resistances");
   const resistances = page.getByRole("group", { name: "Damage resistances" });
   await pickFromPicker(resistances.getByRole("button", { name: "Add a damage resistance", exact: true }), "Fire");
@@ -134,7 +136,9 @@ test("the magic item form puts a removed modifier's entries back with Undo", asy
 test("the monster form adds Armor notes as a section with a Remove link", async ({ page }) => {
   await page.goto("/content/new/monster");
   await expect(page.getByRole("textbox", { name: "Armor notes" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription("Armor notes, Damage vulnerabilities, Senses and 2 more");
+  await expect(page.getByRole("button", { name: "Add a modifier" })).toHaveAccessibleDescription(
+    "Armor notes, Damage vulnerabilities, Senses and 2 other modifiers",
+  );
   await addModifier(page, "Armor notes");
   const notes = page.getByRole("textbox", { name: "Armor notes" });
   await expect(notes).toBeFocused();

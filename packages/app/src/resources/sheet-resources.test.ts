@@ -103,14 +103,14 @@ test("the tag shows the rest rules in effect, short rest first, with a number wh
       { rest: "long", amount: "all" },
       { rest: "short", amount: 4, from: 20 },
     ]),
-  ).toEqual(["Short rest (4)", "Long rest"]);
+  ).toEqual(["Short rest: +4", "Long rest"]);
   expect(restTag([])).toBeUndefined();
   // Sorcerous Restoration starts at level 20: a sorcerer 19 shows only the long rest.
   const tags = [19, 20].map((level) => {
     const sheet = sheetOf(singleClass("sorcerer", level, "draconic-bloodline"));
     return restTag(sheet.resources?.resources[0].rest ?? []);
   });
-  expect(tags).toEqual([["Long rest"], ["Short rest (4)", "Long rest"]]);
+  expect(tags).toEqual([["Long rest"], ["Short rest: +4", "Long rest"]]);
 });
 
 describe("a pack with the resource keys of the app (ORC-476)", () => {

@@ -52,7 +52,7 @@ test("the page shows a change made in another tab at once", () => {
   expect(document.documentElement.dataset.theme).toBe("light");
 });
 
-const preview = () => within(screen.getByRole("region", { name: "Experimental" })).getByRole("checkbox", { name: "2024 rules preview" });
+const preview = () => within(screen.getByRole("region", { name: "Experimental" })).getByRole("checkbox", { name: "Show the 2024 rules preview page" });
 const previewLink = () => screen.queryByRole("link", { name: "Open the 2024 rules preview" });
 
 test("the Experimental section has the 2024 rules preview, off by default, with no link", () => {

@@ -1,6 +1,7 @@
 // The box "Features & traits" of the character sheet (ORC-472, docs/design/features-and-traits.md "The tabs" and
-// "Groups"): the tab row at the top, then the panel of the open tab. The All tab has the five sections by type; a tab
-// other than All has the resource groups, the pick groups and the plain entries of features/tabs.ts, with type marks.
+// "Groups"): the tab row at the top, then the panel of the open tab. The All tab has its six sections; a tab other
+// than All has the resource groups, the pick groups, the item rows (ItemRows.tsx) and the plain entries of
+// features/tabs.ts, with type marks.
 // Each entry, group and option closes (ORC-473, "Closed entries"), and on a wide sheet the list scrolls between the tab
 // row and the footer ("The box"). The tabs have the order of the organization of the character, and the Organize mode
 // moves their items and options (ORC-474, "The Organize mode"). The row has the order, the hidden tabs and the user tabs
@@ -19,6 +20,7 @@ import { orderedTabs, type SheetTab } from "../features/user-tabs.ts";
 import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
 import { bubbleUses, EntrySection, Features, typeMark } from "./EntrySection.tsx";
 import { FooterLinks, NoEntries } from "./FeaturesParts.tsx";
+import { type ItemRowControls, ItemRowView, ItemSection } from "./ItemRows.tsx";
 import { OrganizeList, organizeHint, useOrganizeMode } from "./OrganizeList.tsx";
 import { type Costs, optionCost, ResourceSection, resourceBubbleProps } from "./ResourceEntries.tsx";
 import { useTabControls } from "./TabControls.tsx";
@@ -40,10 +42,10 @@ const APP_LAYOUT: Organization = {};
 /** What an item of a tab needs: the spent uses, the cost buttons, the open state and the stuck headings. */
 type ItemProps = { onUses?: OnUses; costs: Costs; closer: Closer; sticky?: boolean };
 
-/** True when the box has something to show: a resource or an entry. A sheet with neither has no box. */
+/** True when the box has something to show: a resource, the row of an item, or an entry. A sheet with none has no box. */
 export function hasFeatures(sheet: Sheet): boolean {
   const { resources, sections } = allSections(sheet);
-  return resources.length > 0 || sections.some(([, items]) => items.length > 0);
+  return resources.length > 0 || (sheet.items?.length ?? 0) > 0 || sections.some(([, items]) => items.length > 0);
 }
 
 /**
@@ -63,6 +65,8 @@ export function hasFeatures(sheet: Sheet): boolean {
  * The organization (ORC-474): with `play.onOrganization`, the footer has Organize at its start. It starts the Organize
  * mode, which is in React state only: a status line under the tab row, short rows that move (OrganizeList.tsx), and
  * Done at the end of the footer. Each move writes `play.organization` at once.
+ *
+ * `onOpenItem`: opens the Inventory with an item (ORC-562). The name of an item row is then a button.
  */
 export function FeaturesBox({
   sheet,
@@ -70,12 +74,14 @@ export function FeaturesBox({
   characterId,
   play,
   scrolls = false,
+  onOpenItem,
 }: {
   sheet: Sheet;
   edition: Edition;
   characterId?: string;
   play?: SheetPlay;
   scrolls?: boolean;
+  onOpenItem?: (identity: string) => void;
 }) {
   const all = useMemo(() => allSections(sheet), [sheet]);
   // An app tab with a saved order shows it, in play and in the Organize mode (ORC-474); the All tab keeps the app order.
@@ -91,6 +97,7 @@ export function FeaturesBox({
   const top = useRef<HTMLDivElement>(null);
   const costs: Costs = { resources: sheet.resources, slots: sheet.spellcasting, onCost: play?.onCost };
   const onUses = play?.onUses;
+  const itemControls: ItemRowControls = { onUses, onCost: play?.onCost, onUseItem: play?.onUseItem, onOpenItem };
 
   // The closed ids: in the record with play.onClosed, else in React state.
   const { closer, ids: closedList, write: writeClosed } = useClosed(play);
@@ -162,6 +169,7 @@ export function FeaturesBox({
           {controls.addEntries}
         </div>
       )}
+      {/* The left padding holds the part of a lone chevron that is in the margin of its row (ORC-562); the list clips at its edge. */}
       <div
         ref={panel}
         id={panelId}
@@ -169,7 +177,7 @@ export function FeaturesBox({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a tab panel takes the focus after its tab, as the ARIA tabs pattern says.
         tabIndex={0}
         aria-labelledby={tabRowOpenId(panelId)}
-        className={scrolls ? "-mx-1 min-h-0 min-w-0 overflow-y-auto px-1 pb-0.5" : "min-w-0"}
+        className={scrolls ? "-mr-1 -ml-2 min-h-0 min-w-0 overflow-y-auto pr-1 pb-0.5 pl-2 outline-offset-0" : "min-w-0"}
       >
         {organizing && onOrganization ? (
           // In the mode the All tab has no rows: the status line says that it keeps the order of the app.
@@ -177,6 +185,7 @@ export function FeaturesBox({
         ) : open.id === "all" ? (
           <div className="grid gap-4">
             {all.resources.length > 0 && <ResourceSection entries={all.resources} onUses={onUses} closer={closer} sticky />}
+            {all.items.length > 0 && <ItemSection rows={all.items} controls={itemControls} closer={closer} sticky />}
             {all.sections.map(
               ([section, items]) =>
                 items.length > 0 && <EntrySection key={section} section={section} items={items} onUses={onUses} closer={closer} sticky {...costs} />,
@@ -186,9 +195,13 @@ export function FeaturesBox({
           <NoEntries />
         ) : (
           <div className="grid gap-2.5 text-[14.5px]">
-            {open.items.map((item) => (
-              <Item key={item.kind === "entry" ? item.feature.id : item.id} item={item} onUses={onUses} costs={costs} closer={closer} sticky />
-            ))}
+            {open.items.map((item) =>
+              item.kind === "item" ? (
+                <ItemRowView key={item.id} row={item} controls={itemControls} closer={closer} sticky />
+              ) : (
+                <Item key={item.kind === "entry" ? item.feature.id : item.id} item={item} onUses={onUses} costs={costs} closer={closer} sticky />
+              ),
+            )}
           </div>
         )}
       </div>
@@ -253,11 +266,11 @@ function PhoneFrame({ top, lead, footer, tabRow, dialogs, children }: FrameProps
 }
 
 /**
- * An item of a tab other than All. A resource group: the bubble of the count, then its options. A pick group: the
- * name of the selection, then its picks. A plain entry: its full name and its type mark. A group closes by its id, and
- * its heading sticks with `sticky`.
+ * An item of a tab other than All, but for the row of an item of the character (ItemRowView). A resource group: the
+ * bubble of the count, then its options. A pick group: the name of the selection, then its picks. A plain entry: its
+ * full name and its type mark. A group closes by its id, and its heading sticks with `sticky`.
  */
-function Item({ item, ...props }: { item: TabItem } & ItemProps) {
+function Item({ item, ...props }: { item: Exclude<TabItem, { kind: "item" }> } & ItemProps) {
   const { onUses, costs, closer, sticky } = props;
   if (item.kind === "entry") return <Features items={[item.feature]} onUses={onUses} marks form="tab" closer={closer} {...costs} />;
   if (item.kind === "pick") {

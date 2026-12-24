@@ -338,11 +338,11 @@ export function shiftSkipped(skipped: readonly string[], saved: readonly PageRow
   });
 }
 
-/** "1 feature may have uses", "3 features may have uses". */
-export const usesCountText = (n: number) => `${n} ${n === 1 ? "feature may" : "features may"} have uses`;
+/** "1 feature may have interactivity to set up", "3 features may have interactivity to set up" (ORC-547). */
+export const usesCountText = (n: number) => `${n} ${n === 1 ? "feature may" : "features may"} have interactivity to set up`;
 
-/** The link of the Review uses page of a pack. */
-export const reviewUsesPath = (pack: string) => `/content/review-uses/${encodeURIComponent(pack)}`;
+/** The link of the Review interactivity page of a pack (ORC-547). */
+export const reviewUsesPath = (pack: string) => `/content/review-interactivity/${encodeURIComponent(pack)}`;
 
 /** What the user chose in a row: the frequency to store (undefined for none), and the type to store. */
 export interface RowChoice {

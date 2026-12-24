@@ -3,19 +3,29 @@
 import type { Edition } from "../engine/edition.ts";
 import type { Sheet, SheetFeature } from "../engine/sheet.ts";
 import { allFeatures, FEATURE_SECTIONS, type FeatureSection } from "../engine/sheet-features.ts";
+import type { InventoryItem } from "../items/inventory.ts";
+import { type ItemOptionView, itemCountId, optionCountId } from "../items/item-uses.ts";
 import type { CharacterResource } from "../resources/resources.ts";
 import { classOrder, type ResourceEntry, resourceEntries } from "../resources/sheet-resources.ts";
 
-/** The id of an app tab: All, a class tab by its class key, Race, Background, Feats or Other. */
-export type AppTabId = "all" | `class/${string}` | "race" | "background" | "feats" | "other";
+/** The id of an app tab: All, a class tab by its class key, Race, Background, Feats, Items or Other. */
+export type AppTabId = "all" | `class/${string}` | "race" | "background" | "feats" | "items" | "other";
+
+/** An option of an item row, with its id `item/<identity>/<option key>`. */
+export type ItemRowOption = ItemOptionView & { id: string };
+
+/** The row of an item with uses, or of a consumable item, which has no option (ORC-562). Its id is `item/<identity>`. */
+export type ItemRow = { kind: "item"; id: string; item: InventoryItem; options: ItemRowOption[] };
 
 /**
  * An item of a tab other than All. A resource group: the count of the resource of THIS class (a shared count has the
- * same count id in each class tab) and its options. A pick group: only with two picks or more. A plain entry.
+ * same count id in each class tab) and its options. A pick group: only with two picks or more. The row of an item of
+ * the character. A plain entry.
  */
 export type TabItem =
   | { kind: "resource"; id: string; entry: ResourceEntry; options: SheetFeature[] }
   | { kind: "pick"; id: string; name: string; options: SheetFeature[] }
+  | ItemRow
   | { kind: "entry"; feature: SheetFeature };
 
 /** An app tab: its id, its name in the row and its items. The All tab has no items: allSections gives its list. */
@@ -25,8 +35,11 @@ export interface AppTab {
   items: TabItem[];
 }
 
+/** The name of the tab Items, and of the section Items of the All tab. */
+export const ITEMS_TITLE = "Items";
+
 /** The parts of the sheet that the tabs read. */
-export type TabSheet = Pick<Sheet, "classes" | "features" | "resources">;
+export type TabSheet = Pick<Sheet, "classes" | "features" | "resources" | "items">;
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
@@ -38,19 +51,33 @@ function entrySections(sheet: TabSheet): Sheet["features"] {
   return Object.fromEntries(FEATURE_SECTIONS.map((section) => [section, entries(section)])) as Sheet["features"];
 }
 
-/** The list of the All tab: the section Resources, then the four sections by type, in the order of the sheet. */
+/** The row of an item, with the ids of the item and of its options. */
+export const itemRow = (item: InventoryItem): ItemRow => ({
+  kind: "item",
+  id: itemCountId(item.identity),
+  item,
+  options: (item.options ?? []).map((option) => ({ ...option, id: optionCountId(item.identity, option.name) })),
+});
+
+/** The list of the All tab: the section Resources, the section Items, then the four sections by type, in the order of the sheet. */
 export interface AllSections {
   resources: ResourceEntry[];
+  items: ItemRow[];
   sections: [FeatureSection, SheetFeature[]][];
 }
 
 /**
  * The list of the All tab (features-and-traits.md, "The All tab"): the section Resources, one entry for each count,
- * then the sections by type, with the options of the resources and without the replaced engine features.
+ * then the section Items, the items with a count or a Use button, then the sections by type, with the options of the
+ * resources and without the replaced engine features.
  */
 export function allSections(sheet: TabSheet): AllSections {
   const entries = entrySections(sheet);
-  return { resources: resourceEntries(sheet), sections: FEATURE_SECTIONS.map((section) => [section, entries[section]]) };
+  return {
+    resources: resourceEntries(sheet),
+    items: (sheet.items ?? []).filter((item) => item.count || item.consumable).map(itemRow),
+    sections: FEATURE_SECTIONS.map((section) => [section, entries[section]]),
+  };
 }
 
 /**
@@ -69,8 +96,19 @@ export function shortName(optionName: string, groupName: string): string {
   return optionName;
 }
 
-/** The name of a tab item: the full name of an entry, or the name of a group. */
-export const itemName = (item: TabItem) => (item.kind === "entry" ? item.feature.name : item.kind === "pick" ? item.name : item.entry.resource.name);
+/** The name of a tab item: the full name of an entry, or the name of a group or of an item. */
+export function itemName(item: TabItem): string {
+  switch (item.kind) {
+    case "entry":
+      return item.feature.name;
+    case "pick":
+      return item.name;
+    case "item":
+      return item.item.name;
+    case "resource":
+      return item.entry.resource.name;
+  }
+}
 
 /** The order of a level in a class tab: an entry with no level goes after the entries of level 1. */
 const levelRank = (level: number | null) => level ?? 1.5;
@@ -125,11 +163,15 @@ function featItems(features: SheetFeature[]): TabItem[] {
 
 const plainItems = (features: SheetFeature[]): TabItem[] => [...features].sort(byName).map((feature) => ({ kind: "entry", feature }));
 
+/** The items of the Items tab: the item rows and the entries of the items together, by name. */
+const itemItems = (rows: InventoryItem[], features: SheetFeature[]): TabItem[] =>
+  [...rows.map(itemRow), ...plainItems(features)].sort((a, b) => itemName(a).localeCompare(itemName(b)));
+
 /**
  * The app tabs of a character (features-and-traits.md, "The app tabs"), in the order of the row: All, a tab for each
  * class (the highest class level first, a tie by the order of the builder), Race ("Species" for 2024), Background,
- * Feats and Other. A tab with no entry does not show; All always shows, with no items. Each entry is in one tab other
- * than All, by the kind of its Feature source. A 2024 sheet gets no group and no resource.
+ * Feats, Items and Other. A tab with no entry does not show; All always shows, with no items. Each entry is in one tab
+ * other than All, by the kind of its Feature source. A 2024 sheet gets no group and no resource.
  */
 export function appTabs(sheet: TabSheet, edition: Edition): AppTab[] {
   const groups = edition === "2014";
@@ -164,6 +206,7 @@ export function appTabs(sheet: TabSheet, edition: Edition): AppTab[] {
     { id: "race", label: edition === "2024" ? "Species" : "Race", items: plainItems(of("race")) },
     { id: "background", label: "Background", items: plainItems(of("background")) },
     { id: "feats", label: "Feats", items: featItems(of("feat")) },
+    { id: "items", label: ITEMS_TITLE, items: itemItems(sheet.items ?? [], of("item")) },
     { id: "other", label: "Other", items: plainItems(other) },
   ];
   return [{ id: "all", label: "All", items: [] }, ...tabs.filter((tab) => tab.items.length > 0)];
