@@ -125,6 +125,27 @@ test("the fixed row is after the list, the search does not filter it, and a clic
   expect(screen.getByText("New fruit in the panel")).toBeTruthy();
 });
 
+test("in a narrow part, focusAfterPick has the focus after a pick, and the row has it after Cancel", async () => {
+  render(
+    <>
+      <button>About</button>
+      <Fruits focusAfterPick={() => screen.getByRole("button", { name: "About", hidden: true })} />
+    </>,
+  );
+  document.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
+  const press = async (name: string, button: string) => {
+    fireEvent.click(rowOf(name));
+    fireEvent.click(within(await screen.findByRole("dialog", { name })).getByRole("button", { name: button }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  };
+  await press("Pears", "Cancel");
+  await waitFor(() => expect(document.activeElement).toBe(rowOf("Pears")));
+  await press("Pears", "Choose Pears");
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "About" })));
+  await press("Pears", "Cancel");
+  await waitFor(() => expect(document.activeElement).toBe(rowOf("Pears")));
+});
+
 test("when the panel does not show (a narrow part), a click opens the detail in a modal with the action", async () => {
   render(<Fruits />);
   // jsdom has no container queries: hide the panel as the narrow style does.
@@ -133,8 +154,14 @@ test("when the panel does not show (a narrow part), a click opens the detail in 
   const dialog = await screen.findByRole("dialog", { name: "Apples" });
   expect(within(dialog).getByText("Apples in the modal")).toBeTruthy();
   fireEvent.click(within(dialog).getByRole("button", { name: "Choose Apples" }));
-  // The page under the modal is hidden from the roles.
-  expect(document.querySelector("output")?.textContent).toBe("apple");
-  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  // The pick closes the modal, and the focus goes to the row.
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(document.querySelector("output")?.textContent).toBe("apple");
+  await waitFor(() => expect(document.activeElement).toBe(rowOf("Apples")));
+  // The row of the pick, and then another one, open it again.
+  for (const name of ["Apples", "Pears"]) {
+    fireEvent.click(rowOf(name));
+    fireEvent.click(within(await screen.findByRole("dialog", { name })).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
 });

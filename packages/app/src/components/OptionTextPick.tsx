@@ -215,7 +215,7 @@ export function OptionTextList({ label, options, noun, packOf, detail, reasonOf,
           focus.actions.current[place] = element;
         }}
         tabIndex={-1}
-        className="flex w-full flex-wrap items-center justify-end gap-3 outline-none"
+        className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-3 outline-none"
       >
         {onRemove && isPicked ? (
           <Button icon="x" aria-busy={pending.has(item.value) || undefined} onClick={() => asking(onRemove)(item.value)}>

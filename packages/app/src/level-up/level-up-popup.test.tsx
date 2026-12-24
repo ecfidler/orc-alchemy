@@ -49,6 +49,15 @@ test("when the sheet of a Bard 2 opens, then the action row has Rest, Level up, 
   expect([...row.querySelectorAll("button, a")].map((part) => part.textContent)).toEqual(["Rest", "Level up", "Edit", "Export"]);
 });
 
+test("when the user clicks Level up, then the button is busy until the popup shows", async () => {
+  await openPage(bard2());
+  fireEvent.click(levelUpButton());
+  expect(levelUpButton().getAttribute("aria-busy")).toBe("true");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await screen.findByRole("dialog", { name: "Level up: Bard 3" });
+  expect(levelUpButton().hasAttribute("aria-busy")).toBe(false);
+});
+
 test("when the user opens the sheet panel of the builder, then it has no Level up button", async () => {
   await openPage(bard2(), "build");
   const panel = await openSheetPanel();

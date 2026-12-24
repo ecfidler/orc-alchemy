@@ -98,7 +98,7 @@
  * height of the row. The Review uses page has the mark of the forms, thus their taps and their bar.
  *
  * The Level up popup puts data-level-up on the root while it is open (ORC-604, docs/design/level-up.md "Keyboard and
- * screen reader"). A row of its lists is 40px tall too.
+ * screen reader"). A row of its lists, a text field and a line of picked spells are 40px tall too.
  */
 @layer components {
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
@@ -133,12 +133,12 @@
       min-height: 40px;
     }
     /* A text field of a form has the height of a select, thus the labels of one row stay on one line. */
-    :root:is([data-forms], [data-my-content]) :is(.ui-input, .ui-number-input) {
+    :root:is([data-forms], [data-my-content], [data-level-up]) :is(.ui-input, .ui-number-input) {
       min-height: 40px;
     }
     /* A wide button aligns its icon and its text by the baseline, thus the padding gives it the 40px and the text stays
     in the middle. An add button with a detail wraps, thus its lines go to the middle. */
-    :is(:root[data-forms], [data-uses-fields]) .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
+    :is(:root:is([data-builder], [data-forms], [data-level-up]), [data-uses-fields]) .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
       padding-block: 9.4px;
     }
     :root[data-forms] .ui-add-button:where([data-detail]) {
@@ -155,8 +155,12 @@
       min-width: 40px;
       min-height: 40px;
     }
-    :root[data-level-up] .ui-list-row.ui-list-panel-row {
+    :root[data-level-up] .ui-list-row {
       min-height: 40px;
+    }
+    /* The names of the new spells are buttons in a line of text, which wraps. So a line is 40px high, and no tap area covers the next line. */
+    :root[data-level-up] [data-picked-names] :is(ul, div, .ui-button) {
+      line-height: 40px;
     }
     :root:is([data-builder], [data-forms], [data-my-content], [data-level-up]) .ui-check {
       position: relative;

@@ -190,6 +190,32 @@ test("the Book of Ancient Secrets with Alarm: the question lists Alarm; Cancel l
   await waitFor(() => expect(invocationBoxes()).toEqual(["Book of Ancient Secrets", "Devil's Sight"]));
 });
 
+test("on a narrow part, the text of the invocation stays open while the pick asks, and closes after Replace", async () => {
+  await openSpells(
+    character("warlock", 5, {
+      "class/warlock/levels/level-3/pact-boon": ["pact-of-the-tome"],
+      [INVOCATIONS]: ["book-of-ancient-secrets", "beast-speech"],
+      [`${INVOCATIONS}/book-of-ancient-secrets/book-of-ancient-secrets-rituals`]: ["alarm"],
+    }),
+  );
+  const old = await pickInvocation("Choose: Invocation to replace", "Book of Ancient Secrets");
+  await notBusy();
+  done(old);
+  const list = await openList("Choose: New invocation");
+  // jsdom has no container queries: hide the panel as the narrow style does.
+  list.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
+  fireEvent.click(within(list).getByRole("button", { name: "Devil's Sight" }));
+  const text = await screen.findByRole("dialog", { name: "Devil's Sight" });
+  const choose = () => fireEvent.click(within(text).getByRole("button", { name: "Choose Devil's Sight", hidden: true }));
+  choose();
+  await answerConfirmDialog("Cancel");
+  expect(screen.getByRole("dialog", { name: "Devil's Sight" })).toBe(text);
+  choose();
+  await answerConfirmDialog("Replace");
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Devil's Sight" })).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(within(list).getByRole("button", { name: "Devil's Sight" })));
+});
+
 test("a new Book of Ancient Secrets opens its rituals below the part, and Keep the old invocation asks before Alarm goes", async () => {
   const picks = { "class/warlock/levels/level-3/pact-boon": ["pact-of-the-tome"], [INVOCATIONS]: ["eldritch-sight", "beast-speech"] };
   await openSpells(character("warlock", 5, picks));

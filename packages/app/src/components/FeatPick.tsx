@@ -109,6 +109,7 @@ export function FeatPick({ selection, section }: { selection: BuilderSelection; 
           detail={(option, pack, place) => <FeatDetail optionKey={option.key} name={option.name} pack={pack} place={place} />}
           chooseButtons={chooseButtons}
           onChoose={choose}
+          focusAfterPick={(key) => aboutButtons.current.get(key) ?? null}
           pending={pending}
         />
       )}
