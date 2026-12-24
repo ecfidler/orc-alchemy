@@ -67,6 +67,35 @@ for (const [device, width, height] of [
     await expect(hitPoints(page)).toHaveAccessibleName(new RegExp(`\\b${maximum}\\b`));
   });
 
+test("on a phone, each control of the pages Class choices and ASI or Feat is 40px high or more", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  /** Opens the page of the popup from its rail, and checks the buttons that show. */
+  const check = async (popup: Locator, name: string) => {
+    await popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).click();
+    await expect(popup.getByRole("heading", { name, exact: true })).toBeFocused();
+    const buttons = popup.locator(".ui-modal-body").getByRole("button");
+    await expect(buttons.first()).toBeVisible();
+    const low = await buttons.evaluateAll((all) =>
+      all.filter((button) => button.getClientRects().length > 0 && button.getBoundingClientRect().height < 40).map((button) => button.outerHTML),
+    );
+    expect(low).toEqual([]);
+  };
+  const open = async (fixture: string, sheet: string) => {
+    await importFixture(page, fixture, sheet, { less: false });
+    await levelUp(page).click();
+    return page.getByRole("dialog", { name: /^Level up: / });
+  };
+  await check(await open("wizard-1", "Wizard 1"), "Class choices");
+  const fighter = await open("fighter-11", "Fighter 11");
+  await check(fighter, "ASI or Feat");
+  await fighter.getByRole("button", { name: "Ability Score Improvement" }).click();
+  await expect(fighter.getByRole("button", { name: "Increase Charisma" })).toBeVisible();
+  await check(fighter, "ASI or Feat");
+  await fighter.getByRole("button", { name: "Feat", exact: true }).click();
+  await expect(fighter.getByRole("region", { name: /^Feats/ })).toBeVisible();
+  await check(fighter, "ASI or Feat");
+});
+
 test("in a low window, Next opens the next page at its top; a reload with the popup open drops the draft", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 320 });
   await openBarbarian4(page);

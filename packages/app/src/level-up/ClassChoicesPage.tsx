@@ -4,13 +4,14 @@
 import { ClassChoiceControl } from "../components/OptionTextPick.tsx";
 import { SelectionControl } from "../components/SelectionControl.tsx";
 import { SelectionSection } from "../components/SelectionSection.tsx";
+import { pageSelections } from "../engine/level-up.ts";
 import { pathKey } from "../engine/picks-over-max.ts";
-import { type LevelUpFrame, pageSelections } from "./frame.ts";
+import type { LevelUpFrame } from "./frame.ts";
 
 export function ClassChoicesPage({ frame }: { frame: LevelUpFrame }) {
   return (
     <div className="space-y-5">
-      {pageSelections(frame, "class-choices").map((selection) => {
+      {pageSelections(frame.choices, "class-choices").map((selection) => {
         const [top, classKey] = selection.actualPath;
         return (
           <SelectionSection key={pathKey(selection.actualPath)} selection={selection}>

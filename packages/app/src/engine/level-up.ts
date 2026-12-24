@@ -38,6 +38,7 @@ import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { validRoll } from "./hit-dice.ts";
 import { addAClass } from "./new-character.ts";
 import { stepMark } from "./other-steps.ts";
+import { byPath, pathKey } from "./picks-over-max.ts";
 
 /** A character and what one evaluate gives for it: the saved character before the level, or the draft. */
 export interface LevelUpState {
@@ -257,6 +258,40 @@ export function levelUpPages(choices: LevelUpChoice[], hitPoints: LevelUpHitPoin
     name,
     left: id === "hit-points" ? Number(hitPoints.value === null) : stepMark(choices.filter(({ page }) => page === id).map(({ selection }) => selection)),
   }));
+}
+
+/** The selections of the choices on the page, in order, each with its new part only. */
+export const pageSelections = (choices: LevelUpChoice[], page: LevelUpPageId) => choices.filter((c) => c.page === page).map(({ selection }) => selection);
+
+/**
+ * The selections of the choices on the page as a tree: a selection that a pick opens is under that pick, as in the
+ * builder, and not in the list. For example, the skills of an Expertise are under the pick "Two Skills", and the ability
+ * point of a feat is under the feat. `steps` are those of the draft.
+ */
+export function pageTree(choices: LevelUpChoice[], steps: BuilderStep[], page: LevelUpPageId): BuilderSelection[] {
+  const selections = pageSelections(choices, page);
+  const nodes = byPath(steps);
+  // The builder moves the ability point of a feat to another step, so there only the path tells its feat.
+  const opens = (parent: BuilderSelection, key: string, { actualPath }: BuilderSelection) => {
+    const path = pathKey(actualPath);
+    if (path.startsWith(pathKey([...parent.actualPath, key, ""]))) return true;
+    const option = nodes.get(pathKey(parent.actualPath))?.options.find((o) => o.key === key);
+    return option?.selections.some((opened) => pathKey(opened.actualPath) === path) ?? false;
+  };
+  const isOpened = (child: BuilderSelection) => selections.some((parent) => parent.selected.some((key) => opens(parent, key, child)));
+
+  // Two picks can open one selection: it is under the first.
+  const placed = new Set<BuilderSelection>();
+  const withOpened = (parent: BuilderSelection): BuilderSelection => {
+    const options = parent.options.map((option) => {
+      if (!option.selected) return option;
+      const opened = selections.filter((child) => !placed.has(child) && opens(parent, option.key, child));
+      for (const child of opened) placed.add(child);
+      return { ...option, selections: opened.map(withOpened) };
+    });
+    return { ...parent, options };
+  };
+  return selections.filter((selection) => !isOpened(selection)).map(withOpened);
 }
 
 /**

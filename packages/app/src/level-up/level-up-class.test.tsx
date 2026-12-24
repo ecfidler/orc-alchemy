@@ -137,7 +137,7 @@ test("given a College of Lore pick, when the user clicks the card of the Rogue, 
   // Back to the Bard: its pick is gone, so there is no question.
   pressCard("Bard");
   expect(title()).toBe("Level up: Bard 3");
-  expect(railNames()).toEqual(["Class", "Hit points", "Class choices, choose 1", "Summary"]);
+  expect(railNames()).toEqual(["Class", "Hit points", "Class choices, choose 1", "Proficiencies, choose 2", "Summary"]);
   press("Close");
   await popupClosed();
 });

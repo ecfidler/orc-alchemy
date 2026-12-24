@@ -12,6 +12,7 @@ import { optionOrigin } from "../engine/custom.ts";
 import { featIncreaseText, featPrereqText } from "../engine/feat-text.ts";
 import type { DetailFact } from "../engine/origin-detail.ts";
 import { otherStepLines, stepMark } from "../engine/other-steps.ts";
+import { pathKey } from "../engine/picks-over-max.ts";
 import { raceNames } from "../engine/race-step.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { keyToName } from "../engine/sheet-text.ts";
@@ -137,7 +138,11 @@ interface FeatBlockProps {
 function FeatBlock({ selection, feat, customize, pack, aboutRef, onRemove, busy, children }: FeatBlockProps) {
   const [about, setAbout] = useState(false);
   const { steps } = useStepFrame();
-  const lines = useMemo(() => otherStepLines(selection, steps, feat.key), [selection, steps, feat.key]);
+  // The page ASI or Feat of a new level has the ability point of the feat in this block (ORC-605), so no line names it.
+  const lines = useMemo(() => {
+    const inBlock = new Set(feat.selections.map(({ actualPath }) => pathKey(actualPath)));
+    return otherStepLines(selection, steps, feat.key, (node) => inBlock.has(pathKey(node.actualPath)));
+  }, [selection, steps, feat]);
   return (
     <BlockFrame
       header={

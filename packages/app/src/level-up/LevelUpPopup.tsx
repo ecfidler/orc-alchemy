@@ -15,8 +15,10 @@ import { ClassChoicesPage } from "./ClassChoicesPage.tsx";
 import { ClassPage } from "./ClassPage.tsx";
 import { useLevelUpFrame } from "./frame.ts";
 import { HitPointsPage } from "./HitPointsPage.tsx";
+import { ImprovementPage } from "./ImprovementPage.tsx";
 import type { LevelUpEnd } from "./level-up-note.ts";
 import { LostPicks, lostPicks } from "./lost-picks.tsx";
+import { ProficienciesPage } from "./ProficienciesPage.tsx";
 import { BUILT_PAGES, type LevelUpOpening, type LevelUpRun, startRun } from "./run.ts";
 import { SummaryPage } from "./SummaryPage.tsx";
 
@@ -175,6 +177,8 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
         {page.id === "class" && <ClassPage opening={opening} classKey={run.classKey} onPick={changeClass} />}
         {page.id === "hit-points" && <HitPointsPage hitPoints={frame.hitPoints} />}
         {page.id === "class-choices" && <ClassChoicesPage frame={frame} />}
+        {page.id === "improvement" && <ImprovementPage frame={frame} />}
+        {page.id === "proficiencies" && <ProficienciesPage frame={frame} />}
         {page.id === "summary" && <SummaryPage frame={frame} onPage={goTo} onLeave={leave} />}
       </StepFrameProvider>
       {question}
