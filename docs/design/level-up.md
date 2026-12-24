@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:50:00Z }
+generated: { by: claude-code/agent, at: 2026-12-24T01:00:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -960,6 +960,13 @@ Scenarios:
   with 1d4 changed to 1d6.
 * **When** only Charisma rises, **then** the line "Ability scores" says
   "Charisma 16 (+3) → 18 (+4)".
+* **Given** a Wizard 4 with one spell save DC, **when** Cleric 1 raises it
+  and adds a second one, **then** the line "Spell save DC" says "2 values
+  changed".
+* **When** a Paladin 5 levels up to 6, **then** the line "Lay on Hands"
+  says "25 → 30".
+* **When** a Druid 3 levels up to 4, **then** the line "Wild Shape max CR"
+  says "1/4 → 1/2".
 * **When** a Bard 4 levels up to 5, **then** the line "Bardic Inspiration
   recharge" says "Long rest → Short rest, Long rest".
 
@@ -997,6 +1004,8 @@ level was made.[^orc-587]
   Features & traits. To read is not a change. To open or close a feature
   does not end the note, although the record keeps which features are
   closed.
+* An action that leaves the character the same, such as damage of 0, does
+  not end the note.
 * A dialog that opens leaves the note in its place. When it closes with no
   change, the note is still there. While the Level up popup is open, the
   note hides. It shows again when the popup closes with no new level.
@@ -1017,6 +1026,8 @@ Scenarios:
   feature, **then** the note is still there.
 * **Given** the note, **when** the user prepares a spell, **then** the note
   goes away.
+* **Given** the note, **when** the user takes damage of 0, **then** the note
+  is still there.
 * **Given** the note, **when** the user opens the Short rest dialog and
   cancels it, **then** the note is still there.
 * **Given** a level with Sleep replaced by Shatter, **when** the user

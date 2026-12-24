@@ -9,7 +9,7 @@ import { Toast } from "@orc-alchemy/ui";
 import type { RefObject } from "react";
 import { concentrationNoteText } from "../engine/conditions.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { LEVEL_UP_NOTE } from "../level-up/level-up-note.ts";
+import { LEVEL_UP_NOTE, levelUpToastNote } from "../level-up/level-up-note.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
 export function StatusToast({
@@ -35,11 +35,12 @@ export function StatusToast({
       fallbackFocus={heading}
       noteName={levelUpNote ? LEVEL_UP_NOTE : "Concentration note"}
       note={
-        levelUpNote ??
-        (note && {
-          text: concentrationNoteText(name, note.dc),
-          dismiss: { name: "Dismiss the concentration note", onClick: play.onDismissNote },
-        })
+        levelUpNote
+          ? levelUpToastNote(levelUpNote)
+          : note && {
+              text: concentrationNoteText(name, note.dc),
+              dismiss: { name: "Dismiss the concentration note", onClick: play.onDismissNote },
+            }
       }
     />
   );

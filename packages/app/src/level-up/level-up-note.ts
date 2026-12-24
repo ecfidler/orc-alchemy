@@ -17,9 +17,22 @@ export interface LevelUpEnd {
   text: string;
 }
 
+/** The note as data: its text, its Undo and its X. levelUpToastNote makes the note of the toast from it. */
+export interface LevelUpNote {
+  text: string;
+  onUndo: () => void;
+  onDismiss: () => void;
+}
+
+export const levelUpToastNote = ({ text, onUndo, onDismiss }: LevelUpNote): ToastNote => ({
+  text,
+  action: { label: "Undo", name: "Undo the level", onClick: onUndo },
+  dismiss: { name: "Dismiss the level up note", onClick: onDismiss },
+});
+
 export interface LevelUpNoteState {
-  /** The note for the toast, or null. */
-  note: ToastNote | null;
+  /** The note that shows now, or null. */
+  note: LevelUpNote | null;
   /** Gives the open character the level, as one change, and shows the note. */
   end: (end: LevelUpEnd) => void;
   /** Hides the note while the Level up popup is open. */
@@ -46,14 +59,9 @@ export function useLevelUpNote(save: "sheetChangeWithCustom" | "updateWithCustom
     [save],
   );
   if (last === null || last.changes !== changes || covered) return { note: null, end, cover };
-  const undo = () => {
+  const onUndo = () => {
     useCharacter.getState()[save](last.before.custom, () => last.before.entity);
     say("Level up undone.");
   };
-  const note = {
-    text: last.text,
-    action: { label: "Undo", name: "Undo the level", onClick: undo },
-    dismiss: { name: "Dismiss the level up note", onClick: () => setLast(null) },
-  };
-  return { note, end, cover };
+  return { note: { text: last.text, onUndo, onDismiss: () => setLast(null) }, end, cover };
 }

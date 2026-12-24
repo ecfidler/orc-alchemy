@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-21T21:32:34Z }
+generated: { by: claude-code/agent, at: 2026-12-24T01:00:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -765,8 +765,9 @@ An entry, a group and a resource can close.[^orc-457]
   one click on a heading shows the options with one line each. **Open
   all** opens them all.
 * A new character has all open. A new feature is open.
-* A change of the closed state is a sheet change. It saves with the
-  character.
+* A change of the closed state saves as a sheet change does, with the
+  character. It is a change of the view only, so it does not end
+  [the note of a new level](level-up.md#the-note-with-undo).
 * On a read-only sheet and on a 2024 sheet, a chevron works for the
   view only, and nothing is saved.
 

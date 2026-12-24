@@ -36,12 +36,8 @@ afterEach(closeApp);
 const wren = () => named(bard2(), "Wren Calloway");
 const KNOWN = "class/bard/bard-spells-known";
 const LEVEL_3 = "Wren Calloway is now level 3.";
-/** The text of the note. The open popup has a toast of its own, without a note. */
-const note = () =>
-  screen
-    .getAllByRole("status", { name: /note$/ })
-    .map((region) => region.textContent)
-    .join("");
+/** The text of the level note, or of the concentration note at its place. */
+const note = () => screen.getByRole("status", { name: /note$/ }).textContent;
 const status = () => document.querySelector("[data-toast-status]")!.textContent;
 const undoButton = () => screen.getByRole("button", { name: "Undo the level" });
 const open = () => useCharacter.getState().entity!;
@@ -53,13 +49,21 @@ async function finish() {
   await popupClosed();
 }
 
-/** Levels up the character on its sheet. `inDraft` changes the draft before the end. */
-async function levelOnSheet(entity: StrictEntity, inDraft?: () => void, custom?: object) {
-  const page = await openPage(entity, "sheet", custom);
+/** Levels up the character on its sheet. `inDraft` changes the draft before the end. `saved` is the record before the level. */
+async function levelOnSheet(entity: StrictEntity, inDraft?: () => void) {
+  const page = await openPage(entity);
+  const saved = (await page.record())!;
   await openHitPoints();
   inDraft?.();
   await finish();
-  return page;
+  return { ...page, saved };
+}
+
+/** Damage in the Hit points popup. */
+async function damage(value: string) {
+  fireEvent.click(screen.getByRole("button", { name: /^Hit points, / }));
+  fireEvent.change(await screen.findByRole("textbox", { name: "Amount" }), { target: { value } });
+  fireEvent.click(screen.getByRole("button", { name: "Damage" }));
 }
 
 // The note, and what ends it.
@@ -75,13 +79,19 @@ test("when a level is done on the sheet, then the note says the name and the new
 });
 
 test("given the note, when one minute goes by and the user closes and opens a feature, then the note is still there", async () => {
-  await levelOnSheet(wren());
+  await openPage(wren());
+  await openHitPoints();
+  press("Next: Summary");
+  // Before the note shows, so that a timer of the note is one of these.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
+    press("Level up");
+    expect(note()).toBe(LEVEL_3);
     act(() => vi.advanceTimersByTime(60_000));
   } finally {
     vi.useRealTimers();
   }
+  expect(note()).toBe(LEVEL_3);
   const before = open();
   fireEvent.click(screen.getAllByRole("button", { name: /^Bardic Inspiration, open$/ })[0]);
   // The record keeps the closed features.
@@ -94,11 +104,14 @@ test("given the note, when one minute goes by and the user closes and opens a fe
 
 test("given the note, when the user takes damage, then the note goes away", async () => {
   await levelOnSheet(wren());
-  fireEvent.click(screen.getByRole("button", { name: /^Hit points, / }));
-  const amount = await screen.findByRole("textbox", { name: "Amount" });
-  fireEvent.change(amount, { target: { value: "2" } });
-  fireEvent.click(screen.getByRole("button", { name: "Damage" }));
+  await damage("2");
   expect([note(), status()]).toEqual(["", "2 damage."]);
+});
+
+test("given the note, when the user takes damage of 0, then the note is still there", async () => {
+  await levelOnSheet(wren());
+  await damage("0");
+  expect([note(), status()]).toEqual([LEVEL_3, ""]);
 });
 
 test("given the note, when the user spends a slot, then the note goes away", async () => {
@@ -149,9 +162,7 @@ test("given the note, when the user opens the Level up popup and closes it with 
 
 test("given the concentration note, when a level is done, then the note of the level is in its place, and its X does not bring the other one back", async () => {
   await openPage(setConcentration(engine(), wren(), "bane") as StrictEntity);
-  fireEvent.click(screen.getByRole("button", { name: /^Hit points, / }));
-  fireEvent.change(await screen.findByRole("textbox", { name: "Amount" }), { target: { value: "2" } });
-  fireEvent.click(screen.getByRole("button", { name: "Damage" }));
+  await damage("2");
   await waitFor(() => expect(note()).toBe("Concentration on Bane: Constitution save, DC 10."));
   await openHitPoints();
   await finish();
@@ -175,7 +186,7 @@ test("given a level with Sleep replaced by Shatter, when the user clicks Undo, t
   let before = pick(wren(), { [KNOWN]: ["sleep"] });
   before = setSpentSlots(e, before, slotLayout(e.evaluate(before).built), 1, 2) as StrictEntity;
   before = setCurrentHitPoints(e, before, 6) as StrictEntity;
-  const { record } = await levelOnSheet(before, () =>
+  const { record, saved } = await levelOnSheet(before, () =>
     act(() =>
       lastDraft()
         .getState()
@@ -190,12 +201,12 @@ test("given a level with Sleep replaced by Shatter, when the user clicks Undo, t
   expect([note(), status()]).toEqual(["", "Level up undone."]);
   expect(document.activeElement).toBe(levelUpButton());
   await act(() => flushAutosave());
-  expect((await record())!.entity).toEqual(before);
+  expect(await record()).toEqual({ ...saved, updatedAt: expect.any(String) });
 });
 
 test("given a feat that the player customized in the popup, when the user clicks Undo, then the custom copy is gone from the character", async () => {
   const pack = { "~:orcpub.dnd.e5/feats": { "~:x-custom": { "~:key": "~:x-custom", "~:name": "X", "~:option-pack": CUSTOM_PACK, "~:description": "X" } } };
-  const { record } = await levelOnSheet(wren(), () =>
+  const { record, saved } = await levelOnSheet(wren(), () =>
     act(() =>
       lastDraft()
         .getState()
@@ -206,7 +217,7 @@ test("given a feat that the player customized in the popup, when the user clicks
   fireEvent.click(undoButton());
   expect(useCharacter.getState().custom).toBeUndefined();
   await act(() => flushAutosave());
-  expect((await record())!.custom).toBeUndefined();
+  expect(await record()).toEqual({ ...saved, updatedAt: expect.any(String) });
 });
 
 test("given the note of level 3, when the user levels up to 4, then the note says level 4 and its Undo gives level 3", async () => {
@@ -227,11 +238,12 @@ test("given a Fighter 3 / Rogue 2, when the Rogue gets a level in the builder, t
   await openFromBlock("Rogue");
   await finish();
   expect(note()).toBe("Wren Calloway is now level 6.");
-  await act(() => router.navigate(`/build/${id}#name`));
+  await act(() => router.navigate(`/build/${id}#background`));
   expect(note()).toBe("Wren Calloway is now level 6.");
-  fireEvent.change(screen.getByRole("textbox", { name: "Character name" }), { target: { value: "Wren" } });
-  fireEvent.blur(screen.getByRole("textbox", { name: "Character name" }));
-  expect(note()).toBe("");
+  fireEvent.click(await screen.findByRole("button", { name: "Acolyte" }));
+  expect(note()).toBe("Wren Calloway is now level 6.");
+  fireEvent.click(await screen.findByRole("button", { name: "Choose Acolyte" }));
+  await waitFor(() => expect(note()).toBe(""));
 });
 
 test("given the note in the builder, when the user clicks Undo, then the level is gone and the focus is on the Level up button of the block", async () => {

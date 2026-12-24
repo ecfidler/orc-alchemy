@@ -3,9 +3,8 @@
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { engine } from "../engine/engine.ts";
-import { levelUpEnd } from "../engine/level-up-end.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { type SheetChanges, sheetChanges } from "../engine/sheet-changes.ts";
+import { levelUpChanges } from "../engine/level-up-end.ts";
+import type { SheetChanges } from "../engine/sheet-changes.ts";
 import type { NumberLine, ValueChange } from "../engine/sheet-changes-numbers.ts";
 import { useSheetContent } from "../engine/sheet-content.ts";
 import { useBuilderContent } from "../state/builder-character.tsx";
@@ -17,10 +16,7 @@ import type { LevelUpFrame } from "./frame.ts";
 function useSheetChanges({ before, after }: LevelUpFrame): SheetChanges {
   const sheetContent = useSheetContent(after.built, useBuilderContent());
   const lookup = useSpellLookup();
-  return useMemo(
-    () => sheetChanges(toSheet(before.built, before.entity, sheetContent), toSheet(after.built, levelUpEnd(engine(), before, after), sheetContent), lookup),
-    [before, after, sheetContent, lookup],
-  );
+  return useMemo(() => levelUpChanges(engine(), before, after, sheetContent, lookup), [before, after, sheetContent, lookup]);
 }
 
 export function SummaryChanges({ frame }: { frame: LevelUpFrame }) {

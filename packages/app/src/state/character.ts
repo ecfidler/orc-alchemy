@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
 import { type Content, engine, loadEngine, type Rules, type StrictEntity, useEvaluation } from "../engine/engine.ts";
+import { same } from "../engine/equipment.ts";
 import { FILE_VERSION } from "../engine/import.ts";
 import { missingContent, remapOption, type UnresolvedKey } from "../engine/reconcile.ts";
 import { toSheet } from "../engine/sheet.ts";
@@ -40,8 +41,8 @@ interface CharacterState {
   unsaved: boolean;
   /**
    * Counts the changes that the user asked for, on any page, and the opens of a character. A part of a page that lasts
-   * until the next change keeps the count that it started at, for example the note of a new level (ORC-607). A save, and
-   * a change of the view (viewChange), do not count.
+   * until the next change keeps the count that it started at, for example the note of a new level (ORC-607). A save, a
+   * change of the view (viewChange), and a write that leaves the character the same do not count.
    */
   changes: number;
   /** Opens a character, as stored or, with dirty, with the changes of its draft, and with its custom content. */
@@ -76,7 +77,10 @@ export const useCharacter = create<CharacterState>()((set, get) => {
   const write = (custom: object | undefined, mutate: (entity: StrictEntity) => StrictEntity, counted: boolean) => {
     const { entity, dirty, unsaved, changes } = get();
     if (entity === null) throw new Error("No character is open");
-    set({ entity: mutate(entity), custom, dirty: true, unsaved: dirty && unsaved, changes: counted ? changes + 1 : changes });
+    const next = mutate(entity);
+    // An action can write what was there, such as damage of 0.
+    const changed = counted && !(same(next, entity) && same(custom, get().custom));
+    set({ entity: next, custom, dirty: true, unsaved: dirty && unsaved, changes: changed ? changes + 1 : changes });
   };
   const sheetWrite: typeof write = (...change) => {
     inSheetChange = true;
