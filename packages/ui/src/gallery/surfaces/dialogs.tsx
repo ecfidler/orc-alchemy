@@ -446,11 +446,14 @@ function ToastExamples() {
       <Example label="A status with an Undo button">
         <Button onClick={() => show("The row is deleted.", "status", undefined, true)}>Show a status with Undo</Button>
       </Example>
-      <Example label="A note with a Dismiss button">
-        <Button
-          onClick={() => setNote({ text: "The oven is still on.", action: { label: "Dismiss", name: "Dismiss the oven note", onClick: () => setNote(null) } })}
-        >
+      <Example label="A note with an X, which stays until the X closes it">
+        <Button onClick={() => setNote({ text: "The oven is still on.", dismiss: { name: "Dismiss the oven note", onClick: () => setNote(null) } })}>
           Show a note
+        </Button>
+      </Example>
+      <Example label="A note with an action in place of the X">
+        <Button onClick={() => setNote({ text: "The oven did not start.", action: { label: "Try again", onClick: () => setNote(null) } })}>
+          Show a note with an action
         </Button>
       </Example>
       <Toast

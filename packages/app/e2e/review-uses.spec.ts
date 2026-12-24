@@ -15,15 +15,15 @@ async function importPack(page: Page) {
 
 test("the import log links to the page; Save writes the checked rows; a skipped row stays skipped after a reload", async ({ page }) => {
   await importPack(page);
-  const uses = page.getByRole("list", { name: "Suggested uses" });
-  await expect(uses).toHaveText(`${REVIEW_ROWS.length} features may have uses. Review uses`);
-  await uses.getByRole("link", { name: "Review uses" }).click();
-  await expect(page.getByRole("heading", { name: `Review uses: ${REVIEW_PACK}` })).toBeVisible();
+  const uses = page.getByRole("list", { name: "Suggested interactivity" });
+  await expect(uses).toHaveText(`${REVIEW_ROWS.length} features may have interactivity to set up. Review them`);
+  await uses.getByRole("link", { name: "Review them" }).click();
+  await expect(page.getByRole("heading", { name: `Review interactivity: ${REVIEW_PACK}` })).toBeVisible();
   await expect(box(page, "Sea Hag Tidal Surge")).toBeChecked();
   await expect(box(page, "Pearl Diver Old Charm")).not.toBeChecked();
 
   // A hint row is checked once its control is filled.
-  await page.getByRole("group", { name: "Pearl Diver Old Charm Uses" }).getByRole("button", { name: "Fixed" }).click();
+  await page.getByRole("group", { name: "Pearl Diver Old Charm Interactivity" }).getByRole("button", { name: "Fixed" }).click();
   await expect(box(page, "Pearl Diver Old Charm")).toBeChecked();
   await box(page, "Sea Hag Song of Courage").click();
   const saved = REVIEW_ROWS.length - HINTS.length;
@@ -32,7 +32,7 @@ test("the import log links to the page; Save writes the checked rows; a skipped 
   await expect(box(page, "Sea Hag Song of Courage")).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: `Review uses: ${REVIEW_PACK}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Review interactivity: ${REVIEW_PACK}` })).toBeVisible();
   await expect(box(page, "Tidecaller Old Charm")).toBeVisible();
   await expect(box(page, "Sea Hag Song of Courage")).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Show skipped" }).click();
@@ -40,8 +40,8 @@ test("the import log links to the page; Save writes the checked rows; a skipped 
 
   // My Content counts the hint rows that stay, and links to the page.
   await page.goto("/content");
-  const review = page.getByRole("link", { name: `Review uses in ${REVIEW_PACK}` });
-  await expect(review).toHaveText(`Review ${HINTS.length - 1}`);
+  const review = page.getByRole("link", { name: `Review ${HINTS.length - 1} features in ${REVIEW_PACK}` });
+  await expect(review).toHaveText(`Review ${HINTS.length - 1} features`);
   await review.click();
-  await expect(page.getByRole("heading", { name: `Review uses: ${REVIEW_PACK}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Review interactivity: ${REVIEW_PACK}` })).toBeVisible();
 });

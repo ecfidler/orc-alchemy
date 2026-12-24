@@ -7,7 +7,7 @@ import { Token, Tokens } from "./Token.tsx";
 export type AddButtonProps = {
   /** The text after the plus icon, for example "Add a part". It names the button. */
   label: string;
-  /** The number of options that remain, shown on the right as "15 more". It describes the button. Leave it out to show no count. */
+  /** The number of options that remain, shown on the right as "15 options". It describes the button. Leave it out to show no count. */
   remaining?: number;
   /**
    * Text after the label, in place of the count: for example the names of
@@ -69,7 +69,7 @@ export const AddButton = forwardRef<HTMLButtonElement, AddButtonProps>(function 
       ) : (
         remaining !== undefined && (
           <span id={descriptionId} aria-hidden="true" className="ui-add-count">
-            {remaining} more
+            {remaining === 1 ? "1 option" : `${remaining} options`}
           </span>
         )
       )}

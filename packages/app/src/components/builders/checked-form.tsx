@@ -11,7 +11,7 @@ import { engine } from "../../engine/engine.ts";
 import { type BuilderType, type ItemRecord, type Problem, problemText } from "./fields.tsx";
 
 export interface CheckedRecord {
-  /** The validator's problems, then those of check. */
+  /** The validator's problems, then those of the record as typed (BuilderType.recordProblems), then those of check. */
   problems: Problem[];
   /** The item as the validator returned it, the one to save. */
   item: ItemRecord;
@@ -33,13 +33,13 @@ export function useCheckedRecord(
   initial: ItemRecord,
   { optionPack, check }: { optionPack?: string; check?: (item: ItemRecord) => Problem[] } = {},
 ): CheckedRecord {
-  const { validator, toStore } = builder;
+  const { validator, toStore, recordProblems } = builder;
   const { problems, item } = useMemo(() => {
     // The record to save: the cleanup of the type at Save (BuilderType.toStore), with the option source.
     const stored = toStore ? toStore(record) : record;
     const { problems, item } = engine().validate[validator](optionPack === undefined ? stored : { ...stored, [OPTION_PACK]: optionPack });
-    return { problems: [...problems, ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
-  }, [validator, toStore, record, optionPack, check]);
+    return { problems: [...problems, ...(recordProblems?.(record) ?? []), ...(check?.(item as ItemRecord) ?? [])], item: item as ItemRecord };
+  }, [validator, toStore, recordProblems, record, optionPack, check]);
   const changed = useMemo(() => !sameRecord(record, initial), [record, initial]);
   return { problems, item, ok: problems.length === 0, changed };
 }
@@ -74,6 +74,12 @@ function goTo(list: Element) {
 /** The lists of problems that the form shows, in the order of the page. */
 const problemLists = (frame: HTMLElement | null) => [...(frame?.querySelectorAll("ul.ui-field-errors") ?? [])];
 
+/** Puts the focus in the first field of the frame that shows a problem, and brings it into view. */
+export function goToFirstProblem(frame: HTMLElement | null) {
+  const first = problemLists(frame)[0];
+  if (first) goTo(first);
+}
+
 export interface ShownProblems {
   /** The problems that the form shows now: give them to the Form and to FormProblems. */
   shown: Problem[];
@@ -103,9 +109,7 @@ export function useShownProblems(problems: Problem[], record: ItemRecord, initia
 
   // After a try, the focus goes to the first field with a problem. The lists are in the page after the render.
   useEffect(() => {
-    if (tries === 0) return;
-    const first = problemLists(frame.current)[0];
-    if (first) goTo(first);
+    if (tries > 0) goToFirstProblem(frame.current);
   }, [tries, frame]);
 
   const [items, setItems] = useState<string[]>([]);

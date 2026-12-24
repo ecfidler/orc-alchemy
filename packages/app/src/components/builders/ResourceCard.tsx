@@ -1,6 +1,6 @@
 // The resource card of the class form and the subclass form (homebrew-forms.md, "The resource card" and "The preview
 // of a resource"; ORC-477), as in the Main artboard of the prototype "Resource section of the class forms". The card
-// always has the name, the two unit names, the level, the text, the amount and the first rest. "Add a part" adds a
+// always has the name, the two unit names, the level, the text, the amount and the first rest. "Add a die, rest rule or fact" adds a
 // die, a rest rule or a fact by level, each a block with an X, as "Add a modifier" adds a modifier. The preview is
 // at the end. The card writes the stored map of the resource (resource-form.ts); the options and their costs are
 // not on the card. The card says how many options the resource has, before the preview (ORC-478).
@@ -105,7 +105,7 @@ export function ResourceCard({
     );
   };
   // The die, the rest rules after the first rest, then the facts: the parts of the card that the X of a part removes at
-  // once, with one Undo note before "Add a part" (ORC-512). A part keeps its kind, so Undo puts it back in its own place.
+  // once, with one Undo note before "Add a die, rest rule or fact" (ORC-512). A part keeps its kind, so Undo puts it back in its own place.
   // A die that Undo puts back replaces a die that the user added after the X.
   const storedDie = resource[tag("die")];
   const removable: Part[] = [
@@ -146,11 +146,11 @@ export function ResourceCard({
           <FieldLabel label="Name" className="min-w-[11rem] max-w-[26rem] flex-1">
             <TextInput aria-label={`${name} name`} value={String(resource[tag("name")] ?? "")} onValueChange={onName} />
           </FieldLabel>
-          <FieldLabel label="One unit">
-            <TextInput aria-label={`${name} one unit`} value={one} onValueChange={(text) => onChange(withUnitOne(resource, text))} width="short" />
+          <FieldLabel label="Unit name">
+            <TextInput aria-label={`${name} unit name`} value={one} onValueChange={(text) => onChange(withUnitOne(resource, text))} width="short" />
           </FieldLabel>
-          <FieldLabel label="More than one">
-            <TextInput aria-label={`${name} more than one unit`} value={many} onValueChange={(text) => onChange(withUnit(resource, one, text))} width="short" />
+          <FieldLabel label="Unit name, plural">
+            <TextInput aria-label={`${name} unit name, plural`} value={many} onValueChange={(text) => onChange(withUnit(resource, one, text))} width="short" />
           </FieldLabel>
           <SelectField
             label="Level"
@@ -163,8 +163,13 @@ export function ResourceCard({
         </>
       }
     >
-      <FieldLabel label="Text">
-        <TextArea aria-label={`${name} text`} value={String(resource[tag("description")] ?? "")} onValueChange={(text) => set("description", text)} rows={2} />
+      <FieldLabel label="Description">
+        <TextArea
+          aria-label={`${name} description`}
+          value={String(resource[tag("description")] ?? "")}
+          onValueChange={(text) => set("description", text)}
+          rows={2}
+        />
       </FieldLabel>
       <div className="grid gap-2 border-t border-dashed border-rule-strong pt-[10px]">
         <span id={nameId} hidden>
@@ -246,7 +251,7 @@ export function ResourceCard({
                 value={rule[tag("from")]}
                 options={numbers(LEVELS)}
                 onSelect={(v) => setRule(i, "from", v)}
-                placeholder="-"
+                placeholder="Pick a level"
               />
             </div>
           </Fieldset>
@@ -287,9 +292,9 @@ export function ResourceCard({
         </Fieldset>
       ))}
       {undo.note}
-      <AddButton ref={addPart} label="Add a part" detail="Die, Rest rule, Fact by level" aria-haspopup="dialog" onClick={() => setParts(true)} />
+      <AddButton ref={addPart} label="Add a die, rest rule or fact" aria-haspopup="dialog" onClick={() => setParts(true)} />
       <ListModal
-        title="Add a part"
+        title="Add a die, rest rule or fact"
         open={parts}
         onOpenChange={setParts}
         items={PARTS.map((part) => (part.value === "die" && die ? { ...part, unavailable: "The resource has a die." } : part))}

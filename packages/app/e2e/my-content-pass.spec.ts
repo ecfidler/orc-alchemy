@@ -27,7 +27,7 @@ const tapHeight = (part: Locator) =>
 test("the Type filter keeps the Type column and the controls of a row in their places", async ({ page }) => {
   await importPack(page);
   await page.goto(`/content/pack/${PACK}`);
-  const table = page.getByRole("table", { name: `Items of ${PACK}` });
+  const table = page.getByRole("table", { name: `Entries of ${PACK}` });
   const places = async () => {
     const row = table.getByRole("row").nth(1);
     const parts = [
@@ -67,9 +67,9 @@ test.describe("at 390px", () => {
       page.getByRole("button", { name: "New content" }),
       page.getByRole("link", { name: "Import a file" }),
       page.getByRole("button", { name: "Export all" }),
-      page.getByRole("checkbox", { name: "Pretty-print exported files" }),
+      page.getByRole("checkbox", { name: "Readable layout in exported files" }),
       row.getByRole("link", { name: PACK, exact: true }),
-      row.getByRole("link", { name: `Review uses in ${PACK}` }),
+      row.getByRole("link", { name: new RegExp(`^Review \\d+ features? in ${PACK}$`) }),
       row.getByRole("checkbox"),
     ];
     for (const part of content) expect(await tapHeight(part), (await part.textContent()) ?? "").toBeGreaterThanOrEqual(40);
@@ -77,7 +77,7 @@ test.describe("at 390px", () => {
 
     await row.getByRole("link", { name: PACK, exact: true }).click();
     const item = page
-      .getByRole("table", { name: `Items of ${PACK}` })
+      .getByRole("table", { name: `Entries of ${PACK}` })
       .getByRole("row")
       .nth(1);
     const pack = [
@@ -85,7 +85,7 @@ test.describe("at 390px", () => {
       page.getByRole("button", { name: "Export", exact: true }),
       page.getByRole("button", { name: "Delete the pack" }),
       page.getByRole("textbox", { name: `Display name of ${PACK}` }),
-      page.getByRole("link", { name: "Review uses" }),
+      page.getByRole("link", { name: /^Review (it|them)$/ }),
       page.getByRole("combobox", { name: "Type" }),
       item.getByRole("link").first(),
       item.getByRole("checkbox"),
@@ -98,13 +98,13 @@ test.describe("at 390px", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
-  test("Review uses: Save stays at the foot of the window, and the Back button is above the title", async ({ page }) => {
+  test("Review interactivity: Save stays at the foot of the window, and the Back button is above the title", async ({ page }) => {
     await importPack(page);
-    await page.goto(`/content/review-uses/${PACK}`);
+    await page.goto(`/content/review-interactivity/${PACK}`);
     const save = page.getByRole("button", { name: "Save 3 rows" });
     await expect(save).toBeVisible();
     const back = await box(page.getByRole("link", { name: "Back to My Content" }));
-    const title = await box(page.getByRole("heading", { level: 1, name: `Review uses: ${PACK}` }));
+    const title = await box(page.getByRole("heading", { level: 1, name: `Review interactivity: ${PACK}` }));
     expect(back.y + back.height).toBeLessThan(title.y);
     expect(back.height).toBeGreaterThanOrEqual(40);
 

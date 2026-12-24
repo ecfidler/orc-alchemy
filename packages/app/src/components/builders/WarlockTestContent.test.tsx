@@ -52,7 +52,7 @@ function addTrait(name: string, description: string) {
 test("the background, feat and subrace forms recreate the warlock test content pack", async () => {
   let router = renderAt("/content/new/background");
   await screen.findByRole("textbox", { name: "Name" });
-  type("Option source (pack)", PACK);
+  type("Pack to save in", PACK);
   type("Name", "Spy");
   type(
     "Description",
@@ -64,7 +64,7 @@ test("the background, feat and subrace forms recreate the warlock test content p
 
   router = renderAt("/content/new/feat");
   await screen.findByRole("button", { name: "Add a prerequisite" });
-  type("Option source (pack)", PACK);
+  type("Pack to save in", PACK);
   type("Name", "Keen Mind");
   type("Description", "increase INT by 1; always know north; recall anything within a month");
   check("Ability Increase Options", "Intelligence");
@@ -72,7 +72,7 @@ test("the background, feat and subrace forms recreate the warlock test content p
 
   router = renderAt("/content/new/subrace");
   await screen.findByRole("button", { name: "Add a spell" });
-  type("Option source (pack)", PACK);
+  type("Pack to save in", PACK);
   type("Name", "Dark Elf (Drow)");
   await choose("Race", "Elf");
   await choose("Charisma", "+1");

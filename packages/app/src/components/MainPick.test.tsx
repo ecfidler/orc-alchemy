@@ -28,7 +28,7 @@ const rows = () => [...background().querySelectorAll(".ui-list-panel-name")].map
 
 test("the panel opens on the first option, Acolyte, with its facts and feature, and picks nothing (ORC-488)", async () => {
   open();
-  expect(within(background()).getByRole("heading", { level: 3 }).textContent).toBe("Background,1 left");
+  expect(within(background()).getByRole("heading", { level: 3 }).textContent).toBe("Background,Choose 1");
   expect(within(background()).queryByText("Select a background to read about it.")).toBeNull();
   // The first row does not take the focus.
   expect(document.activeElement).not.toBe(within(background()).getByRole("button", { name: "Acolyte" }));

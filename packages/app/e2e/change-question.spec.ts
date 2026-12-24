@@ -28,7 +28,7 @@ test("a Cleric with Insight and Religion takes Acolyte: the question lists the t
   await acolyte.click();
   const question = page.getByRole("alertdialog", { name: "Change to Acolyte?" });
   await expect(question).toBeVisible();
-  await expect(question.getByText("These picks go:")).toBeVisible();
+  await expect(question.getByText("This removes these picks:")).toBeVisible();
   await expect(question.getByRole("term")).toHaveText(["Proficiencies"]);
   await expect(question.getByRole("definition")).toHaveText(["Skills: Insight, Religion"]);
   // The question is over the page and takes no space in it.
@@ -46,7 +46,7 @@ test("a Cleric with Insight and Religion takes Acolyte: the question lists the t
   await expect(section(page, "Background").getByRole("heading", { level: 3 })).toHaveText(/^Acolyte/);
   await expect(section(page, "Background").getByRole("button", { name: "Change Background" })).toBeFocused();
   // The Cleric picks its 2 skills again, and Acolyte its 2 languages, with no second skill selection.
-  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, 4 picks left");
+  await expect(stepButton(page, "Proficiencies")).toHaveAccessibleName("Proficiencies, choose 4");
   await openStep(page, "Proficiencies");
   const skills = section(page, "Skills: Cleric");
   await expect(picksIn(skills)).toHaveCount(0);
@@ -93,8 +93,13 @@ test("a Rogue with Expertise replaced with a Fighter: the question names the ski
   await openStep(page, "Class");
   await changeClass(page, "Rogue", "Fighter");
   const question = page.getByRole("alertdialog", { name: "Replace Rogue with Fighter?" });
-  await expect(question.getByRole("term")).toHaveText(["Proficiencies"]);
-  await expect(question.getByRole("definition")).toHaveText(["Skills: Stealth, Perception", "Expertise: Stealth, Perception"]);
+  await expect(question.getByRole("term")).toHaveText(["Proficiencies", "Equipment"]);
+  await expect(question.getByRole("definition")).toHaveText([
+    "Skills: Stealth, Perception",
+    "Expertise: Stealth, Perception",
+    // The fixed starting items of the Rogue (ORC-565).
+    "Starting equipment: Dagger ×2, Leather, Thieves' Tools",
+  ]);
   await question.getByRole("button", { name: "Replace" }).click();
   await expect(question).toBeHidden();
   await openStep(page, "Proficiencies");

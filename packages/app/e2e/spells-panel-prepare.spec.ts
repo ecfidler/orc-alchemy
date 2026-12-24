@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { storedValues } from "./play-helpers.ts";
 import { importFile, listPane, panel, row, rows, spellPane, viewHeading } from "./spells-panel-helpers.ts";
 
 // The Spells panel: prepared spells, and more than one source (docs/design/spells-panel.md). The other topics of the
@@ -13,6 +14,14 @@ const box = (page: Page, name: string) => listPane(page).getByRole("checkbox", {
 /** A row in prepare mode, by the spell name and its state. */
 const stateRow = (page: Page, name: string, state: string) =>
   panel(page).getByRole("button", { name: new RegExp(`^${name}, ${state}( (Ritual|Concentration))*$`) });
+/**
+ * The prepared spells of a class in the stored character, as JSON text. A test waits for its change here before a
+ * reload, because a reload drops a save that has not ended.
+ */
+const storedPrepared = async (page: Page, className: string) => {
+  const classes = (await storedValues(page))["~:orcpub.dnd.e5.character/prepared-spells-by-class"] as Record<string, unknown>[];
+  return JSON.stringify(classes.find((entry) => entry["~:orcpub.dnd.e5.character/class-name"] === className));
+};
 /** The counts of the bar. */
 const barCounts = (page: Page) => panel(page).locator("[data-prepare-count]:not([data-pane=spell] *)");
 const sheetSpells = (page: Page) => page.getByRole("group", { name: "Spellcasting", exact: true });
@@ -44,6 +53,7 @@ test("a cleric prepares a spell and stops preparing it, and the sheet shows the 
   await expect(panel(page).locator("[aria-live=polite]")).toHaveText("Cleric: 9 of 12 prepared");
   await page.keyboard.press("Escape");
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toBeVisible();
+  await expect.poll(() => storedPrepared(page, "Cleric")).toContain("~:command");
   await page.reload();
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toBeVisible();
 
@@ -57,6 +67,7 @@ test("a cleric prepares a spell and stops preparing it, and the sheet shows the 
   await expect(box(page, "Command")).not.toBeChecked();
   await page.keyboard.press("Escape");
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toHaveCount(0);
+  await expect.poll(() => storedPrepared(page, "Cleric")).not.toContain("~:command");
   await page.reload();
   await expect(sheetSpells(page).getByRole("button", { name: "Healing Word" })).toBeVisible();
   await expect(sheetSpells(page).getByRole("button", { name: "Command" })).toHaveCount(0);
@@ -108,7 +119,7 @@ test("a domain spell has a filled box that cannot change, with the lock and Alwa
   await expect(stateRow(page, "Bless", "always prepared").locator("svg")).toBeVisible();
   // The prepare line of the spell view.
   await stateRow(page, "Bless", "always prepared").click();
-  await expect(spellPane(page).getByText("Always prepared. It does not count.")).toBeVisible();
+  await expect(spellPane(page).getByText("Always prepared. It does not count toward your prepared spells.")).toBeVisible();
   await expect(spellPane(page).getByRole("checkbox")).toHaveCount(0);
 });
 
@@ -248,6 +259,8 @@ test("a cleric / druid: a spell of the two lists is two rows, and each row prepa
   await expect(box(page, "Healing Word, Cleric")).not.toBeChecked();
   await expect(box(page, "Healing Word, Druid")).toBeChecked();
   await page.keyboard.press("Escape");
+  await expect.poll(() => storedPrepared(page, "Druid")).toContain("~:healing-word");
+  await expect.poll(() => storedPrepared(page, "Cleric")).not.toContain("~:healing-word");
   await page.reload();
   await page.getByRole("button", { name: "All spells" }).click();
   await expect(panel(page).getByRole("button", { name: "Healing Word, Druid", exact: true })).toBeVisible();

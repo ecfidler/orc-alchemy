@@ -3,6 +3,7 @@
 import { Button, ButtonLink, Checkbox, Menu, SectionRule, Table } from "@orc-alchemy/ui";
 import { Link, useNavigate } from "react-router";
 import { PAGE_TITLE } from "../compendium/entry-parts.tsx";
+import { entryPath } from "../compendium/list.ts";
 import { allPackItems, magicItemName, packContents } from "../engine/content.ts";
 import { capitalized } from "../engine/sheet-text.ts";
 import { useHomebrew } from "../state/homebrew.ts";
@@ -22,8 +23,9 @@ import {
   useActions,
   useRestoredPacks,
 } from "./content-parts.tsx";
-import { BUILDERS, packPath } from "./HomebrewBuilder.tsx";
+import { BUILDERS, magicItemEditPath, packPath } from "./HomebrewBuilder.tsx";
 import { usePhoneTaps } from "./phone-taps.ts";
+import { ReviewAbilitiesLine } from "./ReviewAbilities.tsx";
 
 /** The items of the New content menu: the name of each form, and the name of one item of its type. */
 const NEW_ITEMS = Object.entries(BUILDERS).map(([name, { one }]) => [name, capitalized(one)] as const);
@@ -93,7 +95,8 @@ export function MyContent() {
 
 /**
  * The table of the stored packs: the name, which opens the page of the pack, what the pack holds, the number of its
- * items, the link to its Review uses page when some of its features may have uses, and its On box.
+ * items, the link to its Review interactivity page when some of its features may have interactivity, and its In
+ * characters box.
  */
 function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   const skipped = useSkippedUses();
@@ -114,22 +117,26 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
                 <Link to={packPath(pack.id)} className="underline">
                   {packName(pack)}
                 </Link>
-                {pack.displayName !== undefined && <div className={ASIDE}>Stored name: {pack.id}</div>}
+                {pack.displayName !== undefined && <div className={ASIDE}>Imported as: {pack.id}</div>}
               </>
             ),
           },
           { key: "content", heading: "Content", cell: (pack) => packContents(pack.id, pack.plugin), hideNarrow: true },
-          { key: "items", heading: "Items", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end", fit: true },
+          { key: "items", heading: "Entries", cell: (pack) => allPackItems(pack.id, pack.plugin).length, align: "end", fit: true },
           {
             key: "uses",
-            heading: "Uses",
+            heading: "Interactivity",
             fit: true,
             cell: (pack) => {
               const count = usesCount(pack.plugin, skippedOf(skipped, pack.id));
               return (
                 count > 0 && (
-                  <Link to={reviewUsesPath(pack.id)} aria-label={`Review uses in ${packName(pack)}`} className="underline">
-                    Review {count}
+                  <Link
+                    to={reviewUsesPath(pack.id)}
+                    aria-label={`Review ${count} ${count === 1 ? "feature" : "features"} in ${packName(pack)}`}
+                    className="underline"
+                  >
+                    Review {count} {count === 1 ? "feature" : "features"}
                   </Link>
                 )
               );
@@ -137,11 +144,11 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
           },
           {
             key: "on",
-            heading: "On",
+            heading: "In characters",
             fit: true,
             cell: (pack) => (
               <Checkbox
-                aria-label={`${packName(pack)} on`}
+                aria-label={`${packName(pack)} in characters`}
                 checked={packOn(pack)}
                 onCheckedChange={(on) => report(useHomebrew.getState().setPackEnabled(pack.id, on))}
               />
@@ -153,25 +160,38 @@ function Packs({ packs, report }: { packs: PackRecord[]; report: Report }) {
   );
 }
 
-/** The stored magic items in a table, each with its On box, Edit and Delete. */
+/** The stored magic items in a table, each with its On box, Edit and Delete. The name of an item that is on is a link to its Compendium entry. */
 function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; report: Report; askDelete: AskDelete }) {
   const named = items.map((record) => ({ ...record, name: magicItemName(record.item) || record.id }));
   return (
     <section aria-labelledby="my-content-magic-items" className="mt-8">
       <SectionRule id="my-content-magic-items">Magic items</SectionRule>
       <p className="mt-2 max-w-[720px] text-[15px] text-ink-muted">
-        Magic items come from a dmv-export bundle or the magic item form. They are not in .orcbrew files, because the old app has no magic-item homebrew.
+        Magic items come from a Dungeon Master's Vault export (dmv-export.json) or from the magic item form. .orcbrew files cannot hold them.
       </p>
+      <ReviewAbilitiesLine className="mt-2 max-w-[720px]" />
       <Table
         aria-labelledby="my-content-magic-items"
         className="mt-3"
         rows={named}
         rowKey={({ id }) => id}
         columns={[
-          { key: "name", heading: "Name", cell: ({ name }) => name },
+          {
+            key: "name",
+            heading: "Name",
+            // The Compendium has no entry for an item with no name, whose key is empty.
+            cell: ({ id, name, enabled }) =>
+              enabled && id !== "" ? (
+                <Link to={entryPath({ type: "magic-items", source: "Homebrew", key: id })} className="underline">
+                  {name}
+                </Link>
+              ) : (
+                name
+              ),
+          },
           {
             key: "on",
-            heading: "On",
+            heading: "In characters",
             fit: true,
             cell: ({ id, name, enabled }) => (
               <Checkbox aria-label={name} checked={enabled} onCheckedChange={(on) => report(useHomebrew.getState().setMagicItemEnabled(id, on))} />
@@ -181,7 +201,7 @@ function MagicItems({ items, report, askDelete }: { items: MagicItemRecord[]; re
             key: "edit",
             heading: <span className="sr-only">Edit</span>,
             fit: true,
-            cell: ({ id, name }) => <EditLink to={`/content/edit/magicItem/${encodeURIComponent(id)}`} name={name} />,
+            cell: ({ id, name }) => <EditLink to={magicItemEditPath(id)} name={name} />,
           },
           {
             key: "delete",

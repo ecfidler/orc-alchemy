@@ -233,6 +233,11 @@ test("the owner gives the value text of slot circles that change", () => {
   expect(screen.getByRole("slider", { name: "Charges" }).getAttribute("aria-valuetext")).toBe("1 of 3 used");
 });
 
+test("the owner gives the name of slot circles that do not change", () => {
+  render(<SlotCircles label="Charges" count={3} marked={1} countName="Charges, 1 of 3 used" />);
+  expect(screen.getByRole("img", { name: "Charges, 1 of 3 used" })).toBeTruthy();
+});
+
 test("the circle that a click changes is marked for the light fill under a mouse", () => {
   render(<SlotCircles label="1st-level slots" count={4} marked={2} onChange={() => {}} />);
   const group = screen.getByRole("slider");

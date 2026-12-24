@@ -166,7 +166,7 @@ export function LevelModifiers({ edit, problems, choices, legend = "Level modifi
                 value={row[tag("level")]}
                 options={LEVELS}
                 onSelect={(v) => edit.set(at("level"), v)}
-                placeholder="-"
+                placeholder="Pick a level"
               />
               {type?.[2] && (
                 <SelectField
@@ -249,7 +249,7 @@ export function LevelSelections({ edit, problems, choices, legend = "Selections"
                 value={row[tag("level")]}
                 options={LEVELS}
                 onSelect={(v) => edit.set(["level-selections", i, "level"], v)}
-                placeholder="-"
+                placeholder="Pick a level"
               />
               <SelectField
                 label="Amount"
@@ -257,7 +257,7 @@ export function LevelSelections({ edit, problems, choices, legend = "Selections"
                 value={row[tag("num")]}
                 options={numbers(range(1, 11))}
                 onSelect={(v) => edit.set(["level-selections", i, "num"], v)}
-                placeholder="-"
+                placeholder="Pick a number"
               />
               <XButton aria-label={`Delete selection ${n}`} onClick={() => undo.remove(i, `Removed selection ${n}.`)} className={LAST_COLUMN} />
               {row[tag("type")] === undefined && <NotComplete className="col-span-full basis-full" />}
@@ -357,7 +357,7 @@ function Spellcasting({ edit, problems, choices }: ListProps) {
                   options={numbers(range(0, 6))}
                   onSelect={(v) => edit.set(["spellcasting", "cantrips-known", intKey(1)], v)}
                 />
-                <Fieldset legend="Extra cantrips at level">
+                <Fieldset legend="Levels that add a cantrip">
                   <Chips
                     values={extraCantrips}
                     options={range(2, 21)}
@@ -409,7 +409,7 @@ function ClassForm({ record, onChange, problems }: FormProps) {
               value={edit.get("subclass-level")}
               options={numbers([1, 2, 3])}
               onSelect={(v) => edit.set(["subclass-level"], v)}
-              placeholder="-"
+              placeholder="Pick a level"
             />
           </FieldRow>
           <TextField edit={edit} problems={problems} field="subclass-title" label="Subclass title, such as Path or Circle" />

@@ -62,7 +62,7 @@ async function authorFirePop(optionSource?: string) {
   fireEvent.click(screen.getByRole("checkbox", { name: "Material" }));
   type("Material component", "a match");
   await pickFromPicker(screen.getByRole("button", { name: "Add a class" }), "Wizard");
-  if (optionSource !== undefined) type("Option source (pack)", optionSource);
+  if (optionSource !== undefined) type("Pack to save in", optionSource);
   fireEvent.click(save());
   // Save builds the packs with the spell, which is slow under load.
   await waitFor(() => expect(router.state.location.pathname).toBe("/content"), { timeout: 10_000 });
@@ -148,7 +148,7 @@ test("the option source names the pack; Edit loads the stored spell, and a renam
   renderAt("/content/edit/spell/My%20Spells/fire-pop");
   await screen.findByRole("form", { name: "Edit spell" });
   expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Fire Pop");
-  expect(screen.getByLabelText<HTMLInputElement>("Option source (pack)").value).toBe("My Spells");
+  expect(screen.getByLabelText<HTMLInputElement>("Pack to save in").value).toBe("My Spells");
   expect(screen.getByRole("combobox", { name: "Level" }).textContent).toBe("1st");
   expect(screen.getByRole("checkbox", { name: "Verbal" })).toBeChecked();
   expect(screen.getByRole("checkbox", { name: "Somatic" })).not.toBeChecked();
@@ -173,7 +173,7 @@ test("the title names the stored spell, each section is a heading, and Save give
   expect(screen.getByRole("link", { name: "Back to My Content" }).getAttribute("href")).toBe("/content");
   // The line under the pack field says what a new name does.
   expect(screen.getByText("The pack to save the spell in or the name of a new pack.")).toBeTruthy();
-  type("Option source (pack)", "Other Spells");
+  type("Pack to save in", "Other Spells");
   expect(screen.getByText("This is a new pack that will be created on save.")).toBeTruthy();
 });
 
@@ -186,7 +186,7 @@ test("a name that another spell of the pack has is a problem, so that a save doe
   fireEvent.blur(screen.getByLabelText("Name"));
   // The default pack has no Fire Pop.
   expect(problems("Name")).toBeNull();
-  type("Option source (pack)", "My Spells");
+  type("Pack to save in", "My Spells");
   expect(problems("Name")).toBe("This pack already has a spell with this name.");
   // The Save saves nothing: the stored spell keeps its text.
   fireEvent.click(save());

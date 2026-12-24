@@ -227,7 +227,7 @@ test("under 720px Back, Sheet and Next are a bar at the foot of the window, and 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect.poll(async () => (await line.boundingBox())!.y).toBe(0);
   expect((await line.boundingBox())!.height).toBe(top.height);
-  const last = (await builder(page).getByRole("region", { name: "Equipped Items" }).boundingBox())!;
+  const last = (await builder(page).getByRole("region", { name: "Inventory", exact: true }).boundingBox())!;
   expect(last.y + last.height).toBeLessThanOrEqual((await bar.boundingBox())!.y);
   // A desktop page has the row of Back and Next at the end of the step, and the summary card in place of the line.
   await page.setViewportSize({ width: 1280, height: 900 });

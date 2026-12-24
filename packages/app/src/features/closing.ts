@@ -2,12 +2,12 @@
 // state of a row by its id, and the ids that Close all closes. engine/closed.ts keeps the ids in the record.
 
 import { useMemo, useState } from "react";
-import type { AllSections, AppTab } from "./tabs.ts";
+import type { AllSections, AppTab, ItemRow } from "./tabs.ts";
 
 /**
  * The open state of the rows of the box. A row is closed when its id is in `closed`, in each tab that shows it: a
- * feature by its id, a resource group by the id of its resource, a pick group by its id, and a resource bubble of the
- * All tab by the id of its count (`shared/<key>` for a shared count).
+ * feature by its id, a resource group by the id of its resource, a pick group by its id, an item by `item/<identity>`,
+ * and a resource bubble of the All tab by the id of its count (`shared/<key>` for a shared count).
  */
 export interface Closer {
   closed: ReadonlySet<string>;
@@ -42,9 +42,12 @@ export function useClosed(record?: { closed?: readonly string[]; onClosed?: (ids
   return { closer, ids, write };
 }
 
+/** True for an item row that closes. A consumable item, which is one line, has nothing to hide. */
+export const itemCloses = ({ item }: ItemRow) => !item.consumable;
+
 /**
- * Each id that Close all closes: each entry, group and option of each tab, and each resource bubble of the All tab.
- * Each id is in the list once.
+ * Each id that Close all closes: each entry, group and option of each tab, and each resource bubble of the All tab. An
+ * item row closes, but not its options: an option of an item has no text to hide. Each id is in the list once.
  */
 export function allRowIds(all: AllSections, tabs: readonly AppTab[]): string[] {
   const ids = new Set<string>();
@@ -53,7 +56,9 @@ export function allRowIds(all: AllSections, tabs: readonly AppTab[]): string[] {
   for (const tab of tabs) {
     for (const item of tab.items) {
       if (item.kind === "entry") ids.add(item.feature.id);
-      else {
+      else if (item.kind === "item") {
+        if (itemCloses(item)) ids.add(item.id);
+      } else {
         ids.add(item.id);
         for (const option of item.options) ids.add(option.id);
       }

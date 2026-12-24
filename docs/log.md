@@ -1,5 +1,13 @@
 # Bundle update log
 
+## 2026-12-23
+
+* **Creation**: Added the [Level up spec](design/level-up.md), the settled design of the Level up button, its popup, the Summary of what changes on the sheet, and the note with Undo (ORC-591).
+
+## 2026-12-22
+
+* **Update**: The [Writing standard](conventions/writing-standard.md) now applies to PR bodies only. Docs, commit messages, and Linear issues use natural English (ORC-575).
+
 ## 2026-12-19
 
 * **Creation**: Added the [2014 engine spec](design/2014-engine.md) for the *2014 port* project (ORC-97). It sets the rules for core upgrades, `rules2014`, `srd51.json`, `.orcbrew` import, play state, and cutover (ORC-537).

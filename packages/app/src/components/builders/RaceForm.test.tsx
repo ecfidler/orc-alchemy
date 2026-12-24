@@ -77,7 +77,7 @@ test("a new race form opens with no problem; a Save with no name shows the probl
 test("the form recreates the Mezzoloth race of the community fixture, and Edit loads it back", async () => {
   const router = renderAt("/content/new/race");
   await screen.findByRole("button", { name: "Add a spell" });
-  type("Option source (pack)", "me");
+  type("Pack to save in", "me");
   type("Name", "Mezzoloth");
   await choose("Darkvision", "60");
   await choose("Constitution", "+2");

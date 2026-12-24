@@ -1,4 +1,4 @@
-// The feat form's "Uses of the feat" and Features sections (ORC-205,
+// The feat form's "Interactivity of the feat" and Features sections (ORC-205,
 // docs/design/homebrew-forms.md, "Uses on a feat"). The form writes :type and
 // :frequency on the feat for its own entry on the sheet, and :traits for its
 // features. The engine evaluates a character with the saved feat, and the
@@ -62,7 +62,7 @@ async function makeStormcaller() {
   type("Name", "Stormcaller");
   type("Description", "You call a gust of wind.");
   await choose("Feat type", "Action");
-  press("Feat Uses", "Fixed");
+  press("Feat Interactivity", "Fixed");
   await choose("Feat amount", "3");
   fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
   type("Feature 1 name", "Steady Footing");
@@ -71,7 +71,7 @@ async function makeStormcaller() {
   type("Feature 2 name", "Rolling Gait");
   type("Feature 2 description", "You take the Dash action.");
   await choose("Feature 2 type", "Bonus Action");
-  press("Feature 2 Uses", "Scaled");
+  press("Feature 2 Interactivity", "Scaled");
   await choose("Feature 2 equal to", "Character level × n");
   press("Feature 2 Recharges", "Short rest");
   return router;
@@ -128,9 +128,9 @@ function sheetWithFeat(homebrew: Record<string, object>, key: string, levels: nu
   return toSheet(built, character);
 }
 
-test("the form shows Uses of the feat and Features last, and stores :type, :frequency and :traits on the feat", async () => {
+test("the form shows Interactivity of the feat and Features last, and stores :type, :frequency and :traits on the feat", async () => {
   const router = await makeStormcaller();
-  expect(groups().slice(-2)).toEqual(["Uses of the feat", "Features"]);
+  expect(groups().slice(-2)).toEqual(["Interactivity of the feat", "Features"]);
   await saveAndLeave(router);
   expect(stored("stormcaller")).toEqual(STORMCALLER);
   expect(engine().validateForExport(useHomebrew.getState().homebrew!).valid).toBe(true);
@@ -162,7 +162,7 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
     },
   ]);
   expect(all.filter((f) => ["Stormcaller", "Steady Footing", "Rolling Gait"].includes(f.name))).toHaveLength(3);
-  // The preview of Uses of the feat gives the same section and entry as the sheet.
+  // The preview of Interactivity of the feat gives the same section and entry as the sheet.
   expect(withoutSource(previewFeature(stored("stormcaller"), exampleNumbers(3, 10)))).toEqual(
     withoutSource({ section: "actions", feature: sheet.features.actions.find((f) => f.name === "Stormcaller")! }),
   );
@@ -200,7 +200,7 @@ test("a feat with no uses and two features shows the feat and its two features o
     name: "Sea Legs",
     text: "You are at home on a ship.",
   });
-  // The preview of Uses of the feat gives the same section and entry as the sheet.
+  // The preview of Interactivity of the feat gives the same section and entry as the sheet.
   expect(withoutSource(previewFeature(homebrew.Reef[FEATS]["~:sea-legs"], exampleNumbers(5, 10)))).toEqual(
     withoutSource({ section: "traits", feature: sheet.features.traits.find((f) => f.name === "Sea Legs")! }),
   );
@@ -219,13 +219,13 @@ test("the saved feat exports to .orcbrew and imports again with no change", asyn
 test("a level amount counts the character level: no level select, and the sentence says character level", async () => {
   renderAt("/content/new/feat");
   await screen.findByRole("button", { name: "Add a prerequisite" });
-  press("Feat Uses", "Scaled");
+  press("Feat Interactivity", "Scaled");
   expect(await optionNames(screen.getByRole("combobox", { name: "Feat equal to" }))).toContain("Character level × n");
   await choose("Feat equal to", "Character level × n");
-  await choose("Feat n", "2");
+  await choose("Feat times", "2");
   expect(screen.getByText(/^Uses equal/).textContent).toBe("Uses equal 2 × your character level. A level 5 character gets 10.");
   fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
-  press("Feature 1 Uses", "Scaled");
+  press("Feature 1 Interactivity", "Scaled");
   await choose("Feature 1 equal to", "Character level × n");
   expect(screen.getAllByText(/^Uses equal/).map((p) => p.textContent)).toEqual([
     "Uses equal 2 × your character level. A level 5 character gets 10.",
@@ -239,8 +239,8 @@ test("None removes :frequency; a feat with no type shows Other and stores no typ
   const item = { "~:key": "~:keen", "~:name": "Keen", "~:option-pack": "Reef", "~:frequency": { "~:units": LONG, "~:amount": 2 } };
   await useHomebrew.getState().saveItem("Reef", FEATS, item);
   const router = renderAt("/content/edit/feat/Reef/keen");
-  await screen.findByRole("group", { name: "Feat Uses" });
-  expect(shown("Feat type")).toBe("Other");
+  await screen.findByRole("group", { name: "Feat Interactivity" });
+  expect(shown("Feat type")).toBe("Passive");
   expect(shown("Feat amount")).toBe("2");
   // The preview draws the feat as a trait with its bubble.
   const preview = within(screen.getByRole("group", { name: "Feat preview" }));
@@ -248,7 +248,7 @@ test("None removes :frequency; a feat with no type shows Other and stores no typ
   expect(preview.queryByRole("heading")).toBeNull();
   expect(preview.getByText("Features, Traits, and Feats")).toBeTruthy();
   expect(preview.getByRole("slider").querySelectorAll(".ui-slot-circle")).toHaveLength(2);
-  press("Feat Uses", "None");
+  press("Feat Interactivity", "None");
   await saveAndLeave(router);
   const { "~:frequency": _, ...rest } = item;
   expect(stored("keen", "Reef")).toEqual(rest);
@@ -258,7 +258,7 @@ test("adding a feature and deleting it stores an empty feature list, as the race
   const item = { "~:key": "~:keen", "~:name": "Keen", "~:option-pack": "Reef" };
   await useHomebrew.getState().saveItem("Reef", FEATS, item);
   const router = renderAt("/content/edit/feat/Reef/keen");
-  await screen.findByRole("group", { name: "Feat Uses" });
+  await screen.findByRole("group", { name: "Feat Interactivity" });
   fireEvent.click(screen.getByRole("button", { name: "Add a feature" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete feature 1" }));
   await saveAndLeave(router);
@@ -309,7 +309,7 @@ const SHAPES: [string, Record<string, unknown>][] = [
 test.each(SHAPES)("an imported feat with %s opens and saves equal", async (_, item) => {
   await useHomebrew.getState().saveItem("Reef", FEATS, item);
   const router = renderAt(`/content/edit/feat/Reef/${String(item["~:key"]).slice(2)}`);
-  await screen.findByRole("group", { name: "Feat Uses" });
+  await screen.findByRole("group", { name: "Feat Interactivity" });
   await saveAndLeave(router);
   expect(stored(String(item["~:key"]).slice(2), "Reef")).toEqual(item);
 });
@@ -320,7 +320,7 @@ test("the fixture pack's feats open and save equal", async () => {
   for (const feat of feats) {
     await useHomebrew.getState().saveItem("Scaled Uses", FEATS, feat);
     const router = renderAt(`/content/edit/feat/${encodeURIComponent("Scaled Uses")}/${String(feat["~:key"]).slice(2)}`);
-    await screen.findByRole("group", { name: "Feat Uses" });
+    await screen.findByRole("group", { name: "Feat Interactivity" });
     await saveAndLeave(router);
     expect(stored(String(feat["~:key"]).slice(2), "Scaled Uses")).toEqual(feat);
     cleanup();

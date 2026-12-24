@@ -80,7 +80,7 @@ const usePretty = create<{ pretty: boolean }>(() => ({ pretty: true }));
 /** The box of the pretty-print choice of the exports. */
 export function PrettyBox() {
   const pretty = usePretty((state) => state.pretty);
-  return <Checkbox label="Pretty-print exported files" checked={pretty} onCheckedChange={(next) => usePretty.setState({ pretty: next })} />;
+  return <Checkbox label="Readable layout in exported files" checked={pretty} onCheckedChange={(next) => usePretty.setState({ pretty: next })} />;
 }
 
 /** The error of the page, and the wait line while the stored homebrew is read. */
@@ -158,7 +158,7 @@ export function OrcbrewExport({ label, pack }: { label: string; pack?: string })
       )}
       {invalid && (
         <div role="alert" aria-label={`Export problems${pack ? ` in ${pack}` : ""}`} className="order-last max-w-[720px] basis-full [overflow-wrap:anywhere]">
-          <p>The old app would refuse this file:</p>
+          <p>Dungeon Master's Vault would refuse this file:</p>
           <ul className="ml-5 list-disc">
             {invalid.flatMap(({ pack: name, problems }) => problems.map((problem, i) => <li key={`${name}-${i}`}>{`${name}: ${problem}`}</li>))}
           </ul>
@@ -166,7 +166,9 @@ export function OrcbrewExport({ label, pack }: { label: string; pack?: string })
             <Button icon="download" onClick={() => run(true)}>
               Export anyway
             </Button>
-            <span className="text-[15px] text-ink-muted">It fills placeholders for the missing fields and repairs the items, as the old app did.</span>
+            <span className="text-[15px] text-ink-muted">
+              It fills in the missing fields with placeholders and repairs the items, so Dungeon Master's Vault accepts the file.
+            </span>
           </div>
         </div>
       )}

@@ -112,7 +112,7 @@ async function openPanel(entity: StrictEntity) {
 test("while the spell records load, the section shows its count and no names, so no name comes from a key", async () => {
   noLookup.on = true;
   const section = await openBuilder("prepared-no-lookup", e2eFile("life-cleric-9"));
-  expect(mark(section)).toEqual(["left", "4 left"]);
+  expect(mark(section)).toEqual(["left", "Choose 4"]);
   expect(counts(section)).toEqual([]);
   expect(nameLines(section)).toEqual([]);
   // With the records, the names show, with the names of the records.
@@ -125,18 +125,18 @@ test("while the spell records load, the section shows its count and no names, so
 
 test("the spells to prepare are picks left in the rail and on the last step, with the number of the heading mark (ORC-504)", async () => {
   const section = await openBuilder("prepared-rail", e2eFile("life-cleric-9"));
-  expect(mark(section)).toEqual(["left", "4 left"]);
+  expect(mark(section)).toEqual(["left", "Choose 4"]);
   const rail = within(screen.getByRole("navigation", { name: "Steps" }));
-  expect(rail.getByRole("button", { name: /^Spells/ })).toHaveAccessibleName("Spells, 4 picks left");
+  expect(rail.getByRole("button", { name: /^Spells/ })).toHaveAccessibleName("Spells, choose 4");
   fireEvent.click(rail.getByRole("button", { name: /^Description/ }));
   const open = within(screen.getByRole("list", { name: "Steps with picks left" }));
-  expect(open.getByRole("button", { name: /^Spells/ })).toHaveAccessibleName("Spells, 4 picks left");
+  expect(open.getByRole("button", { name: /^Spells/ })).toHaveAccessibleName("Spells, choose 4");
 });
 
 test("the section has no boxes: the count, the prepared names and the always-prepared names", async () => {
   const section = await openBuilder("prepared-names", prepareAll(e2eFile("life-cleric-9"), "Cleric", ["command"]));
   expect(within(section).queryAllByRole("checkbox")).toEqual([]);
-  expect(mark(section)).toEqual(["left", "3 left"]);
+  expect(mark(section)).toEqual(["left", "Choose 3"]);
   const [prepared, always] = nameLines(section);
   expect(prepared).toMatch(/^Prepared: .*Command/);
   expect(always).not.toMatch(/Command/);
@@ -151,7 +151,7 @@ test("'Prepare spells' opens the Spells panel in prepare mode, a box changes the
   expect(within(dialog).queryByRole("link")).toBeNull();
   expect(within(dialog).queryByRole("button", { name: /^Cast/ })).toBeNull();
   fireEvent.click(within(dialog).getByRole("checkbox", { name: "Prepared: Command" }));
-  expect(mark(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual(["left", "3 left"]);
+  expect(mark(screen.getByRole("region", { name: "Prepared spells: Cleric", hidden: true }))).toEqual(["left", "Choose 3"]);
   // "Close", with no check: it closes the panel and is not a pick (ORC-488).
   // The X of the panel has the name "Close" too; this is the button of the prepare bar, with the word.
   const close = within(dialog)
@@ -190,7 +190,7 @@ for (const [state, extra] of [
     const builder = { mark: mark(section), boxes: rowBoxes(await openPreparer()) };
     cleanup();
     const dialog = await openPanel(entity);
-    // The builder's mark says what the sheet's count says: "4 left" for "8 of 12 prepared" (ORC-488).
+    // The builder's mark says what the sheet's count says: "Choose 4" for "8 of 12 prepared" (ORC-488).
     const [[sheetState, text]] = counts(dialog) as [string, string][];
     const [prepared, limit] = text.match(/\d+/g)!.map(Number);
     expect(sheetState).toBe(state);

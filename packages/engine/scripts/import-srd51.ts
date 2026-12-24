@@ -41,6 +41,7 @@ import {
   WEAPON_PROPERTIES_2014,
 } from "./srd51-catalogs.ts";
 import { buildSrd51ClassesAndSubclasses } from "./srd51-classes.ts";
+import { SRD51_MISSING_ARMOR_COSTS, SRD51_MISSING_EQUIPMENT_COSTS, SRD51_MISSING_WEAPON_COSTS } from "./srd51-costs.ts";
 import { MAGIC_ITEM_EXTRA_MODIFIERS, MAGIC_ITEM_TRAITS } from "./srd51-magic-item-modifiers.ts";
 import {
   CONSUMED_EQUIPMENT_SET,
@@ -114,7 +115,7 @@ function convertArmor(rawList: RawRecord[]): ArmorRecord2014[] {
     const key = String(raw.key);
     const details = extractArmorDetails(raw);
     const weight = parseDmvWeight(raw.weight) ?? SRD51_MISSING_ARMOR_WEIGHTS[key];
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_ARMOR_COSTS[key];
     const record: ArmorRecord2014 = { key, name: String(raw.name), ...details };
     if (weight !== undefined) record.weight = weight;
     if (cost !== undefined) record.cost = cost;
@@ -180,7 +181,7 @@ function convertWeapons(rawList: RawRecord[]): WeaponRecord2014[] {
   return rawList.map((raw) => {
     const fields = extractWeaponFields(raw);
     const weight = parseDmvWeight(raw.weight);
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_WEAPON_COSTS[String(raw.key)];
     const record: WeaponRecord2014 = {
       key: String(raw.key),
       name: String(raw.name),
@@ -223,7 +224,7 @@ function convertEquipment(rawList: RawRecord[]): EquipmentRecord2014[] {
     if (category === "ammunition" && weight !== undefined && bundleQty && bundleQty > 1) {
       weight = roundWeight(weight / bundleQty);
     }
-    const cost = parseDmvCost(raw.cost);
+    const cost = parseDmvCost(raw.cost) ?? SRD51_MISSING_EQUIPMENT_COSTS[key];
     const record: EquipmentRecord2014 = { key, name: String(raw.name), category };
     if (weight !== undefined) record.weight = weight;
     if (bundleQty !== undefined) record.bundleQuantity = bundleQty;

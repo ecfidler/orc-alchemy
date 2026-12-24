@@ -14,6 +14,7 @@
       "key": "burglars-pack",
       "name": "Burglar's Pack",
       "category": "pack",
+      "cost": 16,
       "contents": {
         "rations-1-day-": 5,
         "waterskin": 1,
@@ -35,6 +36,7 @@
       "key": "diplomats-pack",
       "name": "Diplomat's Pack",
       "category": "pack",
+      "cost": 39,
       "contents": {
         "ink": 1,
         "paper": 5,
@@ -53,6 +55,7 @@
       "key": "dungeoneers-pack",
       "name": "Dungeoneer's Pack",
       "category": "pack",
+      "cost": 12,
       "contents": {
         "rations-1-day-": 10,
         "waterskin": 1,
@@ -69,6 +72,7 @@
       "key": "entertainers-pack",
       "name": "Entertainer's Pack",
       "category": "pack",
+      "cost": 40,
       "contents": {
         "backpack": 1,
         "bedroll": 1,
@@ -83,6 +87,7 @@
       "key": "explorers-pack",
       "name": "Explorer's Pack",
       "category": "pack",
+      "cost": 10,
       "contents": {
         "backpack": 1,
         "bedroll": 1,
@@ -98,6 +103,7 @@
       "key": "priests-pack",
       "name": "Priest's Pack",
       "category": "pack",
+      "cost": 19,
       "contents": {
         "rations-1-day-": 2,
         "waterskin": 1,
@@ -115,6 +121,7 @@
       "key": "scholars-pack",
       "name": "Scholar's Pack",
       "category": "pack",
+      "cost": 40,
       "contents": {
         "backpack": 1,
         "book": 1,
@@ -147,204 +154,238 @@
       "key": "bagpipes",
       "name": "Bagpipes",
       "category": "musical-instrument",
-      "weight": 6
+      "weight": 6,
+      "cost": 30
     },
     {
       "key": "drum",
       "name": "Drum",
       "category": "musical-instrument",
-      "weight": 3
+      "weight": 3,
+      "cost": 6
     },
     {
       "key": "dulcimer",
       "name": "Dulcimer",
       "category": "musical-instrument",
-      "weight": 10
+      "weight": 10,
+      "cost": 25
     },
     {
       "key": "flute",
       "name": "Flute",
       "category": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 2
     },
     {
       "key": "lute",
       "name": "Lute",
       "category": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 35
     },
     {
       "key": "lyre",
       "name": "Lyre",
       "category": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 30
     },
     {
       "key": "horn",
       "name": "Horn",
       "category": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 3
     },
     {
       "key": "pan-flute",
       "name": "Pan Flute",
       "category": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 12
     },
     {
       "key": "shawm",
       "name": "Shawm",
       "category": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 2
     },
     {
       "key": "viol",
       "name": "Viol",
       "category": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 30
     },
     {
       "key": "alchemists-supplies",
       "name": "Alchemist's Supplies",
       "category": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 50
     },
     {
       "key": "brewers-supplies",
       "name": "Brewer's Supplies",
       "category": "artisans-tools",
-      "weight": 9
+      "weight": 9,
+      "cost": 20
     },
     {
       "key": "calligraphers-supplies",
       "name": "Calligrapher's Supplies",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 10
     },
     {
       "key": "carpenters-tools",
       "name": "Carpenter's Tools",
       "category": "artisans-tools",
-      "weight": 6
+      "weight": 6,
+      "cost": 8
     },
     {
       "key": "cartographers-tools",
       "name": "Cartographer's Tools",
       "category": "artisans-tools",
-      "weight": 6
+      "weight": 6,
+      "cost": 15
     },
     {
       "key": "cobblers-tools",
       "name": "Cobbler's Tools",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 5
     },
     {
       "key": "cooks-utensils",
       "name": "Cook's Utensils",
       "category": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 1
     },
     {
       "key": "glassblowers-tools",
       "name": "Glassblower's Tools",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 30
     },
     {
       "key": "jewelers-tools",
       "name": "Jeweler's Tools",
       "category": "artisans-tools",
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "leatherworkers-tools",
       "name": "Leatherworker's Tools",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 5
     },
     {
       "key": "masons-tools",
       "name": "Mason's Tools",
       "category": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 10
     },
     {
       "key": "painters-supplies",
       "name": "Painter's Supplies",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 10
     },
     {
       "key": "potters-tools",
       "name": "Potter's Tools",
       "category": "artisans-tools",
-      "weight": 3
+      "weight": 3,
+      "cost": 10
     },
     {
       "key": "smiths-tools",
       "name": "Smith's Tools",
       "category": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 20
     },
     {
       "key": "tinkers-tools",
       "name": "Tinker's Tools",
       "category": "artisans-tools",
-      "weight": 10
+      "weight": 10,
+      "cost": 50
     },
     {
       "key": "weavers-tools",
       "name": "Weaver's Tools",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 1
     },
     {
       "key": "woodcarvers-tools",
       "name": "Woodcarver's Tools",
       "category": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 1
     },
     {
       "key": "disguise-kit",
       "name": "Disguise Kit",
       "category": "misc-tool",
-      "weight": 3
+      "weight": 3,
+      "cost": 25
     },
     {
       "key": "forgery-kit",
       "name": "Forgery Kit",
       "category": "misc-tool",
-      "weight": 5
+      "weight": 5,
+      "cost": 15
     },
     {
       "key": "herbalism-kit",
       "name": "Herbalism Kit",
       "category": "misc-tool",
-      "weight": 3
+      "weight": 3,
+      "cost": 5
     },
     {
       "key": "navigators-tools",
       "name": "Navigator's Tools",
       "category": "misc-tool",
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "poisoners-kit",
       "name": "Poisoner's Kit",
       "category": "misc-tool",
-      "weight": 2
+      "weight": 2,
+      "cost": 50
     },
     {
       "key": "thieves-tools",
       "name": "Thieves' Tools",
       "category": "misc-tool",
-      "weight": 1
+      "weight": 1,
+      "cost": 25
     },
     {
       "key": "dice-set",
       "name": "Dice Set",
-      "category": "gaming-set"
+      "category": "gaming-set",
+      "cost": 0.1
     },
     {
       "key": "dragonchess-set",
@@ -354,7 +395,8 @@
     {
       "key": "playing-card-set",
       "name": "Playing Card Set",
-      "category": "gaming-set"
+      "category": "gaming-set",
+      "cost": 0.5
     },
     {
       "key": "three-dragon-ante-set",
@@ -729,7 +771,8 @@
     {
       "key": "costume",
       "name": "Costume",
-      "category": "adventuring-gear"
+      "category": "adventuring-gear",
+      "cost": 5
     },
     {
       "key": "crowbar",
@@ -797,7 +840,8 @@
     {
       "key": "holy-symbol",
       "name": "Holy symbol",
-      "category": "adventuring-gear"
+      "category": "adventuring-gear",
+      "cost": 5
     },
     {
       "key": "hourglass",
@@ -983,7 +1027,8 @@
     {
       "key": "prayer-book",
       "name": "Prayer Book",
-      "category": "adventuring-gear"
+      "category": "adventuring-gear",
+      "cost": 25
     },
     {
       "key": "prayer-wheel",
@@ -1187,7 +1232,8 @@
         80,
         320
       ],
-      "weight": 5
+      "weight": 5,
+      "cost": 25
     },
     {
       "key": "dart",
@@ -1212,7 +1258,8 @@
         20,
         60
       ],
-      "weight": 0.25
+      "weight": 0.25,
+      "cost": 0.05
     },
     {
       "key": "shortbow",
@@ -1233,7 +1280,8 @@
         80,
         320
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "sling",
@@ -1252,7 +1300,8 @@
       "range": [
         30,
         120
-      ]
+      ],
+      "cost": 0.1
     },
     {
       "key": "club",
@@ -1268,7 +1317,8 @@
       "properties": [
         "light"
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 0.1
     },
     {
       "key": "dagger",
@@ -1290,7 +1340,8 @@
         20,
         60
       ],
-      "weight": 1
+      "weight": 1,
+      "cost": 2
     },
     {
       "key": "greatclub",
@@ -1306,7 +1357,8 @@
       "properties": [
         "two-handed"
       ],
-      "weight": 10
+      "weight": 10,
+      "cost": 0.2
     },
     {
       "key": "handaxe",
@@ -1327,7 +1379,8 @@
         20,
         60
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 5
     },
     {
       "key": "javelin",
@@ -1347,7 +1400,8 @@
         30,
         120
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 0.5
     },
     {
       "key": "light-hammer",
@@ -1368,7 +1422,8 @@
         20,
         60
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 2
     },
     {
       "key": "mace",
@@ -1382,7 +1437,8 @@
         "type": "bludgeoning"
       },
       "properties": [],
-      "weight": 4
+      "weight": 4,
+      "cost": 5
     },
     {
       "key": "quarterstaff",
@@ -1403,7 +1459,8 @@
         "versatile"
       ],
       "subtype": "staff",
-      "weight": 4
+      "weight": 4,
+      "cost": 0.2
     },
     {
       "key": "sickle",
@@ -1419,7 +1476,8 @@
       "properties": [
         "light"
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 1
     },
     {
       "key": "spear",
@@ -1444,7 +1502,8 @@
         20,
         60
       ],
-      "weight": 3
+      "weight": 3,
+      "cost": 1
     },
     {
       "key": "battleaxe",
@@ -1464,7 +1523,8 @@
       "properties": [
         "versatile"
       ],
-      "weight": 4
+      "weight": 4,
+      "cost": 10
     },
     {
       "key": "flail",
@@ -1478,7 +1538,8 @@
         "type": "bludgeoning"
       },
       "properties": [],
-      "weight": 2
+      "weight": 2,
+      "cost": 10
     },
     {
       "key": "glaive",
@@ -1496,7 +1557,8 @@
         "reach",
         "two-handed"
       ],
-      "weight": 6
+      "weight": 6,
+      "cost": 20
     },
     {
       "key": "greataxe",
@@ -1514,7 +1576,8 @@
         "two-handed"
       ],
       "subtype": "axe",
-      "weight": 7
+      "weight": 7,
+      "cost": 30
     },
     {
       "key": "greatsword",
@@ -1532,7 +1595,8 @@
         "two-handed"
       ],
       "subtype": "sword",
-      "weight": 6
+      "weight": 6,
+      "cost": 50
     },
     {
       "key": "halberd",
@@ -1550,7 +1614,8 @@
         "reach",
         "two-handed"
       ],
-      "weight": 6
+      "weight": 6,
+      "cost": 20
     },
     {
       "key": "lance",
@@ -1567,7 +1632,8 @@
         "reach",
         "special"
       ],
-      "weight": 6
+      "weight": 6,
+      "cost": 10
     },
     {
       "key": "longsword",
@@ -1588,7 +1654,8 @@
         "versatile"
       ],
       "subtype": "sword",
-      "weight": 3
+      "weight": 3,
+      "cost": 15
     },
     {
       "key": "maul",
@@ -1605,7 +1672,8 @@
         "heavy",
         "two-handed"
       ],
-      "weight": 10
+      "weight": 10,
+      "cost": 10
     },
     {
       "key": "morningstar",
@@ -1619,7 +1687,8 @@
         "type": "piercing"
       },
       "properties": [],
-      "weight": 4
+      "weight": 4,
+      "cost": 15
     },
     {
       "key": "pike",
@@ -1637,7 +1706,8 @@
         "reach",
         "two-handed"
       ],
-      "weight": 18
+      "weight": 18,
+      "cost": 5
     },
     {
       "key": "rapier",
@@ -1654,7 +1724,8 @@
         "finesse"
       ],
       "subtype": "sword",
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "scimitar",
@@ -1672,7 +1743,8 @@
         "light"
       ],
       "subtype": "sword",
-      "weight": 3
+      "weight": 3,
+      "cost": 25
     },
     {
       "key": "shortsword",
@@ -1690,7 +1762,8 @@
         "light"
       ],
       "subtype": "sword",
-      "weight": 2
+      "weight": 2,
+      "cost": 10
     },
     {
       "key": "trident",
@@ -1715,7 +1788,8 @@
         20,
         60
       ],
-      "weight": 4
+      "weight": 4,
+      "cost": 5
     },
     {
       "key": "war-pick",
@@ -1729,7 +1803,8 @@
         "type": "piercing"
       },
       "properties": [],
-      "weight": 2
+      "weight": 2,
+      "cost": 5
     },
     {
       "key": "warhammer",
@@ -1749,7 +1824,8 @@
       "properties": [
         "versatile"
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 15
     },
     {
       "key": "whip",
@@ -1766,7 +1842,8 @@
         "finesse",
         "reach"
       ],
-      "weight": 3
+      "weight": 3,
+      "cost": 2
     },
     {
       "key": "blowgun",
@@ -1787,7 +1864,8 @@
         25,
         100
       ],
-      "weight": 1
+      "weight": 1,
+      "cost": 10
     },
     {
       "key": "crossbow-hand",
@@ -1809,7 +1887,8 @@
         30,
         120
       ],
-      "weight": 3
+      "weight": 3,
+      "cost": 75
     },
     {
       "key": "crossbow-heavy",
@@ -1832,7 +1911,8 @@
         100,
         400
       ],
-      "weight": 18
+      "weight": 18,
+      "cost": 50
     },
     {
       "key": "longbow",
@@ -1853,7 +1933,8 @@
         150,
         600
       ],
-      "weight": 2
+      "weight": 2,
+      "cost": 50
     },
     {
       "key": "net",
@@ -1873,7 +1954,8 @@
         5,
         15
       ],
-      "weight": 3
+      "weight": 3,
+      "cost": 1
     },
     {
       "key": "firearm-hand",
@@ -1944,7 +2026,8 @@
       "category": "shield",
       "baseAc": 2,
       "dexLimit": null,
-      "weight": 6
+      "weight": 6,
+      "cost": 10
     },
     {
       "key": "padded",
@@ -1953,7 +2036,8 @@
       "baseAc": 11,
       "dexLimit": null,
       "stealthDisadvantage": true,
-      "weight": 8
+      "weight": 8,
+      "cost": 5
     },
     {
       "key": "leather",
@@ -1961,7 +2045,8 @@
       "category": "light",
       "baseAc": 11,
       "dexLimit": null,
-      "weight": 10
+      "weight": 10,
+      "cost": 10
     },
     {
       "key": "studded",
@@ -1969,7 +2054,8 @@
       "category": "light",
       "baseAc": 12,
       "dexLimit": null,
-      "weight": 13
+      "weight": 13,
+      "cost": 45
     },
     {
       "key": "hide",
@@ -1977,7 +2063,8 @@
       "category": "medium",
       "baseAc": 12,
       "dexLimit": 2,
-      "weight": 12
+      "weight": 12,
+      "cost": 10
     },
     {
       "key": "chain-shirt",
@@ -1985,7 +2072,8 @@
       "category": "medium",
       "baseAc": 13,
       "dexLimit": 2,
-      "weight": 20
+      "weight": 20,
+      "cost": 50
     },
     {
       "key": "scale-mail",
@@ -1994,7 +2082,8 @@
       "baseAc": 14,
       "dexLimit": 2,
       "stealthDisadvantage": true,
-      "weight": 45
+      "weight": 45,
+      "cost": 50
     },
     {
       "key": "breastplate",
@@ -2002,7 +2091,8 @@
       "category": "medium",
       "baseAc": 14,
       "dexLimit": 2,
-      "weight": 20
+      "weight": 20,
+      "cost": 400
     },
     {
       "key": "half-plate",
@@ -2011,7 +2101,8 @@
       "baseAc": 15,
       "dexLimit": 2,
       "stealthDisadvantage": true,
-      "weight": 40
+      "weight": 40,
+      "cost": 750
     },
     {
       "key": "ring-mail",
@@ -2020,7 +2111,8 @@
       "baseAc": 14,
       "dexLimit": 0,
       "stealthDisadvantage": true,
-      "weight": 40
+      "weight": 40,
+      "cost": 30
     },
     {
       "key": "chain-mail",
@@ -2030,7 +2122,8 @@
       "dexLimit": 0,
       "strength": 13,
       "stealthDisadvantage": true,
-      "weight": 55
+      "weight": 55,
+      "cost": 75
     },
     {
       "key": "splint",
@@ -2040,7 +2133,8 @@
       "dexLimit": 0,
       "strength": 15,
       "stealthDisadvantage": true,
-      "weight": 60
+      "weight": 60,
+      "cost": 200
     },
     {
       "key": "plate",
@@ -2050,7 +2144,8 @@
       "dexLimit": 0,
       "strength": 15,
       "stealthDisadvantage": true,
-      "weight": 65
+      "weight": 65,
+      "cost": 1500
     },
     {
       "key": "spiked-armor",
@@ -21756,204 +21851,238 @@
       "key": "bagpipes",
       "name": "Bagpipes",
       "toolCategory": "musical-instrument",
-      "weight": 6
+      "weight": 6,
+      "cost": 30
     },
     {
       "key": "drum",
       "name": "Drum",
       "toolCategory": "musical-instrument",
-      "weight": 3
+      "weight": 3,
+      "cost": 6
     },
     {
       "key": "dulcimer",
       "name": "Dulcimer",
       "toolCategory": "musical-instrument",
-      "weight": 10
+      "weight": 10,
+      "cost": 25
     },
     {
       "key": "flute",
       "name": "Flute",
       "toolCategory": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 2
     },
     {
       "key": "lute",
       "name": "Lute",
       "toolCategory": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 35
     },
     {
       "key": "lyre",
       "name": "Lyre",
       "toolCategory": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 30
     },
     {
       "key": "horn",
       "name": "Horn",
       "toolCategory": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 3
     },
     {
       "key": "pan-flute",
       "name": "Pan Flute",
       "toolCategory": "musical-instrument",
-      "weight": 2
+      "weight": 2,
+      "cost": 12
     },
     {
       "key": "shawm",
       "name": "Shawm",
       "toolCategory": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 2
     },
     {
       "key": "viol",
       "name": "Viol",
       "toolCategory": "musical-instrument",
-      "weight": 1
+      "weight": 1,
+      "cost": 30
     },
     {
       "key": "alchemists-supplies",
       "name": "Alchemist's Supplies",
       "toolCategory": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 50
     },
     {
       "key": "brewers-supplies",
       "name": "Brewer's Supplies",
       "toolCategory": "artisans-tools",
-      "weight": 9
+      "weight": 9,
+      "cost": 20
     },
     {
       "key": "calligraphers-supplies",
       "name": "Calligrapher's Supplies",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 10
     },
     {
       "key": "carpenters-tools",
       "name": "Carpenter's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 6
+      "weight": 6,
+      "cost": 8
     },
     {
       "key": "cartographers-tools",
       "name": "Cartographer's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 6
+      "weight": 6,
+      "cost": 15
     },
     {
       "key": "cobblers-tools",
       "name": "Cobbler's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 5
     },
     {
       "key": "cooks-utensils",
       "name": "Cook's Utensils",
       "toolCategory": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 1
     },
     {
       "key": "glassblowers-tools",
       "name": "Glassblower's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 30
     },
     {
       "key": "jewelers-tools",
       "name": "Jeweler's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "leatherworkers-tools",
       "name": "Leatherworker's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 5
     },
     {
       "key": "masons-tools",
       "name": "Mason's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 10
     },
     {
       "key": "painters-supplies",
       "name": "Painter's Supplies",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 10
     },
     {
       "key": "potters-tools",
       "name": "Potter's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 3
+      "weight": 3,
+      "cost": 10
     },
     {
       "key": "smiths-tools",
       "name": "Smith's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 8
+      "weight": 8,
+      "cost": 20
     },
     {
       "key": "tinkers-tools",
       "name": "Tinker's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 10
+      "weight": 10,
+      "cost": 50
     },
     {
       "key": "weavers-tools",
       "name": "Weaver's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 1
     },
     {
       "key": "woodcarvers-tools",
       "name": "Woodcarver's Tools",
       "toolCategory": "artisans-tools",
-      "weight": 5
+      "weight": 5,
+      "cost": 1
     },
     {
       "key": "disguise-kit",
       "name": "Disguise Kit",
       "toolCategory": "misc-tool",
-      "weight": 3
+      "weight": 3,
+      "cost": 25
     },
     {
       "key": "forgery-kit",
       "name": "Forgery Kit",
       "toolCategory": "misc-tool",
-      "weight": 5
+      "weight": 5,
+      "cost": 15
     },
     {
       "key": "herbalism-kit",
       "name": "Herbalism Kit",
       "toolCategory": "misc-tool",
-      "weight": 3
+      "weight": 3,
+      "cost": 5
     },
     {
       "key": "navigators-tools",
       "name": "Navigator's Tools",
       "toolCategory": "misc-tool",
-      "weight": 2
+      "weight": 2,
+      "cost": 25
     },
     {
       "key": "poisoners-kit",
       "name": "Poisoner's Kit",
       "toolCategory": "misc-tool",
-      "weight": 2
+      "weight": 2,
+      "cost": 50
     },
     {
       "key": "thieves-tools",
       "name": "Thieves' Tools",
       "toolCategory": "misc-tool",
-      "weight": 1
+      "weight": 1,
+      "cost": 25
     },
     {
       "key": "dice-set",
       "name": "Dice Set",
-      "toolCategory": "gaming-set"
+      "toolCategory": "gaming-set",
+      "cost": 0.1
     },
     {
       "key": "dragonchess-set",
@@ -21963,7 +22092,8 @@
     {
       "key": "playing-card-set",
       "name": "Playing Card Set",
-      "toolCategory": "gaming-set"
+      "toolCategory": "gaming-set",
+      "cost": 0.5
     },
     {
       "key": "three-dragon-ante-set",

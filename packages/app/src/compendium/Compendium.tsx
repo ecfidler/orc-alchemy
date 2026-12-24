@@ -1,51 +1,18 @@
 // The frame of the Compendium pages (ORC-391, docs/design/compendium.md "The pages and their addresses"): the index
 // for the pages, a list, an entry, and the page of an entry that is not there. The router loads
-// this module, with the index and the SRD files, only when a Compendium page opens.
+// this module only when a Compendium page opens. The Inventory loads the index too (use-compendium.ts).
 
 import { Toast } from "@orc-alchemy/ui";
-import { useEffect, useMemo, useState } from "react";
 import { Link, Outlet, ScrollRestoration, useOutletContext, useParams } from "react-router";
 import { NotFound, PageNotFound } from "../components/NotFound.tsx";
 import { usePageTitle } from "../components/page-title.ts";
 import { useFlashStatus } from "../state/flash.ts";
-import { restorePacks, useHomebrew } from "../state/homebrew.ts";
-import { displayNames } from "../storage/packs.ts";
 import { ClassList } from "./ClassList.tsx";
 import { EntryPage, listOf } from "./Entry.tsx";
-import { type CompendiumIndex, LIST_TYPES, loadSrd, makeIndex, type SrdContent, TYPES } from "./index.ts";
+import { type CompendiumIndex, LIST_TYPES, TYPES } from "./index.ts";
 import { SpellTable } from "./SpellTable.tsx";
 import { TypeTable } from "./TypeTable.tsx";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
-/**
- * The index of the SRD and the packs that are on, or undefined until the SRD files load and the stored packs are back.
- * A change in My Content makes a new index. A load that fails gives the problem, and `retry` tries again.
- */
-function useCompendium() {
-  const homebrew = useHomebrew((state) => state.homebrew);
-  const packs = useHomebrew((state) => state.packs);
-  const [srd, setSrd] = useState<SrdContent>();
-  const [problem, setProblem] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt runs the load again.
-  useEffect(() => {
-    let current = true;
-    setProblem(null);
-    const restored = restorePacks().catch((e) => {
-      if (current) setProblem(`The stored homebrew could not be read from this browser: ${message(e)}`);
-    });
-    Promise.all([loadSrd(), restored]).then(
-      ([content]) => current && setSrd(content),
-      (e) => current && setProblem(`The Compendium could not load: ${message(e)}`),
-    );
-    return () => {
-      current = false;
-    };
-  }, [attempt]);
-  const index = useMemo(() => srd && makeIndex(srd, homebrew, displayNames(packs)), [srd, homebrew, packs]);
-  return { index, problem, retry: () => setAttempt((n) => n + 1) };
-}
+import { useCompendium } from "./use-compendium.ts";
 
 /** The route of all Compendium pages: it gives them the index. A load that fails shows in the toast, and so does the save that opened the page. */
 export function CompendiumLayout() {
@@ -94,17 +61,27 @@ export function TypeList() {
 }
 
 /**
- * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), in the
- * entry frame (Entry.tsx). An item that the index does not have shows the not-found page once the index is there, with a
- * link to the list of the type, or to the first page for a type with no list.
+ * The entry of a homebrew magic item (`/compendium/magic-items/homebrew/<key>`, ORC-567). Only the magic items have this
+ * address: another type word is the not-found page.
  */
-export function Entry() {
+export function HomebrewEntry() {
+  if (useParams().type !== "magic-items") return <PageNotFound to="/compendium" back="Back to Compendium" />;
+  return <Entry homebrew />;
+}
+
+/**
+ * An SRD entry (`/compendium/<type>/srd/<key>`) or a pack entry (`/compendium/<type>/pack/<pack name>/<key>`), or with
+ * `homebrew` the entry of a homebrew magic item, in the entry frame (Entry.tsx). An item that the index does not have
+ * shows the not-found page once the index is there, with a link to the list of the type, or to the first page for a type
+ * with no list.
+ */
+export function Entry({ homebrew = false }: { homebrew?: boolean }) {
   const { type: word, pack, key = "" } = useParams();
   const index = useIndex();
   const type = entryTypeOf(word);
   if (type === undefined) return <PageNotFound to="/compendium" back="Back to Compendium" />;
   if (index === undefined) return null;
-  const item = index.item(type.word, pack === undefined ? "SRD" : { pack }, key);
+  const item = index.item(type.word, homebrew ? "Homebrew" : pack === undefined ? "SRD" : { pack }, key);
   if (item === undefined) {
     // The list that shows the items of the type, or else the first page.
     const list = listOf(type.word);
@@ -115,9 +92,9 @@ export function Entry() {
 }
 
 /**
- * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address has the
- * heading alone. A pack address says which of the two is absent: the pack, as for a link of another person to their
- * homebrew content, or the item in a pack that is on.
+ * The page of an entry that is not there (ORC-422, spec "The pages and their addresses"). An SRD address, and the address
+ * of a homebrew magic item, has the heading alone. A pack address says which of the two is absent: the pack, as for a
+ * link of another person to their homebrew content, or the item in a pack that is on.
  */
 function EntryNotFound({ one, pack, to, back }: { one: string; pack?: { name: string; on: boolean }; to: string; back: string }) {
   if (pack === undefined) return <NotFound heading="This entry is not in the Compendium" to={to} back={back} />;

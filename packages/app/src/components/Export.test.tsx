@@ -49,7 +49,7 @@ test("export everything with a character with custom content shows no warning", 
   const { entity, custom } = withCustomFeat();
   await addCharacter(entity, "2014", null, custom);
   render(<ExportEverything />);
-  fireEvent.click(screen.getByRole("button", { name: "Export everything" }));
+  fireEvent.click(screen.getByRole("button", { name: "Export all characters and homebrew" }));
   await vi.waitFor(() => expect(downloads).toEqual(["dmv-export.json"]));
   expect(screen.queryByRole("note")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();

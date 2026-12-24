@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
+import { MI, magicItem, subtypes } from "./test-magic-items.ts";
 
 type Rec = Record<string, unknown>;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
@@ -92,13 +93,13 @@ const href = (name: string) => screen.getByRole("link", { name }).getAttribute("
 test("an SRD race: the frame, the facts from the file, the traits and the subraces of the SRD and of the packs", async () => {
   renderAt("/compendium/races/srd/dwarf");
   await heading("Dwarf");
-  expect(href("Races")).toBe("/compendium/races");
+  expect(href("Back to Races")).toBe("/compendium/races");
   expect(screen.getAllByText("Source")[0].parentElement?.textContent).toBe("SourceSRD");
   expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
   // The pack race with the key wins, so the SRD entry names it.
   expect(await screen.findByText(/Dwarven Resilience/)).toBeTruthy();
-  expect(screen.getByText(/Characters use the/).textContent).toBe("Characters use the Dwarf of the pack Reef.");
-  expect(href("Dwarf of the pack Reef")).toBe("/compendium/races/pack/Reef/dwarf");
+  expect(screen.getByText(/Characters get the/).textContent).toBe("Characters get the Dwarf of Reef in place of this one.");
+  expect(href("Dwarf of Reef")).toBe("/compendium/races/pack/Reef/dwarf");
   expect(facts().map((fact) => fact.split(":")[0])).toEqual(["Ability scores", "Size", "Speed", "Darkvision", "Languages"]);
   expect(facts()[0]).toBe("Ability scores: Your Constitution score increases by 2.");
   expect(parts()).toEqual(["Traits", "Subraces"]);
@@ -113,7 +114,7 @@ test("an SRD race: the frame, the facts from the file, the traits and the subrac
 test("an SRD subrace: its race as a link, the facts that differ, and its traits", async () => {
   renderAt("/compendium/subraces/srd/hill-dwarf");
   await heading("Hill Dwarf");
-  expect(href("Races")).toBe("/compendium/races");
+  expect(href("Back to Races")).toBe("/compendium/races");
   expect(await screen.findByText(/Dwarven Toughness/)).toBeTruthy();
   // The link opens the race that a character gets for the key.
   expect(facts()).toEqual(["Race: Dwarf", "Ability scores: Your Wisdom score increases by 1."]);
@@ -128,7 +129,7 @@ test("a pack race over an SRD race: the text of the record, its facts, its trait
   expect(screen.getByText("They dive deep.").tagName).toBe("P");
   expect(screen.getAllByText("Source")[0].parentElement?.textContent).toBe("SourceReef");
   expect(href("Edit")).toBe("/content/edit/race/Reef/dwarf");
-  expect(screen.queryByText(/Characters use the/)).toBeNull();
+  expect(screen.queryByText(/Characters get the/)).toBeNull();
   expect(facts()).toEqual(["Ability scores: Con +2", "Size: Medium", "Speed: 25 ft.", "Darkvision: 120 ft.", "Languages: Common, Aquan"]);
   expect(parts()).toEqual(["Traits", "Subraces", "Spells"]);
   expect(traits()).toEqual(["Gills"]);
@@ -168,7 +169,7 @@ test("a pack subrace shows only the facts that differ from the race that a chara
 test("the SRD background: the facts of the file with no Tools line, the feature and the suggested characteristics", async () => {
   renderAt("/compendium/backgrounds/srd/acolyte");
   await heading("Acolyte");
-  expect(href("Backgrounds")).toBe("/compendium/backgrounds");
+  expect(href("Back to Backgrounds")).toBe("/compendium/backgrounds");
   expect(await screen.findByText(/Shelter of the Faithful/)).toBeTruthy();
   expect(facts().map((fact) => fact.split(":")[0])).toEqual(["Skills", "Languages", "Equipment"]);
   expect(parts()).toEqual(["Feature", "Suggested Characteristics"]);
@@ -176,6 +177,110 @@ test("the SRD background: the facts of the file with no Tools line, the feature 
   expect(screen.getByRole("table", { name: "d8, Personality Trait" })).toBeTruthy();
   // The marked link of the file opens the class entry.
   expect(href("cleric")).toBe("/compendium/classes/srd/cleric");
+  // The equipment opens the gear entries (ORC-566).
+  expect(href("vestments")).toBe("/compendium/gear/srd/vestements");
+  expect(href("common clothes")).toBe("/compendium/gear/srd/clothes-common");
+  expect(document.body.textContent).not.toContain("[[");
+});
+
+test("the entries of a weapon, an armor and a pack of gear: the item view, with links in the contents and the text (ORC-566)", async () => {
+  renderAt("/compendium/weapons/srd/dagger");
+  await heading("Dagger");
+  expect(href("Back to Weapons")).toBe("/compendium/weapons");
+  expect(await screen.findByText("Simple melee weapon")).toBeTruthy();
+  expect(facts()).toEqual(["Damage: 1d4 piercing", "Properties: Finesse, Light, Thrown (range 20/60)", "Weight: 1 lb.", "Cost: 2 gp"]);
+  expect(parts()).toEqual(["Properties"]);
+  cleanup();
+  renderAt("/compendium/armor/srd/scale-mail");
+  await heading("Scale mail");
+  expect(href("Back to Armor")).toBe("/compendium/armor");
+  expect(await screen.findByText("Medium armor")).toBeTruthy();
+  cleanup();
+  renderAt("/compendium/gear/srd/explorers-pack");
+  await heading("Explorer's Pack");
+  expect(href("Back to Gear")).toBe("/compendium/gear");
+  await screen.findByText("Equipment pack");
+  expect(href("Torch × 10")).toBe("/compendium/gear/srd/torch");
+  cleanup();
+  renderAt("/compendium/gear/srd/lantern-hooded");
+  await heading("Lantern, hooded");
+  expect((await screen.findByRole("link", { name: "oil" })).getAttribute("href")).toBe("/compendium/gear/srd/oil");
+});
+
+test("the entry of an SRD magic item: one name, with each base item and no weight that is not that of each base (ORC-567)", async () => {
+  renderAt("/compendium/magic-items/srd/weapon-1");
+  await heading("Weapon, +1");
+  expect(href("Back to Magic items")).toBe("/compendium/magic-items");
+  expect(await screen.findByText("Weapon, uncommon")).toBeTruthy();
+  const [bases, ...others] = facts();
+  expect(others).toEqual([]);
+  // Each SRD weapon, and no firearm.
+  expect(bases).toMatch(/^Base items: Crossbow, light; Dart; /);
+  expect(bases!.split("; ")).toHaveLength(37);
+  expect(bases).toContain("Longsword");
+  expect(bases).not.toMatch(/firearm/i);
+  expect(screen.getByText(/^You have a \+1 bonus|\+1 bonus to attack/i)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Edit" })).toBeNull();
+  cleanup();
+  renderAt("/compendium/magic-items/srd/bag-of-holding");
+  await heading("Bag of Holding");
+  expect(await screen.findByText("Wondrous item, uncommon")).toBeTruthy();
+});
+
+test("the entry of a homebrew magic item: its record, the line about the SRD item with its name, and the Edit button (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems([
+    magicItem("Flame Tongue", "weapon", {
+      [`${MI}rarity`]: "~:rare",
+      ...subtypes("longsword", "greatsword"),
+      [`${MI}magical-attack-bonus`]: 1,
+      [`${MI}magical-damage-bonus`]: 2,
+      [`${MI}description`]: "It burns blue.",
+    }),
+  ]);
+  const router = createMemoryRouter(routes, { initialEntries: ["/compendium/magic-items/homebrew/flame-tongue"] });
+  render(<RouterProvider router={router} />);
+  await heading("Flame Tongue");
+  expect(await screen.findByText("Weapon, rare")).toBeTruthy();
+  expect(facts()).toEqual(["Base items: Greatsword, Longsword", "Magical attack bonus: +1", "Magical damage bonus: +2"]);
+  expect(screen.getByText("It burns blue.")).toBeTruthy();
+  expect(screen.getByText(/^Characters get the/).textContent).toBe("Characters get the Flame Tongue of the SRD in place of this one.");
+  // The two entries are one page of the router: the SRD entry shows the SRD record.
+  fireEvent.click(screen.getByRole("link", { name: "Flame Tongue of the SRD" }));
+  expect(await screen.findByText("Weapon, rare (requires attunement)")).toBeTruthy();
+  expect(screen.queryByText("It burns blue.")).toBeNull();
+  expect(screen.queryByText(/^Characters get the/)).toBeNull();
+  await act(() => router.navigate(-1));
+  await waitFor(() => expect(href("Edit")).toBe("/content/edit/magicItem/flame-tongue"));
+
+  // Cancel returns to the entry. Save after a rename opens the entry of the new key.
+  fireEvent.click(screen.getByRole("link", { name: "Edit" }));
+  await heading("Edit magic item: Flame Tongue");
+  expect(href("Back to the entry")).toBe("/compendium/magic-items/homebrew/flame-tongue");
+  fireEvent.click(screen.getByRole("link", { name: "Cancel" }));
+  await heading("Flame Tongue");
+  fireEvent.click(await screen.findByRole("link", { name: "Edit" }));
+  await heading("Edit magic item: Flame Tongue");
+  fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Blue Tongue" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await heading("Blue Tongue");
+  expect(router.state.location.pathname).toBe("/compendium/magic-items/homebrew/blue-tongue");
+  expect(await screen.findByText("Saved Blue Tongue.")).toBeTruthy();
+  await act(() => useHomebrew.getState().removeMagicItem("blue-tongue"));
+});
+
+test("the line about the SRD item compares the engine options: a Longsword +1 names the entry of Weapon, +1, and a Flame Tongue with a base of its own has no line (ORC-567)", async () => {
+  await useHomebrew
+    .getState()
+    .loadMagicItems([magicItem("Longsword +1", "weapon", subtypes("longsword")), magicItem("Flame Tongue", "weapon", subtypes("dagger"))]);
+  renderAt("/compendium/magic-items/homebrew/longsword-1");
+  await heading("Longsword +1");
+  expect(screen.getByText(/^Characters get the/).textContent).toBe("Characters get the Weapon, +1 of the SRD in place of this one.");
+  expect(href("Weapon, +1 of the SRD")).toBe("/compendium/magic-items/srd/weapon-1");
+  cleanup();
+  renderAt("/compendium/magic-items/homebrew/flame-tongue");
+  await heading("Flame Tongue");
+  expect(screen.queryByText(/^Characters get the/)).toBeNull();
+  for (const key of ["longsword-1", "flame-tongue"]) await act(() => useHomebrew.getState().removeMagicItem(key));
 });
 
 test("a pack background, and a pack item with only a name", async () => {
@@ -202,14 +307,14 @@ test("a pack background, and a pack item with only a name", async () => {
 test("the SRD feat and a pack feat with its key: the line about the other source is on the pack entry", async () => {
   renderAt("/compendium/feats/srd/grappler");
   await heading("Grappler");
-  expect(href("Feats")).toBe("/compendium/feats");
+  expect(href("Back to Feats")).toBe("/compendium/feats");
   expect(await screen.findByText(/You have advantage on attack rolls/)).toBeTruthy();
   expect(facts()).toEqual(["Prerequisite: Strength 13 or higher"]);
-  expect(screen.queryByText(/Characters use the/)).toBeNull();
+  expect(screen.queryByText(/Characters get the/)).toBeNull();
   cleanup();
   renderAt("/compendium/feats/pack/Reef/grappler");
   await heading("Grappler");
-  expect(screen.getByText(/Characters use the/).textContent).toBe("Characters use the Grappler of the SRD.");
+  expect(screen.getByText(/Characters get the/).textContent).toBe("Characters get the Grappler of the SRD in place of this one.");
   expect(href("Grappler of the SRD")).toBe("/compendium/feats/srd/grappler");
   expect(screen.getByText("Hold on tight.")).toBeTruthy();
   expect(facts()).toEqual(["Prerequisite: Strength 13 or higher", "Ability score increase: +1 to Strength or Dexterity"]);
@@ -221,7 +326,7 @@ test("the SRD feat and a pack feat with its key: the line about the other source
 test("an SRD invocation: the prerequisite and the text with their links, and the link to the Warlock", async () => {
   renderAt("/compendium/invocations/srd/chains-of-carceri");
   await heading("Chains of Carceri");
-  expect(href("Eldritch invocations")).toBe("/compendium/invocations");
+  expect(href("Back to Eldritch invocations")).toBe("/compendium/invocations");
   expect(await screen.findByText(/targeting a celestial, fiend, or elemental/)).toBeTruthy();
   expect(facts()).toEqual(["Prerequisite: 15th level, Pact of the Chain feature", "Class: Warlock"]);
   expect(href("Pact of the Chain")).toBe("/compendium/classes/srd/warlock#pact-boon");
@@ -252,7 +357,7 @@ test("a pack invocation: the name and the text, and the link to the Warlock open
 test("SRD spells: the level line, the facts, the text and the classes as links; a ritual and a cantrip (ORC-399)", async () => {
   renderAt("/compendium/spells/srd/fireball");
   await heading("Fireball");
-  expect(href("Spells")).toBe("/compendium/spells");
+  expect(href("Back to Spells")).toBe("/compendium/spells");
   expect(screen.getByText("3rd-level evocation")).toBeTruthy();
   expect(facts()).toEqual([
     "Casting time: 1 action",

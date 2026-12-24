@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { AC_MENU_TITLE, acBoxName, acMenu, acRowName, acShown, WORN_ARMOR } from "./ac-pick.ts";
+import { equipPair, type ItemInfoOf, type ItemsContext, itemInfoOf, setWornPair, swapToast, wornPair } from "../items/equipped.ts";
+import { AC_MENU_TITLE, acBoxName, acMenu, acRowName, acShown } from "./ac-pick.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { acPick, setAcPick } from "./play.ts";
 import { toSheet } from "./sheet.ts";
+import { keyToName } from "./sheet-text.ts";
+import { srdList } from "./srd-lists.ts";
 
 // The rows of fighter-20: plate and a shield worn.
 const ROWS = [
@@ -18,37 +21,30 @@ const ROWS = [
 ];
 const PLATE_SHIELD = { armor: "plate", shield: "shield" };
 
-test("without a pick, the AC of the worn pair shows, and its row is worn and shown", () => {
-  expect(acShown(ROWS, PLATE_SHIELD, 13, null)).toEqual({ ac: 20, wornAc: 20, wornRow: 2, shownRow: 2, pick: null });
+test("the AC of the worn pair shows, and its row is worn and shown", () => {
+  expect(acShown(ROWS, PLATE_SHIELD, 13)).toEqual({ ac: 20, wornRow: 2, shownRow: 2 });
+  expect(acShown(ROWS, { armor: null, shield: null }, 13)).toEqual({ ac: 13, wornRow: 5, shownRow: 5 });
 });
 
-test("a pick of a row of the table shows its AC and marks its row; the worn row stays worn", () => {
-  const pick = { armor: "chain-mail", shield: null };
-  expect(acShown(ROWS, PLATE_SHIELD, 13, pick)).toEqual({ ac: 16, wornAc: 20, wornRow: 2, shownRow: 1, pick });
-  const unarmored = { armor: null, shield: null };
-  expect(acShown(ROWS, PLATE_SHIELD, 13, unarmored)).toEqual({ ac: 13, wornAc: 20, wornRow: 2, shownRow: 5, pick: unarmored });
+test("the best pair of wornPair shows with no tag worn, also when another row has a better AC; with no row, the AC with no armor shows", () => {
+  expect(acShown(ROWS, { armor: "chain-mail", shield: "shield", from: "best" }, 13)).toEqual({ ac: 18, wornRow: null, shownRow: 0 });
+  expect(acShown(ROWS.slice(0, 5), { armor: null, shield: null, from: "best" }, 13)).toEqual({ ac: 13, wornRow: null, shownRow: null });
 });
 
-test("a pick of a pair that is not in the table is ignored: the AC of the worn armor shows", () => {
-  for (const pick of [
+test("with no worn pair, or a worn pair that is not in the table, the best AC shows, no row is worn, and the first row with that AC shows", () => {
+  expect(acShown(ROWS, null, 13)).toEqual({ ac: 20, wornRow: null, shownRow: 2 });
+  for (const worn of [
     { armor: "leather", shield: null },
     { armor: "plate", shield: "buckler" },
     { armor: null, shield: "shield-of-faith" },
   ])
-    expect(acShown(ROWS, PLATE_SHIELD, 13, pick), JSON.stringify(pick)).toEqual({ ac: 20, wornAc: 20, wornRow: 2, shownRow: 2, pick: null });
-});
-
-test("with nothing worn, or a worn pair that is not in the table, the best AC shows, no row is worn, and the first row with that AC shows", () => {
-  expect(acShown(ROWS, null, 13, null)).toEqual({ ac: 20, wornAc: 20, wornRow: null, shownRow: 2, pick: null });
-  expect(acShown(ROWS, { armor: "leather", shield: null }, 13, null)).toEqual({ ac: 20, wornAc: 20, wornRow: null, shownRow: 2, pick: null });
+    expect(acShown(ROWS, worn, 13), JSON.stringify(worn)).toEqual({ ac: 20, wornRow: null, shownRow: 2 });
   // An AC of the engine above each row: no row shows it.
-  expect(acShown(ROWS.slice(5), null, 15, null)).toEqual({ ac: 15, wornAc: 15, wornRow: null, shownRow: null, pick: null });
-  // A pick still works with nothing worn.
-  expect(acShown(ROWS, null, 13, { armor: null, shield: "shield" })).toMatchObject({ ac: 15, wornAc: 20, wornRow: null, shownRow: 4 });
+  expect(acShown(ROWS.slice(5), null, 15)).toEqual({ ac: 15, wornRow: null, shownRow: null });
 });
 
-test("with no rows, the AC of the engine shows, and a pick is ignored", () => {
-  expect(acShown([], null, 12, { armor: "plate", shield: null })).toEqual({ ac: 12, wornAc: 12, wornRow: null, shownRow: null, pick: null });
+test("with no rows, the AC of the engine shows", () => {
+  expect(acShown([], { armor: "plate", shield: null }, 12)).toEqual({ ac: 12, wornRow: null, shownRow: null });
 });
 
 const named = (key: string | null, name: string) => (key === null ? null : { key, name });
@@ -63,17 +59,15 @@ test("a row name is its armor and shield, or Unarmored", () => {
   expect(NAMED.map(acRowName)).toEqual(["Plate + Shield", "Chain Mail", "Unarmored + Shield", "Unarmored"]);
 });
 
-test("the menu: Worn armor with the worn AC first, then each row with its AC; the row of the pick is checked", () => {
-  const { entries, checked } = acMenu(NAMED, 20, true);
+test("the menu: each row with its AC; the row whose AC shows is checked", () => {
+  const { entries, checked } = acMenu(NAMED);
   expect(entries.map(({ value, text, note }) => [value, text, note])).toEqual([
-    [WORN_ARMOR, "Worn armor", "20"],
     ["plate/shield", "Plate + Shield", "20"],
     ["chain-mail/", "Chain Mail", "16"],
     ["/shield", "Unarmored + Shield", "15"],
     ["/", "Unarmored", "13"],
   ]);
   expect(entries.map((entry) => entry.pick)).toEqual([
-    null,
     { armor: "plate", shield: "shield" },
     { armor: "chain-mail", shield: null },
     { armor: null, shield: "shield" },
@@ -84,31 +78,16 @@ test("the menu: Worn armor with the worn AC first, then each row with its AC; th
   expect(new Set(entries.map((entry) => entry.value)).size).toBe(entries.length);
 });
 
-test("without a pick, Worn armor is checked, also when a row shows", () => {
-  expect(acMenu(NAMED, 16, false).checked).toBe(WORN_ARMOR);
-  expect(acMenu([], 12, false)).toMatchObject({ entries: [{ value: WORN_ARMOR, text: "Worn armor", note: "12", pick: null }], checked: WORN_ARMOR });
+test("with no row that shows, no entry is checked; with no rows, the menu is empty", () => {
+  expect(acMenu(NAMED.map((row) => ({ ...row, shown: false }))).checked).toBe("");
+  expect(acMenu([])).toMatchObject({ entries: [], checked: "" });
 });
 
-test("pickOf gives the pick of an entry: null for Worn armor and for a value that is not in the menu", () => {
-  const { entries, pickOf } = acMenu(NAMED, 20, false);
+test("pickOf gives the pair of an entry, and null for a value that is not in the menu", () => {
+  const { entries, pickOf } = acMenu(NAMED);
   expect(entries.map((entry) => pickOf(entry.value))).toEqual(entries.map((entry) => entry.pick));
-  expect(pickOf(WORN_ARMOR)).toBeNull();
   expect(pickOf("leather/")).toBeNull();
-});
-
-test("a pick of the worn row is a pick: the box keeps that pair when the worn armor changes, and the menu checks that row", () => {
-  // The pick names the worn pair, so the AC is the same as without a pick, but the pick stays.
-  expect(acShown(ROWS, PLATE_SHIELD, 13, PLATE_SHIELD)).toEqual({ ac: 20, wornAc: 20, wornRow: 2, shownRow: 2, pick: PLATE_SHIELD });
-  // Later the character wears chain mail and a shield: the box still shows plate and a shield.
-  expect(acShown(ROWS, { armor: "chain-mail", shield: "shield" }, 13, PLATE_SHIELD)).toEqual({
-    ac: 20,
-    wornAc: 18,
-    wornRow: 0,
-    shownRow: 2,
-    pick: PLATE_SHIELD,
-  });
-  const rows = NAMED.map((row, i) => ({ ...row, shown: i === 0 }));
-  expect(acMenu(rows, 20, true).checked).toBe("plate/shield");
+  expect(pickOf("worn")).toBeNull();
 });
 
 test("the name of the box and the title of the menu", () => {
@@ -117,51 +96,84 @@ test("the name of the box and the title of the menu", () => {
 });
 
 describe("with the engine", () => {
-  beforeAll(() => loadEngine());
+  let info: ItemInfoOf;
+  beforeAll(async () => {
+    await loadEngine();
+    info = itemInfoOf(await srdList("armor"), []);
+  });
   const VALUES = "~:orcpub.entity.strict/values";
+  const AC_PICK = "~:orc-alchemy.play/ac-pick";
   const valuesOf = (entity: StrictEntity) => (JSON.parse(JSON.stringify(entity))[VALUES] ?? {}) as Record<string, unknown>;
   const fighter = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/fighter-20.strict.json"), "utf8"));
+  /** fighter-20 with no worn armor and no wielded shield, as a saved character with an AC pick and nothing worn. */
+  const unworn = (): StrictEntity => {
+    const strict = fighter() as Record<string, Record<string, unknown>>;
+    for (const key of ["worn-armor", "wielded-shield"]) delete strict[VALUES]![`~:orcpub.dnd.e5.character/${key}`];
+    return strict;
+  };
+  const sheetOf = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity);
+  const checkedOf = (entity: StrictEntity) => acMenu(sheetOf(entity).armorClassOptions).checked;
+  const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
+  const nameOf = (_list: string, key: string) => keyToName(key);
 
-  test("a pick writes only the AC pick: the worn armor and the shield stay; Worn armor removes it; export and import keep it", () => {
-    const e = engine();
-    const before = fighter();
-    const record = valuesOf(before);
-    let entity = setAcPick(e, before, { armor: "chain-mail", shield: "shield" });
-    // The whole record: only the key of the AC pick is new.
-    expect(valuesOf(entity)).toEqual({ ...record, "~:orc-alchemy.play/ac-pick": { "~:armor": "~:chain-mail", "~:shield": "~:shield" } });
-    const built = e.evaluate(entity).built;
-    expect([built["worn-armor"], built["wielded-shield"]]).toEqual(["plate", "shield"]);
-    expect(toSheet(built, entity).armorClass).toBe(18);
-    // Export and import, as one file and as a bundle: the pick shows.
+  test("given a stored AC pick and no worn armor, the pair of the pick is the worn pair: its row is checked; export and import keep it", () => {
+    const entity = setAcPick(engine(), unworn(), { armor: "chain-mail", shield: "shield" });
+    const sheet = sheetOf(entity);
+    expect(sheet.armorClass).toBe(18);
+    expect(sheet.armorClassOptions.filter((row) => row.worn || row.shown).map((row) => [acRowName(row), row.worn, row.shown])).toEqual([
+      ["Chain Mail + Shield", true, true],
+    ]);
+    expect(checkedOf(entity)).toBe("chain-mail/shield");
+    expect(wornPair(entity, engine().evaluate(entity).built)).toEqual({ armor: "chain-mail", shield: "shield", from: "ac-pick" });
+    // Export and import, as one file and as a bundle: the pair shows.
     for (const read of [readCharacterFile(JSON.stringify(characterFile({ entity }))), readCharacterFile(JSON.stringify(exportBundle([{ entity }], "test")))]) {
       const imported = read.characters[0]!.entity;
       expect(valuesOf(imported)).toEqual(valuesOf(entity));
-      const sheet = toSheet(e.evaluate(imported).built, imported);
-      expect([sheet.armorClass, sheet.acPick]).toEqual([18, { armor: "chain-mail", shield: "shield" }]);
+      expect(sheetOf(imported).armorClass).toBe(18);
     }
-    entity = setAcPick(e, entity, null);
-    expect(valuesOf(entity)).toEqual(record);
-    expect(toSheet(e.evaluate(entity).built, entity).armorClass).toBe(20);
   });
 
-  test("a pick of the worn row is stored, and the menu checks that row, not Worn armor", () => {
-    const e = engine();
-    const entity = setAcPick(e, fighter(), PLATE_SHIELD);
-    expect(valuesOf(entity)["~:orc-alchemy.play/ac-pick"]).toEqual({ "~:armor": "~:plate", "~:shield": "~:shield" });
-    expect(acPick(entity)).toEqual(PLATE_SHIELD);
-    const sheet = toSheet(e.evaluate(entity).built, entity);
-    expect([sheet.armorClass, sheet.acPick]).toEqual([20, PLATE_SHIELD]);
-    expect(acMenu(sheet.armorClassOptions, sheet.wornArmorClass, sheet.acPick !== null).checked).toBe("plate/shield");
+  test("an unarmored AC pick with nothing worn is the worn pair: Unarmored is checked", () => {
+    const entity = setAcPick(engine(), unworn(), { armor: null, shield: null });
+    expect(acPick(entity)).toEqual({ armor: null, shield: null });
+    expect(sheetOf(entity).armorClass).toBe(13);
+    expect(checkedOf(entity)).toBe("/");
   });
 
-  test("an unarmored pick is kept and read back: it is a pick, not the removal of the pick", () => {
+  test("a stored worn pair wins over a stored AC pick; a stored pick of a pair that is not in the table is ignored", () => {
+    expect(sheetOf(setAcPick(engine(), fighter(), { armor: "chain-mail", shield: null })).armorClass).toBe(20);
+    const ignored = setAcPick(engine(), unworn(), { armor: "leather", shield: null });
+    expect(sheetOf(ignored).armorClass).toBe(20);
+    expect(wornPair(ignored, engine().evaluate(ignored).built).from).toBe("best");
+  });
+
+  test("given Chain mail and a Shield equipped, a pick of Leather armor equips Leather and no shield; the record has worn-armor, and the toast names the two armors", () => {
     const e = engine();
-    const unarmored = { armor: null, shield: null };
-    const entity = setAcPick(e, fighter(), unarmored);
-    expect(valuesOf(entity)["~:orc-alchemy.play/ac-pick"]).toEqual({ "~:armor": null, "~:shield": null });
-    expect(acPick(entity)).toEqual(unarmored);
-    const sheet = toSheet(e.evaluate(entity).built, entity);
-    expect([sheet.armorClass, sheet.acPick]).toEqual([13, unarmored]);
-    expect(acMenu(sheet.armorClassOptions, sheet.wornArmorClass, true).checked).toBe("/");
+    let entity = e.addInventoryItem(fighter(), "armor", "leather") as StrictEntity;
+    entity = setWornPair(e, ctxOf(entity), { armor: "chain-mail", shield: "shield" }).entity;
+    expect(checkedOf(entity)).toBe("chain-mail/shield");
+    const change = equipPair(e, ctxOf(entity), { armor: "leather", shield: null }, nameOf);
+    expect(change.status).toBe("Leather equipped in place of Chain Mail.");
+    expect(swapToast(keyToName("leather"), keyToName("chain-mail"))).toBe(change.status);
+    const values = valuesOf(change.entity);
+    expect([values["~:orcpub.dnd.e5.character/worn-armor"], values["~:orcpub.dnd.e5.character/wielded-shield"]]).toEqual(["~:leather", "~:none"]);
+    expect(values[AC_PICK]).toBeUndefined();
+    expect(checkedOf(change.entity)).toBe("leather/");
+    // A pick that only takes the shield off replaces nothing: no toast.
+    expect(equipPair(e, ctxOf(entity), { armor: "chain-mail", shield: null }, nameOf).status).toBe("");
+  });
+
+  test("given a saved character with an AC pick and nothing worn, a pick writes the worn pair and removes the AC pick", () => {
+    const e = engine();
+    const entity = setAcPick(e, unworn(), { armor: "chain-mail", shield: "shield" });
+    const change = equipPair(e, ctxOf(entity), { armor: "plate", shield: "shield" }, nameOf);
+    const values = valuesOf(change.entity);
+    expect([values["~:orcpub.dnd.e5.character/worn-armor"], values["~:orcpub.dnd.e5.character/wielded-shield"], values[AC_PICK]]).toEqual([
+      "~:plate",
+      "~:shield",
+      undefined,
+    ]);
+    expect(change.status).toBe("Plate equipped in place of Chain Mail.");
+    expect(checkedOf(change.entity)).toBe("plate/shield");
   });
 });
