@@ -14,6 +14,8 @@ import { useCharacter } from "../state/character.ts";
 import {
   bard2,
   closeApp,
+  expectNoLevelUp,
+  HIGHEST_LEVEL,
   heading,
   hitPointMaximum,
   method,
@@ -24,6 +26,7 @@ import {
   popupClosed,
   press,
   railNames,
+  tooltip,
 } from "./test-level-up-popup.tsx";
 
 const made = vi.hoisted(() => ({ drafts: [] as StoreApi<BuilderCharacter>[] }));
@@ -303,7 +306,11 @@ test("given the popup in the builder, when the user clicks Open the character bu
   expect(built().levels.bard["class-level"]).toBe(2);
 });
 
-test("given a character at level 20, then the Level up button of each class block is disabled", async () => {
+test("given a character at level 20, when the pointer is on Level up of a class block, then the tooltip gives the reason, and a click opens nothing", async () => {
   await openBuilder(fighterRogue(18, 2));
-  expect([blockButton("Fighter").disabled, blockButton("Rogue").disabled]).toEqual([true, true]);
+  for (const name of ["Fighter", "Rogue"]) expectNoLevelUp(blockButton(name), HIGHEST_LEVEL);
+  fireEvent.pointerEnter(blockButton("Rogue"), { pointerType: "mouse" });
+  expect(tooltip()).toBe(HIGHEST_LEVEL);
+  fireEvent.click(blockButton("Rogue"));
+  expect(screen.queryByRole("dialog")).toBeNull();
 });

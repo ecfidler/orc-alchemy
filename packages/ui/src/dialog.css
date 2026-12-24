@@ -232,4 +232,23 @@
     font-weight: 600;
     line-height: 1.2;
   }
+
+  /*
+   * The tooltip of a disabled button (ReasonButton): an ink box. The gap to the button is a part of the positioner, so
+   * a mouse can go from the button to the tooltip.
+   */
+  .ui-tooltip-positioner {
+    padding-block: 7px;
+  }
+  .ui-tooltip {
+    box-sizing: border-box;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 6px 10px;
+    color: var(--paper);
+    background: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+  }
 }

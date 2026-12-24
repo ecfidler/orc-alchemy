@@ -1,8 +1,8 @@
 // The Level up popup from the sheet, and from a class block of the builder (ORC-601), to the stored character (ORC-600, docs/design/level-up.md).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
-import { builder, openStep, stepButton } from "./builder-helpers.ts";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { builder, newCharacter, openFixture, openStep, stepButton } from "./builder-helpers.ts";
 
 type Node = { "~:orcpub.entity.strict/key": string; [part: string]: unknown };
 const KEY = "~:orcpub.entity.strict/key";
@@ -113,3 +113,142 @@ test("the player levels up a Barbarian 4 from its class block: the step Class st
   await page.reload();
   await expect(page.getByText(/^Barbarian 5\b/).first()).toBeVisible();
 });
+
+// The disabled button and its tooltip (ORC-602).
+
+const HIGHEST_LEVEL = "You cannot level up: level 20 is the highest level.";
+const NO_CLASS = "You cannot level up: choose a class in the character builder first.";
+const levelUp = (page: Page) => page.getByRole("button", { name: "Level up", exact: true });
+const tooltip = (page: Page) => page.locator(".ui-tooltip");
+
+/** The Fighter 20 of the fixtures on its sheet. With 19, without its last level. */
+async function openFighter(page: Page, level: 19 | 20) {
+  const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../fixtures/characters/fighter-20.strict.json"), "utf8"));
+  const fighter = part(part(entity, "selections").find((selection) => selection[KEY] === "~:class")!, "options")[0];
+  if (level === 19) part(part(fighter, "selections").find((selection) => selection[KEY] === "~:levels")!, "options").pop();
+  await page.goto("/import");
+  await page
+    .getByLabel("Import character file")
+    .setInputFiles({ name: "fighter.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(entity)) });
+  await expect(page.getByText(new RegExp(`^Fighter ${level}\\b`)).first()).toBeVisible();
+}
+
+/** Checks the place of the tooltip: under the button, inside the window, at most 260px wide, on top of the page. */
+async function expectUnder(page: Page, button: Locator) {
+  const box = (await tooltip(page).boundingBox())!;
+  const above = (await button.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(box.y - above.y - above.height).toBeLessThan(10);
+  expect(box.width).toBeLessThanOrEqual(260);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  const onTop = await tooltip(page).evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2) === element;
+  });
+  expect(onTop).toBe(true);
+}
+
+test("given a character at level 20, when the pointer is on Level up, then the tooltip says that level 20 is the highest level, and a click opens nothing", async ({
+  page,
+}) => {
+  await openFighter(page, 20);
+  const button = levelUp(page);
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleDescription(HIGHEST_LEVEL);
+  await expect(tooltip(page)).toHaveCount(0);
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await button.hover({ force: true });
+  await expect(tooltip(page)).toHaveText(HIGHEST_LEVEL);
+  await expectUnder(page, button);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  await button.click({ force: true });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // The mouse can go on to the tooltip. Away from both, it hides.
+  const box = (await tooltip(page).boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 10 });
+  await expect(tooltip(page)).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(tooltip(page)).toHaveCount(0);
+});
+
+test("when the disabled button gets the keyboard focus, then the tooltip shows, and Escape hides it", async ({ page }) => {
+  await openFighter(page, 20);
+  const button = levelUp(page);
+  await page.getByRole("button", { name: "Rest", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await expect(tooltip(page)).toHaveText(HIGHEST_LEVEL);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(tooltip(page)).toHaveCount(0);
+  await expect(button).toBeFocused();
+  // The next Tab goes on to the next control.
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(tooltip(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(tooltip(page)).toHaveCount(0);
+});
+
+test.describe("on a phone with a touch screen", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("given a character with no class, when the user taps Level up, then the tooltip says to choose a class first, and a tap elsewhere hides it", async ({
+    page,
+  }) => {
+    await newCharacter(page);
+    await page.getByRole("link", { name: "Done" }).tap();
+    const button = levelUp(page);
+    await expect(button).toHaveAccessibleDescription(NO_CLASS);
+    await button.tap({ force: true });
+    await expect(tooltip(page)).toHaveText(NO_CLASS);
+    await expectUnder(page, button);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // A tap on the tooltip hides it too, and does not go to a control under it.
+    const box = (await tooltip(page).boundingBox())!;
+    const url = page.url();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(tooltip(page)).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await button.tap({ force: true });
+    await expect(tooltip(page)).toBeVisible();
+    await page.touchscreen.tap(200, 800);
+    await expect(tooltip(page)).toHaveCount(0);
+  });
+
+  test("given a character at level 20, when the user taps Level up in a class block, then the tooltip says that level 20 is the highest level", async ({
+    page,
+  }) => {
+    await openFixture(page, "fighter-20", "Class");
+    const button = builder(page).getByRole("button", { name: "Level up Fighter", exact: true });
+    await expect(button).toHaveAccessibleDescription(HIGHEST_LEVEL);
+    await button.tap({ force: true });
+    await expect(tooltip(page)).toHaveText(HIGHEST_LEVEL);
+    await expectUnder(page, button);
+  });
+});
+
+for (const way of ["the mouse", "the keyboard"] as const)
+  test(`when a Fighter 19 levels up to 20 with ${way}, then the focus is on Level up, which is disabled`, async ({ page }) => {
+    await openFighter(page, 19);
+    const act = async (button: Locator) => {
+      if (way === "the mouse") return button.click();
+      await button.focus();
+      await page.keyboard.press("Enter");
+    };
+    await act(levelUp(page));
+    const popup = page.getByRole("dialog", { name: "Level up: Fighter 20" });
+    await act(popup.getByRole("button", { name: "Next: Hit points" }));
+    await act(popup.getByRole("button", { name: "Next: Summary" }));
+    await act(popup.getByRole("button", { name: "Level up", exact: true }));
+    await expect(popup).toBeHidden();
+    await expect(levelUp(page)).toBeFocused();
+    await expect(levelUp(page)).toBeDisabled();
+    // The keyboard focus shows the reason at once. After a click, nothing covers the page.
+    await expect(tooltip(page)).toHaveCount(way === "the keyboard" ? 1 : 0);
+  });

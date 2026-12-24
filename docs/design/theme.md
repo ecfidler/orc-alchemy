@@ -4,7 +4,7 @@ title: Theme spec
 description: The settled look of Alchemy 5e for M8 - tokens, type, light and dark, the shared UI package, controls, paper patterns, notes, the app shell, the title of the browser tab, Home, the Characters page, Preferences, the Not found page, a page that fails to load, and the character sheet (layout F).
 tags: [design, theme]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-22T20:11:43Z }
+generated: { by: claude-code/agent, at: 2026-12-24T00:13:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-102/map-settle-the-app-theme
 sources:
   - id: orc-102
@@ -244,6 +244,10 @@ The homebrew forms (ORC-195) add these parts. The
 * **Button `plain`** (ORC-285): a button with the look of the text around
   it: its font and color, no box. A mouse over it underlines its text. Use
   it for a name in a list that opens more.
+* **ReasonButton** (ORC-602): a disabled button can have a tooltip with
+  its reason. The tooltip is an ink box with paper text, Inter 13px, at
+  most 260px wide, under the button and on top of the page. It shows under
+  a mouse, on keyboard focus and after a tap, and Escape hides it.
 * **ListRow** (ORC-285): a row of a list as a button, the full width,
   flat, with a hairline under it, and an optional part at its end. It has
   the panel fill under a mouse or the focus. While it is current

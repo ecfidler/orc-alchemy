@@ -1,6 +1,6 @@
 // The Level up button of the sheet's action row (ORC-600, docs/design/level-up.md, "On the sheet"), and the hook that
 // opens the popup from a button, also from a class block of the builder (ORC-601).
-import { Button } from "@orc-alchemy/ui";
+import { ReasonButton } from "@orc-alchemy/ui";
 import { type RefObject, useRef, useState } from "react";
 import { characterContent } from "../engine/custom.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
@@ -8,7 +8,7 @@ import type { Sheet } from "../engine/sheet.ts";
 import { useBuilderCharacterStore } from "../state/builder-character.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
 import { LevelUpPopup, type LevelUpPopupProps } from "./LevelUpPopup.tsx";
-import { classToLevelUp, type LevelUpOpening, levelUpOpening } from "./run.ts";
+import { defaultClass, type LevelUpOpening, levelUpOpening, levelUpRefusal } from "./run.ts";
 
 /**
  * The Level up popup of the open character, as [open, popup]. Render `popup` beside the button. `open` takes the class
@@ -33,17 +33,17 @@ export interface LevelUpButtonProps extends Pick<LevelUpPopupProps, "characterId
   onOpen?: () => void;
 }
 
-/** The button of the sheet. It is disabled for a character with no class, and at level 20 (the reason: ORC-602). */
+/** The button of the sheet. For a character with no class, and at level 20, it is disabled and its tooltip gives the reason (ORC-602). */
 export function LevelUpButton({ sheet, characterId, onOpen, onEnd }: LevelUpButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, popup] = useLevelUpPopup({ characterId, button, onEnd });
-  const classKey = classToLevelUp(sheet);
+  const classKey = defaultClass(sheet.classes);
   return (
     <>
-      <Button
+      <ReasonButton
         ref={button}
         icon="up"
-        disabled={classKey === null}
+        reason={levelUpRefusal(sheet.totalLevel, classKey)}
         onClick={() => {
           if (classKey === null) return;
           onOpen?.();
@@ -51,7 +51,7 @@ export function LevelUpButton({ sheet, characterId, onOpen, onEnd }: LevelUpButt
         }}
       >
         Level up
-      </Button>
+      </ReasonButton>
       {popup}
     </>
   );

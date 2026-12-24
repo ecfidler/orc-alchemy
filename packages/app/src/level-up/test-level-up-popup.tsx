@@ -43,6 +43,19 @@ export async function openPage(entity: StrictEntity, path: "sheet" | "build" = "
 
 export const levelUpButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Level up", hidden: true });
 
+export const HIGHEST_LEVEL = "You cannot level up: level 20 is the highest level.";
+export const NO_CLASS = "You cannot level up: choose a class in the character builder first.";
+
+/** Checks that the Level up button is disabled, still takes the focus, and has the reason as its description. */
+export function expectNoLevelUp(button: HTMLButtonElement, reason: string) {
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(button.disabled).toBe(false);
+  expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe(reason);
+}
+
+/** The text of the tooltip that shows, or undefined. */
+export const tooltip = () => document.querySelector(".ui-tooltip")?.textContent;
+
 export const popup = () => screen.getByRole("dialog", { name: /^Level up: / });
 export const popupClosed = () => waitFor(() => expect(screen.queryByRole("dialog", { name: /^Level up: / })).toBeNull());
 

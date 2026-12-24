@@ -16,10 +16,13 @@ import { flushAutosave, useCharacter } from "../state/character.ts";
 import {
   bard2,
   closeApp,
+  expectNoLevelUp,
+  HIGHEST_LEVEL,
   heading,
   hitPointMaximum,
   levelUpButton,
   method,
+  NO_CLASS,
   openHitPoints,
   openPage,
   openPopup,
@@ -27,6 +30,7 @@ import {
   popupClosed,
   press,
   railNames,
+  tooltip,
   withHitPoints,
 } from "./test-level-up-popup.tsx";
 
@@ -50,12 +54,41 @@ test("when the user opens the sheet panel of the builder, then it has no Level u
   expect(within(panel).queryByRole("button", { name: /Level up/ })).toBeNull();
 });
 
-test("a character with no class, or at level 20, has the button disabled", async () => {
-  await openPage(newCharacter(engine()));
-  expect(levelUpButton().disabled).toBe(true);
-  await closeApp();
+test("given a character at level 20, when the pointer is on Level up, then the tooltip gives the reason, and a click opens nothing", async () => {
   await openPage(character("fighter", 20));
-  expect(levelUpButton().disabled).toBe(true);
+  expectNoLevelUp(levelUpButton(), HIGHEST_LEVEL);
+  fireEvent.pointerEnter(levelUpButton(), { pointerType: "mouse" });
+  expect(tooltip()).toBe(HIGHEST_LEVEL);
+  fireEvent.click(levelUpButton());
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("given a character with no class, when the user taps Level up, then the tooltip says to choose a class first", async () => {
+  await openPage(newCharacter(engine()));
+  expectNoLevelUp(levelUpButton(), NO_CLASS);
+  expect(tooltip()).toBeUndefined();
+  fireEvent.click(levelUpButton());
+  expect(tooltip()).toBe(NO_CLASS);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("given a character whose only class is of a pack that is not loaded, then the reason is that it has no class", async () => {
+  await openPage(JSON.parse(JSON.stringify(character("fighter", 1)).replaceAll("fighter", "rune-knight")));
+  expectNoLevelUp(levelUpButton(), NO_CLASS);
+});
+
+test("when a Fighter 19 levels up to 20, then the focus is on Level up, the same element, which is disabled", async () => {
+  await openPage(character("fighter", 19));
+  const button = levelUpButton();
+  expect(button.getAttribute("aria-disabled")).toBeNull();
+  await openPopup();
+  press("Next: Hit points");
+  press("Next: Summary");
+  press("Level up");
+  await popupClosed();
+  await waitFor(() => expect(document.activeElement).toBe(button));
+  expect(levelUpButton()).toBe(button);
+  expectNoLevelUp(button, HIGHEST_LEVEL);
 });
 
 // The frame and the pages.

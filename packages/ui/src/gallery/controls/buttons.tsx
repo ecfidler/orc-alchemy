@@ -1,6 +1,7 @@
-// The button sections of the gallery (ORC-417): Button, ButtonLink, XButton, Toggle, ToggleGroup and SplitButton.
+// The button sections of the gallery (ORC-417): Button, ReasonButton, ButtonLink, XButton, Toggle, ToggleGroup and SplitButton.
 import { useState } from "react";
 import { Button, ButtonLink, XButton } from "../../Button.tsx";
+import { ReasonButton } from "../../ReasonButton.tsx";
 import { SplitButton, type SplitButtonItem } from "../../SplitButton.tsx";
 import { Toggle, ToggleGroup } from "../../Toggle.tsx";
 import { Example, Examples, type GallerySection, Said, useFakeBusy } from "../parts.tsx";
@@ -299,8 +300,35 @@ function SplitButtons() {
   );
 }
 
+/** A shelf for three baskets: the button that adds one is disabled with a reason while the shelf is full. */
+function ReasonButtons() {
+  const [baskets, setBaskets] = useState(3);
+  return (
+    <>
+      <Examples>
+        <Example label="Disabled when the shelf is full">
+          <ReasonButton
+            icon="up"
+            reason={baskets === 3 ? "You cannot add a basket: the shelf has space for 3 baskets." : null}
+            onClick={() => setBaskets((n) => n + 1)}
+          >
+            Add a basket
+          </ReasonButton>
+        </Example>
+        <Example label="Makes a place">
+          <Button disabled={baskets === 0} onClick={() => setBaskets((n) => n - 1)}>
+            Take a basket away
+          </Button>
+        </Example>
+      </Examples>
+      <Said>{`Baskets on the shelf: ${baskets}`}</Said>
+    </>
+  );
+}
+
 export const BUTTON_SECTIONS: readonly GallerySection[] = [
   { id: "button", title: "Button", shows: ["Button"], Body: Buttons },
+  { id: "reason-button", title: "Reason button", shows: ["ReasonButton"], Body: ReasonButtons },
   { id: "button-link", title: "Button link", shows: ["ButtonLink"], Body: ButtonLinks },
   { id: "x-button", title: "X button", shows: ["XButton"], Body: XButtons },
   { id: "toggle", title: "Toggle and toggle group", shows: ["Toggle", "ToggleGroup"], Body: Toggles },

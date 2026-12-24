@@ -43,9 +43,14 @@ export function defaultClass(classes: Pick<Sheet["classes"][number], "key" | "le
   return highest?.key ?? null;
 }
 
-/** The class for the Level up button of the sheet; null when the character cannot level up. */
-export const classToLevelUp = ({ classes, totalLevel }: Pick<Sheet, "classes" | "totalLevel">): string | null =>
-  totalLevel >= MAX_CHARACTER_LEVEL ? null : defaultClass(classes);
+/**
+ * Why the character cannot get a level, as the tooltip of the disabled Level up button; null when it can. `classKey` is
+ * the class that would get the level, null with none (defaultClass).
+ */
+export function levelUpRefusal(totalLevel: number, classKey: string | null): string | null {
+  if (totalLevel >= MAX_CHARACTER_LEVEL) return `You cannot level up: level ${MAX_CHARACTER_LEVEL} is the highest level.`;
+  return classKey === null ? "You cannot level up: choose a class in the character builder first." : null;
+}
 
 /** The opening of the popup for a character: one evaluate. */
 export function levelUpOpening(

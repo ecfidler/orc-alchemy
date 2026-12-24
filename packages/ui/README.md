@@ -67,6 +67,15 @@ bun run test       # vitest
     The class `ui-tap-area`, with `--ui-tap-inset` (an `inset` value),
     gives a control a tap area out of sight around it.
     Styles: `src/button.css`.
+  - `ReasonButton`: a `Button` that can be disabled with a `reason`
+    (ORC-602). With a `reason`, it is disabled, keeps its place in the Tab
+    order, and has the reason as its description. A tooltip under it shows
+    the reason (Base UI Tooltip): while a mouse is on it, while it has the
+    keyboard focus, and after a tap until a press elsewhere. Escape hides
+    the tooltip and closes nothing else. With `reason={null}` it is a plain
+    `Button`, and it stays the same element, so it keeps the focus. It
+    takes the other props of `Button` and gives a ref. Styles:
+    `src/dialog.css`.
   - `ButtonLink`: a link with the look of a button. Like `FlagTab`, it
     takes the link element as `render`. It takes `className` and `icon` as
     `Button` does. Its variant is "ghost" or "solid".

@@ -6,7 +6,7 @@
 // the cards in a dialog, and the modal of a card there has "Change to {class}". "Add a class" below the blocks opens the
 // cards of the other classes, and the modal has "Add {class}". Level up of a block opens the Level up popup
 // (ORC-601). A change of class, a lower level and Remove ask first when they remove picks (useChangeQuestion, ORC-344).
-import { Button, Dialog, LeftMark, PixelIcon } from "@orc-alchemy/ui";
+import { Button, Dialog, LeftMark, PixelIcon, ReasonButton } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { blockMark, canAddClass, characterLevel, classLevel, classStepLines, levelRefusal, raiseLevel } from "../engine/class-block.ts";
@@ -22,6 +22,7 @@ import {
 import { addAClass, addFirstClass } from "../engine/new-character.ts";
 import { shownOptions } from "../engine/selection-control.ts";
 import { useLevelUpPopup } from "../level-up/LevelUpButton.tsx";
+import { levelUpRefusal } from "../level-up/run.ts";
 import { useBuilderCharacter, useBuilderCharacterStore, useBuilderContent, useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useCharacter } from "../state/character.ts";
 import { useBuilderStatus, useStepFrame } from "./builder-context.tsx";
@@ -152,6 +153,7 @@ export function ClassStep({ selection }: { selection: BuilderSelection }) {
             option={option}
             level={level}
             canRaise={levelRefusal(picked, key, level + 1) === null}
+            noLevelUp={levelUpRefusal(characterLevel(picked), key)}
             others={free}
             many={many}
             changeButton={(button) => {
@@ -234,8 +236,10 @@ interface ClassBlockProps {
   selection: BuilderSelection;
   option: BuilderOption;
   level: number;
-  /** The class can have one more level: the plus button and Level up are enabled. */
+  /** The class can have one more level: the plus button is enabled. */
   canRaise: boolean;
+  /** Why Level up is disabled; null when it is enabled. */
+  noLevelUp: string | null;
   /** The classes that Change can give in the place of this one: those the character does not have. */
   others: BuilderOption[];
   /** The character has two or more classes: the header has Remove and the button that closes or opens the block. */
@@ -259,7 +263,21 @@ const HEAD_BUTTON = "h-[34px]";
  * the header have fixed places, so a change of level or of class does not move it. The block keeps its closed state
  * while the step is open; with one class it is open, as it has no button to open it.
  */
-function ClassBlock({ selection, option, level, canRaise, others, many, changeButton, levelField, onLevel, onReplace, onRemove, hitPoints }: ClassBlockProps) {
+function ClassBlock({
+  selection,
+  option,
+  level,
+  canRaise,
+  noLevelUp,
+  others,
+  many,
+  changeButton,
+  levelField,
+  onLevel,
+  onReplace,
+  onRemove,
+  hitPoints,
+}: ClassBlockProps) {
   const nameId = useId();
   const bodyId = useId();
   const icon = classIcon(option.key);
@@ -288,7 +306,7 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
             </div>
             <span className="ml-auto inline-flex flex-wrap items-center gap-x-3 gap-y-1">
               <LevelControl name={name} level={level} canRaise={canRaise} onLevel={onLevel} field={levelField} />
-              <ClassLevelUp classKey={option.key} name={name} disabled={!canRaise} />
+              <ClassLevelUp classKey={option.key} name={name} reason={noLevelUp} />
               {/* The buttons have the height of the level buttons, 34px (40px on a phone), and Remove is in a group of its
               own, apart from Change (ORC-488). */}
               <span className="inline-flex items-center gap-2">
@@ -353,8 +371,9 @@ function ClassBlock({ selection, option, level, canRaise, others, many, changeBu
 /**
  * The Level up button of a class block (ORC-601, docs/design/level-up.md "In the builder"). It opens the popup for the
  * class on the page Hit points, and the end of the popup is one change of the builder.
+ * `reason` disables it, and shows in its tooltip (ORC-602).
  */
-function ClassLevelUp({ classKey, name, disabled }: { classKey: string; name: string; disabled: boolean }) {
+function ClassLevelUp({ classKey, name, reason }: { classKey: string; name: string; reason: string | null }) {
   const button = useRef<HTMLButtonElement>(null);
   const say = useBuilderStatus();
   const character = useBuilderCharacterStore();
@@ -366,10 +385,10 @@ function ClassLevelUp({ classKey, name, disabled }: { classKey: string; name: st
   });
   return (
     <>
-      <Button
+      <ReasonButton
         ref={button}
         aria-label={`Level up ${name}`}
-        disabled={disabled}
+        reason={reason}
         onClick={() => {
           // The toast of the last action must not cover the popup, and its Undo is for the character before the level.
           say("");
@@ -378,7 +397,7 @@ function ClassLevelUp({ classKey, name, disabled }: { classKey: string; name: st
         className={HEAD_BUTTON}
       >
         Level up
-      </Button>
+      </ReasonButton>
       {popup}
     </>
   );

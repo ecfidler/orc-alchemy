@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from "vitest";
 import type { BuilderStep } from "../engine/builder.ts";
 import { loadEngine } from "../engine/engine.ts";
 import { character, stateOf } from "../engine/test-level-up.ts";
-import { classToLevelUp, defaultClass, firstOpenStep } from "./run.ts";
+import { defaultClass, firstOpenStep, levelUpRefusal } from "./run.ts";
 
 beforeAll(() => loadEngine());
 
@@ -18,10 +18,11 @@ test("the class with the highest level is picked, and the first of equals", () =
   expect(defaultClass([])).toBeNull();
 });
 
-test("a character at level 20 has no class to level up", () => {
-  const list = classes(["fighter", 18], ["rogue", 2]) as Parameters<typeof classToLevelUp>[0]["classes"];
-  expect(classToLevelUp({ classes: list, totalLevel: 20 })).toBeNull();
-  expect(classToLevelUp({ classes: list, totalLevel: 19 })).toBe("fighter");
+test("a character at level 20 or more, or with no class to raise, cannot level up, and the text gives the reason", () => {
+  expect(levelUpRefusal(19, "fighter")).toBeNull();
+  for (const level of [20, 21]) expect(levelUpRefusal(level, "fighter")).toBe("You cannot level up: level 20 is the highest level.");
+  expect(levelUpRefusal(20, null)).toBe("You cannot level up: level 20 is the highest level.");
+  expect(levelUpRefusal(0, null)).toBe("You cannot level up: choose a class in the character builder first.");
 });
 
 test("the first step with an open choice; the steps Equipment and Description do not count", () => {
