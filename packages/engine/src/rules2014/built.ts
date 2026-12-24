@@ -6,9 +6,6 @@ import { type GrantSource, modifiersFor } from "../core/modifiers.ts";
 import type {
   FeatureCost2014,
   ItemRecharge,
-  ItemRecover,
-  ItemUseOption,
-  ItemUses,
   ResourceUnit2014,
   RestRule2014,
   ShortRestRecoveryKind2014,
@@ -24,53 +21,19 @@ import type {
   Skill2014,
   SpecialSpeedKind2014,
 } from "./constants.ts";
+import type { InventoryItem2014, ItemEntityValues2014, ItemUsesEntry2014 } from "./item-types.ts";
 import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
 import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
 
 export * from "./constants.ts";
+export * from "./item-types.ts";
 export type { FeatureCost2014, PactSlots2014, ResourceUnit2014, RestRule2014, ShortRestRecoveryKind2014, SpeedBonusCondition2014, SpellProgression2014 };
 
-/** Partial or full character-level override of an item's uses or consumed flag. */
-export interface ItemFactOverride2014 {
-  uses?:
-    | (Partial<Omit<ItemUses, "options">> & {
-        unit?: string;
-        amount?: number;
-        recharge?: ItemRecharge;
-        recover?: ItemRecover;
-        options?: ItemUseOption[];
-      })
-    | null;
-  consumed?: boolean;
-}
-
-/** Custom inventory item entered directly on a character entity. */
-export interface CustomItemInput2014 {
-  key?: string;
-  name: string;
-  quantity: number;
-  equipped?: boolean;
-  weight?: number;
-  uses?: ItemUses;
-  consumed?: boolean;
-  list?: string;
-}
-
 /** Free values stored on a plain JSON 2014 character entity. */
-export interface EntityValues2014 {
+export interface EntityValues2014 extends ItemEntityValues2014 {
   name?: string;
   hitPointsMethod?: HitPointsMethod2014;
   coins?: Partial<Coins>;
-  carryingSizeOverride?: Size2014 | null;
-  variantEncumbrance?: boolean;
-  customItems?: readonly CustomItemInput2014[];
-  itemFacts?: Readonly<Record<string, ItemFactOverride2014>>;
-  "orc-alchemy.items/facts"?: Readonly<Record<string, ItemFactOverride2014>>;
-  wornArmor?: string | null;
-  wieldedShield?: string | null;
-  mainHandWeapon?: string | null;
-  offHandWeapon?: string | null;
-  attunedItems?: readonly string[];
   /** Direct prepared spell keys per class (ORC-120). */
   preparedSpells?: Readonly<Record<string, readonly string[]>>;
 }
@@ -140,6 +103,8 @@ export interface ArmorStats2014 {
   strength?: number;
   stealthDisadvantage?: boolean;
   magicalAcBonus?: number;
+  /** false: a magic armor or shield that is not in use, because its stored flag is off or it needs attunement and is not attuned. It is an AC option, and never worn. */
+  equipped?: false;
 }
 
 /** Non-armor AC bonus (for example Ring of Protection, Defense Fighting Style, Bracers of Defense). */
@@ -419,38 +384,6 @@ export interface InnateSpell2014 {
   castNote?: string;
 }
 
-/** One inventory row carried by the character. */
-export interface InventoryItem2014 {
-  key: string;
-  name: string;
-  list: string;
-  quantity: number;
-  weight?: number;
-  equipped?: boolean;
-  isPackContainer?: boolean;
-  custom?: boolean;
-  uses?: ItemUses;
-  consumed?: boolean;
-  source?: string;
-  /** Content layer that supplied this item (for 4-level item-uses precedence). */
-  layer?: "built-in" | "pack" | "characterCustom";
-}
-
-/** Precedence source that supplied a resolved `ItemUsesEntry2014`. */
-export type ItemUsesSource2014 = "manual" | "custom" | "homebrew" | "srd";
-
-/** Resolved item uses or consumed record with stable spent IDs (ORC-527). */
-export interface ItemUsesEntry2014 {
-  id: string;
-  list: string;
-  key: string;
-  name: string;
-  uses?: ItemUses;
-  consumed: boolean;
-  source: ItemUsesSource2014;
-  optionIds: readonly string[];
-}
-
 /** Informational encumbrance status (ORC-528). */
 export type EncumbranceStatus2014 = "normal" | "encumbered" | "heavily-encumbered" | "over-capacity";
 
@@ -525,8 +458,6 @@ export interface Built2014 {
   initiative: number;
   attacksPerAction: number;
   twoWeaponFighting: boolean;
-  mainHandWeapon: string | null;
-  offHandWeapon: string | null;
   weapons: readonly WeaponStats2014[];
   weaponDamageBonuses: Readonly<Record<string, number>>;
   unarmedAttacks: readonly UnarmedAttackEntry2014[];
@@ -554,7 +485,7 @@ export interface Built2014 {
   shortRestRecoveries: readonly ShortRestRecovery2014[];
 
   // Spellcasting
-  /** Active class or innate spellcasting sources (cycle-free input for attunement prerequisites). */
+  /** Active class or innate spellcasting sources (input for item prerequisites). */
   spellcasterSources: readonly string[];
   spellcasting: readonly ClassSpellcasting2014[];
   innateSpells: readonly InnateSpell2014[];
@@ -567,10 +498,9 @@ export interface Built2014 {
 
   // Equipment, weight, and magic items
   inventory: readonly InventoryItem2014[];
+  /** The keys of the magic items in use. An unequipped one is only in `inventory`. */
   magicItems: readonly string[];
-  /** All requested attuned item keys in entity order (may exceed 3 before capping). */
-  attunedRequests: readonly string[];
-  /** Active attuned magic item keys, capped at `MAX_ATTUNED_ITEMS_2014` (3). */
+  /** The keys of all attuned magic items: also more than `MAX_ATTUNED_ITEMS_2014`, which the app marks. */
   attunedItems: readonly string[];
   itemUses: readonly ItemUsesEntry2014[];
   coins: Coins;

@@ -14,6 +14,7 @@ import {
   type UnarmedAttackEntry2014,
   type WeaponAttack2014,
   type WeaponStats2014,
+  type WornPair2014,
 } from "./built.ts";
 
 /** Computes the base AC of an unarmored or natural-armor formula. */
@@ -55,25 +56,19 @@ function dedupeFormulas(formulas: readonly ArmorClassFormula2014[]): ArmorClassF
   return all;
 }
 
-function collectArmors(worn: ArmorStats2014 | null, carried: readonly ArmorStats2014[]): ArmorStats2014[] {
-  const byKey = new Map<string, ArmorStats2014>();
-  for (const item of carried) {
-    if (item.category !== "shield") byKey.set(item.key, item);
-  }
-  if (worn && worn.category !== "shield") byKey.set(worn.key, worn);
-  return [...byKey.values()];
+/** The carried armors, or the carried shields, with one entry for each key. */
+function collectByKey(carried: readonly ArmorStats2014[], shields: boolean): ArmorStats2014[] {
+  const matching = carried.filter((item) => (item.category === "shield") === shields);
+  return [...new Map(matching.map((item) => [item.key, item])).values()];
 }
 
-function collectShields(wielded: ArmorStats2014 | null, carried: readonly ArmorStats2014[]): ArmorStats2014[] {
-  const byKey = new Map<string, ArmorStats2014>();
-  for (const item of carried) {
-    if (item.category === "shield") byKey.set(item.key, item);
-  }
-  if (wielded && wielded.category === "shield") byKey.set(wielded.key, wielded);
-  return [...byKey.values()];
+/** What the user chose to wear. `stored` is the worn pair. `acPick` is the old pick of an AC, which applies when it names an option. */
+export interface WornChoice2014 {
+  stored?: WornPair2014;
+  acPick?: WornPair2014;
 }
 
-export interface AcSummary2014 {
+export interface AcSummary2014 extends WornPair2014 {
   options: ArmorClassOption2014[];
   bestKey: string;
   baseAc: number;
@@ -84,26 +79,52 @@ function isFormulaOption(opt: ArmorClassOption2014, formulaKey: string): boolean
   return opt.armor === null && (opt.key === formulaKey || opt.key.startsWith(`${formulaKey}+`));
 }
 
+/** Tortle natural armor (flat 17) takes precedence over Lizardfolk (13 + DEX) when both apply. */
+function withoutLizardfolkForTortle(options: readonly ArmorClassOption2014[]): readonly ArmorClassOption2014[] {
+  if (!options.some((opt) => isFormulaOption(opt, NATURAL_ARMOR_TORTLE.key))) return options;
+  const others = options.filter((opt) => !isFormulaOption(opt, NATURAL_ARMOR_LIZARDFOLK.key));
+  return others.length > 0 ? others : options;
+}
+
+const samePair = (a: WornPair2014, b: WornPair2014) => a.armor === b.armor && a.shield === b.shield;
+
+/** The first option with the highest AC. An option with an armor comes before one without, as in the table of the old app. */
+function bestOption(options: readonly ArmorClassOption2014[]): ArmorClassOption2014 {
+  const armoredFirst = [...options.filter((opt) => opt.armor !== null), ...options.filter((opt) => opt.armor === null)];
+  return armoredFirst.reduce((best, opt) => (opt.ac > best.ac ? opt : best));
+}
+
 /**
- * Computes all valid `armorClassOptions` across unarmored formulas, natural
- * armor, and carried/worn armor & shield pairs, then selects the default active
- * AC (respecting `wornArmor` / `shield` when equipped, otherwise picking the
- * highest valid unarmored/natural-armor formula; Tortle wins over Lizardfolk
- * when both apply).
+ * The option that the character wears: the stored pair, else the AC pick when it names an option, else the best option.
+ * An armor or a shield that is not in use is in no pair: a stored slot that names it is empty.
+ */
+function wornOption(options: readonly ArmorClassOption2014[], carried: readonly ArmorStats2014[], { stored, acPick }: WornChoice2014): ArmorClassOption2014 {
+  const off = new Set<string | null>(carried.filter((item) => item.equipped === false).map((item) => item.key));
+  const wearable = options.filter((opt) => !off.has(opt.armor) && !off.has(opt.shield));
+  const ofPair = (pair: WornPair2014 | undefined, rows: readonly ArmorClassOption2014[]): readonly ArmorClassOption2014[] =>
+    pair ? rows.filter((opt) => samePair(opt, pair)) : [];
+  const slot = (key: string | null) => (off.has(key) ? null : key);
+  let candidates = ofPair(stored ? { armor: slot(stored.armor), shield: slot(stored.shield) } : acPick, wearable);
+  if (candidates.length === 0) candidates = wearable;
+  return bestOption(withoutLizardfolkForTortle(candidates));
+}
+
+/**
+ * Computes all valid `armorClassOptions` across unarmored formulas, natural armor, and the pairs of the carried armor
+ * and shields, then selects the worn pair and its AC.
  */
 export function computeArmorClass2014(input: {
   modifiers: AbilityScores2014;
   formulas: readonly ArmorClassFormula2014[];
-  wornArmor: ArmorStats2014 | null;
-  shield: ArmorStats2014 | null;
   carriedArmors: readonly ArmorStats2014[];
   bonuses: readonly AcBonusEntry2014[];
+  choice?: WornChoice2014;
 }): AcSummary2014 {
-  const { modifiers, formulas, wornArmor, shield, carriedArmors, bonuses } = input;
+  const { modifiers, formulas, carriedArmors, bonuses, choice = {} } = input;
   const { always, unarmoredOnly, armoredOnly } = splitAcBonuses(bonuses);
   const allFormulas = dedupeFormulas(formulas);
-  const armors = collectArmors(wornArmor, carriedArmors);
-  const shields = collectShields(shield, carriedArmors);
+  const armors = collectByKey(carriedArmors, false);
+  const shields = collectByKey(carriedArmors, true);
 
   const options: ArmorClassOption2014[] = [];
   const baseByKey = new Map<string, number>();
@@ -144,27 +165,11 @@ export function computeArmorClass2014(input: {
     }
   }
 
-  const targetArmor = wornArmor?.key ?? null;
-  const targetShield = shield?.key ?? null;
-  let candidates = options.filter((opt) => opt.armor === targetArmor && opt.shield === targetShield);
-  if (candidates.length === 0 && targetShield !== null) {
-    candidates = options.filter((opt) => opt.armor === targetArmor && opt.shield === null);
-  }
-  if (candidates.length === 0) candidates = options;
-
-  // Tortle natural armor (flat 17) takes precedence over Lizardfolk (13 + DEX) when both apply.
-  if (candidates.some((opt) => isFormulaOption(opt, NATURAL_ARMOR_TORTLE.key))) {
-    const withoutLizardfolk = candidates.filter((opt) => !isFormulaOption(opt, NATURAL_ARMOR_LIZARDFOLK.key));
-    if (withoutLizardfolk.length > 0) candidates = withoutLizardfolk;
-  }
-
-  let best = candidates[0];
-  for (let i = 1; i < candidates.length; i += 1) {
-    if (candidates[i].ac > best.ac) best = candidates[i];
-  }
-
+  const best = wornOption(options, carriedArmors, choice);
   return {
     options,
+    armor: best.armor,
+    shield: best.shield,
     bestKey: best.key,
     baseAc: baseByKey.get(best.key) ?? best.ac,
     armorClass: best.ac,
@@ -208,10 +213,9 @@ function upgradeDieForMartialArts<T extends { count: number; die: number }>(roll
   return roll.count === 1 && roll.die < martialArtsDie ? { ...roll, die: martialArtsDie } : roll;
 }
 
-function duelingBonusFor(weapon: WeaponStats2014, duelingBonus: number, offHandWeapon: string | null, shield: string | null): number {
-  const offHandIsWeapon = offHandWeapon !== null && offHandWeapon !== "shield" && offHandWeapon !== shield;
-  if (duelingBonus === 0 || !weapon.melee || weapon.properties.includes("two-handed") || offHandIsWeapon) return 0;
-  return duelingBonus;
+/** The Dueling bonus goes to each melee weapon that is not two-handed: the sheet does not know the hands (ORC-571). */
+export function isDuelingWeapon2014(weapon: Pick<WeaponStats2014, "melee" | "properties">): boolean {
+  return weapon.melee && !weapon.properties.includes("two-handed");
 }
 
 function martialArtsDieForWeapon(weapon: WeaponStats2014, martialArtsDie: number | null | undefined): number | null {
@@ -237,9 +241,6 @@ export function computeWeaponAttack2014(
     weaponProficiencies: readonly string[];
     weaponDamageBonuses: Readonly<Record<string, number>>;
     twoWeaponFighting: boolean;
-    mainHandWeapon: string | null;
-    offHandWeapon: string | null;
-    shield?: string | null;
     archeryBonus?: number;
     duelingBonus?: number;
     martialArtsDie?: number | null;
@@ -258,16 +259,15 @@ export function computeWeaponAttack2014(
   const damageDice = effectiveDamage ? formatDice(effectiveDamage) : "";
   const damageType = weapon.magicalDamageType ?? weapon.damage?.type ?? "";
   const fullDamageMod = abilityMod + magicDamage;
-  const dueling = duelingBonusFor(weapon, context.duelingBonus ?? 0, context.offHandWeapon, context.shield ?? null);
+  const dueling = isDuelingWeapon2014(weapon) ? (context.duelingBonus ?? 0) : 0;
 
-  const isExplicitOffHand = context.offHandWeapon === weapon.key && context.mainHandWeapon !== weapon.key;
-  const hasOffHandLine = isExplicitOffHand || weapon.properties.includes("light");
+  const hasOffHandLine = weapon.properties.includes("light");
   const offHandAbilityMod = context.twoWeaponFighting ? abilityMod : Math.min(0, abilityMod);
   const offHandDamageModifier = offHandAbilityMod + magicDamage;
   const offHandDamage = formatDamageLine(damageDice, offHandDamageModifier);
 
-  const activeDamageMod = isExplicitOffHand ? offHandDamageModifier : fullDamageMod + dueling;
-  const damage = formatDamageLine(damageDice, activeDamageMod);
+  const damageModifier = fullDamageMod + dueling;
+  const damage = formatDamageLine(damageDice, damageModifier);
 
   const versatileDice = effectiveVersatile ? formatDice(effectiveVersatile) : undefined;
   const versatileDamage = versatileDice ? formatDamageLine(versatileDice, fullDamageMod) : undefined;
@@ -279,7 +279,7 @@ export function computeWeaponAttack2014(
     attackBonus,
     damage,
     damageDice,
-    damageModifier: activeDamageMod,
+    damageModifier,
     ...(versatileDice ? { versatileDice, versatileDamage } : {}),
     ...(hasOffHandLine ? { offHandDamage, offHandDamageModifier } : {}),
     damageType,

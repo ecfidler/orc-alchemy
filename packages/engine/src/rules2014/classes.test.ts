@@ -439,7 +439,8 @@ describe("All 12 classes and 12 subclasses mechanics across levels 1-20", () => 
     expect(b20.speed).toBe(40);
     expect(b20.abilities.str).toBe(24);
     expect(b20.abilities.con).toBe(24);
-    barb20 = select(barb20, ["armor"], "chain-mail", OPTS);
+    // Unarmored Defense (17) is better than Chain mail (16), so the user puts the armor on.
+    barb20 = setValue(select(barb20, ["armor"], "chain-mail", OPTS), "wornArmor", "chain-mail");
     expect(evaluate(barb20, OPTS).built.speed).toBe(30);
 
     // Monk Unarmored Movement (+10..+30), Martial Arts die (d4..d10), Purity of Body, Diamond Soul

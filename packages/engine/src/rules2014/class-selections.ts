@@ -287,9 +287,14 @@ function itemRow(
   return { key: rec.key, name: rec.name, list, quantity, ...(rec.weight !== undefined ? { weight: rec.weight } : {}), layer, ...extra };
 }
 
-function singleGrantModifiers(content: Content2014, grant: EquipmentGrant2014, gate: ModifierOptions<Built2014>): Modifier<Built2014>[] {
+function singleGrantModifiers(
+  content: Content2014,
+  grant: EquipmentGrant2014,
+  gate: ModifierOptions<Built2014>,
+  starting: NonNullable<InventoryItem2014["starting"]>,
+): Modifier<Built2014>[] {
   const qty = grant.quantity ?? 1;
-  const pushInv = (row: InventoryItem2014) => m2014.push("inventory", row, gate);
+  const pushInv = (row: InventoryItem2014) => m2014.push("inventory", { ...row, starting }, gate);
   if (grant.list === "weapons") {
     const rec = findRecord2014(content, "weapons", grant.key);
     if (!rec) return [pushInv({ key: grant.key, name: titleFromKey2014(grant.key), list: "weapons", quantity: qty, equipped: true })];
@@ -302,15 +307,7 @@ function singleGrantModifiers(content: Content2014, grant: EquipmentGrant2014, g
     const rec = findRecord2014(content, "armor", grant.key);
     if (!rec) return [pushInv({ key: grant.key, name: titleFromKey2014(grant.key), list: "armor", quantity: qty, equipped: true })];
     const stats = armorStatsOf2014(rec);
-    const equip =
-      rec.category === "shield"
-        ? [m2014.set("shield", rec.key, gate), m2014.set("shieldStats", stats, gate)]
-        : [m2014.set("wornArmor", rec.key, gate), m2014.set("wornArmorStats", stats, gate)];
-    return [
-      ...equip,
-      m2014.push("carriedArmors", stats, gate),
-      pushInv(itemRow(rec, "armor", qty, layerOf2014(content, grant.key, "armor").layer, { equipped: true })),
-    ];
+    return [m2014.push("carriedArmors", stats, gate), pushInv(itemRow(rec, "armor", qty, layerOf2014(content, grant.key, "armor").layer, { equipped: true }))];
   }
   if (grant.list === "treasure") {
     const rec = findRecord2014(content, "treasure", grant.key);
@@ -324,7 +321,7 @@ function singleGrantModifiers(content: Content2014, grant: EquipmentGrant2014, g
   if (!rec) return [pushInv({ key: grant.key, name: titleFromKey2014(grant.key), list: "equipment", quantity: qty })];
   const { layer } = layerOf2014(content, grant.key, "equipment");
   if (rec.category === "pack" && rec.contents) {
-    const rows = expandPackRows2014(content, rec, qty, layer);
+    const rows = expandPackRows2014(content, rec, qty, layer).map((row) => ({ ...row, starting }));
     return [m2014.update("inventory", (items) => [...items, ...rows], gate)];
   }
   return [
@@ -339,8 +336,9 @@ export function equipmentGrantModifiers2014(
   content: Content2014,
   grants: readonly EquipmentGrant2014[],
   gate: ModifierOptions<Built2014> = {},
+  starting: NonNullable<InventoryItem2014["starting"]> = "fixed",
 ): Modifier<Built2014>[] {
-  return grants.flatMap((grant) => singleGrantModifiers(content, grant, gate));
+  return grants.flatMap((grant) => singleGrantModifiers(content, grant, gate, starting));
 }
 
 const EQUIP_POOL_CATEGORIES: Partial<Record<StartingEquipmentPool2014, EquipmentRecord2014["category"]>> = {
@@ -401,7 +399,7 @@ export function buildStartingEquipmentChoice2014(
       option<Built2014>({
         key: opt.key,
         name: opt.name,
-        modifiers: opt.none || !opt.items?.length ? [] : equipmentGrantModifiers2014(content, opt.items, gate),
+        modifiers: opt.none || !opt.items?.length ? [] : equipmentGrantModifiers2014(content, opt.items, gate, "pick"),
         selections: (opt.choices ?? []).map((nested) => buildStartingEquipmentChoice2014(content, ownerKey, nested, onlyFirst, tags)),
         prereqs,
       }),

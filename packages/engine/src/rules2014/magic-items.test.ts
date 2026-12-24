@@ -2,17 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
 import { type MagicItemRecord2014, type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
-import {
-  addClass2014,
-  type Entity2014,
-  evaluate2014,
-  itemOptionSpentId,
-  itemSpentId,
-  MAX_ATTUNED_ITEMS_2014,
-  select2014,
-  setAbilityScores,
-  setValue2014,
-} from "./index.ts";
+import { addClass2014, type Entity2014, evaluate2014, itemSpentId, MAX_ATTUNED_ITEMS_2014, select2014, setAbilityScores, setValue2014 } from "./index.ts";
 
 function makePack2014(id: string, magicItems: MagicItemRecord2014[], extra: Partial<Pack2014> = {}): Pack2014 {
   const emptyLists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []]));
@@ -42,12 +32,12 @@ const TEST_CHARACTER_PACK = makePack2014("test-chars", [], {
 });
 
 describe("rules2014 magic items, attunement, item uses, and unresolved reporting", () => {
-  it("reports attunement-limit problem and skips gated effects of the 4th attuned item", () => {
+  it("applies the effects of a 4th attuned item and reports no limit", () => {
     // Construct an entity with 4 attuned magic items via nested attuned selections:
     // 1. Cloak of Protection (+1 AC, +1 saves)
     // 2. Ring of Protection (+1 AC, +1 saves)
     // 3. Belt of Hill Giant Strength (STR min 21)
-    // 4. Ioun Stone (Protection) (+1 AC) -> 4th item, MUST be skipped!
+    // 4. Ioun Stone (Protection) (+1 AC) -> 4th item
     const entity: Entity2014 = {
       selections: [
         {
@@ -64,17 +54,16 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
 
     const { built, problems } = evaluate2014(entity);
     expect(MAX_ATTUNED_ITEMS_2014).toBe(3);
-    expect(built.attunedItems).toEqual(["cloak-of-protection", "ring-of-protection", "belt-of-hill-giant-strength"]);
-    expect(problems.some((p) => p.kind === "prerequisite" && p.reason.includes("at most 3 attuned"))).toBe(true);
+    expect(built.attunedItems).toEqual(["cloak-of-protection", "ring-of-protection", "belt-of-hill-giant-strength", "ioun-stone-protection-"]);
+    expect(problems).toEqual([]);
 
-    // First 3 items apply: +1 + +1 = +2 AC (base 10 => 12), STR min 21, +2 saves.
-    // 4th item (Ioun Stone Protection: +1 AC) is skipped!
+    // Each item applies: +1 +1 +1 AC (base 10 => 13), STR min 21, +2 saves.
     expect(built.abilities.str).toBe(21);
-    expect(built.armorClass).toBe(12);
+    expect(built.armorClass).toBe(13);
     expect(built.saveBonuses.dex).toBe(2);
   });
 
-  it("also enforces attunement limit and skips 4th item effects when using values.attunedItems", () => {
+  it("also applies a 4th item that values.attunedItems names", () => {
     const entity: Entity2014 = {
       selections: [
         {
@@ -88,15 +77,13 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
     };
 
     const { built, problems } = evaluate2014(entity);
-    expect(built.attunedItems).toEqual(["cloak-of-protection", "ring-of-protection", "amulet-of-health"]);
+    expect(built.attunedItems).toEqual(["cloak-of-protection", "ring-of-protection", "amulet-of-health", "ioun-stone-protection-"]);
     expect(built.abilities.con).toBe(19);
-    // Cloak (+1) + Ring (+1) apply; 4th item Ioun Stone (Protection) (+1 AC & trait) is skipped.
-    expect(built.armorClass).toBe(12);
-    expect(built.features.some((f) => f.source === "ioun-stone-protection-")).toBe(false);
-    expect(problems.some((p) => p.kind === "prerequisite" && p.path.includes("ioun-stone-protection-"))).toBe(true);
+    expect(built.armorClass).toBe(13);
+    expect(problems).toEqual([]);
   });
 
-  it("applies 5-charge override in orc-alchemy.items/facts for Eyes of Charming and resolves all 4 precedence levels", () => {
+  it("replaces the uses of Eyes of Charming with the uses in orc-alchemy.items/facts and resolves all 4 precedence levels", () => {
     const homebrewWand: MagicItemRecord2014 = {
       key: "wand-of-sparks",
       name: "Wand of Sparks",
@@ -136,10 +123,10 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
       id: itemSpentId("other-magic-items", "eyes-of-charming"),
       source: "manual",
       consumed: false,
-      optionIds: [itemOptionSpentId("other-magic-items", "eyes-of-charming", "Charm Person")],
+      optionIds: [],
     });
-    expect(eyes?.uses?.amount).toBe(5);
-    expect(eyes?.uses?.recharge).toBe("dawn");
+    // The uses by hand replace the SRD uses as a whole: no option and no dawn from the source.
+    expect(eyes?.uses).toEqual({ unit: "use", amount: 5, recharge: "none", recover: "all" });
 
     // Level 2: custom item fields.
     const coin = built.itemUses.find((u) => u.key === "lucky-coin");
@@ -277,7 +264,7 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
     expect(built.weaponAttacks.some((a) => a.name === "Demon Armor Claws" && a.damage === "1d8+1")).toBe(true);
   });
 
-  it("gates magicalAcBonus on attunement when values.wornArmor or values.wieldedShield points to attunement-gated magic gear", () => {
+  it("wears magic armor that needs attunement and that values.wornArmor or values.wieldedShield names only when it is attuned", () => {
     const gatedShieldPack = makePack2014("gated-shield", [
       {
         key: "aegis-shield",
@@ -292,22 +279,20 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
     ]);
     const opts = { packs: [gatedShieldPack] };
 
-    // Unattuned Demon Armor (Plate 18, +1 magic gated) + unattuned Aegis Shield (+2 base, +2 magic gated) => 20 AC.
+    // The slots of an unattuned Demon Armor and Aegis Shield are empty.
     const unattuned: Entity2014 = {
       selections: [],
       values: { wornArmor: "demon-armor", wieldedShield: "aegis-shield" },
     };
     const builtUnattuned = evaluate2014(unattuned, opts).built;
-    expect(builtUnattuned.wornArmor).toBe("demon-armor");
-    expect(builtUnattuned.shield).toBe("aegis-shield");
-    expect(builtUnattuned.armorClass).toBe(20);
+    expect(builtUnattuned).toMatchObject({ wornArmor: null, shield: null, armorClass: 10 });
 
-    // Once attuned, both magical AC bonuses apply (+1 + +2) => 23 AC.
+    // Once attuned: Plate 18 + 1, and a shield 2 + 2 => 23 AC.
     const attuned = setValue2014(unattuned, "attunedItems", ["demon-armor", "aegis-shield"]);
     expect(evaluate2014(attuned, opts).built.armorClass).toBe(23);
   });
 
-  it("enforces attunement-gated item prerequisites (class, spellcaster, race, alignment) on selections and values.attunedItems", () => {
+  it("reports the item prerequisites (class, spellcaster, race, alignment) of an attuned item, and applies its effects", () => {
     const opts = { packs: [TEST_CHARACTER_PACK] };
 
     // Fighter carrying Holy Avenger cannot attune: attuned->yes is unavailable with code "item-prereq".
@@ -319,7 +304,7 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
     expect(yesOpt?.available).toBe(false);
     expect(yesOpt?.unmetPrereqs).toEqual([{ code: "item-prereq", required: ["paladin"], label: "a paladin" }]);
 
-    // Forcing attunement on Staff of the Magi on a Fighter reports a prerequisite problem and skips gated effects.
+    // Forcing attunement on Staff of the Magi on a Fighter reports a prerequisite problem, and the effects apply.
     const forcedFighter: Entity2014 = {
       selections: [
         ...fighter.selections,
@@ -327,18 +312,18 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
       ],
     };
     const forcedEval = evaluate2014(forcedFighter, opts);
-    expect(forcedEval.built.attunedItems).not.toContain("staff-of-the-magi");
-    expect(forcedEval.built.spellAttackBonus).toBe(0);
+    expect(forcedEval.built.attunedItems).toContain("staff-of-the-magi");
+    expect(forcedEval.built.spellAttackBonus).toBe(2);
     expect(forcedEval.problems.some((p) => p.kind === "prerequisite" && p.reason.includes("sorcerer"))).toBe(true);
 
-    // Same via values.attunedItems: unmet prereq skips gated effects and reports a problem.
+    // Same via values.attunedItems: the effects apply, with a problem.
     const fighterWithValueAttune: Entity2014 = {
       selections: [...fighter.selections, { key: "magic-weapons", options: [{ key: "staff-of-the-magi" }] }],
       values: { attunedItems: ["staff-of-the-magi"] },
     };
     const valueEval = evaluate2014(fighterWithValueAttune, opts);
-    expect(valueEval.built.attunedItems).toEqual([]);
-    expect(valueEval.built.spellAttackBonus).toBe(0);
+    expect(valueEval.built.attunedItems).toEqual(["staff-of-the-magi"]);
+    expect(valueEval.built.spellAttackBonus).toBe(2);
     expect(valueEval.problems.some((p) => p.kind === "prerequisite" && p.path.includes("staff-of-the-magi"))).toBe(true);
 
     // Paladin attuning to Holy Avenger succeeds cleanly.
@@ -377,9 +362,19 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
       ],
       values: { attunedItems: ["talisman-of-pure-good", "pearl-of-power", "dwarven-thrower"] },
     };
+    const CARRIED = [
+      { key: "other-magic-items", options: [{ key: "talisman-of-pure-good" }, { key: "pearl-of-power" }] },
+      { key: "magic-weapons", options: [{ key: "dwarven-thrower" }] },
+    ];
     const evilEval = evaluate2014(evilElfFighter, opts);
+    // The character does not have the items, so none is attuned.
     expect(evilEval.built.attunedItems).toEqual([]);
-    expect(evilEval.problems.filter((p) => p.kind === "prerequisite")).toHaveLength(3);
+    expect(evilEval.problems.filter((p) => p.kind === "prerequisite")).toEqual([]);
+
+    // With the items, each one is attuned and has its problem.
+    const evilWithItems = evaluate2014({ ...evilElfFighter, selections: [...evilElfFighter.selections, ...CARRIED] }, opts);
+    expect(evilWithItems.built.attunedItems).toEqual(["talisman-of-pure-good", "pearl-of-power", "dwarven-thrower"]);
+    expect(evilWithItems.problems.map((p) => p.path.join("/"))).toEqual(evilWithItems.built.attunedItems.map((key) => `values/attunedItems/${key}`));
   });
 
   it("loads homebrew packs with orc-alchemy.items/uses and orc-alchemy.items/consumed via loadPack2014 and prioritizes itemFacts over legacy facts", () => {
@@ -431,7 +426,7 @@ describe("rules2014 magic items, attunement, item uses, and unresolved reporting
     // itemFacts (9) takes precedence over legacy orc-alchemy.items/facts (6).
     expect(built.itemUses.find((u) => u.key === "ember-orb")).toMatchObject({
       source: "manual",
-      uses: { unit: "charge", amount: 9, recharge: "dawn", recover: "1d4" },
+      uses: { unit: "use", amount: 9, recharge: "none", recover: "all" },
     });
     expect(built.itemUses.find((u) => u.key === "spark-vial")).toMatchObject({
       source: "homebrew",
