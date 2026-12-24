@@ -5,12 +5,14 @@ import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
 import {
   keepOldPick,
+  keptReplacements,
   type LevelUpDraft,
   pickReplacement,
   type ReplacementList,
+  type ReplacementSide,
   replacementLists,
   replacementLocks,
-  replacementRows,
+  replacementQuestion,
 } from "./level-up-replacement.ts";
 import { addAClass } from "./new-character.ts";
 import { homes } from "./picks-over-max.ts";
@@ -37,6 +39,8 @@ function popup(entity: StrictEntity, classKey: string, content: Content = SRD) {
       locks: (path: string) => replacementLocks(engine(), shown.after, list(path), content),
       pick: (path: string, side: { old: string } | { next: string }) => pickReplacement(engine(), before.entity, draft, list(path), side, content),
       keep: (path: string) => keepOldPick(before.entity, draft, list(path)),
+      question: (path: string, side: ReplacementSide | null) => replacementQuestion(before.steps, shown.after.steps, list(path), side),
+      kept: () => keptReplacements(lists, draft.replacements),
       /** The picks of the list in the draft. */
       picks: (path: string) => [...homes(shown.after.steps).keys()].find((n) => n.actualPath.join("/") === path)?.selected,
     };
@@ -219,7 +223,7 @@ test("Keep the old spell, or another spell on one side: the draft as without the
 });
 
 test("a new side that becomes a new pick of the level is no new side any more", () => {
-  const { first, at } = popup(character("bard", 2, { [BARD]: ["sleep"] }), "bard");
+  const { first, at, replace } = popup(character("bard", 2, { [BARD]: ["sleep"] }), "bard");
   const half = at(first).pick(BARD, { next: "shatter" });
   expect(half.entity).toBe(first.entity);
   expect(at(half).list(BARD).next).toBe("shatter");
@@ -227,6 +231,11 @@ test("a new side that becomes a new pick of the level is no new side any more", 
   expect(at(learned).list(BARD).next).toBeNull();
   // The old side is then one side of two.
   expect(at(learned).pick(BARD, { old: "sleep" })).toMatchObject({ entity: learned.entity, replacements: [{ old: "sleep", next: null }] });
+  // It leaves the draft, so it does not come back with the removal of the new pick.
+  expect(at(learned).kept()).toMatchObject([{ old: null, next: null }]);
+  expect(at(half).kept()).toBe(half.replacements);
+  const made = replace(BARD, "sleep", "shatter");
+  expect(at(made).kept()).toBe(made.replacements);
 });
 
 test("Book of Ancient Secrets with the ritual Alarm: the question lists Alarm, and its rituals come back with it", () => {
@@ -235,19 +244,40 @@ test("Book of Ancient Secrets with the ritual Alarm: the question lists Alarm, a
     [INVOCATIONS]: ["book-of-ancient-secrets", "beast-speech"],
     [RITUALS]: ["alarm", "identify"],
   });
-  const { before, first, at, replace } = popup(warlock, "warlock");
-  const list = at(first).list(INVOCATIONS);
-  expect(replacementRows(before.steps, list, "book-of-ancient-secrets")).toEqual([
-    { place: "Spells", selection: "Book of Ancient Secrets Rituals", picks: ["Alarm", "Identify"] },
-  ]);
-  expect(replacementRows(before.steps, list, "beast-speech")).toEqual([]);
+  const { first, at, replace } = popup(warlock, "warlock");
+  const rows = [{ place: "Spells", selection: "Book of Ancient Secrets Rituals", picks: ["Alarm", "Identify"] }];
+  const question = { goes: "Book of Ancient Secrets", comes: "Devil's Sight", rows };
+  // One side takes nothing. The second side asks, whichever it is.
+  expect(at(first).question(INVOCATIONS, { old: "book-of-ancient-secrets" })).toBeNull();
+  expect(at(at(first).pick(INVOCATIONS, { old: "book-of-ancient-secrets" })).question(INVOCATIONS, { next: "devils-sight" })).toEqual(question);
+  const comes = at(at(first).pick(INVOCATIONS, { next: "devils-sight" }));
+  expect(comes.question(INVOCATIONS, { old: "book-of-ancient-secrets" })).toEqual(question);
+  expect(comes.question(INVOCATIONS, { old: "beast-speech" })).toBeNull();
   const gone = replace(INVOCATIONS, "book-of-ancient-secrets", "devils-sight");
   expect(at(gone).picks(RITUALS)).toBeUndefined();
   expect(at(gone).keep(INVOCATIONS)).toEqual(first);
+  // The rituals are gone already, so another new side and the way back take nothing.
+  expect(at(gone).question(INVOCATIONS, { next: "eldritch-sight" })).toBeNull();
+  expect(at(gone).question(INVOCATIONS, null)).toBeNull();
   // As the new invocation, the book gives its rituals as a choice of the level.
   const other = popup(at(gone).after.entity, "warlock");
   const book = other.replace(INVOCATIONS, "devils-sight", "book-of-ancient-secrets");
   expect(choice(other.at(book).choices, RITUALS).selection).toMatchObject({ max: 2, remaining: 2 });
+  // Its rituals go with it, and also when it is picked again for another old side.
+  const chosen = other.at({ ...book, entity: pick(book.entity, { [RITUALS]: ["alarm"] }) });
+  const alarm = [{ ...rows[0], picks: ["Alarm"] }];
+  const goes = "Book of Ancient Secrets";
+  expect(chosen.question(INVOCATIONS, { next: "eldritch-sight" })).toEqual({ goes, comes: "Eldritch Sight", rows: alarm });
+  expect(chosen.question(INVOCATIONS, null)).toEqual({ goes, comes: "Devil's Sight", rows: alarm });
+  expect(chosen.question(INVOCATIONS, { old: "beast-speech" })).toEqual({ goes: "Beast Speech", comes: goes, rows: alarm });
+});
+
+test("a new side that the engine refuses goes back to none, with the message of the engine", () => {
+  const { first, at } = popup(character("warlock", 5, { [INVOCATIONS]: ["devils-sight"] }), "warlock");
+  const half = at(first).pick(INVOCATIONS, { old: "devils-sight" });
+  const { refused, ...draft } = at(half).pick(INVOCATIONS, { next: "thirsting-blade" });
+  expect(refused).toContain("Pact of the Blade");
+  expect(draft).toEqual(half);
 });
 
 const PACK = "Replacement Pack";

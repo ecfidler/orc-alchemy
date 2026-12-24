@@ -133,6 +133,23 @@ function PickerBody({ selection, locked, ...body }: Omit<SpellDialogBodyProps, "
   );
 }
 
+/** The mark of a spell in a list of one pick: its box replaces the pick, and the box of the pick cannot change. */
+export const onePickMark = (spell: OptionSpell, replace: (key: string) => void, pending: ReadonlySet<string>): RowMark => ({
+  kind: "box",
+  box: {
+    checked: spell.selected,
+    name: `Chosen: ${spell.name}`,
+    busy: pending.has(spell.key),
+    disabled: spell.selected,
+    description: spell.selected ? ONE_PICK_REASON : undefined,
+    onChange: (on) => on && replace(spell.key),
+  },
+  state: spell.selected ? "chosen" : "not chosen",
+});
+
+/** The mark of a spell that the character cannot take: the lock and the reason. */
+export const lockedMark = (reason: string): RowMark => ({ kind: "locked", reason, state: "not available" });
+
 /**
  * The mark of each row of the popup: a box that adds the spell or removes it, or the lock and the reason for a spell
  * that the character cannot take. At the maximum, a box of a spell that is not picked is disabled, with the reason
@@ -149,22 +166,10 @@ function spellMark(
   const full = selection.max !== null && selection.remaining - adding <= 0;
   return (spell) => {
     const reason = unavailable.get(spell.key);
-    if (reason !== undefined) return { kind: "locked", reason, state: "not available" };
+    if (reason !== undefined) return lockedMark(reason);
     const state = spell.selected ? "chosen" : "not chosen";
     const name = `Chosen: ${spell.name}`;
-    if (!selection.multiselect)
-      return {
-        kind: "box",
-        box: {
-          checked: spell.selected,
-          name,
-          busy: pending.has(spell.key),
-          disabled: spell.selected,
-          description: spell.selected ? ONE_PICK_REASON : undefined,
-          onChange: (on) => on && replace(spell.key),
-        },
-        state,
-      };
+    if (!selection.multiselect) return onePickMark(spell, replace, pending);
     // A box whose pick is on its way stays as it is: only the other boxes lock at the maximum.
     const locked = full && !spell.selected && !pending.has(spell.key);
     return {

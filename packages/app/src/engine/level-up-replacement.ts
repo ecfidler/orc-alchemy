@@ -12,6 +12,7 @@ import { byPath, pathKey } from "./picks-over-max.ts";
 import { changeOptionAt, findOption } from "./reconcile.ts";
 import { type RemovedRow, rowsOf } from "./removed-picks.ts";
 import { pickSources, topSources, unavailableOptions } from "./selection-control.ts";
+import { splitLevelPrefix } from "./spells.ts";
 import { keyOf, OPTIONS, optionsOf, rootOf, SELECTIONS, type StrictNode, selectionsOf } from "./strict.ts";
 
 interface KindRule {
@@ -46,6 +47,12 @@ export interface LevelUpDraft {
   replacements: Replacement[];
 }
 
+/** The draft after a pick. */
+export interface PickedReplacement extends LevelUpDraft {
+  /** The message of the engine when it refused the new side, which is then null. */
+  refused?: string;
+}
+
 /** The options with one of them picked or none, and with no selections: what a pick opens is a choice of the level. */
 const sideOptions = (options: BuilderOption[], picked: string | null) =>
   options.map((o): BuilderOption => ({ ...o, selected: o.key === picked, selections: [] }));
@@ -56,7 +63,7 @@ const sideOptions = (options: BuilderOption[], picked: string | null) =>
  * grows. A list with too many picks has no room for the new one. `replacements` are those of the draft.
  *
  * A new side with no old side can become a new pick of the level through the list of new spells. The pick of the level
- * then wins: the new side is null here, and thus in the next pickReplacement.
+ * then wins: the new side is null here, and thus in the next pickReplacement. keptReplacements takes it out of the draft.
  */
 export function replacementLists(before: BuilderStep[], after: BuilderStep[], classKey: string, replacements: Replacement[]): ReplacementList[] {
   const old = byPath(before);
@@ -80,6 +87,15 @@ export function replacementLists(before: BuilderStep[], after: BuilderStep[], cl
     const others = lists.filter((other) => other !== list && other.kind === list.kind && isUsed(other));
     return { ...list, closed: others.length >= KINDS.find(({ kind }) => kind === list.kind)!.limit };
   });
+}
+
+/**
+ * The replacements of the draft without each new side that became a new pick of the level. So it does not come back when
+ * the user removes that pick. With no such side, it is the same array. `lists` are the replacementLists of the draft.
+ */
+export function keptReplacements(lists: ReplacementList[], replacements: Replacement[]): Replacement[] {
+  const taken = (r: Replacement) => r.next !== null && lists.some((list) => pathKey(list.path) === pathKey(r.path) && list.next === null);
+  return replacements.some(taken) ? replacements.map((r) => (taken(r) ? { ...r, next: null } : r)) : replacements;
 }
 
 /**
@@ -128,12 +144,15 @@ function withoutReplacement(before: StrictEntity, draft: StrictEntity, { path, o
   });
 }
 
+/** One side of a replacement, with the option that the user picked for it. */
+export type ReplacementSide = { old: string } | { next: string };
+
 const otherReplacements = ({ replacements }: LevelUpDraft, { path }: Replacement) => replacements.filter((r) => pathKey(r.path) !== pathKey(path));
 
 /**
  * The draft with a side of the replacement picked or changed. Nothing changes in the entity until both sides have a
  * pick. The old pick then goes first, because a full list refuses the new one. A new side that the engine refuses goes
- * back to null. `before` is the character before the level. The caller gives no list that is closed, and no option of
+ * back to null, with the message in `refused`. `before` is the character before the level. The caller gives no list that is closed, and no option of
  * replacementLocks.
  */
 export function pickReplacement(
@@ -141,9 +160,9 @@ export function pickReplacement(
   before: StrictEntity,
   draft: LevelUpDraft,
   list: ReplacementList,
-  side: { old: string } | { next: string },
+  side: ReplacementSide,
   content: Content,
-): LevelUpDraft {
+): PickedReplacement {
   const { kind, path } = list;
   const { old, next } = { old: list.old, next: list.next, ...side };
   const entity = withoutReplacement(before, draft.entity, list);
@@ -155,8 +174,8 @@ export function pickReplacement(
   const less = e.deselect(entity, path, old, content) as StrictEntity;
   try {
     return result(e.select(less, path, next, content) as StrictEntity, next);
-  } catch {
-    return result(entity, null);
+  } catch (error) {
+    return { ...result(entity, null), refused: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -171,10 +190,43 @@ export const keepOldPick = (before: StrictEntity, draft: LevelUpDraft, list: Rep
  * picks:". For the old side, `steps` are those before the level. For a new side that the user changes, they are those
  * of the draft.
  */
-export function replacementRows(steps: BuilderStep[], list: ReplacementList, key: string): RemovedRow[] {
+function replacementRows(steps: BuilderStep[], list: ReplacementList, key: string): RemovedRow[] {
   const under = pathKey([...list.path, key, ""]);
   const paths = [...byPath(steps).values()]
     .filter(({ actualPath }) => pathKey(actualPath).startsWith(under))
     .flatMap(({ actualPath, selected }) => selected.map((pick) => [...actualPath, pick]));
   return rowsOf(paths, steps, null);
+}
+
+/** The question before a change of a replacement that takes picks of the user: "Replace Book of Ancient Secrets with Devil's Sight?". */
+export interface ReplacementQuestion {
+  /** The name of the pick that goes, and of the one in its place. */
+  goes: string;
+  comes: string;
+  rows: RemovedRow[];
+}
+
+/**
+ * The question before a side is picked, or before the replacement is taken back (`side` null); null when no pick under
+ * another one goes. The picks under the old side go when the replacement gets its two sides. Those under a new side go
+ * with it, and also with another old side, because the new side is then picked again. `before` and `draft` are the steps
+ * of the character before the level and of the draft.
+ */
+export function replacementQuestion(
+  before: BuilderStep[],
+  draft: BuilderStep[],
+  list: ReplacementList,
+  side: ReplacementSide | null,
+): ReplacementQuestion | null {
+  const now = { old: list.old, next: list.next };
+  const to = side === null ? { old: null, next: null } : { ...now, ...side };
+  const wasMade = now.old !== null && now.next !== null;
+  const nameOf = (key: string) => splitLevelPrefix(list.options.find((o) => o.key === key)!.name).name;
+  if (wasMade && to.old === now.old && to.next === now.next) return null;
+  const underNext = wasMade ? replacementRows(draft, list, now.next!) : [];
+  // The old side stays out, or it comes back.
+  if (to.old === null || to.next === null) return underNext.length === 0 ? null : { goes: nameOf(now.next!), comes: nameOf(now.old!), rows: underNext };
+  if (wasMade && to.old === now.old) return underNext.length === 0 ? null : { goes: nameOf(now.next!), comes: nameOf(to.next), rows: underNext };
+  const rows = [...replacementRows(before, list, to.old), ...underNext];
+  return rows.length === 0 ? null : { goes: nameOf(to.old), comes: nameOf(to.next), rows };
 }

@@ -23,7 +23,7 @@ export interface LevelUpRun {
   classKey: string;
   /** The draft: only in memory, so a reload or a move to another page drops it. */
   draft: StoreApi<BuilderCharacter>;
-  /** The replacements of a spell or an invocation. No page makes one yet. */
+  /** The replacements of a spell or an invocation, also with one side. The draft has those with two sides. */
   replacements: Replacement[];
 }
 

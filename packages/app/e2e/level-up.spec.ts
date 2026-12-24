@@ -67,7 +67,7 @@ for (const [device, width, height] of [
     await expect(hitPoints(page)).toHaveAccessibleName(new RegExp(`\\b${maximum}\\b`));
   });
 
-test("on a phone, each control of the pages Class choices and ASI or Feat is 40px high or more", async ({ page }) => {
+test("on a phone, each control of the pages Class choices, ASI or Feat and Spells is 40px high or more", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   /** Opens the page of the popup from its rail, and checks the buttons that show. */
   const check = async (popup: Locator, name: string) => {
@@ -80,10 +80,13 @@ test("on a phone, each control of the pages Class choices and ASI or Feat is 40p
     );
     expect(low).toEqual([]);
   };
-  const open = async (fixture: string, sheet: string) => {
-    await importFixture(page, fixture, sheet, { less: false });
+  const openPopup = async () => {
     await levelUp(page).click();
     return page.getByRole("dialog", { name: /^Level up: / });
+  };
+  const open = async (fixture: string, sheet: string) => {
+    await importFixture(page, fixture, sheet, { less: false });
+    return openPopup();
   };
   await check(await open("wizard-1", "Wizard 1"), "Class choices");
   const fighter = await open("fighter-11", "Fighter 11");
@@ -94,6 +97,13 @@ test("on a phone, each control of the pages Class choices and ASI or Feat is 40p
   await fighter.getByRole("button", { name: "Feat", exact: true }).click();
   await expect(fighter.getByRole("region", { name: /^Feats/ })).toBeVisible();
   await check(fighter, "ASI or Feat");
+  // Some of its homebrew is not in the app, so the import page lists the character.
+  await page.goto("/import");
+  await page.getByLabel("Import character file").setInputFiles(join(import.meta.dirname, "../../../fixtures/characters/warlock-10-drow.strict.json"));
+  await page.getByRole("button", { name: "Unnamed character", exact: true }).click();
+  const warlock = await openPopup();
+  await check(warlock, "Spells");
+  await expect(warlock.getByRole("region", { name: /^Replace an invocation/ })).toBeVisible();
 });
 
 test("in a low window, Next opens the next page at its top; a reload with the popup open drops the draft", async ({ page }) => {

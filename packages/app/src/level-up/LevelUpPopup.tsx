@@ -10,6 +10,7 @@ import { usePhoneTaps } from "../components/phone-taps.ts";
 import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
+import { keptReplacements, type LevelUpDraft } from "../engine/level-up-replacement.ts";
 import { BuilderCharacterProvider, useBuilderCharacter } from "../state/builder-character.tsx";
 import { ClassChoicesPage } from "./ClassChoicesPage.tsx";
 import { ClassPage } from "./ClassPage.tsx";
@@ -38,10 +39,14 @@ export function LevelUpPopup(props: LevelUpPopupProps) {
   usePhoneTaps("level-up");
   // A change of the class puts a new run here, and the popup keeps its page.
   const [run, setRun] = useState(() => startRun(props.opening, props.opening.classKey));
+  const replace = ({ entity, replacements }: LevelUpDraft) => {
+    run.draft.getState().update(() => entity);
+    setRun((now) => ({ ...now, replacements }));
+  };
   return (
     <BuilderStatusToast>
       <BuilderCharacterProvider store={run.draft}>
-        <PopupFrame {...props} run={run} onClassChange={(classKey) => setRun(startRun(props.opening, classKey))} />
+        <PopupFrame {...props} run={run} onClassChange={(classKey) => setRun(startRun(props.opening, classKey))} onReplace={replace} />
       </BuilderCharacterProvider>
     </BuilderStatusToast>
   );
@@ -51,13 +56,19 @@ interface PopupFrameProps extends LevelUpPopupProps {
   run: LevelUpRun;
   /** Starts the level again with another class. */
   onClassChange: (classKey: string) => void;
+  /** Changes the draft and its replacements in one step. */
+  onReplace: (draft: LevelUpDraft) => void;
 }
 
-function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: PopupFrameProps) {
+function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onReplace }: PopupFrameProps) {
   const { before } = opening;
   // From a class block, the page Class is in the rail once Back on Hit points opened it.
   const [classPage, setClassPage] = useState(opening.page === "class");
   const frame = useLevelUpFrame(before, run, classPage);
+  useEffect(() => {
+    const kept = keptReplacements(frame.replacementLists, frame.replacements);
+    if (kept !== frame.replacements) onReplace({ entity: frame.after.entity, replacements: kept });
+  }, [frame, onReplace]);
   const custom = useBuilderCharacter((character) => character.custom);
   const [confirm, question] = useConfirm();
   const say = useBuilderStatus();
@@ -180,7 +191,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange }: Pop
         {page.id === "class-choices" && <ClassChoicesPage frame={frame} />}
         {page.id === "improvement" && <ImprovementPage frame={frame} />}
         {page.id === "proficiencies" && <ProficienciesPage frame={frame} />}
-        {page.id === "spells" && <SpellsPage frame={frame} />}
+        {page.id === "spells" && <SpellsPage frame={frame} onReplace={onReplace} />}
         {page.id === "summary" && <SummaryPage frame={frame} onPage={goTo} onLeave={leave} />}
       </StepFrameProvider>
       {question}

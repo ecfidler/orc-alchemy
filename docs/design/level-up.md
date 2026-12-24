@@ -665,6 +665,11 @@ Scenarios:
   invocation you replace."
 * In the engine, a replacement is `deselect` and then `select`. A full
   list refuses the other order.
+* A class can have two lists of known spells, but only with a homebrew
+  subclass. The part then shows below each list. After a pick in one part,
+  the buttons "Choose" of the other are disabled, and that part says "You
+  can replace only one spell at each level." "Keep the old spell" in the
+  first part enables them again.
 
 Scenarios:
 
@@ -688,6 +693,10 @@ Scenarios:
 * **Given** a homebrew subclass with a list of known spells and picks from
   before, **when** its class gains a level, **then** "Replace a spell"
   shows for that list.
+* **Given** a homebrew subclass with two lists of known spells, **when** the
+  user picks a "Spell to replace" for one list, **then** the buttons of the
+  other list are disabled, with "You can replace only one spell at each
+  level."
 
 ## An invocation with its own picks
 
@@ -698,6 +707,10 @@ builder: the title "Replace Book of Ancient Secrets with Devil's Sight?",
 the line "This removes these picks:" with the rituals, and the buttons
 Cancel and Replace.
 
+The new invocation can also be Book of Ancient Secrets, with rituals that
+the user has already chosen for it. The same question comes when the user
+then changes one of the two sides, or clicks "Keep the old invocation".
+
 Scenarios:
 
 * **Given** Book of Ancient Secrets with the ritual Alarm, **when** the
@@ -705,6 +718,9 @@ Scenarios:
   lists Alarm.
 * **Given** that question, **when** the user clicks Cancel, **then** "New
   invocation" says "None".
+* **Given** Book of Ancient Secrets as the new invocation, with the ritual
+  Alarm, **when** the user clicks "Keep the old invocation", **then** the
+  question lists Alarm.
 
 # What happens in play
 
