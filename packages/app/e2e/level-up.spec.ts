@@ -78,8 +78,11 @@ for (const [device, width, height] of [
 async function expectTaps(part: Locator) {
   const controls = part.getByRole("button").or(part.getByRole("searchbox")).or(part.getByRole("textbox"));
   await expect(controls.first()).toBeVisible();
+  // Rounded: while the note drops in, its 40px can read as 39.999996.
   const low = await controls.evaluateAll((all) =>
-    all.filter((control) => control.getClientRects().length > 0 && control.getBoundingClientRect().height < 40).map((control) => control.outerHTML),
+    all
+      .filter((control) => control.getClientRects().length > 0 && Math.round(control.getBoundingClientRect().height * 100) / 100 < 40)
+      .map((control) => control.outerHTML),
   );
   expect(low).toEqual([]);
 }
