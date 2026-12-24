@@ -511,10 +511,10 @@ describe("Mystic Arcanum across SRD 5.1 and enabled user packs (ORC-494)", () =>
 
   it("Spec scenario: Warlock 11 Mystic Arcanum (6th level) offers both SRD 5.1 and enabled pack spells", () => {
     let entity = withClassLevels(makeCharacter({ cha: 18 }), [["warlock", 10]], multiPackOptions);
-    expect(evaluate(entity, multiPackOptions).selections.find((s) => s.key === "mystic-arcanum-6")).toBeUndefined();
+    expect(evaluate(entity, multiPackOptions).selections.find((s) => s.key === "mystic-arcanum-spell-level-6")).toBeUndefined();
 
     entity = setClassLevel2014(entity, "warlock", 11, multiPackOptions);
-    const arcanum = evaluate(entity, multiPackOptions).selections.find((s) => s.key === "mystic-arcanum-6");
+    const arcanum = evaluate(entity, multiPackOptions).selections.find((s) => s.key === "mystic-arcanum-spell-level-6");
     expect(arcanum).toBeDefined();
     const optionKeys = arcanum!.options.map((o) => o.key);
     expect(optionKeys).toContain("circle-of-death");
@@ -522,11 +522,11 @@ describe("Mystic Arcanum across SRD 5.1 and enabled user packs (ORC-494)", () =>
     expect(optionKeys).toContain("void-collapse");
     expect(optionKeys).not.toContain("heal");
 
-    const picked = select(entity, ["class", "warlock", "mystic-arcanum-6"], "void-collapse", multiPackOptions);
+    const picked = select(entity, ["class", "warlock", "levels", "level-11", "mystic-arcanum-spell-level-6"], "void-collapse", multiPackOptions);
     const warlockCasting = evaluate(picked, multiPackOptions).built.spellcasting[0];
     expect(warlockCasting.specialSpells.find((s) => s.spell === "void-collapse")).toEqual({
       spell: "void-collapse",
-      source: "mystic-arcanum-6",
+      source: "mystic-arcanum-spell-level-6",
       level: 6,
       uses: { amount: 1, recharge: "long-rest" },
       mysticArcanumLevel: 6,
@@ -539,19 +539,17 @@ describe("Mystic Arcanum across SRD 5.1 and enabled user packs (ORC-494)", () =>
   });
 
   it("gates Mystic Arcanum modifiers on Warlock class level for imported/un-cleaned entities", () => {
-    const imported = (level: number): Entity2014 => {
-      const levels = Array.from({ length: level }, (_, i) => ({ key: `level-${i + 1}` }));
-      const warlockSelections = [
-        { key: "levels", options: levels },
-        { key: "mystic-arcanum-6", option: { key: "circle-of-death" } },
-      ];
-      return { selections: [{ key: "class", options: [{ key: "warlock", selections: warlockSelections }] }] };
-    };
-
-    const at5 = evaluate(imported(5), PACK_OPTIONS);
+    const arcanum11 = { key: "level-11", selections: [{ key: "mystic-arcanum-spell-level-6", option: { key: "circle-of-death" } }] };
+    const warlockWith = (levels: Array<{ key: string; selections?: { key: string; option: { key: string } }[] }>): Entity2014 => ({
+      selections: [{ key: "class", options: [{ key: "warlock", selections: [{ key: "levels", options: levels }] }] }],
+    });
+    // Put level-11 (with a 6th-level arcanum pick) before levels 1..5 so the option is active while classLevels.warlock === 5.
+    const at5 = evaluate(warlockWith([arcanum11, ...Array.from({ length: 5 }, (_, i) => ({ key: `level-${i + 1}` }))]), PACK_OPTIONS);
+    expect(at5.built.classLevels.warlock).toBe(5);
+    expect(at5.problems.filter((p) => p.kind === "unknown-choice")).toEqual([]);
     expect(at5.built.spellcasting[0].specialSpells.some((s) => s.spell === "circle-of-death")).toBe(false);
 
-    const at11 = evaluate(imported(11), PACK_OPTIONS);
+    const at11 = evaluate(warlockWith([...Array.from({ length: 10 }, (_, i) => ({ key: `level-${i + 1}` })), arcanum11]), PACK_OPTIONS);
     expect(at11.problems).toEqual([]);
     expect(at11.built.spellcasting[0].specialSpells.some((s) => s.spell === "circle-of-death")).toBe(true);
   });

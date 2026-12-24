@@ -74,6 +74,8 @@ export interface Selection<S> {
   /** null for no maximum. */
   max: number | null;
   multiselect: boolean;
+  /** When true on a multiselect, the same option key may be chosen more than once up to `max`. */
+  allowDuplicates?: boolean;
   /** The options are taken in order, as class levels are. */
   sequential: boolean;
   /** An option counts as chosen only when it has a value. */

@@ -113,7 +113,8 @@ describe("edition chunk isolation", () => {
     resetSrd51ForTest();
     resetSrd52ForTest();
 
-    expect(listRecords("classes", OPTS_2014)).toEqual([]);
+    expect(listRecords("classes", OPTS_2014).length).toBe(12);
+    expect(listRecords("subclasses", OPTS_2014).length).toBe(12);
     expect(listRecords("equipment", OPTS_2014).length).toBe(162);
 
     expect(isSrd51Loaded()).toBe(true);

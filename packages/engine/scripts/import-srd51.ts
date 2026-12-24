@@ -40,6 +40,7 @@ import {
   TOOLS_2014,
   WEAPON_PROPERTIES_2014,
 } from "./srd51-catalogs.ts";
+import { buildSrd51ClassesAndSubclasses } from "./srd51-classes.ts";
 import { SRD51_MISSING_ARMOR_COSTS, SRD51_MISSING_EQUIPMENT_COSTS, SRD51_MISSING_WEAPON_COSTS } from "./srd51-costs.ts";
 import { MAGIC_ITEM_EXTRA_MODIFIERS, MAGIC_ITEM_TRAITS } from "./srd51-magic-item-modifiers.ts";
 import {
@@ -508,6 +509,7 @@ function main(): void {
   const equipByKey = new Map(equipment.map((e) => [e.key, e]));
   const magicItems = convertMagicItems(readDmvJson("magic-items.json"), armorByKey, weaponByKey, equipByKey);
   const spells = convertSpells(readDmvJson("spells.json"), SRD51_SPELL_CLASSES);
+  const { classes, subclasses } = buildSrd51ClassesAndSubclasses();
 
   const pack: Pack2014 = {
     format: FORMAT,
@@ -542,8 +544,8 @@ function main(): void {
     featPrerequisites: FEAT_PREREQUISITES_2014,
     exhaustionLevels: EXHAUSTION_LEVELS_2014,
     deathSaveRules: DEATH_SAVE_RULES_2014,
-    classes: [],
-    subclasses: [],
+    classes,
+    subclasses,
     races: [],
     subraces: [],
     backgrounds: [],
@@ -577,6 +579,8 @@ function main(): void {
       equipmentConsumed: equipment.filter((e) => e.consumed === true).length,
       languages: languages.length,
       tools: TOOLS_2014.length,
+      classes: classes.length,
+      subclasses: subclasses.length,
       spells: spells.length,
       cantripsWithAttack: spells.filter((s) => s.level === 0 && s.attack !== undefined).length,
     },

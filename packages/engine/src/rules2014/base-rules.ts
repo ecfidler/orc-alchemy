@@ -4,7 +4,9 @@
 
 import type { Base, Modifier, Reader } from "../core/modifiers.ts";
 import {
+  ABILITIES_2014,
   type Ability2014,
+  ADD_ORDER_2014,
   abilityModifier2014,
   type Built2014,
   CARRY_SIZE_FACTORS,
@@ -14,6 +16,7 @@ import {
   type Coins,
   clampAbilityScore,
   type EncumbranceStatus2014,
+  type Feature2014,
   forEachAbility2014,
   type HitPointsLevel2014,
   MAX_ABILITY_SCORE,
@@ -23,7 +26,8 @@ import {
   SKILLS_2014,
   type Skill2014,
 } from "./built.ts";
-import { type AcSummary2014, computeArmorClass2014, computeUnarmedAttack2014, computeWeaponAttack2014 } from "./combat.ts";
+import { type AcSummary2014, computeArmorClass2014, computeMartialArtsUnarmed2014, computeUnarmedAttack2014, computeWeaponAttack2014 } from "./combat.ts";
+import { type ResolveFeaturesInput2014, resolveFeaturesAndResources2014 } from "./resources.ts";
 import { pactSlots2014, type SlotContribution2014, spellSlots2014 } from "./spell-slots.ts";
 
 /** Returns a complete five-coin record with missing denominations defaulted to 0. */
@@ -187,14 +191,28 @@ export const base2014: Base<Built2014> = {
       }),
     );
   }),
-  classHitPoints: m2014.derived(["hitPointsPerLevel"], (q) => {
+  classHitPoints: m2014.derived(["hitPointsPerLevel", "hpPerLevelBonuses", "classLevels"], (q) => {
     const totals: Record<string, number> = {};
     for (const entry of q("hitPointsPerLevel")) {
       totals[entry.classKey] = (totals[entry.classKey] ?? 0) + entry.total;
     }
+    const levels = q("classLevels");
+    for (const bonus of q("hpPerLevelBonuses")) {
+      const lvl = levels[bonus.classKey] ?? 0;
+      if (lvl > 0) totals[bonus.classKey] = (totals[bonus.classKey] ?? 0) + lvl * bonus.amount;
+    }
     return totals;
   }),
-  maxHitPoints: m2014.derived(["hitPointsPerLevel"], (q) => q("hitPointsPerLevel").reduce((sum, entry) => sum + entry.total, 0)),
+  maxHitPoints: m2014.derived(["hitPointsPerLevel", "hpPerLevelBonuses", "classLevels", "totalLevel"], (q) => {
+    let total = q("hitPointsPerLevel").reduce((sum, entry) => sum + entry.total, 0);
+    const levels = q("classLevels");
+    const charLevel = q("totalLevel");
+    for (const bonus of q("hpPerLevelBonuses")) {
+      const count = bonus.classKey === "*" ? charLevel : (levels[bonus.classKey] ?? 0);
+      total += count * bonus.amount;
+    }
+    return total;
+  }),
   hitPointDice: m2014.derived(["classLevels", "hitDice"], (q) => {
     const dice: Record<string, number> = {};
     const hitDice = q("hitDice");
@@ -258,11 +276,24 @@ export const base2014: Base<Built2014> = {
       "twoWeaponFighting",
       "mainHandWeapon",
       "offHandWeapon",
+      "shield",
+      "archeryBonus",
+      "duelingBonus",
+      "martialArtsDie",
+      "wornArmorStats",
+      "shieldStats",
     ],
     (q) => {
       const scores = q("abilities");
       const proficiencyBonus = q("proficiencyBonus");
-      const attacks = q("weapons").map((weapon) =>
+      const activeMartialArtsDie = !q("wornArmorStats") && !q("shieldStats") ? q("martialArtsDie") : null;
+      const seenWeapons = new Set<string>();
+      const uniqueWeapons = q("weapons").filter((weapon) => {
+        if (seenWeapons.has(weapon.key)) return false;
+        seenWeapons.add(weapon.key);
+        return true;
+      });
+      const attacks = uniqueWeapons.map((weapon) =>
         computeWeaponAttack2014(weapon, {
           scores,
           proficiencyBonus,
@@ -271,10 +302,15 @@ export const base2014: Base<Built2014> = {
           twoWeaponFighting: q("twoWeaponFighting"),
           mainHandWeapon: q("mainHandWeapon"),
           offHandWeapon: q("offHandWeapon"),
+          shield: q("shield"),
+          archeryBonus: q("archeryBonus"),
+          duelingBonus: q("duelingBonus"),
+          martialArtsDie: activeMartialArtsDie,
         }),
       );
-      const unarmed = q("unarmedAttacks").map((entry) => computeUnarmedAttack2014(entry, scores, proficiencyBonus));
-      return [...attacks, ...unarmed];
+      const unarmed = q("unarmedAttacks").map((entry) => computeUnarmedAttack2014(entry, scores, proficiencyBonus, activeMartialArtsDie));
+      const martialArtsStrike = activeMartialArtsDie !== null ? [computeMartialArtsUnarmed2014(activeMartialArtsDie, scores, proficiencyBonus)] : [];
+      return [...attacks, ...unarmed, ...martialArtsStrike];
     },
   ),
   cantripAttacks: [],
@@ -283,6 +319,21 @@ export const base2014: Base<Built2014> = {
   // Features and resources
   features: [],
   resources: [],
+
+  // Class mechanic accumulators
+  pendingFeatures: [],
+  pendingResources: [],
+  slotCostTags: [],
+  hpPerLevelBonuses: [],
+  archeryBonus: 0,
+  duelingBonus: 0,
+  conditionalSpeedBonuses: [],
+  jackOfAllTrades: false,
+  remarkableAthlete: false,
+  allSaveBonusAbilities: [],
+  martialArtsDie: null,
+  sneakAttackDice: 0,
+  shortRestRecoveries: [],
 
   // Spellcasting
   spellcasterSources: [],
@@ -335,13 +386,90 @@ function withBonus<K extends string>(scores: Readonly<Record<K, number>>, keys: 
   return result;
 }
 
+const PHYSICAL_ABILITIES = new Set<Ability2014>(["str", "dex", "con"]);
+
+function activeConditionalSpeedBonus(q: Reader<Built2014>): number {
+  const armor = q("wornArmorStats");
+  const shield = q("shieldStats");
+  let total = 0;
+  for (const bonus of q("conditionalSpeedBonuses")) {
+    if (bonus.condition === "always") total += bonus.amount;
+    else if (bonus.condition === "no-heavy-armor" && armor?.category !== "heavy") total += bonus.amount;
+    else if (bonus.condition === "unarmored-no-shield" && !armor && !shield) total += bonus.amount;
+  }
+  return total;
+}
+
+function halfProficiencyCheckBonus(jackOfAllTrades: boolean, remarkableAthlete: boolean, ability: Ability2014, pb: number): number {
+  const joat = jackOfAllTrades ? Math.floor(pb / 2) : 0;
+  const ra = remarkableAthlete && PHYSICAL_ABILITIES.has(ability) ? Math.ceil(pb / 2) : 0;
+  return Math.max(joat, ra);
+}
+
+function applyHalfProficiencyToSkills(bonuses: Readonly<Record<Skill2014, number>>, q: Reader<Built2014>): Record<Skill2014, number> {
+  const proficient = new Set(q("skillProficiencies"));
+  const joat = q("jackOfAllTrades");
+  const ra = q("remarkableAthlete");
+  const pb = q("proficiencyBonus");
+  const result: Record<Skill2014, number> = { ...bonuses };
+  for (const [skill, ability] of Object.entries(SKILLS_2014) as [Skill2014, Ability2014][]) {
+    if (proficient.has(skill)) continue;
+    result[skill] += halfProficiencyCheckBonus(joat, ra, ability, pb);
+  }
+  return result;
+}
+
+function allSaveAbilityBonus(q: Reader<Built2014>): number {
+  const mods = q("abilityModifiers");
+  let total = 0;
+  for (const entry of q("allSaveBonusAbilities")) {
+    total += Math.max(entry.min, mods[entry.ability]);
+  }
+  return total;
+}
+
+const FEATURE_RESOLVE_DEPS = [
+  "pendingFeatures",
+  "pendingResources",
+  "slotCostTags",
+  "classLevels",
+  "totalLevel",
+  "proficiencyBonus",
+  "abilityModifiers",
+] as const;
+
+function buildFeatureResolveInput(existingFeatures: readonly Feature2014[], q: Reader<Built2014>): ResolveFeaturesInput2014 {
+  return {
+    existingFeatures,
+    pendingFeatures: q("pendingFeatures"),
+    pendingResources: q("pendingResources"),
+    slotCostTags: q("slotCostTags"),
+    classLevels: q("classLevels"),
+    totalLevel: q("totalLevel"),
+    proficiencyBonus: q("proficiencyBonus"),
+    abilityModifiers: q("abilityModifiers"),
+  };
+}
+
 /** Universal 2014 rules applied to every character (emits structured contributions). */
 export const RULES_2014: readonly Modifier<Built2014>[] = [
   m2014.update("coins", (current) => normalizeCoins(current), { name: "Normalize coins" }),
+  m2014.add("speed", (q) => activeConditionalSpeedBonus(q), {
+    deps: ["conditionalSpeedBonuses", "wornArmorStats", "shieldStats"],
+    when: (q) => activeConditionalSpeedBonus(q) !== 0,
+    order: ADD_ORDER_2014,
+    name: "Speed Bonus",
+  }),
   m2014.update("saveBonuses", (scores, q) => withBonus(scores, q("savingThrowProficiencies"), q("proficiencyBonus")), {
     deps: ["savingThrowProficiencies", "proficiencyBonus"],
     when: (q) => q("savingThrowProficiencies").length > 0,
     name: "Proficiency Bonus",
+  }),
+  m2014.update("saveBonuses", (scores, q) => withBonus(scores, ABILITIES_2014, allSaveAbilityBonus(q)), {
+    deps: ["allSaveBonusAbilities", "abilityModifiers"],
+    when: (q) => q("allSaveBonusAbilities").length > 0 && allSaveAbilityBonus(q) !== 0,
+    order: ADD_ORDER_2014,
+    name: "Aura of Protection",
   }),
   m2014.update("skillBonuses", (bonuses, q) => withBonus(bonuses, q("skillProficiencies"), q("proficiencyBonus")), {
     deps: ["skillProficiencies", "proficiencyBonus"],
@@ -362,4 +490,28 @@ export const RULES_2014: readonly Modifier<Built2014>[] = [
       name: "Expertise",
     },
   ),
+  m2014.update("skillBonuses", (bonuses, q) => applyHalfProficiencyToSkills(bonuses, q), {
+    deps: ["jackOfAllTrades", "remarkableAthlete", "skillProficiencies", "proficiencyBonus"],
+    when: (q) => q("jackOfAllTrades") || q("remarkableAthlete"),
+    order: ADD_ORDER_2014,
+    name: "Half Proficiency",
+  }),
+  m2014.add("initiative", (q) => halfProficiencyCheckBonus(q("jackOfAllTrades"), q("remarkableAthlete"), "dex", q("proficiencyBonus")), {
+    deps: ["jackOfAllTrades", "remarkableAthlete", "proficiencyBonus"],
+    when: (q) => q("jackOfAllTrades") || q("remarkableAthlete"),
+    order: ADD_ORDER_2014,
+    name: "Half Proficiency",
+  }),
+  m2014.update("features", (current, q) => resolveFeaturesAndResources2014(buildFeatureResolveInput(current, q)).features, {
+    deps: FEATURE_RESOLVE_DEPS,
+    when: (q) => q("pendingFeatures").length > 0 || q("pendingResources").length > 0 || q("slotCostTags").length > 0,
+    order: ADD_ORDER_2014,
+    name: "Class Features and Resources",
+  }),
+  m2014.update("resources", (current, q) => [...current, ...resolveFeaturesAndResources2014(buildFeatureResolveInput(q("features"), q)).resources], {
+    deps: ["features", ...FEATURE_RESOLVE_DEPS],
+    when: (q) => q("pendingResources").length > 0,
+    order: ADD_ORDER_2014,
+    name: "Class Resources",
+  }),
 ];

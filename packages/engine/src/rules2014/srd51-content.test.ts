@@ -543,3 +543,47 @@ describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
     }
   });
 });
+
+describe("ORC-240 all 12 SRD 5.1 classes and 12 subclasses prose and 1-20 tables", () => {
+  const EXPECTED_CLASSES = ["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"];
+  const EXPECTED_SUBCLASSES = [
+    "champion",
+    "circle-of-the-land",
+    "college-of-lore",
+    "draconic-bloodline",
+    "hunter",
+    "life-domain",
+    "oath-of-devotion",
+    "path-of-the-berserker",
+    "school-of-evocation",
+    "the-fiend",
+    "thief",
+    "way-of-the-open-hand",
+  ];
+
+  it("exposes all 12 classes and 12 subclasses via listRecords and getRecord with full prose and 20-row tables", () => {
+    const classes = listRecords("classes", { rules: "2014" });
+    const subclasses = listRecords("subclasses", { rules: "2014" });
+    expect(classes.map((c) => c.key).sort()).toEqual(EXPECTED_CLASSES);
+    expect(subclasses.map((s) => s.key).sort()).toEqual(EXPECTED_SUBCLASSES);
+
+    for (const key of EXPECTED_CLASSES) {
+      const rec = getRecord("classes", key, { rules: "2014" });
+      expect(rec?.key).toBe(key);
+      expect(rec?.description?.length).toBeGreaterThan(20);
+      expect(rec?.facts?.hitDie).toMatch(/^d(6|8|10|12)$/);
+      expect(rec?.proficiencies?.savingThrows.length).toBeGreaterThan(0);
+      expect(rec?.table?.rows).toHaveLength(20);
+      expect(rec?.subclassTitle?.length).toBeGreaterThan(0);
+      expect(rec?.features?.length).toBeGreaterThan(0);
+    }
+
+    for (const key of EXPECTED_SUBCLASSES) {
+      const rec = getRecord("subclasses", key, { rules: "2014" });
+      expect(rec?.key).toBe(key);
+      expect(EXPECTED_CLASSES).toContain(rec?.classKey);
+      expect(rec?.description?.length).toBeGreaterThan(20);
+      expect(rec?.features?.length).toBeGreaterThan(0);
+    }
+  });
+});
