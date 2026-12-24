@@ -3,8 +3,8 @@
 // while the character has feats to pick, the list with a detail panel of the Background step (OptionList).
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { EntryText } from "../compendium/EntryText.tsx";
-import { PlainText, useLoaded } from "../compendium/entry-parts.tsx";
+import { useLoaded } from "../compendium/entry-parts.tsx";
+import { featText, type OptionText } from "../compendium/option-text.ts";
 import { loadSrdText } from "../compendium/srd-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { FEAT_TYPE, unqualify } from "../engine/content.ts";
@@ -22,6 +22,7 @@ import { SectionLevelProvider, useStepFrame } from "./builder-context.tsx";
 import { type Customizable, type Customize, CustomizeButton, customizableFor, useCustomize } from "./CustomizeDialog.tsx";
 import { BlockFrame, BlockSection, BlockTitle, OptionList, OTHER_STEPS_TITLE, OtherSteps } from "./MainPick.tsx";
 import { OptionDetailView, useOptionPack } from "./OptionDetail.tsx";
+import { TextView } from "./OptionTextPick.tsx";
 import { usePick } from "./SelectionControl.tsx";
 import { Heading } from "./selection-heading.tsx";
 
@@ -178,7 +179,7 @@ function FeatBlock({ selection, feat, customize, pack, aboutRef, onRemove, busy,
 /** The facts and the text of a feat for its detail. */
 interface FeatText {
   facts: DetailFact[];
-  text: ReactNode;
+  text: OptionText | undefined;
 }
 
 /**
@@ -194,19 +195,19 @@ function useFeatText(key: string): FeatText | null {
   const builtIn = origin.from === "built-in";
   const { value: srdFeats } = useLoaded(builtIn ? "feats" : undefined, () => loadSrdText("feats"));
   const races = useMemo(() => raceNames(content), [content]);
+  const text = featText({ homebrew, custom }, srdFeats ?? [], key);
   if (origin.from !== "built-in") {
     const { item } = origin;
-    const description = item["~:description"];
     const facts: DetailFact[] = [];
     const prerequisite = featPrereqText(item, (race) => races.get(race) ?? keyToName(unqualify(race)));
     const increase = featIncreaseText(item);
     if (prerequisite) facts.push({ label: "Prerequisite", value: prerequisite });
     if (increase) facts.push({ label: "Ability score increase", value: increase });
-    return { facts, text: typeof description === "string" && description.trim() !== "" ? <PlainText text={description} /> : null };
+    return { facts, text };
   }
   const srd = srdFeats?.find((feat) => feat.key === key);
   if (srd === undefined) return null;
-  return { facts: srd.prerequisite ? [{ label: "Prerequisite", value: srd.prerequisite }] : [], text: <EntryText blocks={srd.description} /> };
+  return { facts: srd.prerequisite ? [{ label: "Prerequisite", value: srd.prerequisite }] : [], text };
 }
 
 /** The detail of the feat with the key and the name, in the panel, the modal of a narrow part, and About. */
@@ -214,7 +215,7 @@ export function FeatDetail({ optionKey, name, pack, place }: { optionKey: string
   const text = useFeatText(optionKey);
   return (
     <OptionDetailView name={name} pack={pack} detail={text && { description: "", facts: text.facts, traits: [] }} place={place}>
-      {text?.text && <div className="text-[16px]">{text.text}</div>}
+      {text?.text && <TextView text={text.text} />}
     </OptionDetailView>
   );
 }

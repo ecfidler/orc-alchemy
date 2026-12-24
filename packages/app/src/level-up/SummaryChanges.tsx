@@ -1,5 +1,6 @@
 // The list of the Summary (docs/design/level-up.md, "The Summary"): what the level changes on the sheet, in one column of
 // groups. It is built while the page Summary is open only, because each sheet takes time ("Speed").
+// SummaryFeatures.tsx has the features.
 import { Button } from "@orc-alchemy/ui";
 import { type ReactNode, useId, useMemo, useState } from "react";
 import { engine } from "../engine/engine.ts";
@@ -11,6 +12,8 @@ import { useBuilderContent } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { FromTo } from "./FromTo.tsx";
 import type { LevelUpFrame } from "./frame.ts";
+import { NewFeatures, ScaledFeatures } from "./SummaryFeatures.tsx";
+import { SummaryGroup } from "./SummaryGroup.tsx";
 
 /** What changes from the sheet of the open character to the sheet that the end of the popup gives. */
 function useSheetChanges({ before, after }: LevelUpFrame): SheetChanges {
@@ -20,27 +23,26 @@ function useSheetChanges({ before, after }: LevelUpFrame): SheetChanges {
 }
 
 export function SummaryChanges({ frame }: { frame: LevelUpFrame }) {
-  const { numbers } = useSheetChanges(frame);
+  const { newFeatures, scaledFeatures, numbers } = useSheetChanges(frame);
   return (
-    <Group title="Numbers">
-      {numbers.map((line) => (
-        <NumberRow key={line.label} line={line} />
-      ))}
-    </Group>
+    <>
+      <NewFeatures frame={frame} sheet={newFeatures} />
+      <ScaledFeatures features={scaledFeatures} />
+      <Lines title="Numbers">
+        {numbers.map((line) => (
+          <NumberRow key={line.label} line={line} />
+        ))}
+      </Lines>
+    </>
   );
 }
 
-/** A group of the list, with its lines. A group with no line does not show. */
-function Group({ title, children }: { title: string; children: ReactNode[] }) {
-  const id = useId();
-  if (children.length === 0) return null;
+/** A group of lines. */
+function Lines({ title, children }: { title: string; children: ReactNode[] }) {
   return (
-    <section aria-labelledby={id} className="space-y-1.5">
-      <h3 id={id} className="border-b border-rule-strong pb-0.5 font-sans text-[12px] font-semibold tracking-[0.08em] text-ink-muted uppercase">
-        {title}
-      </h3>
+    <SummaryGroup title={title} isEmpty={children.length === 0}>
       <ul className="divide-y divide-rule">{children}</ul>
-    </section>
+    </SummaryGroup>
   );
 }
 

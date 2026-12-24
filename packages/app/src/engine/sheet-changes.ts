@@ -54,7 +54,9 @@ const featurePairs = (before: Sheet, after: Sheet): FeaturePair[] => pairs(allFe
 /** The features that are only the choice itself (spec, "New features"): what the player picked shows in their place. */
 const CHOICES = /^(ability score improvement|expertise|(additional )?magical secrets|bonus proficiencies|mystic arcanum( \(level \d\))?)$/i;
 
-const isChoice = ({ name }: SheetFeature, sheet: Sheet) => CHOICES.test(name) || sheet.classes.some((c) => name === `${c.name} Subclass`);
+export const isChoiceName = (name: string) => CHOICES.test(name);
+
+const isChoice = ({ name }: SheetFeature, sheet: Sheet) => isChoiceName(name) || sheet.classes.some((c) => name === `${c.name} Subclass`);
 
 /** The new features. A new special attack has a feature with its name, as Martial Arts; one with no such feature is new too. */
 function newFeatures(before: Sheet, after: Sheet, features: readonly FeaturePair[]): SheetFeature[] {

@@ -28,7 +28,7 @@ export function blocksText(blocks: readonly Block[]): string {
   return blocks
     .flatMap((block) => {
       if (typeof block === "string") return [unmarked(block)];
-      if ("lead" in block) return [`${unmarked(block.lead)}. ${unmarked(block.text)}`];
+      if ("lead" in block) return [`${unmarked(block.lead).replace(/(\w)$/, "$1.")} ${unmarked(block.text)}`];
       if ("list" in block) return block.list.map(unmarked);
       return [];
     })
@@ -36,21 +36,30 @@ export function blocksText(blocks: readonly Block[]): string {
 }
 
 /** A name to look up. The engine, a record and the SRD text can differ in the apostrophe, the hyphen, and the period after a lead. */
-const plainName = (name: string) => name.replace(/\.$/, "").replaceAll("\u2019", "'").replaceAll("-", " ").toLowerCase();
+export const plainName = (name: string) => name.replace(/\.$/, "").replaceAll("\u2019", "'").replaceAll("-", " ").toLowerCase();
 
 /** The name in a small heading. */
-const headingOf = (block: Block) => (typeof block === "object" && "heading" in block ? block.heading : undefined);
+export const headingOf = (block: Block) => (typeof block === "object" && "heading" in block ? block.heading : undefined);
 
-/**
- * The part of a feature of the class, or of one of its subclasses, under the name: the blocks from the one that `startOf`
- * gives the name for, to the next one that it gives a name for. The first feature that has the name counts.
- */
+/** Where a part of a text is: its first block, and the block after its last one. */
+export interface PartRange {
+  from: number;
+  to: number;
+}
+
+/** The part of the text under the name: from the block that `startOf` gives the name for, to the next one that it gives a name for. */
+export function partRange(text: readonly Block[], name: string, startOf: (block: Block) => string | undefined): PartRange | undefined {
+  const from = text.findIndex((block) => plainName(startOf(block) ?? "") === plainName(name));
+  if (from < 0) return undefined;
+  const next = text.findIndex((block, i) => i > from && startOf(block) !== undefined);
+  return { from, to: next < 0 ? text.length : next };
+}
+
+/** The part of a feature of the class, or of one of its subclasses, under the name (partRange). The first feature that has the name counts. */
 export function srdFeaturePart(srd: SrdClass, name: string, startOf: (block: Block) => string | undefined): Block[] | undefined {
   for (const { text } of [...srd.features, ...srd.subclasses.flatMap((s) => s.features)]) {
-    const at = text.findIndex((block) => plainName(startOf(block) ?? "") === plainName(name));
-    if (at < 0) continue;
-    const end = text.findIndex((block, i) => i > at && startOf(block) !== undefined);
-    return text.slice(at, end < 0 ? undefined : end);
+    const range = partRange(text, name, startOf);
+    if (range) return text.slice(range.from, range.to);
   }
   return undefined;
 }

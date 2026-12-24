@@ -5,8 +5,8 @@ import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "../engine/abilities.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { sheetChanges } from "../engine/sheet-changes.ts";
-import { character, type Picks } from "../engine/test-level-up.ts";
-import { closeApp, lastDraft, openHitPoints, openPage, openPopup, openSummary, pickInDraft, popup, press } from "./test-level-up-popup.tsx";
+import { character } from "../engine/test-level-up.ts";
+import { closeApp, hero, lastDraft, openHitPoints, openPage, openPopup, openSummary, popup, press, read, summaryOf } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
 vi.mock("../engine/sheet-changes.ts", { spy: true });
@@ -16,23 +16,6 @@ beforeEach(() => {
   vi.mocked(sheetChanges).mockClear();
 });
 afterEach(closeApp);
-
-const hero = (classKey: string, level: number, picks: Picks = {}) => setBaseScores(character(classKey, level, picks), "standard-scores", STANDARD_SCORES);
-
-/** Opens the Summary of the next level of the character, with the picks in the draft. */
-async function summaryOf(entity: StrictEntity, picks: Picks = {}) {
-  await openPage(entity);
-  await openHitPoints();
-  pickInDraft(picks);
-  openSummary();
-}
-
-/** The text that a screen reader reads: without the parts that are hidden from it. */
-function read(element: Element) {
-  const copy = element.cloneNode(true) as Element;
-  for (const hidden of copy.querySelectorAll("[aria-hidden]")) hidden.remove();
-  return copy.textContent!.replace(/\s+/g, " ").trim();
-}
 
 const numbers = () => within(popup()).getByRole("region", { name: "Numbers" });
 /** The line of Numbers that starts with the label, or undefined. */

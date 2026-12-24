@@ -23,6 +23,7 @@ export interface LevelUpFrame {
   before: LevelUpState;
   /** The draft as it is now. */
   after: LevelUpState;
+  classKey: string;
   className: string;
   /** The new level of the class. */
   level: number;
