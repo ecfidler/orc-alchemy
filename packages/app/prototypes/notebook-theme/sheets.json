@@ -1,0 +1,1406 @@
+{
+  "wizard": {
+    "name": "Fimble Nackle",
+    "portrait": null,
+    "playerName": null,
+    "factionName": null,
+    "factionImage": null,
+    "race": "Gnome",
+    "subrace": "Rock Gnome",
+    "background": "Acolyte",
+    "alignment": "Chaotic Good",
+    "classes": [{ "key": "wizard", "name": "Wizard", "level": 5, "hitDie": 6, "subclass": "School of Evocation" }],
+    "totalLevel": 5,
+    "xp": 6500,
+    "abilities": [
+      { "ability": "str", "score": 8, "modifier": -1, "save": -1, "saveProficient": false },
+      { "ability": "dex", "score": 14, "modifier": 2, "save": 2, "saveProficient": false },
+      { "ability": "con", "score": 15, "modifier": 2, "save": 2, "saveProficient": false },
+      { "ability": "int", "score": 19, "modifier": 4, "save": 7, "saveProficient": true },
+      { "ability": "wis", "score": 12, "modifier": 1, "save": 4, "saveProficient": true },
+      { "ability": "cha", "score": 10, "modifier": 0, "save": 0, "saveProficient": false }
+    ],
+    "proficiencyBonus": 3,
+    "initiative": 2,
+    "passivePerception": 11,
+    "skills": [
+      { "key": "acrobatics", "name": "Acrobatics", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "animal-handling", "name": "Animal Handling", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "arcana", "name": "Arcana", "ability": "int", "bonus": 7, "proficient": true, "expertise": false },
+      { "key": "athletics", "name": "Athletics", "ability": "str", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "deception", "name": "Deception", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "history", "name": "History", "ability": "int", "bonus": 4, "proficient": false, "expertise": false },
+      { "key": "insight", "name": "Insight", "ability": "wis", "bonus": 4, "proficient": true, "expertise": false },
+      { "key": "intimidation", "name": "Intimidation", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "investigation", "name": "Investigation", "ability": "int", "bonus": 7, "proficient": true, "expertise": false },
+      { "key": "medicine", "name": "Medicine", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "nature", "name": "Nature", "ability": "int", "bonus": 4, "proficient": false, "expertise": false },
+      { "key": "perception", "name": "Perception", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "performance", "name": "Performance", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "persuasion", "name": "Persuasion", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "religion", "name": "Religion", "ability": "int", "bonus": 7, "proficient": true, "expertise": false },
+      { "key": "sleight-of-hand", "name": "Sleight of Hand", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "stealth", "name": "Stealth", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "survival", "name": "Survival", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false }
+    ],
+    "armorClass": 12,
+    "armorClassOptions": [{ "armor": null, "shield": null, "ac": 12, "worn": false, "shown": true }],
+    "maxHitPoints": 32,
+    "baseMaxHitPoints": 32,
+    "currentHitPoints": null,
+    "tempHitPoints": 0,
+    "deathSaves": { "successes": 0, "failures": 0 },
+    "exhaustion": 0,
+    "concentration": null,
+    "inspiration": false,
+    "conditions": [],
+    "conditionImmune": [],
+    "hitDice": [{ "die": 6, "total": 5, "left": 5 }],
+    "speeds": [{ "feet": 25, "label": null }],
+    "speedCause": null,
+    "darkvision": 60,
+    "numberOfAttacks": 1,
+    "weaponAttacks": [
+      { "key": "dagger", "name": "Dagger", "attackBonus": 5, "damageModifier": 2, "offHandDamageModifier": 0, "proficient": true },
+      { "key": "quarterstaff", "name": "Quarterstaff", "attackBonus": 2, "damageModifier": -1, "offHandDamageModifier": null, "proficient": true }
+    ],
+    "specialAttacks": [],
+    "resistances": [],
+    "immunities": [],
+    "conditionImmunities": [],
+    "vulnerabilities": [],
+    "languages": ["Common", "Dwarvish", "Elvish", "Gnomish"],
+    "tools": [{ "key": "tinkers-tools", "name": "Tinkers Tools", "bonus": 3, "expertise": false }],
+    "weaponProficiencies": ["Crossbow Light", "Dagger", "Dart", "Quarterstaff", "Sling"],
+    "armorProficiencies": [],
+    "spellcasting": {
+      "slots": [{ "level": 1, "count": 4, "spent": 0 }, { "level": 2, "count": 3, "spent": 0 }, { "level": 3, "count": 2, "spent": 0 }],
+      "pact": null,
+      "casters": [{ "name": "Wizard", "ability": "int", "saveDc": 15, "attackBonus": 7, "prepares": true, "canPrepare": 9 }],
+      "byLevel": [
+        {
+          "level": 0,
+          "spells": [
+            { "key": "acid-splash", "name": "Acid Splash", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            { "key": "chill-touch", "name": "Chill Touch", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "dancing-lights",
+              "name": "Dancing Lights",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "fire-bolt", "name": "Fire Bolt", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": false, "castNote": null }
+          ]
+        },
+        {
+          "level": 1,
+          "spells": [
+            { "key": "alarm", "name": "Alarm", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": true, "castNote": null },
+            {
+              "key": "burning-hands",
+              "name": "Burning Hands",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "charm-person",
+              "name": "Charm Person",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            { "key": "color-spray", "name": "Color Spray", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": true, "castNote": null },
+            {
+              "key": "comprehend-languages",
+              "name": "Comprehend Languages",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "detect-magic",
+              "name": "Detect Magic",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "disguise-self",
+              "name": "Disguise Self",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "expeditious-retreat",
+              "name": "Expeditious Retreat",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "spells": [
+            { "key": "alter-self", "name": "Alter Self", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": true, "castNote": null },
+            { "key": "arcane-lock", "name": "Arcane Lock", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "blindness-deafness",
+              "name": "Blindness Deafness",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "blur", "name": "Blur", "source": "Wizard", "ability": "int", "alwaysPrepared": false, "prepared": false, "castNote": null }
+          ]
+        },
+        {
+          "level": 3,
+          "spells": [
+            {
+              "key": "animate-dead",
+              "name": "Animate Dead",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "bestow-curse",
+              "name": "Bestow Curse",
+              "source": "Wizard",
+              "ability": "int",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            }
+          ]
+        }
+      ],
+      "knownModes": { "Wizard": "acquire" }
+    },
+    "features": {
+      "actions": [],
+      "bonusActions": [],
+      "reactions": [],
+      "traits": [
+        {
+          "id": "class/wizard/Arcane Recovery",
+          "source": { "kind": "class", "key": "wizard" },
+          "level": 1,
+          "type": "none",
+          "name": "Arcane Recovery",
+          "text": "When you finish a short rest, regain spell slots totalling no more than 3, and each must be 5th level or lower.",
+          "uses": { "amount": 1, "recharge": "Dawn", "units": "orcpub.dnd.e5.units/day", "name": "Arcane Recovery", "spent": 0 }
+        },
+        {
+          "id": "race/Artificer's Lore",
+          "source": { "kind": "race" },
+          "level": null,
+          "type": "none",
+          "name": "Artificer's Lore",
+          "text": "Add 2X prof bonus on magical, alchemical, or technological item-related history checks."
+        },
+        {
+          "id": "class/wizard/Evocation Savant",
+          "source": { "kind": "class", "key": "wizard", "subclass": "school-of-evocation" },
+          "level": 2,
+          "type": "none",
+          "name": "Evocation Savant",
+          "text": "Time and money to copy an evocation spell is halved."
+        },
+        {
+          "id": "race/Gnome Cunning",
+          "source": { "kind": "race" },
+          "level": null,
+          "type": "none",
+          "name": "Gnome Cunning",
+          "text": "Advantage on INT, WIS, and CHA saves against magic."
+        },
+        {
+          "id": "class/wizard/Sculpt Spells",
+          "source": { "kind": "class", "key": "wizard", "subclass": "school-of-evocation" },
+          "level": 2,
+          "type": "none",
+          "name": "Sculpt Spells",
+          "text": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
+        },
+        {
+          "id": "background/Shelter the Faithful",
+          "source": { "kind": "background" },
+          "level": null,
+          "type": "none",
+          "name": "Shelter the Faithful",
+          "text": "You and your companions can expect free healing at an establishment of your faith."
+        },
+        { "id": "race/Tinker", "source": { "kind": "race" }, "level": null, "type": "none", "name": "Tinker", "text": "Construct tiny clockwork devices." }
+      ]
+    },
+    "equipment": {
+      "weapons": [
+        { "key": "dagger", "name": "Dagger", "quantity": 2, "equipped": true },
+        { "key": "quarterstaff", "name": "Quarterstaff", "quantity": 1, "equipped": true }
+      ],
+      "armor": [],
+      "magicItems": [],
+      "other": [
+        { "key": "amulet", "name": "Amulet", "quantity": 1, "equipped": true },
+        { "key": "backpack", "name": "Backpack", "quantity": 1, "equipped": true },
+        { "key": "bag-of-sand", "name": "Bag Of Sand", "quantity": 1, "equipped": true },
+        { "key": "book", "name": "Book", "quantity": 1, "equipped": true },
+        { "key": "clothes-common", "name": "Clothes Common", "quantity": 1, "equipped": true },
+        { "key": "component-pouch", "name": "Component Pouch", "quantity": 1, "equipped": true },
+        { "key": "incense", "name": "Incense", "quantity": 5, "equipped": true },
+        { "key": "ink", "name": "Ink", "quantity": 1, "equipped": true },
+        { "key": "ink-pen", "name": "Ink Pen", "quantity": 1, "equipped": true },
+        { "key": "knife-small", "name": "Knife Small", "quantity": 1, "equipped": true },
+        { "key": "parchment", "name": "Parchment", "quantity": 10, "equipped": true },
+        { "key": "pouch", "name": "Pouch", "quantity": 1, "equipped": true },
+        { "key": "prayer-book", "name": "Prayer Book", "quantity": 1, "equipped": true },
+        { "key": "spellbook", "name": "Spellbook", "quantity": 1, "equipped": true },
+        { "key": "vestements", "name": "Vestements", "quantity": 1, "equipped": true }
+      ],
+      "treasure": [{ "key": "gp", "name": "Gp", "quantity": 40, "equipped": true }]
+    },
+    "details": {
+      "personalityTraits": [],
+      "ideals": null,
+      "bonds": null,
+      "flaws": null,
+      "description": null,
+      "age": null,
+      "sex": null,
+      "height": null,
+      "weight": null,
+      "hair": null,
+      "eyes": null,
+      "skin": null,
+      "notes": null
+    },
+    "resources": {
+      "resources": [],
+      "counts": [],
+      "features": {
+        "actions": [],
+        "bonusActions": [],
+        "reactions": [],
+        "traits": [
+          {
+            "id": "class/wizard/Arcane Recovery",
+            "source": { "kind": "class", "key": "wizard" },
+            "level": 1,
+            "type": "none",
+            "name": "Arcane Recovery",
+            "text": "When you finish a short rest, regain spell slots totalling no more than 3, and each must be 5th level or lower.",
+            "uses": { "amount": 1, "recharge": "Dawn", "units": "orcpub.dnd.e5.units/day", "name": "Arcane Recovery", "spent": 0 }
+          },
+          {
+            "id": "race/Artificer's Lore",
+            "source": { "kind": "race" },
+            "level": null,
+            "type": "none",
+            "name": "Artificer's Lore",
+            "text": "Add 2X prof bonus on magical, alchemical, or technological item-related history checks."
+          },
+          {
+            "id": "class/wizard/Evocation Savant",
+            "source": { "kind": "class", "key": "wizard", "subclass": "school-of-evocation" },
+            "level": 2,
+            "type": "none",
+            "name": "Evocation Savant",
+            "text": "Time and money to copy an evocation spell is halved."
+          },
+          {
+            "id": "race/Gnome Cunning",
+            "source": { "kind": "race" },
+            "level": null,
+            "type": "none",
+            "name": "Gnome Cunning",
+            "text": "Advantage on INT, WIS, and CHA saves against magic."
+          },
+          {
+            "id": "class/wizard/Sculpt Spells",
+            "source": { "kind": "class", "key": "wizard", "subclass": "school-of-evocation" },
+            "level": 2,
+            "type": "none",
+            "name": "Sculpt Spells",
+            "text": "When you cast an evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 + the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save."
+          },
+          {
+            "id": "background/Shelter the Faithful",
+            "source": { "kind": "background" },
+            "level": null,
+            "type": "none",
+            "name": "Shelter the Faithful",
+            "text": "You and your companions can expect free healing at an establishment of your faith."
+          },
+          { "id": "race/Tinker", "source": { "kind": "race" }, "level": null, "type": "none", "name": "Tinker", "text": "Construct tiny clockwork devices." }
+        ]
+      },
+      "replaced": [],
+      "spent": {},
+      "oldKeys": []
+    }
+  },
+  "barbarian": {
+    "name": "Korga Stormhide",
+    "portrait": null,
+    "playerName": null,
+    "factionName": null,
+    "factionImage": null,
+    "race": "Human",
+    "subrace": "Tethyrian",
+    "background": "Acolyte",
+    "alignment": "Chaotic Neutral",
+    "classes": [{ "key": "barbarian", "name": "Barbarian", "level": 5, "hitDie": 12, "subclass": "Path of the Berserker" }],
+    "totalLevel": 5,
+    "xp": 6500,
+    "abilities": [
+      { "ability": "str", "score": 17, "modifier": 3, "save": 6, "saveProficient": true },
+      { "ability": "dex", "score": 14, "modifier": 2, "save": 2, "saveProficient": false },
+      { "ability": "con", "score": 16, "modifier": 3, "save": 6, "saveProficient": true },
+      { "ability": "int", "score": 9, "modifier": -1, "save": -1, "saveProficient": false },
+      { "ability": "wis", "score": 13, "modifier": 1, "save": 1, "saveProficient": false },
+      { "ability": "cha", "score": 11, "modifier": 0, "save": 0, "saveProficient": false }
+    ],
+    "proficiencyBonus": 3,
+    "initiative": 2,
+    "passivePerception": 11,
+    "skills": [
+      { "key": "acrobatics", "name": "Acrobatics", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "animal-handling", "name": "Animal Handling", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "arcana", "name": "Arcana", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "athletics", "name": "Athletics", "ability": "str", "bonus": 6, "proficient": true, "expertise": false },
+      { "key": "deception", "name": "Deception", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "history", "name": "History", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "insight", "name": "Insight", "ability": "wis", "bonus": 4, "proficient": true, "expertise": false },
+      { "key": "intimidation", "name": "Intimidation", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "investigation", "name": "Investigation", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "medicine", "name": "Medicine", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "nature", "name": "Nature", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "perception", "name": "Perception", "ability": "wis", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "performance", "name": "Performance", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "persuasion", "name": "Persuasion", "ability": "cha", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "religion", "name": "Religion", "ability": "int", "bonus": 2, "proficient": true, "expertise": false },
+      { "key": "sleight-of-hand", "name": "Sleight of Hand", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "stealth", "name": "Stealth", "ability": "dex", "bonus": 2, "proficient": false, "expertise": false },
+      { "key": "survival", "name": "Survival", "ability": "wis", "bonus": 4, "proficient": true, "expertise": false }
+    ],
+    "armorClass": 14,
+    "armorClassOptions": [
+      { "armor": { "key": "chain-mail", "name": "Chain Mail" }, "shield": { "key": "shield", "name": "Shield" }, "ac": 18, "worn": false, "shown": false },
+      { "armor": { "key": "chain-mail", "name": "Chain Mail" }, "shield": null, "ac": 16, "worn": false, "shown": false },
+      { "armor": { "key": "hide", "name": "Hide" }, "shield": { "key": "shield", "name": "Shield" }, "ac": 16, "worn": false, "shown": false },
+      { "armor": { "key": "hide", "name": "Hide" }, "shield": null, "ac": 14, "worn": true, "shown": true },
+      { "armor": null, "shield": { "key": "shield", "name": "Shield" }, "ac": 17, "worn": false, "shown": false },
+      { "armor": null, "shield": null, "ac": 15, "worn": false, "shown": false }
+    ],
+    "maxHitPoints": 55,
+    "baseMaxHitPoints": 55,
+    "currentHitPoints": null,
+    "tempHitPoints": 0,
+    "deathSaves": { "successes": 0, "failures": 0 },
+    "exhaustion": 0,
+    "concentration": null,
+    "inspiration": false,
+    "conditions": [],
+    "conditionImmune": [],
+    "hitDice": [{ "die": 12, "total": 5, "left": 5 }],
+    "speeds": [{ "feet": 40, "label": "unarmored" }, { "feet": 30, "label": "Chain Mail armor" }, { "feet": 40, "label": "Hide armor" }],
+    "speedCause": null,
+    "darkvision": 0,
+    "numberOfAttacks": 2,
+    "weaponAttacks": [
+      { "key": "greataxe", "name": "Greataxe", "attackBonus": 6, "damageModifier": 3, "offHandDamageModifier": null, "proficient": true },
+      { "key": "handaxe", "name": "Handaxe", "attackBonus": 6, "damageModifier": 3, "offHandDamageModifier": 0, "proficient": true },
+      { "key": "javelin", "name": "Javelin", "attackBonus": 6, "damageModifier": 3, "offHandDamageModifier": null, "proficient": true }
+    ],
+    "specialAttacks": [],
+    "resistances": [],
+    "immunities": [],
+    "conditionImmunities": [],
+    "vulnerabilities": [],
+    "languages": ["Common", "Dwarvish", "Giant", "Orc"],
+    "tools": [],
+    "weaponProficiencies": ["Simple", "Martial"],
+    "armorProficiencies": ["Light", "Medium", "Shields"],
+    "spellcasting": null,
+    "features": {
+      "actions": [],
+      "bonusActions": [
+        {
+          "id": "class/barbarian/Rage",
+          "source": { "kind": "class", "key": "barbarian" },
+          "level": 1,
+          "type": "bonus action",
+          "name": "Rage",
+          "text": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage (lasts 1 minute).",
+          "uses": { "amount": 3, "recharge": "Long rest", "units": "orcpub.dnd.e5.units/long-rest", "name": "Rage", "spent": 0 }
+        }
+      ],
+      "reactions": [],
+      "traits": [
+        {
+          "id": "class/barbarian/Danger Sense",
+          "source": { "kind": "class", "key": "barbarian" },
+          "level": 2,
+          "type": "none",
+          "name": "Danger Sense",
+          "text": "Advantage on DEX saves against effects you can see."
+        },
+        {
+          "id": "class/barbarian/Extra Attack",
+          "source": { "kind": "class", "key": "barbarian" },
+          "level": 5,
+          "type": "none",
+          "name": "Extra Attack",
+          "text": "Attack twice when taking Attack action."
+        },
+        {
+          "id": "class/barbarian/Fast Movement",
+          "source": { "kind": "class", "key": "barbarian" },
+          "level": 5,
+          "type": "none",
+          "name": "Fast Movement",
+          "text": "Your speed increases to 40 when not heavily armored."
+        },
+        {
+          "id": "class/barbarian/Frenzy",
+          "source": { "kind": "class", "key": "barbarian", "subclass": "path-of-the-berserker" },
+          "level": 3,
+          "type": "none",
+          "name": "Frenzy",
+          "text": "You can frenzy when you rage, affording you a single melee weapon attack as a bonus action on each turn until the rage ends. When the rage ends, you suffer 1 level of exhaustion."
+        },
+        {
+          "id": "class/barbarian/Reckless Attack",
+          "source": { "kind": "class", "key": "barbarian" },
+          "level": 2,
+          "type": "none",
+          "name": "Reckless Attack",
+          "text": "Advantage on attacks using Strength, attacks against you have advantage as well."
+        },
+        {
+          "id": "background/Shelter the Faithful",
+          "source": { "kind": "background" },
+          "level": null,
+          "type": "none",
+          "name": "Shelter the Faithful",
+          "text": "You and your companions can expect free healing at an establishment of your faith."
+        }
+      ]
+    },
+    "equipment": {
+      "weapons": [
+        { "key": "greataxe", "name": "Greataxe", "quantity": 1, "equipped": true },
+        { "key": "handaxe", "name": "Handaxe", "quantity": 2, "equipped": true },
+        { "key": "javelin", "name": "Javelin", "quantity": 4, "equipped": true }
+      ],
+      "armor": [
+        { "key": "chain-mail", "name": "Chain Mail", "quantity": 1, "equipped": false },
+        { "key": "hide", "name": "Hide", "quantity": 1, "equipped": true },
+        { "key": "shield", "name": "Shield", "quantity": 1, "equipped": false }
+      ],
+      "magicItems": [],
+      "other": [
+        { "key": "amulet", "name": "Amulet", "quantity": 1, "equipped": true },
+        { "key": "clothes-common", "name": "Clothes Common", "quantity": 1, "equipped": true },
+        { "key": "explorers-pack", "name": "Explorers Pack", "quantity": 1, "equipped": true },
+        { "key": "incense", "name": "Incense", "quantity": 5, "equipped": true },
+        { "key": "pouch", "name": "Pouch", "quantity": 1, "equipped": true },
+        { "key": "prayer-book", "name": "Prayer Book", "quantity": 1, "equipped": true },
+        { "key": "vestements", "name": "Vestements", "quantity": 1, "equipped": true }
+      ],
+      "treasure": [{ "key": "gp", "name": "Gp", "quantity": 15, "equipped": true }]
+    },
+    "details": {
+      "personalityTraits": [],
+      "ideals": null,
+      "bonds": null,
+      "flaws": null,
+      "description": null,
+      "age": null,
+      "sex": null,
+      "height": null,
+      "weight": null,
+      "hair": null,
+      "eyes": null,
+      "skin": null,
+      "notes": null
+    },
+    "resources": {
+      "resources": [
+        {
+          "id": "resource/barbarian/rage",
+          "key": "rage",
+          "classKey": "barbarian",
+          "group": { "kind": "resource", "id": "resource/barbarian/rage", "key": "rage", "name": "Rage" },
+          "name": "Rage",
+          "text": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage (lasts 1 minute).",
+          "type": "bonus action",
+          "replaces": "class/barbarian/Rage",
+          "gained": 1,
+          "level": 5,
+          "unit": { "one": "use", "many": "uses" },
+          "count": { "id": "resource/barbarian/rage", "amount": 3, "resources": ["resource/barbarian/rage"] },
+          "rest": [{ "rest": "long", "amount": "all" }],
+          "facts": [{ "label": "Rage damage", "value": "+2" }],
+          "options": ["class/barbarian/Frenzy"]
+        }
+      ],
+      "counts": [{ "id": "resource/barbarian/rage", "amount": 3, "resources": ["resource/barbarian/rage"] }],
+      "features": {
+        "actions": [],
+        "bonusActions": [
+          {
+            "id": "class/barbarian/Rage",
+            "source": { "kind": "class", "key": "barbarian" },
+            "level": 1,
+            "type": "bonus action",
+            "name": "Rage",
+            "text": "Advantage on Strength checks and saves; melee damage bonus +2; resistance to bludgeoning, piercing, and slashing damage (lasts 1 minute).",
+            "uses": { "amount": 3, "recharge": "Long rest", "units": "orcpub.dnd.e5.units/long-rest", "name": "Rage", "spent": 0 }
+          }
+        ],
+        "reactions": [],
+        "traits": [
+          {
+            "id": "class/barbarian/Danger Sense",
+            "source": { "kind": "class", "key": "barbarian" },
+            "level": 2,
+            "type": "none",
+            "name": "Danger Sense",
+            "text": "Advantage on DEX saves against effects you can see."
+          },
+          {
+            "id": "class/barbarian/Extra Attack",
+            "source": { "kind": "class", "key": "barbarian" },
+            "level": 5,
+            "type": "none",
+            "name": "Extra Attack",
+            "text": "Attack twice when taking Attack action."
+          },
+          {
+            "id": "class/barbarian/Fast Movement",
+            "source": { "kind": "class", "key": "barbarian" },
+            "level": 5,
+            "type": "none",
+            "name": "Fast Movement",
+            "text": "Your speed increases to 40 when not heavily armored."
+          },
+          {
+            "id": "class/barbarian/Frenzy",
+            "source": { "kind": "class", "key": "barbarian", "subclass": "path-of-the-berserker" },
+            "level": 3,
+            "type": "none",
+            "name": "Frenzy",
+            "text": "You can frenzy when you rage, affording you a single melee weapon attack as a bonus action on each turn until the rage ends. When the rage ends, you suffer 1 level of exhaustion.",
+            "group": { "kind": "resource", "id": "resource/barbarian/rage", "key": "rage", "name": "Rage" }
+          },
+          {
+            "id": "class/barbarian/Reckless Attack",
+            "source": { "kind": "class", "key": "barbarian" },
+            "level": 2,
+            "type": "none",
+            "name": "Reckless Attack",
+            "text": "Advantage on attacks using Strength, attacks against you have advantage as well."
+          },
+          {
+            "id": "background/Shelter the Faithful",
+            "source": { "kind": "background" },
+            "level": null,
+            "type": "none",
+            "name": "Shelter the Faithful",
+            "text": "You and your companions can expect free healing at an establishment of your faith."
+          }
+        ]
+      },
+      "replaced": ["class/barbarian/Rage"],
+      "spent": { "resource/barbarian/rage": 0 },
+      "oldKeys": [{ "id": "resource/barbarian/rage", "units": "orcpub.dnd.e5.units/long-rest", "name": "Rage" }]
+    }
+  },
+  "cleric": {
+    "name": "Ilsa Brightwater",
+    "portrait": null,
+    "playerName": null,
+    "factionName": null,
+    "factionImage": null,
+    "race": null,
+    "subrace": null,
+    "background": null,
+    "alignment": null,
+    "classes": [{ "key": "cleric", "name": "Cleric", "level": 9, "hitDie": 8, "subclass": "Life Domain" }],
+    "totalLevel": 9,
+    "xp": null,
+    "abilities": [
+      { "ability": "str", "score": 10, "modifier": 0, "save": 0, "saveProficient": false },
+      { "ability": "dex", "score": 12, "modifier": 1, "save": 1, "saveProficient": false },
+      { "ability": "con", "score": 14, "modifier": 2, "save": 2, "saveProficient": false },
+      { "ability": "int", "score": 8, "modifier": -1, "save": -1, "saveProficient": false },
+      { "ability": "wis", "score": 16, "modifier": 3, "save": 7, "saveProficient": true },
+      { "ability": "cha", "score": 13, "modifier": 1, "save": 5, "saveProficient": true }
+    ],
+    "proficiencyBonus": 4,
+    "initiative": 1,
+    "passivePerception": 13,
+    "skills": [
+      { "key": "acrobatics", "name": "Acrobatics", "ability": "dex", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "animal-handling", "name": "Animal Handling", "ability": "wis", "bonus": 3, "proficient": false, "expertise": false },
+      { "key": "arcana", "name": "Arcana", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "athletics", "name": "Athletics", "ability": "str", "bonus": 0, "proficient": false, "expertise": false },
+      { "key": "deception", "name": "Deception", "ability": "cha", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "history", "name": "History", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "insight", "name": "Insight", "ability": "wis", "bonus": 3, "proficient": false, "expertise": false },
+      { "key": "intimidation", "name": "Intimidation", "ability": "cha", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "investigation", "name": "Investigation", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "medicine", "name": "Medicine", "ability": "wis", "bonus": 3, "proficient": false, "expertise": false },
+      { "key": "nature", "name": "Nature", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "perception", "name": "Perception", "ability": "wis", "bonus": 3, "proficient": false, "expertise": false },
+      { "key": "performance", "name": "Performance", "ability": "cha", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "persuasion", "name": "Persuasion", "ability": "cha", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "religion", "name": "Religion", "ability": "int", "bonus": -1, "proficient": false, "expertise": false },
+      { "key": "sleight-of-hand", "name": "Sleight of Hand", "ability": "dex", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "stealth", "name": "Stealth", "ability": "dex", "bonus": 1, "proficient": false, "expertise": false },
+      { "key": "survival", "name": "Survival", "ability": "wis", "bonus": 3, "proficient": false, "expertise": false }
+    ],
+    "armorClass": 13,
+    "armorClassOptions": [
+      { "armor": null, "shield": { "key": "shield", "name": "Shield" }, "ac": 13, "worn": false, "shown": true },
+      { "armor": null, "shield": null, "ac": 11, "worn": false, "shown": false }
+    ],
+    "maxHitPoints": 26,
+    "baseMaxHitPoints": 26,
+    "currentHitPoints": null,
+    "tempHitPoints": 0,
+    "deathSaves": { "successes": 0, "failures": 0 },
+    "exhaustion": 0,
+    "concentration": null,
+    "inspiration": false,
+    "conditions": [],
+    "conditionImmune": [],
+    "hitDice": [{ "die": 8, "total": 9, "left": 9 }],
+    "speeds": [{ "feet": 0, "label": null }],
+    "speedCause": null,
+    "darkvision": 0,
+    "numberOfAttacks": 1,
+    "weaponAttacks": [],
+    "specialAttacks": [],
+    "resistances": [],
+    "immunities": [],
+    "conditionImmunities": [],
+    "vulnerabilities": [],
+    "languages": [],
+    "tools": [],
+    "weaponProficiencies": ["Simple"],
+    "armorProficiencies": ["Heavy", "Light", "Medium", "Shields"],
+    "spellcasting": {
+      "slots": [
+        { "level": 1, "count": 4, "spent": 0 },
+        { "level": 2, "count": 3, "spent": 0 },
+        { "level": 3, "count": 3, "spent": 0 },
+        { "level": 4, "count": 3, "spent": 0 },
+        { "level": 5, "count": 1, "spent": 0 }
+      ],
+      "pact": null,
+      "casters": [{ "name": "Cleric", "ability": "wis", "saveDc": 15, "attackBonus": 7, "prepares": true, "canPrepare": 12 }],
+      "byLevel": [
+        {
+          "level": 0,
+          "spells": [
+            { "key": "guidance", "name": "Guidance", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            { "key": "light", "name": "Light", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "sacred-flame",
+              "name": "Sacred Flame",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "spare-the-dying",
+              "name": "Spare The Dying",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "spells": [
+            { "key": "bane", "name": "Bane", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            { "key": "bless", "name": "Bless", "source": "Cleric", "ability": "wis", "alwaysPrepared": true, "prepared": true, "castNote": null },
+            { "key": "command", "name": "Command", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "create-or-destroy-water",
+              "name": "Create Or Destroy Water",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "cure-wounds", "name": "Cure Wounds", "source": "Cleric", "ability": "wis", "alwaysPrepared": true, "prepared": true, "castNote": null },
+            {
+              "key": "detect-evil-and-good",
+              "name": "Detect Evil And Good",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "detect-magic",
+              "name": "Detect Magic",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "detect-poison-and-disease",
+              "name": "Detect Poison And Disease",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "guiding-bolt",
+              "name": "Guiding Bolt",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "healing-word",
+              "name": "Healing Word",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "inflict-wounds",
+              "name": "Inflict Wounds",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "protection-from-evil-and-good",
+              "name": "Protection From Evil And Good",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "purify-food-and-drink",
+              "name": "Purify Food And Drink",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "sanctuary", "name": "Sanctuary", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "shield-of-faith",
+              "name": "Shield Of Faith",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "spells": [
+            { "key": "aid", "name": "Aid", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": true, "castNote": null },
+            { "key": "augury", "name": "Augury", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "blindness-deafness",
+              "name": "Blindness Deafness",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "calm-emotions",
+              "name": "Calm Emotions",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "continual-flame",
+              "name": "Continual Flame",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "enhance-ability",
+              "name": "Enhance Ability",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "find-traps", "name": "Find Traps", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "gentle-repose",
+              "name": "Gentle Repose",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "hold-person", "name": "Hold Person", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "lesser-restoration",
+              "name": "Lesser Restoration",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": true,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "locate-object",
+              "name": "Locate Object",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "prayer-of-healing",
+              "name": "Prayer Of Healing",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "protection-from-poison",
+              "name": "Protection From Poison",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "silence", "name": "Silence", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "spiritual-weapon",
+              "name": "Spiritual Weapon",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": true,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "warding-bond",
+              "name": "Warding Bond",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "zone-of-truth",
+              "name": "Zone Of Truth",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "spells": [
+            {
+              "key": "animate-dead",
+              "name": "Animate Dead",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "beacon-of-hope",
+              "name": "Beacon Of Hope",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": true,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "bestow-curse",
+              "name": "Bestow Curse",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "clairvoyance",
+              "name": "Clairvoyance",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "create-food-and-water",
+              "name": "Create Food And Water",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "daylight", "name": "Daylight", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "dispel-magic",
+              "name": "Dispel Magic",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "glyph-of-warding",
+              "name": "Glyph Of Warding",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "magic-circle",
+              "name": "Magic Circle",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "mass-healing-word",
+              "name": "Mass Healing Word",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "meld-into-stone",
+              "name": "Meld Into Stone",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "protection-from-energy",
+              "name": "Protection From Energy",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "remove-curse",
+              "name": "Remove Curse",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "revivify", "name": "Revivify", "source": "Cleric", "ability": "wis", "alwaysPrepared": true, "prepared": true, "castNote": null },
+            { "key": "sending", "name": "Sending", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "speak-with-dead",
+              "name": "Speak With Dead",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "spirit-guardians",
+              "name": "Spirit Guardians",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            { "key": "tongues", "name": "Tongues", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            { "key": "water-walk", "name": "Water Walk", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null }
+          ]
+        },
+        {
+          "level": 4,
+          "spells": [
+            { "key": "banishment", "name": "Banishment", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": true, "castNote": null },
+            {
+              "key": "control-water",
+              "name": "Control Water",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "death-ward", "name": "Death Ward", "source": "Cleric", "ability": "wis", "alwaysPrepared": true, "prepared": true, "castNote": null },
+            { "key": "divination", "name": "Divination", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "freedom-of-movement",
+              "name": "Freedom Of Movement",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "guardian-of-faith",
+              "name": "Guardian Of Faith",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": true,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "locate-creature",
+              "name": "Locate Creature",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "stone-shape", "name": "Stone Shape", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null }
+          ]
+        },
+        {
+          "level": 5,
+          "spells": [
+            { "key": "commune", "name": "Commune", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            { "key": "contagion", "name": "Contagion", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "dispel-evil-and-good",
+              "name": "Dispel Evil And Good",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            {
+              "key": "flame-strike",
+              "name": "Flame Strike",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": true,
+              "castNote": null
+            },
+            { "key": "geas", "name": "Geas", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "greater-restoration",
+              "name": "Greater Restoration",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "hallow", "name": "Hallow", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "insect-plague",
+              "name": "Insect Plague",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "legend-lore", "name": "Legend Lore", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null },
+            {
+              "key": "mass-cure-wounds",
+              "name": "Mass Cure Wounds",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": true,
+              "prepared": true,
+              "castNote": null
+            },
+            {
+              "key": "planar-binding",
+              "name": "Planar Binding",
+              "source": "Cleric",
+              "ability": "wis",
+              "alwaysPrepared": false,
+              "prepared": false,
+              "castNote": null
+            },
+            { "key": "raise-dead", "name": "Raise Dead", "source": "Cleric", "ability": "wis", "alwaysPrepared": true, "prepared": true, "castNote": null },
+            { "key": "scrying", "name": "Scrying", "source": "Cleric", "ability": "wis", "alwaysPrepared": false, "prepared": false, "castNote": null }
+          ]
+        }
+      ],
+      "knownModes": { "Cleric": "all" }
+    },
+    "features": {
+      "actions": [
+        {
+          "id": "class/cleric/Channel Divinity: Preserve Life",
+          "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+          "level": 2,
+          "type": "action",
+          "name": "Channel Divinity: Preserve Life",
+          "text": "Distribute 45 HPs healing among any creatures within 30 ft., each can be restored to at most 1/2 their HP max."
+        },
+        {
+          "id": "class/cleric/Channel Divinity: Turn Undead",
+          "source": { "kind": "class", "key": "cleric" },
+          "level": 2,
+          "type": "action",
+          "name": "Channel Divinity: Turn Undead",
+          "text": "Undead within 30 feet must make a DC 15 Wisdom save or be turned for 1 min. or until damaged."
+        }
+      ],
+      "bonusActions": [],
+      "reactions": [],
+      "traits": [
+        {
+          "id": "class/cleric/Blessed Healer",
+          "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+          "level": 6,
+          "type": "none",
+          "name": "Blessed Healer",
+          "text": "When you cast spells that heal a creature other than you, you regain 2 + spell's level HPs."
+        },
+        {
+          "id": "class/cleric/Channel Divinity",
+          "source": { "kind": "class", "key": "cleric" },
+          "level": 2,
+          "type": "none",
+          "name": "Channel Divinity",
+          "text": "Channel divine power using Turn Undead or one of your domain Channel Divinity options.",
+          "uses": { "amount": 2, "recharge": "Short rest", "units": "orcpub.dnd.e5.units/rest", "name": "Channel Divinity", "spent": 0 }
+        },
+        {
+          "id": "class/cleric/Destroy Undead",
+          "source": { "kind": "class", "key": "cleric" },
+          "level": 5,
+          "type": "none",
+          "name": "Destroy Undead",
+          "text": "Destroy CR 1 or less creatures who fail turn save."
+        },
+        {
+          "id": "class/cleric/Disciple of Life",
+          "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+          "level": 1,
+          "type": "none",
+          "name": "Disciple of Life",
+          "text": "1st level or greater healing spells increase healing by 2 + spell's level HPs."
+        },
+        {
+          "id": "class/cleric/Divine Strike",
+          "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+          "level": 8,
+          "type": "none",
+          "name": "Divine Strike",
+          "text": "Add 1d8 radiant damage to a successful weapon attack's damage.",
+          "uses": { "amount": 1, "recharge": "Once per turn", "units": "orcpub.dnd.e5.units/turn", "name": "Divine Strike", "spent": 0 }
+        }
+      ]
+    },
+    "equipment": {
+      "weapons": [],
+      "armor": [{ "key": "shield", "name": "Shield", "quantity": 1, "equipped": true }],
+      "magicItems": [],
+      "other": [],
+      "treasure": []
+    },
+    "details": {
+      "personalityTraits": [],
+      "ideals": null,
+      "bonds": null,
+      "flaws": null,
+      "description": null,
+      "age": null,
+      "sex": null,
+      "height": null,
+      "weight": null,
+      "hair": null,
+      "eyes": null,
+      "skin": null,
+      "notes": null
+    },
+    "resources": {
+      "resources": [
+        {
+          "id": "resource/cleric/channel-divinity",
+          "key": "channel-divinity",
+          "classKey": "cleric",
+          "group": { "kind": "resource", "id": "resource/cleric/channel-divinity", "key": "channel-divinity", "name": "Channel Divinity" },
+          "name": "Channel Divinity",
+          "text": "Channel divine power using Turn Undead or one of your domain Channel Divinity options.",
+          "type": "none",
+          "replaces": "class/cleric/Channel Divinity",
+          "gained": 2,
+          "level": 9,
+          "unit": { "one": "use", "many": "uses" },
+          "count": { "id": "shared/channel-divinity", "amount": 2, "shared": "channel-divinity", "resources": ["resource/cleric/channel-divinity"] },
+          "rest": [{ "rest": "short", "amount": "all" }],
+          "facts": [],
+          "options": ["class/cleric/Channel Divinity: Turn Undead", "class/cleric/Channel Divinity: Preserve Life", "class/cleric/Destroy Undead"]
+        }
+      ],
+      "counts": [{ "id": "shared/channel-divinity", "amount": 2, "shared": "channel-divinity", "resources": ["resource/cleric/channel-divinity"] }],
+      "features": {
+        "actions": [
+          {
+            "id": "class/cleric/Channel Divinity: Preserve Life",
+            "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+            "level": 2,
+            "type": "action",
+            "name": "Channel Divinity: Preserve Life",
+            "text": "Distribute 45 HPs healing among any creatures within 30 ft., each can be restored to at most 1/2 their HP max.",
+            "group": { "kind": "resource", "id": "resource/cleric/channel-divinity", "key": "channel-divinity", "name": "Channel Divinity" },
+            "cost": { "kind": "fixed", "amount": 1 }
+          },
+          {
+            "id": "class/cleric/Channel Divinity: Turn Undead",
+            "source": { "kind": "class", "key": "cleric" },
+            "level": 2,
+            "type": "action",
+            "name": "Channel Divinity: Turn Undead",
+            "text": "Undead within 30 feet must make a DC 15 Wisdom save or be turned for 1 min. or until damaged.",
+            "group": { "kind": "resource", "id": "resource/cleric/channel-divinity", "key": "channel-divinity", "name": "Channel Divinity" },
+            "cost": { "kind": "fixed", "amount": 1 }
+          }
+        ],
+        "bonusActions": [],
+        "reactions": [],
+        "traits": [
+          {
+            "id": "class/cleric/Blessed Healer",
+            "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+            "level": 6,
+            "type": "none",
+            "name": "Blessed Healer",
+            "text": "When you cast spells that heal a creature other than you, you regain 2 + spell's level HPs."
+          },
+          {
+            "id": "class/cleric/Channel Divinity",
+            "source": { "kind": "class", "key": "cleric" },
+            "level": 2,
+            "type": "none",
+            "name": "Channel Divinity",
+            "text": "Channel divine power using Turn Undead or one of your domain Channel Divinity options.",
+            "uses": { "amount": 2, "recharge": "Short rest", "units": "orcpub.dnd.e5.units/rest", "name": "Channel Divinity", "spent": 0 }
+          },
+          {
+            "id": "class/cleric/Destroy Undead",
+            "source": { "kind": "class", "key": "cleric" },
+            "level": 5,
+            "type": "none",
+            "name": "Destroy Undead",
+            "text": "Destroy CR 1 or less creatures who fail turn save.",
+            "group": { "kind": "resource", "id": "resource/cleric/channel-divinity", "key": "channel-divinity", "name": "Channel Divinity" }
+          },
+          {
+            "id": "class/cleric/Disciple of Life",
+            "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+            "level": 1,
+            "type": "none",
+            "name": "Disciple of Life",
+            "text": "1st level or greater healing spells increase healing by 2 + spell's level HPs."
+          },
+          {
+            "id": "class/cleric/Divine Strike",
+            "source": { "kind": "class", "key": "cleric", "subclass": "life-domain" },
+            "level": 8,
+            "type": "none",
+            "name": "Divine Strike",
+            "text": "Add 1d8 radiant damage to a successful weapon attack's damage.",
+            "uses": { "amount": 1, "recharge": "Once per turn", "units": "orcpub.dnd.e5.units/turn", "name": "Divine Strike", "spent": 0 }
+          }
+        ]
+      },
+      "replaced": ["class/cleric/Channel Divinity"],
+      "spent": { "shared/channel-divinity": 0 },
+      "oldKeys": [{ "id": "shared/channel-divinity", "units": "orcpub.dnd.e5.units/rest", "name": "Channel Divinity" }]
+    }
+  }
+}

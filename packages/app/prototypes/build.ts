@@ -48,7 +48,10 @@ function inlineEverything(): Plugin {
           // In an inline script, "</script" ends the element, and "<!--" before "<script" changes how the browser reads
           // the rest. The first is safe to escape. The second cannot be escaped in each place it can be, so it stops the build.
           if (/<!--/.test(output.code) && /<script/i.test(output.code)) throw new Error('The script holds "<!--" and "<script": it cannot go inline.');
-          const code = output.code.replace(/<\/script/gi, "<\\/script");
+          const code = output.code
+            .replace(/__VITE_PRELOAD__/g, "void 0")
+            .replace(/\uFFFD/g, "\\uFFFD")
+            .replace(/<\/script/gi, "<\\/script");
           page = page.replace(
             new RegExp(`<script[^>]*src="[^"]*${escapeRegExp(fileName)}"[^>]*></script>`),
             () => `<script type="module" id="proto-js">${code}</script>`,

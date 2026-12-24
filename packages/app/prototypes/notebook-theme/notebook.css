@@ -1,0 +1,636 @@
+/* PROTOTYPE, throwaway: the elements of the notebook look. Each one is on when `data-on` of .nb has its name. */
+@font-face {
+  font-family: "Patrick Hand";
+  src: url("./patrick-hand-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 114%;
+  ascent-override: 84%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+}
+
+.nb {
+  --clip: #9aa3ad;
+  --clip-shade: #5d6670;
+  --pencil: var(--pencil-dark);
+  --hand: "Patrick Hand", "Segoe Print", cursive;
+  --lift: 0 1px 1px rgb(60 45 0 / 0.1), 0 5px 10px -7px rgb(60 45 0 / 0.4);
+  --sticker-edge: #ffffff;
+  --sticker-lift: 0 1px 2px rgb(40 30 0 / 0.35), 0 3px 5px -2px rgb(40 30 0 / 0.3);
+  --ruling: #b9cfe2;
+  /* The torn end of a tape: small teeth at the two ends. */
+  --teeth: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 4px) 12.5%,
+    100% 25%,
+    calc(100% - 4px) 37.5%,
+    100% 50%,
+    calc(100% - 4px) 62.5%,
+    100% 75%,
+    calc(100% - 4px) 87.5%,
+    100% 100%,
+    0 100%,
+    4px 87.5%,
+    0 75%,
+    4px 62.5%,
+    0 50%,
+    4px 37.5%,
+    0 25%,
+    4px 12.5%
+  );
+}
+:root[data-theme="dark"] .nb {
+  --pencil: var(--pencil-light);
+  --clip: #c9d0d8;
+  --clip-shade: #59616b;
+  --lift: 0 0 0 1px #2e2e2e;
+  --ruling: #24303b;
+  --sticker-lift: 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+
+/* ---------- The mixer: navy and the system font, as the prototype bar ---------- */
+.mixer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 8px 16px 10px;
+  background: var(--proto-band);
+  color: var(--proto-band-ink);
+  border-bottom: 1px solid #c9d3e8;
+  font: 12.5px / 1.4 var(--proto-font);
+}
+.mixer-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.mixer-group > span {
+  margin-right: 3px;
+  color: #4a5a7a;
+}
+.mixer button,
+.mixer select {
+  min-height: 28px;
+  padding: 1px 10px;
+  font: inherit;
+  color: var(--proto-bg);
+  background: #ffffff;
+  border: 1px solid #9fb0d0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mixer select {
+  border-radius: 6px;
+}
+.mixer button[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--proto-bg);
+  border-color: var(--proto-bg);
+}
+.mixer .mixer-reset {
+  border-radius: 6px;
+}
+.mixer :focus-visible {
+  outline: 2px solid var(--proto-bg);
+  outline-offset: 2px;
+}
+@media (max-width: 719px) {
+  .mixer {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .mixer-group {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .mixer-reset {
+    flex: none;
+  }
+}
+
+/* ---------- Paper ---------- */
+.nb[data-ruling="dot"] .ui-shell-main {
+  background: radial-gradient(circle at 10px 10px, var(--ruling) 1.1px, transparent 1.5px) 8px 0 / 20px 20px;
+}
+/* A ghost button is paper too, so the ruling does not run through its text. */
+.nb:not([data-ruling="plain"]) .ui-shell-main .ui-button[data-variant="ghost"] {
+  background-color: var(--paper);
+}
+.nb:not([data-ruling="plain"]) .ui-shell-main .ui-button[data-variant="ghost"]:hover {
+  background-color: var(--panel);
+}
+.nb[data-ruling="graph"] .ui-shell-main {
+  background:
+    linear-gradient(color-mix(in srgb, var(--ruling) 55%, transparent) 1px, transparent 1px) 0 0 / 20px 20px,
+    linear-gradient(90deg, color-mix(in srgb, var(--ruling) 55%, transparent) 1px, transparent 1px) 0 0 / 20px 20px;
+}
+.nb[data-ruling="lined"] .ui-shell-main {
+  background: linear-gradient(transparent 27px, color-mix(in srgb, var(--ruling) 85%, transparent) 27px) 0 20px / 100% 28px;
+}
+
+.nb[data-on~="cut"] :is(.ui-framed-box, .ui-small-box, .ui-stat-box, .nb-sheet header > div, .ui-panel .border-rule-strong.bg-paper-raised) {
+  border-color: color-mix(in srgb, var(--rule-strong) 42%, var(--paper));
+  box-shadow: var(--lift);
+}
+.nb[data-on~="cut"] :is(.ui-framed-box, .ui-small-box, .nb-sheet header > div:last-child) {
+  border-radius: 2px;
+}
+.nb[data-on~="cut"] .nb-sheet header > div {
+  background: var(--paper-raised);
+}
+.nb[data-on~="cut"] .ui-panel {
+  border-radius: 3px;
+}
+
+.nb[data-on~="spiral"] {
+  --wire: #7d8791;
+}
+@media (min-width: 681px) {
+  .nb[data-on~="spiral"] .ui-shell {
+    --ui-shell-rail: 222px;
+  }
+  .nb[data-on~="spiral"] .ui-shell-rail {
+    padding-left: 38px;
+  }
+  .nb[data-on~="spiral"] .ui-shell-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 30px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='26'%3E%3Ccircle cx='22' cy='15' r='4' fill='%23000' fill-opacity='.72'/%3E%3Cpath d='M22 15C20 4 4 2 -4 9' fill='none' stroke='%235d6670' stroke-width='4'/%3E%3Cpath d='M22 15C20 4 4 2 -4 9' fill='none' stroke='%23c5ccd3' stroke-width='2'/%3E%3C/svg%3E")
+      0 6px repeat-y;
+  }
+}
+
+/* The card stock of each section. The tint is light, so ink on it stays far over 4.5 : 1. */
+.nb {
+  --s-attacks: #ffae5c;
+  --s-spells: #c9a6ff;
+  --s-features: #7fb6ff;
+  --s-gear: #7ee08f;
+  --s-skills: #ffb0d3;
+  --s-saves: #8fe0da;
+}
+.nb [data-box="attacks"] {
+  --sec: var(--s-attacks);
+}
+.nb [data-box="spellcasting"] {
+  --sec: var(--s-spells);
+}
+.nb [data-box="features-traits"] {
+  --sec: var(--s-features);
+}
+.nb [data-box="equipment"] {
+  --sec: var(--s-gear);
+}
+.nb [data-box="skills"] {
+  --sec: var(--s-skills);
+}
+.nb [data-box="saving-throws"] {
+  --sec: var(--s-saves);
+}
+.nb [data-box^="other-prof"],
+.nb [data-box="defenses"] {
+  --sec: var(--s-saves);
+}
+.nb [data-box="ac-by-armor"] {
+  --sec: var(--s-attacks);
+}
+.nb {
+  --raised: var(--paper-raised);
+  --tint: 20%;
+}
+:root[data-theme="dark"] .nb {
+  --tint: 13%;
+}
+.nb[data-on~="stock"] [data-box] {
+  --paper-raised: color-mix(in srgb, var(--sec, var(--raised)) var(--tint), var(--raised));
+}
+.nb[data-on~="stock"] .ui-panel {
+  background: color-mix(in srgb, var(--tape-flat) 38%, var(--paper));
+}
+:root[data-theme="dark"] .nb[data-on~="stock"] .ui-panel {
+  background: color-mix(in srgb, var(--tape-flat) 22%, var(--paper));
+}
+
+/* ---------- Color ---------- */
+.nb[data-on~="ability"] .ui-stat-box {
+  border-color: var(--a);
+}
+.nb[data-on~="ability"] .ui-stat-box > .ui-label {
+  color: var(--a);
+  font-weight: 700;
+}
+.nb[data-on~="ability"] .ui-stat-box-oval {
+  color: var(--paper-raised);
+  background: var(--a);
+  border-color: var(--a);
+  font-weight: 600;
+}
+.nb[data-on~="ability"] :is([data-box="skills"], [data-box="saving-throws"]) li:not(.skill-highlight) > :is([role="img"], [aria-hidden]):first-child {
+  border-color: var(--a);
+}
+.nb[data-on~="ability"] :is([data-box="skills"], [data-box="saving-throws"]) li:not(.skill-highlight) > [role="img"]:first-child {
+  background: var(--a);
+  outline-color: var(--a);
+}
+.nb[data-on~="ability"] [data-box="skills"] li:not(.skill-highlight) > :nth-child(2) > span {
+  color: var(--a);
+  font-weight: 600;
+}
+/* On the highlighter, the ink is darker so that it stays readable. */
+:root:not([data-theme="dark"])
+  .nb[data-on~="ability"][data-on~="marker"]
+  [data-box="skills"]
+  li:has(> [role="img"]:first-child):not(.skill-highlight)
+  > :nth-child(2)
+  > span {
+  color: color-mix(in srgb, var(--a) 72%, black);
+}
+
+/* A highlighter stroke behind the text of each proficient line. */
+.nb[data-on~="marker"] :is([data-box="skills"], [data-box="saving-throws"]) li:not(.skill-highlight):has(> [role="img"]:first-child) > :nth-child(2) {
+  --stroke: color-mix(in srgb, var(--tape-flat) 72%, transparent);
+  margin-inline: -4px;
+  padding-inline: 4px 7px;
+  background:
+    linear-gradient(98deg, transparent 2px, var(--stroke) 4px, var(--stroke) calc(100% - 5px), transparent calc(100% - 2px)) 0 60% / 100% 78% no-repeat;
+}
+:root[data-theme="dark"]
+  .nb[data-on~="marker"]
+  :is([data-box="skills"], [data-box="saving-throws"])
+  li:not(.skill-highlight):has(> [role="img"]:first-child)
+  > :nth-child(2) {
+  --stroke: color-mix(in srgb, var(--tape-flat) 38%, transparent);
+}
+
+/* A spent slot or use is crossed out in pencil. The circle stays, so the count is still easy to read. */
+.nb[data-on~="scribble"] .ui-slot-circles:not([data-color="success"], [data-color="caution"]) > .ui-slot-circle[data-marked] {
+  position: relative;
+}
+.nb[data-on~="scribble"] .ui-slot-circles:not([data-color="success"], [data-color="caution"]):not([data-changes]) > .ui-slot-circle[data-marked],
+.nb[data-on~="scribble"] .ui-slot-circles:not([data-color="success"], [data-color="caution"])[data-changes] > .ui-slot-circle[data-marked]::before {
+  background: transparent;
+  border-color: var(--ink-muted);
+}
+.nb[data-on~="scribble"] .ui-slot-circles:not([data-color="success"], [data-color="caution"]) > .ui-slot-circle[data-marked]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 24px;
+  border-radius: 0;
+  background: var(--pencil);
+  transform: translate(-50%, -50%);
+  -webkit-mask: var(--scribble) center / contain no-repeat;
+  mask: var(--scribble) center / contain no-repeat;
+}
+.nb {
+  --scribble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M4 9L10 4 5 15 16 4 7 19 21 6 11 21 22 12 17 20' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --scribble-b: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M3 13L12 3 5 18 18 4 9 21 22 8 14 21 21 15' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --wobble: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5C40 2 70 6 110 4S190 2 220 4 270 6 299 3' fill='none' stroke='%23000' stroke-width='2.600' stroke-linecap='round'/%3E%3Cpath d='M30 7C90 5 170 7 260 6' fill='none' stroke='%23000' stroke-width='1.200' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.nb .ui-slot-circle:nth-child(even) {
+  --scribble: var(--scribble-b);
+}
+
+/* A pencil line under the name and under the headings. */
+.nb[data-on~="underline"] :is(.nb-sheet h1, .pencil-line) {
+  position: relative;
+  border-bottom-color: transparent;
+}
+.nb[data-on~="underline"] :is(.nb-sheet h1, .pencil-line)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--pencil);
+  -webkit-mask: var(--wobble) 0 0 / 100% 100% no-repeat;
+  mask: var(--wobble) 0 0 / 100% 100% no-repeat;
+}
+
+/* ---------- Stuck on ---------- */
+/* A strip holds the top edge of a box. It takes its own space above the content and never covers a word. */
+.washi,
+.nb[data-on~="strips"]
+  :is([data-box="attacks"], [data-box="spellcasting"], [data-box="features-traits"], [data-box="equipment"], .nb-sheet header > div:last-child)::before {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 20px;
+  background: var(--tape);
+  clip-path: var(--teeth);
+  opacity: 0.94;
+}
+.nb[data-on~="strips"]
+  :is([data-box="attacks"], [data-box="spellcasting"], [data-box="features-traits"], [data-box="equipment"], .nb-sheet header > div:last-child) {
+  position: relative;
+}
+.nb[data-on~="strips"] :is([data-box="attacks"], [data-box="spellcasting"], [data-box="features-traits"], [data-box="equipment"]) {
+  padding-top: 15px;
+}
+.nb[data-on~="strips"]
+  :is([data-box="attacks"], [data-box="spellcasting"], [data-box="features-traits"], [data-box="equipment"], .nb-sheet header > div:last-child)::before {
+  position: absolute;
+  z-index: 2;
+  top: var(--up, -9px);
+  left: var(--at, 50%);
+  background: var(--strip, var(--tape));
+  translate: -50% 0;
+  rotate: var(--turn, -1.5deg);
+  pointer-events: none;
+}
+.nb [data-box="spellcasting"] {
+  --at: 16%;
+  --turn: 1.2deg;
+}
+.nb [data-box="features-traits"] {
+  --at: 84%;
+}
+.nb [data-box="equipment"] {
+  --at: 34%;
+  --turn: 2deg;
+}
+.nb .nb-sheet header > div:last-child {
+  --at: 88%;
+  --up: -14px;
+  --turn: 1.5deg;
+}
+.nb[data-tape="section"] [data-box] {
+  --strip: repeating-linear-gradient(115deg, transparent 0 7px, rgb(0 0 0 / 0.12) 7px 10px), var(--sec, var(--tape-flat));
+}
+
+/* The label of a box, printed on tape. It stays in its place under the box. */
+.nb[data-on~="labels"] :is(.ui-framed-box > .ui-label:last-child, .ui-framed-box-foot > .ui-label) {
+  justify-self: center;
+  width: fit-content;
+  margin-top: 5px;
+  padding: 4px 14px;
+  color: #222222;
+  font-weight: 600;
+  background: var(--tape-flat);
+  border-top: 0;
+  clip-path: var(--teeth);
+}
+.nb[data-on~="labels"] .ui-framed-box-foot > .ui-label {
+  margin-top: 0;
+}
+.nb[data-tape="section"][data-on~="labels"] :is(.ui-framed-box > .ui-label:last-child, .ui-framed-box-foot > .ui-label) {
+  background: var(--sec, var(--tape-flat));
+}
+
+/* A photo in the margin, which is empty under the tabs today. */
+.photo {
+  position: relative;
+  width: 128px;
+  margin: 0;
+  padding: 8px 8px 0;
+  color: #222222;
+  background: #ffffff;
+  box-shadow: var(--sticker-lift);
+}
+.photo > div {
+  display: grid;
+  place-items: center;
+  height: 104px;
+  color: var(--pencil-dark);
+  background: linear-gradient(160deg, #ffffff66, transparent 60%), var(--tape-flat);
+}
+.photo > div .ui-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0;
+}
+.photo figcaption {
+  padding: 3px 0 5px;
+  font:
+    19px / 1.2 "Patrick Hand",
+    "Segoe Print",
+    cursive;
+  text-align: center;
+}
+.clip {
+  position: absolute;
+  z-index: 2;
+  top: -16px;
+  left: 18px;
+}
+.rail-photo {
+  justify-self: center;
+  margin-top: 26px;
+  rotate: -3deg;
+}
+.doodles {
+  display: grid;
+  grid-template-columns: repeat(2, 48px);
+  justify-content: center;
+  gap: 26px 30px;
+  margin-top: 26px;
+  color: var(--ink);
+  opacity: 0.26;
+}
+.doodles .ui-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+}
+.doodles .ui-icon:nth-child(odd) {
+  rotate: -9deg;
+}
+.doodles .ui-icon:nth-child(even) {
+  rotate: 11deg;
+  translate: 0 22px;
+}
+@media (max-width: 680px) {
+  .rail-photo,
+  .doodles {
+    display: none;
+  }
+}
+
+.icon-sticker {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  color: var(--pencil-dark);
+  background: var(--tape-flat);
+  border: 3px solid var(--sticker-edge, #ffffff);
+  border-radius: 50%;
+  box-shadow: var(--sticker-lift);
+}
+.icon-sticker .ui-icon {
+  width: var(--icon, 32px);
+  height: var(--icon, 32px);
+  margin: 0;
+}
+.nb-sheet header > div:first-child:has(> .icon-sticker) {
+  position: relative;
+  padding-right: 62px;
+}
+.nb-sheet header .icon-sticker {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+}
+
+/* A condition is a sticker. The colors are flat and light, with the ink of the notes on them, in the two modes. */
+.nb[data-on~="stickers"] .ui-token,
+.sticker {
+  --ink: #222222;
+  --ink-muted: #4a4a4a;
+  --panel: rgb(0 0 0 / 0.08);
+  color: #222222;
+  background: var(--skin, #d5d9de);
+  border: 2.5px solid var(--sticker-edge, #ffffff);
+  border-radius: 10px;
+  box-shadow: var(--sticker-lift);
+  rotate: -1.5deg;
+}
+.nb[data-on~="stickers"] .ui-token {
+  animation: slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
+}
+.nb[data-on~="stickers"] .ui-token:nth-child(even) {
+  rotate: 1.5deg;
+}
+.nb[data-on~="stickers"] .ui-tokens {
+  gap: 9px;
+}
+[data-token="poisoned"] {
+  --skin: #a9e08c;
+}
+[data-token="frightened"] {
+  --skin: #cdb4f5;
+}
+[data-token="prone"] {
+  --skin: #e3c49a;
+}
+[data-token="blinded"] {
+  --skin: #bfc6cf;
+}
+[data-token="charmed"] {
+  --skin: #f9b4d5;
+}
+[data-token="grappled"],
+[data-token="restrained"] {
+  --skin: #f3b98a;
+}
+[data-token="invisible"] {
+  --skin: #cfeef5;
+}
+[data-token="paralyzed"],
+[data-token="stunned"] {
+  --skin: #f7dd7d;
+}
+[data-token="petrified"] {
+  --skin: #c9c4b8;
+}
+[data-token="deafened"] {
+  --skin: #b7d3ee;
+}
+[data-token="exhaustion"] {
+  --skin: #f0c0a5;
+}
+[data-token^="concentrati"] {
+  --skin: #a9ccff;
+}
+
+/* Inspiration is the gold star that a teacher gives. */
+.nb[data-on~="stickers"] [data-inspiration-mark] .ui-icon {
+  display: none;
+}
+.nb[data-on~="stickers"] [data-inspiration-mark]::before,
+.star {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: -4px auto -3px;
+  background: var(--star) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(40 30 0 / 0.4));
+  rotate: -8deg;
+  animation: slap 0.22s cubic-bezier(0.2, 1.6, 0.5, 1);
+}
+.nb {
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4l4.900 10.500 11.400 1.400-8.400 7.900 2.200 11.300L20 29.500 9.900 35.100l2.200-11.300-8.400-7.900 11.400-1.400z' fill='%23fff' stroke='%23fff' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M20 4l4.900 10.500 11.400 1.400-8.400 7.900 2.200 11.300L20 29.500 9.900 35.100l2.200-11.300-8.400-7.900 11.400-1.400z' fill='%23f2b71c' stroke='%23b27c00' stroke-width='1.200' stroke-linejoin='round'/%3E%3Cpath d='M20 4l4.900 10.500L20 20zM36.300 15.900l-8.400 7.900L20 20zM30.100 35.100L20 29.500V20zM9.900 35.100l2.200-11.300L20 20zM3.700 15.900l11.400-1.400L20 20z' fill='%23ffd95e'/%3E%3C/svg%3E");
+}
+@keyframes slap {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+/* The tabs of Features & traits as paper dividers. */
+.nb[data-on~="dividers"] .ui-tab-row-list {
+  gap: 0 5px;
+  padding-left: 6px;
+}
+.nb[data-on~="dividers"] .ui-tab-row-tab {
+  --d: var(--tape-flat);
+  padding: 7px 13px 6px;
+  color: #222222;
+  background: color-mix(in srgb, var(--d) 42%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--d) 65%, #000000);
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+.nb[data-tape="section"][data-on~="dividers"] .ui-tab-row-tab:nth-child(2) {
+  --d: #7fb6ff;
+}
+.nb[data-tape="section"][data-on~="dividers"] .ui-tab-row-tab:nth-child(3) {
+  --d: #7ee08f;
+}
+.nb[data-tape="section"][data-on~="dividers"] .ui-tab-row-tab:nth-child(4) {
+  --d: #ffae5c;
+}
+.nb[data-tape="section"][data-on~="dividers"] .ui-tab-row-tab:nth-child(n + 5) {
+  --d: #c9a6ff;
+}
+.nb[data-tape="section"][data-on~="dividers"] .ui-tab-row-tab:first-child {
+  --d: #ffe45c;
+}
+.nb[data-on~="dividers"] .ui-tab-row-tab[aria-selected="true"] {
+  padding-top: 11px;
+  background: var(--d);
+}
+
+/* A rubber stamp for a final state: Dead and Stable. */
+.stamp,
+.nb[data-on~="stamp"] [data-box="death-saves"] .bg-danger {
+  color: var(--danger);
+  background: transparent;
+  border: 2px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+  rotate: -4deg;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  -webkit-mask: var(--worn);
+  mask: var(--worn);
+}
+.nb {
+  --worn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='90'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -7 5.300'/%3E%3C/filter%3E%3Crect width='180' height='90' filter='url(%23w)'/%3E%3C/svg%3E");
+}
+
+/* Type is what the form prints. Handwriting is what the player wrote: the name, the hit points now, and the notes. */
+.nb[data-on~="hand"] :is(.nb-sheet h1, .ui-current-max > :first-child, .written) {
+  font-family: var(--hand);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb *,
+  .nb *::before,
+  .nb *::after {
+    animation: none !important;
+  }
+}

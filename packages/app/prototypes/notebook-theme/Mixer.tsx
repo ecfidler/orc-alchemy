@@ -1,0 +1,70 @@
+// PROTOTYPE, throwaway: the strip of switches over a page, in the look of the prototype bar and not of the design.
+import { useProtoState } from "../kit/index.ts";
+import { type Mix, PARTS, type Part, PRESETS, type Ruling } from "./stationery.ts";
+
+export function useMix(preset: string) {
+  const [mix, setMix] = useProtoState<Mix>("mix", { ...PRESETS[preset], who: "wizard" });
+  return { mix, setMix, reset: () => setMix((now) => ({ ...PRESETS[preset], who: now.who })), preset };
+}
+
+const RULINGS: [Ruling, string][] = [
+  ["plain", "Plain"],
+  ["dot", "Dots"],
+  ["graph", "Graph"],
+  ["lined", "Lined"],
+];
+
+export function Mixer({ mix, setMix, reset, parts, people = true }: ReturnType<typeof useMix> & { parts?: Part[]; people?: boolean }) {
+  const toggle = (part: Part) => setMix((now) => ({ ...now, on: now.on.includes(part) ? now.on.filter((p) => p !== part) : [...now.on, part] }));
+  return (
+    <div className="mixer" role="group" aria-label="Elements on this page">
+      {people && (
+        <label className="mixer-group">
+          <span>Character</span>
+          <select id="mix-who" value={mix.who} onChange={(e) => setMix((now) => ({ ...now, who: e.target.value }))}>
+            <option value="wizard">Wizard 5</option>
+            <option value="barbarian">Barbarian 5</option>
+            <option value="cleric">Cleric 9</option>
+          </select>
+        </label>
+      )}
+      <label className="mixer-group">
+        <span>Ruling</span>
+        <select id="mix-ruling" value={mix.ruling} onChange={(e) => setMix((now) => ({ ...now, ruling: e.target.value as Ruling }))}>
+          {RULINGS.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {PARTS.map(({ group, parts: all }) => {
+        const shown = all.filter(([id]) => !parts || parts.includes(id));
+        return (
+          shown.length > 0 && (
+            <div key={group} className="mixer-group">
+              <span>{group}</span>
+              {shown.map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={mix.on.includes(id)} onClick={() => toggle(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )
+        );
+      })}
+      {people && (
+        <label className="mixer-group">
+          <span>Tape color</span>
+          <select id="mix-tape" value={mix.tape} onChange={(e) => setMix((now) => ({ ...now, tape: e.target.value as Mix["tape"] }))}>
+            <option value="class">One, from the class</option>
+            <option value="section">One for each section</option>
+          </select>
+        </label>
+      )}
+      <button type="button" className="mixer-reset" onClick={reset}>
+        Back to this look
+      </button>
+    </div>
+  );
+}
