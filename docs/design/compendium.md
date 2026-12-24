@@ -1074,7 +1074,7 @@ SRD class has no wait.
   the other parts show.
 
 The Compendium needs hooks that take the content of the store. The hooks
-of `ClassDetail.tsx` read the open character.[^orc-381]
+of `ClassDetail.tsx` read the character that the builder controls work on.[^orc-381]
 
 # The SRD text in the app
 

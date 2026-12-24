@@ -16,7 +16,7 @@ import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, ty
 import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
 import { setPrepared } from "../engine/spells.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderEvaluation } from "../state/builder-character.tsx";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSectionName } from "./builder-context.tsx";
 import { useSplitClassName } from "./ClassCards.tsx";
@@ -411,7 +411,7 @@ function PickLine({ mark }: { mark: RowMark }) {
  * An always-prepared spell, for example a domain spell, is on a line of its own, because it is not in the count.
  */
 export function PreparedSpells() {
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuilderEvaluation();
   const lookup = useSpellLookup();
   const run = useMutation();
   const [open, setOpen] = useState(false);
@@ -468,7 +468,7 @@ export function PreparedSpells() {
  * empty line of a step. `selections` are the selections of the Spells step.
  */
 export function NoSpellsLines({ selections }: { selections: readonly BuilderSelection[] }) {
-  const { sheet } = useOpenCharacter();
+  const { sheet } = useBuilderEvaluation();
   const splitClass = useSplitClassName();
   if (!sheet) return null;
   return classesWithoutSpells(sheet, selections).map((klass) => (

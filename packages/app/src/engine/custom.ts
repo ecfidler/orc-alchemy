@@ -204,7 +204,7 @@ export const features = (built: Built2014) => [built.traits, built.actions, buil
  * description, or else the summary, of the character's feature with the
  * option's name, with a capital first letter. "" when the character has no
  * such feature. The engine gives no other text for a built-in option.
- * built is the character as the engine builds it (useOpenCharacter).
+ * built is the character as the engine builds it (useBuilderEvaluation).
  */
 export function builtInText(built: Built2014, name: string): string {
   const feature = features(built).find((f) => f.name === name);

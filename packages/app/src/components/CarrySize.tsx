@@ -5,7 +5,7 @@ import { FieldLabel, Select } from "@orc-alchemy/ui";
 import { capitalized } from "../engine/sheet-text.ts";
 import { itemSize, SIZES, type Size, setItemSize } from "../items/facts.ts";
 import { useRaceSize } from "../items/use-inventory.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { useMutation } from "./use-mutation.ts";
 
 /** The label of the field (the owner's text). */
@@ -19,7 +19,7 @@ const OPTIONS = SIZES.map((size) => [size, capitalized(size)] as const);
  * size of the race would be stored. When that load fails, the field works with no start value, and each pick is stored.
  */
 export function CarrySize({ raceKey }: { raceKey: string }) {
-  const { entity } = useOpenCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   const raceSize = useRaceSize(raceKey);
   if (entity === null) return null;

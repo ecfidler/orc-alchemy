@@ -10,7 +10,7 @@ import type { ReactNode, RefObject } from "react";
 import { engine } from "../engine/engine.ts";
 import { type ChangePlan, type PickChange, planChange, planStartingPick, type RemovedRow, type StartingPickChange } from "../engine/removed-picks.ts";
 import type { LostItem } from "../items/starting-picks.ts";
-import { useCharacter, useCharacterContent } from "../state/character.ts";
+import { useBuilderCharacterStore, useBuilderContent } from "../state/builder-character.tsx";
 import { useBuilderStatus } from "./builder-context.tsx";
 import { useMutation } from "./use-mutation.ts";
 
@@ -64,12 +64,13 @@ type Change = PickChange | StartingPickChange;
 export function useChangeQuestion(): [change: (change: Change, finalFocus?: RefObject<HTMLElement | null>) => Promise<boolean>, dialog: ReactNode] {
   const [confirm, dialog] = useConfirm();
   const run = useMutation();
-  const content = useCharacterContent();
+  const character = useBuilderCharacterStore();
+  const content = useBuilderContent();
   const say = useBuilderStatus();
 
-  /** The plan of the change for the stored character, or null when there is no character or the plan throws. */
+  /** The plan of the change for the character as it is now, or null when there is no character or the plan throws. */
   function plan(change: Change): ChangePlan | null {
-    const entity = useCharacter.getState().entity;
+    const entity = character.getState().entity;
     if (entity === null) return null;
     try {
       const input = { engine: engine(), entity, content };
@@ -89,9 +90,9 @@ export function useChangeQuestion(): [change: (change: Change, finalFocus?: RefO
         "items" in question ? { body: <LostChanges items={question.items} />, strong: "cancel" as const } : { body: <RemovedPicks rows={question.rows} /> };
       if (!(await confirm(question.title, question.action, undefined, { ...options, finalFocus }))) return false;
     }
-    // The stored character can change while the question is open: then the plan is made again for it.
+    // The character can change while the question is open: then the plan is made again for it.
     let chosen = first;
-    if (useCharacter.getState().entity !== first.entity) {
+    if (character.getState().entity !== first.entity) {
       const next = plan(change);
       const goes = ({ removed, lost }: ChangePlan) => [...removed.map((path) => path.join("/")), ...lost];
       const listed = new Set(goes(first));

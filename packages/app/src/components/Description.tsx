@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { DESCRIPTION_FIELDS, type DescriptionField, NAME_KEY, normalized, setDescription, storedValue } from "../engine/description.ts";
 import { shownOptions } from "../engine/selection-control.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter } from "../state/builder-character.tsx";
 import { usePick } from "./SelectionControl.tsx";
 import { StepGroup } from "./StepGroup.tsx";
 import { useDraft } from "./use-draft.ts";
@@ -34,7 +34,7 @@ const GROUPS: { name: string; fields: DescriptionField[] }[] = [
 
 /** `alignment`: the alignment selection of the character, the first field of the step. */
 export function Description({ alignment }: { alignment?: BuilderSelection }) {
-  const { entity } = useOpenCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
   const run = useMutation();
   if (!entity) return null;
   return (

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import type { BuilderSelection } from "../engine/builder.ts";
 import { engine } from "../engine/engine.ts";
 import { hasGoneItem, removedPicks } from "../items/removed-mark.ts";
-import { useOpenCharacter } from "../state/character.ts";
+import { useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { SectionGroupProvider } from "./builder-context.tsx";
 import { afterPaint } from "./use-mutation.ts";
 
@@ -15,7 +15,8 @@ const NO_PICKS: ReadonlySet<string> = new Set();
  * only for a character with a removed item. The control of each pick keeps the place of its mark, so nothing moves.
  */
 function useRemovedMarks(picks: BuilderSelection[]): ReadonlySet<string> {
-  const { entity, content } = useOpenCharacter();
+  const entity = useBuilderCharacter((state) => state.entity);
+  const content = useBuilderContent();
   const some = useMemo(() => entity !== null && hasGoneItem(entity), [entity]);
   const [marks, setMarks] = useState(NO_PICKS);
   useEffect(() => {

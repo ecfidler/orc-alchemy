@@ -190,13 +190,16 @@ function withCustom(srd: SrdContent, { homebrew, magicItems }: Content): SheetCo
   return { itemNames, languageNames, weaponDice, ...(packs.length === 0 ? {} : { packResources: readPackResources(homebrew) }) };
 }
 
-// The last result of sheetContent. Each component that reads the open character asks for the same one.
-let memo: { srd: SrdContent; homebrew: Content["homebrew"]; magicItems: Content["magicItems"]; result: SheetContent } | null = null;
+// The last results of sheetContent, the newest first. Each component that reads a character asks for the same one. Two
+// are kept: the one of the open character, and the one of a draft with other custom content beside it (ORC-598).
+let memo: { srd: SrdContent; homebrew: Content["homebrew"]; magicItems: Content["magicItems"]; result: SheetContent }[] = [];
 
 function sheetContent(srd: SrdContent, content: Content): SheetContent {
-  if (memo === null || memo.srd !== srd || memo.homebrew !== content.homebrew || memo.magicItems !== content.magicItems)
-    memo = { srd, homebrew: content.homebrew, magicItems: content.magicItems, result: withCustom(srd, content) };
-  return memo.result;
+  const { homebrew, magicItems } = content;
+  const kept = memo.find((m) => m.srd === srd && m.homebrew === homebrew && m.magicItems === magicItems);
+  const entry = kept ?? { srd, homebrew, magicItems, result: withCustom(srd, content) };
+  if (memo[0] !== entry) memo = [entry, ...memo.filter((m) => m !== entry)].slice(0, 2);
+  return entry.result;
 }
 
 /**

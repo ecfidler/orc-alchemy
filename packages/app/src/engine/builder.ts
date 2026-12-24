@@ -470,7 +470,7 @@ export function templateShape({ homebrew, magicItems }: Content): TemplateSelect
 }
 
 /**
- * The builder steps for the open character's selections; the template is built once per content. `sheet` is the open
+ * The builder steps for a character's selections; the template is built once per content. `sheet` is the
  * character's sheet, for the Spells step of a class that prepares spells (withSpellsToPrepare).
  */
 export function useBuilderSteps(
