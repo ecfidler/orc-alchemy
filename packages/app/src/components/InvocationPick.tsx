@@ -89,7 +89,7 @@ interface InvocationPickProps {
 
 /** The section of the invocations. When the text file cannot load, it has the control of the builder. */
 export function InvocationPick({ selection, addText, locked }: InvocationPickProps) {
-  const { value: srd, failed } = useInvocationTexts();
+  const { value: srd = [], failed } = useInvocationTexts();
   // The control of the builder takes no locks, so a locked option is not in it.
   const unlocked = () => ({ ...selection, options: selection.options.filter(({ key }) => !locked?.has(key)) });
   return (
@@ -100,10 +100,10 @@ export function InvocationPick({ selection, addText, locked }: InvocationPickPro
 }
 
 /**
- * The names of the picks, with the space of one line before the first pick, and the button with its dialog. The list in
- * the dialog waits for the texts.
+ * The names of the picks, with the space of one line before the first pick, and the button with its dialog. While
+ * the texts load, the list in the dialog has the names.
  */
-function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps & { srd: SrdInvocation[] | undefined }) {
+function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps & { srd: SrdInvocation[] }) {
   const [open, setOpen] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
   const name = useSectionName(selection);
@@ -123,7 +123,7 @@ function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps &
         {addText}
       </Button>
       <InvocationDialog open={open} onOpenChange={setOpen} title={name} left={selection.remaining} finalFocus={add}>
-        {srd && <InvocationList selection={selection} locked={locked} srd={srd} />}
+        <InvocationList selection={selection} locked={locked} srd={srd} />
       </InvocationDialog>
     </>
   );
