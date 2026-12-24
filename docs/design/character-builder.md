@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T03:27:08Z }
+generated: { by: claude-code/agent, at: 2026-12-24T03:33:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -1009,8 +1009,8 @@ pick block, with the label style of each other builder field. See
 
 When the part of the step is narrower than 560px, the list has the full
 width and a height of 400px. A tap on a name opens the detail in a modal,
-with the Choose button. The modal closes when the pick is made or removed,
-and the focus goes to the name in the list. See
+with the Choose button. The modal closes when the pick is made, and the
+focus goes where it goes on a wide page. See
 [The list and the panel](#the-list-and-the-panel).
 
 The page of the builder is narrow below 860px.[^orc-353]

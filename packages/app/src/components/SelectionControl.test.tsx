@@ -6,6 +6,7 @@ import { notBusy, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
+import { character } from "../engine/test-level-up.ts";
 import { useCharacter } from "../state/character.ts";
 import { Builder } from "./Builder.tsx";
 import { pickIn, picksIn, section } from "./test-pick.ts";
@@ -199,6 +200,24 @@ test("the Feats step (ORC-435): the list with a detail panel, a block after the 
   await waitFor(() => expect(within(feats()).queryByRole("button", { name: "About Grappler" })).toBeNull());
   expect(within(feats()).getByRole("button", { name: "Grappler" })).toBeTruthy();
   await waitFor(() => expect(document.activeElement?.contains(within(feats()).getByRole("heading", { level: 3 }))).toBe(true));
+});
+
+test("with a second feat to pick, a pick in the modal of a narrow part gives the focus to About, and the list stays (ORC-611)", async () => {
+  // A Fighter 6 whose two improvements are feats, with Str 15.
+  const improvements = Object.fromEntries([4, 6].map((level) => [`class/fighter/levels/level-${level}/asi-or-feat`, ["feat"]]));
+  const scores = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map((key, i) => [`~:orcpub.dnd.e5.character/${key}`, 15 - i]));
+  const entity = engine().setField(character("fighter", 6, improvements), ["ability-scores", "standard-scores"], scores) as StrictEntity;
+  useCharacter.getState().load("selection-control", entity);
+  render(<Builder step="Feats" />);
+  const feats = section("Feats");
+  // jsdom has no container queries: hide the panel as the narrow style does.
+  feats.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
+  fireEvent.click(within(feats).getByRole("button", { name: "Grappler" }));
+  const modal = await screen.findByRole("dialog", { name: "Grappler" });
+  fireEvent.click(within(modal).getByRole("button", { name: "Choose Grappler" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(within(feats).getByRole("button", { name: "About Grappler" })));
+  expect(within(feats).getByRole("button", { name: "Grappler" })).toHaveAttribute("data-picked", "");
 });
 
 test("a full selection of more than one pick disables the cards that are not picked (ORC-442)", async () => {

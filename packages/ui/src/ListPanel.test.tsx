@@ -125,6 +125,27 @@ test("the fixed row is after the list, the search does not filter it, and a clic
   expect(screen.getByText("New fruit in the panel")).toBeTruthy();
 });
 
+test("in a narrow part, focusAfterPick has the focus after a pick, and the row has it after Cancel", async () => {
+  render(
+    <>
+      <button>About</button>
+      <Fruits focusAfterPick={() => screen.getByRole("button", { name: "About", hidden: true })} />
+    </>,
+  );
+  document.querySelector<HTMLElement>(".ui-list-panel-detail")!.style.display = "none";
+  const press = async (name: string, button: string) => {
+    fireEvent.click(rowOf(name));
+    fireEvent.click(within(await screen.findByRole("dialog", { name })).getByRole("button", { name: button }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  };
+  await press("Pears", "Cancel");
+  await waitFor(() => expect(document.activeElement).toBe(rowOf("Pears")));
+  await press("Pears", "Choose Pears");
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "About" })));
+  await press("Pears", "Cancel");
+  await waitFor(() => expect(document.activeElement).toBe(rowOf("Pears")));
+});
+
 test("when the panel does not show (a narrow part), a click opens the detail in a modal with the action", async () => {
   render(<Fruits />);
   // jsdom has no container queries: hide the panel as the narrow style does.

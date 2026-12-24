@@ -423,7 +423,8 @@ bun run test       # vitest
     full width and 400px, the panel does not show, and a click opens the
     detail in a `Dialog` named by the label, with the action in its
     footer. The dialog closes when its item is picked or loses its pick,
-    and the focus goes to the row of the item (ORC-611). Styles: `src/list-panel.css`.
+    and the focus goes to the row of the item (ORC-611). After a pick,
+    `focusAfterPick(value)` can give another element. Styles: `src/list-panel.css`.
   - `Token`: a pick, a small box with its `label` and an X named
     "Remove {label}" (or "Remove {name}", or `removeName` whole) that
     calls `onRemove`. Without `onRemove` it has no X. A long label wraps

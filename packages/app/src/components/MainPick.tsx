@@ -189,6 +189,8 @@ export interface OptionListProps {
   fixedRow?: MainPickRow;
   chooseButtons: { current: Record<ListPanelPlace, HTMLButtonElement | null> };
   onChoose: (key: string) => void;
+  /** What gets the focus after a pick in the modal of a narrow part, when the list stays (ListPanel). */
+  focusAfterPick?: (key: string) => HTMLElement | null;
   /** The keys of the options whose pick is on its way (usePick): the Choose button of each is busy. */
   pending: ReadonlySet<string>;
 }
@@ -197,7 +199,20 @@ export interface OptionListProps {
  * The options in the ui ListPanel, in the order of the names, with the action row of the panel, and the fixed row. The
  * main pick and the Feats step (ORC-435) share it.
  */
-export function OptionList({ selection, options, picked, pickedText, noun, packOf, detail, fixedRow, chooseButtons, onChoose, pending }: OptionListProps) {
+export function OptionList({
+  selection,
+  options,
+  picked,
+  pickedText,
+  noun,
+  packOf,
+  detail,
+  fixedRow,
+  chooseButtons,
+  onChoose,
+  focusAfterPick,
+  pending,
+}: OptionListProps) {
   const unavailable = useUnavailable(selection);
   const id = useId();
   const byKey = new Map(options.map((option) => [option.key, option]));
@@ -237,6 +252,7 @@ export function OptionList({ selection, options, picked, pickedText, noun, packO
         return fixedRow && item.value === FIXED_ROW ? fixedRow.detail(place) : null;
       }}
       action={action}
+      focusAfterPick={focusAfterPick}
       emptyText={`Select a ${noun} to read about it.`}
     />
   );

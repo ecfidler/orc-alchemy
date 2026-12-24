@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T03:26:56Z }
+generated: { by: claude-code/agent, at: 2026-12-24T03:33:53Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -122,7 +122,8 @@ icon, between Rest and Edit.[^orc-585]
   second line moves the sheet down by 52px.
 * The button opens the popup on the page Class.
 * The first opening after a page load takes a moment ([Speed](#speed)).
-  The button shows the busy state until the popup is there.
+  The button shows the busy state until the popup is there. The button of
+  a class block does the same.
 * The button is always there. The app does not track experience points.
 * The read-only sheet panel of the builder has no Level up button.
 
@@ -134,6 +135,8 @@ Scenarios:
   Level up, Edit and Export, in this order.
 * **When** the user clicks Level up on the sheet, **then** the popup opens
   on the page "Class".
+* **When** the user clicks Level up, **then** the button is busy, and it
+  stops being busy when the popup shows.
 
 ## In the builder
 
@@ -492,10 +495,10 @@ one pick, the picked option has the text "Chosen" there.
 When the page opens, each list shows the text of its pick, or of its
 first option when it has none. The focus stays on the heading of the page.
 
-On a phone the list has the full width, and a tap on an option opens its
-text in a dialog. Choose or Remove closes the dialog, and the list shows
-the pick. When the pick asks a question first, the dialog stays open until
-the answer is yes.
+On a phone the list is narrow, as in the
+[builder](character-builder.md#a-narrow-page): a tap on an option opens its
+text in a dialog. Remove closes the dialog too. When the pick asks a
+question first, the dialog stays open until the answer is yes.
 
 A choice whose options have no text keeps the control of the builder.
 These are Favored Enemy, Favored Terrain and the dragon ancestors.
@@ -513,6 +516,10 @@ Scenarios:
 * **Given** the text of Careful Spell open on a phone, **when** the user
   taps "Choose Careful Spell", **then** the text closes and Careful Spell
   has the check in the list.
+* **Given** the text of an option open on a phone and a pick that asks a
+  question, **when** the user clicks Cancel, **then** the text stays open.
+* **Given** the same question, **when** the user agrees, **then** the text
+  closes.
 
 ## The text of an option
 
@@ -1144,8 +1151,9 @@ Scenarios:
 The popup builds the draft again after each pick. A pick shows the busy
 state of
 [A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way),
-and so does the Level up button until the popup is there. The app builds
-the list of the Summary only when that page opens.
+and so does the Level up button until the popup is there. Two picks have
+no busy state yet: another class, and a point in an ability score. The app
+builds the list of the Summary only when that page opens.
 
 These are the times from the click to the frame that shows the result
 (ORC-611). Each is a median, from the production build in headless Chromium
@@ -1170,7 +1178,6 @@ processor slowed down 4 and 6 times, not a real phone.
 * The pick of a spell is slow because the popup checks which of the other
   spells the character can still take. The Spells step of the builder does
   the same.
-* The pick of another class has no busy state.
 
 # What 2024 needs
 

@@ -26,6 +26,11 @@ const openBarbarian4 = (page: Page) => importFixture(page, "barbarian-5", "Barba
 /** The Fighter 20 of the fixtures on its sheet. With 19, without its last level. */
 const openFighter = (page: Page, level: 19 | 20) => importFixture(page, "fighter-20", `Fighter ${level}`, { less: level === 19 });
 
+/** Wren Calloway, a Bard 2 who knows Sleep, with no choice of an earlier level left on the pages of the popup. */
+const BARD_2 = "bard-2.strict.json";
+
+/** The step of a page in the rail of the popup. */
+const pageStep = (popup: Locator, name: string | RegExp) => popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name });
 const hitPoints = (page: Page) => page.getByRole("button", { name: /^Hit points, / });
 
 for (const [device, width, height] of [
@@ -81,9 +86,9 @@ async function expectTaps(part: Locator) {
 
 test("on a phone, each control of the pages Class choices, ASI or Feat, Spells and Summary is 40px high or more", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  /** Opens the page of the popup from its rail, and checks the buttons that show. */
+  /** Opens the page of the popup from its rail, and checks the controls that show. */
   const check = async (popup: Locator, name: string) => {
-    await popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).click();
+    await pageStep(popup, name).click();
     await expect(popup.getByRole("heading", { name, exact: true })).toBeFocused();
     await expectTaps(popup.locator(".ui-modal-body"));
   };
@@ -112,7 +117,7 @@ test("on a phone, each control of the pages Class choices, ASI or Feat, Spells a
   await check(warlock, "Spells");
   await expect(warlock.getByRole("region", { name: /^Replace an invocation/ })).toBeVisible();
   // The spellcasting of a second class has a long text.
-  await warlock.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: "Class", exact: true }).click();
+  await pageStep(warlock, /^Class$/).click();
   await warlock.getByRole("button", { name: "Multiclass" }).click();
   await warlock.getByRole("button", { name: /^Bard/ }).click();
   await page.getByRole("button", { name: "Choose Bard" }).click();
@@ -125,10 +130,10 @@ test("on a phone, Choose closes the text of an option and the focus goes to its 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await importFile(page, "bard-2.strict.json");
+  await importFile(page, BARD_2);
   await levelUp(page).click();
   const popup = page.getByRole("dialog", { name: "Level up: Bard 3" });
-  const openPage = (name: string) => popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).click();
+  const openPage = (name: string) => pageStep(popup, name).click();
   await openPage("Class choices");
   const row = popup.getByRole("button", { name: "College of Lore", exact: true });
   await row.click();
@@ -137,6 +142,7 @@ test("on a phone, Choose closes the text of an option and the focus goes to its 
   await text.getByRole("button", { name: "Choose College of Lore" }).click();
   await expect(text).toBeHidden();
   await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute("data-picked", "");
 
   await openPage("Proficiencies");
   await popup.getByRole("button", { name: /^Add a skill/ }).click();
@@ -341,8 +347,8 @@ for (const way of ["the mouse", "the keyboard"] as const)
 test("a Bard 2 levels up from the sheet with College of Lore, a new spell and a replaced spell, reads the Summary, and takes the level back with Undo", async ({
   page,
 }) => {
-  await importFile(page, "bard-2.strict.json");
-  const sheetClass = (text: string) => expect(page.getByText(new RegExp(`^${text}`)).first()).toBeVisible();
+  await importFile(page, BARD_2);
+  const expectSheetClass = (text: string) => expect(page.getByText(new RegExp(`^${text}`)).first()).toBeVisible();
   await levelUp(page).click();
   const popup = page.getByRole("dialog", { name: "Level up: Bard 3" });
   const heading = (name: string) => popup.getByRole("heading", { name, exact: true });
@@ -384,7 +390,7 @@ test("a Bard 2 levels up from the sheet with College of Lore, a new spell and a 
   await expect(levelUp(page)).toBeFocused();
   const note = page.getByRole("status", { name: "Level up note" });
   await expect(note).toHaveText("Wren Calloway is now level 3.");
-  await sheetClass("Bard 3 \\(College of Lore\\)");
+  await expectSheetClass("Bard 3 \\(College of Lore\\)");
   const spell = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\b`) });
   await expect(spell("Shatter")).toBeVisible();
   await expect(spell("Sleep")).toHaveCount(0);
@@ -397,7 +403,7 @@ test("a Bard 2 levels up from the sheet with College of Lore, a new spell and a 
   await page.getByRole("link", { name: "Back to List" }).click();
   await page.reload();
   await page.getByRole("link", { name: "Wren Calloway" }).click();
-  await sheetClass("Bard 2");
+  await expectSheetClass("Bard 2");
   await expect(spell("Sleep")).toBeVisible();
   await expect(spell("Shatter")).toHaveCount(0);
 });

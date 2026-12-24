@@ -52,6 +52,11 @@ export type ListPanelProps<T> = {
   detail: (item: ListPanelItem<T>, place: ListPanelPlace) => ReactNode;
   /** The row at the bottom of the panel for an item, for example a reason and a Choose button. It does not scroll. */
   action: (item: ListPanelItem<T>, place: ListPanelPlace) => ReactNode;
+  /**
+   * What gets the focus when a pick closes the modal of a narrow part, for an owner that shows the pick outside the list.
+   * Without it, or for null, the row of the item gets the focus. It runs at the close, as `finalFocus` of a Dialog.
+   */
+  focusAfterPick?: (value: T) => HTMLElement | null;
   /** The text of the panel before a click on a row, for example "Select a recipe to read about it." */
   emptyText: string;
 };
@@ -65,7 +70,7 @@ const ROW = ".ui-list-panel-row";
  *
  * When the part is narrower than 560px, the list has the full width and a height of 400px, the panel does not show,
  * and a click on a row opens the detail in a modal (`Dialog`), with the action in its footer. When the item gets picked,
- * or loses its pick, the modal closes and the focus goes to its row.
+ * or loses its pick, the modal closes and the focus goes to its row, or to `focusAfterPick`.
  *
  * Tab goes through the rows, and Up and Down, Home and End move between them, as in a `ListModal`. Down in the search
  * field goes to the first row, and Up on the first row goes back to the field.
@@ -81,6 +86,7 @@ export function ListPanel<T>({
   search,
   detail,
   action,
+  focusAfterPick,
   emptyText,
 }: ListPanelProps<T>) {
   const id = useId();
@@ -114,18 +120,24 @@ export function ListPanel<T>({
 
   // The action of the modal picked its item or removed the pick: the list shows that, so the modal closes.
   const shownPick = useRef({ current, isPicked: isPicked(current) });
+  const closedByPick = useRef(false);
   useEffect(() => {
     const last = shownPick.current;
     shownPick.current = { current, isPicked: isPicked(current) };
-    if (Object.is(last.current, current) && last.isPicked !== shownPick.current.isPicked) setModal(false);
+    if (!modal || !Object.is(last.current, current) || last.isPicked === shownPick.current.isPicked) return;
+    closedByPick.current = shownPick.current.isPicked;
+    setModal(false);
   });
+  const modalFocus = () => (closedByPick.current && current !== null && focusAfterPick?.(current)) || currentRow();
 
   /** True when the part is narrow: the panel does not show, so the detail opens in a modal. */
   const narrow = () => panel.current !== null && getComputedStyle(panel.current).display === "none";
 
   function show(value: T) {
     setCurrent(value);
-    if (narrow()) setModal(true);
+    if (!narrow()) return;
+    closedByPick.current = false;
+    setModal(true);
   }
 
   const onKeyDown = (event: KeyboardEvent) => moveInList(event, root.current, ROW, "ui-list-panel-search");
@@ -209,7 +221,7 @@ export function ListPanel<T>({
         onOpenChange={setModal}
         title={item?.label ?? label}
         actions={item && action(item, "modal")}
-        finalFocus={currentRow}
+        finalFocus={modalFocus}
       >
         {item && detail(item, "modal")}
       </Dialog>
