@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { addCustomItem, changeCustomItem, customItems, removeCustomItem, storedItems } from "../engine/equipment.ts";
+import { addNamedCustomItem, changeCustomItem, customItems, removeCustomItem, storedItems } from "../engine/equipment.ts";
 import { characterFile, exportBundle, readCharacterFile } from "../engine/import.ts";
 import { addAClass } from "../engine/new-character.ts";
 import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
@@ -151,8 +151,8 @@ test("each custom item gets its own id; the order and the other keys stay", () =
 
 test("of two custom items with one name, the user removes one, and the other stays with its notes; Undo gets the facts back", () => {
   const e = engine();
-  let entity: StrictEntity = addCustomItem(e, cleric(), "custom-equipment");
-  entity = addCustomItem(e, entity, "custom-equipment");
+  let entity: StrictEntity = addNamedCustomItem(e, cleric(), "custom-equipment", "New Custom Item", 1).entity;
+  entity = addNamedCustomItem(e, entity, "custom-equipment", "New Custom Item", 1).entity;
   const [first, second] = customItems(entity, "custom-equipment").map((item) => item.id!);
   entity = changeCustomItem(e, entity, "custom-equipment", first!, { name: "Shrine water" });
   entity = changeCustomItem(e, entity, "custom-equipment", second!, { name: "Shrine water" });
@@ -191,7 +191,7 @@ test("a potion in Gear and a Potion of Healing in Magic items have two identitie
 
 test("a change of the starting equipment pick removes the picked facts and the uses by hand; the notes stay", () => {
   const e = engine();
-  let entity: StrictEntity = setItemFacts(e, cleric(), "weapons/mace", { notes: "Old", picked: { equipped: false }, uses: { amount: 1 } });
+  let entity: StrictEntity = setItemFacts(e, cleric(), "weapons/mace", { notes: "Old", picked: { equipped: false }, uses: { amount: 1 }, consumable: true });
   entity = setItemFacts(e, entity, "weapons/warhammer", { picked: { quantity: 2 } });
   entity = withoutPickFacts(e, entity, ["weapons/mace", "weapons/warhammer", "weapons/none"]);
   expect(allItemFacts(entity)).toEqual(new Map([["weapons/mace", { notes: "Old" }]]));
@@ -210,7 +210,7 @@ test("the size and the variant encumbrance: none by default, and a write of none
 
 test("an export, an import and a new class keep a custom item with an id and the facts value", () => {
   const e = engine();
-  let entity: StrictEntity = addCustomItem(e, cleric(), "custom-treasure");
+  let entity: StrictEntity = addNamedCustomItem(e, cleric(), "custom-treasure", "New Custom Item", 1).entity;
   const id = customItems(entity, "custom-treasure")[0]!.id!;
   entity = changeItemFacts(e, entity, customIdentity(id), { notes: "^Odd", weight: 0.5, cost: 2 });
   entity = setItemFacts(e, entity, "weapons/mace", FULL);

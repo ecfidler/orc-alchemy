@@ -150,3 +150,8 @@ test("inputRef gives the input element", () => {
   render(<NumberField aria-label="Count" value={5} onValueChange={() => {}} inputRef={ref} />);
   expect(ref.current).toBe(field());
 });
+
+test("aria-describedby describes the input with a text beside it", () => {
+  render(<NumberField aria-label="Count" aria-describedby="roll" value={5} onValueChange={() => {}} />);
+  expect(field().getAttribute("aria-describedby")).toBe("roll");
+});

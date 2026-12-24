@@ -36,7 +36,7 @@ export function tabRowOpenId(panelId: string): string {
 }
 
 /** The text of the More button when the open tab is in the row. */
-const MORE = "More";
+const MORE = "More tabs";
 
 /** The number of tabs that fit before a More button of width `more`, or all of them when they all fit. */
 function fitCount(widths: readonly number[], row: number, gap: number, more: number): number {

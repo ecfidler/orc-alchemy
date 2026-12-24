@@ -135,7 +135,7 @@ export function ChoicePicker({
     <Section legend={legend} action={action}>
       <div className="grid gap-[10px]">
         <SelectField
-          label="Choose"
+          label="Number to choose"
           name={`${legend}: choose`}
           value={edit.get("profs", field, "choose")}
           options={numbers(range(1, 6))}

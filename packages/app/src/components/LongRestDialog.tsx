@@ -57,9 +57,9 @@ export function LongRestDialog({ open, sheet, onCancel, onFinish, finalFocus }: 
 }
 
 /**
- * The Dawn dialog: each feature with Dawn uses, with a number field for
- * the uses that come back. Each field starts at the spent count, so all
- * uses come back. Mount it again for each open.
+ * The Dawn dialog: each resource, feature and item with Dawn uses, with a
+ * number field for the uses that come back. Each field starts at what comes
+ * back (RestUse.back): the spent count of a feature. Mount it again for each open.
  */
 export function DawnDialog({ open, sheet, onCancel, onFinish, finalFocus }: RestDialogProps) {
   const [uses] = useState(() => dawnUses(sheet));

@@ -1,11 +1,13 @@
 // The rules of the rests (ORC-318, ORC-319, docs/design/sheet-interactivity.md
 // "Rests"): what a Short rest, a Long rest and Dawn can change, the limits of
 // Arcane Recovery, the counts of the resources by their rest rules (ORC-471,
-// resources/resource-rest.ts), and the rows of the list "This rest will change". Each
+// resources/resource-rest.ts), the uses of the items (ORC-563,
+// items/item-rest.ts), and the rows of the list "This rest will change". Each
 // rule is a pure function of the sheet and of the picks of the dialog. No
 // engine and no React: applyRest (rest-apply.ts) writes the changes with
 // play.ts and spells.ts.
 
+import { itemRestUses } from "../items/item-rest.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { resourceRestUses } from "../resources/resource-rest.ts";
 import { shownMaxHitPoints } from "./conditions.ts";
@@ -20,7 +22,7 @@ import { ordinal } from "./sheet-text.ts";
 export type RestKind = "short" | "long" | "dawn";
 
 /** The name of each entry of the Rest menu, and the title of its dialog. */
-export const REST_NAMES: Record<RestKind, string> = { short: "Short rest", long: "Long rest", dawn: "Dawn" };
+export const REST_NAMES: Record<RestKind, string> = { short: "Short rest", long: "Long rest", dawn: "Dawn recharge" };
 
 /** The unit name of the uses that come back at dawn. The sheet calls the unit `day` "Dawn". */
 const DAWN_UNIT = "day";
@@ -28,10 +30,10 @@ const DAWN_UNIT = "day";
 /** True for a recharge group (play.ts rechargeGroup) whose uses come back at dawn. */
 export const dawnGroup = (group: string) => unqualify(group) === DAWN_UNIT;
 
-/** The parts of a sheet that the lists of uses of a rest read: the features, and the resources with their classes. */
-type UsesSheet = Pick<Sheet, "features" | "classes" | "resources">;
+/** The parts of a sheet that the lists of uses of a rest read: the features, the resources with their classes, and the items. */
+type UsesSheet = Pick<Sheet, "features" | "classes" | "resources" | "items">;
 
-/** True when the character has one feature or more with Dawn uses, or a resource with a dawn rule, spent or not. */
+/** True when the character has one feature or more with Dawn uses, a resource with a dawn rule, or an item with Dawn uses, spent or not. */
 export const hasDawnUses = (sheet: UsesSheet) => dawnUses(sheet).length > 0;
 
 /** The entries of the Rest menu for a sheet, in their order: Dawn only with Dawn uses. */
@@ -100,28 +102,39 @@ export interface ArcaneRecovery {
 }
 
 /**
- * A spent use that a rest gives back: a plain use by feature id, or the count of a resource by the id of its count.
+ * A spent use that a rest gives back: a plain use by feature id, or the count of a resource or of an item by the id of
+ * its count.
  * Each feature has its own use, also with the name of another. A shared count is one use.
  */
 export interface RestUse {
-  /** The id of the feature or of the resource count: the key of its spent count (spent.ts). No other use of the rest has it. */
+  /** The id of the feature, or of the count of the resource or item: the key of its spent count (spent.ts). No other use of the rest has it. */
   id: string;
-  /** The feature name that the sheet shows, or the name of the resource entry. */
+  /** The feature name that the sheet shows, the name of the resource entry, or the name of the item, with the name of an option with its own uses. */
   name: string;
   /** The spent uses, from 0 to the amount. */
   spent: number;
-  /** The most that the rest gives back, from 0 to `spent`: all for a plain use, or the number of a rest rule of a resource. */
+  /**
+   * What the rest gives back, from 0 to `spent`: all for a plain use, the number of a rest rule of a resource, or what
+   * the recharge of an item gives back, for a roll its highest result. The field of the Dawn list starts at it.
+   */
   back: number;
+  /** The highest number that the field of the Dawn list takes: the spent count, for a roll of an item. Without it, `back`. */
+  stop?: number;
+  /** The roll of an item, as its data has it: "1d6 + 4". The Dawn list shows it. */
+  roll?: string;
 }
+
+/** The highest number that the field of a use in the Dawn list takes. At 0 the row has no field. */
+export const dawnStop = ({ back, stop }: RestUse) => stop ?? back;
 
 /**
  * The uses that a rest gives back: the count of each resource with a rule of
  * `rest` (resource-rest.ts), then the plain use of each feature whose
  * recharge group passes `inGroup`, one for each feature id, in the order of
- * the sheet. The engine features that a resource replaces are not in the
- * list. The rest reads the features and the resources of the sheet, not the
- * recharge groups of the record. Without `all`, only the uses with a spent
- * count.
+ * the sheet, then the uses of the items (item-rest.ts). The engine features
+ * that a resource replaces are not in the list. The rest reads the features,
+ * the resources and the items of the sheet, not the recharge groups of the
+ * record. Without `all`, only the uses with a spent count.
  */
 function restUses(sheet: UsesSheet, inGroup: (group: string) => boolean, rest: RestKind, all = false): RestUse[] {
   const replaced = new Set(sheet.resources?.replaced);
@@ -134,7 +147,7 @@ function restUses(sheet: UsesSheet, inGroup: (group: string) => boolean, rest: R
     const spent = Math.max(known?.spent ?? 0, u.spent);
     uses.set(feature.id, { id: feature.id, name: known?.name ?? feature.name, spent, back: spent });
   }
-  return [...resourceRestUses(sheet, rest, all), ...uses.values()];
+  return [...resourceRestUses(sheet, rest, all), ...uses.values(), ...itemRestUses(sheet, rest, all)];
 }
 
 /** What a Short rest can change, read from the sheet when the dialog opens. */
@@ -147,7 +160,7 @@ export interface ShortRest {
   dice: HitDie[];
   /** The spent Pact Magic slots, which all come back; 0 without Pact Magic. */
   pactSpent: number;
-  /** The spent counts of the resources with a short rest rule, then the spent uses of the groups `short-rest` and `rest`, by feature id, in the order of the sheet. */
+  /** The spent counts of the resources with a short rest rule, then the spent uses of the groups `short-rest` and `rest`, by feature id, in the order of the sheet, then the item uses. */
   uses: RestUse[];
   /** null when the character has no Arcane Recovery, or when its use is spent. */
   arcaneRecovery: ArcaneRecovery | null;
@@ -167,7 +180,7 @@ function arcaneRecoveryOf(sheet: Pick<Sheet, "classes" | "features" | "spellcast
 
 /** What a Short rest can change for a sheet. */
 export function shortRest(
-  sheet: Pick<Sheet, "currentHitPoints" | "maxHitPoints" | "abilities" | "hitDice" | "spellcasting" | "features" | "classes" | "resources">,
+  sheet: Pick<Sheet, "currentHitPoints" | "maxHitPoints" | "abilities" | "hitDice" | "spellcasting" | "features" | "classes" | "resources" | "items">,
 ): ShortRest {
   return {
     current: sheet.currentHitPoints ?? sheet.maxHitPoints,
@@ -252,8 +265,8 @@ export interface RestRow {
 /** True when no row of the list changes a value. */
 export const nothingChanges = (rows: readonly RestRow[]) => rows.every((row) => row.change === null);
 
-/** The row of a use that comes back: its key holds the group, so two features with the same name in two groups have two keys. */
-const featureUseRow = (use: RestUse): RestRow => ({ key: `use ${use.id}`, label: use.name, change: signed(use.back) });
+/** The row of a use that comes back: its key holds the id, so two features with the same name have two keys. An item can give back 0: no change. */
+const featureUseRow = (use: RestUse): RestRow => ({ key: `use ${use.id}`, label: use.name, change: use.back > 0 ? signed(use.back) : null });
 
 /** The name of the slots of a level in the list: "1st-level slots". */
 export const slotsName = (level: number) => `${ordinal(level)}-level slots`;
@@ -264,7 +277,7 @@ export const slotsName = (level: number) => `${ordinal(level)}-level slots`;
  * spends dice and picks slots: hit points and one row for each die size
  * with a die left, when the dice can heal; the Pact Magic slots when one is
  * spent; each spent resource count with a short rest rule, and each spent
- * use of the groups `short-rest` and `rest`, by name; and
+ * use of the groups `short-rest` and `rest` and of the items, by name; and
  * with Arcane Recovery, one row for each slot level it can give back and
  * one for its use.
  */
@@ -343,7 +356,7 @@ export interface LongRest {
   slots: { level: number; spent: number }[];
   /** The spent Pact Magic slots; 0 without Pact Magic. */
   pactSpent: number;
-  /** The spent counts of the resources with a long rest rule (or a short rest rule only), then the spent uses of the groups `short-rest`, `rest` and `long-rest`, by feature id. */
+  /** The spent counts of the resources with a long rest rule (or a short rest rule only), then the spent uses of the groups `short-rest`, `rest` and `long-rest`, by feature id, then the item uses. */
   uses: RestUse[];
   /** The spent hit dice that come back, the largest die first. */
   dice: DiceBack[];
@@ -353,7 +366,7 @@ export interface LongRest {
   concentration: boolean;
   /** The exhaustion level: "Ate and drank" shows when it is above 0. */
   exhaustion: number;
-  /** Each use of the group `day` and each resource count with a dawn rule, spent or not: "Dawn came during the rest" shows when there is one. */
+  /** Each use of the group `day` and each resource count and item count that comes back at dawn, spent or not: "Dawn came during the rest" shows when there is one. */
   dawn: RestUse[];
 }
 
@@ -367,6 +380,7 @@ type LongRestSheet = Pick<
   | "features"
   | "classes"
   | "resources"
+  | "items"
   | "hitDice"
   | "deathSaves"
   | "concentration"
@@ -390,10 +404,10 @@ export function longRest(sheet: LongRestSheet): LongRest {
   };
 }
 
-/** Each resource count with a dawn rule and each use of the group `day` of a sheet, spent or not: the Dawn list. */
+/** Each resource count with a dawn rule, each use of the group `day` and each item count with the recharge dawn of a sheet, spent or not: the Dawn list. */
 export const dawnUses = (sheet: UsesSheet) => restUses(sheet, dawnGroup, "dawn", true);
 
-/** The fields of the Dawn list at the open: each starts at the most that comes back, so all uses of a plain use come back. */
+/** The fields of the Dawn list at the open: each starts at what comes back (RestUse.back), so all uses of a plain use come back. */
 export const dawnStart = (uses: readonly RestUse[]): Map<string, number> => new Map(uses.map((u) => [u.id, u.back]));
 
 /** The numbers of the Dawn list, as the id of a use to its field: null for an empty field. */
@@ -407,22 +421,22 @@ export const dawnChangesNothing = (uses: readonly RestUse[], back: DawnBack) => 
 
 /**
  * True when the numbers of the Dawn dialog can change whether it changes
- * nothing: a use is spent. The dialog then keeps the space of the line
+ * nothing: a row has a field. The dialog then keeps the space of the line
  * "Nothing will change." while the user picks.
  */
-export const dawnReserve = (uses: readonly RestUse[]) => uses.some((u) => u.back > 0);
+export const dawnReserve = (uses: readonly RestUse[]) => uses.some((u) => dawnStop(u) > 0);
 
 /**
  * The numbers of the Dawn list that the rest can give back, as the id of a
- * use to a number from 1 to the most that comes back (RestUse.back). A field
+ * use to a number from 1 to the stop of its field (dawnStop). A field
  * above it stops at it; an empty field, a number of 0 or less, or an id of no
  * use is left out.
  */
 export function validBack(uses: readonly RestUse[], back: DawnBack): Map<string, number> {
   const kept = new Map<string, number>();
-  for (const { id, back: most } of uses) {
-    const n = Math.min(most, Math.trunc(back.get(id) ?? 0));
-    if (n > 0) kept.set(id, n);
+  for (const use of uses) {
+    const n = Math.min(dawnStop(use), Math.trunc(back.get(use.id) ?? 0));
+    if (n > 0) kept.set(use.id, n);
   }
   return kept;
 }
@@ -470,12 +484,13 @@ export const longRestPicks = (rest: LongRest) => rest.exhaustion > 0 || rest.daw
 /**
  * True when the picks of a Long rest dialog can change whether the rest
  * changes nothing: with both checkboxes off it changes nothing, and with
- * them on it changes something. The dialog then keeps the space of the line
- * "Nothing will change." while the user picks.
+ * them on, and the highest numbers in the Dawn list, it changes something.
+ * The dialog then keeps the space of the line "Nothing will change." while
+ * the user picks.
  */
 export const longRestReserve = (rest: LongRest) =>
   longRestChangesNothing(rest, { ate: false, dawn: false, back: new Map() }) &&
-  !longRestChangesNothing(rest, { ate: true, dawn: true, back: dawnStart(rest.dawn) });
+  !longRestChangesNothing(rest, { ate: true, dawn: true, back: new Map(rest.dawn.map((use) => [use.id, dawnStop(use)])) });
 
 /** The status text after a rest. */
 export const restStatus = (kind: RestKind) => `${REST_NAMES[kind]} finished.`;

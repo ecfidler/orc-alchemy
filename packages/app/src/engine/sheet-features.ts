@@ -11,6 +11,13 @@ import { featureSpent } from "./spent.ts";
 /** The name of the unit `day` on the sheet and in the forms (sheet-interactivity.md, "Feature uses"). The stored unit stays `day`. */
 export const DAWN = "Dawn";
 
+/**
+ * The items whose engine entry shows as text with no count (docs/design/inventory.md, "The entries of an item"): the
+ * reaction of the Staff of the Magi and the bonus action of the Boots of Speed. The engine count is not a count of the
+ * item, thus the entry gets no uses: it has no circles, and a rest gives nothing back.
+ */
+const ENTRIES_WITH_NO_COUNT: readonly string[] = ["magic-weapons/staff-of-the-magi", "other-magic-items/boots-of-speed"];
+
 /** Whether a unit, bare or qualified, is `turn`: a feature with uses each turn has no circles. */
 const isTurn = (units: string | null | undefined) => typeof units === "string" && unqualify(untag(units)) === "turn";
 
@@ -71,11 +78,11 @@ export function usesDisplay(frequency: { amount?: number | Unlimited | null; uni
 /**
  * The tag of a use bubble: when the uses come back. With 2024 recovery
  * rules, each rest, and the number of uses it gives back when it is not all:
- * "Short rest (1), Long rest".
+ * "Short rest: +1, Long rest".
  */
 export function recoveryTag(uses: Pick<NonNullable<SheetFeature["uses"]>, "recharge" | "recover">): string | undefined {
   if (!uses.recover?.length) return uses.recharge ?? undefined;
-  return uses.recover.map(({ rest, amount }) => (amount === "all" ? rest : `${rest} (${amount})`)).join(", ");
+  return uses.recover.map(({ rest, amount }) => (amount === "all" ? rest : `${rest}: +${amount}`)).join(", ");
 }
 
 /**
@@ -151,7 +158,7 @@ export function scaledAmount(amount: Record<string, unknown>, numbers: AmountNum
  * The old display's action-description: text, then "(qualifier, range …, lasts …)".
  * A limited-use feature gets its uses in `uses`, not in the text, because the
  * sheet shows them in a use bubble. A feature whose uses show as plain text
- * (an amount of 0 or fewer) gets no `uses`. With the entity, the uses carry
+ * (an amount of 0 or fewer) gets no `uses`, and so does an entry of ENTRIES_WITH_NO_COUNT. With the entity, the uses carry
  * the spent count of the play state; without it, as in the uses preview of the
  * homebrew forms, which calls it with the feature as the engine builds it
  * (uses-preview.ts), none is spent.
@@ -184,7 +191,8 @@ export function toSheetFeature(
     const parts = [qualifier, range && `range ${unitAmount(range)}`, duration && `lasts ${concentration}${unitAmount(duration)}`];
     text += ` (${parts.filter(Boolean).join(", ")})`;
   }
-  if (frequency && usesDisplay(frequency).kind !== "plain") {
+  const noCount = source.kind === "item" && ENTRIES_WITH_NO_COUNT.includes(source.key);
+  if (frequency && !noCount && usesDisplay(frequency).kind !== "plain") {
     const amount = frequency.amount ?? 1;
     const units = typeof frequency.units === "string" && frequency.units !== "" ? frequency.units : null;
     // The key of the old record is the name as built gives it; nameOf only fills a missing name.

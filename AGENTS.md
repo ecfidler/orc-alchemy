@@ -35,9 +35,9 @@ You are the owner and long-term maintainer of this codebase, and its design is u
   has YAML frontmatter, and each directory has an `index.md`. Before you
   add, move, or change a document, read `docs/conventions/okf-profile.md`.
   After the change, run `bun run docs:check`. CI runs the same check.
-- **Write to the project writing standard**, `docs/conventions/writing-standard.md`:
-  ASD-STE100 Simplified Technical English at about 80 percent. Apply it to
-  docs, PR bodies, commit messages, and Linear issues.
+- **Write PR bodies to the writing standard**, `docs/conventions/writing-standard.md`:
+  ASD-STE100 Simplified Technical English at about 80 percent. Write docs,
+  commit messages, and Linear issues in natural English (ORC-575).
 - **Prototype pages come from the kit in `packages/app/prototypes/`**
   (ORC-548). It builds one HTML file from the real controls of the app.
   Read its `README.md` before a prototype ticket.
@@ -110,8 +110,10 @@ derived files. `DESIGN.md` is a short map (ORC-492). The full text is in
 part or the token of the full text whose name has the term. The authority
 for the look of the app is `docs/design/theme.md`, and `theme.md` wins over
 the derived files. `docs/design/page-rules.md` holds the design rules that
-each page shares (ORC-515). Read the two before design work on a page, and
-before a design question to the owner: a rule there is not a question.
+each page shares (ORC-515). `docs/design/ui-text.md` holds the rules for
+labels and other user-facing text (ORC-573). Read them before design work on
+a page, before you write or change a text of the app, and before a design
+question to the owner: a rule there is not a question.
 
 After a change to `theme.md` or to the tokens in `packages/ui`, write the
 three derived files again with these steps. This is the only way to change

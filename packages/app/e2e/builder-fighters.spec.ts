@@ -2,9 +2,9 @@
 // steps, and fighter-20 equipped on the Equipment step.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { pickFromPicker, pickOption } from "@orc-alchemy/ui/testing/playwright";
+import { pickOption } from "@orc-alchemy/ui/testing/playwright";
 import { expect, test } from "@playwright/test";
-import { addFirstClass, newCharacter, openStep, pickIn, picksIn, section, stepButton } from "./builder-helpers.ts";
+import { addFirstClass, addItems, equipItem, itemPanel, newCharacter, openStep, pickIn, picksIn, section, showItem, stepButton } from "./builder-helpers.ts";
 import { openSheetPanel, summaryCard } from "./sheet-panel.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
@@ -58,20 +58,16 @@ test("fighter-20 without armor or magic items is equipped on the Equipment step"
   await page.goto("/import");
   await page.getByLabel("Import character file").setInputFiles(file);
   await page.getByRole("link", { name: "Edit", exact: true }).click();
-  const builder = page.getByRole("region", { name: "Builder" });
   const preview = summaryCard(page);
   const ac = preview.getByLabel("Armor Class", { exact: true });
   await expect(preview.getByLabel("Class", { exact: true })).toHaveText("Fighter 20");
   await expect(ac).toHaveText("18");
   await stepButton(page, "Equipment").click();
 
-  // One "Add items" list modal adds to each inventory list (ORC-373).
-  await pickFromPicker(builder.getByRole("button", { name: /^Add items/ }), ["Plate", "Longsword +1", "Amulet of Health"]);
-  await expect(builder.getByRole("checkbox", { name: "Carried: Plate" })).toBeChecked();
-  await pickOption(builder.getByLabel("Worn armor"), "Plate");
-  await pickOption(builder.getByLabel("Wielded shield"), "Shield");
-  await pickOption(builder.getByLabel("Main hand"), "Longsword +1");
-  await builder.getByRole("checkbox", { name: "Attuned: Amulet of Health" }).check();
+  // The list to add from of the Inventory part (ORC-565). A new item is not in use.
+  await addItems(page, "Plate", ["Weapon, +1", "Longsword"], "Amulet of Health");
+  await expect(ac).toHaveText("18");
+  for (const name of ["Plate", "Longsword +1", "Amulet of Health"]) await equipItem(page, name);
 
   await expect(ac).toHaveText("20");
   await expect(preview.getByLabel("Hit points", { exact: true })).toHaveText("204");
@@ -87,7 +83,8 @@ test("fighter-1 built from New character through the steps matches its expected 
   await newCharacter(page);
   const builder = page.getByRole("region", { name: "Builder" });
   const preview = summaryCard(page);
-  const card = (name: string) => builder.getByRole("button", { name, exact: true });
+  // The cards, and not the rows of the Inventory, which can have the same name.
+  const card = (name: string) => builder.locator("[aria-pressed]").and(builder.getByRole("button", { name, exact: true }));
   const pick = async (...names: string[]) => {
     for (const name of names) {
       await card(name).click();
@@ -125,11 +122,11 @@ test("fighter-1 built from New character through the steps matches its expected 
   // The martial weapon is one pick of 27: a list behind a Choose button, with a search field.
   await pickIn(section(page, "Martial Weapon,"), "Longsword");
   await pick("Two Handaxes", "Dungeoneer's Pack");
-  await pickOption(builder.getByLabel("Worn armor"), "Chain mail");
-  await pickOption(builder.getByLabel("Wielded shield"), "Shield");
-  // The main hand sets the off hand to none. The golden has the shield there, but the
-  // off-hand list offers only dual-wield weapons. The values below do not change.
-  await pickOption(builder.getByLabel("Main hand"), "Longsword");
+  // The items of the picks are in the Inventory part, equipped (ORC-565).
+  for (const name of ["Chain mail", "Shield", "Longsword"]) {
+    await showItem(page, name);
+    await expect(itemPanel(page).getByRole("checkbox", { name: `Equipped: ${name}` })).toBeChecked();
+  }
   await stepButton(page, "Description").click();
   // Alignment is the first field, a select (ORC-352).
   const alignment = builder.getByRole("combobox", { name: /^Alignment/ });

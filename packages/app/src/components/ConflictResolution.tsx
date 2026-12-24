@@ -34,12 +34,13 @@ function ConflictText({ conflict, homebrew }: { conflict: KeyConflict; homebrew:
   if (conflict.type === "external") {
     return (
       <p>
-        Imported: {conflict["import-name"]} from {conflict["import-source"]}. Loaded: {conflict["existing-name"]} from {conflict["existing-source"]}.
+        Imported: {conflict["import-name"]} from {conflict["import-source"]}. Already in the app: {conflict["existing-name"]} from {conflict["existing-source"]}
+        .
       </p>
     );
   }
   const copy = (s: { source: string; name?: string }) =>
-    `${s.name ? `${s.name} in ${s.source}` : s.source}${copyOn(conflict, s.source, homebrew) ? "" : " (off)"}`;
+    `${s.name ? `${s.name} in ${s.source}` : s.source}${copyOn(conflict, s.source, homebrew) ? "" : " (disabled)"}`;
   return <p>In more than one pack of the file: {conflictSources(conflict).map(copy).join("; ")}.</p>;
 }
 

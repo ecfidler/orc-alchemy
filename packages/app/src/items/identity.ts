@@ -14,6 +14,9 @@ export type ItemList = "weapons" | "armor" | "magic-weapons" | "magic-armor" | "
 /** The two engine vectors of the custom items: custom-equipment holds the Gear, custom-treasure the Treasure. */
 export type CustomList = "custom-equipment" | "custom-treasure";
 
+/** The two custom vectors, in the order of their types. */
+export const CUSTOM_LISTS: readonly CustomList[] = ["custom-equipment", "custom-treasure"];
+
 /** The item type of each engine list. A homebrew magic item is in one of the three magic lists. */
 const LIST_TYPES: Record<ItemList, ItemType> = {
   weapons: "weapon",
@@ -27,9 +30,6 @@ const LIST_TYPES: Record<ItemList, ItemType> = {
 
 /** The engine lists of the items, in the order of their types. */
 export const ITEM_LISTS = Object.keys(LIST_TYPES) as ItemList[];
-
-/** True when the text is the name of an engine list of the items. */
-export const isItemList = (list: string): list is ItemList => Object.hasOwn(LIST_TYPES, list);
 
 /** The magic item lists. */
 export const MAGIC_LISTS: readonly ItemList[] = ["magic-weapons", "magic-armor", "other-magic-items"];

@@ -1,13 +1,13 @@
 import "fake-indexeddb/auto";
-import { pickFromPicker } from "@orc-alchemy/ui/testing";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
+import { MI } from "../../compendium/test-magic-items.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
 import { useCharacter } from "../../state/character.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { listMagicItems, type MagicItemRecord } from "../../storage/packs.ts";
-import { Builder } from "../Builder.tsx";
-import { form, group, MI, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
+import { addItems, equip, openEquipment } from "../test-builder-inventory.tsx";
+import { form, group, renderAt, resetHomebrew, save, stored, type, W } from "./test-magic-item.tsx";
 import { addList, addModifier, choose, groups, pick, shown, tokens, unpick } from "./test-picks.ts";
 
 /** True when a Save had problems and the form still has one: the line at Save lists them (ORC-489). */
@@ -61,7 +61,7 @@ async function authorCirclet() {
 test("the form has no option source, and a Save with no name shows the problem and saves nothing (ORC-489)", async () => {
   renderAt("/content/new/magicItem");
   await form("New magic item");
-  expect(screen.queryByLabelText("Option source (pack)")).toBeNull();
+  expect(screen.queryByLabelText("Pack to save in")).toBeNull();
   expect(save().disabled).toBe(false);
   fireEvent.click(save());
   expect(invalid()).toBe(true);
@@ -100,7 +100,7 @@ test("Edit loads the stored item; a save keeps the enabled flag, and a rename re
   await useHomebrew.getState().setMagicItemEnabled("hawk-eye-circlet", false);
   fireEvent.click(screen.getByRole("link", { name: "Edit Hawk Eye Circlet" }));
   await form("Edit magic item");
-  expect(screen.queryByLabelText("Option source (pack)")).toBeNull();
+  expect(screen.queryByLabelText("Pack to save in")).toBeNull();
   expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Hawk Eye Circlet");
   expect(shown("WIS change")).toBe("Increases by");
   expect(screen.getByLabelText<HTMLInputElement>("WIS value").value).toBe("2");
@@ -160,14 +160,12 @@ test("a magic item authored in the form is offered in the Equipment step, and at
   cleanup();
 
   const e = engine();
-  useCharacter.getState().load("homebrew-magic-item", e.emptyCharacter());
-  render(<Builder />);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getByRole("button", { name: /^Equipment/ }));
+  await openEquipment(e.emptyCharacter());
   const entity = () => useCharacter.getState().entity!;
   const built = () => e.evaluate(entity(), useHomebrew.getState().content).built;
   const wis = built().abilities["orcpub.dnd.e5.character/wis"];
-  await pickFromPicker(screen.getByRole("button", { name: /^Add items/ }), "Hawk Eye Circlet");
-  fireEvent.click(document.querySelector<HTMLInputElement>('[aria-label="Attuned: Hawk Eye Circlet"]')!);
+  await addItems("Hawk Eye Circlet");
+  equip("Hawk Eye Circlet");
   await waitFor(() => expect(built().abilities["orcpub.dnd.e5.character/wis"]).toBe(wis + 2));
 }, 20_000);
 
@@ -204,11 +202,11 @@ test("the attunement classes include a class of an enabled pack", async () => {
 test("a new item shows only its base groups, and the add list has the modifiers in form order", async () => {
   renderAt("/content/new/magicItem");
   await form("New magic item");
-  expect(groups()).toEqual(["Attunement", "Item properties", "Other modifiers"]);
+  expect(groups()).toEqual(["Attunement", "Item properties", "Other modifiers", "Interactivity"]);
   expect(await addList()).toEqual(ADDED);
   await addModifier("Condition immunities");
   await addModifier("Saving throw bonus");
-  expect(groups()).toEqual(["Attunement", "Item properties", "Saving throws", "Condition immunities", "Other modifiers"]);
+  expect(groups()).toEqual(["Attunement", "Item properties", "Saving throws", "Condition immunities", "Other modifiers", "Interactivity"]);
   expect(await addList()).toEqual(ADDED.filter((name) => name !== "Condition immunities" && name !== "Saving throw bonus"));
 });
 
@@ -222,7 +220,7 @@ test("an item opens with each modifier that has an entry, also one with a 0 bonu
   await useHomebrew.getState().loadMagicItems([item]);
   renderAt("/content/edit/magicItem/plain-ring");
   await form("Edit magic item");
-  expect(groups()).toEqual(["Attunement", "Item properties", "Saving throws", "Condition immunities", "Other modifiers"]);
+  expect(groups()).toEqual(["Attunement", "Item properties", "Saving throws", "Condition immunities", "Other modifiers", "Interactivity"]);
   expect(shown("DEX save change")).toBe("Increases by");
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });
@@ -239,7 +237,7 @@ test("Remove takes out only the modifier's entries, and Undo puts each back in i
   await useHomebrew.getState().loadMagicItems([item]);
   renderAt("/content/edit/magicItem/tide-ring");
   await form("Edit magic item");
-  expect(groups()).toEqual(["Attunement", "Item properties", "Ability scores", "Speeds", "Damage resistances", "Other modifiers"]);
+  expect(groups()).toEqual(["Attunement", "Item properties", "Ability scores", "Speeds", "Damage resistances", "Other modifiers", "Interactivity"]);
   fireEvent.click(screen.getByRole("button", { name: "Remove Damage resistances" }));
   expect(screen.queryByRole("group", { name: "Damage resistances" })).toBeNull();
   // Another modifier gets an entry, at the end, before Undo.
@@ -354,7 +352,7 @@ test("an imported item with unknown subtypes, limits and args, hidden weapon fie
   expect(tokens("Base weapon")).toEqual(["Longsword", "An Old Blade"]);
   expect(screen.getByRole("checkbox", { name: "Requires attunement" })).toBeChecked();
   expect(tokens("Attunement")).toEqual(["Wizard", "Lawful Good", "An Old Order"]);
-  expect(groups()).toEqual(["Base weapon", "Attunement", "Item properties", "Damage resistances", "Condition immunities", "Other modifiers"]);
+  expect(groups()).toEqual(["Base weapon", "Attunement", "Item properties", "Damage resistances", "Condition immunities", "Other modifiers", "Interactivity"]);
   expect(tokens("Damage resistances")).toEqual(["Fire", "Psionic"]);
   fireEvent.click(save());
   await screen.findByRole("heading", { name: "My Content" });

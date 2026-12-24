@@ -108,7 +108,7 @@ function AddEntriesDialog({
 function ResetDialog({ open, back, lines, onAnswer }: Omit<ShownDialog, "onClose"> & { lines: readonly string[]; onAnswer: (yes: boolean) => void }) {
   return (
     <AlertDialog open={open} finalFocus={back} message="Reset Features & traits?" action="Reset" onAnswer={onAnswer}>
-      <p className="m-0">This removes the organization of this character:</p>
+      <p className="m-0">This undoes your tab changes:</p>
       {lines.length > 0 && (
         <ul className="m-0 grid gap-1 pl-5">
           {lines.map((line) => (
@@ -201,7 +201,7 @@ export function useTabControls({ tabs, open, organization, onOrganization, organ
         Edit tabs
       </Button>
       <Button variant="link" disabled={!hasOrganization(organization)} focusableWhenDisabled onClick={show("reset")}>
-        Reset
+        Reset tabs
       </Button>
     </FooterLinks>
   );

@@ -24,13 +24,13 @@ export function UnresolvedContent({ characterName, unresolved, onRemap }: { char
   if (unresolved.length === 0) return null;
   return (
     <>
-      <p>Unresolved content, left out of the sheet:</p>
-      <ul aria-label={`Unresolved content for ${characterName}`} className="ml-4 list-disc space-y-1">
+      <p>Missing choices:</p>
+      <ul aria-label={`Missing choices for ${characterName}`} className="ml-4 list-disc space-y-1">
         {unresolved.map((u) => {
           const parent = unresolvedParent(u, unresolved);
           return (
             <li key={u.path.join("/")}>
-              {u.label}: {u.key} ({u.path.join(" / ")})
+              {u.label}: {u.key}
               {onRemap &&
                 u.suggestions.length > 0 &&
                 (parent ? (
@@ -95,14 +95,14 @@ export function OpenCharacterGaps({ characterName }: { characterName: string }) 
   const note = (
     <>
       <b>
-        {unresolved.length} {unresolved.length === 1 ? "option is" : "options are"} left out of the sheet.
+        {unresolved.length} {unresolved.length === 1 ? "choice is" : "choices are"} missing from the sheet
       </b>{" "}
-      To use {unresolved.length === 1 ? "it" : "them"}, load the homebrew pack on the <Link to="/import">Import page</Link>.
+      because {unresolved.length === 1 ? "its" : "their"} homebrew is not loaded. Load it on the <Link to="/import">Import page</Link>.
     </>
   );
   return (
     <StuckNote note={note}>
-      <section aria-label="Unresolved content" className="border border-rule-strong px-2 pb-2">
+      <section aria-label="Missing choices" className="border border-rule-strong px-2 pb-2">
         <UnresolvedContent characterName={characterName} unresolved={unresolved} />
       </section>
     </StuckNote>

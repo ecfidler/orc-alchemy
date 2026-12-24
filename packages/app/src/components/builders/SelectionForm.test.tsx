@@ -89,7 +89,7 @@ test("a new selection form opens with no problem; after a Save with a problem, e
 test("the form recreates Divergent Soul Quirks of the GM Binder fixture, Edit loads it back, and the class form offers it", async () => {
   const router = renderAt("/content/new/selection");
   await screen.findByRole("textbox", { name: "Name" });
-  type("Option source (pack)", PACK);
+  type("Pack to save in", PACK);
   type("Name", "Divergent Soul Quirks");
   QUIRKS.forEach((quirk, i) => {
     add();

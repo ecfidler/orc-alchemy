@@ -14,7 +14,7 @@
       },
       {
         "lead": "Weapons:",
-        "text": "Daggers, darts, slings, quarterstaffs, light crossbows"
+        "text": "[[weapons:dagger|Daggers]], [[weapons:dart|darts]], [[weapons:sling|slings]], [[weapons:quarterstaff|quarterstaffs]], [[weapons:crossbow-light|light crossbows]]"
       },
       {
         "lead": "Tools:",
@@ -26,10 +26,10 @@
       "You start with the following equipment, in addition to the equipment granted by your background:",
       {
         "list": [
-          "(a) a light crossbow and 20 bolts or (b) any simple weapon",
-          "(a) a component pouch or (b) an arcane focus",
-          "(a) a dungeoneer’s pack or (b) an explorer’s pack",
-          "Two daggers"
+          "(a) a [[weapons:crossbow-light|light crossbow]] and 20 [[gear:crossbow-bolt|bolts]] or (b) any simple weapon",
+          "(a) a [[gear:component-pouch|component pouch]] or (b) an arcane focus",
+          "(a) a [[gear:dungeoneers-pack|dungeoneer’s pack]] or (b) an [[gear:explorers-pack|explorer’s pack]]",
+          "Two [[weapons:dagger|daggers]]"
         ]
       }
     ]

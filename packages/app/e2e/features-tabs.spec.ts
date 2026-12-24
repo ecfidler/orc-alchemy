@@ -7,7 +7,7 @@
 // background, so it has no Race tab and no Background tab.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { layoutOf, openWithValues, statusLine, storedValues } from "./play-helpers.ts";
+import { layoutOf, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -16,9 +16,7 @@ const FOUR_CLASSES = file("cleric-6-paladin-3-rogue-1-wizard-1");
 
 async function open(page: Page, character: string) {
   await openWithValues(page, character);
-  // A narrow sheet has the features in a tab.
-  const tab = page.getByRole("tab", { name: "Features", exact: true });
-  if (await tab.isVisible()) await tab.click();
+  await showFeatures(page);
 }
 
 const features = (page: Page) => page.getByRole("group", { name: "Features & traits" });
@@ -56,7 +54,7 @@ test("a row with more tabs than its width has a More menu; a tab of the menu ope
   await open(page, FOUR_CLASSES);
   const more = tabRow(page).getByRole("tab", { name: "More tabs" });
   await expect(more).toBeVisible();
-  await expect(more).toHaveText("More");
+  await expect(more).toHaveText("More tabs");
   // A tab name is cut at 132px with three dots; its title is the full name.
   const style = await boxTab(page, "All").evaluate((tab) => {
     const { maxWidth, textOverflow } = getComputedStyle(tab);

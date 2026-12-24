@@ -27,10 +27,9 @@
 /*
  * Touch marks of the sheet (ORC-485, docs/design/theme.md "Touch marks"). A screen with no hover cannot show the ring
  * that tells a box is a control, so: a small muted triangle in the top-right corner of each box that opens something
- * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), a muted "+" in an
- * empty Temporary, and a dotted line under a spell name that opens the Spells panel, under the name of a condition
- * token that opens its rules, and under the label "Death saves" (ORC-486). The triangle is 4px in from the corner, so it
- * stays inside the curve of the shield.
+ * or toggles (the Armor Class box, the Hit points parts, the Hit dice box, and the Inspiration box), and a muted "+" in
+ * an empty Temporary. The triangle is 4px in from the corner, so it stays inside the curve of the shield. The dotted
+ * line under a name that opens something is `ui-touch-underline` of `@orc-alchemy/ui`.
  */
 @media (hover: none) {
   .touch-mark {
@@ -48,12 +47,6 @@
   .touch-plus:empty::before {
     content: "+";
     color: var(--ink-muted);
-  }
-  .touch-underline,
-  .touch-underline-open > .ui-token-open {
-    text-decoration: underline dotted;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 3px;
   }
 }
 
@@ -107,7 +100,7 @@
 @layer components {
   /* The bar of a homebrew form (ORC-489, homebrew-forms.md "The frame of a form"): Save and Cancel stay at the foot of
   the window at each width. The bar is in the flow at the end of the form, so it hides nothing there. A control that
-  gets the focus scrolls clear of the bar, and the toast shows above it. */
+  gets the focus scrolls clear of the bar. */
   /* The height of the bar with one row: a 30px button (40px under 720px), 12px above and below it, and the 1px rule.
   A change to the padding of the bar or to the height of a button changes these numbers. */
   :root[data-forms] {
@@ -123,16 +116,17 @@
     background: var(--paper);
     border-top: 1px solid var(--rule-strong);
   }
-  /* Only while a bar shows: the Review uses page of a pack with no rows has the mark and no bar. */
-  :root[data-forms]:has([data-form-bar]) .ui-toast {
-    bottom: calc(var(--form-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
-  }
+  /* The toast has its own sizes and tap areas (toast.css of @orc-alchemy/ui), thus these rules leave its buttons. */
   @media (max-width: 719px) {
     :root[data-forms] {
       --form-bar-height: 65px;
     }
-    :root:is([data-builder], [data-forms], [data-my-content])
-      :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox) {
+    /* The fields of the uses of an item (`data-uses-fields`) have these sizes in the Inventory popup too, where the root
+    has no mark (ORC-570). */
+    :is(:root:is([data-builder], [data-forms], [data-my-content]), [data-uses-fields])
+      :is(.ui-button:not([data-variant="link"], [data-variant="plain"], [data-variant="bare"]), .ui-add-button, .ui-segment, .ui-select, .ui-combobox):not(
+        :where(.ui-toast *)
+      ) {
       min-height: 40px;
     }
     /* A text field of a form has the height of a select, thus the labels of one row stay on one line. */
@@ -141,7 +135,7 @@
     }
     /* A wide button aligns its icon and its text by the baseline, thus the padding gives it the 40px and the text stays
     in the middle. An add button with a detail wraps, thus its lines go to the middle. */
-    :root[data-forms] .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
+    :is(:root[data-forms], [data-uses-fields]) .ui-button:where([data-wide][data-size="normal"]:not([data-detail])) {
       padding-block: 9.4px;
     }
     :root[data-forms] .ui-add-button:where([data-detail]) {
@@ -153,7 +147,7 @@
       align-items: center;
       justify-content: center;
     }
-    :root:is([data-builder], [data-forms], [data-my-content]) .ui-x-button {
+    :is(:root:is([data-builder], [data-forms], [data-my-content]), [data-uses-fields]) .ui-x-button:not(:where(.ui-toast *)) {
       min-width: 40px;
       min-height: 40px;
     }
@@ -191,12 +185,15 @@
       margin: -8px;
       padding: 8px;
     }
+    /* The fields of the uses of an item have the same notes in the Inventory popup, where the root has no mark (ORC-570). */
     /* A link on a section rule, the action of a note line and a link in a note keep their size: about 19px of text, and a
     tap area 11px more above and below it is 40px high. */
-    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"]) {
+    :is(:root[data-forms], [data-uses-fields])
+      :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"]) {
       position: relative;
     }
-    :root[data-forms] :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"])::after {
+    :is(:root[data-forms], [data-uses-fields])
+      :is(.ui-fieldset-action .ui-button, .ui-note-line-action, .ui-alert-note-message .ui-button[data-variant="link"])::after {
       content: "";
       position: absolute;
       inset: -11px -8px;
@@ -204,15 +201,14 @@
     /* The X of a note is about 20px wide and 22px high, 8px under the top of the note. The clip-path of the note (its cut
     corner) clips each part outside the box of the note, also for a tap, thus the area cannot go above the top of the
     note: it is 40px square, 8px above the X, up to the top of the note, and 10px below it. */
-    :root[data-forms] .ui-alert-note-dismiss::after {
+    :is(:root[data-forms], [data-uses-fields]) .ui-alert-note-dismiss::after {
       content: "";
       position: absolute;
       inset: -8px -10px -10px;
     }
     /* The phone bar (ORC-508, "A narrow page"): Back, Sheet and Next fixed at the foot of the window, above the safe
     area (Builder.tsx). Its height is --builder-bar-height: a 40px button, 8px above and below it and the 1px rule. The
-    labels stay on one line, so the bar keeps the height of the place after the step. The toast of the builder shows
-    above the bar. */
+    labels stay on one line, so the bar keeps the height of the place after the step. */
     :root[data-builder] [data-builder-bar] {
       align-items: center;
       box-sizing: border-box;
@@ -221,9 +217,6 @@
     }
     :root[data-builder] [data-builder-bar] .ui-button {
       white-space: nowrap;
-    }
-    :root[data-builder] .ui-toast {
-      bottom: calc(var(--builder-bar-height) + 16px + env(safe-area-inset-bottom, 0px));
     }
   }
 }

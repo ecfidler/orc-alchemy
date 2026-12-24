@@ -6,7 +6,7 @@ const charactersDir = join(import.meta.dirname, "../../../fixtures/characters");
 
 async function importCharacters(page: Page, names: string[]) {
   await page.goto("/import");
-  await page.getByLabel("Import dmv-export bundle").setInputFiles({
+  await page.getByLabel("Import dmv-export.json").setInputFiles({
     name: "dmv-export.json",
     mimeType: "application/json",
     buffer: Buffer.from(

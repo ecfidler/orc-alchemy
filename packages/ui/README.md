@@ -252,9 +252,13 @@ bun run test       # vitest
     show in a footer row with no Cancel, which does not scroll with the
     body (ORC-367). A wide dialog with `footer={false}` takes no `actions`. With `size="wide"`, the owner can then give a `header` in
     place of the title row: the `title` does not show, and it still names
-    the dialog. In a dialog with `footer={false}`, the focus goes to the
+    the dialog. When the first element of the `header` has the attribute
+    `data-title-row`, its title takes a full row of its own at 600px and
+    less: the X is in that row, and the rows below the title go to the end
+    of the header, under the X. The owner makes the title fill the row. In a
+    dialog with `footer={false}`, the focus goes to the
     first control of the body when the body has one, else to the first
-    action of the footer row; else the X gets the focus. At 600px and less the X is 44px. When `initialFocus` gives
+    action of the footer row; else the X gets the focus. Under 720px the X is 44px. When `initialFocus` gives
     null or its ref is empty, the focus goes as by default, also to a
     control that the body shows later. The backdrop is the list modal's
     ink wash. A wide dialog with `fill` is the height of the window less
@@ -438,7 +442,7 @@ bun run test       # vitest
     tokens. When the X goes and its token stays, the focus goes to the
     token's label button.
   - `AddButton`: a wide ghost button, "+ {label}" on the left, and
-    "{remaining} more" on the right, which describes the button. With
+    "{remaining} options" ("1 option") on the right, which describes the button. With
     `detail`, it shows that text after the label in place of the count,
     and the text describes the button. It gives a ref.
   - `Picker`: some `value`s from a long list of `options` (ListModal
@@ -478,7 +482,8 @@ bun run test       # vitest
     example from a ListModal. The "+" is not a part of its name.
   - `XButton` takes `size="small"` (24px), as in a token, and `busy`:
     `aria-busy` and the pressed look while its action is on its way.
-    `Token` passes its `busy` to its X.
+    `Token` passes its `busy` to its X. With `icon` it draws the `x` pixel
+    icon in place of the two lines, as on the Toast (ORC-578).
   - Styles for these: `src/picker.css`.
   - The paper patterns (`src/Paper.tsx`). They have no game meaning. A box
     that holds content is a group named by its label. In a box that shows
@@ -509,7 +514,7 @@ bun run test       # vitest
       an ink label.
     - `ShadedPanel`: a shaded area that groups boxes.
     - `SectionRule`: a section title on a rule, a heading of `level` 2
-      (or 3 or 4). With `id`, a section or a table can take its name from
+      (or 3, 4 or 5). With `id`, a section or a table can take its name from
       the title (`aria-labelledby`).
     - `SlotCircles`: `count` plain circles; the first `marked` fill solid
       in `color` ("ink", "success", "caution" or "info"). A `marked` above
@@ -518,7 +523,8 @@ bun run test       # vitest
       draws 12px circles closer together. `shape="diamond"` draws each
       circle as a diamond of the same size, with the same rules, to set
       one group apart from others. Without `onChange` it takes no clicks,
-      and it is an image named "{label}: {marked} of {count}". With
+      and it is an image named "{label}: {marked} of {count}", or as
+      the owner's `countName` says. With
       `onChange(marked)`, the user changes it by the rule "one more, one
       less": a click on an empty circle gives `marked + 1`, and a click on
       a marked circle gives `marked - 1`. The owner sets the new `marked`.
@@ -569,22 +575,24 @@ bun run test       # vitest
     uses and takes no clicks. With `onSpentChange(spent)`, the owner
     stores the count and sets the new `spent`: the circles are
     `SlotCircles` with the slash mark and the rule "one more, one less",
-    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent"; a
+    one Tab stop that a screen reader reads as "{title}, 2 of 3 spent", or
+    with a `unit` "{title}, 1 of 3 {unit} left"; a
     pool gets a minus button ("Spend 1 {title}") and a plus button
     ("Regain 1 {title}"), and a click on its number, named "{title}, 5 of
     7 left" or with a `unit` "{title}, 5 of 7 {unit} left" in lower case
     (ORC-481), opens a `SmallPopup`
-    with an `AmountField` and Spend, Regain and Set. Spend and Regain stop
-    at 0 and at the maximum, and Set gives the uses left. The number is a
+    with an `AmountField` and Spend, Regain and Set to (ORC-573). Spend and
+    Regain stop at 0 and at the maximum, and Set to gives the uses left. The number is a
     `CurrentMax` that keeps the width of its largest value, so the pool
     keeps its size. With neither `uses` nor `pool`, the bubble has no
     circles. The resource parts (ORC-469): `mark` (small caps after the
     name, not part of the group name), `die` (a small square mark after
     the circles, "d10"), `unit` (small caps under the number of a pool;
-    circles show no unit), `facts` (`UseBubbleFact[]`, each `{ label,
+    circles show no unit; with a `unit`, a count that takes no clicks reads
+    "{title}, 2 of 3 {unit} left" too, for circles and for a pool), `facts` (`UseBubbleFact[]`, each `{ label,
     value }`, one line under the text), `unlimited` (the word "Unlimited"
     in place of the count; never spent), `tag` as a list (joined with
-    commas: "Short break (4), Long break"), and `action` (a control under
+    commas: "Short rest: +4, Long rest"), and `action` (a control under
     the tag, for example the `CostButton` of a feature with free uses and
     a cost). With `onOpenChange` (ORC-473), a `ChevronButton` before the
     title closes and opens the bubble, and the text starts below the name;
@@ -592,6 +600,19 @@ bun run test       # vitest
     and action, and hides its text, facts and unit. With `closedHidesTag`,
     as for a resource, a closed bubble hides its tag too. Styles:
     `src/paper.css` and `src/resource.css`.
+  - `UseCount`: the count of a `UseBubble` with no outline, for one line
+    of a list (ORC-561). It takes a `title`, `uses`, `spent`, a `unit`
+    (lower case, for the reading of the circles and the name of the
+    number: "{title}, 5 of 7 {unit} left"), `maxCircles` (`MAX_CIRCLES`
+    by default) and `onSpentChange`. Up to `maxCircles` uses, it shows the
+    circles of `UseBubble`, with the same names and keys. More uses show
+    the uses left in a pill, named "{title}, 5 of 7 {unit} left". With
+    `onSpentChange`, a click on the pill opens the popup of a pool with
+    Spend, Regain and Set to. The pill has no minus and no plus. With no use
+    left, the pill is dashed and muted. Styles: `src/paper.css`.
+  - `MAX_CIRCLES`: 8, the count rule of the use bubble. A count of this
+    many uses or fewer shows circles; a larger count shows a pool. Use it
+    to choose between the `uses` and the `pool` of a `UseBubble`.
   - `ResourceGroup`, `ResourceOption` and `CostButton`: the resource
     control (ORC-469). `ResourceGroup` takes the props of a `UseBubble`
     and `options`, and shows the options below the bubble on a blue line
@@ -611,7 +632,8 @@ bun run test       # vitest
     When less than the cost is left, it is disabled, has the description
     "Not enough {many}" (ORC-481), and keeps its place, the focus and its
     place in the Tab order; for `"unlimited"` it is never disabled.
-    A chosen cost shows "Spend…" (name "{name}: spend {many}, 5 left",
+    A chosen cost shows "Spend {many}…", for example "Spend ki points…"
+    (ORC-573) (name "{name}: spend {many}, 5 left",
     with no count left for `"unlimited"`). When nothing is left, it is
     disabled and has the description "Not enough {many}". It opens
     a `SmallPopup` with a `NumberField` ("{Many} to spend", 1 at first,
@@ -667,13 +689,13 @@ bun run test       # vitest
     gives the panel `role="tabpanel"`, `tabIndex={0}` and
     `aria-labelledby={tabRowOpenId(panelId)}`, a hidden copy of the open
     tab's name. The row is one line: a ResizeObserver measures it, and
-    when the tabs do not fit, the last place is a More button (a tab with
-    `aria-haspopup="menu"`, name "More tabs") with a menu of the other
+    when the tabs do not fit, the last place is a More tabs button (a tab with
+    `aria-haspopup="menu"`, text and name "More tabs") with a menu of the other
     tabs in row order, as radio items. When the open tab is in the menu,
-    the More button is the open tab and shows its name. A long menu
+    the More tabs button is the open tab and shows its name. A long menu
     scrolls. A name is cut at 132px with three dots; its title and its
     accessible name are the full name. Left and Right, Home and End move
-    the focus between the tabs and the More button; Enter or Space opens
+    the focus between the tabs and the More tabs button; Enter or Space opens
     a tab or the menu. With no layout (a width of 0, as in jsdom), the row
     shows all the tabs. `end` is a small control after the tabs on the
     same rule, for example a button that adds a tab (ORC-475). It is not
@@ -695,7 +717,14 @@ bun run test       # vitest
     "{name}, open" or "{name}, closed" (`chevronName`). The chevron points
     right when closed and down when open. `ClosingName` puts its children
     in a `ChevronButton` when it has `onOpenChange`, else shows them as
-    they are. `ClosesProps` is `{ open?, onOpenChange? }`. Two classes
+    they are. `ClosesProps` is `{ open?, onOpenChange?, onOpenPopup? }`.
+    With `onOpenPopup` (ORC-562), on `UseBubble`, `ResourceGroup` and
+    `GroupPart` too, the name is a button of its own that opens a dialog
+    (`aria-haspopup="dialog"`), beside a button with the chevron alone,
+    which keeps the name "{name}, open" or "{name}, closed". On a screen
+    with no hover the name has a dotted line under it. The class
+    `ui-touch-underline` gives this line to a `Button`, and
+    `ui-touch-underline-open` to a `Token` with `onOpen` or `popup`. Two classes
     let an app row match these rows: in an element with `data-closes`,
     `ui-closes-text` indents the text under the name past the chevron, and
     `ui-sticky` sticks a heading as `sticky` does, on `--ui-sticky-fill`.
@@ -763,7 +792,8 @@ bun run test       # vitest
     calls `onStepChange` with the value. `left` above 0 shows the number as
     a small tilted yellow note, and `over` above 0 shows a red "Remove 1". The
     marks are hidden from a screen reader, and the name of the button has
-    them in words: "Class, 2 picks left", "Class, remove 1 pick". A
+    them in words: "Class, choose 2", "Class, remove 1"
+    (`railMarkWords`). A
     `dimmed` step has nothing to pick: its number and label have a lighter
     color that keeps 4.5 : 1, and it still opens. Each step keeps the place
     of its mark, also with no mark. The row does not wrap: when it is wider than its
@@ -772,7 +802,7 @@ bun run test       # vitest
     it then has the scroll cue (`useScrollFade` on the inline axis,
     ORC-504). Styles: `src/rail.css`.
   - `LeftMark`: the mark of a selection at the right of its heading.
-    `left` above 0 gives "2 left" as a small tilted yellow note, below 0 gives
+    `left` above 0 gives "Choose 2" as a small tilted yellow note, below 0 gives
     "Remove 1" as a red one, and 0 gives the check icon and "Done" in
     muted text; with `success`, "Done" is green and semibold, for a
     selection that the user completes in a popup, with nothing left to
@@ -781,9 +811,9 @@ bun run test       # vitest
     the mark changes. Put it last in a heading that is a flex row. Its
     text is a part of the heading text: end the name with a comma that does
     not show and stays in the line (not `sr-only`, which a browser reads
-    with a space before it), so a screen reader reads "Languages, 2 left".
+    with a space before it), so a screen reader reads "Languages, Choose 2".
     Styles: `src/rail.css`.
-  - `leftMarkText`: the words of a `LeftMark` as a string: "2 left",
+  - `leftMarkText`: the words of a `LeftMark` as a string: "Choose 2",
     "Remove 1" or "Done". Use it where the words show without the mark,
     for example in a live region.
   - `NoteCount`: an inline count that is only a mark, as on a step
@@ -791,35 +821,40 @@ bun run test       # vitest
     one. It is hidden from a screen reader, so give the count in words
     too, for example in the name of the button. Styles: `src/paper.css`.
   - `AlertNotes` and `AlertNote`: flat notes at the top of the page column.
-  - `Toast`: a region fixed at the bottom centre of the screen, 16px
-    above the bottom edge and the safe area, in a portal at the end of the
+    `dismissName` names the dismiss button of an info note, "Dismiss" by
+    default.
+  - `Toast`: one or two sticky notes at the top centre of the screen, 16px
+    below the top edge and the safe area, in a portal at the end of the
     body. It takes no space in the page, so a text that comes and goes
-    moves nothing. It shows one `status` text on the small popup surface,
-    and above it one `note` (`ToastNote`: `text` and an `action` with
-    `label`, an optional `name` and `onClick`) in the note yellow, with a
-    small ghost `Button` for the action. Give a new `statusKey` with each
+    moves nothing. It shows one `status` text on a blue note,
+    and above it one yellow `note` (`ToastNote`: `text`, and `dismiss` with
+    `name` and `onClick` for an X that closes it, or an `action` with
+    `label`, an optional `name` and `onClick` for a ghost `Button` that does
+    something else, for example "Try again"). Give a new `statusKey` with each
     text, also the same text: the toast shows it again and starts the
     time again. The text hides after `duration` (`TOAST_DURATION`, 6000
     ms), with a short fade; "" hides it at once. Only its buttons take
     taps: a tap on the text or the note goes to the page under it
     (ORC-486). It does not hide while the pointer is on a button of the
     toast or the focus is in it; the time starts again when they leave.
-    The note stays until the owner takes it away. After the note's
-    action, the focus goes back to where it was before it went
+    After a click on a button of the toast, a pointer that has not moved
+    does not hold it.
+    The note stays until the owner takes it away. After a click on
+    a button of the note, the focus goes back to where it was before it went
     into the toast. The status and the note are polite live regions
     (`role="status"` with `aria-live`, so a modal dialog does not hide
     them from a screen reader) that are always in the page; `noteName`
-    names the note region. The status has an X ("Dismiss the message")
-    at its right end, out of the live region: it hides the text at once,
-    and the focus goes back as after the note's action. The status can
+    names the note region. The status has the same X ("Dismiss the message")
+    at the middle of its right side, out of the live region: it hides the text at once,
+    and the focus goes back as after a click on the note. The status can
     have one `action` (`ToastAction`, as the note's action), for example
-    "Undo": a small `Button` before the X, out of the live region, that
+    "Undo": a `Button` before the X, out of the live region, that
     comes and goes with the text. After its click the focus goes back as
     after the X. Give a new `statusKey` with the text that the action
     gives. `tone="error"`
-    (`ToastTone`) shows a refusal on the danger red. The status and the
-    note are at least 320px wide (ORC-372). On a phone it keeps a 16px
-    gutter and a long text wraps. It is above a modal dialog and under a
+    (`ToastTone`) shows a refusal on a red note. Each note is 640px wide, or
+    the screen less a 16px gutter on each side, and 80px high or more
+    (ORC-578). A long text wraps. It is above a modal dialog and under a
     small popup or a menu, but a refusal (`tone="error"`) is above them,
     because it comes from a popup that is still open. With
     `prefers-reduced-motion: reduce` it does
@@ -864,6 +899,18 @@ bun run test       # vitest
   or a state of one, add it to a section: `src/gallery/gallery.test.tsx`
   fails for a component with no section. Use the page to try a control by
   hand and to take a screenshot of a control alone.
+  - `Gallery({ sections? })`: `sections` are sections of the app. They
+    come after the sections of the package (ORC-555). The package cannot
+    import the parts of the app, thus the app gives them. The sections
+    of the app can have 5e words. The sections of the package stay free
+    of them.
+  - `GallerySection`: the type of a section: `id`, the anchor of the
+    section; `title`; `shows`, the names of the parts that it shows; and
+    `Body`, the component that draws it.
+  - `Example({ label, children, className? })`: one state of a part, with
+    a small label above it, for example "Disabled".
+  - `Examples({ children, stack? })`: the examples of a section in a row
+    that wraps. `stack` puts them in a column, for wide examples.
 - `./testing`: test helpers for Vitest with Testing Library. An app that
   uses them installs `@testing-library/react` (an optional peer).
   - `answerConfirmDialog(answer)`: waits for the confirm dialog, clicks

@@ -80,7 +80,7 @@ test("the race list has the SRD races and the enabled packs' races, and the race
 test("the form recreates the Star Elf subrace of the community fixture, and Edit loads it back", async () => {
   const router = renderAt("/content/new/subrace");
   await screen.findByRole("button", { name: "Add a spell" });
-  type("Option source (pack)", "dand wiki");
+  type("Pack to save in", "dand wiki");
   type("Name", "Star Elf");
   await choose("Race", "Elf");
   await choose("Wisdom", "+1");

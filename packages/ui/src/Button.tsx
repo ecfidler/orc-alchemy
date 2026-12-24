@@ -66,6 +66,7 @@ export function XButton({
   disabled,
   busy,
   size = "normal",
+  icon = false,
   className,
 }: {
   "aria-label": string;
@@ -75,6 +76,8 @@ export function XButton({
   busy?: boolean;
   /** "normal" (the default) is 30px square, "small" is 24px square, for example in a token. */
   size?: "normal" | "small";
+  /** Draws the `x` pixel icon in place of the X of two lines, as on a toast (ORC-578). */
+  icon?: boolean;
   /** Layout classes, for example alignment in a grid. */
   className?: string;
 }) {
@@ -87,8 +90,11 @@ export function XButton({
       disabled={disabled}
       aria-busy={busy || undefined}
       data-size={size === "small" ? "small" : undefined}
+      data-icon={icon ? "" : undefined}
       className={className ? `ui-x-button ${className}` : "ui-x-button"}
-    />
+    >
+      {icon && <PixelIcon name="x" className="ui-icon-alone" />}
+    </BaseButton>
   );
 }
 

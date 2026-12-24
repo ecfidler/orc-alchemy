@@ -2,9 +2,9 @@
 // docs/design/sheet-interactivity.md "Rules for the three dialogs"): the
 // narrow dialog with Finish, a section with its large bold title, the list
 // "This rest will change", and the rows of the Dawn list.
-import { Button, CurrentMax, Dialog, NumberField } from "@orc-alchemy/ui";
-import type { ReactNode, RefObject } from "react";
-import { type DawnFields, REST_NAMES, type RestAction, type RestKind, type RestRow, type RestUse } from "../engine/rest.ts";
+import { Button, CurrentMax, Dialog, Label, NumberField } from "@orc-alchemy/ui";
+import { type ReactNode, type RefObject, useId } from "react";
+import { type DawnFields, dawnStop, REST_NAMES, type RestAction, type RestKind, type RestRow, type RestUse } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
 /** The props of each rest dialog. */
@@ -92,7 +92,7 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
             <li key={key} className={change === null ? `${ROW} text-ink-muted` : ROW}>
               <span>{label}</span>
               {change === null ? (
-                <span className={NO_CHANGE}>No change</span>
+                <span className={`${NO_CHANGE} whitespace-nowrap`}>No change</span>
               ) : (
                 <b className="font-sans text-[15px] font-semibold whitespace-nowrap tabular-nums">{change}</b>
               )}
@@ -106,9 +106,11 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
 }
 
 /**
- * The rows of the Dawn list: each feature with Dawn uses and each resource
- * with a dawn rule, with a number field for the uses that come back, from 0
- * to the most that come back (RestUse.back: the spent count of a plain use).
+ * The rows of the Dawn list: each resource with a dawn rule, each feature
+ * with Dawn uses and each item with Dawn uses, with a number field for the
+ * uses that come back, from 0 to the stop of the use (dawnStop: the spent
+ * count of a plain use and of a roll, or the number that comes back). The
+ * roll of an item is beside its field, and the name wraps.
  * A row with nothing to give back says "No change" and has no field. With `disabled`, the
  * rows stay in their place and the fields take no input.
  */
@@ -123,29 +125,47 @@ export function DawnRows({
   onChange: (fields: DawnFields) => void;
   disabled?: boolean;
 }) {
+  const rollId = useId();
   return (
     <ul className={`grid ${disabled ? "text-ink-muted" : ""}`}>
-      {uses.map(({ id, name, spent, back }) => (
-        <li key={id} className={`${ROW} min-h-10`}>
-          <span>
-            {name} {spent > 0 && <span className={NO_CHANGE}>({spent} spent)</span>}
-          </span>
-          {back > 0 ? (
-            <NumberField
-              aria-label={name}
-              value={fields.get(id) ?? null}
-              min={0}
-              max={back}
-              disabled={disabled}
-              // The field stops at 0 and at the most that comes back.
-              onValueChange={(n) => onChange(new Map(fields).set(id, n === null ? null : Math.min(back, Math.max(0, n))))}
-              className="w-14 border-[1.5px] px-2 py-0.5 text-center tabular-nums"
-            />
-          ) : (
-            <span className={NO_CHANGE}>No change</span>
-          )}
-        </li>
-      ))}
+      {uses.map((use, i) => {
+        const { id, name, spent, roll } = use;
+        const stop = dawnStop(use);
+        const describedBy = roll === undefined ? undefined : `${rollId}-${i}`;
+        return (
+          <li key={id} className={`${ROW} min-h-10`}>
+            <span className="min-w-0 break-words">
+              {name} {spent > 0 && <span className={NO_CHANGE}>({spent} spent)</span>}
+            </span>
+            {stop > 0 ? (
+              <span className="flex max-w-[60%] shrink-0 items-center gap-2">
+                {roll !== undefined && (
+                  <span id={describedBy} className={`${NO_CHANGE} min-w-0 break-words`}>
+                    {roll}
+                  </span>
+                )}
+                {/* The small visible label "Regain", as the Roll field of a hit die (HitDiceBox); the name of the field also has the use. */}
+                <label className="flex items-center gap-2">
+                  <Label>Regain</Label>
+                  <NumberField
+                    aria-label={`Regain: ${name}`}
+                    aria-describedby={describedBy}
+                    value={fields.get(id) ?? null}
+                    min={0}
+                    max={stop}
+                    disabled={disabled}
+                    // The field stops at 0 and at the stop of the use.
+                    onValueChange={(n) => onChange(new Map(fields).set(id, n === null ? null : Math.min(stop, Math.max(0, n))))}
+                    className="w-14 border-[1.5px] px-2 py-0.5 text-center tabular-nums"
+                  />
+                </label>
+              </span>
+            ) : (
+              <span className={`${NO_CHANGE} whitespace-nowrap`}>No change</span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

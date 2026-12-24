@@ -45,7 +45,9 @@ export function isSrd51Loaded(): boolean {
 export function loadSrd51(): Promise<Pack2014> {
   if (cachedSrd51) return Promise.resolve(cachedSrd51);
   if (!pendingSrd51) {
-    pendingSrd51 = import("../../content/srd51.json", { with: { type: "json" } })
+    // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+    // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+    pendingSrd51 = import("../../content/srd51.json")
       .then(({ default: raw }) => {
         cachedSrd51 = validatePack(SRD51_PACK, raw);
         cachedBuiltIn = { packs: [cachedSrd51] };
@@ -110,7 +112,9 @@ export function loadMonsters2014(): Promise<Pack2014> {
       }
       let raw: unknown;
       try {
-        const mod = (await import(SRD51_MONSTERS_SPECIFIER, { with: { type: "json" } })) as { default: unknown };
+        // No import attribute: the Vite dev server serves JSON as a JS module, and the browser refuses it for an
+        // import with `type: "json"` (ORC-555). Vite, Vitest and Bun read the JSON with no attribute.
+        const mod = (await import(SRD51_MONSTERS_SPECIFIER)) as { default: unknown };
         raw = mod.default;
       } catch {
         cachedMonsters = emptyMonstersPack2014();

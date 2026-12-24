@@ -44,7 +44,7 @@ async function show(page: Page, name: string) {
 
 test("a race from the list: the panel shows its facts and traits, and Choose makes the pick, with the focus on Change", async ({ page }) => {
   await fighterOnRace(page);
-  await expect(heading(page)).toHaveText("Race,1 left");
+  await expect(heading(page)).toHaveText("Race,Choose 1");
   // The panel opens on the first race, with no pick (ORC-488).
   await expect(panel(page).getByRole("heading", { level: 4 })).toHaveText("Dragonborn");
   await expect(row(page, "Dragonborn")).toHaveAttribute("aria-current", "true");
@@ -66,7 +66,7 @@ test("a race from the list: the panel shows its facts and traits, and Choose mak
 test("Dragonborn: Draconic Ancestry is in Choices with the control of its rule, and a pick there moves nothing above it", async ({ page }) => {
   await fighterOnRace(page);
   await pickIn(race(page), "Dragonborn");
-  await expect(heading(page)).toHaveText("Dragonborn,1 left");
+  await expect(heading(page)).toHaveText("Dragonborn,Choose 1");
   const ancestry = section(page, "Draconic Ancestry");
   await expect(race(page).getByRole("region", { name: "Choices", exact: true })).toContainText("Draconic Ancestry");
   // Ten options and one pick: a Choose button that opens a list.
@@ -98,7 +98,7 @@ test("Dwarf with two subraces (a pack subrace): no Subrace fact, and a Subrace r
   await show(page, "Dwarf");
   await expect(panel(page).getByRole("term")).toHaveText(["Ability scores", "Size, speed", "Languages", "Tools", "Weapons"]);
   await panel(page).getByRole("button", { name: "Choose Dwarf" }).click();
-  await expect(heading(page)).toHaveText("Dwarf,1 left");
+  await expect(heading(page)).toHaveText("Dwarf,Choose 1");
   const subrace = section(page, "Subrace");
   await expect(subrace.getByRole("button")).toHaveText(["Ash Dwarf", "Hill Dwarf"]);
   await pickIn(subrace, "Ash Dwarf");

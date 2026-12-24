@@ -11,7 +11,7 @@ export const UNNAMED = "Unnamed character";
 
 /**
  * The actions of the Characters page, in one row that wraps: New character, Random character, the link to Import,
- * and Export everything with its note (ORC-484).
+ * and "Export all characters and homebrew" with its note (ORC-484).
  */
 export function CharacterActions() {
   const { create, error } = useCreateCharacter();

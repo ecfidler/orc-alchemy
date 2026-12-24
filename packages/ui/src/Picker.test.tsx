@@ -34,8 +34,8 @@ const addButton = () => screen.getByRole("button", { name: "Add a fruit" });
 test("the add button is wide, says how many options remain, and opens the modal", async () => {
   render(<Fruit start={["cherry"]} />);
   const button = addButton();
-  expect([button.className, button.dataset.wide, button.textContent]).toEqual(["ui-button ui-add-button", "", "Add a fruit6 more"]);
-  expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("6 more");
+  expect([button.className, button.dataset.wide, button.textContent]).toEqual(["ui-button ui-add-button", "", "Add a fruit6 options"]);
+  expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe("6 options");
   expect([button.getAttribute("aria-haspopup"), button.getAttribute("aria-expanded")]).toEqual(["dialog", "false"]);
   fireEvent.click(button);
   expect(await screen.findByRole("dialog", { name: "Add fruit" })).toBeTruthy();
@@ -47,7 +47,7 @@ test("the tokens are in the order of the options, not of the clicks, and a pick 
   await pickFromPicker(addButton(), ["Fig", "Banana", "Damson"]);
   expect(tokens()).toEqual(["Banana", "Damson", "Fig"]);
   expect(screen.getByText("Value: fig,banana,damson")).toBeTruthy();
-  expect(document.getElementById(addButton().getAttribute("aria-describedby")!)?.textContent).toBe("4 more");
+  expect(document.getElementById(addButton().getAttribute("aria-describedby")!)?.textContent).toBe("4 options");
 });
 
 test("a picked option leaves the modal's list, and the footer counts the picks", async () => {
@@ -140,6 +140,11 @@ test("a blocked AddButton is disabled but keeps the focus, and shows its reason 
   expect(document.activeElement).toBe(button);
 });
 
+test('an AddButton counts one option as "1 option" (ORC-572)', () => {
+  render(<AddButton label="Add a row" remaining={1} />);
+  expect(screen.getByRole("button", { name: "Add a row" }).textContent).toBe("Add a row1 option");
+});
+
 test("an AddButton with a detail shows it in place of the count, as its description", () => {
   render(<AddButton label="Add a row" remaining={5} detail="Apple, Banana and 3 more" />);
   const button = screen.getByRole("button", { name: "Add a row" });
@@ -156,7 +161,7 @@ test("the picker passes pickedText to its modal", async () => {
 test("a locked option is a locked row and is not in the count; reserve keeps the place of the token line before a pick", async () => {
   const options = [...FRUIT.slice(0, 3), { value: "quince", label: "Quince", unavailable: "Out of season." }];
   render(<Picker label="Add a fruit" options={options} value={[]} onValueChange={() => {}} reserve={2} />);
-  expect(document.getElementById(addButton().getAttribute("aria-describedby")!)?.textContent).toBe("3 more");
+  expect(document.getElementById(addButton().getAttribute("aria-describedby")!)?.textContent).toBe("3 options");
   const picker = document.querySelector<HTMLElement>(".ui-picker")!;
   expect([picker.dataset.reserve, picker.style.getPropertyValue("--token-lines")]).toEqual(["", "2"]);
   fireEvent.click(addButton());

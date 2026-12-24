@@ -163,7 +163,7 @@ test("with three failures and exhaustion level 6, the popup gives the exhaustion
 test("the words Death saves of the label open the rules (ORC-486)", async () => {
   render(<DeathSavesBox saves={{ successes: 0, failures: 0 }} onChange={() => {}} />);
   const words = screen.getByRole("button", { name: "Death saves" });
-  expect(words.className).toContain("touch-underline");
+  expect(words.className).toContain("ui-touch-underline");
   fireEvent.click(words);
   const popup = await screen.findByRole("dialog", { name: "Death saves" });
   expect(

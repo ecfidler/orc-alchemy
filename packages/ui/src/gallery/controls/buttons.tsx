@@ -156,6 +156,9 @@ function XButtons() {
       <Example label="Small">
         <XButton size="small" aria-label="Remove the note" />
       </Example>
+      <Example label="With the pixel icon, as on a toast">
+        <XButton icon aria-label="Remove the message" />
+      </Example>
       <Example label="Disabled">
         <XButton aria-label="Remove the lock" disabled />
       </Example>

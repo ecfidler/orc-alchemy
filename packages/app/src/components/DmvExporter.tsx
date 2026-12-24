@@ -106,7 +106,7 @@ export function DmvExporter() {
         <StepTitle number={4}>Then import the characters</StepTitle>
         <ol className={STEPS}>
           <li>
-            In step 2 of the {importPage}, Character bundle, choose <Code>dmv-export.json</Code>.
+            In step 2 of the {importPage}, All characters, choose <Code>dmv-export.json</Code>.
           </li>
           <li>The app loads your custom magic items first, then lists each character that it imported.</li>
         </ol>

@@ -65,7 +65,7 @@ test("the X of a rest rule, of a fact and of a level row removes it at once, and
   await useHomebrew.getState().saveItem(DEFAULT, "~:orcpub.dnd.e5/classes", item);
   const router = renderAt(`/content/edit/class/${encodeURIComponent(DEFAULT)}/tide-sage`);
   await screen.findByRole("textbox", { name: "Resource 1 name" });
-  const addPart = screen.getByRole("button", { name: "Add a part" });
+  const addPart = screen.getByRole("button", { name: "Add a die, rest rule or fact" });
   // The preview has statuses too, so the note is the status with the text.
   const notes = () => screen.queryAllByRole("status").filter((status) => status.textContent?.includes("Removed"));
   const undo = async (text: string) => {
@@ -125,7 +125,7 @@ test("the X of the die removes it at once, and Undo puts the die back with its r
   fireEvent.click(undoButton);
   expect(dieRows()).not.toBeNull();
   expect(screen.getByRole("combobox", { name: "Resource 1 die row 2 die" }).textContent).toBe("d10");
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a part" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add a die, rest rule or fact" }));
   expect(warnsBeforeUnload()).toBe(false);
   await saved(router);
   expect((stored("tide-sage")![RESOURCES] as unknown[])[0]).toEqual(resource);
@@ -174,7 +174,7 @@ test("after the X of a rest rule, an added part takes the Undo note away, so Und
   const notes = () => screen.queryAllByRole("status").filter((status) => status.textContent?.includes("Removed"));
   fireEvent.click(screen.getByRole("button", { name: "Delete rest rule 1 of resource 1" }));
   expect(notes().map((note) => note.textContent)).toEqual([expect.stringContaining("Removed rest rule 1.")]);
-  await pickFromPicker(screen.getByRole("button", { name: "Add a part" }), "Fact by level");
+  await pickFromPicker(screen.getByRole("button", { name: "Add a die, rest rule or fact" }), "Fact by level");
   expect(screen.getByRole("textbox", { name: "Resource 1 fact 1 label" })).toBeTruthy();
   expect(notes()).toEqual([]);
 });

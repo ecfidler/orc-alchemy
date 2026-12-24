@@ -261,9 +261,7 @@ export function toSheet2024(built: Built2024, content: Content = BUILT_IN): Shee
     })),
 
     armorClass: built.armorClass,
-    wornArmorClass: built.armorClass,
-    // The 2024 sheet has no play state, so no AC pick: its one row is the worn pair, and its AC shows.
-    acPick: null,
+    // The 2024 sheet has no play state: its one row is the worn pair, and its AC shows.
     armorClassOptions: [
       {
         armor: built.wornArmor === null ? null : named("equipment")(built.wornArmor),

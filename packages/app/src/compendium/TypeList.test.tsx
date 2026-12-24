@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
 import { routes } from "../routes/routes.tsx";
 import { useHomebrew } from "../state/homebrew.ts";
+import { MI, magicItem } from "./test-magic-items.ts";
 
 type Rec = Record<string, unknown>;
 const packItem = (key: string, name: string, more: Rec = {}): Rec => ({ "~:key": `~:${key}`, "~:name": name, "~:option-pack": "x", ...more });
@@ -101,12 +102,13 @@ test("the search box of the first page: the results by type in the place of the 
   const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
 
   fireEvent.change(box, { target: { value: "kin" } });
-  await count("7 names");
+  await count("16 names");
   expect(address(router)).toBe("/compendium?q=kin");
   expect(screen.queryByRole("list", { name: "Types" })).toBeNull();
   // A subrace has no list, but it has an entry. The source is after the name.
-  expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Spells", "Subraces"]);
+  expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Spells", "Subraces", "Gear", "Magic items"]);
   expect(group("Subraces")).toEqual(["Deep KinReef", "Odd KinReef"]);
+  expect(group("Gear")).toEqual(["WaterskinSRD"]);
   expect(link("Deep Kin")).toBe("/compendium/subraces/pack/Reef/deep-kin");
 
   // More names than a group shows: the first eight, then the link to the list with the text in its name box.
@@ -153,7 +155,7 @@ test("the name box and the source filter filter the rows, write the address, and
   fireEvent.change(nameBox(), { target: { value: "zz" } });
   await count("0 races, 0 subraces");
   expect(screen.queryByRole("table")).toBeNull();
-  expect(screen.getByText("No races agree with the filters.")).toBeTruthy();
+  expect(screen.getByText("No races match. Change the search or clear the filters.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("11 races, 6 subraces");
   expect(address(router)).toBe("/compendium/races");
@@ -253,6 +255,142 @@ test("the columns of the other tables, with the prerequisite of a pack feat", as
     ["Prerequisite", true],
     ["Source", false],
   ]);
+});
+
+/** The columns of the table, each with whether it does not show at 390. */
+const columns = () => [...table().querySelectorAll("thead th")].map((h) => `${h.textContent}${h.hasAttribute("data-hide-narrow") ? " -" : ""}`);
+
+test("the weapons and the armor: the columns, the first order of the SRD table, a dash for no value, and a click on Name (ORC-566)", async () => {
+  const router = renderAt("/compendium/weapons");
+  await count("37 weapons");
+  expect(columns()).toEqual(["Name", "Type -", "Damage", "Properties -", "Weight -", "Cost -", "Source -"]);
+  expect(rows()[0]).toBe("Club|Simple melee|1d4 bludgeoning|Light|2 lb.|1 sp|SRD");
+  expect(rows().find((row) => row.startsWith("Net|"))).toBe("Net|Martial ranged|—|Special, Thrown (range 5/15)|3 lb.|1 gp|SRD");
+  // No heading shows the first order. Only Name and Source sort.
+  expect(document.querySelectorAll("th[aria-sort]:not([aria-sort=none])")).toHaveLength(0);
+  expect(
+    within(table())
+      .getAllByRole("columnheader")
+      .flatMap((h) => within(h).queryAllByRole("button"))
+      .map((b) => b.textContent),
+  ).toEqual(["Name", "Source"]);
+  fireEvent.click(within(table()).getByRole("button", { name: "Name" }));
+  await waitFor(() => expect(address(router)).toBe("/compendium/weapons?sort=name"));
+  expect(rows()[0]).toMatch(/^Battleaxe/);
+  cleanup();
+
+  renderAt("/compendium/armor");
+  await count("13 armor items");
+  expect(columns()).toEqual(["Name", "Type -", "Armor Class", "Strength -", "Stealth -", "Weight -", "Cost -", "Source -"]);
+  expect(rows()[0]).toBe("Padded|Light|11 + Dex modifier|—|Disadvantage|8 lb.|5 gp|SRD");
+  expect(rows().at(-1)).toBe("Shield|Shield|+2|—|—|6 lb.|10 gp|SRD");
+  fireEvent.change(nameBox(), { target: { value: "zzz" } });
+  expect(await screen.findByText("No armor items match. Change the search or clear the filters.")).toBeTruthy();
+});
+
+test("the gear: the columns, and the filter Category with its address and its count (ORC-566)", async () => {
+  const router = renderAt("/compendium/gear");
+  await count("156 gear items");
+  expect(columns()).toEqual(["Name", "Category -", "Weight -", "Cost", "Source -"]);
+  expect(rows()[0]).toBe("Abacus|Adventuring gear|2 lb.|2 gp|SRD");
+  expect(rows().find((row) => row.startsWith("Water Vehicles|"))).toBe("Water Vehicles|Vehicle|—|—|SRD");
+  const button = screen.getByRole("button", { name: "Category" });
+  fireEvent.click(button);
+  const items = await screen.findAllByRole("menuitemcheckbox");
+  const names = items.map((item) => item.textContent);
+  expect(names).toEqual([...names].sort());
+  expect(names).toHaveLength(13);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Tool" }));
+  await count("6 gear items");
+  expect(button.textContent).toBe("Category (1 set)");
+  expect(address(router)).toBe("/compendium/gear?category=tool");
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Mount" }));
+  await count("7 gear items");
+  expect(address(router)).toBe("/compendium/gear?category=mount%2Ctool");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await count("156 gear items");
+  expect(address(router)).toBe("/compendium/gear");
+  cleanup();
+  // The address opens the filtered list, and a word that no category has is ignored.
+  renderAt("/compendium/gear?category=mount,spaceship");
+  await count("1 gear item");
+  // Another list ignores the part.
+  cleanup();
+  renderAt("/compendium/armor?category=tool");
+  await count("13 armor items");
+});
+
+test("the magic items: the columns, a homebrew item, and the filters Rarity, Type and Attunement with their address (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems([magicItem("Aa Wand", "wand", { [`${MI}rarity`]: "~:artifact" }), magicItem("Ab Ring", "ring")]);
+  const router = renderAt("/compendium/magic-items");
+  await count("329 magic items");
+  expect(columns()).toEqual(["Name", "Type -", "Rarity", "Attunement -", "Source -"]);
+  // The first order is by name. A rarity that the homebrew item does not give is an empty cell.
+  expect(rows().slice(0, 3)).toEqual(["Aa Wand|Wand|Artifact|No|Homebrew", "Ab Ring|Ring||No|Homebrew", "Adamantine Armor|Armor|Uncommon|No|SRD"]);
+  expect(screen.getByRole("link", { name: "Aa Wand" }).getAttribute("href")).toBe("/compendium/magic-items/homebrew/aa-wand");
+  expect(screen.getByRole("link", { name: "Weapon, +1" }).getAttribute("href")).toBe("/compendium/magic-items/srd/weapon-1");
+  expect(await optionNames(sourceFilter())).toEqual(["All sources", "SRD", "Homebrew"]);
+  const chips = within(screen.getByRole("group", { name: "Rarity" })).getAllByRole("button");
+  expect(chips.map((chip) => chip.textContent)).toEqual(["Common", "Uncommon", "Rare", "Very rare", "Legendary", "Varies", "Artifact"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Very rare" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rare" }));
+  expect(address(router)).toBe("/compendium/magic-items?rarity=rare%2Cvery-rare");
+  const type = screen.getByRole("button", { name: "Type" });
+  fireEvent.click(type);
+  const names = (await screen.findAllByRole("menuitemcheckbox")).map((item) => item.textContent);
+  expect(names).toEqual(["Armor", "Potion", "Ring", "Rod", "Scroll", "Wand", "Weapon", "Wondrous item"]);
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Wand" }));
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ring" }));
+  expect(type.textContent).toBe("Type (2 set)");
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Attunement" })).getByRole("radio", { name: "Yes" }));
+  expect(address(router)).toBe("/compendium/magic-items?rarity=rare%2Cvery-rare&type=ring%2Cwand&attunement=yes");
+  await waitFor(() => expect(rows().length).toBeGreaterThan(5));
+  for (const row of rows()) expect(row).toMatch(/\|(Ring|Wand)\|(Rare|Very rare)\|Yes\|SRD$/);
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  await count("329 magic items");
+  expect(address(router)).toBe("/compendium/magic-items");
+  cleanup();
+
+  // An address with the filters, with a word that the list does not know. Another list ignores the parts.
+  renderAt("/compendium/magic-items?source=homebrew&rarity=artifact,shiny&attunement=no");
+  await count("1 magic item");
+  expect(screen.getByRole("button", { name: "Artifact" }).getAttribute("aria-pressed")).toBe("true");
+  cleanup();
+  renderAt("/compendium/armor?attunement=yes&type=wand&rarity=rare");
+  await count("13 armor items");
+
+  // An item that is off has no row.
+  cleanup();
+  await useHomebrew.getState().setMagicItemEnabled("aa-wand", false);
+  renderAt("/compendium/magic-items");
+  await count("328 magic items");
+  for (const key of ["aa-wand", "ab-ring"]) await act(() => useHomebrew.getState().removeMagicItem(key));
+});
+
+test("the address of a homebrew magic item that is off or absent, and the address with another type (ORC-567)", async () => {
+  await useHomebrew.getState().loadMagicItems([magicItem("Wand of Embers", "wand")]);
+  await useHomebrew.getState().setMagicItemEnabled("wand-of-embers", false);
+  for (const path of ["/compendium/magic-items/homebrew/wand-of-embers", "/compendium/magic-items/homebrew/nope", "/compendium/magic-items/srd/alchemy-jug"]) {
+    cleanup();
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: "This entry is not in the Compendium" }), path).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to magic items" }).getAttribute("href")).toBe("/compendium/magic-items");
+  }
+  for (const path of ["/compendium/spells/homebrew/fireball", "/compendium/nope/homebrew/x"]) {
+    cleanup();
+    renderAt(path);
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" }), path).toBeTruthy();
+  }
+  await useHomebrew.getState().removeMagicItem("wand-of-embers");
+});
+
+test("an item outside SRD 5.1 has no entry (ORC-566)", async () => {
+  renderAt("/compendium/gear/srd/purse");
+  expect(await screen.findByRole("heading", { level: 1, name: "This entry is not in the Compendium" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Back to gear items" }).getAttribute("href")).toBe("/compendium/gear");
 });
 
 test("the invocations list has no card: its Back button opens the entry of the Warlock that a character gets (ORC-404)", async () => {
@@ -374,11 +512,11 @@ test("the level chips, the class menu and More filters set the address, the coun
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Warlock" }));
   await count("12 spells");
   expect(screen.getByRole("menuitemcheckbox", { name: "Warlock" }).getAttribute("aria-checked")).toBe("true");
-  expect(classButton.textContent).toBe("Class (1)");
+  expect(classButton.textContent).toBe("Class (1 set)");
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-  // More filters: the school, the components, and the two filters of Any, Yes and No, with the count on its button.
-  fireEvent.click(screen.getByRole("button", { name: "More filters" }));
-  const popup = await screen.findByRole("dialog", { name: "More filters" });
+  // School and components: the school, the components, and the two filters of Any, Yes and No, with the count on its button.
+  fireEvent.click(screen.getByRole("button", { name: "School and components" }));
+  const popup = await screen.findByRole("dialog", { name: "School and components" });
   fireEvent.click(within(popup).getByRole("checkbox", { name: "Evocation" }));
   await count("1 spell");
   fireEvent.click(within(within(popup).getByRole("radiogroup", { name: "Concentration" })).getByRole("radio", { name: "No" }));
@@ -390,7 +528,7 @@ test("the level chips, the class menu and More filters set the address, the coun
   await count("0 spells");
   fireEvent.click(within(popup).getByRole("checkbox", { name: "Material (M)" }));
   await count("1 spell");
-  expect(screen.getByRole("button", { name: "More filters (3)" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "School and components (3 set)" })).toBeTruthy();
   expect(address(router)).toBe("/compendium/spells?level=0%2C9&class=warlock&school=evocation&concentration=no&components=v");
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
   await count("319 spells");
