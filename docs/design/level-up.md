@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T02:52:22Z }
+generated: { by: claude-code/agent, at: 2026-12-24T02:58:42Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -869,9 +869,9 @@ Scenarios:
 * A feature that is only the choice itself does not show: Ability Score
   Improvement, Expertise, Magical Secrets, Additional Magical Secrets,
   Bonus Proficiencies, Mystic Arcanum, Bonus Cantrip, Additional Fighting
-  Style, the line that names the subclass choice, and a feature with the name of a choice of the
-  level, such as Fighting Style or Metamagic. What the player picked shows
-  in its place.
+  Style, the line that names the subclass choice, and a feature with the
+  name of a choice of the level, such as Fighting Style or Metamagic. What
+  the player picked shows in its place.
 * The features are in the order of the class text, then those of the
   subclass. A feature that is not in these texts comes last.
 

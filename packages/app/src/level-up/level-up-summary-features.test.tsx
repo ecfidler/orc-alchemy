@@ -1,10 +1,12 @@
 // The features on the page Summary of the Level up popup (ORC-609, docs/design/level-up.md "New features" and "Features
 // that scale"). new-features.test.ts has the rules of the list.
 import "fake-indexeddb/auto";
-import { fireEvent, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadSrdClass } from "../compendium/srd-text.ts";
 import { loadEngine } from "../engine/engine.ts";
+import type { ScaledFeature } from "../engine/sheet-changes.ts";
+import { ScaledFeatures } from "./SummaryFeatures.tsx";
 import { closeApp, hero, popup, read, summaryOf } from "./test-level-up-popup.tsx";
 
 vi.mock("../state/builder-character.tsx", { spy: true });
@@ -59,6 +61,15 @@ test("when a Rogue 4 levels up to 5, then the sentence of Sneak Attack has 2d6 s
   expect(sneakAttack.querySelector("s")!.textContent).toBe("2d6");
   expect(sneakAttack.querySelector("b")!.textContent).toBe("3d6");
   expect(read(sneakAttack)).toContain("from 2d6 to 3d6");
+});
+
+test("given a sentence that only loses a word, then the word is struck out and a screen reader does not read it", () => {
+  const pieces = [
+    { kind: "same" as const, text: "Move up to 10 ft." },
+    { kind: "change" as const, old: " slowly", new: null },
+  ];
+  render(<ScaledFeatures features={[{ feature: { id: "step", name: "Step" } as ScaledFeature["feature"], pieces }]} />);
+  expect(screen.getByText("slowly").getAttribute("aria-hidden")).toBe("true");
 });
 
 test("when a Monk 4 levels up to 5, then Ki points is in Numbers and not in Features that scale", async () => {

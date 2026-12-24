@@ -93,12 +93,16 @@ export function ScaledFeatures({ features }: { features: ScaledFeature[] }) {
   );
 }
 
-/** A piece of the sentence. A screen reader reads a change as "from 2d6 to 3d6". Words with nothing on the other side are only struck out or bold. */
+/** A piece of the sentence. A screen reader reads a change as "from 2d6 to 3d6". New words with no old ones are only bold. A screen reader does not read removed words, so it reads the new sentence. */
 function Piece({ piece }: { piece: TextPiece }) {
   if (piece.kind === "same") return piece.text;
   const { old, new: now } = piece;
   if (old === null) return <b className="font-bold">{now}</b>;
-  const struck = <s className="text-ink-muted decoration-1">{old}</s>;
+  const struck = (
+    <s aria-hidden={now === null || undefined} className="text-ink-muted decoration-1">
+      {old}
+    </s>
+  );
   if (now === null) return struck;
   return (
     <>
