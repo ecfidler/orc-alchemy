@@ -84,9 +84,7 @@ export const railNames = () =>
 export const press = (name: string) => fireEvent.click(within(popup()).getByRole("button", { name }));
 /** The method of the hit points that is pressed, or undefined. */
 export const method = () =>
-  within(within(popup()).getByRole("group", { name: "Hit points of this level" }))
-    .getAllByRole("button")
-    .find((button) => button.getAttribute("aria-pressed") === "true")?.textContent;
+  within(within(popup()).getByRole("group", { name: "Hit points of this level" })).queryByRole("button", { pressed: true })?.textContent;
 export const hitPointMaximum = () => within(popup()).getByRole("group", { name: "Hit point maximum" }).textContent;
 
 /**

@@ -17,7 +17,7 @@ export interface ClassPageProps {
   onPick: (classKey: string, finalFocus?: RefObject<HTMLElement | null>) => void;
 }
 
-const PICKED = '[aria-pressed="true"]';
+const PICKED = "[data-pressed]";
 
 export function ClassPage({ opening, classKey, onPick }: ClassPageProps) {
   const { before, content } = opening;
