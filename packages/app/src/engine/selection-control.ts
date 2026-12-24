@@ -7,6 +7,7 @@
 import { type BuilderOption, type BuilderSelection, type BuilderStep, sourcedHeading, treeNodes } from "./builder.ts";
 import type { Built2014, Content, Engine, StrictEntity } from "./engine.ts";
 import { withoutOption } from "./reconcile.ts";
+import { knownSpells } from "./spells.ts";
 
 /** The control of a selection: option cards, the ui Picker with tokens, or a Choose button with the ui ListModal. */
 export type ControlKind = "cards" | "picker" | "list";
@@ -279,13 +280,17 @@ function dryRunReason(input: AvailabilityInput, selection: BuilderSelection, key
  *   the built proficiencies, and a picked one has the sources of the selection that picked it (pickSources). A
  *   language has no source there: it is the selection that picked it, or each selected race, background or class
  *   without which the character does not have it. With no source, the reason is the engine's label.
- * * Any other option with a prerequisite: the label of the engine's refusal of a select, as reasonText.
+ * * Any other option with a prerequisite: the label of the engine's refusal of a select, as reasonText. A spell that
+ *   the character does not know is available with no select: one select takes about 3 ms, and a list has up to 200
+ *   spells (ORC-615).
  */
 export function unavailableOptions(input: AvailabilityInput, selection: BuilderSelection): Map<string, string> {
   const reasons = new Map<string, string>();
   const kind = proficiencyKind(selection);
+  const known = new Set(knownSpells(input.built).map(({ key }) => key));
   for (const option of selection.options) {
     if (option.selected || option.prereqs === 0) continue;
+    if (option.teachesSpell && !known.has(option.key)) continue;
     const id = `${JSON.stringify(selection.actualPath)}|${option.key}`;
     const reason = cached(input, id, () => {
       if (kind === "skill" || kind === "tool") {

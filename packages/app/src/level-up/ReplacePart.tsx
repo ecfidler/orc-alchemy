@@ -69,7 +69,8 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
   const [confirm, question] = useConfirm();
   const { pending, whileBusy } = usePendingMutation();
   const [open, setOpen] = useState<Side | null>(null);
-  // The locks take up to half a second, so the list for the new side finds them at its open and keeps them.
+  // The locks of the invocations ask the engine about each option, so the list for the new side finds them at its open
+  // and keeps them.
   const [locks, setLocks] = useState(NO_LOCKS);
   const buttons = { old: useRef<HTMLButtonElement>(null), next: useRef<HTMLButtonElement>(null) };
 

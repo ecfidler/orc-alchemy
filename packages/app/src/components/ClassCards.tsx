@@ -17,6 +17,8 @@ interface ClassCardsProps {
   options: BuilderOption[];
   /** The classes that the character cannot take, by key, with what each needs (unavailableClasses). */
   needs?: Map<string, ClassNeeds>;
+  /** The class whose pick is on its way: its card is busy. */
+  pending?: ReadonlySet<string>;
   /** The button of the modal of a card that makes the pick, with the function that closes the modal. */
   action: (option: BuilderOption, close: () => void) => ReactNode;
   /** The element that gets the focus after the action closed the modal. Without it, and after another close, it is the card. */
@@ -33,7 +35,7 @@ interface ClassCardsProps {
  * makes its card higher, and the cards of its row get the same height. The pack of a pack class is small under its
  * name (ORC-429).
  */
-export function ClassCards({ options, action, needs, focusAfterAction }: ClassCardsProps) {
+export function ClassCards({ options, action, needs, pending, focusAfterAction }: ClassCardsProps) {
   const id = useId();
   const splitClass = useSplitClassName();
   const [shown, setShown] = useState<BuilderOption | null>(null);
@@ -46,6 +48,7 @@ export function ClassCards({ options, action, needs, focusAfterAction }: ClassCa
           const icon = classIcon(option.key);
           const need = needs?.get(option.key);
           const needId = `${id}-${option.key}`;
+          const busy = pending?.has(option.key) ?? false;
           const { name, pack } = splitClass(option.name, option.key);
           return (
             <li key={option.key}>
@@ -57,17 +60,18 @@ export function ClassCards({ options, action, needs, focusAfterAction }: ClassCa
                 // The full name, with the pack: "Rune Knight (Class Pack)".
                 aria-label={option.name}
                 aria-describedby={need === undefined ? undefined : needId}
+                aria-busy={busy || undefined}
                 onClick={() => {
                   acted.current = false;
                   setShown(option);
                   setOpen(true);
                 }}
-                className={`grid h-full w-full place-items-center gap-0.5 border border-rule-strong bg-paper-raised px-1 pt-2 pb-1.5 text-center font-sans text-[13.5px] leading-tight font-semibold hover:bg-panel ${needs ? "min-h-[106px] grid-rows-[36px_auto_26px]" : "min-h-[92px] grid-rows-[36px_auto_14px]"}`}
+                className={`grid h-full w-full place-items-center gap-0.5 border border-rule-strong px-1 pt-2 pb-1.5 text-center font-sans text-[13.5px] leading-tight font-semibold ${busy ? "bg-ink text-paper" : "bg-paper-raised hover:bg-panel"} ${needs ? "min-h-[106px] grid-rows-[36px_auto_26px]" : "min-h-[92px] grid-rows-[36px_auto_14px]"}`}
               >
                 {icon ? <PixelIcon name={icon} className={`me-0 size-8 ${need === undefined ? "" : "opacity-40"}`} /> : <span />}
                 <span className={`grid max-w-full min-w-0 gap-0.5 text-balance [overflow-wrap:anywhere] ${need === undefined ? "" : "opacity-40"}`}>
                   <span data-class-name="">{name}</span>
-                  {pack && <small className="text-[10.5px] leading-[1.2] font-medium text-ink-muted">{pack}</small>}
+                  {pack && <small className={`text-[10.5px] leading-[1.2] font-medium ${busy ? "" : "text-ink-muted"}`}>{pack}</small>}
                 </span>
                 <small id={needId} className="self-start text-[10.5px] leading-[1.15] font-medium text-ink-muted">
                   {need === undefined ? "" : needsText(need)}
@@ -93,7 +97,7 @@ export function ClassCards({ options, action, needs, focusAfterAction }: ClassCa
   );
 }
 
-interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "focusAfterAction"> {
+interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "pending" | "focusAfterAction"> {
   /** The character that gets the class, and what it builds against: they tell which classes it cannot take. */
   entity: StrictEntity;
   content: Content;
@@ -108,7 +112,7 @@ interface OtherClassCardsProps extends Pick<ClassCardsProps, "options" | "focusA
  * popup. A class that the character cannot take is dimmed and shows what it needs, and its modal has the reason beside a
  * disabled button.
  */
-export function OtherClassCards({ options, focusAfterAction, entity, content, verb, onChoose }: OtherClassCardsProps) {
+export function OtherClassCards({ options, pending, focusAfterAction, entity, content, verb, onChoose }: OtherClassCardsProps) {
   const id = useId();
   const splitClass = useSplitClassName();
   const needs = useMemo(() => unavailableClasses(engine(), entity, content, options), [entity, content, options]);
@@ -116,6 +120,7 @@ export function OtherClassCards({ options, focusAfterAction, entity, content, ve
     <ClassCards
       options={options}
       needs={needs}
+      pending={pending}
       focusAfterAction={focusAfterAction}
       action={(option, close) => {
         const need = needs.get(option.key);

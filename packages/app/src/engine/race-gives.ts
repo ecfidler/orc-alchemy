@@ -9,6 +9,7 @@ import { type Content, engine, type StrictEntity } from "./engine.ts";
 import { SUBRACE_KEY, soleSubrace, templateRace } from "./race-step.ts";
 import { withOptionOf } from "./reconcile.ts";
 import type { Resistance } from "./sheet.ts";
+import { knownSpells } from "./spells.ts";
 
 /** An area attack of the built character, such as a Dragonborn's Breath Weapon. */
 export interface AreaAttack {
@@ -73,9 +74,7 @@ function probed(entity: StrictEntity, content?: Content) {
     resistances: ((built.resistances as Resistance[] | null) ?? []).filter((r) => !r.qualifier).map((r) => r.value),
     // The scores, not the engine's ability-increases, which do not have the ability picks of a Half-Elf or a Variant Human.
     abilities: built.abilities as Record<string, number>,
-    spells: Object.entries(built["spells-known"] ?? {}).flatMap(([level, known]) =>
-      (known?.__entries ?? []).map(([[source], spell]) => ({ source, level: Number(level), ability: spell.ability, key: spell.key })),
-    ),
+    spells: knownSpells(built).map(({ source, level, key, spell }) => ({ source, level, ability: spell.ability, key })),
     traits: built.traits ?? [],
     attacks: ((built.attacks as AreaAttack[] | null) ?? []).filter((a) => a["attack-type"] === "area"),
   };

@@ -4,7 +4,7 @@ title: Character builder spec
 description: The settled design of the character builder of Alchemy 5e - ten steps on a step rail, marks for the picks that are left, the summary card, the control for each kind of selection, the Name, Class, Background, Race, Ability scores and Proficiencies steps, the question before a change removes picks, what a 2024 builder changes, and the run order of the build tickets.
 tags: [design, builder]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T03:33:53Z }
+generated: { by: claude-code/agent, at: 2026-12-24T06:46:12Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-327/map-character-creation
 sources:
   - id: orc-327
@@ -254,6 +254,9 @@ the pick at once.
   in the spell view is busy with it. A box whose pick is on its way
   counts toward the maximum, so a fast click on one more box cannot go
   over it.
+* The plus and the minus of an ability score increase are busy in the same
+  way (ORC-615). A point that is on its way counts toward the maximum, so
+  each other plus is disabled at once after the last point.
 * A pick that asks first when it removes picks (the race, the subrace,
   the background, the subclass and a class choice of one pick) is busy
   too (ORC-376). The builder plans the change after the next paint. The
@@ -268,7 +271,15 @@ the pick at once.
   from the click to the next paint: a spell box 192 ms to 408 ms on a
   caster of four classes; the plan of a race change 144 ms to 304 ms on
   a level 20 Fighter and on that caster; 64 ms to 88 ms for a pick of a
-  new level 1 character.
+  new level 1 character. The spell box is faster since ORC-615
+  ([Speed](level-up.md#speed) of the Level up popup).
+
+Scenarios:
+
+* **When** the user clicks the plus of Strength, **then** that plus is
+  busy until the point shows in the box.
+* **Given** one point left, **when** the user clicks a plus, **then** each
+  other plus is disabled at once.
 
 # The page
 

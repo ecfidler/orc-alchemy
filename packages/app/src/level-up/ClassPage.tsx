@@ -13,13 +13,15 @@ export interface ClassPageProps {
   opening: LevelUpOpening;
   /** The class that gets the level. */
   classKey: string;
+  /** The class whose pick is on its way: its card is busy. */
+  pending: ReadonlySet<string>;
   /** Picks another class. `finalFocus` gets the focus after the question about picks to lose; without it, the card that asked. */
   onPick: (classKey: string, finalFocus?: RefObject<HTMLElement | null>) => void;
 }
 
 const PICKED = "[data-pressed]";
 
-export function ClassPage({ opening, classKey, onPick }: ClassPageProps) {
+export function ClassPage({ opening, classKey, pending, onPick }: ClassPageProps) {
   const { before, content } = opening;
   const splitClass = useSplitClassName();
   const own = useMemo(() => characterClasses(before.steps), [before]);
@@ -62,12 +64,14 @@ export function ClassPage({ opening, classKey, onPick }: ClassPageProps) {
         {cards.map(({ option: { key, name: fullName }, line }) => {
           const icon = classIcon(key);
           const { name, pack } = splitClass(fullName, key);
-          // The muted ink is hard to read on the ink fill of the picked card, whose text is paper.
-          const muted = key === classKey ? "" : "text-ink-muted";
+          const busy = pending.has(key);
+          // The muted ink is hard to read on the ink fill of the picked card and of a busy one, whose text is paper.
+          const muted = key === classKey || busy ? "" : "text-ink-muted";
           return (
             <Toggle
               key={key}
               value={key}
+              aria-busy={busy || undefined}
               onPressedChange={() => onPick(key)}
               className="flex min-h-[64px] items-center justify-start gap-3 px-3 py-2 text-left"
             >
@@ -88,6 +92,7 @@ export function ClassPage({ opening, classKey, onPick }: ClassPageProps) {
           </h3>
           <OtherClassCards
             options={others}
+            pending={pending}
             entity={before.entity}
             content={content}
             verb="Choose"

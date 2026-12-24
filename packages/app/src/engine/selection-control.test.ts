@@ -1,8 +1,8 @@
 // The control rule of a builder selection and the options that are not available (ORC-343,
 // docs/design/character-builder.md "The control for each kind of selection", "A pick that the character cannot take").
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import { setBaseScores } from "./abilities.ts";
-import { type BuilderSelection, type BuilderStep, builderSteps } from "./builder.ts";
+import { type BuilderSelection, type BuilderStep, builderSteps, treeNodes } from "./builder.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { fixedProficiencies } from "./proficiencies.ts";
 import {
@@ -20,6 +20,7 @@ import {
   topSources,
   unavailableOptions,
 } from "./selection-control.ts";
+import { character, pick } from "./test-level-up.ts";
 
 beforeAll(() => loadEngine());
 
@@ -171,6 +172,58 @@ test("a full selection still shows the prerequisite, not the count, as the reaso
   expect(halfElf.remaining).toBe(0);
   expect(unavailableOptions(input, halfElf).get("insight")).toBe("From Acolyte");
   expect(unavailableOptions(input, halfElf).has("nature")).toBe(false);
+});
+
+test("the spells of a list that are not available are those that the engine refuses to select", () => {
+  const e = engine();
+  // A Bard and Wizard of the high elves: each spell list has spells that the character knows from another list.
+  let entity = character("wizard", 3, { "class/wizard/wizard-cantrips-known": ["light"], "class/wizard/wizard-spells-known": ["sleep", "identify"] });
+  entity = e.select(entity, ["race"], "elf") as StrictEntity;
+  entity = e.select(entity, ["race", "elf", "subrace"], "high-elf") as StrictEntity;
+  entity = setBaseScores(entity, "manual-entry", { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 });
+  entity = e.addClass(entity, "bard") as StrictEntity;
+  entity = pick(entity, { "class/bard/bard-cantrips-known": ["mage-hand"], "class/bard/bard-spells-known": ["charm-person"] });
+  const { steps, input } = build(entity);
+  const lists = treeNodes(
+    steps.flatMap((step) => step.selections),
+    { picked: true },
+  ).filter((selection) => selection.options.some((option) => option.teachesSpell));
+  const refused = (selection: BuilderSelection) =>
+    selection.options
+      .filter((option) => {
+        if (option.selected) return false;
+        try {
+          e.select(entity, selection.actualPath, option.key);
+          return false;
+        } catch (error) {
+          return /You already know this spell/.test(String(error));
+        }
+      })
+      .map(({ key }) => key);
+  expect(lists.map((selection) => selection.key)).toEqual(expect.arrayContaining(["bard-spells-known", "wizard-spells-known", "high-elf-cantrips-known"]));
+  for (const selection of lists) expect([...unavailableOptions(input, selection).keys()].sort(), selection.key).toEqual(refused(selection).sort());
+  const reasons = Object.fromEntries(lists.map((selection) => [selection.key, Object.fromEntries(unavailableOptions(input, selection))]));
+  expect(reasons["bard-spells-known"]).toEqual({ identify: "You already know this spell.", sleep: "You already know this spell." });
+});
+
+test("a spell that the character does not know needs no select of the engine", () => {
+  const { steps, input } = build(character("wizard", 5, { "class/wizard/wizard-spells-known": ["sleep"] }));
+  const select = vi.fn(input.engine.select);
+  const spells = find(steps, "Spells", "Wizard Spells Known");
+  expect(spells.options.length).toBeGreaterThan(50);
+  expect(unavailableOptions({ ...input, engine: { ...input.engine, select } }, spells).size).toBe(0);
+  expect(select).not.toHaveBeenCalled();
+});
+
+test("the options of Spell Mastery and Eldritch Invocations still ask the engine", () => {
+  const options = (entity: StrictEntity, key: string) =>
+    treeNodes(
+      build(entity).steps.flatMap((step) => step.selections),
+      { picked: true },
+    ).find((selection) => selection.key === key)!.options;
+  const mastery = options(character("wizard", 18), "spell-mastery-level-1-spell");
+  expect(mastery.every((option) => option.prereqs === 1 && !option.teachesSpell)).toBe(true);
+  expect(options(character("warlock", 2), "eldritch-invocations").some((option) => option.teachesSpell)).toBe(false);
 });
 
 test("two sections of a step with the same name name their sources in the heading", () => {

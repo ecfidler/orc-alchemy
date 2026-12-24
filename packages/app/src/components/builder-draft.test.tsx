@@ -103,9 +103,11 @@ test("the ability boxes, and a refusal of the engine in the status toast", async
   const { draft, unchanged } = await openDraft("Ability scores", engine().select(character("fighter", 1), ["race"], "half-elf") as StrictEntity);
   const increase = within(screen.getByRole("region", { name: /^Ability Score Increase: Half-Elf/ })).getByRole("button", { name: "Increase Strength" });
   fireEvent.click(increase);
+  await notBusy();
   const once = draft.getState().entity;
   expect(toast()?.textContent ?? "").toBe("");
   fireEvent.click(increase);
+  await notBusy();
   expect(toast()?.textContent).toMatch(/different abilities/);
   expect(toast()?.dataset.tone).toBe("error");
   expect(draft.getState().entity).toBe(once);

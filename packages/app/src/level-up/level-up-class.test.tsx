@@ -1,7 +1,7 @@
 // The page Class of the Level up popup and the Level up button of a class block (ORC-601, docs/design/level-up.md
 // "Class" and "In the builder"). No page of the popup makes a pick yet, so a test puts its pick in the draft of the popup.
 import "fake-indexeddb/auto";
-import { answerConfirmDialog, confirmDialogOpen } from "@orc-alchemy/ui/testing";
+import { answerConfirmDialog, confirmDialogOpen, notBusy } from "@orc-alchemy/ui/testing";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
@@ -52,12 +52,13 @@ const pressCard = (name: string) => fireEvent.click(cards().find((card) => card.
 const multiclass = () => within(popup()).queryByRole("button", { name: "Multiclass" });
 const newClass = (name: string) =>
   within(within(popup()).getByRole("region", { name: "Or start a new class" })).getByRole("button", { name, description: /.*/ });
-/** Opens the modal of a new class, and picks the class with its button. */
+/** Opens the modal of a new class, and picks the class with its button. It waits for the pick, or for its question. */
 async function chooseNew(name: string) {
   const card = within(within(popup()).getByRole("region", { name: "Or start a new class" })).getByRole("button", { name });
   act(() => card.focus());
   fireEvent.click(card);
   fireEvent.click(await screen.findByRole("button", { name: `Choose ${name}` }));
+  await notBusy();
 }
 
 // The page Class.
@@ -136,6 +137,7 @@ test("given a College of Lore pick, when the user clicks the card of the Rogue, 
   await waitFor(() => expect(document.activeElement).toBe(cards()[1]));
   // Back to the Bard: its pick is gone, so there is no question.
   pressCard("Bard");
+  await notBusy();
   expect(title()).toBe("Level up: Bard 3");
   expect(railNames()).toEqual(["Class", "Hit points", "Class choices, choose 1", "Proficiencies, choose 2", "Spells, choose 1", "Summary"]);
   press("Close");
@@ -165,11 +167,53 @@ test("given no pick, when the user clicks the card of the Rogue, then the class 
   press("Back");
   pressCard("Rogue");
   expect(await confirmDialogOpen()).toBe(false);
+  await notBusy();
   expect(title()).toBe("Level up: Rogue 2");
   pressCard("Bard");
+  await notBusy();
   press("Next: Hit points");
   expect(method()).toBe("Average");
   expect(hitPointMaximum()).not.toBe(typed);
+});
+
+/** The names of the busy cards of the page. */
+const busyCards = () =>
+  within(popup())
+    .queryAllByRole("button", { busy: true })
+    .map((card) => card.getAttribute("aria-label") ?? card.textContent);
+
+test("when the user picks another class of the character, then its card is busy until the title names the class", async () => {
+  await openPage(withClass(nimbleBard2(), "rogue", 1));
+  await openPopup();
+  pressCard("Rogue");
+  expect(busyCards()).toEqual(["RogueLevel 1 to 2"]);
+  expect(title()).toBe("Level up: Bard 3");
+  await notBusy();
+  expect(title()).toBe("Level up: Rogue 2");
+});
+
+test("given the card of a class that is busy, when the user clicks another class, then the class of the first click gets the level", async () => {
+  await openPage(withClass(withClass(nimbleBard2(), "rogue", 1), "fighter", 1));
+  await openPopup();
+  pressCard("Rogue");
+  pressCard("Fighter");
+  expect(busyCards()).toEqual(["RogueLevel 1 to 2"]);
+  await notBusy();
+  expect(title()).toBe("Level up: Rogue 2");
+});
+
+test("given a College of Lore pick, when the user chooses the new class Rogue, then its card is busy after the question and not before", async () => {
+  await openPage(nimbleBard2());
+  await openPopup();
+  pickInDraft(LORE);
+  fireEvent.click(multiclass()!);
+  await chooseNew("Rogue");
+  const asked = await screen.findByRole("alertdialog");
+  expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  fireEvent.click(within(asked).getByRole("button", { name: "Change the class" }));
+  await waitFor(() => expect(document.querySelector('[aria-busy="true"]')?.getAttribute("aria-label")).toBe("Rogue"));
+  await waitFor(() => expect(title()).toBe("Level up: Rogue 1, a new class"));
+  expect(document.querySelector('[aria-busy="true"]')).toBeNull();
 });
 
 test("given a character with each class, when the page opens, then it has no button Multiclass", async () => {
