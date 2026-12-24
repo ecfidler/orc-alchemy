@@ -17,6 +17,7 @@ import {
   type ArmorClassFormula2014,
   averageHitPoints2014,
   type Built2014,
+  type CantripDamageBonus2014,
   clampAbilityScore,
   type Entity2014,
   type Feature2014,
@@ -33,9 +34,17 @@ import {
   type SpecialAttack2014,
   STANDARD_ARRAY_2014,
 } from "./built.ts";
+import { computeCantripAttacks2014 } from "./cantrip-attacks.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { armorOptions2014, equipmentOptions2014, treasureOptions2014, weaponOptions2014 } from "./equipment.ts";
 import { magicItemOptionsForList2014 } from "./magic-items.ts";
+import {
+  buildCantripDamageBonusModifiers2014,
+  buildClassSpellcastingParts2014,
+  buildInnateSpellModifiers2014,
+  type ClassSpellcastingSpec2014,
+  type InnateSpellSpec2014,
+} from "./spellcasting.ts";
 
 /** Supported ability score generation methods (Contract C3 keys). */
 export type AbilityScoreMethod2014 = "standard-scores" | "point-buy" | "standard-roll" | "manual-entry";
@@ -166,6 +175,8 @@ function extractOptionalModifiers(content: Content2014, record: FutureRecord2014
     ...pushArrayField<string>(record.armorProficiencies, (prof) => m2014.push("armorProficiencies", prof, { name })),
     ...pushArrayField<Ability2014>(record.savingThrowProficiencies, (save) => m2014.push("savingThrowProficiencies", save, { name })),
     ...pushArrayField<Skill2014>(record.skillProficiencies, (skill) => m2014.push("skillProficiencies", skill, { name })),
+    ...(Array.isArray(record.innateSpells) ? buildInnateSpellModifiers2014(record.key, name, record.innateSpells as InnateSpellSpec2014[]) : []),
+    ...(Array.isArray(record.cantripDamageBonuses) ? buildCantripDamageBonusModifiers2014(name, record.cantripDamageBonuses as CantripDamageBonus2014[]) : []),
   ];
 }
 
@@ -196,6 +207,10 @@ function classOption2014(content: Content2014, record: FutureRecord2014): Option
     });
   });
 
+  const spellcastingSpec =
+    typeof record.spellcasting === "object" && record.spellcasting !== null ? (record.spellcasting as ClassSpellcastingSpec2014) : undefined;
+  const spellcastingParts = spellcastingSpec ? buildClassSpellcastingParts2014(content, record.key, record.name, spellcastingSpec) : undefined;
+
   return option<Built2014>({
     key: record.key,
     name: record.name,
@@ -204,6 +219,7 @@ function classOption2014(content: Content2014, record: FutureRecord2014): Option
       m2014.push("classes", record.key, { name: record.name }),
       m2014.put("hitDice", record.key, hitDie, { name: record.name }),
       ...extractOptionalModifiers(content, record, "classes", ["class", record.key]),
+      ...(spellcastingParts?.modifiers ?? []),
     ],
     selections: [
       selection<Built2014>({
@@ -215,6 +231,7 @@ function classOption2014(content: Content2014, record: FutureRecord2014): Option
         sequential: true,
         options: levelOptions,
       }),
+      ...(spellcastingParts?.selections ?? []),
     ],
   });
 }
@@ -278,7 +295,18 @@ function alignmentSelection2014(content: Content2014): Selection<Built2014> {
 /** Builds the complete 2014 template for `content`. */
 export function createTemplate2014(content: Content2014): Template<Built2014> {
   return {
-    base: base2014,
+    base: {
+      ...base2014,
+      cantripAttacks: m2014.derived(["spellcasting", "innateSpells", "totalLevel", "abilityModifiers", "cantripDamageBonuses"], (q) =>
+        computeCantripAttacks2014(content, {
+          spellcasting: q("spellcasting"),
+          innateSpells: q("innateSpells"),
+          totalLevel: q("totalLevel"),
+          abilityModifiers: q("abilityModifiers"),
+          cantripDamageBonuses: q("cantripDamageBonuses"),
+        }),
+      ),
+    },
     modifiers: RULES_2014,
     selections: [
       abilityScoresSelection,

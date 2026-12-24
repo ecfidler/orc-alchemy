@@ -13,6 +13,8 @@
     "equipmentWithUses": 1,
     "equipmentConsumed": 17,
     "languages": 16,
-    "tools": 39
+    "tools": 39,
+    "spells": 319,
+    "cantripsWithAttack": 10
   }
 }

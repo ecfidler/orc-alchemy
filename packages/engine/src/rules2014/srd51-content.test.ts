@@ -16,9 +16,13 @@ import {
   SRD51_TABLE_CITATIONS,
   TEXT_ONLY_MAGIC_ITEMS,
 } from "../../scripts/srd51-magic-item-uses.ts";
+import { SRD51_SPELL_CLASSES } from "../../scripts/srd51-spell-classes.ts";
+import { REWRITTEN_SRD51_SPELLS, SRD51_CANTRIP_ATTACKS } from "../../scripts/srd51-spells.ts";
 import { SRD51_ARTISANS_TOOL_WEIGHTS, SRD51_MISC_TOOL_WEIGHTS, SRD51_MUSICAL_INSTRUMENT_WEIGHTS } from "../../scripts/srd51-weights.ts";
+import { getRecord, listRecords } from "../facade.ts";
 import { loadPack2014 } from "../format/srd51-load.ts";
-import { DMV_KEY_PATTERN, type ItemUseOption, type ItemUses, type Pack2014 } from "../format/srd51-schema.ts";
+import { DMV_KEY_PATTERN, type ItemUseOption, type ItemUses, type Pack2014, SPELL_SCHOOLS_2014 } from "../format/srd51-schema.ts";
+import { SPELLCASTER_CLASSES_2014 } from "./constants.ts";
 import { suggestItemUses } from "./item-uses-suggestions.ts";
 
 const ENGINE_DIR = resolve(import.meta.dirname, "../..");
@@ -460,5 +464,82 @@ describe("SRD 5.1 reference catalogs completeness", () => {
     expect(SRD51.featPrerequisites).toHaveLength(10);
     expect(SRD51.equipment.filter((e) => e.category === "clothes")).toHaveLength(4);
     expect(SRD51.equipment.filter((e) => e.category === "holy-symbol")).toHaveLength(3);
+  });
+});
+
+describe("ORC-540 / ORC-277 all 319 SRD 5.1 spells", () => {
+  const spellsByKey = new Map(SRD51.spells.map((s) => [s.key, s]));
+  const casterClasses = new Set<string>(SPELLCASTER_CLASSES_2014);
+  const dmvSpells = JSON.parse(readFileSync(resolve(REPO_ROOT, "node_modules/@pubdoor/dmv/dist/content/spells.json"), "utf8")) as { key: string }[];
+
+  it("contains all 319 SRD 5.1 spells matching @pubdoor/dmv Contract C3 keys 1-to-1 and omits tsunami", () => {
+    expect(SRD51.spells).toHaveLength(319);
+    const sortKeys = (xs: readonly string[]) => [...xs].sort();
+    expect(sortKeys(SRD51.spells.map((s) => s.key))).toEqual(sortKeys(dmvSpells.map((s) => s.key)));
+    expect(spellsByKey.has("tsunami")).toBe(false);
+    expect("tsunami" in SRD51_SPELL_CLASSES).toBe(false);
+  });
+
+  it("resolves every spell across all 8 SRD 5.1 class lists via listRecords and getRecord with bare keys", () => {
+    const listed = listRecords("spells", { rules: "2014" });
+    expect(listed).toHaveLength(319);
+    const listedKeys = new Set(listed.map((entry) => entry.key));
+    const seenClasses = new Set<string>();
+
+    for (const [key, expectedClasses] of Object.entries(SRD51_SPELL_CLASSES)) {
+      expect(listedKeys.has(key), `missing "${key}" from listRecords`).toBe(true);
+      const record = getRecord("spells", key, { rules: "2014" });
+      expect(record?.key).toBe(key);
+      expect(record?.classes).toEqual(expectedClasses);
+      for (const cls of expectedClasses) seenClasses.add(cls);
+    }
+
+    expect([...seenClasses].sort()).toEqual([...SPELLCASTER_CLASSES_2014].sort());
+  });
+
+  it("applies all 10 ORC-277 SRD 5.1 fixes (heroes-feast + 9 rewritten spells)", () => {
+    const feast = spellsByKey.get("heroes-feast");
+    expect(feast?.duration).toBe("Instantaneous");
+    expect(feast?.description.startsWith("You bring forth a great feast")).toBe(true);
+    expect(feast?.description).toContain("A creature that partakes of the feast gains several benefits.");
+
+    expect(Object.keys(REWRITTEN_SRD51_SPELLS)).toHaveLength(9);
+    expect(spellsByKey.get("animal-friendship")?.description).toContain("This spell lets you convince a beast that you mean it no harm.");
+    expect(spellsByKey.get("animal-friendship")?.higherLevels).toContain("affect one additional beast");
+    expect(spellsByKey.get("branding-smite")?.description).toContain("gleams with astral radiance");
+    expect(spellsByKey.get("branding-smite")?.higherLevels).toContain("extra damage increases by 1d6");
+    expect(spellsByKey.get("compulsion")?.description).toContain("obviously deadly hazard, such as a fire or a pit");
+    expect(spellsByKey.get("counterspell")?.castingTime).toContain("which you take when you see a creature within 60 feet");
+    expect(spellsByKey.get("counterspell")?.description).toContain("interrupt a creature in the process of casting a spell");
+    expect(spellsByKey.get("find-familiar")?.description).not.toContain("case this spell");
+    expect(spellsByKey.get("find-familiar")?.description).not.toContain("see though");
+    expect(spellsByKey.get("find-familiar")?.description).toContain("use your attack modifier for the roll");
+    expect(spellsByKey.get("goodberry")?.description).toContain("infused with magic for the duration");
+    expect(spellsByKey.get("guardian-of-faith")?.description).toContain("gleaming sword and shield emblazoned");
+    expect(spellsByKey.get("hunters-mark")?.description).toContain("mystically mark it as your quarry");
+    expect(spellsByKey.get("vicious-mockery")?.description).toContain("string of insults laced with subtle enchantments");
+  });
+
+  it("validates spell metadata and attaches structured attack data to all 10 damage cantrips only", () => {
+    const validSchools = new Set<string>(SPELL_SCHOOLS_2014);
+    for (const spell of SRD51.spells) {
+      expect(spell.level).toBeGreaterThanOrEqual(0);
+      expect(spell.level).toBeLessThanOrEqual(9);
+      expect(validSchools.has(spell.school)).toBe(true);
+      expect(typeof spell.concentration).toBe("boolean");
+      expect(typeof spell.ritual).toBe("boolean");
+      expect(spell.classes.length).toBeGreaterThan(0);
+      for (const cls of spell.classes) expect(casterClasses.has(cls)).toBe(true);
+    }
+
+    const cantrips = SRD51.spells.filter((s) => s.level === 0);
+    expect(cantrips).toHaveLength(24);
+    const attackCantrips = cantrips.filter((s) => s.attack !== undefined);
+    expect(attackCantrips.map((s) => s.key).sort()).toEqual(Object.keys(SRD51_CANTRIP_ATTACKS).sort());
+    expect(attackCantrips).toHaveLength(10);
+
+    for (const nonAttack of ["light", "mage-hand", "true-strike", "dancing-lights", "thaumaturgy", "shillelagh"]) {
+      expect(spellsByKey.get(nonAttack)?.attack).toBeUndefined();
+    }
   });
 });

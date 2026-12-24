@@ -55,6 +55,9 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     `readItemUses` of `item-uses-suggestions.ts`
     (`@orc-alchemy/engine/2014/item-uses-suggestions`), which loads no other
     module.
+  - `spell-slots.ts`, `spellcasting.ts`, and `cantrip-attacks.ts` compute
+    single-class and multiclass spell slots, Pact Magic, prepared spells,
+    innate spells, Mystic Arcanum, and structured cantrip attacks.
   - `template.ts`, `evaluate.ts`, and `lifecycle.ts` build the 2014 template,
     evaluate `Entity2014`, and run tree and class lifecycle mutations.
 - `rules2024/` is the 2024 (SRD 5.2.1) rules engine.

@@ -24,6 +24,7 @@ import {
   type Skill2014,
 } from "./built.ts";
 import { type AcSummary2014, computeArmorClass2014, computeUnarmedAttack2014, computeWeaponAttack2014 } from "./combat.ts";
+import { pactSlots2014, type SlotContribution2014, spellSlots2014 } from "./spell-slots.ts";
 
 /** Returns a complete five-coin record with missing denominations defaulted to 0. */
 export function normalizeCoins(partial?: Partial<Coins>): Coins {
@@ -100,7 +101,14 @@ function acSummary(q: Reader<Built2014>): AcSummary2014 {
   });
 }
 
-const EMPTY_SPELL_SLOTS: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+function slotContributionsOf(q: Reader<Built2014>): SlotContribution2014[] {
+  const levels = q("classLevels");
+  return q("spellcasting").map((entry) => ({
+    classKey: entry.classKey,
+    progression: entry.progression,
+    level: levels[entry.classKey] ?? 0,
+  }));
+}
 
 /** Base values and derived calculations for `Built2014`. */
 export const base2014: Base<Built2014> = {
@@ -277,10 +285,13 @@ export const base2014: Base<Built2014> = {
   resources: [],
 
   // Spellcasting
+  spellcasterSources: [],
   spellcasting: [],
   innateSpells: [],
-  spellSlots: EMPTY_SPELL_SLOTS,
-  pactSlots: null,
+  preparedSpells: {},
+  cantripDamageBonuses: [],
+  spellSlots: m2014.derived(["spellcasting", "classLevels"], (q) => spellSlots2014(slotContributionsOf(q))),
+  pactSlots: m2014.derived(["spellcasting", "classLevels"], (q) => pactSlots2014(slotContributionsOf(q))),
   spellAttackBonus: 0,
   spellSaveDcBonus: 0,
 

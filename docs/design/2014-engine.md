@@ -527,7 +527,7 @@ Scenarios:
 `packages/engine/content/srd51.json` and `packages/engine/content/srd51-monsters.json` hold all built-in `rules: "2014"` content:
 
 - 12 classes, 12 subclasses, 9 races and their subraces, the Acolyte background, the Grappler feat, all SRD 5.1 Eldritch Invocations, and 3 Pact Boons.
-- 319 spells with all 11 ORC-277 fixes. These add `tsunami`, set `heroes-feast` duration to `"Instantaneous"`, and verify 9 rewritten spells against SRD 5.1. Each spell includes explicit `concentration`, `ritual`, `higherLevels`, `classes`, and structured cantrip attack, save, and scale data.
+- 319 spells with all 10 SRD 5.1 fixes from ORC-277. These set `heroes-feast` duration to `"Instantaneous"` and restore 9 rewritten spells to SRD 5.1 text. `tsunami` is omitted because it is not in SRD 5.1. Each spell includes explicit `concentration`, `ritual`, `higherLevels`, `classes`, and structured cantrip attack, save, and scale data.
 - Equipment, weapons, armor, gear, packs, and magic items with all ORC-527 uses, consumed flags, and error fixes plus all ORC-528 missing weights.
 - Lazy-loaded `srd51-monsters.json`.
 - Complete prose and tables: class and subclass descriptions, structured 1 to 20 class level tables, and Compendium prose blocks. `srd51.json` stores `[[type:key|text]]` cross-links directly in prose blocks. This replaces `packages/app/src/compendium/srd/*.json` (18 files, ~253 KB), `srd-text.ts`, `srd-lists.ts`, `class-detail.ts` trial probes, and `state/class-tables.ts`.
@@ -539,7 +539,7 @@ Scenarios:
 
 Scenarios:
 
-* **When** `srd51.json` loads, **then** it contains 319 spells with `tsunami` included and `heroes-feast` set to duration `"Instantaneous"`.
+* **When** `srd51.json` loads, **then** it contains 319 SRD 5.1 spells, omits `tsunami`, sets `heroes-feast` duration to `"Instantaneous"`, and restores the 9 rewritten spells to SRD 5.1 text.
 * **When** `getRecord("classes", "fighter", { rules: "2014" })` runs, **then** the record returns the full level 1 to 20 table with no trial probe.
 * **When** a caller reads the SRD 5.1 reference catalogs, **then** the engine returns the 18 skills, 13 damage types, 14 conditions, and 39 tools.
 
@@ -750,7 +750,7 @@ Each of these six upkeep issues is resolved by a Build ticket and closed in ORC-
 |---|---|---|---|
 | ORC-117 | ORC-538 | ORC-243 | Option `help` text and per-option availability with no dry-run probes. |
 | ORC-120 | ORC-540 | ORC-243 | Direct `prepared` spell read and write on the entity. |
-| ORC-277 | ORC-540 | ORC-243 | All 11 SRD 5.1 spell fixes (`tsunami`, `heroes-feast`, and 9 rewritten spells). |
+| ORC-277 | ORC-540 | ORC-243 | All 10 SRD 5.1 spell fixes (`heroes-feast` and 9 rewritten spells); non-SRD 5.1 `tsunami` omitted. |
 | ORC-402 | ORC-241, ORC-242 | ORC-243 | Consistent `KEYED_BY_NAME` lookup in homebrew conversion and `checkCustom`. |
 | ORC-494 | ORC-540 | ORC-243 | Racial innate spells and Mystic Arcanum with SRD plus enabled pack spells. |
 | ORC-495 | ORC-541 | ORC-243 | Dragonborn Breath Weapon scaling, save DC, and `short-rest` recharge. |
