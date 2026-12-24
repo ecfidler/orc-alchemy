@@ -6,10 +6,11 @@
 # - A push to main starts no run: the pull request ran on the same changes.
 #   One full run on main each night finds a fault that only shows on main.
 #
-# Three jobs run at the same time, so a run takes as long as its longest job:
+# Four jobs run at the same time, so a run takes as long as its longest job:
 # - static: the docs check, lint, the typechecks and the small test suites.
 # - unit: the unit tests of the app, in shards.
 # - e2e: the Playwright tests of the app, in shards.
+# - diff-report: the 2014 engine difference report across golden, legacy, and corpus fixtures (ORC-239).
 #
 # To change the number of shards of a job, change its matrix.
 #
@@ -191,11 +192,42 @@ jobs:
               working-directory: packages/app
               run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
+    diff-report:
+        needs: scope
+        if: needs.scope.outputs.code == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 6
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version-file: package.json
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - run: bun install --frozen-lockfile
+
+            - name: 2014 engine difference report
+              working-directory: packages/engine
+              run: bun run diff-report --out /tmp/diff-report
+
+            - name: Publish difference report summary
+              if: always()
+              run: |
+                  if [ -f /tmp/diff-report/summary.md ]; then
+                    cat /tmp/diff-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
     # The one required check (ORC-513). It passes when each job above passed
     # or was skipped. A job that failed, was cancelled or timed out fails it.
     ci-ok:
         if: always()
-        needs: [scope, static, unit, e2e]
+        needs: [scope, static, unit, e2e, diff-report]
         runs-on: ubuntu-latest
         timeout-minutes: 2
         steps:

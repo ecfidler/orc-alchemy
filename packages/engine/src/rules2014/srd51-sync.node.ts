@@ -3,10 +3,12 @@
 // `node:fs`.
 
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SRD51_PATH = resolve(import.meta.dirname, "../../content/srd51.json");
-const SRD51_MONSTERS_PATH = resolve(import.meta.dirname, "../../content/srd51-monsters.json");
+const MODULE_DIR = dirname(fileURLToPath(import.meta.url));
+const SRD51_PATH = resolve(MODULE_DIR, "../../content/srd51.json");
+const SRD51_MONSTERS_PATH = resolve(MODULE_DIR, "../../content/srd51-monsters.json");
 
 /** Reads `srd51.json` synchronously from disk. */
 export function readSrd51JsonSync(): unknown {

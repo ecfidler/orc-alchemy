@@ -59,7 +59,7 @@ export const SRD51_MISSING_EQUIPMENT_WEIGHTS: Readonly<Record<string, number>> =
 };
 
 /**
- * Parse a DMV weight value (numeric or string such as `"1½ lb."`, `"1/2 lb."`, `"5 lb. (full)"`, `"—"`).
+ * Parse a DMV weight value (numeric or string such as `"6"`, `"1½ lb."`, `"1/2 lb."`, `"5 lb. (full)"`, `"—"`).
  * Returns `undefined` when weight is omitted or `"—"`.
  */
 export function parseDmvWeight(raw: unknown): number | undefined {
@@ -67,6 +67,8 @@ export function parseDmvWeight(raw: unknown): number | undefined {
   if (typeof raw !== "string") return undefined;
   const trimmed = raw.trim();
   if (!trimmed || trimmed === "—" || trimmed === "-") return undefined;
+
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed);
 
   const mixedHalf = /^(\d+)½\s*lb\.?/i.exec(trimmed);
   if (mixedHalf) return Number(mixedHalf[1]) + 0.5;

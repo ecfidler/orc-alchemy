@@ -100,8 +100,7 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 `srd52-monsters.json`, their provenance files (`srd51.provenance.json`,
 `srd51-monsters.provenance.json`, `srd52.provenance.json`, and
 `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
-`scripts/` makes them and the differential corpus (ORC-98, ORC-224, ORC-236,
-ORC-539, ORC-541):
+`scripts/` makes them, the differential corpus, and the 2014 difference report (ORC-98, ORC-224, ORC-236, ORC-239, ORC-539, ORC-541):
 
 ```bash
 bun run import-srd51                                          # writes content/srd51.json, srd51-monsters.json, and provenance
@@ -111,6 +110,7 @@ bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
 bun run extract-srd51-cost-text <SRD-OGL_V5.1.txt>            # writes src/rules2014/fixtures/
 bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
+bun run diff-report [--out <dir>] [--corpus-dir <dir>] [--suite all|golden|legacy|corpus] [--quiet] # compares @pubdoor/dmv vs 2014 engine
 ```
 
 The 2024 content format spec, section _The source data_, gives the steps for
@@ -121,8 +121,12 @@ tickets add effects to it by hand. `content/srd51.json` and
 `bun run import-srd51`.
 
 `scripts/generate-corpus.ts` generates the 2014 differential corpus in
-`fixtures/corpus/` (ORC-98). See [`fixtures/README.md`](../../fixtures/README.md)
-for the corpus layout and options.
+`fixtures/corpus/` (ORC-98). `scripts/diff-report.ts` evaluates every golden,
+legacy, and corpus character on `@pubdoor/dmv` and `@orc-alchemy/engine`
+(`rules: "2014"`), writes per-character and grouped summaries, and exits
+non-zero only on import or evaluation errors (ORC-239). See
+[`fixtures/README.md`](../../fixtures/README.md) for the corpus layout and
+options.
 
 This work includes material taken from the System Reference Document 5.1
 ("SRD 5.1") by Wizards of the Coast LLC and available at
