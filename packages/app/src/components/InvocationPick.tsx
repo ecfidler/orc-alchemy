@@ -4,7 +4,7 @@
 import { Button, Dialog, type ListPanelPlace } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { useLoaded } from "../compendium/entry-parts.tsx";
-import { invocationText, loadInvocationTexts } from "../compendium/option-text.ts";
+import { INVOCATION_TYPE, invocationText, loadInvocationTexts } from "../compendium/option-text.ts";
 import type { SrdInvocation } from "../compendium/srd-text.ts";
 import type { BuilderOption, BuilderSelection } from "../engine/builder.ts";
 import { INVOCATIONS_KEY } from "../engine/class-choices.ts";
@@ -27,7 +27,7 @@ export const useInvocationTexts = () => useLoaded("invocations", loadInvocationT
 export function useInvocationList(srd: SrdInvocation[]) {
   const homebrew = useHomebrew((state) => state.content.homebrew);
   const custom = useBuilderCharacter((state) => state.custom);
-  const packOf = useOptionPack("orcpub.dnd.e5/invocations");
+  const packOf = useOptionPack(INVOCATION_TYPE);
   const detail = (option: BuilderOption, place: ListPanelPlace) => {
     const found = invocationText({ homebrew, custom }, srd, option.key);
     return (
@@ -90,16 +90,20 @@ interface InvocationPickProps {
 /** The section of the invocations. When the text file cannot load, it has the control of the builder. */
 export function InvocationPick({ selection, addText, locked }: InvocationPickProps) {
   const { value: srd, failed } = useInvocationTexts();
-  if (srd === undefined && !failed) return null;
+  // The control of the builder takes no locks, so a locked option is not in it.
+  const unlocked = () => ({ ...selection, options: selection.options.filter(({ key }) => !locked?.has(key)) });
   return (
     <SelectionSection selection={selection}>
-      {srd === undefined ? <SelectionControl selection={selection} /> : <NamesAndList selection={selection} addText={addText} locked={locked} srd={srd} />}
+      {failed ? <SelectionControl selection={unlocked()} /> : <NamesAndList selection={selection} addText={addText} locked={locked} srd={srd} />}
     </SelectionSection>
   );
 }
 
-/** The names of the picks, with the space of one line before the first pick, and the button with its dialog. */
-function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps & { srd: SrdInvocation[] }) {
+/**
+ * The names of the picks, with the space of one line before the first pick, and the button with its dialog. The list in
+ * the dialog waits for the texts.
+ */
+function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps & { srd: SrdInvocation[] | undefined }) {
   const [open, setOpen] = useState(false);
   const add = useRef<HTMLButtonElement>(null);
   const name = useSectionName(selection);
@@ -119,7 +123,7 @@ function NamesAndList({ selection, addText, locked, srd }: InvocationPickProps &
         {addText}
       </Button>
       <InvocationDialog open={open} onOpenChange={setOpen} title={name} left={selection.remaining} finalFocus={add}>
-        <InvocationList selection={selection} locked={locked} srd={srd} />
+        {srd && <InvocationList selection={selection} locked={locked} srd={srd} />}
       </InvocationDialog>
     </>
   );

@@ -30,7 +30,8 @@ import type { LevelUpFrame } from "./frame.ts";
 
 type Side = "old" | "next";
 
-const WORDS: Record<ReplacementKind, { title: string; old: string; next: string; keep: string; closed: string }> = {
+/** `closed` is the reason of a list that is closed. A class has only one list of invocations, so that kind has none. */
+const WORDS: Record<ReplacementKind, { title: string; old: string; next: string; keep: string; closed?: string }> = {
   spell: {
     title: "Replace a spell",
     old: "Spell to replace",
@@ -43,7 +44,6 @@ const WORDS: Record<ReplacementKind, { title: string; old: string; next: string;
     old: "Invocation to replace",
     next: "New invocation",
     keep: "Keep the old invocation",
-    closed: "You can replace only one invocation at each level.",
   },
 };
 
@@ -55,8 +55,10 @@ export interface ReplacePartProps {
 }
 
 const NO_LOCKS: ReadonlyMap<string, string> = new Map();
-/** The id of "Keep the old spell" while it is busy. The key of an option has no space. */
+/** The id of "Keep the old spell" while it is busy. The key of an option has no space, so it is no key. */
 const KEEP = "keep the old one";
+/** The id of the button of the new side while its locks are on their way. */
+const OPEN_NEXT = "open the new side";
 
 export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
   const { before, after, replacements } = frame;
@@ -73,7 +75,7 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
 
   const openList = (side: Side) => {
     if (side === "old") return setOpen("old");
-    whileBusy(words.next, () => {
+    whileBusy(OPEN_NEXT, () => {
       setLocks(replacementLocks(engine(), after, list, content));
       setOpen("next");
     });
@@ -95,6 +97,7 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
   const pick = (side: Side) => (key: string, finalFocus?: RefObject<HTMLElement | null>) =>
     whileBusy(key, () => void change(side === "old" ? { old: key } : { next: key }, finalFocus));
 
+  const hasOther = frame.replacementLists.filter(({ kind }) => kind === list.kind).length > 1;
   const isMade = list.old !== null && list.next !== null;
   const box = (side: Side) => {
     const picked = (side === "old" ? list.known : list.options).find((option) => option.selected);
@@ -111,7 +114,7 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
             size="small"
             aria-haspopup="dialog"
             aria-label={`${name === undefined ? "Choose" : "Change"}: ${words[side]}`}
-            aria-busy={(side === "next" && pending.has(words.next)) || undefined}
+            aria-busy={(side === "next" && pending.has(OPEN_NEXT)) || undefined}
             aria-describedby={list.closed ? `${id}-closed` : undefined}
             disabled={list.closed}
             onClick={() => openList(side)}
@@ -148,8 +151,11 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
       </h3>
       <div className="grid gap-2 min-[560px]:grid-cols-[1fr_auto_1fr] min-[560px]:items-center">
         {box("old")}
-        <span aria-hidden="true" className="hidden text-[20px] text-ink-muted min-[560px]:block">
-          →
+        <span className="justify-self-center text-[20px] leading-none text-ink-muted">
+          <span aria-hidden="true" className="block max-[559px]:rotate-90">
+            →
+          </span>
+          <span className="sr-only">to</span>
         </span>
         {box("next")}
       </div>
@@ -165,8 +171,9 @@ export function ReplacePart({ frame, list, onReplace }: ReplacePartProps) {
         >
           {words.keep}
         </Button>
-        {list.closed && (
-          <span id={`${id}-closed`} className="font-sans text-[13px] text-ink-muted">
+        {/* Its place is there before it shows, so a pick in the other list does not move the page. */}
+        {hasOther && (
+          <span id={`${id}-closed`} className={`font-sans text-[13px] text-ink-muted ${list.closed ? "" : "invisible"}`}>
             {words.closed}
           </span>
         )}

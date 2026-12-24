@@ -190,6 +190,34 @@ test("the Book of Ancient Secrets with Alarm: the question lists Alarm; Cancel l
   await waitFor(() => expect(invocationBoxes()).toEqual(["Book of Ancient Secrets", "Devil's Sight"]));
 });
 
+test("a new Book of Ancient Secrets opens its rituals below the part, and Keep the old invocation asks before Alarm goes", async () => {
+  const picks = { "class/warlock/levels/level-3/pact-boon": ["pact-of-the-tome"], [INVOCATIONS]: ["eldritch-sight", "beast-speech"] };
+  await openSpells(character("warlock", 5, picks));
+  done(await pickInvocation("Choose: Invocation to replace", "Beast Speech"));
+  const next = await pickInvocation("Choose: New invocation", "Book of Ancient Secrets");
+  await notBusy();
+  done(next);
+  const names = within(popup())
+    .getAllByRole("region")
+    .map((region) => region.querySelector("h3")?.textContent);
+  expect(names.slice(-2)).toEqual(["Replace an invocation,Optional", expect.stringMatching(/^Book of Ancient Secrets Rituals/)]);
+  fireEvent.click(within(popup()).getByRole("button", { name: /^Add new spells: Book/ }));
+  const rituals = await screen.findByRole("dialog", { name: /^Book of Ancient Secrets Rituals/ });
+  fireEvent.click(box(rituals, "Alarm"));
+  await notBusy();
+  done(rituals);
+  const keep = () => fireEvent.click(within(popup()).getByRole("button", { name: "Keep the old invocation" }));
+  keep();
+  const question = await screen.findByRole("alertdialog");
+  expect(question.textContent).toContain("Replace Book of Ancient Secrets with Beast Speech?");
+  expect(question.textContent).toContain("Book of Ancient Secrets Rituals: Alarm");
+  await answerConfirmDialog("Cancel");
+  expect(invocationBoxes()).toEqual(["Beast Speech", "Book of Ancient Secrets"]);
+  keep();
+  await answerConfirmDialog("Replace");
+  await waitFor(() => expect(invocationBoxes()).toEqual(["None", "None"]));
+});
+
 test("a Bard 1 as the new class of a Fighter has the page Spells with no Replace a spell", async () => {
   await openPage(able(character("fighter", 1), { cha: 13, str: 14 }));
   await openPopup();
@@ -231,4 +259,5 @@ test("a homebrew subclass with two lists of known spells: a replacement in one l
   fireEvent.click(within(parts()[0]).getByRole("button", { name: "Keep the old spell" }));
   await notBusy();
   expect(closed.disabled).toBe(false);
+  expect(closed).not.toHaveAttribute("aria-describedby");
 });

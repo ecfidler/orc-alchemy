@@ -137,7 +137,7 @@ export function classOptionText(sources: TextSources, choice: OptionChoice, opti
   return blocks && { from: "srd", blocks };
 }
 
-const INVOCATION_TYPE: ContentType = "orcpub.dnd.e5/invocations";
+export const INVOCATION_TYPE: ContentType = "orcpub.dnd.e5/invocations";
 
 /** The texts of the eldritch invocations of the SRD. The file loads one time. */
 export const loadInvocationTexts = (): Promise<SrdInvocation[]> => loadSrdText("invocations");
