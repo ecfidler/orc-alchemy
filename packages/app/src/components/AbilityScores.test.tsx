@@ -3,6 +3,7 @@
 // e2e/ability-scores.spec.ts, as jsdom has no layout.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { notBusy } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
@@ -256,7 +257,7 @@ test("Manual Entry keeps the scores, and writes a typed score from 1 to 30", () 
   expect(built()).toEqual([15, 14, 15, 12, 10, 8]);
 });
 
-test("the half-elf's increases: a section with its source and left mark, a token in the box, and the engine's refusal in the toast", () => {
+test("the half-elf's increases: a section with its source and left mark, a token in the box, and the engine's refusal in the toast", async () => {
   open(engine().select(engine().emptyCharacter(), ["race"], "half-elf"));
   const section = screen.getByRole("region", { name: /^Ability Score Increase: Half-Elf/ });
   const asi = within(section);
@@ -264,16 +265,26 @@ test("the half-elf's increases: a section with its source and left mark, a token
   // The half-elf's Cha +2 is its race's, so Cha is not offered.
   expect(asi.getByRole("button", { name: "Increase Charisma" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(asi.getByRole("button", { name: "Increase Strength" }));
+  // The button is busy until the point shows.
+  expect(asi.getByRole("button", { busy: true }).getAttribute("aria-label")).toBe("Increase Strength");
+  expect(read("data-source-tag")).toEqual(["", "", "", "", "", "+2 Race"]);
+  await notBusy();
   expect(read("data-source-tag")).toEqual(["+1 Race", "", "", "", "", "+2 Race"]);
   fireEvent.click(asi.getByRole("button", { name: "Increase Strength" }));
+  await notBusy();
   // The refusal shows in the status toast, a polite live region, and not in the section.
   const toast = document.querySelector<HTMLElement>("[data-toast-status]")!;
   expect([toast.getAttribute("role"), toast.textContent]).toEqual(["status", expect.stringMatching(/different abilities/)]);
   expect(asi.queryByRole("alert")).toBeNull();
   fireEvent.click(asi.getByRole("button", { name: "Increase Dexterity" }));
+  // The second point is on its way: it fills the choice, and only its own button stays on.
+  expect(asi.getByRole("button", { name: "Increase Dexterity" }).hasAttribute("disabled")).toBe(false);
+  expect(asi.getByRole("button", { name: "Increase Intelligence" }).hasAttribute("disabled")).toBe(true);
+  await notBusy();
   expect(asi.getByRole("heading").textContent).toMatch(/Done$/);
   expect(asi.getByRole("button", { name: "Increase Intelligence" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(asi.getByRole("button", { name: "Decrease Strength" }));
+  await notBusy();
   expect(asi.getByRole("button", { name: "Decrease Strength" }).hasAttribute("disabled")).toBe(true);
   expect(asi.getByRole("button", { name: "Increase Intelligence" }).hasAttribute("disabled")).toBe(false);
   expect(read("data-source-tag")).toEqual(["", "+1 Race", "", "", "", "+2 Race"]);

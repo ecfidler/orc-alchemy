@@ -7,6 +7,7 @@ import { loadClassText } from "../compendium/option-text.ts";
 import { BuilderStatusToast, StepFrameProvider, useBuilderStatus } from "../components/builder-context.tsx";
 import { UNNAMED } from "../components/CharacterList.tsx";
 import { usePhoneTaps } from "../components/phone-taps.ts";
+import { usePendingMutation } from "../components/use-mutation.ts";
 import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
@@ -72,6 +73,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
   const custom = useBuilderCharacter((character) => character.custom);
   const [confirm, question] = useConfirm();
   const say = useBuilderStatus();
+  const { pending, whileBusy } = usePendingMutation();
   const navigate = useNavigate();
   const here = createPath(useLocation());
   const heading = useRef<HTMLHeadingElement>(null);
@@ -119,19 +121,24 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
       ),
     });
   };
-  /** Changes the class. With picks it asks first, and then the focus goes to `finalFocus`, or back to where it was. */
+  /**
+   * Changes the class. With picks it asks first, and then the focus goes to `finalFocus`, or back to where it was. The
+   * card of the class is busy until the level starts again with it.
+   */
   const changeClass = async (classKey: string, finalFocus?: RefObject<HTMLElement | null>) => {
-    if (classKey === run.classKey) return;
+    if (classKey === run.classKey || pending.size > 0) return;
     const picks = picksToLose();
     const title = "Change the class? This removes the choices you made for this level.";
     const options = { strong: "cancel", body: <LostPicks picks={picks} />, finalFocus } as const;
     if (picks.length > 0 && !(await confirm(title, "Change the class", undefined, options))) return;
-    try {
-      onClassChange(classKey);
-    } catch (error) {
-      // The engine can refuse a class for a reason that its card does not show, as with "Add a class".
-      say(error instanceof Error ? error.message : String(error), "error");
-    }
+    whileBusy(classKey, () => {
+      try {
+        onClassChange(classKey);
+      } catch (error) {
+        // The engine can refuse a class for a reason that its card does not show, as with "Add a class".
+        say(error instanceof Error ? error.message : String(error), "error");
+      }
+    });
   };
   const close = async () => {
     if (await canStop()) onClose();
@@ -186,7 +193,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
         <h2 ref={heading} tabIndex={-1} className="mb-3 scroll-mt-4 text-[24px] leading-tight font-semibold outline-none">
           {page.name}
         </h2>
-        {page.id === "class" && <ClassPage opening={opening} classKey={run.classKey} onPick={changeClass} />}
+        {page.id === "class" && <ClassPage opening={opening} classKey={run.classKey} pending={pending} onPick={changeClass} />}
         {page.id === "hit-points" && <HitPointsPage hitPoints={frame.hitPoints} />}
         {page.id === "class-choices" && <ClassChoicesPage frame={frame} />}
         {page.id === "improvement" && <ImprovementPage frame={frame} />}

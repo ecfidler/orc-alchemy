@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T03:33:53Z }
+generated: { by: claude-code/agent, at: 2026-12-24T06:32:29Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -416,6 +416,9 @@ Scenarios:
   The buttons are "Change the class", a ghost button, and "Cancel", the
   solid button. With no pick, the class changes at once.
 * A change of the class starts the level again: the hit points go too.
+  The card of the new class is busy until then
+  ([A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way)).
+  After a question, the card is busy from the answer.
 
 Scenarios:
 
@@ -430,6 +433,8 @@ Scenarios:
   choices you made for this level." shows.
 * **Given** no pick, **when** the user clicks the card of the Rogue,
   **then** the class changes with no question.
+* **When** the user picks another class, **then** its card is busy until
+  the title names the class.
 * **Given** a character with each class, **when** the page opens, **then**
   it has no button "Multiclass".
 
@@ -1151,13 +1156,13 @@ Scenarios:
 The popup builds the draft again after each pick. A pick shows the busy
 state of
 [A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way),
-and so does the Level up button until the popup is there. Two picks have
-no busy state yet: another class, and a point in an ability score. The app
-builds the list of the Summary only when that page opens.
+and so does the Level up button until the popup is there. The app builds
+the list of the Summary only when that page opens.
 
 These are the times from the click to the frame that shows the result
-(ORC-611). Each is a median, from the production build in headless Chromium
-in a cloud container. The two phone columns are the same machine with the
+(ORC-611; the spell pick was measured again in ORC-615). Each is a
+median, from the production build in headless Chromium in a cloud
+container. The two phone columns are the same machine with the
 processor slowed down 4 and 6 times, not a real phone.
 
 | Step | Desktop | Phone, 4 times slower | Phone, 6 times slower |
@@ -1166,7 +1171,7 @@ processor slowed down 4 and 6 times, not a real phone.
 | Open the popup again | 0.05 s | 0.2 s | 0.3 s |
 | Pick another class | 0.1 s | 0.5 s | 1.1 s |
 | Pick a subclass | 0.1 s | 0.7 s | 0.8 s |
-| Pick a spell | 0.4 s | 1.4 s | 2.2 s |
+| Pick a spell | 0.1 s | 0.5 s | 0.6 s |
 | Raise an ability score | 0.1 s | 0.3 s | 0.4 s |
 | Open the list of new spells of a replacement | 0.2 s | 0.6 s | 1.0 s |
 | Open the Summary | 0.02 s | 0.1 s | 0.1 s |
@@ -1175,9 +1180,13 @@ processor slowed down 4 and 6 times, not a real phone.
 
 * The first opening is slow because the engine builds its options for the
   character one time after a page load.
-* The pick of a spell is slow because the popup checks which of the other
-  spells the character can still take. The Spells step of the builder does
-  the same.
+* After the pick of a spell, the popup checks which of the other spells the
+  character can still take. It asks the engine only about the spells that
+  the character already knows, because the engine refuses no other spell.
+  Before ORC-615 it asked about each spell of the list. In the same test,
+  a Wizard 6 then took 0.3 s, 1.6 s and 2.5 s. A Wizard 12 has a longer
+  list: 0.8 s, 4.2 s and 8.2 s before, and 0.1 s, 0.5 s and 0.8 s now. The
+  Spells step of the builder has the same check.
 
 # What 2024 needs
 

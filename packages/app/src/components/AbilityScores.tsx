@@ -43,7 +43,7 @@ import { SourceTag } from "./SourceTag.tsx";
 import { Heading } from "./selection-heading.tsx";
 import { useAnnounce } from "./status-line.ts";
 import { useChipDrag } from "./use-chip-drag.ts";
-import { useMutation } from "./use-mutation.ts";
+import { useMutation, usePendingMutation } from "./use-mutation.ts";
 
 /** The two methods whose base scores are chips that swap. */
 const swaps = (method: Method | null) => method === "standard-scores" || method === "standard-roll";
@@ -387,14 +387,17 @@ function Grip() {
  * The points of one choice of increases from a different source, such as the two +1 of a half-elf or an Ability Score
  * Improvement of a class level (spec, "Points from other sources"): a section below the boxes, with the source in its
  * heading and the left mark, and a minus and a plus button for each ability. A point then shows as a token in the box.
- * A plus that would take the total over 20, the engine's limit, is disabled.
+ * A plus that would take the total over 20, the engine's limit, is disabled. The button that the user clicked is busy
+ * until its point shows (ORC-615).
  */
 export function AbilityIncreases({ selection }: { selection: BuilderSelection }) {
   const id = useId();
   const { sheet } = useBuilderEvaluation();
-  const run = useMutation();
+  const { pending, later } = usePendingMutation();
   const { actualPath, max } = selection;
-  const full = max !== null && selection.selected.length >= max;
+  // A point that is on its way counts, so a fast click on another plus cannot go over the maximum.
+  const onTheirWay = ABILITIES.filter((ability) => pending.has(`increase ${ability}`)).length;
+  const full = max !== null && selection.selected.length + onTheirWay >= max;
   return (
     <section aria-labelledby={id} className="@container/increases space-y-2">
       <Heading id={id} selection={selection} name={increaseSectionName(selection)} />
@@ -405,6 +408,8 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
           const count = selection.selected.filter((key) => unqualify(key) === ability).length;
           const offered = selection.options.some((o) => unqualify(o.key) === ability);
           const total = sheet?.abilities.find((a) => a.ability === ability)?.score ?? 0;
+          const increase = `increase ${ability}`;
+          const decrease = `decrease ${ability}`;
           return (
             <li key={ability} role="group" aria-label={name} className="grid justify-items-center gap-1 rounded-md border border-rule bg-paper-raised py-1.5">
               <span aria-hidden="true" className="font-sans text-[13.5px] leading-5 font-semibold">
@@ -414,7 +419,8 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
                 <Button
                   aria-label={`Decrease ${name}`}
                   disabled={count === 0}
-                  onClick={() => run((e, entity, opts) => e.decreaseAbility(entity, actualPath, ability, opts))}
+                  aria-busy={pending.has(decrease) || undefined}
+                  onClick={() => later(decrease, (e, entity, opts) => e.decreaseAbility(entity, actualPath, ability, opts))}
                   size="small"
                   icon="minus"
                   className="grid h-9 w-8 place-items-center"
@@ -424,8 +430,9 @@ export function AbilityIncreases({ selection }: { selection: BuilderSelection })
                 </span>
                 <Button
                   aria-label={`Increase ${name}`}
-                  disabled={!offered || full || total >= 20}
-                  onClick={() => run((e, entity, opts) => e.increaseAbility(entity, actualPath, ability, opts))}
+                  disabled={!offered || (full && !pending.has(increase)) || total >= 20}
+                  aria-busy={pending.has(increase) || undefined}
+                  onClick={() => later(increase, (e, entity, opts) => e.increaseAbility(entity, actualPath, ability, opts))}
                   size="small"
                   icon="plus"
                   className="grid h-9 w-8 place-items-center"

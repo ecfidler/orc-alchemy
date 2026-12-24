@@ -3,7 +3,7 @@
 // grouped into the ten steps of the step rail (ORC-339,
 // docs/design/character-builder.md).
 
-import type { AvailableSelection, TemplateSelection } from "@pubdoor/dmv";
+import type { AvailableSelection, TemplateOption, TemplateSelection } from "@pubdoor/dmv";
 import { useMemo } from "react";
 import { buildTemplate, type Content } from "./engine.ts";
 import type { SheetClass, Spellcasting } from "./sheet.ts";
@@ -15,6 +15,8 @@ export interface BuilderOption {
   selected: boolean;
   /** How many prerequisites the template gives the option (TemplateOption prereqs); 0 for none. */
   prereqs: number;
+  /** Set when the option only teaches the spell of its key: its one prerequisite is that the character does not know the spell yet. */
+  teachesSpell?: true;
   /** The selections this option opens, when it is selected. */
   selections: BuilderSelection[];
 }
@@ -225,6 +227,14 @@ function positionSources(
   return sources.get(parent)!.map(({ name }) => ({ name, rank }));
 }
 
+/**
+ * True for an option of a spell list, such as Alarm in the list of a wizard. The engine gives each of them one
+ * prerequisite, "You already know this spell", and one modifier. An invocation that gives a spell has a trait too, and
+ * the options of Spell Mastery and Signature Spells, which need a known spell, have other modifiers.
+ */
+const teachesSpell = (tags: string[], { prereqs, modifiers }: TemplateOption) =>
+  tags.includes("spells") && prereqs === 1 && modifiers?.length === 1 && modifiers[0].key === "spells-known";
+
 /** The template of a position: from the shape at the top level, or else from the templates of its parent's option. */
 function templateOf(
   s: AvailableSelection,
@@ -310,6 +320,7 @@ export function builderSteps(selections: AvailableSelection[], shape: TemplateSe
       // last option (ORC-488).
       const none = o.name === "<none>";
       const option: BuilderOption = { key: o.key, name: none ? "None" : o.name, selected: s.selected.includes(o.key), prereqs: o.prereqs ?? 0, selections: [] };
+      if (teachesSpell(tags, o)) option.teachesSpell = true;
       orders.set(option, none ? Number.POSITIVE_INFINITY : o.order);
       return option;
     });
