@@ -1,8 +1,10 @@
 // The Level up popup from the sheet, and from a class block of the builder (ORC-601), to the stored character (ORC-600, docs/design/level-up.md).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { notBusy } from "@orc-alchemy/ui/testing/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { builder, newCharacter, openFixture, openStep, stepButton } from "./builder-helpers.ts";
+import { importFile } from "./spells-panel-helpers.ts";
 
 type Node = { "~:orcpub.entity.strict/key": string; [part: string]: unknown };
 const KEY = "~:orcpub.entity.strict/key";
@@ -67,18 +69,23 @@ for (const [device, width, height] of [
     await expect(hitPoints(page)).toHaveAccessibleName(new RegExp(`\\b${maximum}\\b`));
   });
 
+/** Checks that each button and each field that shows in the part is 40px high or more. A checkbox has its tap area around it. */
+async function expectTaps(part: Locator) {
+  const controls = part.getByRole("button").or(part.getByRole("searchbox")).or(part.getByRole("textbox"));
+  await expect(controls.first()).toBeVisible();
+  const low = await controls.evaluateAll((all) =>
+    all.filter((control) => control.getClientRects().length > 0 && control.getBoundingClientRect().height < 40).map((control) => control.outerHTML),
+  );
+  expect(low).toEqual([]);
+}
+
 test("on a phone, each control of the pages Class choices, ASI or Feat, Spells and Summary is 40px high or more", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   /** Opens the page of the popup from its rail, and checks the buttons that show. */
   const check = async (popup: Locator, name: string) => {
     await popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).click();
     await expect(popup.getByRole("heading", { name, exact: true })).toBeFocused();
-    const buttons = popup.locator(".ui-modal-body").getByRole("button");
-    await expect(buttons.first()).toBeVisible();
-    const low = await buttons.evaluateAll((all) =>
-      all.filter((button) => button.getClientRects().length > 0 && button.getBoundingClientRect().height < 40).map((button) => button.outerHTML),
-    );
-    expect(low).toEqual([]);
+    await expectTaps(popup.locator(".ui-modal-body"));
   };
   const openPopup = async () => {
     await levelUp(page).click();
@@ -112,6 +119,49 @@ test("on a phone, each control of the pages Class choices, ASI or Feat, Spells a
   const bard = page.getByRole("dialog", { name: "Level up: Bard 1, a new class" });
   await check(bard, "Summary");
   await expect(bard.getByRole("button", { name: "Show all of Spellcasting" })).toBeVisible();
+});
+
+test("on a phone, Choose closes the text of an option and the focus goes to its row; the lists, the questions and the note have controls 40px high or more", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await importFile(page, "bard-2.strict.json");
+  await levelUp(page).click();
+  const popup = page.getByRole("dialog", { name: "Level up: Bard 3" });
+  const openPage = (name: string) => popup.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).click();
+  await openPage("Class choices");
+  const row = popup.getByRole("button", { name: "College of Lore", exact: true });
+  await row.click();
+  const text = page.getByRole("dialog", { name: "College of Lore" });
+  await expectTaps(text);
+  await text.getByRole("button", { name: "Choose College of Lore" }).click();
+  await expect(text).toBeHidden();
+  await expect(row).toBeFocused();
+
+  await openPage("Proficiencies");
+  await popup.getByRole("button", { name: /^Add a skill/ }).click();
+  await expectTaps(page.getByRole("dialog", { name: "Skills: College of Lore" }));
+  await page.keyboard.press("Escape");
+  await openPage("Spells");
+  await popup.getByRole("button", { name: /^Add new spell/ }).click();
+  const spells = page.getByRole("dialog", { name: "Bard Spells Known" });
+  await expectTaps(spells);
+  await spells.getByRole("checkbox", { name: "Chosen: Invisibility" }).click();
+  await notBusy(page);
+  await spells.getByRole("button", { name: "Done" }).click();
+  // The name of the new spell is a button too.
+  await expect(popup.getByRole("button", { name: "Invisibility", exact: true })).toBeVisible();
+  await expectTaps(popup);
+
+  await popup.getByRole("button", { name: "Close" }).click();
+  const question = page.getByRole("alertdialog", { name: "Stop leveling up? Wren Calloway stays at level 2." });
+  await expect(question.getByRole("button", { name: "Continue" })).toBeFocused();
+  await expectTaps(question);
+  await question.getByRole("button", { name: "Continue" }).click();
+  await openPage("Summary");
+  await popup.getByRole("button", { name: "Level up", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Undo the level" })).toBeVisible();
+  await expectTaps(page.locator(".ui-toast"));
 });
 
 test("in a low window, Next opens the next page at its top; a reload with the popup open drops the draft", async ({ page }) => {
@@ -287,3 +337,67 @@ for (const way of ["the mouse", "the keyboard"] as const)
     // The keyboard focus shows the reason at once. After a click, nothing covers the page.
     await expect(tooltip(page)).toHaveCount(way === "the keyboard" ? 1 : 0);
   });
+
+test("a Bard 2 levels up from the sheet with College of Lore, a new spell and a replaced spell, reads the Summary, and takes the level back with Undo", async ({
+  page,
+}) => {
+  await importFile(page, "bard-2.strict.json");
+  const sheetClass = (text: string) => expect(page.getByText(new RegExp(`^${text}`)).first()).toBeVisible();
+  await levelUp(page).click();
+  const popup = page.getByRole("dialog", { name: "Level up: Bard 3" });
+  const heading = (name: string) => popup.getByRole("heading", { name, exact: true });
+  const next = async (name: string) => {
+    await popup.getByRole("button", { name: `Next: ${name}` }).click();
+    await expect(heading(name)).toBeFocused();
+  };
+  await next("Hit points");
+  await next("Class choices");
+  await popup.getByRole("button", { name: "Choose College of Lore" }).click();
+  await expect(popup.locator(":focus")).toHaveText("Chosen");
+  await next("Proficiencies");
+
+  await next("Spells");
+  /** Opens the list with the button, picks the spell, and closes the list: the focus goes back to its box. */
+  const pickSpell = async (button: string, list: string, spell: string) => {
+    await popup.getByRole("button", { name: button }).click();
+    const dialog = page.getByRole("dialog", { name: list });
+    await dialog.getByRole("checkbox", { name: `Chosen: ${spell}` }).click();
+    await notBusy(page);
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await pickSpell("Add new spell", "Bard Spells Known", "Invisibility");
+  await pickSpell("Choose: Spell to replace", "Spell to replace", "Sleep");
+  await pickSpell("Choose: New spell", "New spell", "Shatter");
+  await expect(popup.getByRole("button", { name: "Change: New spell" })).toBeFocused();
+
+  await next("Summary");
+  await expect(popup.getByText(/^Still to choose: Proficiencies\./)).toBeVisible();
+  await expect(popup.getByText("Choices from earlier levels are still open.")).toHaveCount(0);
+  await expect(popup.getByRole("region", { name: "New features" })).toContainText("Cutting Words");
+  const spells = popup.getByRole("region", { name: "Spells and slots" });
+  await expect(spells).toContainText(/New spell\s*Invisibility/);
+  await expect(spells).toContainText(/Replaced spell\s*Sleep.*Shatter/);
+
+  await popup.getByRole("button", { name: "Level up", exact: true }).click();
+  await expect(popup).toBeHidden();
+  await expect(levelUp(page)).toBeFocused();
+  const note = page.getByRole("status", { name: "Level up note" });
+  await expect(note).toHaveText("Wren Calloway is now level 3.");
+  await sheetClass("Bard 3 \\(College of Lore\\)");
+  const spell = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}\\b`) });
+  await expect(spell("Shatter")).toBeVisible();
+  await expect(spell("Sleep")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo the level" }).click();
+  await expect(note).toBeHidden();
+  await expect(page.getByText("Level up undone.")).toBeVisible();
+  await expect(levelUp(page)).toBeFocused();
+  // The move to the list saves the record; the reload drops what is in memory.
+  await page.getByRole("link", { name: "Back to List" }).click();
+  await page.reload();
+  await page.getByRole("link", { name: "Wren Calloway" }).click();
+  await sheetClass("Bard 2");
+  await expect(spell("Sleep")).toBeVisible();
+  await expect(spell("Shatter")).toHaveCount(0);
+});

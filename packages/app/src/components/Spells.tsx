@@ -183,7 +183,7 @@ function PickedNames({
       </li>
     ));
   return (
-    <div className="grid">
+    <div className="grid" data-picked-names="">
       <ul aria-label={`Chosen: ${name}`} className={NAMES_CLASSES}>
         {picked.length === 0 && <li className="text-ink-muted">None</li>}
         {groups.length > 1

@@ -2,6 +2,7 @@
 // the base of the one of a class block of the builder (ORC-601).
 import { type ButtonProps, ReasonButton } from "@orc-alchemy/ui";
 import { useLayoutEffect, useRef, useState } from "react";
+import { usePendingMutation } from "../components/use-mutation.ts";
 import { defaultClass, levelUpRefusal } from "../engine/class-block.ts";
 import { characterContent } from "../engine/custom.ts";
 import { engine } from "../engine/engine.ts";
@@ -25,9 +26,13 @@ export interface LevelUpButtonProps extends Pick<LevelUpPopupProps, "onEnd">, Pi
   onCover: (covered: boolean) => void;
 }
 
+/** The id of the button while its popup is on its way. */
+const OPEN = "open";
+
 /**
  * The Level up button of the open character, with its popup. The button gets the focus when the popup closes, and
- * `onEnd` saves the character with the level as one change.
+ * `onEnd` saves the character with the level as one change. The popup builds its draft before it shows, which takes more
+ * than a second on a slow phone, so the button is busy until then (ORC-611).
  */
 export function LevelUpButton({ classKey, page, reason, onOpen, onCover, onEnd, ...look }: LevelUpButtonProps) {
   const button = useRef<HTMLButtonElement>(null);
@@ -40,6 +45,7 @@ export function LevelUpButton({ classKey, page, reason, onOpen, onCover, onEnd, 
     return () => onCover(false);
   }, [isOpen, onCover]);
   const character = useBuilderCharacterStore();
+  const { pending, whileBusy } = usePendingMutation();
   const open = () => {
     const { entity, custom } = character.getState();
     if (classKey === null || entity === null) return;
@@ -49,7 +55,7 @@ export function LevelUpButton({ classKey, page, reason, onOpen, onCover, onEnd, 
   };
   return (
     <>
-      <ReasonButton {...look} ref={button} reason={reason} onClick={open}>
+      <ReasonButton {...look} ref={button} reason={reason} aria-busy={pending.has(OPEN) || undefined} onClick={() => whileBusy(OPEN, open)}>
         Level up
       </ReasonButton>
       {opening && <LevelUpPopup opening={opening} button={button} onClose={() => setOpening(null)} onEnd={onEnd} />}

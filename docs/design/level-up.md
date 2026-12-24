@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T02:58:42Z }
+generated: { by: claude-code/agent, at: 2026-12-24T03:26:56Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -121,6 +121,8 @@ icon, between Rest and Edit.[^orc-585]
   line at 390px. The button needs 91px and the row has 35px free. The
   second line moves the sheet down by 52px.
 * The button opens the popup on the page Class.
+* The first opening after a page load takes a moment ([Speed](#speed)).
+  The button shows the busy state until the popup is there.
 * The button is always there. The app does not track experience points.
 * The read-only sheet panel of the builder has no Level up button.
 
@@ -490,6 +492,11 @@ one pick, the picked option has the text "Chosen" there.
 When the page opens, each list shows the text of its pick, or of its
 first option when it has none. The focus stays on the heading of the page.
 
+On a phone the list has the full width, and a tap on an option opens its
+text in a dialog. Choose or Remove closes the dialog, and the list shows
+the pick. When the pick asks a question first, the dialog stays open until
+the answer is yes.
+
 A choice whose options have no text keeps the control of the builder.
 These are Favored Enemy, Favored Terrain and the dragon ancestors.
 
@@ -503,6 +510,9 @@ Scenarios:
   with "Choose 2", and the text of Careful Spell shows beside the list.
 * **When** a Ranger 1 levels up to 2, **then** Fighting Style shows as a
   list with the text of each style.
+* **Given** the text of Careful Spell open on a phone, **when** the user
+  taps "Choose Careful Spell", **then** the text closes and Careful Spell
+  has the check in the list.
 
 ## The text of an option
 
@@ -1103,7 +1113,8 @@ Scenarios:
   its name: "Spells, choose 1".
 * A card of the page Class is a toggle button with a pressed state.
 * After Choose or Remove on the page Class choices, the focus goes to the
-  button that takes its place, or to the text "Chosen".
+  button that takes its place, or to the text "Chosen". On a phone, where
+  the text of the option closes, it goes to the option in the list.
 * A line of the Summary that opens is a button with `aria-expanded`.
 * An arrow between two values reads "to".
 * "Show all" reads "Show all of Cutting Words".
@@ -1130,13 +1141,36 @@ Scenarios:
 
 # Speed
 
-The popup builds the draft again after each pick. In Node, without a
-browser, that took 60 ms to 90 ms at best and up to 178 ms in the median,
-and a raise of the level 150 ms to 400 ms. The time in a browser and on a
-phone is not measured yet. A pick shows the
-busy state of
-[A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way).
-The app builds the list of the Summary only when that page opens.
+The popup builds the draft again after each pick. A pick shows the busy
+state of
+[A pick that is on its way](character-builder.md#a-pick-that-is-on-its-way),
+and so does the Level up button until the popup is there. The app builds
+the list of the Summary only when that page opens.
+
+These are the times from the click to the frame that shows the result
+(ORC-611). Each is a median, from the production build in headless Chromium
+in a cloud container. The two phone columns are the same machine with the
+processor slowed down 4 and 6 times, not a real phone.
+
+| Step | Desktop | Phone, 4 times slower | Phone, 6 times slower |
+|---|---|---|---|
+| Open the popup, the first time after a page load | 0.4 s | 1.4 s | 2.1 s |
+| Open the popup again | 0.05 s | 0.2 s | 0.3 s |
+| Pick another class | 0.1 s | 0.5 s | 1.1 s |
+| Pick a subclass | 0.1 s | 0.7 s | 0.8 s |
+| Pick a spell | 0.4 s | 1.4 s | 2.2 s |
+| Raise an ability score | 0.1 s | 0.3 s | 0.4 s |
+| Open the list of new spells of a replacement | 0.2 s | 0.6 s | 1.0 s |
+| Open the Summary | 0.02 s | 0.1 s | 0.1 s |
+| End the level | 0.05 s | 0.2 s | 0.3 s |
+| Undo | 0.04 s | 0.1 s | 0.1 s |
+
+* The first opening is slow because the engine builds its options for the
+  character one time after a page load.
+* The pick of a spell is slow because the popup checks which of the other
+  spells the character can still take. The Spells step of the builder does
+  the same.
+* The pick of another class has no busy state.
 
 # What 2024 needs
 
