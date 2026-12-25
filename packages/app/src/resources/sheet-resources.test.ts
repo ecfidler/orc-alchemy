@@ -17,16 +17,16 @@ import {
 } from "../components/builders/cost-form.ts";
 import { packResourceKeys, resourceKey } from "../components/builders/resource-form.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { setFeatureUsesSpent } from "../engine/play.ts";
-import { featureUses } from "../engine/sheet-features.ts";
-import { setFeatureSpent } from "../engine/spent.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { allFeatures } from "../engine/sheet-features.ts";
+import { withOldSpent, withSpent } from "../engine/test-play.ts";
 import { type ResourceAmount, UNLIMITED } from "./amount.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
 import { NO_PACK_RESOURCES, readAmount, readPackResources, readResource } from "./pack-resources.ts";
 import { writeAmount, writeSteps } from "./pack-writer.ts";
 import { characterResources } from "./resources.ts";
-import { costStatus, optionResource, resourceEntries, restTag, sheetSpentFeatures } from "./sheet-resources.ts";
-import { clericPaladin, monk20, sheetOf, singleClass } from "./test-characters.ts";
+import { costStatus, optionResource, resourceEntries, restTag } from "./sheet-resources.ts";
+import { clericPaladin, monk20, singleClass } from "./test-characters.ts";
 import { PACK, packCharacter, packSheetOf, resourceHomebrew, resourcePack } from "./test-resource-pack.ts";
 
 beforeAll(() => loadEngine());
@@ -38,7 +38,7 @@ const KI = "resource/monk/ki";
 const STEAM = "resource/tinker/steam";
 
 /** The write of a cost button or of the resource count, as routes.tsx makes it. */
-const write = (entity: StrictEntity, id: string, spent: number) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheetOf(entity)), id, spent);
+const write = (entity: StrictEntity, id: string, spent: number) => withSpent(entity, id, spent);
 
 test("a monk 20 has one Ki entry with 20 ki points, and its count changes by the id of the resource", () => {
   let entity = monk20();
@@ -81,7 +81,7 @@ test("the order of the section Resources is the order of the class tabs: the hig
 });
 
 test("a record saved before ORC-467 reads the old count of the replaced feature; the first write moves it to the shared id", () => {
-  const old = setFeatureUsesSpent(engine(), clericPaladin(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
+  const old = withOldSpent(clericPaladin(), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1);
   const before = JSON.stringify(old);
   expect(sheetOf(old).resources?.spent[SHARED]).toBe(1);
   // Opening the sheet writes nothing.
@@ -93,8 +93,8 @@ test("a record saved before ORC-467 reads the old count of the replaced feature;
   expect(values["~:orc-alchemy.play/uses-spent"]).toBeUndefined();
   expect(sheetOf(moved).resources?.spent[SHARED]).toBe(2);
   // The move of a write of another count keeps the old count under the shared id.
-  const other = setFeatureSpent(engine(), old, sheetSpentFeatures(sheetOf(old)), "class/paladin/Divine Sense", 1);
-  expect(valuesOf(other)["~:orc-alchemy.play/spent"]).toEqual({ [SHARED]: 1, "class/paladin/Divine Sense": 1 });
+  const other = withSpent(old, "class/paladin/divine-sense", 1);
+  expect(valuesOf(other)["~:orc-alchemy.play/spent"]).toEqual({ [SHARED]: 1, "class/paladin/divine-sense": 1 });
 });
 
 test("the tag shows the rest rules in effect, short rest first, with a number when the rule is not all", () => {
@@ -191,14 +191,13 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     expect([entry.count.amount, restTag(entry.resource.rest)]).toEqual([6, ["Short rest"]]);
     const all = Object.values(sheet.resources?.features ?? {}).flat();
     const shown = (name: string) => all.find((f) => f.name === name);
-    // The picks in the order of the sheet, then the features in the order of the pack. The Hook costs 2, each other pick 1.
-    expect(entry.resource.options).toEqual(["class/tinker/Hook", "class/tinker/Spring", "class/tinker/Vent", "class/tinker/Overdrive"]);
-    expect(entry.resource.options.map((id) => shown(id.split("/")[2])?.cost)).toEqual([
-      { kind: "fixed", amount: 2 },
-      { kind: "fixed", amount: 1 },
-      { kind: "chosen" },
-      undefined,
-    ]);
+    // The Hook costs 2, each other pick 1.
+    expect(Object.fromEntries(entry.resource.options.map((id) => [id, all.find((f) => f.id === id)?.cost]))).toEqual({
+      "class/tinker/hook": { kind: "fixed", amount: 2 },
+      "class/tinker/spring": { kind: "fixed", amount: 1 },
+      "class/tinker/vent": { kind: "chosen" },
+      "class/tinker/overdrive": undefined,
+    });
     expect(shown("Hook")?.group?.id).toBe(STEAM);
     const burst = shown("Boiler Burst");
     expect([burst?.name, burst?.group, burst?.cost]).toEqual(["Boiler Burst", undefined, undefined]);
@@ -221,8 +220,8 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     ]);
     const strike = sheet.resources?.features.actions.find((f) => f.name === "Kettle Strike");
     expect(strike).toMatchObject({ group: { kind: "resource", id: KI, name: "Ki" }, cost: { kind: "fixed", amount: 2 } });
-    expect(entries[0].resource.options).toContain("class/monk/Kettle Strike");
-    expect(entries[1].resource.options).toEqual(["class/monk/Steep"]);
+    expect(entries[0].resource.options).toContain(strike?.id);
+    expect(entries[1].resource.options.map((id) => id.split("/").at(-1))).toEqual(["steep"]);
     // An SRD monk has no Brew.
     expect(packSheetOf(monk20()).resources?.resources.map((r) => r.key)).toEqual(["ki"]);
   });
@@ -241,8 +240,9 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     // An Unlimited use has no count: it is not a use to spend or to give back.
     const sheet = packSheetOf(packCharacter("tinker", 5));
     expect(sheet.features.traits.find((f) => f.name === "Spark")?.uses).toMatchObject({ amount: UNLIMITED, spent: 0, recharge: "Long rest" });
-    expect(featureUses(sheet).map((u) => u.name)).not.toContain("Spark");
-    expect(sheetSpentFeatures(sheet).map((u) => u.name)).toContain("Tool Sense");
+    const withCount = allFeatures(sheet.features).flatMap(({ name, uses }) => (uses && uses.amount !== UNLIMITED ? [name] : []));
+    expect(withCount).not.toContain("Spark");
+    expect(withCount).toContain("Tool Sense");
   });
 
   test("a resource record with a level below 1 or not whole is left out; a pack record shows only with its class", () => {
@@ -265,7 +265,9 @@ describe("a pack with the resource keys of the app (ORC-476)", () => {
     };
     const homebrew = { [PACK]: { ...resourcePack(), "~:orcpub.dnd.e5/races": { "~:drakekin": race } } };
     const usesWith = (key: string) => {
-      const entity = engine().select(packCharacter("monk", 1, {}, homebrew), ["race"], key, { homebrew }) as StrictEntity;
+      const e = engine();
+      let entity = e.select(packCharacter("monk", 1, {}, homebrew), ["race"], key, { homebrew }) as StrictEntity;
+      if (key === "dragonborn") entity = e.select(entity, ["race", key, "draconic-ancestry"], "red", { homebrew }) as StrictEntity;
       const { features } = packSheetOf(entity, homebrew);
       return [...features.actions, ...features.traits].find((f) => f.name === "Breath Weapon")?.uses;
     };

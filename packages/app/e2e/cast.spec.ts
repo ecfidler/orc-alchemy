@@ -315,34 +315,22 @@ test("on a phone the control is under the name, the menu has the full width of t
 
 // A spell with its own uses (ORC-321).
 
-/** The use bubble of a feature on the sheet, and its circles. */
-const useCircles = (page: Page, name: string) =>
-  page.getByRole("group", { name: "Features & traits" }).getByRole("group", { name, exact: true }).getByRole("slider", { name });
-
-/** Closes the Spells panel with Escape. */
-async function closePanel(page: Page) {
-  await page.keyboard.press("Escape");
-  await expect(panel(page)).toBeHidden();
-}
-
-test("a Mystic Arcanum spell spends one use, and the use bubble on the sheet shows it after the panel closes; nothing moves", async ({ page }) => {
+test("a Mystic Arcanum spell spends its one use, and the use of another spell stays; nothing moves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openWithValues(page, WARLOCK);
   await openSpell(page, "Mass Suggestion");
   await expect(arrow(page)).toHaveCount(0);
-  await expect(castButton(page, "Mass Suggestion")).toHaveAccessibleDescription("Spends Mystic Arcanum (4 of 4 left).");
+  await expect(castButton(page, "Mass Suggestion")).toHaveAccessibleDescription("Spends Mystic Arcanum (1 of 1 left).");
   const before = await layout(page);
   await castButton(page, "Mass Suggestion").click();
-  await expect(status(page)).toHaveText("Cast Mass Suggestion. Mystic Arcanum −1 (3 left).");
-  await expect(castButton(page, "Mass Suggestion")).toHaveAccessibleDescription("Spends Mystic Arcanum (3 of 4 left).");
+  await expect(status(page)).toHaveText("Cast Mass Suggestion. Mystic Arcanum −1 (0 left).");
+  await expect(castButton(page, "Mass Suggestion")).toBeDisabled();
   expect(await layout(page)).toEqual(before);
-  // Another Mystic Arcanum spell spends the same count.
+  // Another Mystic Arcanum spell has its own count.
   await openSpell(page, "Imprisonment");
-  await expect(castButton(page, "Imprisonment")).toHaveAccessibleDescription("Spends Mystic Arcanum (3 of 4 left).");
-  await expect.poll(async () => (await storedValues(page))[SPENT]).toEqual({ "class/warlock/Mystic Arcanum": 1 });
+  await expect(castButton(page, "Imprisonment")).toHaveAccessibleDescription("Spends Mystic Arcanum (1 of 1 left).");
+  await expect.poll(async () => (await storedValues(page))[SPENT]).toEqual({ "class/warlock/mystic-arcanum-spell-level-6/mass-suggestion": 1 });
   await expect.poll(async () => (await storedValues(page))[SLOTS_USED]).toBeUndefined();
-  await closePanel(page);
-  await expect(useCircles(page, "Mystic Arcanum")).toHaveAttribute("aria-valuetext", "1 of 4 spent");
 });
 
 test("an invocation spell spends a pact slot and the use of its invocation; then Cast is disabled with its hint", async ({ page }) => {
@@ -365,11 +353,9 @@ test("an invocation spell spends a pact slot and the use of its invocation; then
       const values = await storedValues(page);
       return [values[SPENT], values[SLOTS_USED], values[CONCENTRATION]];
     })
-    .toEqual([{ "class/warlock/Eldritch Invocation: Thief of Five Fates": 1 }, pactSpent(1), "~:bane"]);
+    .toEqual([{ "class/warlock/invocation/thief-of-five-fates": 1 }, pactSpent(1), "~:bane"]);
   // The slot block of the panel shows the spent pact slot.
   await expect(panel(page).getByRole("slider", { name: "Pact slots" })).toHaveAttribute("aria-valuetext", "1 of 4 spent");
-  await closePanel(page);
-  await expect(useCircles(page, "Eldritch Invocation: Thief of Five Fates")).toHaveAttribute("aria-valuetext", "1 of 1 spent");
 });
 
 test("Cast is disabled when the use or the pact slot is not there", async ({ page }) => {

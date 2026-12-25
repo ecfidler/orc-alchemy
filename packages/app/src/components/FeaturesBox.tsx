@@ -6,7 +6,7 @@
 // row and the footer ("The box"). The tabs have the order of the organization of the character, and the Organize mode
 // moves their items and options (ORC-474, "The Organize mode"). The row has the order, the hidden tabs and the user tabs
 // of the organization, and the mode has the controls of the tabs (ORC-475, TabControls.tsx).
-import { Button, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble, useHeightVar } from "@orc-alchemy/ui";
+import { Button, FactLine, FramedBox, GroupPart, ResourceGroup, ResourceOption, TabRow, tabRowOpenId, UseBubble, useHeightVar } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useMemo, useRef, useState } from "react";
 import type { Edition } from "../engine/edition.ts";
 import type { Organization } from "../engine/organization.ts";
@@ -21,6 +21,7 @@ import { storedFeaturesTab, storeFeaturesTab } from "../state/features-tab.ts";
 import { bubbleUses, EntrySection, Features, typeMark } from "./EntrySection.tsx";
 import { FooterLinks, NoEntries } from "./FeaturesParts.tsx";
 import { type ItemRowControls, ItemRowView, ItemSection } from "./ItemRows.tsx";
+import { SheetText } from "./LongText.tsx";
 import { OrganizeList, organizeHint, useOrganizeMode } from "./OrganizeList.tsx";
 import { type Costs, optionCost, ResourceSection, resourceBubbleProps } from "./ResourceEntries.tsx";
 import { useTabControls } from "./TabControls.tsx";
@@ -305,14 +306,23 @@ export function GroupOption({ feature, group, onUses, costs, closer }: { feature
   const closing = openProps(closer, feature.id);
   if (feature.uses) {
     return (
-      <UseBubble title={name} mark={mark} tag={recoveryTag(feature.uses)} action={cost} {...bubbleUses(feature.id, feature.uses, onUses)} {...closing}>
-        {feature.text}
+      <UseBubble
+        title={name}
+        mark={mark}
+        tag={recoveryTag(feature.uses)}
+        facts={feature.facts}
+        action={cost}
+        {...bubbleUses(feature.id, feature.uses, onUses)}
+        {...closing}
+      >
+        <SheetText name={name} text={feature.text} />
       </UseBubble>
     );
   }
   return (
     <ResourceOption name={name} mark={mark} cost={cost} {...closing}>
-      {feature.text}
+      <SheetText name={name} text={feature.text} />
+      {feature.facts && <FactLine facts={feature.facts} />}
     </ResourceOption>
   );
 }

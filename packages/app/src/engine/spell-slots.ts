@@ -7,7 +7,7 @@ import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 /** A group of slots as the sheet and the panel show it: the other slots of a level, or the pact slots. */
 export interface ShownSlots {
-  /** The group that a change sets (see `setSpentSlots`). */
+  /** The group that a change sets (slotsChange of play-change.ts). */
   group: SlotGroup;
   /** The spell level of the slots. */
   level: number;

@@ -12,7 +12,7 @@ import { engine } from "../engine/engine.ts";
 import type { LevelUpPageId } from "../engine/level-up.ts";
 import { levelUpEnd } from "../engine/level-up-end.ts";
 import { keptReplacements, type LevelUpDraft } from "../engine/level-up-replacement.ts";
-import { BuilderCharacterProvider, useBuilderCharacter } from "../state/builder-character.tsx";
+import { BuilderCharacterProvider, useBuilderCharacter, useBuilderContent } from "../state/builder-character.tsx";
 import { ClassChoicesPage } from "./ClassChoicesPage.tsx";
 import { ClassPage } from "./ClassPage.tsx";
 import { useLevelUpFrame } from "./frame.ts";
@@ -71,6 +71,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
     if (kept !== frame.replacements) onReplace({ entity: frame.after.entity, replacements: kept });
   }, [frame, onReplace]);
   const custom = useBuilderCharacter((character) => character.custom);
+  const content = useBuilderContent();
   const [confirm, question] = useConfirm();
   const say = useBuilderStatus();
   const { pending, whileBusy } = usePendingMutation();
@@ -151,7 +152,7 @@ function PopupFrame({ opening, onClose, onEnd, button, run, onClassChange, onRep
   };
   const end = () => {
     const text = `${name} is now level ${frame.after.built["total-levels"]}.`;
-    onEnd({ entity: levelUpEnd(engine(), before, frame.after), custom, text });
+    onEnd({ entity: levelUpEnd(engine(), before, frame.after, content), custom, text });
     onClose();
   };
 

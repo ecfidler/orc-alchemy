@@ -1,165 +1,74 @@
-import { expect, test } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { beforeAll, describe, expect, test } from "vitest";
 import {
-  concentrationDc,
+  type ConditionAction,
   concentrationNoteText,
-  conditionMenu,
-  conditionStatus,
-  conditionsOf,
-  DEAD_CAUSE,
-  DISADVANTAGE_TABLE,
-  deadOfExhaustion,
+  conditionsChange,
   disadvantageName,
   exhaustionEffects,
-  exhaustionStatus,
   exhaustionValueText,
-  INCAPACITATING,
-  isDead,
+  isIncapacitating,
   maxCaption,
-  rollDisadvantage,
-  type StatusState,
-  shownMaxHitPoints,
-  shownSpeeds,
+  statusOf,
   statusTokens,
-  unconsciousAtZero,
 } from "./conditions.ts";
-import { CONDITION_KEYS } from "./play.ts";
+import { engine, loadEngine, type StrictEntity } from "./engine.ts";
+import { type ConditionKey, engine2014, type PlayState } from "./engine-2014.ts";
+import { setConcentration, setConditions, setCurrentHitPoints, setDeathSaves, setExhaustion } from "./play.ts";
+import { applyPlay } from "./play-change.ts";
+import { sheetOf } from "./sheet.ts";
+import { testCharacter } from "./test-play.ts";
 
-const NO_SAVES = { successes: 0, failures: 0 };
-const state = (patch: Partial<StatusState> = {}): StatusState => ({ conditions: [], currentHitPoints: null, deathSaves: NO_SAVES, exhaustion: 0, ...patch });
+beforeAll(() => loadEngine());
 
-test("the menu lists the conditions that are not set, in the order of the list, with the notes immune and speed 0", () => {
-  const menu = conditionMenu(["poisoned", "blinded"], ["charmed", "poisoned", "grappled"], 0);
-  expect(menu.map((entry) => entry.condition)).toEqual([...CONDITION_KEYS.filter((key) => key !== "poisoned" && key !== "blinded"), "exhaustion"]);
-  const note = (condition: string) => menu.find((entry) => entry.condition === condition)?.note;
-  expect(note("charmed")).toBe("immune");
-  expect(note("restrained")).toBe("speed 0");
-  expect(note("grappled")).toBe("immune, speed 0");
-  expect(note("prone")).toBe("");
-  expect(menu.filter((entry) => entry.note.includes("speed 0")).map((entry) => entry.name)).toEqual([
-    "Grappled",
-    "Paralyzed",
-    "Petrified",
-    "Restrained",
-    "Stunned",
-    "Unconscious",
-  ]);
-});
+/** The status part of the sheet of a character with this play state. */
+const status = (play: Partial<PlayState> = {}) => {
+  const character = testCharacter(play);
+  return statusOf(character.play, character);
+};
 
-test("the immunities come from the keys as built gives them; a key that is not a condition is left out", () => {
-  expect(conditionsOf(["~:poisoned", "charmed", "disease", "orcpub.dnd.e5/frightened"])).toEqual(["charmed", "frightened", "poisoned"]);
-});
-
-test("the tokens: the concentration mark first, then the conditions in the order of the menu, then Unconscious at 0 hit points", () => {
-  expect(statusTokens({ ...state({ conditions: ["prone", "blinded"], currentHitPoints: 0 }), concentration: "bless" })).toEqual([
+test("the tokens: the concentration mark, the conditions in the order of the menu, Unconscious at 0 hit points, then Exhaustion", () => {
+  expect(statusTokens(status({ conditions: ["prone", "blinded"], currentHp: 0, concentration: "bless", exhaustion: 3 }))).toEqual([
     { kind: "concentration", spell: "bless" },
-    { kind: "condition", condition: "blinded", auto: false },
-    { kind: "condition", condition: "prone", auto: false },
-    { kind: "condition", condition: "unconscious", auto: true },
+    { kind: "condition", condition: "blinded", automatic: false },
+    { kind: "condition", condition: "prone", automatic: false },
+    { kind: "condition", condition: "unconscious", automatic: true },
+    { kind: "exhaustion", level: 3 },
   ]);
-  expect(statusTokens({ ...state(), concentration: null })).toEqual([]);
-});
-
-test("the app adds Unconscious at 0 hit points, also for a Stable character, but not when dead or when the record has it", () => {
-  expect(unconsciousAtZero(state({ currentHitPoints: 0 }))).toBe(true);
-  expect(unconsciousAtZero(state({ currentHitPoints: 0, deathSaves: { successes: 3, failures: 0 } }))).toBe(true);
-  expect(unconsciousAtZero(state({ currentHitPoints: 0, deathSaves: { successes: 0, failures: 3 } }))).toBe(false);
-  expect(unconsciousAtZero(state({ currentHitPoints: 1 }))).toBe(false);
-  expect(unconsciousAtZero(state({ currentHitPoints: null }))).toBe(false);
-  // The token from the record takes the place of the one that the app adds, with its X.
-  expect(statusTokens({ ...state({ conditions: ["unconscious"], currentHitPoints: 0 }), concentration: null })).toEqual([
-    { kind: "condition", condition: "unconscious", auto: false },
-  ]);
-});
-
-const SPEEDS = [
-  { feet: 40, label: "unarmored" },
-  { feet: 30, label: "swim" },
-];
-
-test("each speed-0 condition sets each speed to 0, with its name as the cause; the first in the order of the menu wins", () => {
-  expect(shownSpeeds(SPEEDS, state())).toEqual({ speeds: SPEEDS, cause: null });
-  expect(shownSpeeds(SPEEDS, state({ conditions: ["prone", "poisoned", "blinded"] })).cause).toBeNull();
-  for (const condition of ["grappled", "paralyzed", "petrified", "restrained", "stunned", "unconscious"] as const) {
-    expect(shownSpeeds(SPEEDS, state({ conditions: [condition] }))).toEqual({
-      speeds: [
-        { feet: 0, label: "unarmored" },
-        { feet: 0, label: "swim" },
-      ],
-      cause: condition.charAt(0).toUpperCase() + condition.slice(1),
-    });
-  }
-  expect(shownSpeeds(SPEEDS, state({ conditions: ["stunned", "grappled"] })).cause).toBe("Grappled");
-});
-
-test("the Unconscious token at 0 hit points also sets the speed to 0; a dead character has speed 0 with the cause Dead, first (ORC-486)", () => {
-  expect(shownSpeeds(SPEEDS, state({ currentHitPoints: 0 })).cause).toBe("Unconscious");
-  const dead = shownSpeeds(SPEEDS, state({ currentHitPoints: 0, conditions: ["grappled"], deathSaves: { successes: 0, failures: 3 } }));
-  expect(dead.cause).toBe(DEAD_CAUSE);
-  expect(dead.speeds.every((speed) => speed.feet === 0)).toBe(true);
-  expect(isDead({ deathSaves: { successes: 0, failures: 2 }, exhaustion: 5 })).toBe(false);
-  expect(isDead({ deathSaves: { successes: 0, failures: 0 }, exhaustion: 6 })).toBe(true);
+  expect(statusTokens(status())).toEqual([]);
 });
 
 test("the conditions that incapacitate have the heavy token border (ORC-486)", () => {
-  expect([...INCAPACITATING]).toEqual(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"]);
+  expect(engine2014().CONDITION_KEYS.filter(isIncapacitating)).toEqual(["incapacitated", "paralyzed", "petrified", "stunned", "unconscious"]);
 });
 
-test("the DC of the concentration save is 10, or half the damage rounded down when that is higher", () => {
-  expect([1, 19, 20, 21, 22, 45].map(concentrationDc)).toEqual([10, 10, 10, 10, 11, 22]);
+test("the cause of the speed is the name of the condition, Exhaustion or Dead (ORC-486)", () => {
+  expect(status().speedCause).toBeNull();
+  expect(status({ conditions: ["stunned", "grappled"] }).speedCause).toBe("Grappled");
+  expect(status({ currentHp: 0 }).speedCause).toBe("Unconscious");
+  expect(status({ exhaustion: 2 }).speedCause).toBe("Exhaustion");
+  expect(status({ currentHp: 0, conditions: ["grappled"], deathSaves: { successes: 0, failures: 3 } }).speedCause).toBe("Dead");
+});
+
+test("the disadvantage of each roll has the names of its causes, in the order of the tokens", () => {
+  const all = (names: string[]) => ({ str: names, dex: names, con: names, int: names, wis: names, cha: names });
+  expect(status({ conditions: ["charmed", "paralyzed", "stunned"] }).disadvantage).toEqual({ checks: [], attacks: [], saves: all([]) });
+  expect(status({ conditions: ["blinded", "poisoned", "restrained"], exhaustion: 3 }).disadvantage).toEqual({
+    checks: ["Poisoned", "Exhaustion"],
+    attacks: ["Blinded", "Poisoned", "Restrained", "Exhaustion"],
+    saves: { ...all(["Exhaustion"]), dex: ["Restrained", "Exhaustion"] },
+  });
+  expect(disadvantageName(["Poisoned", "Exhaustion"])).toBe("Disadvantage: Poisoned, Exhaustion");
+});
+
+test("the caption of a halved maximum", () => {
+  expect(maxCaption({ maxHitPoints: 45, baseMaxHitPoints: 45 })).toBeNull();
+  expect(maxCaption({ maxHitPoints: 22, baseMaxHitPoints: 45 })).toBe("Maximum halved\u00a0· Exhaustion");
+});
+
+test("the text of the concentration note", () => {
   expect(concentrationNoteText("Bless", 10)).toBe("Concentration on Bless: Constitution save, DC 10.");
-});
-
-test("the status texts of the box", () => {
-  expect(conditionStatus({ kind: "add", condition: "poisoned" })).toBe("Poisoned added.");
-  expect(conditionStatus({ kind: "remove", condition: "prone" })).toBe("Prone removed.");
-  expect(conditionStatus({ kind: "end-concentration", name: "Bless" })).toBe("Concentration on Bless ended.");
-});
-
-test("the menu has Exhaustion as its last entry at level 0, and no Exhaustion entry above 0", () => {
-  expect(conditionMenu([], [], 0).at(-1)).toEqual({ condition: "exhaustion", name: "Exhaustion", note: "" });
-  expect(conditionMenu([], [], 2).map((entry) => entry.condition)).toEqual([...CONDITION_KEYS]);
-});
-
-test("the Exhaustion token comes after the Unconscious token at 0 hit points, with its level", () => {
-  expect(statusTokens({ ...state({ conditions: ["prone"], currentHitPoints: 0, exhaustion: 3 }), concentration: null })).toEqual([
-    { kind: "condition", condition: "prone", auto: false },
-    { kind: "condition", condition: "unconscious", auto: true },
-    { kind: "exhaustion", level: 3 },
-  ]);
-  expect(statusTokens({ ...state({ exhaustion: 0 }), concentration: null })).toEqual([]);
-});
-
-test("exhaustion at each level from 0 to 6: the speed, the maximum, its caption and Dead", () => {
-  const rows = [0, 1, 2, 3, 4, 5, 6].map((level) => {
-    const speeds = shownSpeeds([{ feet: 25, label: null }], state({ exhaustion: level }));
-    return [level, speeds.speeds[0]?.feet, speeds.cause, shownMaxHitPoints(45, level), maxCaption(level), deadOfExhaustion(level)];
-  });
-  expect(rows).toEqual([
-    [0, 25, null, 45, null, false],
-    [1, 25, null, 45, null, false],
-    [2, 12, "Exhaustion", 45, null, false],
-    [3, 12, "Exhaustion", 45, null, false],
-    [4, 12, "Exhaustion", 22, "Maximum halved\u00a0· Exhaustion", false],
-    [5, 0, "Exhaustion", 22, "Maximum halved\u00a0· Exhaustion", false],
-    [6, 0, "Dead", 22, "Maximum halved\u00a0· Exhaustion", true],
-  ]);
-});
-
-test("with two causes, the lowest speed shows with its cause; on the same result, the condition comes first", () => {
-  expect(shownSpeeds(SPEEDS, state({ exhaustion: 2 }))).toEqual({
-    speeds: [
-      { feet: 20, label: "unarmored" },
-      { feet: 15, label: "swim" },
-    ],
-    cause: "Exhaustion",
-  });
-  expect(shownSpeeds(SPEEDS, state({ conditions: ["restrained"], exhaustion: 2 })).cause).toBe("Restrained");
-  expect(shownSpeeds(SPEEDS, state({ conditions: ["restrained"], exhaustion: 5 })).cause).toBe("Restrained");
-});
-
-test("at exhaustion level 6 the character is dead: no Unconscious token at 0 hit points", () => {
-  expect(unconsciousAtZero(state({ currentHitPoints: 0, exhaustion: 6 }))).toBe(false);
-  expect(unconsciousAtZero(state({ currentHitPoints: 0, exhaustion: 5 }))).toBe(true);
 });
 
 test("the popup of the token: the six levels, the levels that apply in bold", () => {
@@ -177,41 +86,123 @@ test("the popup of the token: the six levels, the levels that apply in bold", ()
   expect(exhaustionValueText(2, 6)).toBe("level 2 of 6");
 });
 
-test("the status texts of exhaustion", () => {
-  expect(exhaustionStatus(0, 1)).toBe("Exhaustion added.");
-  expect(exhaustionStatus(3, 0)).toBe("Exhaustion removed.");
-  expect(exhaustionStatus(1, 2)).toBe("Exhaustion 1 → 2.");
-  expect(exhaustionStatus(3, 4, { from: 30, to: 22 })).toBe("Exhaustion 3 → 4, hit points 30 → 22.");
+const warlock = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/warlock-10-drow.strict.json"), "utf8"));
+const apply = (entity: StrictEntity, action: ConditionAction) => applyPlay(engine(), entity, undefined, conditionsChange(action));
+
+describe("the conditions", () => {
+  test("add and remove write the whole set of conditions in the order of the list, and the rest of the record stays", () => {
+    const e = engine();
+    const added = apply(setConditions(e, warlock(), ["prone"]), { kind: "add", condition: "blinded" });
+    expect(added).toEqual({ entity: setConditions(e, warlock(), ["blinded", "prone"]), status: "Blinded added." });
+    const removed = apply(added.entity, { kind: "remove", condition: "prone" });
+    expect(removed).toEqual({ entity: setConditions(e, warlock(), ["blinded"]), status: "Prone removed." });
+    // The last condition takes the key away: the record is as it was.
+    expect(apply(removed.entity, { kind: "remove", condition: "blinded" })).toEqual({ entity: warlock(), status: "Blinded removed." });
+  });
+
+  test("an action that changes nothing keeps the record and gives no status", () => {
+    const e = engine();
+    const entity = setConditions(e, warlock(), ["prone"]) as StrictEntity;
+    expect(apply(entity, { kind: "add", condition: "prone" })).toEqual({ entity, status: "" });
+    expect(apply(entity, { kind: "remove", condition: "poisoned" })).toEqual({ entity, status: "" });
+    expect(apply(entity, { kind: "end-concentration", name: "Bless" })).toEqual({ entity, status: "" });
+  });
+
+  test("the X of the concentration mark removes the mark and nothing else", () => {
+    const e = engine();
+    const entity = setConcentration(e, setConditions(e, warlock(), ["prone"]), "hold-person");
+    expect(apply(entity, { kind: "end-concentration", name: "Hold Person" })).toEqual({
+      entity: setConditions(e, warlock(), ["prone"]),
+      status: "Concentration on Hold Person ended.",
+    });
+  });
+
+  test("a condition that incapacitates ends the concentration, and the status says so", () => {
+    const e = engine();
+    const entity = setConcentration(e, warlock(), "bless");
+    expect(apply(entity, { kind: "add", condition: "stunned" })).toEqual({
+      entity: setConditions(e, warlock(), ["stunned"]),
+      status: "Stunned added. Concentration on Bless ended.",
+    });
+    expect(apply(entity, { kind: "add", condition: "prone" }).status).toBe("Prone added.");
+  });
+
+  test("the sheet shows the conditions and speed 0 with its cause; Unconscious at 0 hit points is not in the record", () => {
+    const e = engine();
+    const plain = sheetOf(warlock());
+    expect(plain).toMatchObject({ conditions: [], speedCause: null });
+    expect(plain.speeds[0]?.feet).toBeGreaterThan(0);
+    const stored = (condition: ConditionKey) => ({ condition, automatic: false });
+    const restrained = sheetOf(setConditions(e, warlock(), ["restrained", "poisoned"]));
+    expect(restrained.conditions).toEqual([stored("poisoned"), stored("restrained")]);
+    expect(restrained.speedCause).toBe("Restrained");
+    expect(restrained.speeds.map((speed) => speed.feet)).toEqual(plain.speeds.map(() => 0));
+    expect(restrained.speeds.map((speed) => speed.label)).toEqual(plain.speeds.map((speed) => speed.label));
+    const down = sheetOf(setCurrentHitPoints(e, warlock(), 0));
+    expect(down).toMatchObject({ conditions: [{ condition: "unconscious", automatic: true }], speedCause: "Unconscious" });
+  });
 });
 
-test("the disadvantage table maps each condition and exhaustion level to the rolls of SRD 5.1", () => {
-  expect(DISADVANTAGE_TABLE).toEqual([
-    { cause: "blinded", rolls: { attacks: true } },
-    { cause: "frightened", rolls: { checks: true, attacks: true } },
-    { cause: "poisoned", rolls: { checks: true, attacks: true } },
-    { cause: "prone", rolls: { attacks: true } },
-    { cause: "restrained", rolls: { attacks: true, saves: ["dex"] } },
-    { cause: { exhaustion: 1 }, rolls: { checks: true } },
-    { cause: { exhaustion: 3 }, rolls: { attacks: true, saves: "all" } },
-  ]);
-});
+/** The hit point maximum of the engine for the warlock, and its half. */
+const full = () => sheetOf(warlock()).baseMaxHitPoints;
+const half = () => Math.floor(full() / 2);
 
-test("rollDisadvantage names the causes of each roll, one time each, in the order of the tokens", () => {
-  const none = { str: [], dex: [], con: [], int: [], wis: [], cha: [] };
-  expect(rollDisadvantage({ conditions: ["charmed", "paralyzed", "stunned"], exhaustion: 0 })).toEqual({ checks: [], attacks: [], saves: none });
-  expect(rollDisadvantage({ conditions: ["restrained"], exhaustion: 0 })).toEqual({
-    checks: [],
-    attacks: ["Restrained"],
-    saves: { ...none, dex: ["Restrained"] },
+describe("exhaustion (ORC-323)", () => {
+  const exhaust = (entity: StrictEntity, level: number) => apply(entity, { kind: "exhaustion", level });
+
+  test("the menu adds exhaustion at level 1; the circles change it; level 0 takes the key away", () => {
+    const e = engine();
+    expect(exhaust(warlock(), 1)).toEqual({ entity: setExhaustion(e, warlock(), 1), status: "Exhaustion added." });
+    expect(exhaust(setExhaustion(e, warlock(), 1), 2)).toEqual({ entity: setExhaustion(e, warlock(), 2), status: "Exhaustion 1 → 2." });
+    expect(exhaust(setExhaustion(e, warlock(), 2), 0)).toEqual({ entity: warlock(), status: "Exhaustion removed." });
+    // The same level, or a level past 6, changes nothing past the limit.
+    const two = setExhaustion(e, warlock(), 2);
+    expect(exhaust(two, 2)).toEqual({ entity: two, status: "" });
+    expect(exhaust(setExhaustion(e, warlock(), 6), 7)).toEqual({ entity: setExhaustion(e, warlock(), 6), status: "" });
   });
-  expect(rollDisadvantage({ conditions: [], exhaustion: 1 })).toEqual({ checks: ["Exhaustion"], attacks: [], saves: none });
-  expect(rollDisadvantage({ conditions: [], exhaustion: 2 }).attacks).toEqual([]);
-  const all = (names: string[]) => ({ str: names, dex: names, con: names, int: names, wis: names, cha: names });
-  expect(rollDisadvantage({ conditions: ["blinded", "poisoned", "restrained"], exhaustion: 3 })).toEqual({
-    checks: ["Poisoned", "Exhaustion"],
-    attacks: ["Blinded", "Poisoned", "Restrained", "Exhaustion"],
-    saves: { ...all(["Exhaustion"]), dex: ["Restrained", "Exhaustion"] },
+
+  test("level 4 writes the current hit points down to the halved maximum; they do not come back below level 4", () => {
+    const e = engine();
+    const four = exhaust(setExhaustion(e, warlock(), 3), 4);
+    expect(four).toEqual({
+      entity: setCurrentHitPoints(e, setExhaustion(e, warlock(), 4), half()),
+      status: `Exhaustion 3 → 4, hit points ${full()} → ${half()}.`,
+    });
+    expect(sheetOf(four.entity)).toMatchObject({ currentHitPoints: null, maxHitPoints: half(), baseMaxHitPoints: full() });
+    const three = exhaust(four.entity, 3);
+    expect(three.entity).toEqual(setCurrentHitPoints(e, setExhaustion(e, warlock(), 3), half()));
+    expect(sheetOf(three.entity)).toMatchObject({ currentHitPoints: half(), maxHitPoints: full() });
+    // Hit points at the halved maximum or below stay.
+    const low = setCurrentHitPoints(e, setExhaustion(e, warlock(), 3), 10);
+    expect(exhaust(low, 4)).toEqual({ entity: setCurrentHitPoints(e, setExhaustion(e, warlock(), 4), 10), status: "Exhaustion 3 → 4." });
   });
-  expect(rollDisadvantage({ conditions: ["frightened"], exhaustion: 6 }).checks).toEqual(["Frightened", "Exhaustion"]);
-  expect(disadvantageName(["Poisoned", "Exhaustion"])).toBe("Disadvantage: Poisoned, Exhaustion");
+
+  test("level 6 shows Dead and changes no hit points and no death saves; it ends the concentration", () => {
+    const e = engine();
+    const at = (level: number) => setDeathSaves(e, setCurrentHitPoints(e, setExhaustion(e, warlock(), level), 7), { successes: 1, failures: 1 });
+    const six = exhaust(at(5), 6);
+    expect(six.entity).toEqual(at(6));
+    expect(sheetOf(six.entity)).toMatchObject({ exhaustion: 6, currentHitPoints: 7, deathSaves: { successes: 1, failures: 1 } });
+    expect(sheetOf(six.entity).speeds.every((speed) => speed.feet === 0)).toBe(true);
+    expect(exhaust(setConcentration(e, at(5), "bless"), 6)).toEqual({ entity: at(6), status: "Exhaustion 5 → 6. Concentration on Bless ended." });
+  });
+
+  test("the sheet at each level from 0 to 6: the speed halves from 2 and is 0 from 5, the maximum halves from 4", () => {
+    const e = engine();
+    const speed = sheetOf(warlock()).speeds[0]?.feet ?? 0;
+    const rows = [0, 1, 2, 3, 4, 5, 6].map((level) => {
+      const sheet = sheetOf(setExhaustion(e, warlock(), level));
+      return [sheet.speeds[0]?.feet, sheet.speedCause, sheet.maxHitPoints];
+    });
+    const h = Math.floor(speed / 2);
+    expect(rows).toEqual([
+      [speed, null, full()],
+      [speed, null, full()],
+      [h, "Exhaustion", full()],
+      [h, "Exhaustion", full()],
+      [h, "Exhaustion", half()],
+      [0, "Exhaustion", half()],
+      [0, "Dead", half()],
+    ]);
+  });
 });

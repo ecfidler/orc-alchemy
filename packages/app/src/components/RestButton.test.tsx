@@ -4,10 +4,12 @@ import { pickOption } from "@orc-alchemy/ui/testing";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { setCurrentHitPoints, setExhaustion, setFeatureUsesSpent } from "../engine/play.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { setSpentSlots, slotLayout } from "../engine/spells.ts";
+import { setCurrentHitPoints, setExhaustion } from "../engine/play.ts";
+import { slotsChange } from "../engine/play-change.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { setSpentCounts } from "../engine/spent.ts";
+import { afterActions, withOldSpent } from "../engine/test-play.ts";
+import { wizardDruid } from "../resources/test-characters.ts";
 import { RestButton } from "./RestButton.tsx";
 import { fighter as fighter20, inventoryTestHooks, itemSheet, withItem } from "./test-inventory.tsx";
 
@@ -19,8 +21,8 @@ afterEach(cleanup);
 function sheet() {
   const e = engine();
   const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/cleric-6-paladin-3-rogue-1-wizard-1.strict.json"), "utf8"));
-  const entity = setSpentSlots(e, setCurrentHitPoints(e, start, 50), slotLayout(e.evaluate(start).built), 1, 2);
-  return toSheet(e.evaluate(entity).built, entity);
+  const entity = afterActions(setCurrentHitPoints(e, start, 50), [slotsChange(1, 2)]);
+  return sheetOf(entity);
 }
 
 /** Fighter 5 with full hit points and nothing spent: a rest changes nothing. */
@@ -28,15 +30,15 @@ function fighter() {
   const e = engine();
   const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/fighter-5.strict.json"), "utf8"));
   const entity = setCurrentHitPoints(e, start, null);
-  return toSheet(e.evaluate(entity).built, entity);
+  return sheetOf(entity);
 }
 
 /** Wizard 5 at exhaustion 2, with Arcane Recovery spent in the old key: a record saved before ORC-467. */
 function wizard() {
   const e = engine();
   const start: StrictEntity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/characters/wizard-5.strict.json"), "utf8"));
-  const entity = setFeatureUsesSpent(e, setExhaustion(e, setCurrentHitPoints(e, start, null), 2), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1);
-  return toSheet(e.evaluate(entity).built, entity);
+  const entity = withOldSpent(setExhaustion(e, setCurrentHitPoints(e, start, null), 2), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1);
+  return sheetOf(entity);
 }
 
 async function openRest(name: string) {
@@ -94,7 +96,26 @@ test("Finish gives the picks of the dialog once; Cancel gives nothing", async ()
   fireEvent.click(within(dialog).getByRole("button", { name: "One more 1st-level slot" }));
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(onRest.mock.calls).toEqual([[{ kind: "short", dice: [{ die: 6, roll: 4 }], arcaneRecovery: new Map([[1, 1]]) }]]);
+  expect(onRest.mock.calls).toEqual([
+    [{ kind: "short", dice: [{ die: 6, roll: 4 }], recovered: new Map([["class/wizard/arcane-recovery", new Map([[1, 1]])]]) }],
+  ]);
+});
+
+test("a character with Arcane Recovery and Natural Recovery has a section for each; a slot picked in one is not in the other (ORC-543)", async () => {
+  const onRest = vi.fn();
+  render(<RestButton sheet={sheetOf(afterActions(wizardDruid(), [slotsChange(1, 1)]))} onRest={onRest} />);
+  const dialog = await openShortRest();
+  const more = (name: string) =>
+    within(within(dialog).getByRole("region", { name })).getByRole<HTMLButtonElement>("button", { name: "One more 1st-level slot" });
+  expect(within(dialog).getByText("Pick spent slots to get back, with 1 slot level or fewer in all. This spends Natural Recovery.")).toBeTruthy();
+  expect(more("Arcane Recovery").disabled).toBe(false);
+  fireEvent.click(more("Natural Recovery"));
+  expect(more("Arcane Recovery").disabled).toBe(true);
+  expect(changes(dialog)).toContain("Natural Recovery");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
+  await waitFor(() => expect(onRest).toHaveBeenCalled());
+  const [[{ recovered }]] = onRest.mock.calls as [[{ recovered: Map<string, Map<number, number>> }]];
+  expect([...recovered].filter(([, picks]) => picks.size > 0)).toEqual([["subclass/druid/circle-of-the-land/natural-recovery", new Map([[1, 1]])]]);
 });
 
 test("the rest dialogs are narrow", async () => {
@@ -128,7 +149,7 @@ test("the Long rest dialog: both checkboxes are on at the start; with Dawn off, 
   expect(changes(dialog)).toContain("Nothing will change.");
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  const key = "class/wizard/Arcane Recovery";
+  const key = "class/wizard/arcane-recovery";
   expect(onRest.mock.calls).toEqual([[{ kind: "long", ate: false, dawn: false, back: new Map([[key, 1]]) }]]);
 });
 
@@ -143,7 +164,7 @@ test("the Dawn dialog: a field for each spent Dawn use starts at the spent count
   await waitFor(() => expect(changes(dialog)).toContain("Nothing will change."));
   fireEvent.click(within(dialog).getByRole("button", { name: "Finish" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(onRest.mock.calls).toEqual([[{ kind: "dawn", back: new Map([["class/wizard/Arcane Recovery", 0]]) }]]);
+  expect(onRest.mock.calls).toEqual([[{ kind: "dawn", back: new Map([["class/wizard/arcane-recovery", 0]]) }]]);
 });
 
 test("each dialog of a rested fighter says that nothing will change, and Finish works", async () => {

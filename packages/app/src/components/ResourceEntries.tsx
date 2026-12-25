@@ -2,13 +2,14 @@
 // ORC-469): the section Resources, with one bubble for each count, and the cost button of an option, also of a slot
 // cost (ORC-470).
 import { CostButton, CostMenu, MAX_CIRCLES, UseBubble } from "@orc-alchemy/ui";
-import { type CastSlots, slotCostEntries } from "../engine/cast.ts";
-import type { SheetFeature } from "../engine/sheet.ts";
+import { slotCostEntries } from "../engine/cast.ts";
+import type { SheetFeature, Spellcasting } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { type Closer, openProps } from "../features/closing.ts";
 import { UNLIMITED } from "../resources/amount.ts";
 import { costStatus, hasUnitName, optionResource, type ResourceEntry, restTag, type SheetResources } from "../resources/sheet-resources.ts";
 import { SectionHeading } from "./EntrySection.tsx";
+import { SheetText } from "./LongText.tsx";
 
 /** The heading of the section Resources. */
 export const RESOURCES_TITLE = "Resources";
@@ -32,7 +33,7 @@ export const resourceBubbleProps = (entry: ResourceEntry, onUses: SheetPlay["onU
     tag: restTag(resource.rest),
     die: resource.die === undefined ? undefined : `d${resource.die}`,
     facts: resource.facts,
-    children: resource.text,
+    children: resource.text === "" ? undefined : <SheetText name={resource.name} text={resource.text} />,
     // A closed resource hides its rest tag; a closed entry keeps it (features-and-traits.md, "Closed entries").
     closedHidesTag: true,
     ...countProps(entry, onUses),
@@ -71,7 +72,7 @@ export function ResourceSection({
  * What the cost buttons need: the resources of the sheet, the spell slots of the sheet for a slot cost, and the write
  * of a cost. Without `onCost`, as in the builder preview, an option has no cost button.
  */
-export type Costs = { resources?: SheetResources; slots?: Pick<CastSlots, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] };
+export type Costs = { resources?: SheetResources; slots?: Pick<Spellcasting, "slots" | "pact"> | null; onCost?: SheetPlay["onCost"] };
 
 /**
  * The form of a cost button (features-and-traits.md, "A cost button" and "The All tab"). "all": in the All tab the
@@ -119,7 +120,7 @@ export const SPEND_A_SLOT = "Spend a slot";
  * level with none left is disabled. The button is disabled when no slot is left, and with no spell slots. It is
  * not a split button and has no default level.
  */
-function SlotCost({ name, slots, onCost }: { name: string; slots: Pick<CastSlots, "slots" | "pact"> | null; onCost: SheetPlay["onCost"] }) {
+function SlotCost({ name, slots, onCost }: { name: string; slots: Pick<Spellcasting, "slots" | "pact"> | null; onCost: SheetPlay["onCost"] }) {
   const entries = slots ? slotCostEntries(slots) : [];
   return (
     <CostMenu

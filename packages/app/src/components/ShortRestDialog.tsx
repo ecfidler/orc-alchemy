@@ -1,15 +1,19 @@
 // The Short rest dialog (ORC-318, docs/design/sheet-interactivity.md
-// "Short rest"): Spend hit dice, Arcane Recovery and "This rest will
+// "Short rest"): Spend hit dice, the slot recoveries and "This rest will
 // change". The rules are in engine/rest.ts.
 import { Button, Token, Tokens } from "@orc-alchemy/ui";
 import { useLayoutEffect, useRef, useState } from "react";
-import { dieName, hitDieHealing } from "../engine/hit-dice.ts";
+import { dieName } from "../engine/hit-dice.ts";
 import {
   canPickSlot,
   canSpendDie,
   diceLeft,
+  healingOf,
   nothingChanges,
+  type RecoveredSlots,
   type ShortRest,
+  type SlotPicks,
+  type SlotRecovery,
   type SpentDie,
   shortRest,
   shortRestPicks,
@@ -17,6 +21,7 @@ import {
   signed,
   slotLevelSum,
   slotsName,
+  withoutOtherPicks,
 } from "../engine/rest.ts";
 import { HitDiceRow } from "./HitDiceBox.tsx";
 import { NO_CHANGE, RestChanges, RestDialog, type RestDialogProps, ROW, Section, TotalLine } from "./RestDialog.tsx";
@@ -80,13 +85,13 @@ function SpendHitDice({
     const xs = [...(block?.querySelectorAll<HTMLElement>(".ui-token:not(.invisible) > .ui-x-button") ?? [])];
     (xs.at(-1) ?? block?.querySelector<HTMLElement>("input:not([disabled])"))?.focus();
   }, [refocus]);
+  const [start] = useState(() => diceLeft(rest, []));
   const left = diceLeft(rest, dice);
   return (
     <Section title="Spend hit dice">
       <div ref={section} className="grid gap-2.5">
         {left.map((hitDie, d) => {
           const mine = dice.flatMap((spent, i) => (spent.die === hitDie.die ? [i] : []));
-          const start = rest.dice[d]?.left ?? 0;
           return (
             <div key={hitDie.die} data-die={hitDie.die} className="grid gap-1.5 border-b border-rule pb-2.5">
               <div className="max-w-[22rem]">
@@ -100,8 +105,8 @@ function SpendHitDice({
               </div>
               <SpentDice
                 die={hitDie.die}
-                results={mine.map((i) => hitDieHealing(dice[i]?.roll ?? 0, rest.conModifier))}
-                room={Math.max(0, start - mine.length)}
+                results={mine.flatMap((i) => dice[i] ?? []).map((spent) => healingOf(rest, spent))}
+                room={Math.max(0, (start[d]?.left ?? 0) - mine.length)}
                 onTakeBack={(n) => {
                   const i = mine[n];
                   onChange(dice.filter((_, j) => j !== i));
@@ -116,10 +121,19 @@ function SpendHitDice({
   );
 }
 
-/** The section "Arcane Recovery": a count of slots for each slot level that it can give back, and the slot levels picked. */
-function ArcaneRecoveryPicks({ rest, picks, onChange }: { rest: ShortRest; picks: Map<number, number>; onChange: (picks: Map<number, number>) => void }) {
-  const recovery = rest.arcaneRecovery;
-  if (!recovery) return null;
+/** The picks of a recovery that has none. */
+const NO_SLOTS: SlotPicks = new Map();
+
+interface SlotRecoveryPicksProps {
+  recovery: SlotRecovery;
+  /** The picks of each recovery. A slot that another one gives back is not here to pick. */
+  recovered: RecoveredSlots;
+  onChange: (picks: SlotPicks) => void;
+}
+
+/** The section of a slot recovery, with the name of its feature: a count of slots for each slot level that it can give back, and the slot levels picked. */
+function SlotRecoveryPicks({ recovery, recovered, onChange }: SlotRecoveryPicksProps) {
+  const picks = recovered.get(recovery.featureId) ?? NO_SLOTS;
   const change = (level: number, by: number) => {
     const next = new Map(picks);
     const n = (next.get(level) ?? 0) + by;
@@ -128,9 +142,9 @@ function ArcaneRecoveryPicks({ rest, picks, onChange }: { rest: ShortRest; picks
     onChange(next);
   };
   return (
-    <Section title="Arcane Recovery">
+    <Section title={recovery.name}>
       <p className={NO_CHANGE}>
-        Pick spent slots to get back, with {recovery.limit} slot {recovery.limit === 1 ? "level" : "levels"} or fewer in all. This spends Arcane Recovery.
+        Pick spent slots to get back, with {recovery.limit} slot {recovery.limit === 1 ? "level" : "levels"} or fewer in all. This spends {recovery.name}.
       </p>
       {recovery.slots.length === 0 ? (
         <p className="text-ink-muted italic">No slot that it can give back is spent.</p>
@@ -153,7 +167,7 @@ function ArcaneRecoveryPicks({ rest, picks, onChange }: { rest: ShortRest; picks
                     size="small"
                     icon="plus"
                     aria-label={`One more ${oneSlotName(name)}`}
-                    disabled={!canPickSlot(recovery, picks, level)}
+                    disabled={!canPickSlot(withoutOtherPicks(recovery, recovered), picks, level)}
                     onClick={() => change(level, 1)}
                   />
                 </span>
@@ -178,8 +192,9 @@ export interface ShortRestDialogProps extends RestDialogProps {
 }
 
 /**
- * The Short rest dialog: one page with "Spend hit dice", "Arcane Recovery"
- * when the character can use it, and "This rest will change". What the rest
+ * The Short rest dialog: one page with "Spend hit dice", a section
+ * for each slot recovery that the character can use, such as Arcane
+ * Recovery, and "This rest will change". What the rest
  * can change is read once, at the open, so the set of rows and the size of
  * the dialog stay the same while the user spends dice and picks slots.
  * Nothing changes before Finish. Mount it again for each open, so that it
@@ -188,12 +203,19 @@ export interface ShortRestDialogProps extends RestDialogProps {
 export function ShortRestDialog({ open, sheet, onCancel, onFinish, finalFocus, random, onRefusal }: ShortRestDialogProps) {
   const [rest] = useState(() => shortRest(sheet));
   const [dice, setDice] = useState<SpentDie[]>([]);
-  const [picks, setPicks] = useState(new Map<number, number>());
-  const rows = shortRestRows(rest, { dice, arcaneRecovery: picks });
+  const [recovered, setRecovered] = useState<RecoveredSlots>(new Map());
+  const rows = shortRestRows(rest, { dice, recovered });
   return (
-    <RestDialog kind="short" open={open} onCancel={onCancel} finalFocus={finalFocus} onFinish={() => onFinish({ kind: "short", dice, arcaneRecovery: picks })}>
+    <RestDialog kind="short" open={open} onCancel={onCancel} finalFocus={finalFocus} onFinish={() => onFinish({ kind: "short", dice, recovered })}>
       <SpendHitDice rest={rest} dice={dice} onChange={setDice} onRefusal={onRefusal} random={random} />
-      <ArcaneRecoveryPicks rest={rest} picks={picks} onChange={setPicks} />
+      {rest.recoveries.map((recovery) => (
+        <SlotRecoveryPicks
+          key={recovery.featureId}
+          recovery={recovery}
+          recovered={recovered}
+          onChange={(picks) => setRecovered(new Map(recovered).set(recovery.featureId, picks))}
+        />
+      ))}
       <RestChanges rows={rows} nothing={nothingChanges(rows)} reserve={shortRestPicks(rest)} />
     </RestDialog>
   );

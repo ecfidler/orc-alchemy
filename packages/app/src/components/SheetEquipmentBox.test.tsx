@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { beforeAll, expect, test, vi } from "vitest";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { setFeatureSpent } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
+import { withSpent } from "../engine/test-play.ts";
 import { removeItem, setItemQuantity } from "../items/item-changes.ts";
 import { ADD_ITEM, EQUIPPED, SheetEquipment } from "./SheetEquipment.tsx";
 import { current, dialog, fighter, inventoryFor, inventoryTestHooks, itemSheet, type Page, panel, showPage, withItem } from "./test-inventory.tsx";
@@ -24,7 +24,7 @@ beforeAll(async () => {
  * handlers make the box show "+ Add item".
  */
 const playOf = ({ state, set }: Page): Partial<SheetPlay> => ({
-  onUses: (id, spent) => set(setFeatureSpent(engine(), state.entity, [], id, spent)),
+  onUses: (id, spent) => set(withSpent(state.entity, id, spent)),
   onUseItem: (item) => set(setItemQuantity(engine(), state.entity, item.identity, item.quantity - 1)),
   onAddItem: vi.fn(),
   onCoin: vi.fn(),

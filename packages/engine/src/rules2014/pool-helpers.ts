@@ -12,6 +12,7 @@ type StringListKey2014 =
   | "armorProficiencies"
   | "weaponProficiencies"
   | "toolProficiencies"
+  | "toolExpertise"
   | "skillProficiencies"
   | "languages"
   | "resistances"

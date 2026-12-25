@@ -133,11 +133,11 @@ test("a custom feat with scaled uses shows its bubble on the open character's sh
     {
       name: "Tireless Custom",
       text: "You keep going.",
-      id: "feat/tireless-custom/Tireless Custom",
+      id: "feat/tireless-custom",
       source: { kind: "feat", key: "tireless-custom" },
       level: null,
       type: "bonus action",
-      uses: { amount: 3, recharge: "Short rest", units: "orcpub.dnd.e5.units/short-rest", name: "Tireless Custom", spent: 0 },
+      uses: { amount: 3, recharge: "Short rest", units: "short-rest", name: "Tireless Custom", spent: 0 },
     },
   ]);
   render(<CharacterSheet sheet={sheet} />);

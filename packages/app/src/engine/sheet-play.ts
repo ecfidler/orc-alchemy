@@ -8,10 +8,11 @@ import type { AddOption, CustomFields } from "../items/item-adds.ts";
 import type { UsesByHand } from "../items/item-changes.ts";
 import type { CostSpend } from "../resources/sheet-resources.ts";
 import type { ConcentrationNote, ConditionAction } from "./conditions.ts";
+import type { DeathSaves } from "./engine-2014.ts";
 import type { FeaturesRecord } from "./features-record.ts";
 import type { HitDiceAction } from "./hit-dice.ts";
 import type { HitPointAction } from "./hit-points.ts";
-import type { AcPick, DeathSaves } from "./play.ts";
+import type { AcPick } from "./play.ts";
 
 /** The note of a new level (ORC-607): its text, its Undo and its X. */
 export interface LevelUpNote {

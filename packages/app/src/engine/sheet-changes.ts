@@ -7,14 +7,20 @@ import { type Replaced, type SpellLine, spellChanges } from "./sheet-changes-spe
 import { allFeatures } from "./sheet-features.ts";
 import { ABILITY_NAMES } from "./sheet-text.ts";
 import type { SpellLookup } from "./spell-records.ts";
-import { type TextPiece, textChanges } from "./text-changes.ts";
 
-/** A feature that the character had and whose text changes. */
+/** A fact of a feature with its value before and after the level. `old` is null for a fact that the level gives. */
+export interface FactChange {
+  label: string;
+  old: string | null;
+  new: string;
+}
+
+/** A feature that the character had and whose facts change. */
 export interface ScaledFeature {
   /** The feature after the level. */
   feature: SheetFeature;
-  /** Its new text, with the old words. */
-  pieces: TextPiece[];
+  /** The facts that change. */
+  facts: FactChange[];
 }
 
 /** The new names of a kind of proficiency, or of the resistances and immunities. */
@@ -33,17 +39,17 @@ export interface SheetChanges {
 }
 
 /**
- * The changes from one sheet to the other. `lookup` gives the names of the spells and the damage of the attack cantrips
- * of a 2014 character. It is null for a 2024 sheet, whose spells have their names and have no rows in Attacks. A pick
- * that replaced another is in the line of the replacement only.
+ * The changes from one sheet to the other. `lookup` gives the names of the spells of a 2014 character. It is null for
+ * a 2024 sheet, whose spells have their names. A pick that replaced another is in the line of the replacement only.
  */
 export function sheetChanges(before: Sheet, after: Sheet, lookup: SpellLookup | null, replaced: readonly Replaced[] = []): SheetChanges {
   const features = featurePairs(before, after);
+  const numbers = numberChanges(before, after);
   return {
     newFeatures: newFeatures(before, after, features).filter((feature) => !replaced.some((r) => isReplacement(feature, r))),
-    scaledFeatures: scaledFeatures(after, features),
+    scaledFeatures: scaledFeatures(after, features, numbers),
     spells: spellChanges(before, after, lookup, replaced),
-    numbers: numberChanges(before, after, lookup),
+    numbers,
     proficiencies: proficiencyChanges(before, after),
   };
 }
@@ -70,19 +76,30 @@ function newFeatures(before: Sheet, after: Sheet, features: readonly FeaturePair
   return [...features, ...attacks].flatMap(([old, now]) => (old || isChoice(now, after) ? [] : [now]));
 }
 
+/** The facts whose change is always a line of Numbers: the attacks, the speed, the hit point maximum and the damage of the Unarmed Strike. */
+export const FACTS_IN_NUMBERS: ReadonlySet<string> = new Set(["Attacks", "Speed bonus", "Extra hit points", "Damage"]);
+
+/** The label of a save DC. Its change can be in Numbers too. */
+export const SAVE_DC = "Save DC";
+
+/** True for a save DC that has the same change in Numbers, as the spell save DC of a cleric or the ki save DC of a monk. */
+const isSaveDcIn = (numbers: readonly NumberLine[], { label, old, new: now }: FactChange) =>
+  label === SAVE_DC && numbers.some((line) => /save dc$/i.test(line.label) && line.changes.some((change) => change.old === old && change.new === now));
+
 /**
- * The features whose text changes. A feature that a resource replaces, and a feature that is also a special attack, are
- * in Numbers. A count that changes is there too, so a text whose only change is its count is not here, and a text with
- * more changes marks only the others.
+ * The features whose facts change. A feature that a resource replaces, and a feature that is also a special attack, are
+ * in Numbers. A count that changes is there too.
  */
-function scaledFeatures(after: Sheet, features: readonly FeaturePair[]): ScaledFeature[] {
+function scaledFeatures(after: Sheet, features: readonly FeaturePair[], numbers: readonly NumberLine[]): ScaledFeature[] {
   const inNumbers = new Set(after.resources?.replaced);
   const attacks = new Set(after.specialAttacks.map((a) => a.name));
   return features.flatMap(([old, feature]) => {
-    if (!old || old.text === feature.text || inNumbers.has(feature.id) || attacks.has(feature.name)) return [];
-    const counts = old.uses && feature.uses ? ([String(old.uses.amount), String(feature.uses.amount)] as const) : undefined;
-    const pieces = textChanges(old.text, feature.text, counts);
-    return pieces.some((piece) => piece.kind === "change") ? [{ feature, pieces }] : [];
+    if (!old || inNumbers.has(feature.id) || attacks.has(feature.name)) return [];
+    const facts = (feature.facts ?? []).flatMap(({ label, value }): FactChange[] => {
+      const change = { label, old: old.facts?.find((fact) => fact.label === label)?.value ?? null, new: value };
+      return change.old === value || FACTS_IN_NUMBERS.has(label) || isSaveDcIn(numbers, change) ? [] : [change];
+    });
+    return facts.length > 0 ? [{ feature, facts }] : [];
   });
 }
 

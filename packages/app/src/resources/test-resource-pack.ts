@@ -5,9 +5,8 @@
 // first.
 import { engine, type Homebrew, type StrictEntity } from "../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../engine/new-character.ts";
-import { type Sheet, toSheet } from "../engine/sheet.ts";
+import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import { AMOUNT_KEY, COST_KEY, PICK_COSTS_KEY, RESOURCES_KEY } from "./pack-keys.ts";
-import { readPackResources } from "./pack-resources.ts";
 
 /** The name of the test pack. */
 export const PACK = "Steamworks";
@@ -138,9 +137,7 @@ export function packCharacter(
   return entity;
 }
 
-/** The sheet of a character with the test pack loaded (or `homebrew`), as the sheet page builds it with the sheet content of the packs. */
+/** The sheet of a character with the test pack loaded (or `homebrew`). */
 export function packSheetOf(entity: StrictEntity, homebrew: Homebrew = resourceHomebrew()): Sheet {
-  const { built, selections } = engine().evaluate(entity, { homebrew });
-  const content = { itemNames: new Map(), languageNames: new Map(), weaponDice: new Map(), packResources: readPackResources(homebrew) };
-  return toSheet(built, entity, content, selections);
+  return sheetOf(entity, { homebrew });
 }

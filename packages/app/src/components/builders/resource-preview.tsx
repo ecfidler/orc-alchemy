@@ -65,7 +65,7 @@ export function exampleResource(
   return {
     entry: { resource, count, spent: left },
     options: resource.options.flatMap((id) => shown.filter((f) => f.id === id).slice(0, 1)),
-    resources: { ...built, spent: { [count.id]: left }, oldKeys: [] },
+    resources: { ...built, spent: { [count.id]: left } },
     note: picksNote(features.filter((f) => resource.options.includes(f.id))),
   };
 }

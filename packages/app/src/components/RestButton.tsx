@@ -5,7 +5,8 @@
 // applies a rest as one sheet change.
 import { Menu } from "@orc-alchemy/ui";
 import { type ReactNode, useRef, useState } from "react";
-import { dawnUses, REST_NAMES, type RestAction, type RestKind, restKinds } from "../engine/rest.ts";
+import type { RestKind } from "../engine/engine-2014.ts";
+import { dawnRest, REST_NAMES, type RestAction, restKinds } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { DawnDialog, LongRestDialog } from "./LongRestDialog.tsx";
 import type { RestDialogProps } from "./RestDialog.tsx";
@@ -45,7 +46,7 @@ export function RestButton({ sheet, onRest, onOpen, onRefusal, random }: RestBut
   // Each open mounts the dialog again, so it starts with no picks and reads the sheet of now.
   const [opens, setOpens] = useState(0);
   const RestKindDialog = kind && DIALOGS[kind];
-  const dawnSpent = dawnUses(sheet).some((use) => use.spent > 0);
+  const dawnSpent = dawnRest(sheet).uses.some((use) => use.spent > 0);
   return (
     <>
       <Menu

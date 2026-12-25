@@ -1,68 +1,57 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
-import {
-  asksFirst,
-  type CastAction,
-  type CastSlots,
-  type CastSpell,
-  type CastState,
-  castChoices,
-  castSlots,
-  castStatus,
-  concentrationQuestion,
-  INVOCATION_SPELLS,
-} from "./cast.ts";
+import { asksFirst, type CastAction, type CastSpell, castChoices, castStatus, concentrationQuestion } from "./cast.ts";
 import { loadEngine, type StrictEntity } from "./engine.ts";
-import { toSheet } from "./sheet.ts";
-import { type FeatureUses, featureUses } from "./sheet-features.ts";
+import { type Built2014, type CastWay, engine2014, type PlayState } from "./engine-2014.ts";
+import { type SpellUses, sheetOf } from "./sheet.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { loadSpellContent, type SpellContent } from "./spells.ts";
+import { testCharacter } from "./test-play.ts";
 
 let srd: SpellContent;
 beforeAll(async () => {
+  await loadEngine();
   srd = await loadSpellContent();
 });
 const record = (key: string): SpellRecord => srd.get(key)!;
 
-/** A known spell of a class that does not prepare, such as a sorcerer. */
-const known = (key: string, level: number, more: Partial<CastSpell> = {}): CastSpell => ({
+/** The slots of a character, and the ones that are spent. */
+interface Slots {
+  regular?: readonly number[];
+  pact?: Built2014["pactSlots"];
+  spent?: PlayState["slotsSpent"];
+}
+
+/** The ways to cast a known spell of this level with these slots. */
+function slotWays(level: number, { regular = [], pact = null, spent = { regular: {}, pact: 0 } }: Slots): CastWay[] {
+  const character = testCharacter({ slotsSpent: spent }, { spellSlots: [...regular], pactSlots: pact });
+  return engine2014()
+    .slotPools(character.play, character, level)
+    .map(({ kind, level: slot, left }) => ({ kind: "slot", pool: kind, level: slot, left }));
+}
+
+/** A known spell that a slot can cast. */
+const known = (key: string, level: number, slots: Slots, more: Partial<CastSpell> = {}): CastSpell => ({
   key,
   level,
-  source: "Sorcerer",
-  prepared: false,
   castNote: null,
+  ways: slotWays(level, slots),
   ...more,
 });
 
-/** The play state of a cast: the slots, the concentration mark and the uses of the features. */
-const state = (slots: CastSlots, concentration: string | null = null, uses: readonly FeatureUses[] = []): CastState => ({ slots, concentration, uses });
-
-const CASTERS: CastSlots["casters"] = [
-  { name: "Sorcerer", ability: "cha", saveDc: 13, attackBonus: 5, prepares: false, canPrepare: null },
-  { name: "Wizard", ability: "int", saveDc: 13, attackBonus: 5, prepares: true, canPrepare: 8 },
-  { name: "Warlock", ability: "cha", saveDc: 13, attackBonus: 5, prepares: false, canPrepare: null },
-];
-
 /** Slots of a sorcerer 5: 4 1st, 3 2nd and 2 3rd. `spent` gives the spent slots of each level. */
-const sorcerer = (spent: [number, number, number] = [1, 1, 0]): CastSlots => ({
-  slots: [
-    { level: 1, count: 4, spent: spent[0] },
-    { level: 2, count: 3, spent: spent[1] },
-    { level: 3, count: 2, spent: spent[2] },
-  ],
-  pact: null,
-  casters: CASTERS,
+const sorcerer = (spent: readonly [number, number, number] = [1, 1, 0]): Slots => ({
+  regular: [4, 3, 2],
+  spent: { regular: { 1: spent[0], 2: spent[1], 3: spent[2] }, pact: 0 },
 });
-
 /** A wizard 5 / warlock 3: other slots 1st to 3rd, and 2 pact slots of the 2nd level. */
-const wizardWarlock = (pactSpent = 0): CastSlots => ({ ...sorcerer(), pact: { slotLevel: 2, count: 2, spent: pactSpent } });
-
+const wizardWarlock = (pactSpent = 0): Slots => ({ ...sorcerer(), pact: { level: 2, count: 2 }, spent: { regular: { 1: 1, 2: 1 }, pact: pactSpent } });
 /** A warlock 11: only pact slots, 3 of the 5th level. */
-const warlock = (spent = 1): CastSlots => ({ slots: [], pact: { slotLevel: 5, count: 3, spent }, casters: CASTERS });
+const warlock = (spent = 1): Slots => ({ pact: { level: 5, count: 3 }, spent: { regular: {}, pact: spent } });
 
 test("Cast spends a slot of the spell level; the menu lists each higher level with its calculated amount and the slots left", () => {
-  expect(castChoices(known("burning-hands", 1), record("burning-hands"), state(sorcerer()))).toEqual({
+  expect(castChoices(known("burning-hands", 1, sorcerer()), record("burning-hands"), null)).toEqual({
     kind: "slots",
     main: { group: 1, level: 1, left: 3 },
     menu: [
@@ -76,20 +65,20 @@ test("Cast spends a slot of the spell level; the menu lists each higher level wi
 });
 
 test("a level with no slot left is disabled and says 'none left'; a level with no slots is not in the menu", () => {
-  const control = castChoices(known("magic-missile", 1), record("magic-missile"), state(sorcerer([1, 3, 0])));
+  const control = castChoices(known("magic-missile", 1, sorcerer([1, 3, 0])), record("magic-missile"), null);
   expect(control.kind === "slots" && control.menu?.map((entry) => [entry.label, entry.amount, entry.leftText, entry.left])).toEqual([
     ["2nd level", "+1 dart", "none left", 0],
     ["3rd level", "+2 darts", "2 left", 2],
   ]);
   // A 2nd-level spell lists no 1st level.
-  const hold = castChoices(known("hold-person", 2), record("hold-person"), state(sorcerer()));
+  const hold = castChoices(known("hold-person", 2, sorcerer()), record("hold-person"), null);
   expect(hold.kind === "slots" && [hold.main?.level, hold.menu?.map((entry) => entry.label)]).toEqual([2, ["3rd level"]]);
 });
 
 test("with no slot of the spell level left, Cast is disabled and the menu works; with none of the spell level or higher, both are disabled", () => {
-  const low = castChoices(known("burning-hands", 1), record("burning-hands"), state(sorcerer([4, 1, 0])));
+  const low = castChoices(known("burning-hands", 1, sorcerer([4, 1, 0])), record("burning-hands"), null);
   expect(low.kind === "slots" && [low.main?.left, low.none, low.hint]).toEqual([0, false, "No 1st-level slot left. Pick a higher level."]);
-  const none = castChoices(known("burning-hands", 1), record("burning-hands"), state(sorcerer([4, 3, 2])));
+  const none = castChoices(known("burning-hands", 1, sorcerer([4, 3, 2])), record("burning-hands"), null);
   expect(none.kind === "slots" && [none.none, none.hint]).toEqual([true, "Each slot that can cast this spell is spent."]);
 });
 
@@ -99,13 +88,13 @@ test("the app never spends a slot of a higher level without a choice: Cast spend
     [4, 0, 0],
     [4, 3, 0],
   ] as const) {
-    const control = castChoices(known("burning-hands", 1), record("burning-hands"), state(sorcerer([...spent])));
+    const control = castChoices(known("burning-hands", 1, sorcerer([...spent])), record("burning-hands"), null);
     expect(control.kind === "slots" && control.main?.level).toBe(1);
   }
 });
 
 test("with only one slot level that can cast the spell, the control is a plain Cast button with no menu", () => {
-  expect(castChoices(known("fireball", 3), record("fireball"), state(sorcerer()))).toEqual({
+  expect(castChoices(known("fireball", 3, sorcerer()), record("fireball"), null)).toEqual({
     kind: "slots",
     main: { group: 3, level: 3, left: 2 },
     menu: null,
@@ -113,12 +102,12 @@ test("with only one slot level that can cast the spell, the control is a plain C
     hint: "3rd-level slot · 2 left",
     menuText: null,
   });
-  const spent = castChoices(known("fireball", 3), record("fireball"), state(sorcerer([0, 0, 2])));
+  const spent = castChoices(known("fireball", 3, sorcerer([0, 0, 2])), record("fireball"), null);
   expect(spent.kind === "slots" && [spent.none, spent.hint]).toEqual([true, "3rd-level slot · none left"]);
 });
 
 test("pact slots and other slots: Cast spends an other slot, and the menu has 'Pact (2nd)' when the pact level is the spell level or higher", () => {
-  const missile = castChoices(known("magic-missile", 1), record("magic-missile"), state(wizardWarlock()));
+  const missile = castChoices(known("magic-missile", 1, wizardWarlock()), record("magic-missile"), null);
   expect(missile.kind === "slots" && [missile.main?.group, missile.menu?.map((entry) => [entry.label, entry.amount, entry.leftText])]).toEqual([
     1,
     [
@@ -127,19 +116,18 @@ test("pact slots and other slots: Cast spends an other slot, and the menu has 'P
       ["Pact (2nd)", "+1 dart", "2 left"],
     ],
   ]);
-  const hold = castChoices(known("hold-person", 2), record("hold-person"), state(wizardWarlock(1)));
+  const hold = castChoices(known("hold-person", 2, wizardWarlock(1)), record("hold-person"), null);
   expect(hold.kind === "slots" && hold.menu?.map((entry) => [entry.label, entry.amount, entry.leftText])).toEqual([
     ["3rd level", "+1 humanoid", "2 left"],
     ["Pact (2nd)", "", "1 left"],
   ]);
   // A 3rd-level spell: the pact slots are of a lower level, so they are not in the menu.
-  const fireball = castChoices(known("fireball", 3), record("fireball"), state(wizardWarlock()));
+  const fireball = castChoices(known("fireball", 3, wizardWarlock()), record("fireball"), null);
   expect(fireball.kind === "slots" && fireball.menu).toBeNull();
-  expect(castSlots(wizardWarlock(), 3)).toEqual([{ group: 3, level: 3, left: 2 }]);
 });
 
 test("a warlock with no other slots: Cast spends a pact slot, with no menu, and the hint has the amount at the pact level", () => {
-  expect(castChoices(known("hellish-rebuke", 1, { source: "Warlock" }), record("hellish-rebuke"), state(warlock()))).toEqual({
+  expect(castChoices(known("hellish-rebuke", 1, warlock()), record("hellish-rebuke"), null)).toEqual({
     kind: "slots",
     main: { group: "pact", level: 5, left: 2 },
     menu: null,
@@ -147,18 +135,18 @@ test("a warlock with no other slots: Cast spends a pact slot, with no menu, and 
     hint: "Pact slot (5th) · 2 left · +4d10 at 5th level",
     menuText: null,
   });
-  const bare = castChoices(known("misty-step", 2, { source: "Warlock" }), record("misty-step"), state(warlock(3)));
+  const bare = castChoices(known("misty-step", 2, warlock(3)), record("misty-step"), null);
   expect(bare.kind === "slots" && [bare.none, bare.hint]).toEqual([true, "Pact slot (5th) · none left"]);
 });
 
 test("a spell with other words shows its text at the bottom of the menu, and its entries have no amount", () => {
-  const control = castChoices(known("magic-weapon", 2), record("magic-weapon"), state(sorcerer()));
+  const control = castChoices(known("magic-weapon", 2, sorcerer()), record("magic-weapon"), null);
   expect(control.kind === "slots" && [control.menu?.map((entry) => entry.amount), control.menuText?.slice(0, 40)]).toEqual([
     [""],
     "When you cast this spell using a spell s",
   ]);
   // A spell with no "At Higher Levels" text: entries with no amount, and no text.
-  const step = castChoices(known("misty-step", 2), record("misty-step"), state(sorcerer()));
+  const step = castChoices(known("misty-step", 2, sorcerer()), record("misty-step"), null);
   expect(step.kind === "slots" && [step.menu?.map((entry) => entry.amount), step.menuText]).toEqual([[""], null]);
 });
 
@@ -172,44 +160,46 @@ test("the amount counts the levels above the base level of the text, not above t
     description:
       "A surge of force.\nAt Higher Levels. When you cast this spell using a spell slot of 3rd level or higher, the damage increases by 1d6 for each slot level above 2nd.",
   };
-  const control = castChoices(known("pack-surge", 1), surge, state(sorcerer()));
+  const control = castChoices(known("pack-surge", 1, sorcerer()), surge, null);
   expect(control.kind === "slots" && control.menu?.map((entry) => [entry.label, entry.amount])).toEqual([
     ["2nd level", ""],
     ["3rd level", "+1d6"],
   ]);
   // With no ordinal after "above", the levels count from the spell level.
   const plain = castChoices(
-    known("pack-surge", 1),
+    known("pack-surge", 1, sorcerer()),
     { ...surge, description: "A surge of force.\nAt Higher Levels. The damage increases by 1d6 for each slot level above." },
-    state(sorcerer()),
+    null,
   );
   expect(plain.kind === "slots" && plain.menu?.map((entry) => entry.amount)).toEqual(["+1d6", "+2d6"]);
 });
 
-test("a cantrip, an at-will spell and an unprepared spell of a class that prepares have no Cast button", () => {
-  const slots = sorcerer();
-  expect(castChoices(known("fire-bolt", 0), record("fire-bolt"), state(slots))).toEqual({ kind: "none" });
-  expect(castChoices(known("mage-armor", 1, { castNote: "at will" }), record("mage-armor"), state(slots))).toEqual({ kind: "none" });
-  expect(castChoices(known("shield", 1, { source: "Wizard", prepared: false }), record("shield"), state(slots))).toEqual({ kind: "none" });
-  expect(castChoices(known("shield", 1, { source: "Wizard", prepared: true }), record("shield"), state(slots)).kind).toBe("slots");
-  // A ritual cast has no control.
-  expect(castChoices(known("alarm", 1, { castNote: "ritual only" }), record("alarm"), state(slots))).toEqual({ kind: "none" });
-  // A spell with no slot of its level or higher.
-  expect(castChoices(known("cone-of-cold", 5), record("cone-of-cold"), state(slots))).toEqual({ kind: "none" });
+/** A spell that spends nothing, with this reason. */
+const free = (key: string, level: number, reason: Extract<CastWay, { kind: "free" }>["reason"]) =>
+  known(key, level, {}, { ways: [{ kind: "free", reason }], castNote: reason === "at-will" ? "at will" : null });
+
+test("a cantrip, an at-will spell, a ritual cast and a spell that the character cannot cast have no Cast button", () => {
+  expect(castChoices(free("fire-bolt", 0, "cantrip"), record("fire-bolt"), null)).toEqual({ kind: "none" });
+  expect(castChoices(free("mage-armor", 1, "at-will"), record("mage-armor"), null)).toEqual({ kind: "none" });
+  expect(castChoices(free("alarm", 1, "ritual"), record("alarm"), null)).toEqual({ kind: "none" });
+  // An unprepared spell, or a spell with no slot of its level or higher, has no way.
+  expect(castChoices(known("shield", 1, {}), record("shield"), null)).toEqual({ kind: "none" });
+  expect(castChoices(known("cone-of-cold", 5, sorcerer()), record("cone-of-cold"), null)).toEqual({ kind: "none" });
 });
 
 test("a cantrip or an at-will spell that needs concentration has the Concentrate button", () => {
-  expect(castChoices(known("guidance", 0), record("guidance"), state(sorcerer()))).toEqual({
+  const guidance = free("guidance", 0, "cantrip");
+  expect(castChoices(guidance, record("guidance"), null)).toEqual({
     kind: "concentrate",
     active: false,
     hint: "Marks you as concentrating. It spends no spell slot.",
   });
-  expect(castChoices(known("guidance", 0), record("guidance"), state(sorcerer(), "guidance"))).toEqual({
+  expect(castChoices(guidance, record("guidance"), "guidance")).toEqual({
     kind: "concentrate",
     active: true,
     hint: "You are concentrating on this spell.",
   });
-  expect(castChoices(known("levitate", 2, { castNote: "at will" }), record("levitate"), state(sorcerer())).kind).toBe("concentrate");
+  expect(castChoices(free("levitate", 2, "at-will"), record("levitate"), null).kind).toBe("concentrate");
 });
 
 const bless: CastAction = { kind: "slot", key: "bless", name: "Bless", level: 1, group: 1, concentration: true };
@@ -238,18 +228,18 @@ test("the status says what the cast did, with the level only for a higher level"
 
 // A spell with its own uses (ORC-321).
 
-const LONG_REST = "orcpub.dnd.e5.units/long-rest";
-const ARCANUM_KEY = "class/warlock/Mystic Arcanum";
-const FATES_KEY = "class/warlock/Eldritch Invocation: Thief of Five Fates";
-const arcanum = (spent = 0, amount = 1): FeatureUses => ({ id: ARCANUM_KEY, amount, recharge: "Long rest", units: LONG_REST, name: "Mystic Arcanum", spent });
-const fates = (spent = 0): FeatureUses => ({
-  id: FATES_KEY,
-  amount: 1,
-  recharge: "Long rest",
-  units: LONG_REST,
-  name: "Eldritch Invocation: Thief of Five Fates",
-  spent,
-});
+const ARCANUM_KEY = "class/warlock/mystic-arcanum-spell-level-6/circle-of-death";
+const FATES_KEY = "class/warlock/invocation/thief-of-five-fates";
+const perLongRest = { recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest" };
+
+/** A spell with uses of its own, with a pact slot or not. */
+const own = (key: string, uses: Pick<SpellUses, "id" | "name"> & { amount?: number; left: number }, pact: { level: number; left: number } | null = null) => {
+  const { id, name, left, amount = 1 } = uses;
+  const way: CastWay = { kind: "uses", id, level: pact?.level ?? 6, left, pactSlotsLeft: pact?.left ?? null };
+  return known(key, pact ? 1 : 6, {}, { castNote: "once per long rest", uses: { ...perLongRest, id, name, amount, spent: amount - left }, ways: [way] });
+};
+const arcanum = (left: number, amount = 1) => own("circle-of-death", { id: ARCANUM_KEY, name: "Mystic Arcanum", left, amount });
+const fates = (left: number, slotsLeft: number) => own("bane", { id: FATES_KEY, name: "Thief of Five Fates", left }, { level: 5, left: slotsLeft });
 
 const KEY = "~:orcpub.entity.strict/key";
 type Node = Record<string, unknown>;
@@ -268,49 +258,53 @@ function selectionOptions(node: unknown, key: string): Node[] | null {
 /** Warlock 20 (e2e/warlock-20.strict.json): a tiefling with pact slots of the 5th level. */
 const warlock20 = (): StrictEntity => JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-20.strict.json"), "utf8"));
 
-/** The known spells of a built strict entity with their levels, the uses of its features, and its spellcasting. */
-async function built(entity: StrictEntity) {
-  const sheet = toSheet((await loadEngine()).evaluate(entity).built, entity);
-  const spells = sheet.spellcasting!.byLevel.flatMap((level) => level.spells.map((spell) => ({ ...spell, level: level.level })));
-  return { spells, uses: featureUses(sheet), slots: sheet.spellcasting! };
-}
+/** The spells with their levels that a pact slot and a use cast, or a use alone. */
+const useSpells = (entity: StrictEntity, pact: boolean) =>
+  sheetOf(entity).spellcasting!.byLevel.flatMap(({ level, spells }) =>
+    spells.flatMap((spell) => {
+      const choices = castChoices({ ...spell, level }, record(spell.key), null);
+      return choices.kind === "uses" && choices.pact === pact ? [{ spell, choices }] : [];
+    }),
+  );
 
-test("each row of the invocation table: with only that invocation, only its spell has a 'once per' note, and Cast links to that feature", async () => {
-  expect(Object.keys(INVOCATION_SPELLS)).toHaveLength(6);
-  for (const [key, feature] of Object.entries(INVOCATION_SPELLS)) {
-    // The invocation key from the feature name: "Eldritch Invocation: Sign of Ill Omen" is "sign-of-ill-omen".
-    const invocation = feature.replace("Eldritch Invocation: ", "").toLowerCase().replaceAll(" ", "-");
-    const entity = warlock20();
-    const options = selectionOptions(entity, "~:eldritch-invocations")!;
-    options.splice(0, options.length, { [KEY]: `~:${invocation}` });
-    const { spells, uses, slots } = await built(entity);
-    // The spells of the table with a "once per" note: only the spell of this row.
-    const oncePer = spells.filter((s) => s.key in INVOCATION_SPELLS && /^once per /.test(s.castNote ?? "")).map((s) => s.key);
-    expect([feature, oncePer]).toEqual([feature, [key]]);
-    expect(uses.find((u) => u.name === feature)).toMatchObject({ name: feature, amount: 1 });
-    const spell = spells.find((s) => s.key === key && s.castNote !== null)!;
-    expect(castChoices(spell, record(key), state(slots, null, uses))).toMatchObject({
-      kind: "uses",
-      feature: uses.find((u) => u.name === feature)?.id,
-      pact: true,
-      disabled: false,
-    });
-  }
+/** The spell of each invocation that a cast spends with a pact slot, by the key of the invocation. */
+const INVOCATION_SPELLS = {
+  "bewitching-whispers": "compulsion",
+  "dreadful-word": "confusion",
+  "mire-the-mind": "slow",
+  "minions-of-chaos": "conjure-elemental",
+  "sculptor-of-flesh": "polymorph",
+  "sign-of-ill-omen": "bestow-curse",
+  "thief-of-five-fates": "bane",
+};
+
+test.each(Object.entries(INVOCATION_SPELLS))("with only the invocation %s, only its spell spends a use and a pact slot", (invocation, key) => {
+  const entity = warlock20();
+  const options = selectionOptions(entity, "~:eldritch-invocations")!;
+  options.splice(0, options.length, { [KEY]: `~:${invocation}` });
+  const [found, ...others] = useSpells(entity, true);
+  expect([found?.spell.key, others]).toEqual([key, []]);
+  expect(found?.spell.uses).toMatchObject({ amount: 1, spent: 0, recharge: "Long rest" });
+  expect(found?.choices).toMatchObject({ feature: found?.spell.uses?.id, disabled: false });
 });
 
-test("the tiefling race spells cast with a slot: Hellish Rebuke and Darkness of the source 'Tiefling' have no cast note", async () => {
-  const { spells, uses, slots } = await built(warlock20());
-  for (const key of ["hellish-rebuke", "darkness"]) {
-    const spell = spells.find((s) => s.key === key && s.source === "Tiefling")!;
-    expect([key, spell.castNote]).toEqual([key, null]);
-    expect(castChoices(spell, record(key), state(slots, null, uses))).toMatchObject({ kind: "slots", main: { group: "pact", level: 5 } });
-  }
+// The SRD: "Once you cast the spell, you can't cast it again until you finish a long rest", with no slot (ORC-494). A
+// Mystic Arcanum is one spell of each level, and each one has its own use (ORC-542).
+test("the tiefling race spells and each Mystic Arcanum spell cast with their own use, and no slot", () => {
+  const own = useSpells(warlock20(), false);
+  expect(own.map(({ spell, choices }) => [spell.key, choices.kind === "uses" && choices.hint])).toEqual([
+    ["hellish-rebuke", "Spends Tiefling (1 of 1 left)."],
+    ["darkness", "Spends Tiefling (1 of 1 left)."],
+    ["mass-suggestion", "Spends Mystic Arcanum (1 of 1 left)."],
+    ["etherealness", "Spends Mystic Arcanum (1 of 1 left)."],
+    ["glibness", "Spends Mystic Arcanum (1 of 1 left)."],
+    ["imprisonment", "Spends Mystic Arcanum (1 of 1 left)."],
+  ]);
+  expect(new Set(own.map(({ spell }) => spell.uses?.id)).size).toBe(own.length);
 });
 
-test("a spell with the cast note 'uses Mystic Arcanum' spends a use of Mystic Arcanum, a pack spell too; with no use left Cast is disabled", () => {
-  const slots = warlock();
-  const spell = known("circle-of-death", 6, { source: "Warlock", castNote: "uses Mystic Arcanum" });
-  expect(castChoices(spell, record("circle-of-death"), state(slots, null, [fates(), arcanum()]))).toEqual({
+test("a spell with its own use spends it, a pack spell too; with no use left Cast is disabled", () => {
+  expect(castChoices(arcanum(1), record("circle-of-death"), null)).toEqual({
     kind: "uses",
     feature: ARCANUM_KEY,
     label: "Mystic Arcanum",
@@ -318,14 +312,9 @@ test("a spell with the cast note 'uses Mystic Arcanum' spends a use of Mystic Ar
     disabled: false,
     hint: "Spends Mystic Arcanum (1 of 1 left).",
   });
-  // A pack spell with the same note, and no record: the link is the cast note.
-  const pack = known("pack-spell", 7, { source: "Warlock", castNote: "uses Mystic Arcanum" });
-  expect(castChoices(pack, undefined, state(slots, null, [arcanum(1, 4)]))).toMatchObject({
-    kind: "uses",
-    disabled: false,
-    hint: "Spends Mystic Arcanum (3 of 4 left).",
-  });
-  expect(castChoices(spell, record("circle-of-death"), state(slots, null, [arcanum(1)]))).toMatchObject({
+  // A pack spell with no record.
+  expect(castChoices(arcanum(3, 4), undefined, null)).toMatchObject({ kind: "uses", disabled: false, hint: "Spends Mystic Arcanum (3 of 4 left)." });
+  expect(castChoices(arcanum(0), record("circle-of-death"), null)).toMatchObject({
     kind: "uses",
     disabled: true,
     hint: "Mystic Arcanum has no use left.",
@@ -333,8 +322,7 @@ test("a spell with the cast note 'uses Mystic Arcanum' spends a use of Mystic Ar
 });
 
 test("an invocation spell spends a use of its invocation and a pact slot; Cast is disabled when the use or the slot is not there", () => {
-  const bane = known("bane", 1, { source: "Warlock", castNote: "once per long rest" });
-  expect(castChoices(bane, record("bane"), state(warlock(1), null, [arcanum(), fates()]))).toEqual({
+  expect(castChoices(fates(1, 2), record("bane"), null)).toEqual({
     kind: "uses",
     feature: FATES_KEY,
     label: "Thief of Five Fates",
@@ -342,43 +330,20 @@ test("an invocation spell spends a use of its invocation and a pact slot; Cast i
     disabled: false,
     hint: "Spends Thief of Five Fates (1 left) and a pact slot (5th, 2 left).",
   });
-  expect(castChoices(bane, record("bane"), state(warlock(1), null, [fates(1)]))).toMatchObject({
-    disabled: true,
-    hint: "Thief of Five Fates has no use left.",
-  });
-  expect(castChoices(bane, record("bane"), state(warlock(3), null, [fates()]))).toMatchObject({ disabled: true, hint: "No pact slot left." });
-  // A pact slot below the spell level cannot cast it; with no pact slots at all, the same.
-  const curse = known("bestow-curse", 3, { source: "Warlock", castNote: "once per long rest" });
-  expect(castChoices(curse, record("bestow-curse"), state(wizardWarlock(), null, [{ ...fates(), name: INVOCATION_SPELLS["bestow-curse"] }]))).toMatchObject({
-    disabled: true,
-    hint: "No pact slot left.",
-  });
-  expect(castChoices(bane, record("bane"), state(sorcerer(), null, [fates()]))).toMatchObject({ disabled: true, hint: "No pact slot left." });
+  expect(castChoices(fates(0, 2), record("bane"), null)).toMatchObject({ disabled: true, hint: "Thief of Five Fates has no use left." });
+  expect(castChoices(fates(1, 0), record("bane"), null)).toMatchObject({ disabled: true, hint: "No pact slot left." });
 });
 
-test("a cast note with uses that the app cannot link has no Cast button, only the line", () => {
-  const slots = warlock();
+test("a cast note of uses with no count on the sheet has no Cast button, only the line", () => {
   const line = (name: string) => ({ kind: "unlinked", text: `This spell has its own uses (${name}). Spend the use on the sheet.` });
-  expect(castChoices(known("misty-step", 2, { castNote: "uses Fey Step" }), record("misty-step"), state(slots, null, [arcanum()]))).toEqual(line("Fey Step"));
-  expect(castChoices(known("misty-step", 2, { castNote: "once per long rest" }), record("misty-step"), state(slots))).toEqual(line("once per long rest"));
-  // A note that the app can link, but the sheet has no uses of its feature.
-  expect(castChoices(known("bane", 1, { castNote: "once per long rest" }), record("bane"), state(slots, null, [arcanum()]))).toEqual(
-    line("Thief of Five Fates"),
-  );
-  expect(castChoices(known("circle-of-death", 6, { castNote: "uses Mystic Arcanum" }), record("circle-of-death"), state(slots))).toEqual(
-    line("Mystic Arcanum"),
-  );
-  // A spell of the table with another note is not an invocation spell: the line has the note.
-  expect(castChoices(known("bane", 1, { castNote: "uses Fey Step" }), record("bane"), state(slots, null, [fates()]))).toEqual(line("Fey Step"));
+  const choices = (castNote: string) => castChoices(known("misty-step", 2, warlock(), { castNote }), record("misty-step"), null);
+  expect(choices("uses Fey Step")).toEqual(line("Fey Step"));
+  expect(choices("once per long rest")).toEqual(line("once per long rest"));
 });
 
 test("a cast note that is not 'at will', a ritual cast, 'uses …' or 'once per …' gives no control, as before ORC-321", () => {
-  const slots = warlock();
   for (const castNote of ["Tiefling", "3/day", "self only", "once"]) {
-    expect([castNote, castChoices(known("misty-step", 2, { castNote }), record("misty-step"), state(slots, null, [arcanum()]))]).toEqual([
-      castNote,
-      { kind: "none" },
-    ]);
+    expect([castNote, castChoices(known("misty-step", 2, warlock(), { castNote }), record("misty-step"), null)]).toEqual([castNote, { kind: "none" }]);
   }
 });
 

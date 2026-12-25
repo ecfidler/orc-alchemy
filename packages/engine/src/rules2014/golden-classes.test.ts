@@ -204,20 +204,20 @@ const SRD_GOLDEN_CASES: readonly SrdGoldenCase[] = [
     expectedFeatureUses: [
       { name: "Second Wind", amount: 1, recharge: "short-rest" },
       { name: "Action Surge", amount: 1, recharge: "short-rest" },
-      { name: "Arcane Recovery", amount: 1, recharge: "long-rest" },
+      { name: "Arcane Recovery", amount: 1, recharge: "dawn" },
     ],
   },
   {
     name: "wizard-1",
     subclasses: {},
     expectedFeatures: ["Arcane Recovery", "Keen Senses", "Fey Ancestry", "Trance", "Shelter of the Faithful"],
-    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "long-rest" }],
+    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "dawn" }],
   },
   {
     name: "wizard-5",
     subclasses: { wizard: "school-of-evocation" },
     expectedFeatures: ["Arcane Recovery", "Evocation Savant", "Sculpt Spells", "Gnome Cunning", "Artificer's Lore", "Tinker", "Shelter of the Faithful"],
-    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "long-rest" }],
+    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "dawn" }],
   },
   {
     name: "wizard-11",
@@ -233,7 +233,7 @@ const SRD_GOLDEN_CASES: readonly SrdGoldenCase[] = [
       "Infernal Legacy",
       "Shelter of the Faithful",
     ],
-    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "long-rest" }],
+    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "dawn" }],
   },
   {
     name: "wizard-20",
@@ -249,7 +249,7 @@ const SRD_GOLDEN_CASES: readonly SrdGoldenCase[] = [
       "Signature Spells",
       "Shelter of the Faithful",
     ],
-    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "long-rest" }],
+    expectedFeatureUses: [{ name: "Arcane Recovery", amount: 1, recharge: "dawn" }],
   },
 ];
 

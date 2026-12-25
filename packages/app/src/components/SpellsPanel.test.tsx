@@ -5,10 +5,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useState } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { engine, loadEngine } from "../engine/engine.ts";
+import { loadEngine } from "../engine/engine.ts";
 import type { SpellRef } from "../engine/sheet.ts";
-import { type KnownSpell, type Sheet, type Spellcasting, toSheet } from "../engine/sheet.ts";
+import { type KnownSpell, type Sheet, type Spellcasting, sheetOf } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
+import { withSpent } from "../engine/test-play.ts";
 import { SpellsPanel, type SpellsPanelProps } from "./SpellsPanel.tsx";
 import { asPhone } from "./test-phone.ts";
 
@@ -22,10 +23,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const ARCANUM = "class/warlock/mystic-arcanum-spell-level-6/flesh-to-stone";
+
 /** The Life cleric 9 of the e2e tests (pinned to the builder's calls in src/engine/spell-list.test.ts). */
 const cleric = (): Sheet => {
   const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
-  return toSheet(engine().evaluate(entity).built, entity);
+  return sheetOf(entity);
 };
 
 /** Renders the open panel in a router, as the sheet page does. */
@@ -87,7 +90,7 @@ test("on a phone the header has the three numbers with no frames, and the builde
 
 test("with two sources the header has the class line of each class, and a line of numbers for each source in place of the boxes", async () => {
   const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/warlock-10-sorcerer-9.strict.json"), "utf8"));
-  const dialog = await renderPanel(toSheet(engine().evaluate(entity).built, entity));
+  const dialog = await renderPanel(sheetOf(entity));
   expect(within(dialog).getByText("Warlock 10 / Sorcerer 9")).toBeTruthy();
   expect(dialog.querySelector(".ui-framed-box")).toBeNull();
   expect(within(within(dialog).getByRole("group", { name: "Sorcerer" })).getByRole("group", { name: "Spell save DC" }).textContent).toBe("16");
@@ -202,7 +205,8 @@ const known = (key: string, name: string): KnownSpell => ({
   name,
   source: "Hill Dwarf",
   ability: "wis",
-  alwaysPrepared: false,
+  prepareKind: "known",
+  ways: [],
   prepared: false,
   castNote: null,
 });
@@ -214,6 +218,7 @@ const dwarf = (spells: KnownSpell[], slots: Spellcasting["slots"] = []): Sheet =
     pact: null,
     casters: [{ name: "Hill Dwarf", ability: "wis", saveDc: 11, attackBonus: 3, prepares: false, canPrepare: null }],
     byLevel: [{ level: 1, spells }],
+    prepareCounts: [],
     knownModes: {},
   },
 });
@@ -421,4 +426,27 @@ test("a reopen starts again: the search is empty and the first spell is selected
   expect(rowNames(dialog)).toHaveLength(22);
   expect(row(dialog, "Guidance").getAttribute("aria-current")).toBe("true");
   expect(viewName(dialog)).toBe("Guidance");
+});
+
+test("a spell with uses of its own has its use bubble, whose circle spends the use and gives it back; the builder has none", async () => {
+  const warlock = (spent: number) => {
+    const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../fixtures/corpus/srd-warlock-11-gnome.strict.json"), "utf8"));
+    return sheetOf(withSpent(entity, ARCANUM, spent));
+  };
+  const at = { key: "flesh-to-stone", source: "Warlock" };
+  const onUses = vi.fn();
+  const bubble = (dialog: HTMLElement) => within(dialog).queryByRole("group", { name: "Mystic Arcanum" });
+  let dialog = await renderPanel(warlock(0), at, { onUses });
+  expect(bubble(dialog)!.textContent).toContain("Long rest");
+  fireEvent.click(within(bubble(dialog)!).getByRole("slider").querySelector("[data-circle], span")!);
+  expect(onUses).toHaveBeenLastCalledWith(ARCANUM, 1);
+  cleanup();
+  dialog = await renderPanel(warlock(1), at, { onUses });
+  fireEvent.keyDown(within(bubble(dialog)!).getByRole("slider"), { key: "ArrowLeft" });
+  expect(onUses).toHaveBeenLastCalledWith(ARCANUM, 0);
+  // A spell with no use of its own has no bubble.
+  cleanup();
+  expect(bubble(await renderPanel(warlock(0), { key: "eldritch-blast", source: "Warlock" }, { onUses }))).toBeNull();
+  cleanup();
+  expect(bubble(await renderPanel(warlock(0), at))).toBeNull();
 });

@@ -616,6 +616,8 @@ bun run test       # vitest
     and action, and hides its text, facts and unit. With `closedHidesTag`,
     as for a resource, a closed bubble hides its tag too. Styles:
     `src/paper.css` and `src/resource.css`.
+  - `FactLine`: the facts of a `UseBubble` alone (ORC-543), for an entry
+    with no uses. It takes `facts`.
   - `UseCount`: the count of a `UseBubble` with no outline, for one line
     of a list (ORC-561). It takes a `title`, `uses`, `spent`, a `unit`
     (lower case, for the reading of the circles and the name of the

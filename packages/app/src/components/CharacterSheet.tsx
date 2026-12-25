@@ -106,7 +106,7 @@ export function CharacterSheet({
   // On a narrow sheet the ability boxes go in three columns above the saves and skills.
   const abilitiesSection = <AbilitiesBlock sheet={sheet} play={play} highlight={highlight} />;
   const vitalsSection = <VitalsPanel sheet={sheet} preview={preview} narrow={narrow} play={play} />;
-  const attacksSection = <AttacksBox sheet={sheet} edition={edition} />;
+  const attacksSection = <AttacksBox sheet={sheet} />;
   // The box "Features & traits" with its tabs (ORC-472). A new character id is a new box, so it reads its open tab. In
   // layout F its list scrolls in the height of the window (ORC-473); a narrow sheet keeps the full list (ORC-481).
   // The name of an item row opens the Inventory with the item (ORC-562).

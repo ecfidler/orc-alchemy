@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { characterOf, currentId } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 
@@ -43,4 +44,10 @@ test("a write of no id removes the key", () => {
   const closed = setClosedIds(engine(), monk(), ["class/monk/Ki"]);
   expect(KEY in valuesOf(closed)).toBe(true);
   expect(KEY in valuesOf(setClosedIds(engine(), closed, []))).toBe(false);
+});
+
+test("an id of an older record reads as the id of the engine, and an id that no feature has stays (ORC-543)", () => {
+  const character = characterOf(monk());
+  const old = withRaw(monk(), ["class/monk/Flurry of Blows", "class/monk/flurry-of-blows", "resource/monk/ki", "class/gone/Old Feature"]);
+  expect(closedIds(old, (id) => currentId(character, id))).toEqual(["class/monk/flurry-of-blows", "resource/monk/ki", "class/gone/Old Feature"]);
 });

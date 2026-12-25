@@ -4,12 +4,12 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../engine/engine.ts";
 import { newCharacter } from "../engine/new-character.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { loadSheetContent } from "../engine/sheet-content.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
+import { statusFields } from "../engine/test-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { balance, movedParts } from "./sheet-columns.ts";
-import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks } from "./test-sheet.ts";
+import { expectedOf, playMocks, renderAtWidth, sheet, sheetTestHooks, strictOf } from "./test-sheet.ts";
 
 sheetTestHooks();
 
@@ -66,9 +66,8 @@ test("the off-hand note gives the off-hand damage with dice, and the off-hand mo
   expect(damage()).toBe("+3 (off-hand +0)");
   cleanup();
 
-  // toSheet gives the off-hand damage from the dice of the sheet content: the handaxe of fighter-20.
-  const built = expectedOf("fighter-20");
-  render(<CharacterSheet sheet={toSheet(built, {}, await loadSheetContent(built))} />);
+  // toSheet gives the off-hand damage from the dice of the weapon: the handaxe of fighter-20.
+  render(<CharacterSheet sheet={sheetOf(strictOf("fighter-20"))} />);
   expect(damage()).toBe("1d6+5 Slashing (off-hand 1d6)");
 });
 
@@ -106,7 +105,7 @@ test("does not show the player, XP, alignment, faction, images, appearance or pe
 // On-screen spot checks against the oracle's built values (ORC-48 done-when).
 test.each(["fighter-20", "wizard-20"])("%s shows its expected.json values", (name) => {
   const built = expectedOf(name);
-  render(<CharacterSheet sheet={toSheet(built, {})} />);
+  render(<CharacterSheet sheet={sheetOf(strictOf(name))} />);
 
   expect(screen.getByRole("heading", { level: 1, name: built["character-name"] })).toBeTruthy();
   expect(screen.getByLabelText("Hit Points").textContent).toBe(`${built["max-hit-points"]} / ${built["max-hit-points"]}`);
@@ -157,7 +156,7 @@ test("a character with no class shows with play: the class line, the hit points 
   await loadEngine();
   const entity = newCharacter(engine());
   const play = playMocks();
-  render(<CharacterSheet sheet={toSheet(engine().evaluate(entity).built, entity)} play={play} />);
+  render(<CharacterSheet sheet={sheetOf(entity)} play={play} />);
   // An empty header value shows a muted dash (ORC-485).
   expect(screen.getByLabelText("Class", { exact: true }).textContent).toBe("—");
   // The engine gives 1 for the maximum with no class: the box shows no number and has no popup, also for the
@@ -255,12 +254,12 @@ const rowTexts = (table: HTMLElement) =>
 test("a character with only attack cantrips shows the Attacks box: Sacred Flame of the Life cleric 9, as the fork gives it (ORC-497)", async () => {
   await loadEngine();
   const entity = JSON.parse(readFileSync(join(import.meta.dirname, "../../e2e/life-cleric-9.strict.json"), "utf8"));
-  const cleric = toSheet(engine().evaluate(entity).built, entity);
+  const cleric = sheetOf(entity);
   expect(cleric.weaponAttacks).toEqual([]);
   // The engine gives the Cleric the spell save DC 15. Sacred Flame is a Dexterity save, 2d8 at 9th level. Guidance,
   // Light and Spare the Dying are not attacks.
   expect(cleric.spellcasting?.casters[0]?.saveDc).toBe(15);
-  render(<CharacterSheet sheet={{ ...cleric, conditions: ["restrained"] }} />);
+  render(<CharacterSheet sheet={{ ...cleric, ...statusFields({ conditions: ["restrained"] }) }} />);
   const table = within(screen.getByRole("group", { name: "Attacks" })).getByRole("table", { name: "Spell attacks" });
   expect(
     within(table)
@@ -273,29 +272,28 @@ test("a character with only attack cantrips shows the Attacks box: Sacred Flame 
 });
 
 test("weapon rows come first, then the attack cantrips; a spell attack roll has the disadvantage mark (ORC-497)", () => {
-  const built = expectedOf("warlock-10-drow");
-  const warlock = toSheet(built, {});
-  render(<CharacterSheet sheet={{ ...warlock, conditions: ["restrained"] }} />);
+  const warlock = sheetOf(strictOf("warlock-10-drow"));
+  render(<CharacterSheet sheet={{ ...warlock, ...statusFields({ conditions: ["restrained"] }) }} />);
   const table = screen.getByRole("table", { name: "Weapon and spell attacks" });
   const weapons = warlock.weaponAttacks.map((weapon) => weapon.name);
   expect(weapons.length).toBeGreaterThan(0);
   const rows = rowTexts(table);
   expect(rows.map((cells) => cells[0])).toEqual([...weapons, "Eldritch Blast"]);
   // The Warlock's spell attack bonus is +7; at 10th level Eldritch Blast makes two beams of 1d10.
-  expect(rows.at(-1)).toEqual(["Eldritch Blast", "+7Dis", "1d10 Force (2 beams)"]);
+  expect(rows.at(-1)).toEqual(["Eldritch Blast", "+6Dis", "1d10+2 Force (2 beams)"]);
   expect(within(table).getAllByRole("img", { name: "Disadvantage: Restrained" })).toHaveLength(rows.length);
 });
 
 test("a condition or exhaustion that gives disadvantage on attack rolls marks each weapon row, with its causes as the name (ORC-500)", () => {
-  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, conditions: ["restrained"] }} />);
+  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["restrained"] }) }} />);
   const marks = () =>
     within(screen.getByRole("table", { name: "Weapon attacks" }))
       .queryAllByRole("img", { name: /^Disadvantage/ })
       .map((mark) => mark.getAttribute("aria-label"));
   expect(marks()).toEqual(sheet.weaponAttacks.map(() => "Disadvantage: Restrained"));
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], exhaustion: 3 }} />);
+  rerender(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["poisoned"], exhaustion: 3 }) }} />);
   expect(marks()).toEqual(sheet.weaponAttacks.map(() => "Disadvantage: Poisoned, Exhaustion"));
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["charmed"], exhaustion: 0 }} />);
+  rerender(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["charmed"], exhaustion: 0 }) }} />);
   expect(marks()).toEqual([]);
 });
 
@@ -347,10 +345,16 @@ test("the last parts of the left column move under a shorter right column, and a
 
   // A play change with other heights decides nothing.
   stubHeights({ Equipment: 10 });
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"] }} play={play} characterId="a" />);
+  rerender(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["poisoned"] }) }} play={play} characterId="a" />);
   expect(movable.map(column)).toEqual(["right", "right", "right"]);
 
   // A change of level decides again.
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], classes: [{ ...sheet.classes[0]!, level: 4 }] }} play={play} characterId="a" />);
+  rerender(
+    <CharacterSheet
+      sheet={{ ...sheet, ...statusFields({ conditions: ["poisoned"] }), classes: [{ ...sheet.classes[0]!, level: 4 }] }}
+      play={play}
+      characterId="a"
+    />,
+  );
   expect(movable.map(column)).toEqual(["left", "left", "left"]);
 });

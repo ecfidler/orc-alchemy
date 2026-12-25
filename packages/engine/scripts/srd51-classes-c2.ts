@@ -262,7 +262,7 @@ export const WIZARD_CLASS: ClassRecord2014 = {
       "trait",
       "Once per day when you finish a short rest, recover expended spell slots with a combined level equal to or less than half your wizard level (rounded up), and none 6th level or higher.",
       {
-        uses: { amount: { kind: "number", value: 1 }, recharge: "long-rest" },
+        uses: { amount: { kind: "number", value: 1 }, recharge: "dawn" },
         effects: { shortRestRecovery: { kind: "arcane-recovery" } },
       },
     ),

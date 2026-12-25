@@ -10,6 +10,7 @@ import {
   fightingStyleChoice,
   languageChoiceSpec,
   NONE_EQUIP_OPTION,
+  ONCE_PER_TURN,
   type SkillKey2014,
   STANDARD_ASI_LEVELS,
   simpleMeleeWeaponSubchoice,
@@ -92,6 +93,8 @@ const FAVORED_ENEMY_HUMANOIDS: { key: string; name?: string; languages?: readonl
   { key: "lizardfolk", languages: ["draconic", "abyssal"] },
 ];
 
+const FAVORED_ENEMIES = { feature: "favored-enemy", label: "Favored enemies" };
+
 function favoredEnemyChoice(index: 1 | 2 | 3, level: number): ClassChoiceSpec2014 {
   const typeOptions: ClassOptionChoice2014[] = FAVORED_ENEMY_TYPES.map((entry) => ({
     key: entry.key,
@@ -122,6 +125,7 @@ function favoredEnemyChoice(index: 1 | 2 | 3, level: number): ClassChoiceSpec201
             min: 1,
             max: 1,
             multiselect: true,
+            pickFact: FAVORED_ENEMIES,
             ref: ["class", "ranger", "favored-enemy-type"],
             tags: ["class"],
             options: typeOptions,
@@ -139,6 +143,7 @@ function favoredEnemyChoice(index: 1 | 2 | 3, level: number): ClassChoiceSpec201
             min: 2,
             max: 2,
             multiselect: true,
+            pickFact: FAVORED_ENEMIES,
             ref: ["class", "ranger", "favored-enemy-race"],
             tags: ["class"],
             options: humanoidOptions,
@@ -159,6 +164,7 @@ function favoredTerrainChoice(level: number): ClassChoiceSpec2014 {
     min: 1,
     max: 1,
     multiselect: true,
+    pickFact: { feature: "natural-explorer", label: "Favored terrains" },
     ref: ["class", "ranger", "favored-terrain"],
     tags: level === 1 ? ["class", "ranger"] : ["class", "level", `level-${level}`],
     options: FAVORED_TERRAINS.map((key) => ({ key, name: key })),
@@ -291,6 +297,7 @@ export const RANGER_CLASS: ClassRecord2014 = {
       "Foe Slayer",
       "trait",
       "Once on each of your turns, you can add your Wisdom modifier to the attack roll or the damage roll of an attack you make against one of your favored enemies.",
+      { uses: ONCE_PER_TURN },
     ),
   ],
   slotCostFeatures: ["Primeval Awareness"],
@@ -314,6 +321,7 @@ export const HUNTER_SUBCLASS: SubclassRecord2014 = {
           name: "Colossus Slayer",
           section: "trait",
           text: "Once per turn, when you hit a creature with a weapon attack, the creature takes an extra 1d8 damage if it's below its hit point maximum.",
+          uses: ONCE_PER_TURN,
         },
         {
           key: "giant-killer",
@@ -326,6 +334,7 @@ export const HUNTER_SUBCLASS: SubclassRecord2014 = {
           name: "Horde Breaker",
           section: "trait",
           text: "Once on each of your turns when you make a weapon attack, you can make another attack with the same weapon against a different creature within 5 feet of the original target and within range.",
+          uses: ONCE_PER_TURN,
         },
       ],
     },

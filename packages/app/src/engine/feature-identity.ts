@@ -1,15 +1,15 @@
 // The identity of a feature on the sheet (features-and-traits.md, "The feature on the sheet"; ORC-466): its Feature
-// source, its type, its group and its cost. SheetFeature in sheet.ts holds them; feature-path.ts reads them from the
-// option path of a 2014 feature, and sheet-2024.ts from a 2024 feature. The id of a feature (featureId in
-// feature-path.ts) is `class/<class key>/<name>`, `feat/<feat key>/<name>`, `race/<name>`, `background/<name>` or
-// `other/<name>`, with the full name; a feature of an item has the form `other/<name>` too. Two features of one
-// character with the same id share their state.
+// source, its type, its group and its cost. SheetFeature in sheet.ts holds them; sheet-features-2014.ts reads them
+// from a feature of the 2014 engine, and sheet-2024.ts from a 2024 feature. The id of a 2014 feature is the id of the
+// engine, for example `class/fighter/second-wind`, `subrace/dwarf/hill-dwarf/dwarven-toughness`. A record from before the 2014 engine has ids
+// with the name of the feature (`class/fighter/Second Wind`): currentId in character-2014.ts gives the id of the engine.
+// Two features of one character with the same id share their state.
 
 /**
  * The Feature source of a feature (features-and-traits.md, "The Feature source"): a kind, and a key for a class, a
  * feat or an item. A subclass feature has the kind "class", the key of its class, and the subclass key as `subclass`,
  * which no id uses. A subrace feature has the kind "race". A feature of a magic item has the kind "item", and its key is
- * the identity of the item, `<list>/<key>` (items/identity.ts). A feature with no option path has the kind "other". The
+ * the identity of the item, `<list>/<key>` (items/identity.ts). A feature with no known place has the kind "other". The
  * 2024 mapping gives the kind "race" to a species feature.
  */
 export type FeatureSource =
@@ -43,7 +43,7 @@ export interface SheetFeatureGroup {
 
 /**
  * What an option spends (features-and-traits.md, "An option and its cost"): a fixed number, a number that the
- * player chooses, or a spell slot of each level. characterResources (resources/resources.ts) gives it to the options
- * of a resource and to the features with a slot cost.
+ * player chooses, or a spell slot of each level. The 2014 engine gives it to the sheet (resources/sheet-resources.ts), and
+ * characterResources (resources/resources.ts) to the previews of the homebrew forms.
  */
 export type FeatureCost = { kind: "fixed"; amount: number } | { kind: "chosen" } | { kind: "slot" };

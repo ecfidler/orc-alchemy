@@ -96,6 +96,15 @@ describe("a stored pack in the options", () => {
     expect(evaluate(entity, options).built).toMatchObject({ subrace: "red", subclasses: { tester: "sub" }, innateSpells: [{ spell: "zap" }] });
   });
 
+  it("keep a spell of a class level that no content has, with its level (ORC-543)", () => {
+    const modifiers = [{ "~:type": "~:spell", "~:level": 1, "~:value": { "~:key": "~:lost-spark", "~:level": 2 } }];
+    const caster = { "~:hit-die": 8, "~:spellcasting": { "~:ability": "~:orcpub.dnd.e5.character/int", "~:level-factor": 1 } };
+    const plugin = { [`${TYPE}classes`]: Object.fromEntries([item("tester", "Tester", { ...caster, "~:level-modifiers": modifiers })]) };
+    const options = { rules: "2014", packs: [stored("Lost", plugin)] } as const;
+    const { spellcasting } = evaluate(addClass(emptyCharacter("2014"), "tester", options), options).built;
+    expect(spellcasting[0]?.specialSpells).toMatchObject([{ spell: "lost-spark", level: 2 }]);
+  });
+
   it("can have the name of a content pack, and can be off", () => {
     const pack = stored("Same", race(10));
     expect(contentFor({ rules: "2014", packs: [content(pack), stored("Same", race(20))] }).packs.map(({ pack: { id } }) => id)).toEqual([

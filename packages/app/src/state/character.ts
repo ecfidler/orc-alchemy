@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
-import { type Content, engine, loadEngine, type Rules, type StrictEntity, useEvaluation } from "../engine/engine.ts";
+import { type Content, loadEngine, type Rules, type StrictEntity, useEvaluation } from "../engine/engine.ts";
 import { FILE_VERSION } from "../engine/import.ts";
 import { missingContent, remapOption, type UnresolvedKey } from "../engine/reconcile.ts";
 import { sameJson } from "../engine/same-json.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { useSheetContent } from "../engine/sheet-content.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import {
   type CharacterRecord,
   type CharacterSummary,
@@ -135,18 +134,14 @@ export function useOpenCharacter() {
 }
 
 /**
- * What the engine makes of a character with its content (characterContent), as { built, sheet, selections }; each is
- * null without an entity.
+ * What the engines make of a character with its content (characterContent), as { built, sheet, selections }; each is
+ * null without an entity. The builder reads built and selections, which are of the old engine (engine.ts); the sheet is
+ * of the new one (character-2014.ts).
  */
 export function useCharacterBuild(entity: StrictEntity | null, content: Content) {
   const evaluation = useEvaluation(entity, content);
-  const built = evaluation?.built ?? null;
-  const sheetContent = useSheetContent(built, content);
-  const sheet = useMemo(
-    () => (evaluation === null ? null : toSheet(evaluation.built, entity!, sheetContent, evaluation.selections)),
-    [evaluation, entity, sheetContent],
-  );
-  return { built, sheet, selections: evaluation?.selections ?? null };
+  const sheet = useMemo(() => (entity === null ? null : sheetOf(entity, content)), [entity, content]);
+  return { built: evaluation?.built ?? null, sheet, selections: evaluation?.selections ?? null };
 }
 
 /**
@@ -169,7 +164,7 @@ export async function addCharacter(entity: StrictEntity, rules: Rules, legacyId:
 async function save(record: Omit<CharacterRecord, "version" | "name" | "updatedAt" | "entity">, entity: StrictEntity, custom: object | undefined) {
   const { content, fingerprint } = useHomebrew.getState();
   const kept = pruneCustom(entity, custom);
-  const sheet = buildSheet(entity, characterContent(content, kept));
+  const sheet = sheetOf(entity, characterContent(content, kept));
   const { custom: _, ...rest } = record;
   await saveCharacter(
     { ...rest, version: FILE_VERSION, name: sheet.name, updatedAt: now(), entity, ...(kept === undefined ? {} : { custom: kept }) },
@@ -233,15 +228,13 @@ export async function refreshSummaries(summaries: CharacterSummary[], isCurrent:
     const record = await getCharacter(id);
     if (record === undefined) continue; // deleted since
     try {
-      rebuilt.push({ record, sheet: buildSheet(record.entity, characterContent(content, record.custom)), fingerprint });
+      rebuilt.push({ record, sheet: sheetOf(record.entity, characterContent(content, record.custom)), fingerprint });
     } catch (e) {
       console.error(`The summary of character ${id} could not be rebuilt:`, e);
     }
   }
   if (rebuilt.length > 0 && live()) await saveSummaries(rebuilt);
 }
-
-const buildSheet = (entity: StrictEntity, content: Content) => toSheet(engine().evaluate(entity, content).built, entity);
 
 /**
  * Reads a stored character to open with load: its draft, which is dirty, if

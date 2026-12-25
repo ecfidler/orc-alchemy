@@ -191,6 +191,8 @@ export function spellcastingFocusChoice(): StartingEquipmentChoice2014 {
 export const fixedCost = (amount: number): FeatureCost2014 => ({ kind: "fixed", amount });
 export const chosenCost: FeatureCost2014 = { kind: "chosen" };
 export const slotCost: FeatureCost2014 = { kind: "slot" };
+/** One use each turn, for a feature such as Sneak Attack. It has no count to spend. */
+export const ONCE_PER_TURN: FeatureUsesSpec2014 = { amount: { kind: "number", value: 1 }, recharge: "turn" };
 
 export function feat(
   level: number,

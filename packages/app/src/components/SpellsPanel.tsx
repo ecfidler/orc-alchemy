@@ -29,20 +29,23 @@
 // A failed save (ORC-290, "A failed save") shows the alert note of the shell
 // under the header, with a "Try again" button. The sheet behind the panel
 // shows the same note.
-import { Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon } from "@orc-alchemy/ui";
+import { Button, Checkbox, Dialog, FramedBox, Label, LockIcon, PixelIcon, UseBubble } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type CastAction, castChoices } from "../engine/cast.ts";
-import type { PrepareSpell, Sheet, Spellcasting, SpellRef, SpendSlots } from "../engine/sheet.ts";
-import type { FeatureUses } from "../engine/sheet-features.ts";
+import type { PrepareKind } from "../engine/engine-2014.ts";
+import type { PrepareCount, PrepareSpell, Sheet, Spellcasting, SpellRef, SpellUses, SpendSlots } from "../engine/sheet.ts";
+import { recoveryTag } from "../engine/sheet-features.ts";
+import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr, keyToName } from "../engine/sheet-text.ts";
 import { type ListedSpell, type SourceNumbers, sourceNumbers, spellClassLine, spellGroups, spellId, spellSources } from "../engine/spell-list.ts";
-import { hasPrepareBox, type PrepareCount, type PrepareKind, prepareCounts, prepareCountText, prepareKind } from "../engine/spell-prepare.ts";
+import { hasPrepareBox, prepareCountText } from "../engine/spell-prepare.ts";
 import { spellName } from "../engine/spell-records.ts";
 import { usePhone } from "../state/phone.ts";
 import { useSpellLookup } from "../state/spell-records.ts";
 import { useSpellSlotsFolded } from "../state/spell-slots-fold.ts";
 import { CastControl, ConcentratingLine } from "./CastControl.tsx";
+import { bubbleUses } from "./EntrySection.tsx";
 import { PrepareCountText } from "./PrepareCount.tsx";
 import { SaveFailedNote, useSaveFailed } from "./SaveFailedNote.tsx";
 import { INITIAL_FOCUS, type RowMark } from "./SpellList.tsx";
@@ -79,8 +82,11 @@ export interface SpellsPanelProps {
    * it, as outside the sheet page, the spell view has no Cast control.
    */
   onCast?: (action: CastAction) => void;
-  /** The uses of the features of the sheet (featureUses): a spell with its own uses casts with one of them (ORC-321). */
-  uses?: readonly FeatureUses[];
+  /**
+   * Writes the spent uses of a spell with uses of its own, as a Mystic Arcanum, after a change of its use bubble
+   * (ORC-543). Without it, as in the builder, the spell view has no bubble.
+   */
+  onUses?: SheetPlay["onUses"];
 }
 
 /**
@@ -102,7 +108,7 @@ export function SpellsPanel({
   prepareOnly = false,
   concentration = null,
   onCast,
-  uses = [],
+  onUses,
 }: SpellsPanelProps) {
   // The two panes, so the initial focus is found in this panel only.
   const panes = useRef<HTMLDivElement>(null);
@@ -121,7 +127,6 @@ export function SpellsPanel({
     >
       <PanelBody
         spellcasting={spellcasting}
-        classes={classes}
         withSource={sources.length > 1}
         at={at}
         builderHref={builderHref}
@@ -131,7 +136,7 @@ export function SpellsPanel({
         onDone={prepareOnly ? () => onOpenChange(false) : undefined}
         concentration={concentration}
         onCast={onCast}
-        uses={uses}
+        onUses={onUses}
       />
     </Dialog>
   );
@@ -328,7 +333,6 @@ function prepareMark(spell: ListedSpell, kind: PrepareKind, withSource: boolean,
  */
 function PanelBody({
   spellcasting,
-  classes,
   withSource,
   at,
   builderHref,
@@ -338,10 +342,9 @@ function PanelBody({
   onDone,
   concentration,
   onCast,
-  uses,
+  onUses,
 }: {
   spellcasting: Spellcasting;
-  classes: Sheet["classes"];
   /** True with two or more sources: each row has a source tag. */
   withSource: boolean;
   at: SpellRef | undefined;
@@ -352,12 +355,12 @@ function PanelBody({
   onDone: (() => void) | undefined;
   concentration: string | null;
   onCast: ((action: CastAction) => void) | undefined;
-  uses: readonly FeatureUses[];
+  onUses: SheetPlay["onUses"] | undefined;
 }) {
   const lookup = useSpellLookup();
   const [prepareMode, setPrepareMode] = useState(onDone !== undefined);
   // In the order of the class line of the header.
-  const counts = prepareCounts(spellcasting, classes);
+  const counts = spellcasting.prepareCounts;
   // With two classes that prepare, each count has the class name first.
   const withClass = counts.length > 1;
   const groups = spellGroups(spellcasting, lookup, { unprepared: prepareMode });
@@ -469,13 +472,13 @@ function PanelBody({
           ))
         }
         headingSlots={onSpendSlots && ((level) => <HeadingSlots spellcasting={spellcasting} level={level} onSpendSlots={onSpendSlots} copy={!folded} />)}
-        marks={prepareMode ? (spell) => prepareMark(spell, prepareKind(spell, spellcasting.casters), withSource, onPrepare) : undefined}
+        marks={prepareMode ? (spell) => prepareMark(spell, spell.prepareKind, withSource, onPrepare) : undefined}
         withSource={withSource}
         concentration={concentration}
         view={(selected, { record, phone, kept }) => {
-          const kind = prepareKind(selected, spellcasting.casters);
+          const kind = selected.prepareKind;
           // What the selected spell can do now. Without a cast handler, or for a spell with no control, the spell view has no control.
-          const choices = onCast ? castChoices(selected, record?.record, { slots: spellcasting, concentration, uses }) : null;
+          const choices = onCast ? castChoices(selected, record?.record, concentration) : null;
           return (
             <SpellView
               name={selected.name}
@@ -505,6 +508,7 @@ function PanelBody({
                 )
               }
             >
+              {selected.uses && onUses && <SpellUsesBubble uses={selected.uses} onUses={onUses} />}
               {hasPrepareBox(kind) && (
                 <PrepareLine
                   spell={selected}
@@ -522,3 +526,8 @@ function PanelBody({
     </>
   );
 }
+
+/** The uses of a spell with uses of its own, as a Mystic Arcanum: the use bubble of the sheet. Its circles spend a use and give one back. */
+const SpellUsesBubble = ({ uses, onUses }: { uses: SpellUses; onUses: SheetPlay["onUses"] }) => (
+  <UseBubble title={uses.name} tag={recoveryTag(uses)} {...bubbleUses(uses.id, uses, onUses)} />
+);

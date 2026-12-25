@@ -8,7 +8,6 @@ import { subclassChoice } from "../engine/class-detail.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { type LevelUpState, levelUpChoices, levelUpClass, startLevelUp } from "../engine/level-up.ts";
 import { levelUpChanges } from "../engine/level-up-end.ts";
-import { loadSheetContent } from "../engine/sheet-content.ts";
 import { character, type Picks, pick, SRD, stateOf } from "../engine/test-level-up.ts";
 import { RUNE_PACK, RUNE_PACKS } from "../engine/test-subclasses.ts";
 import { newFeatures } from "./new-features.ts";
@@ -24,7 +23,7 @@ const featuresOf = async (entity: StrictEntity, classKey: string, picks: Picks =
 /** The next level of the class: the character with the level and the picks, and its new features. */
 async function levelOf(before: LevelUpState, classKey: string, picks: Picks = {}, content: Content = SRD, texts?: LevelTexts) {
   const after = stateOf(pick(startLevelUp(engine(), before, classKey, content), picks, content), content);
-  const { newFeatures: sheet } = levelUpChanges(engine(), before, after, await loadSheetContent(after.built, content), null);
+  const { newFeatures: sheet } = levelUpChanges(engine(), before, after, content, null);
   const frame = { ...levelUpClass(before, after, classKey), choices: levelUpChoices(before.steps, after.steps, []) };
   return { after, features: newFeatures(sheet, frame, texts ?? (await loadLevelTexts(classKey)), { homebrew: content.homebrew, custom: undefined }) };
 }
@@ -180,7 +179,7 @@ function withExtraAttack(): Homebrew {
 test("with no text files, each feature has the text of the sheet", async () => {
   const none: LevelTexts = { srd: null, invocations: [], feats: [] };
   const features = await featuresOf(character("paladin", 1), "paladin", { "class/paladin/fighting-style": ["protection"] }, SRD, none);
-  expect(namesOf(features).toSorted()).toEqual(["Divine Smite", "Protection Fighting Style"]);
+  expect(namesOf(features).toSorted()).toEqual(["Divine Smite", "Protection"]);
   expect(features.map(({ text }) => text?.from)).toEqual(["pack", "pack"]);
 
   const champion = await featuresOf(character("fighter", 2), "fighter", { "class/fighter/levels/level-3/martial-archetype": ["champion"] }, SRD, none);

@@ -50,9 +50,9 @@ export const innateSpellCountId = (source: string, spell: string): string => `in
 /** The id of the uses of a 2024 spell. The source is the reference of the record that gives the spell. */
 export const grantedSpellCountId = (source: string, spell: string): string => `spell/${source}/${spell}`;
 
-/** The counts with a number of uses. Unlimited uses have no count to spend. */
+/** The counts with a number of uses. Unlimited uses and uses each turn have no count to spend. */
 const usesCount = (count: Pick<PlayCount, "id" | "kind" | "name" | "spell">, uses: FeatureUses2014 | undefined): PlayCount[] =>
-  uses && uses.amount !== "unlimited" ? [{ ...count, amount: uses.amount, recover: recoverOf(uses.recharge) }] : [];
+  uses && uses.amount !== "unlimited" && uses.recharge !== "turn" ? [{ ...count, amount: uses.amount, recover: recoverOf(uses.recharge) }] : [];
 
 function resourceCounts2014({ resources }: Built2014): PlayCount[] {
   return resources.flatMap(({ id, name, max, rest }) =>
@@ -65,6 +65,12 @@ export function ownCountFeatures2014({ features, resources }: Built2014): Featur
   const replaced = new Set(resources.flatMap((resource) => resource.replaces));
   return features.filter(({ id }) => !replaced.has(id));
 }
+
+/** The uses of the invocations that cast a spell, by the id of the invocation. The built character has them on the spell. */
+export const invocationUses2014 = ({ spellcasting }: Built2014): ReadonlyMap<string, FeatureUses2014 | undefined> =>
+  new Map(
+    spellcasting.flatMap(({ specialSpells }) => specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : []))),
+  );
 
 const featureCounts2014 = (built: Built2014): PlayCount[] =>
   ownCountFeatures2014(built).flatMap(({ id, name, uses }) => usesCount({ id, kind: "feature", name }, uses));
