@@ -88,7 +88,7 @@ function buildExplicitPrereqs(ctx: ChoiceCtx, opt: ClassOptionChoice2014): Prere
     prereqs.push({
       label: `${ctx.sourceName} level ${req}`,
       canChoose: (b) => (b.classLevels[ctx.classKey] ?? 0) >= req,
-      failure: { code: "class-level", names: [ctx.sourceName], minimum: req },
+      failure: { code: "class-level", required: ctx.classKey, names: [ctx.sourceName], minimum: req },
     });
   }
   if (opt.prereqClass !== undefined) {

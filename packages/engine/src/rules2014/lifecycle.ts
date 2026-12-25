@@ -65,6 +65,11 @@ interface AutofillOptions2014 extends MutationOptions2014 {
   seed: number;
 }
 
+export interface ReplaceClassOptions2014 extends MutationOptions2014 {
+  /** The level of the new class. Without it, the class has the level of the old one. */
+  level?: number;
+}
+
 /** The selections that a random character has a choice in, although the rules let each one stay empty. */
 const RANDOM_CHARACTER_KEYS = ["race", "class", "background", "alignment"];
 
@@ -101,11 +106,16 @@ export function setOptionValue2014(entity: Entity2014, path: Path, value: Option
   return core.setOptionValue(entity, path, value);
 }
 
+function checkClassLevel(level: number): void {
+  if (!Number.isInteger(level) || level < 1) throw new MutationError(`Class level must be a positive integer, got ${level}`);
+}
+
+function checkTotalLevel(total: number): void {
+  if (total > MAX_CHARACTER_LEVEL_2014) throw new MutationError(`Total character level cannot exceed ${MAX_CHARACTER_LEVEL_2014}`);
+}
+
 function addClassWithTemplate(template: Template<Built2014>, buildEntity: StrictEntity<Built2014>, classKey: string): StrictEntity<Built2014> {
-  const built = build<Built2014>(buildEntity, template);
-  if (built.totalLevel >= MAX_CHARACTER_LEVEL_2014) {
-    throw new MutationError(`Total character level cannot exceed ${MAX_CHARACTER_LEVEL_2014}`);
-  }
+  checkTotalLevel(build<Built2014>(buildEntity, template).totalLevel + 1);
   const withClass = core.select(template, buildEntity, ["class"], classKey);
   const withLevel1 = core.select(template, withClass, ["class", classKey, "levels"], "level-1");
   return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), withLevel1);
@@ -122,9 +132,7 @@ function setClassLevelWithTemplate(
   classKey: string,
   level: number,
 ): StrictEntity<Built2014> {
-  if (!Number.isInteger(level) || level < 1) {
-    throw new MutationError(`Class level must be a positive integer, got ${level}`);
-  }
+  checkClassLevel(level);
   if (!optionsAt(buildEntity, ["class"]).some((o) => o.key === classKey)) {
     throw new MutationError(`Class "${classKey}" is not chosen`);
   }
@@ -136,10 +144,7 @@ function setClassLevelWithTemplate(
 
   let next = buildEntity;
   if (level > current) {
-    const built = build<Built2014>(buildEntity, template);
-    if (built.totalLevel + (level - current) > MAX_CHARACTER_LEVEL_2014) {
-      throw new MutationError(`Total character level cannot exceed ${MAX_CHARACTER_LEVEL_2014}`);
-    }
+    checkTotalLevel(build<Built2014>(buildEntity, template).totalLevel + (level - current));
     for (let target = current + 1; target <= level; target += 1) {
       next = core.select(template, next, levelsPath, `level-${target}`);
     }
@@ -164,6 +169,7 @@ function replaceClassWithTemplate(
   toClassKey: string,
   level?: number,
 ): StrictEntity<Built2014> {
+  if (level !== undefined) checkClassLevel(level);
   const chosenClasses = optionsAt(buildEntity, ["class"]);
   const fromIndex = chosenClasses.findIndex((o) => o.key === fromClassKey);
   if (fromIndex < 0) throw new MutationError(`Class "${fromClassKey}" is not chosen`);
@@ -183,6 +189,8 @@ function replaceClassWithTemplate(
   }
 
   const prevLevelCount = optionsAt(buildEntity, ["class", fromClassKey, "levels"]).length;
+  // A character of an import can be over the maximum. Only a level above that of the old class is refused.
+  if (level !== undefined && level > prevLevelCount) checkTotalLevel(build<Built2014>(buildEntity, template).totalLevel + (level - prevLevelCount));
   const targetLevel = level ?? Math.max(1, Math.min(MAX_CHARACTER_LEVEL_2014, prevLevelCount));
   const levels: StrictOption[] = Array.from({ length: targetLevel }, (_, i) => ({ key: `level-${i + 1}` }));
   const replacement: StrictOption = { key: toClassKey, selections: [{ key: "levels", options: levels }] };
@@ -194,15 +202,14 @@ function replaceClassWithTemplate(
   return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), replaced);
 }
 
-/** Replaces `fromClassKey` with `toClassKey` in place. It keeps the level count, or gives the class `level`. The other classes stay. */
+/** Replaces `fromClassKey` with `toClassKey` in place. It keeps the level count, or gives the class `options.level`. The other classes stay. */
 export function replaceClass2014(
   entity: Entity2014,
   fromClassKey: string,
   toClassKey: string,
-  options: MutationOptions2014 = DEFAULT_OPTIONS_2014,
-  level?: number,
+  options: ReplaceClassOptions2014 = DEFAULT_OPTIONS_2014,
 ): Entity2014 {
-  return mutate(entity, options, (template, current) => replaceClassWithTemplate(template, current, fromClassKey, toClassKey, level));
+  return mutate(entity, options, (template, current) => replaceClassWithTemplate(template, current, fromClassKey, toClassKey, options.level));
 }
 
 function removeClassWithTemplate(template: Template<Built2014>, buildEntity: StrictEntity<Built2014>, classKey: string): StrictEntity<Built2014> {

@@ -58,7 +58,7 @@ function buildInvocationPrereqs(ctx: RecordPoolContext2014, record: InvocationRe
     prereqs.push({
       label,
       canChoose: (b) => (b.classLevels[ctx.classKey] ?? 0) >= minLevel,
-      failure: { code: "class-level", names: [ctx.sourceName], minimum: minLevel },
+      failure: { code: "class-level", required: ctx.classKey, names: [ctx.sourceName], minimum: minLevel },
     });
   }
   if (req.pactBoon !== undefined) {

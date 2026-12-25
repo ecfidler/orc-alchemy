@@ -19,6 +19,7 @@ import { cascadeCleanup, cleanupStart } from "../core/mutations.ts";
 import type { Template } from "../core/template.ts";
 import type { Built2014, Entity2014 } from "./built.ts";
 import { type MutationOptions2014, prepareBuild2014 } from "./evaluate.ts";
+import { ID_KIND } from "./id-kinds.ts";
 import { ITEM_LISTS_2014 } from "./item-types.ts";
 import { contentFor2014, templateFor2014 } from "./options.ts";
 import { moveCopiedEquipment2014 } from "./starting-equipment.ts";
@@ -44,9 +45,9 @@ function unofferedPicks({ template, buildEntity }: Prepared, path: Path): Path[]
 
 /** The starts of the ids of a record's features and counts, by the selection that picks it. Each has the key of the record after it. */
 const ID_KINDS: Readonly<Record<string, readonly string[]>> = {
-  race: ["race", "subrace", "innate", "attack"],
-  background: ["background", "innate", "attack"],
-  feats: ["feat", "innate", "attack"],
+  race: [ID_KIND.race, ID_KIND.subrace, ID_KIND.innate, ID_KIND.attack],
+  background: [ID_KIND.background, ID_KIND.innate, ID_KIND.attack],
+  feats: [ID_KIND.feat, ID_KIND.innate, ID_KIND.attack],
 };
 
 /**
@@ -83,7 +84,7 @@ export function pickCopy2014(entity: Entity2014, path: Path, copyKey: string, be
   const offered = unofferedPicks({ template, buildEntity }, copyPath)
     .filter((pick) => !wereUnoffered.has(pathKey(pick)))
     .reduce((next, pick) => removeOption(next, pick.slice(0, -1), pick.at(-1) ?? ""), buildEntity);
-  const cleaned = cascadeCleanup(template, cleanupStart(old.template, old.buildEntity, { entity: remapped, path: toCopy }), offered, copyPath);
+  const cleaned = cascadeCleanup(template, cleanupStart(old.template, old.buildEntity, { renamed: { entity: remapped, path: toCopy } }), offered, copyPath);
   const next = moveCopiedEquipment2014({ entity, content: contentFor2014(before) }, { entity: { ...remapped, selections: cleaned.selections }, content });
 
   const lost = removedPicks(remapped, cleaned).filter((pick) => !isItem(pick));

@@ -270,6 +270,7 @@ export {
   deselect2014,
   emptyCharacter2014,
   previewChange2014,
+  type ReplaceClassOptions2014,
   removeClass2014,
   replaceClass2014,
   select2014,

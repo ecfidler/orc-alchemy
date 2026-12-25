@@ -8,10 +8,12 @@ import {
   deselect2014,
   type Entity2014,
   emptyCharacter2014,
+  MutationError,
   removeClass2014,
   removedPicks,
   replaceClass2014,
   select2014,
+  setAbilityScores,
   setChosenOption,
   setClassLevel2014,
 } from "./index.ts";
@@ -83,5 +85,16 @@ test("a replaced class has the level that the caller gives", () => {
   const entity = setClassLevel2014(addClass2014(emptyCharacter2014(), "rogue"), "rogue", 3);
   const levels = (next: Entity2014) => next.selections.find(({ key }) => key === "class")?.options?.[0].selections?.[0].options?.length;
   expect(levels(replaceClass2014(entity, "rogue", "fighter"))).toBe(3);
-  expect(levels(replaceClass2014(entity, "rogue", "fighter", undefined, 1))).toBe(1);
+  expect(levels(replaceClass2014(entity, "rogue", "fighter", { rules: "2014", level: 1 }))).toBe(1);
+});
+
+test("a replaced class refuses a level that is not from 1, or that puts the character over 20", () => {
+  const rogue = setClassLevel2014(addClass2014(emptyCharacter2014(), "rogue"), "rogue", 3);
+  const replace = (entity: Entity2014, level: number) => () => replaceClass2014(entity, "rogue", "fighter", { rules: "2014", level });
+  for (const level of [0, -1, 1.5, Number.NaN]) expect(replace(rogue, level)).toThrow("Class level must be a positive integer");
+  expect(replace(rogue, 21)).toThrow(MutationError);
+  expect(replace(rogue, 20)).not.toThrow();
+  const two = setClassLevel2014(addClass2014(setAbilityScores(rogue, { str: 13, dex: 13, con: 13, int: 13, wis: 13, cha: 13 }), "wizard"), "wizard", 17);
+  expect(replace(two, 4)).toThrow("Total character level cannot exceed 20");
+  expect(replace(two, 3)).not.toThrow();
 });

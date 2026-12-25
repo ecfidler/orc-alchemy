@@ -1,6 +1,7 @@
 // Tests of the equipped state and the attunement (ORC-551, docs/design/inventory.md "Equipped", "Attuned", "How the app
 // reads a saved character" and "An item from a starting equipment pick"), at the level of the model: the state that
 // the stored values give, the writes of Equip and Attune, and the built sheet after them.
+import { setWornPair } from "@orc-alchemy/engine/2014";
 import { expect, test } from "vitest";
 import { changed, fighter, fromStrict, inventoryFor, inventoryTestHooks, oldFighter, withFacts, withItem, withWorn } from "../components/test-inventory.tsx";
 import { withAcPick } from "../components/test-sheet.ts";
@@ -146,7 +147,7 @@ test("a magic shield goes in the shield of the pair, and its flag follows its eq
 });
 
 test("a stored armor that the character does not carry is the worn armor, with a row of its own", () => {
-  const sheet = sheetOf(changed(fighter(), (entity) => engine2014().setWornPair(entity, { armor: "leather", shield: null })));
+  const sheet = sheetOf(changed(fighter(), (entity) => setWornPair(entity, { armor: "leather", shield: null })));
   expect(sheet.armorClassOptions.find((row) => row.shown)).toMatchObject({ armor: { key: "leather" }, shield: null, ac: sheet.armorClass, worn: true });
 });
 

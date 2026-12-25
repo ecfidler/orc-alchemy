@@ -38,6 +38,7 @@ export {
   type RestKind,
   regainUses,
   setSpent,
+  specialAttackId,
   spendUses,
   spentOf,
   usesLeft,

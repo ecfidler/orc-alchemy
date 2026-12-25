@@ -96,7 +96,7 @@ ORC-538 upgrades `packages/engine/src/core/` and the shared facade for both `"20
 
 `evaluate()` returns per-option availability on every option of an `AvailableSelection`. Each option carries `available: boolean`, `hidden: boolean`, and `unmetPrereqs: PrereqFailure[]`.
 
-`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) instead of a regex-parsed refusal string. `names` has the names of `required`, so the app writes a sentence without the label. An expertise has the codes `expertise-proficiency` (the proficiency is missing) and `already-expert`.
+`hidden` honors `Prereq.hideIfFail`. Each `PrereqFailure` carries structured data (`{ code, label, ability?, minimum?, required?, ... }`) instead of a regex-parsed refusal string. `names` has the names of `required`, so the app writes a sentence without the label. For `class-level`, `required` is the key of the class. An expertise has the codes `expertise-proficiency` (the proficiency is missing) and `already-expert`.
 
 The same availability contract applies to regular options and to class options. Class options check multiclass prerequisites after the first class and enforce the 20-level total cap.
 
@@ -145,7 +145,7 @@ Each mutation, such as `select`, `deselect`, `setClassLevel`, `replaceClass` and
 
 - **A pick that the pool does not offer after the change** goes. A pick that the pool did not offer before the change stays, for example a spell of a pack that is off.
 - **Picks over the maximum** go from the last one, but only as many as the change adds: the picks over the maximum after the change minus those before it. Picks that repeat a fixed value go first, because they give nothing.
-- **A pool that the change closes**, because no source of it stays, loses each of its picks, also those of a pack that is off. A pool that was not open before the change keeps its picks, for example when its class, subclass or race is not in the content.
+- **A pool that the change closes**, because no selection is offered at its path any more, loses each of its picks, also those of a pack that is off. A pool that was not open before the change keeps its picks, for example when its class, subclass or race is not in the content.
 - **A pick that repeats a fixed value** goes when the change makes the repeat, so that the player can pick another option. A repeat that the character had before the change stays.
 
 A cleanup can take several passes, because a pick that goes can close another pool. "Before the change" is always the character that the caller gave, and not the one of the pass before.
@@ -170,7 +170,7 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
 - `emptyCharacter(rules)` creates a classless character with no Barbarian stand-in and no class starting equipment.
 - `addClass(entity, classKey, options)` adds a class. The first class checks no multiclass prerequisite, opens starting equipment choices, and sets the maximum hit die at level 1. Additional classes enforce multiclass prerequisites and `MAX_CHARACTER_LEVEL = 20`.
 - `setClassLevel(entity, classKey, level, options)` raises or lowers a class level in one call. It enforces `MAX_CHARACTER_LEVEL = 20` on level increases and sets up new levels with the chosen HP method. An imported character above level 20 can still lower a class level.
-- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). It keeps compatible levels and HP method and updates first-class starting equipment cleanly.
+- `replaceClass(entity, fromClassKey, toClassKey, options)` replaces a class by key (not by index). In 2014, `options.level` gives the level of the new class: an integer from 1, and a level above that of the old class cannot put the total over 20. Any other level throws `MutationError`. Without it, the function keeps compatible levels and HP method and updates first-class starting equipment cleanly.
 - `removeClass(entity, classKey, options)` removes a class and its levels by key. It cascades dependent picks and removes class starting equipment if the removed class was the first class.
 - `setHitPointsMethod`, `setLevelHitPoints`, and `averageHitPoints(die)` (`die / 2 + 1`) manage per-level HP.
 - The mutations store the fixed starting equipment of the first class, and the fixed starting equipment and the coins of the background. A build adds none of them, so an item that the user removed stays away and the coins can be spent (ORC-619). When the first class or the background is another one after a mutation, the marked items of the old one go with their facts, and those of the new one come:
@@ -179,7 +179,8 @@ The facade provides entity lifecycle mutations and typed tree helpers on plain e
   - When the first class goes, the next class is first and gives its fixed items.
   - `setItemQuantity(entity, list, key, quantity)` takes the mark off when the quantity changes, so the item stays when its class or background goes.
   - A caller that changes a custom item takes its mark off. Only an import gives a marked custom item.
-  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies.
+  - A slot of the worn pair that names an item that goes is empty. When the new owner gives armor, the slot is not set, so the best pair applies. This rule (`valuesAfterMove2014`) runs inside each mutation that changes the first class or the background, and in `pickCopy` when the copy gives other items or coins. It reads only the marked items.
+  - `forgetLostWorn` is the rule for a change that can also take the items of a starting equipment pick, which have no mark. The app runs it after the mutation when such an item goes, or when a starting item that the user changed goes. It gets the character before the change and the identities of the held and the lost items. When the worn armor or shield before the change is lost, the slot takes the new armor or shield with the best Armor Class, or is empty. Its result replaces what the first rule wrote in that slot.
   - A saved character can hold an item twice, once marked. Only the marked one goes, and `setItemQuantity` makes them one item.
   - The items of a starting equipment pick have no mark: the build adds them, and the `picked` facts hold what the user changed.
 - `remapOption`, `removeOption`, and `picksUnder` inspect and update choice trees with no raw Transit maps. They replace `packages/app/src/engine/reconcile.ts` and `strict.ts`.
@@ -191,6 +192,7 @@ Scenarios:
 * **Given** a level 20 Fighter, **when** `setClassLevel` tries to raise Fighter to 21, **then** it throws `MutationError` because total level cannot exceed 20.
 * **Given** an imported Fighter 15 / Wizard 10 (level 25), **when** `setClassLevel` lowers Wizard to 8, **then** the mutation succeeds with total level 23.
 * **Given** a Fighter 3 / Rogue 2 character, **when** `replaceClass` replaces `"fighter"` with `"paladin"`, **then** it produces Paladin 3 / Rogue 2 with Paladin starting equipment and Rogue picks intact.
+* **Given** a Rogue 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"` and `level` is 1, **then** it produces Fighter 1. With `level` 0 or 21, it throws `MutationError`.
 * **Given** a Fighter 3 / Rogue 2 with Fighter first, **when** `removeClass` removes `"fighter"`, **then** it produces Rogue 2 with Fighter picks and starting equipment removed.
 * **Given** a Rogue who removed the fixed daggers, **when** `evaluate` runs or the level goes up, **then** the inventory has no dagger.
 * **Given** a Rogue with the dagger quantity changed to 3, **when** `replaceClass` replaces `"rogue"` with `"fighter"`, **then** the 3 daggers stay, and the leather armor and the thieves' tools go.

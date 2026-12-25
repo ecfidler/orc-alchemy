@@ -585,7 +585,9 @@ the user changed: the quantity, the equipped state and the removal.
 * When the user changes the pick in the builder, the app removes the
   `picked` facts, the uses and Consumable by hand, and the spent uses of
   the items that the character no longer has. A lost armor or shield
-  leaves the worn pair, and a lost magic item is no longer attuned. An
+  leaves the worn pair, and a lost magic item is no longer attuned. The new
+  armor or shield with the best Armor Class takes its slot (`forgetLostWorn`,
+  [2014 engine § Entity lifecycle](2014-engine.md#entity-lifecycle-and-tree-mutations)). An
   item that a different pick still gives keeps its changes. The
   notes stay in the record under the identity, so they show again when
   the item comes back. The builder asks first when an item of the old
