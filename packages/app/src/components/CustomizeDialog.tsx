@@ -211,8 +211,7 @@ function HeldTwice({ record, initial, contributions }: { record: ItemRecord; ini
   if (names.length === 0) return null;
   return (
     <p role="note" className="text-warning">
-      The character has {names.length === 1 ? "this" : "these"} from another pick also: {names.join(", ")}. {names.length === 1 ? "It counts" : "They count"}{" "}
-      only once.
+      The character has {names.length === 1 ? "this" : "these"} from another pick also: {names.join(", ")}.
     </p>
   );
 }

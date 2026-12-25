@@ -1765,9 +1765,8 @@ character has such a value one time, so the form gives nothing more with
 it.
 
 * The sign is a line above the form, in `--warning` text: "The character
-  has these from another pick also: Elvish, Insight. They count only
-  once." With one value, it says "The character has this from another pick
-  also: Elvish. It counts only once."
+  has these from another pick also: Elvish, Insight." With one
+  value, it says "The character has this from another pick also: Elvish."
 * The line names a language, and a skill, a tool or a weapon proficiency
   of the form's record. The engine names the source of each value of the
   character, and a value counts when a source other than the race gives

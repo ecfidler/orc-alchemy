@@ -98,14 +98,14 @@ test("Half-Elf: no Choices, and three lines of choices on other steps, with no m
   expect(within(list).queryAllByRole("button")).toEqual([]);
 });
 
-test("Custom Origin is the fixed last row: its panel says what it is, and its button opens the dialog and picks nothing", async () => {
+test("Custom Origin is the fixed last row: its panel has one line, and its button opens the dialog and picks nothing", async () => {
   open();
   const names = [...race().querySelectorAll(".ui-list-panel-name")].map((name) => name.textContent);
   expect(names.at(-1)).toBe("Custom Origin");
   expect(race().querySelector(".ui-list-panel-fixed")?.textContent).toBe("Custom Origin");
   fireEvent.click(within(race()).getByRole("button", { name: "Custom Origin" }));
   const panel = within(race()).getByRole("region", { name: "Custom Origin" });
-  expect(panel).toHaveTextContent("A custom origin is not saved to your homebrew content.");
+  expect([...panel.querySelectorAll("p")].map((line) => line.textContent)).toEqual(["A custom origin is not saved to your homebrew content."]);
   expect(within(panel).queryByRole("button", { name: /^Choose/ })).toBeNull();
   fireEvent.click(within(panel).getByRole("button", { name: "Start a custom origin" }));
   expect(await screen.findByRole("dialog", { name: "Custom Origin" })).toBeTruthy();

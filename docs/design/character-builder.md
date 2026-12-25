@@ -976,14 +976,10 @@ with the look of the class block.
 
 * "Custom Origin" is a fixed last row of the Race list, with the plus
   icon. It does not scroll with the list.
-* Its panel says what a custom origin is, and "A custom origin is not
-  saved to your homebrew content." The button "Start a custom origin"
-  opens the Custom Origin dialog.
-* The text of the panel is, word for word: "Choose a race for this
-  character. Move its ability score increases, and swap its languages and
-  proficiencies for others. The race keeps its other traits and choices."
-  Then a second paragraph: "A custom origin is not saved to
-  your homebrew content."[^orc-348]
+* The text of its panel is one line: "A custom origin is not saved to
+  your homebrew content." The button "Start a custom origin" opens the
+  Custom Origin dialog, whose note says what a custom origin
+  is.[^orc-348]
 * The Background list has no such row.
 * The panel of the row has the name "Custom Origin" as its heading. The
   row has the `plus` icon of theme.md because it makes a new record. The
