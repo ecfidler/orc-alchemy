@@ -133,6 +133,16 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - `golden/` holds the golden characters: characters with sheet values
   computed by hand from SRD 5.2.1, and the suite that checks them
   (ORC-237). Its README has the rules and the plan of the 14 characters.
+- `golden/2014/` holds the accepted sheet of each 2014 fixture character
+  (golden, legacy and corpus). `rules2014/accepted-sheets.test.ts` builds the
+  characters and compares them. `rules2014/sheet-projection.ts` gives the
+  form of the sheets.
+- `golden/2014-oracle/` holds the answers of the old engine, `@pubdoor/dmv`
+  0.6.0, that the tests of the 2014 port compare with (ORC-243). They were
+  recorded one time and do not change. The exception is a field that a
+  recorded sheet names in `accepted`, which has the value of this engine.
+  `orcbrew/recorded-oracle.ts` reads the files, and `golden/README.md` gives
+  the codes of the reasons.
 - `srd52/srd52.test.ts` compares the built-in pack with the text of the SRD
   5.2.1 PDF, in `srd52/fixtures/`.
 - `rules2014/srd51-costs.test.ts` compares the costs in `srd51.json` with
@@ -143,7 +153,7 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 `srd52-monsters.json`, their provenance files (`srd51.provenance.json`,
 `srd51-monsters.provenance.json`, `srd52.provenance.json`, and
 `srd52-monsters.provenance.json`), and the MIT notice of 5e-bits.
-`scripts/` makes them, the differential corpus, and the 2014 difference report (ORC-98, ORC-224, ORC-236, ORC-239, ORC-539, ORC-541):
+`scripts/` makes them (ORC-224, ORC-236, ORC-539, ORC-541):
 
 ```bash
 bun run import-srd51                                          # writes content/srd51.json, srd51-monsters.json, and provenance
@@ -152,24 +162,19 @@ bun run import-srd <5e-srd-api checkout> --check              # compares a new r
 bun run import-srd <5e-srd-api checkout> --monsters [--check] # writes or checks srd52-monsters only
 bun run extract-srd-text <SRD_CC_v5.2.1.pdf>                  # writes src/srd52/fixtures/
 bun run extract-srd51-cost-text <SRD-OGL_V5.1.txt>            # writes src/rules2014/fixtures/
-bun run generate-corpus [--size ci|large|N] [--seed <int>] [--out <dir>] [--check] # writes or checks fixtures/corpus/
-bun run diff-report [--out <dir>] [--corpus-dir <dir>] [--suite all|golden|legacy|corpus] [--quiet] # compares @pubdoor/dmv vs 2014 engine
 ```
 
 The 2024 content format spec, section _The source data_, gives the steps for
 `srd52.json`. After that import, `content/srd52.json` is the source: rules
 tickets add effects to it by hand. `content/srd51.json` and
 `content/srd51-monsters.json` are regenerated deterministically from
-`@pubdoor/dmv` and the curated SRD 5.1 tables in `scripts/srd51-*.ts` with
-`bun run import-srd51`.
+the content of the old engine in
+[`scripts/srd51-source/`](scripts/srd51-source/README.md) and the curated SRD
+5.1 tables in `scripts/srd51-*.ts` with `bun run import-srd51`.
 
-`scripts/generate-corpus.ts` generates the 2014 differential corpus in
-`fixtures/corpus/` (ORC-98). `scripts/diff-report.ts` evaluates every golden,
-legacy, and corpus character on `@pubdoor/dmv` and `@orc-alchemy/engine`
-(`rules: "2014"`), writes per-character and grouped summaries, and exits
-non-zero only on import or evaluation errors (ORC-239). See
-[`fixtures/README.md`](../../fixtures/README.md) for the corpus layout and
-options.
+The 2014 differential corpus in `fixtures/corpus/` came from the old engine
+(ORC-98), and no script here makes it again. See
+[`fixtures/README.md`](../../fixtures/README.md) for its layout.
 
 This work includes material taken from the System Reference Document 5.1
 ("SRD 5.1") by Wizards of the Coast LLC and available at

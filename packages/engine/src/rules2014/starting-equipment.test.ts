@@ -1,11 +1,10 @@
 // The fixed starting equipment and the coins, which the mutations store one time (ORC-619, docs/design/2014-engine.md
-// "Entity lifecycle and tree mutations"). The old engine gives the expected items.
+// "Entity lifecycle and tree mutations"). The recorded answers of the old engine give the expected items.
 
-import { emptyCharacter as emptyDmv, select as selectDmv, setClass as setClassDmv } from "@pubdoor/dmv";
 import { describe, expect, it } from "vitest";
 import { chosenOptions, optionsAt } from "../core/entity.ts";
 import { MutationError } from "../core/mutations.ts";
-import { transitToEntity2014 } from "../orcbrew/strict-entity.ts";
+import { recordedOracle } from "../orcbrew/recorded-oracle.ts";
 import {
   addClass2014,
   deselect2014,
@@ -25,6 +24,7 @@ import {
 import { ITEM_LISTS_2014 } from "./item-types.ts";
 import { setAbilityScores } from "./template.ts";
 
+const answer = recordedOracle("starting-equipment");
 const EMPTY: Entity2014 = { selections: [] };
 
 /** The stored items by identity. */
@@ -43,15 +43,12 @@ const deselectItem = (entity: Entity2014, list: string, key: string): Entity2014
 
 describe("the items of the first class and the background", () => {
   it.each(listRecords2014("classes").map(({ key }) => key))("stores the fixed items of a %s as the old engine does", (key) => {
-    // The empty character of the old engine is a barbarian, and it refuses a change to the same class.
-    const old = key === "barbarian" ? emptyDmv() : setClassDmv(emptyDmv(), 0, key);
-    expect(itemsOf(addClass2014(EMPTY, key))).toEqual(itemsOf(transitToEntity2014(old)));
+    expect(itemsOf(addClass2014(EMPTY, key))).toEqual(answer(key));
   });
 
   it("stores the items and the coins of the Acolyte as the old engine does", () => {
-    const old = transitToEntity2014(selectDmv(setClassDmv(emptyDmv(), 0, "fighter"), ["background"], "acolyte"));
     const entity = select2014(EMPTY, ["background"], "acolyte");
-    expect(itemsOf(entity)).toEqual(itemsOf(old));
+    expect(itemsOf(entity)).toEqual(answer("acolyte"));
     expect(itemsOf(entity)).toMatchObject({ "treasure/gp": { quantity: 15, starting: "background" }, "equipment/incense": { quantity: 5 } });
   });
 

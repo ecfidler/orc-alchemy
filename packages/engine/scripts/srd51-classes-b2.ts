@@ -70,7 +70,7 @@ export const PALADIN_CLASS: ClassRecord2014 = {
       "action",
       "As an action, detect the location of any celestial, fiend, or undead within 60 feet that is not behind total cover, as well as any consecrated or desecrated place or object.",
       {
-        uses: { amount: { kind: "ability", ability: "cha", plus: 1, min: 1 }, recharge: "long-rest" },
+        uses: { amount: { kind: "ability", ability: "cha", plus: 1 }, recharge: "long-rest" },
       },
     ),
     feat(

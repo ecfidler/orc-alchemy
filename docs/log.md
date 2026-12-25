@@ -1,5 +1,9 @@
 # Bundle update log
 
+## 2026-12-25
+
+* **Creation**: Added [the last difference report of the 2014 engine](reports/2014-engine-differences.md), the record of what changed on the sheet when the TypeScript engine replaced `@pubdoor/dmv` (ORC-243).
+
 ## 2026-12-23
 
 * **Creation**: Added the [Level up spec](design/level-up.md), the settled design of the Level up button, its popup, the Summary of what changes on the sheet, and the note with Undo (ORC-591).

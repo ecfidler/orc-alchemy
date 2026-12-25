@@ -70,41 +70,47 @@ const FAVORED_ENEMY_TYPES: { key: string; languages?: readonly string[] }[] = [
   },
   { key: "ooze" },
   { key: "giant", languages: ["giant", "orc", "undercommon"] },
-  { key: "construct" },
+  { key: "construct", languages: ["modron"] },
   { key: "elemental", languages: ["auran", "terran", "ignan", "aquan"] },
 ];
 
 const FAVORED_ENEMY_HUMANOIDS: { key: string; name?: string; languages?: readonly string[] }[] = [
   { key: "yuan-ti-pureblood", name: "Yuan-Ti Pureblood", languages: ["abyssal", "draconic"] },
-  { key: "troglodyte" },
-  { key: "bugbear" },
-  { key: "orc" },
-  { key: "kobold" },
+  { key: "troglodyte", languages: ["troglodyte"] },
+  { key: "bugbear", languages: ["goblin"] },
+  { key: "orc", languages: ["orc"] },
+  { key: "kobold", languages: ["draconic"] },
   { key: "gnoll", languages: ["gnoll", "abyssal"] },
-  { key: "githyanki" },
-  { key: "gitzerai" },
-  { key: "hobgoblin" },
-  { key: "thri-kreen", name: "thri kreen" },
-  { key: "merfolk" },
-  { key: "koa-toa", name: "koa toa" },
-  { key: "bullywug" },
-  { key: "grimlock" },
-  { key: "goblin" },
+  { key: "githyanki", languages: ["gith"] },
+  { key: "gitzerai", languages: ["gith"] },
+  { key: "hobgoblin", languages: ["goblin"] },
+  { key: "thri-kreen", name: "thri kreen", languages: ["thri-kreen"] },
+  { key: "merfolk", languages: ["aquan"] },
+  { key: "koa-toa", name: "koa toa", languages: ["undercommon"] },
+  { key: "bullywug", languages: ["bullywug"] },
+  { key: "grimlock", languages: ["undercommon"] },
+  { key: "goblin", languages: ["goblin"] },
   { key: "lizardfolk", languages: ["draconic", "abyssal"] },
 ];
 
 const FAVORED_ENEMIES = { feature: "favored-enemy", label: "Favored enemies" };
 
+/** The language that a favored enemy teaches: fixed when it speaks only one, else a choice. */
+function spokenLanguages(level: number, languages: readonly string[] = []): Pick<ClassOptionChoice2014, "choices" | "effects"> {
+  if (languages.length === 0) return {};
+  return languages.length === 1 ? { effects: { languages: [...languages] } } : { choices: [languageChoiceSpec(level, languages)] };
+}
+
 function favoredEnemyChoice(index: 1 | 2 | 3, level: number): ClassChoiceSpec2014 {
   const typeOptions: ClassOptionChoice2014[] = FAVORED_ENEMY_TYPES.map((entry) => ({
     key: entry.key,
     name: entry.key,
-    ...(entry.languages ? { choices: [languageChoiceSpec(level, entry.languages)] } : {}),
+    ...spokenLanguages(level, entry.languages),
   }));
   const humanoidOptions: ClassOptionChoice2014[] = FAVORED_ENEMY_HUMANOIDS.map((entry) => ({
     key: entry.key,
     name: entry.name ?? entry.key,
-    ...(entry.languages ? { choices: [languageChoiceSpec(level, entry.languages)] } : {}),
+    ...spokenLanguages(level, entry.languages),
   }));
   return {
     selectionKey: `favored-enemy-${index}`,

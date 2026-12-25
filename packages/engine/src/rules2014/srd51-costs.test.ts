@@ -3,9 +3,9 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import magicItems from "@pubdoor/dmv/content/magic-items.json" with { type: "json" };
 import { describe, expect, it } from "vitest";
 import { DMV_COSTS_OUTSIDE_SRD51, PACK_LINE, SRD51_NO_COST_KEYS, SRD51_TOOL_COSTS } from "../../scripts/srd51-costs.ts";
+import magicItems from "../../scripts/srd51-source/magic-items.json" with { type: "json" };
 import { loadPack2014 } from "../format/srd51-load.ts";
 import type { Pack2014 } from "../format/srd51-schema.ts";
 
