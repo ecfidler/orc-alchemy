@@ -75,13 +75,13 @@ const definition: PrototypeDefinition = {
         {
           id: "icons",
           label: "New icons",
-          note: "55 new icons on the grid of the app icons: 22 for the major arcana, and 33 things and creatures. See them as stickers, in ink, or at the real size of 16 pixels.",
+          note: "55 new icons on the grid of the app icons: 22 for the major arcana, now in a second round, and 33 things and creatures. See them as stickers, in ink, or at the real size of 16 pixels.",
           render: () => <NewIconsPage />,
         },
         {
           id: "loading",
-          label: "Pencil loading bar",
-          note: "The pencil icon draws the line that is in its own sprite. It moves in whole pixels, so it stays a pixel drawing.",
+          label: "Loading",
+          note: "The pencil icon draws the line that is in its own sprite, and the dice icon rolls 1, 2 and 3. Both move in whole pixels.",
           render: () => <LoadingPage />,
         },
       ],

@@ -2,6 +2,7 @@
 import { Button, PixelIcon, type PixelIconName } from "@orc-alchemy/ui";
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useProtoState } from "../kit/index.ts";
+import { DieLoader } from "./DieLoader.tsx";
 import { Clip, IconSticker, NotebookPage, Photo } from "./Page.tsx";
 import { PencilLoader } from "./PencilLoader.tsx";
 import { ABILITY_INK, CLASSES, DAMAGE, inkVars, type Mix, PRESETS } from "./stationery.ts";
@@ -220,7 +221,7 @@ export function StickerPage({ chosen }: { chosen?: [string, string] }) {
               move(sticker.id, (now) => ({ x: clamp(now.x + step[0]), y: clamp(now.y + step[1]) }));
             }}
           >
-            {face(sticker.icon, sticker.ink, 68)}
+            {face(sticker.icon, sticker.ink, 74)}
           </button>
         ))}
       </div>
@@ -305,7 +306,7 @@ function Motion() {
     <Part
       wide
       title="Loading and motion"
-      job="A pencil that draws a line while the app loads, and a die that counts its pips. A sticker lands with a small slap, and tape peels off a note that you close. With reduced motion on, nothing here moves."
+      job="A pencil that draws a line while the app loads, and a die that rolls 1, 2 and 3. A sticker lands with a small slap, and tape peels off a note that you close. With reduced motion on, nothing here moves."
     >
       <div key={run} className="motion">
         <div>
@@ -313,11 +314,7 @@ function Motion() {
           <small>Loading a page</small>
         </div>
         <div>
-          <span className="die" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
+          <DieLoader scale={2} />
           <small>Rolling a random character</small>
         </div>
         <div>

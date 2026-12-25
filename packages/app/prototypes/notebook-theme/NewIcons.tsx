@@ -3,8 +3,9 @@
 import { Button } from "@orc-alchemy/ui";
 import { type CSSProperties, useEffect, useState } from "react";
 import { useProtoState } from "../kit/index.ts";
+import { DieLoader } from "./DieLoader.tsx";
 import { Part, StickerPage } from "./Drawer.tsx";
-import { ARCANA, NEW_ICONS, type NewIcon, THINGS } from "./new-icons.ts";
+import { ARCANA, FIRST_ARCANA, NEW_ICONS, type NewIcon, THINGS } from "./new-icons.ts";
 import { IconSticker, NotebookPage, Photo } from "./Page.tsx";
 import { PencilLoader } from "./PencilLoader.tsx";
 import { StickerIcon } from "./StickerIcon.tsx";
@@ -20,8 +21,9 @@ type Look = (typeof LOOKS)[number][0];
 
 export function NewIconsPage() {
   const [look, setLook] = useProtoState<Look>("look", "sticker");
-  const [picked, setPicked] = useProtoState("icon", "potion");
-  const [ink, setInk] = useProtoState("ink", NEW_ICONS.potion.ink);
+  const [round, setRound] = useProtoState<1 | 2>("round", 2);
+  const [picked, setPicked] = useProtoState("icon", "death");
+  const [ink, setInk] = useProtoState("ink", NEW_ICONS.death.ink);
   const grid = (icons: NewIcon[]) => (
     <ul className="icon-grid" data-look={look}>
       {icons.map((icon) => (
@@ -35,7 +37,7 @@ export function NewIconsPage() {
             }}
           >
             {look === "sticker" ? (
-              <IconSticker icon={icon.id} ink={icon.ink} size={68} tilt={(icon.id.length % 5) * 3 - 6} />
+              <IconSticker icon={icon.id} ink={icon.ink} size={icon.number && !icon.first ? 76 : 68} tilt={(icon.id.length % 5) * 3 - 6} />
             ) : (
               <span className="icon-plain">
                 <StickerIcon name={icon.id} />
@@ -63,8 +65,19 @@ export function NewIconsPage() {
             ))}
           </span>
         </div>
-        <Part wide title="Major arcana" job="One icon for each of the 22 cards. Each one is the object or the figure that the card is known for.">
-          {grid(ARCANA)}
+        <Part
+          wide
+          title="Major arcana"
+          job="One icon for each of the 22 cards. The second round has no edge and no shadow, as the sparkles icon does, so the drawing has all of the 16 by 16 pixels."
+        >
+          <span className="mixer-inline icon-looks">
+            {([2, 1] as const).map((id) => (
+              <button key={id} type="button" aria-pressed={round === id} onClick={() => setRound(id)}>
+                {id === 2 ? "Second round" : "First round"}
+              </button>
+            ))}
+          </span>
+          {grid(round === 2 ? ARCANA : FIRST_ARCANA)}
         </Part>
         <Part wide title="Things and creatures" job="For a homebrew class, or for a player who wants something other than the class icon.">
           {grid(THINGS)}
@@ -93,7 +106,7 @@ export function NewIconsPage() {
               <ul className="people rows">
                 <li style={inkVars(ink)}>
                   <span className="washi" aria-hidden="true" />
-                  <IconSticker icon={picked} ink={ink} size={46} tilt={5} />
+                  <IconSticker icon={picked} ink={ink} size={50} tilt={5} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[19px] leading-tight font-medium">Tamsin Vey</span>
                     <span className="block text-[14.5px] text-ink-muted">Tiefling · Artificer 3</span>
@@ -127,6 +140,12 @@ export function LoadingPage() {
             <span>Loading…</span>
           </div>
         </Part>
+        <Part wide title="A random character" job="The die hops, turns, and lands on the next face: 1 in the middle, 2 on the diagonal, then 3.">
+          <div className="loading-page">
+            <DieLoader scale={4} label="Rolling a random character" />
+            <span>Rolling a random character</span>
+          </div>
+        </Part>
         <Part title="A bar with real progress" job="For a wait with known steps, such as the import of a large pack. The pencil stops at the end of the line.">
           <div className="grid gap-3">
             <PencilLoader travel={120} scale={2} value={PROGRESS[step]} label="Importing" />
@@ -143,7 +162,11 @@ export function LoadingPage() {
           </span>
           <span className="inline-flex items-end gap-3 text-[19px]">
             <PencilLoader scale={2} />
-            Rolling a random character
+            Saving
+          </span>
+          <span className="inline-flex items-end gap-2.5 font-sans text-[15px]">
+            <DieLoader />
+            Rolling
           </span>
         </Part>
       </div>

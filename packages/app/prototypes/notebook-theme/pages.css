@@ -610,9 +610,6 @@
 .pencil-bar[data-state="loop"] .pencil-bar-pencil {
   animation: pencil-move 3s infinite;
 }
-.pencil-bar:not([data-state="done"]) .pencil-bar-pencil .ui-icon {
-  animation: pencil-press 0.34s steps(1) infinite;
-}
 @keyframes pencil-line {
   from {
     width: calc(4 * var(--px));
@@ -642,11 +639,6 @@
   }
   to {
     left: 0;
-  }
-}
-@keyframes pencil-press {
-  50% {
-    margin-top: calc(-1 * var(--px));
   }
 }
 .loading-page {
@@ -755,60 +747,29 @@
   outline: 2px dashed var(--info);
   outline-offset: 2px;
 }
+/* The die: one column of frames, moved behind a window of one frame. */
 .die {
-  position: relative;
   display: block;
-  width: 44px;
-  height: 44px;
-  background: var(--paper-raised);
-  border: 2.5px solid var(--ink);
-  border-radius: 9px;
-  animation: hop 0.8s ease-in-out infinite;
+  flex: none;
+  width: calc(22 * var(--px));
+  height: calc(27 * var(--px));
+  overflow: hidden;
+  color: var(--ink);
 }
-.die i {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: var(--ink);
-  border-radius: 50%;
+.die-film {
+  display: block;
+  height: calc(27 * var(--frames) * var(--px));
+  animation: die-film 2.9s infinite;
 }
-.die i:nth-child(1) {
-  left: 15.5px;
-  top: 15.5px;
+.die-film .ui-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
 }
-.die i:nth-child(2) {
-  left: 5px;
-  top: 26px;
-  animation: pip2 2.4s steps(1) infinite;
-}
-.die i:nth-child(3) {
-  left: 26px;
-  top: 5px;
-  animation: pip3 2.4s steps(1) infinite;
-}
-@keyframes hop {
-  40% {
-    transform: translateY(-14px) rotate(8deg);
-  }
-  80%,
+@keyframes die-film {
   to {
-    transform: none;
-  }
-}
-@keyframes pip2 {
-  from {
-    opacity: 0;
-  }
-  33% {
-    opacity: 1;
-  }
-}
-@keyframes pip3 {
-  from {
-    opacity: 0;
-  }
-  66% {
-    opacity: 1;
+    transform: translateY(-100%);
   }
 }
 .sticker.slap {

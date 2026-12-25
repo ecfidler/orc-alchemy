@@ -1,7 +1,10 @@
-// PROTOTYPE, throwaway: the new sticker icons (Ethan, 2026-12-24). Each is a drawing of 7 by 7 blocks. A block is 2 pixels,
+// PROTOTYPE, throwaway: the new sticker icons (Ethan, 2026-12-24). The major arcana have a second round in arcana-full.ts.
+// Here each icon is a drawing of 7 by 7 blocks. A block is 2 pixels,
 // and the edge above and the shadow below make it 16 pixels, as in the sprite sheet of the app icons.
 
-export type NewIcon = { id: string; name: string; ink: string; grid: string; number?: string; about?: string };
+import { FULL } from "./arcana-full.ts";
+
+export type NewIcon = { id: string; name: string; ink: string; grid: string; number?: string; about?: string; first?: boolean };
 
 /** One icon for each card of the major arcana. */
 export const ARCANA: NewIcon[] = [
@@ -11,7 +14,7 @@ export const ARCANA: NewIcon[] = [
     number: "0",
     ink: "sorcerer",
     grid: ".XX.XX. X.XXX.X X.XXX.X .XXXXX. .X.X.X. .XXXXX. ..XXX..",
-    about: "A jester's hood with two bells",
+    about: "A jester's hood with three bells",
   },
   {
     id: "magician",
@@ -27,7 +30,7 @@ export const ARCANA: NewIcon[] = [
     number: "II",
     ink: "wizard",
     grid: ".X...X. X..X..X X.XXX.X X.XXX.X X.XXX.X X..X..X .X...X.",
-    about: "The moon between two crescents, from her crown",
+    about: "The moon between her two pillars",
   },
   {
     id: "empress",
@@ -35,7 +38,7 @@ export const ARCANA: NewIcon[] = [
     number: "III",
     ink: "bard",
     grid: "..XXX.. .X...X. .X...X. ..XXX.. ...X... .XXXXX. ...X...",
-    about: "The sign of Venus on her shield",
+    about: "The sign of Venus under her crown",
   },
   { id: "emperor", name: "The Emperor", number: "IV", ink: "cleric", grid: "X..X..X X.XXX.X XXXXXXX XXXXXXX XXXXXXX ....... XXXXXXX", about: "His crown" },
   {
@@ -44,7 +47,7 @@ export const ARCANA: NewIcon[] = [
     number: "V",
     ink: "warlock",
     grid: "...X... .XXXXX. ...X... XXXXXXX ...X... ...X... ...X...",
-    about: "The staff with two crossbars",
+    about: "His staff with three crossbars",
   },
   {
     id: "lovers",
@@ -79,7 +82,7 @@ export const ARCANA: NewIcon[] = [
     number: "XII",
     ink: "monk",
     grid: "...X... ...X... .XXXXX. ...X... ...X... ..X.X.. ..XXX..",
-    about: "A figure with its head down",
+    about: "A man who hangs from one foot",
   },
   { id: "death", name: "Death", number: "XIII", ink: "rogue", grid: ".XXXX.X XX..XXX X....X. ....X.. ...X... ..X.... .X.....", about: "The scythe" },
   {
@@ -88,26 +91,40 @@ export const ARCANA: NewIcon[] = [
     number: "XIV",
     ink: "monk",
     grid: "XX..... XXXX... .XX.X.. ....X.. X.....X XXXXXXX .XXXXX.",
-    about: "A jug that pours into a bowl",
+    about: "One cup that pours into the other",
   },
-  { id: "devil", name: "The Devil", number: "XV", ink: "barbarian", grid: "X.....X XX...XX .XXXXX. .X.X.X. .XXXXX. ..XXX.. ...X...", about: "The horned head" },
+  { id: "devil", name: "The Devil", number: "XV", ink: "barbarian", grid: "X.....X XX...XX .XXXXX. .X.X.X. .XXXXX. ..XXX.. ...X...", about: "The horned goat" },
   {
     id: "tower",
     name: "The Tower",
     number: "XVI",
     ink: "fighter",
     grid: "X.X.... XXX.X.X .XX.XXX .XX.XX. .XX.XX. .XX.XX. XXX.XXX",
-    about: "The tower, split in two",
+    about: "The tower, and the lightning that hits it",
   },
-  { id: "star-card", name: "The Star", number: "XVII", ink: "cleric", grid: "...X... ...X... XXXXXXX .XXXXX. ..XXX.. .XX.XX. .X...X.", about: "The star" },
-  { id: "moon-card", name: "The Moon", number: "XVIII", ink: "wizard", grid: "..XXX.. .XX.... XX....X XX..... XX...X. .XX..XX ..XXXX.", about: "The crescent" },
+  {
+    id: "star-card",
+    name: "The Star",
+    number: "XVII",
+    ink: "cleric",
+    grid: "...X... ...X... XXXXXXX .XXXXX. ..XXX.. .XX.XX. .X...X.",
+    about: "The star with eight points",
+  },
+  {
+    id: "moon-card",
+    name: "The Moon",
+    number: "XVIII",
+    ink: "wizard",
+    grid: "..XXX.. .XX.... XX....X XX..... XX...X. .XX..XX ..XXXX.",
+    about: "The moon with a face",
+  },
   {
     id: "sun-card",
     name: "The Sun",
     number: "XIX",
     ink: "cleric",
     grid: "...X... X..X..X ..XXX.. .XXXXX. XXXXXXX ....... XXXXXXX",
-    about: "The sun as it comes up",
+    about: "The sun with a face",
   },
   {
     id: "judgement",
@@ -115,7 +132,7 @@ export const ARCANA: NewIcon[] = [
     number: "XX",
     ink: "warlock",
     grid: "......X X....XX XXXXXXX X....XX ..XXX.X ..XXX.. .......",
-    about: "The trumpet with its banner",
+    about: "The trumpet and its banner",
   },
   {
     id: "world",
@@ -123,7 +140,7 @@ export const ARCANA: NewIcon[] = [
     number: "XXI",
     ink: "druid",
     grid: "X.XXX.X .X...X. X..X..X X.XXX.X X..X..X .X...X. X.XXX.X",
-    about: "A wreath with the four figures in the corners",
+    about: "The dancer in the wreath, with the four corners",
   },
 ];
 
@@ -164,10 +181,16 @@ export const THINGS: NewIcon[] = [
   { id: "hourglass", name: "Hourglass", ink: "pack", grid: "XXXXXXX .X...X. ..X.X.. ...X... ..XXX.. .XXXXX. XXXXXXX" },
 ];
 
-export const NEW_ICONS: Record<string, NewIcon> = Object.fromEntries([...ARCANA, ...THINGS].map((icon) => [icon.id, icon]));
+/** The first round of the arcana, to compare. Its ids end in "-1". */
+export const FIRST_ARCANA: NewIcon[] = ARCANA.map(({ about: _, ...icon }) => ({ ...icon, id: `${icon.id}-1`, first: true }));
+
+export const NEW_ICONS: Record<string, NewIcon> = Object.fromEntries([...ARCANA, ...FIRST_ARCANA, ...THINGS].map((icon) => [icon.id, icon]));
+
+/** The pixels of an icon: the second round where there is one, else the drawing of blocks. */
+export const rowsFor = (icon: NewIcon): readonly string[] => FULL[icon.id] ?? rowsOf(icon.grid);
 
 /** The 16 rows of an icon: "#" is the shape, "+" the edge above it, "o" the shadow below it. The same form as PIXEL_ICONS. */
-export function rowsOf(grid: string): string[] {
+function rowsOf(grid: string): string[] {
   const blocks = grid.split(" ");
   const full = (x: number, y: number) => blocks[(y - 1) >> 1]?.[(x - 1) >> 1] === "X" && x > 0 && y > 0;
   return Array.from({ length: 16 }, (_, y) =>

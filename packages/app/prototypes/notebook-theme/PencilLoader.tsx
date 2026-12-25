@@ -36,7 +36,7 @@ export function PencilLoader({ travel = 11, scale = 1, value, label = "Loading" 
       aria-valuemax={100}
       aria-valuenow={value === undefined ? undefined : Math.round(value)}
       className="pencil-bar"
-      data-state={value === undefined ? "loop" : value >= 100 ? "done" : "drawing"}
+      data-state={value === undefined ? "loop" : undefined}
       style={{ "--px": `${scale}px`, "--travel": travel, "--steps": `steps(${travel})`, "--at": at ?? travel } as CSSProperties}
     >
       <span className="pencil-bar-line" />
