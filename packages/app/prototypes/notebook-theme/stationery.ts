@@ -104,7 +104,25 @@ export type Part =
   | "hand"
   | "doodles";
 export type Ruling = "plain" | "dot" | "graph" | "lined";
-export type Mix = { on: Part[]; ruling: Ruling; tape: "class" | "section"; who: string };
+/** `color` is the tape that the player picked, as a key of CLASSES. Without it, the sheet has the tape of the class. */
+export type Mix = { on: Part[]; ruling: Ruling; tape: "class" | "section"; who: string; color?: string };
+
+/** The tapes that a player can pick (Ethan, 2026-12-25: the player picks the color, and the class color is the start). */
+export const TAPES: [string, string][] = [
+  ["barbarian", "Orange zigzag"],
+  ["cleric", "Yellow suns"],
+  ["pack", "Kraft paper"],
+  ["ranger", "Olive chevrons"],
+  ["druid", "Green leaves"],
+  ["monk", "Teal rings"],
+  ["paladin", "Light blue checks"],
+  ["wizard", "Blue stars"],
+  ["warlock", "Violet scallops"],
+  ["sorcerer", "Purple spirals"],
+  ["bard", "Pink waves"],
+  ["rogue", "Mauve diamonds"],
+  ["fighter", "Gray stripes"],
+];
 
 export const PARTS: { group: string; parts: [Part, string][] }[] = [
   {

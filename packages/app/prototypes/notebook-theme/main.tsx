@@ -47,7 +47,7 @@ const definition: PrototypeDefinition = {
         {
           id: "pick",
           label: "D: Your mix",
-          note: "The mix that you sent on December 25. It is B without the tape labels, the index tabs and the rubber stamps, and with the margin doodles. You may still refine it.",
+          note: "The mix that you sent on December 25. It is B without the tape labels, the index tabs and the rubber stamps, and with the margin doodles. The player picks the tape color, and the class color is the start: try the Tape color list.",
           render: () => <SheetPage preset="pick" />,
         },
       ],
@@ -75,7 +75,7 @@ const definition: PrototypeDefinition = {
         {
           id: "drawer",
           label: "The drawer",
-          note: "Each element alone, with the one job that it would have. Try the stickers, the stamp and the slots.",
+          note: "Each element alone, with the one job that it would have. Try the stamp and the slots.",
           render: () => <Drawer />,
         },
         {

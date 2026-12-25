@@ -154,7 +154,7 @@ export function SheetPage({ preset }: { preset: string }) {
         </div>
         {nameBox &&
           mix.on.includes("stickers") &&
-          createPortal(<IconSticker icon={CLASSES[mix.who].icon as PixelIconName} ink={mix.who} size={46} tilt={7} />, nameBox)}
+          createPortal(<IconSticker icon={CLASSES[mix.who].icon as PixelIconName} ink={mix.color ?? mix.who} size={46} tilt={7} />, nameBox)}
       </NotebookPage>
     </QueryClientProvider>
   );

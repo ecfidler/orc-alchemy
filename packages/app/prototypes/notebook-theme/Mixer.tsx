@@ -1,11 +1,14 @@
 // PROTOTYPE, throwaway: the strip of switches over a page, in the look of the prototype bar and not of the design.
 import { useProtoState } from "../kit/index.ts";
-import { type Mix, PARTS, type Part, PRESETS, type Ruling } from "./stationery.ts";
+import { type Mix, PARTS, type Part, PRESETS, type Ruling, TAPES } from "./stationery.ts";
 
 export function useMix(preset: string) {
   const [mix, setMix] = useProtoState<Mix>("mix", { ...PRESETS[preset], who: "wizard" });
   return { mix, setMix, reset: () => setMix((now) => ({ ...PRESETS[preset], who: now.who })), preset };
 }
+
+const tapeOf = (value: string): Pick<Mix, "tape" | "color"> =>
+  value === "section" ? { tape: "section", color: undefined } : { tape: "class", color: value === "class" ? undefined : value };
 
 const RULINGS: [Ruling, string][] = [
   ["plain", "Plain"],
@@ -21,7 +24,7 @@ export function Mixer({ mix, setMix, reset, parts, people = true }: ReturnType<t
       {people && (
         <label className="mixer-group">
           <span>Character</span>
-          <select id="mix-who" value={mix.who} onChange={(e) => setMix((now) => ({ ...now, who: e.target.value }))}>
+          <select id="mix-who" value={mix.who} onChange={(e) => setMix((now) => ({ ...now, who: e.target.value, color: undefined }))}>
             <option value="wizard">Wizard 5</option>
             <option value="barbarian">Barbarian 5</option>
             <option value="cleric">Cleric 9</option>
@@ -56,8 +59,19 @@ export function Mixer({ mix, setMix, reset, parts, people = true }: ReturnType<t
       {people && (
         <label className="mixer-group">
           <span>Tape color</span>
-          <select id="mix-tape" value={mix.tape} onChange={(e) => setMix((now) => ({ ...now, tape: e.target.value as Mix["tape"] }))}>
-            <option value="class">One, from the class</option>
+          <select
+            id="mix-tape"
+            value={mix.tape === "section" ? "section" : (mix.color ?? "class")}
+            onChange={(e) => setMix((now) => ({ ...now, ...tapeOf(e.target.value) }))}
+          >
+            <option value="class">From the class</option>
+            <optgroup label="Picked by the player">
+              {TAPES.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
             <option value="section">One for each section</option>
           </select>
         </label>

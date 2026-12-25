@@ -280,6 +280,7 @@
 }
 .sticker-samples {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 10px;
 }
@@ -288,24 +289,6 @@
   padding: 4px 11px;
   font: 600 14px / 1.4 var(--font-sans);
 }
-.sticker-tray {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.sticker-tray button {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.sticker-tray button:hover {
-  translate: 0 -2px;
-}
-.sticker-tray .star,
 .placed .star {
   margin: 0;
   rotate: none;

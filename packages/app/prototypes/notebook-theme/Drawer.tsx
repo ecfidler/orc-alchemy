@@ -26,7 +26,7 @@ export function Drawer() {
         <Part
           wide
           title="Washi tape"
-          job="Names a class. One pattern for each class, the same on the sheet, in the character list and in the builder. A class from a pack gets kraft tape."
+          job="The color of a character. It starts as the tape of the class, or kraft tape for a class from a pack, and the player can pick another one."
         >
           <ul className="rolls">
             {Object.entries(CLASSES).map(([key, ink]) => (
@@ -41,7 +41,7 @@ export function Drawer() {
           </ul>
         </Part>
 
-        <StickerPage />
+        <Stickers />
 
         <Part
           title="Paperclip"
@@ -122,33 +122,36 @@ export function Drawer() {
 }
 
 type Placed = { id: number; icon: string; ink: string; x: number; y: number; tilt: number };
-const STICKER_CHOICES: [string, string][] = [
-  ["star", "cleric"],
-  ["dice", "wizard"],
-  ["helmet", "fighter"],
-  ["leaf", "druid"],
-  ["dagger", "rogue"],
-  ["note", "bard"],
-  ["sparkles", "sorcerer"],
-  ["moon", "warlock"],
-  ["potion", "sorcerer"],
-  ["magnifier", "paladin"],
-  ["question", "wizard"],
-  ["exclamation", "barbarian"],
-  ["skull", "rogue"],
-  ["cat", "rogue"],
-  ["mushroom", "barbarian"],
-  ["death", "rogue"],
-  ["world", "druid"],
-];
 const FIRST: Placed[] = [
   { id: 1, icon: "star", ink: "cleric", x: 16, y: 32, tilt: -10 },
   { id: 2, icon: "dice", ink: "wizard", x: 46, y: 58, tilt: 8 },
   { id: 3, icon: "leaf", ink: "druid", x: 76, y: 30, tilt: 14 },
 ];
 
-/** The novelty: stickers that the player puts where they like. A drag moves one, and the arrow keys do the same. */
-export function StickerPage({ chosen }: { chosen?: [string, string] }) {
+const STATES = ["Poisoned", "Frightened", "Prone", "Blinded", "Charmed", "Paralyzed", "Exhaustion", "Concentrating: Bless"];
+
+function Stickers() {
+  return (
+    <Part
+      wide
+      title="Stickers"
+      job="A state that you put on and peel off: a condition, inspiration as a gold star, the class of a character. A player cannot put other stickers on a sheet."
+    >
+      <div className="sticker-samples">
+        {STATES.map((name, i) => (
+          <span key={name} className="sticker" data-token={name.toLowerCase().replace(/[^a-z]+/g, "-")} style={{ rotate: `${i % 2 ? 1.6 : -1.8}deg` }}>
+            {name}
+          </span>
+        ))}
+        <span className="star" style={{ width: 44, height: 44 }} />
+        <IconSticker icon="book" ink="wizard" size={44} />
+      </div>
+    </Part>
+  );
+}
+
+/** A page to try a new icon on, for the "New icons" variant. A drag moves a sticker, and the arrow keys do the same. */
+export function StickerPage({ chosen }: { chosen: [string, string] }) {
   const [placed, setPlaced] = useProtoState("placed", FIRST);
   const [picked, setPicked] = useProtoState<number | null>("picked", null);
   const page = useRef<HTMLDivElement>(null);
@@ -168,37 +171,10 @@ export function StickerPage({ chosen }: { chosen?: [string, string] }) {
   const face = (icon: string, ink: string, size: number) =>
     icon === "star" ? <span className="star" style={{ width: size, height: size }} /> : <IconSticker icon={icon} ink={ink} size={size} tilt={0} />;
   return (
-    <Part
-      wide
-      title={chosen ? "On a page" : "Stickers"}
-      job={
-        chosen
-          ? "Add the icon that you chose, in the color that you chose. Drag it, turn it, or peel it off."
-          : "A state that you put on and peel off: a condition, inspiration as a gold star, the class of a character. The page below is the novelty: stickers that a player puts on their own sheet."
-      }
-    >
-      {chosen ? (
-        <Button icon="plus" onClick={() => add(chosen)}>
-          Add this sticker
-        </Button>
-      ) : (
-        <>
-          <div className="sticker-samples">
-            {["Poisoned", "Frightened", "Prone", "Blinded", "Charmed", "Paralyzed", "Exhaustion", "Concentrating: Bless"].map((name, i) => (
-              <span key={name} className="sticker" data-token={name.toLowerCase().replace(/[^a-z]+/g, "-")} style={{ rotate: `${i % 2 ? 1.6 : -1.8}deg` }}>
-                {name}
-              </span>
-            ))}
-          </div>
-          <div className="sticker-tray">
-            {STICKER_CHOICES.map((choice) => (
-              <button key={choice[0]} type="button" aria-label={`Add a ${choice[0]} sticker`} onClick={() => add(choice)}>
-                {face(choice[0], choice[1], 44)}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+    <Part wide title="On a page" job="Add the icon that you chose, in the color that you chose. Drag it, turn it, or peel it off.">
+      <Button icon="plus" onClick={() => add(chosen)}>
+        Add this sticker
+      </Button>
       <div ref={page} className="sticker-page">
         {placed.map((sticker) => (
           <button
@@ -239,7 +215,6 @@ export function StickerPage({ chosen }: { chosen?: [string, string] }) {
         >
           Peel off
         </Button>
-        {!chosen && <span className="text-[15px] text-ink-muted">Click a sticker to add it, then drag it.</span>}
       </div>
     </Part>
   );
