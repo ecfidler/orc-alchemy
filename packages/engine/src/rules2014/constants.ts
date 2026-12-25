@@ -90,6 +90,8 @@ export const BELT_OF_GIANT_STRENGTH_KEYS = [
 export const COIN_KEYS = ["cp", "sp", "ep", "gp", "pp"] as const;
 export type CoinType = (typeof COIN_KEYS)[number];
 
+export const isCoinKey = (key: string): key is CoinType => (COIN_KEYS as readonly string[]).includes(key);
+
 /** Five non-negative integer coin counts. */
 export interface Coins {
   cp: number;

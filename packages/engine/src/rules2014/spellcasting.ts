@@ -5,7 +5,7 @@
 
 import type { Modifier, ModifierOptions, Reader } from "../core/modifiers.ts";
 import { type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
-import type { ClassSpellcastingRecord2014, SpellRecord2014 } from "../format/srd51-schema.ts";
+import type { ClassOptionPool2014, ClassSpellcastingRecord2014, SpellRecord2014 } from "../format/srd51-schema.ts";
 import { ADD_ORDER_2014, type Built2014, type ClassSpellcasting2014, type ClassSpellEntry2014, type KnownMode2014, m2014 } from "./built.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import {
@@ -25,6 +25,10 @@ export function classSpellList2014(content: Content2014, classKey: string, maxLe
     .map((entry) => entry.record)
     .filter((spell) => spell.classes.includes(classKey) && (maxLevel === undefined || spell.level <= maxLevel));
 }
+
+/** Whether a spell is on the list of the class: its own list when it has one, else the list of `listKey`. */
+const onSpellList = (listKey: string, spellList?: readonly string[]) =>
+  spellList ? ({ key }: SpellRecord2014) => spellList.includes(key) : ({ classes }: SpellRecord2014) => classes.includes(listKey);
 
 function appendAlwaysPreparedSpells(
   entries: readonly ClassSpellcasting2014[],
@@ -56,6 +60,21 @@ export function alwaysPreparedSpellsModifier2014(
     order: ADD_ORDER_2014,
     name,
   });
+}
+
+/** Modifier adding cantrips and spells that the class knows, at any spell level. */
+export function knownSpellsModifier2014(
+  content: Content2014,
+  classKey: string,
+  spellKeys: readonly string[],
+  options?: ModifierOptions<Built2014>,
+): Modifier<Built2014> {
+  const spells = spellKeys.map((key) => ({ key, isCantrip: findRecord2014(content, "spells", key)?.level === 0 }));
+  return m2014.update(
+    "spellcasting",
+    (entries) => spells.reduce<readonly ClassSpellcasting2014[]>((all, { key, isCantrip }) => appendKnownSpell2014(all, classKey, key, isCantrip), entries),
+    { ...options, order: ADD_ORDER_2014 },
+  );
 }
 
 /** Builds a spell `Option<Built2014>` that adds `spell` to `classKey`'s cantrips, spells/spellbook, or special spells. */
@@ -122,7 +141,7 @@ export function spellPoolOptions2014(
   classKey: string,
   selectionKey: string,
   selectionName: string,
-  pool: { classKey?: string; maxLevel?: number; exactLevel?: number; cantripsOnly?: boolean; anyClass?: boolean; ritualOnly?: boolean },
+  pool: Omit<Extract<ClassOptionPool2014, { kind: "spells" }>, "kind">,
   modOpts?: ModifierOptions<Built2014>,
 ): Option<Built2014>[] {
   const listKey = pool.classKey ?? classKey;
@@ -136,6 +155,7 @@ export function spellPoolOptions2014(
       if (pool.exactLevel !== undefined && s.level !== pool.exactLevel) return false;
       if (pool.maxLevel !== undefined && s.level > pool.maxLevel) return false;
       if (!pool.cantripsOnly && !pool.anyClass && pool.exactLevel === undefined && pool.maxLevel !== undefined && s.level === 0) return false;
+      if (pool.schools && !pool.schools.includes(s.school)) return false;
       return !pool.ritualOnly || s.ritual;
     },
     {
@@ -152,12 +172,18 @@ export function cantripsKnownSelection2014(
   className: string,
   level: number,
   count: number,
-  opts?: { selectionKey?: string; spellListKey?: string; prereq?: (built: Built2014) => boolean; modOpts?: ModifierOptions<Built2014> },
+  opts?: {
+    selectionKey?: string;
+    spellListKey?: string;
+    spellList?: readonly string[];
+    prereq?: (built: Built2014) => boolean;
+    modOpts?: ModifierOptions<Built2014>;
+  },
 ): Selection<Built2014> {
   const key = opts?.selectionKey ?? `${classKey}-cantrips-known`;
-  const listKey = opts?.spellListKey ?? classKey;
+  const isListed = onSpellList(opts?.spellListKey ?? classKey, opts?.spellList);
   const title = `${className} Cantrips Known`;
-  const options = matchingSpellOptions(content, classKey, title, (s) => s.level === 0 && s.classes.includes(listKey), { modOpts: opts?.modOpts });
+  const options = matchingSpellOptions(content, classKey, title, (s) => s.level === 0 && isListed(s), { modOpts: opts?.modOpts });
   return makeSpellSelection(key, title, ["level", `level-${level}`, "spell", "spells", "cantrip"], options, {
     ref: ["class", classKey, key],
     min: count,
@@ -176,13 +202,13 @@ export function spellsKnownSelection2014(
   count: number,
   progression: SpellProgression2014,
   knownMode: KnownMode2014,
-  opts?: { selectionKey?: string; spellListKey?: string },
+  opts?: { selectionKey?: string; spellListKey?: string; spellList?: readonly string[] },
 ): Selection<Built2014> {
   const key = opts?.selectionKey ?? `${classKey}-spells-known`;
-  const listKey = opts?.spellListKey ?? classKey;
+  const isListed = onSpellList(opts?.spellListKey ?? classKey, opts?.spellList);
   const title = `${className} Spells Known`;
   const maxSpellLevel = highestSpellLevel2014(progression, level);
-  const options = matchingSpellOptions(content, classKey, title, (s) => s.level >= 1 && s.level <= maxSpellLevel && s.classes.includes(listKey));
+  const options = matchingSpellOptions(content, classKey, title, (s) => s.level >= 1 && s.level <= maxSpellLevel && isListed(s));
   return makeSpellSelection(key, title, ["level", `level-${level}`, "spell", "spells"], options, {
     ref: ["class", classKey, key],
     min: count,
@@ -336,7 +362,7 @@ function buildClassSpellcastingEntry(content: Content2014, classKey: string, spe
   const numbers = spellNumbers2014(q, spec.ability);
   const preparedFactor: 1 | 2 | undefined = spec.knownMode === "schedule" ? undefined : (spec.preparedFactor ?? 1);
   const preparedCount = preparedFactor !== undefined ? preparedSpellCount2014(q("abilityModifiers")[spec.ability], classLevel, preparedFactor) : undefined;
-  const listKey = spec.spellListKey ?? classKey;
+  const isListed = onSpellList(spec.spellListKey ?? classKey, spec.spellList);
 
   const specialSpells = spec.specialSpells ? [...spec.specialSpells] : [];
   const alwaysPrepared = dedupeSpellKeys2014([...(spec.alwaysPrepared ?? []), ...specialSpells.filter((s) => s.alwaysPrepared).map((s) => s.spell)]);
@@ -348,9 +374,9 @@ function buildClassSpellcastingEntry(content: Content2014, classKey: string, spe
   const spells =
     spec.knownMode === "all"
       ? dedupeSpellKeys2014([
-          ...classSpellList2014(content, listKey, maxSpellLevel)
-            .filter((s) => s.level >= 1)
-            .map((s) => s.key),
+          ...recordsOf2014(content, "spells")
+            .filter(({ record }) => record.level >= 1 && record.level <= maxSpellLevel && isListed(record))
+            .map(({ key }) => key),
           ...(spec.spells ?? []),
         ])
       : dedupeSpellKeys2014([...(spec.spells ?? []), ...(spellbook ?? [])]);
@@ -408,7 +434,11 @@ function buildSpellLevelSelections(
   const listKey = spec.spellListKey ?? classKey;
 
   addCumulativeEntries(byLevel, spec.cantripsKnownByLevel, (level, delta) =>
-    cantripsKnownSelection2014(content, classKey, className, level, delta, { selectionKey: spec.cantripSelectionKey, spellListKey: listKey }),
+    cantripsKnownSelection2014(content, classKey, className, level, delta, {
+      selectionKey: spec.cantripSelectionKey,
+      spellListKey: listKey,
+      spellList: spec.spellList,
+    }),
   );
   for (const level of spec.magicalSecretsLevels ?? []) {
     addLevelSelection(byLevel, level, magicalSecretsSelection2014(content, classKey, className, level, spec.progression));
@@ -431,6 +461,7 @@ function buildSpellLevelSelections(
     spellsKnownSelection2014(content, classKey, className, level, delta, spec.progression, spec.knownMode, {
       selectionKey: spec.spellSelectionKey,
       spellListKey: listKey,
+      spellList: spec.spellList,
     }),
   );
   return byLevel;

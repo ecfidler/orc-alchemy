@@ -241,6 +241,7 @@ export function computeWeaponAttack2014(
     weaponProficiencies: readonly string[];
     weaponDamageBonuses: Readonly<Record<string, number>>;
     twoWeaponFighting: boolean;
+    dualWieldOneHanded?: boolean;
     archeryBonus?: number;
     duelingBonus?: number;
     martialArtsDie?: number | null;
@@ -261,7 +262,8 @@ export function computeWeaponAttack2014(
   const fullDamageMod = abilityMod + magicDamage;
   const dueling = isDuelingWeapon2014(weapon) ? (context.duelingBonus ?? 0) : 0;
 
-  const hasOffHandLine = weapon.properties.includes("light");
+  const oneHandedMelee = weapon.melee && !weapon.properties.includes("two-handed");
+  const hasOffHandLine = weapon.properties.includes("light") || (context.dualWieldOneHanded === true && oneHandedMelee);
   const offHandAbilityMod = context.twoWeaponFighting ? abilityMod : Math.min(0, abilityMod);
   const offHandDamageModifier = offHandAbilityMod + magicDamage;
   const offHandDamage = formatDamageLine(damageDice, offHandDamageModifier);

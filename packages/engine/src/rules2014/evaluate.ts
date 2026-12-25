@@ -6,8 +6,7 @@ import { build, buildWithContributions, findProblems, hasActiveSelectionTag, typ
 import { flattenOptions, optionsAt, type StrictEntity } from "../core/entity.ts";
 import type { Contributions, Modifier, Reader } from "../core/modifiers.ts";
 import type { Template } from "../core/template.ts";
-import { validatePackEnvelope } from "../format/pack-validation.ts";
-import { MAGIC_ITEM_LISTS_2014, type Pack2014, type Records2014, type RecordType2014, SRD51_MONSTERS_PACK, SRD51_PACK } from "../format/srd51-schema.ts";
+import { MAGIC_ITEM_LISTS_2014, type Records2014, type RecordType2014 } from "../format/srd51-schema.ts";
 import { normalizeCoins } from "./base-rules.ts";
 import {
   ABILITIES_2014,
@@ -20,25 +19,16 @@ import {
   MIN_ABILITY_SCORE,
   m2014,
 } from "./built.ts";
-import { getBuiltIn2014, getSrd51, withSrd51Monsters } from "./built-in.ts";
+import { withSrd51Monsters } from "./built-in.ts";
 import type { WornChoice2014 } from "./combat.ts";
 import { type Content2014, findRecord2014, type RecordEntry2014, recordsOf2014 } from "./content.ts";
 import { armorStatsOf2014 } from "./equipment.ts";
 import { inventoryModifiers2014, LATE_ORDER_2014, removedArmorKeys2014 } from "./inventory-rows.ts";
 import { customItemRows2014, itemIdentity2014, readItemValues2014, resolveItemUses, storedItemFlags2014 } from "./item-facts.ts";
 import { attuneModifier2014, carryMagicArmor2014, failedItemPrereqs2014 } from "./magic-items.ts";
+import { contentFor2014, DEFAULT_OPTIONS_2014, type EvaluateOptions2014, templateFor2014 } from "./options.ts";
 import { normalizePreparedSpellsMap } from "./spell-helpers.ts";
-import { createTemplate2014 } from "./template.ts";
 import { wornPairBase2014 } from "./worn-pair.ts";
-
-/** Options for evaluating or querying 2014 rules content. */
-export interface EvaluateOptions2014 {
-  rules?: "2014";
-  /** Enabled user packs. Built-in SRD 5.1 is always included beneath them. */
-  packs?: readonly Pack2014[];
-  /** Character-scoped custom content layer, taking precedence over all packs. */
-  characterCustom?: Pack2014;
-}
 
 /** Result of evaluating a 2014 character entity. */
 export interface Evaluation2014 {
@@ -50,50 +40,6 @@ export interface Evaluation2014 {
 
 export type MutationOptions2014 = EvaluateOptions2014;
 
-const DEFAULT_OPTIONS_2014: EvaluateOptions2014 = { rules: "2014" };
-
-let cachedBuiltInContent: Content2014 | null = null;
-let cachedBuiltInTemplate: Template<Built2014> | null = null;
-
-const RESERVED_2014_PACK_IDS = [SRD51_PACK, SRD51_MONSTERS_PACK] as const;
-
-function validatePack2014(pack: Pack2014, seen: Set<string>): void {
-  validatePackEnvelope(pack, "2014", RESERVED_2014_PACK_IDS, seen, "for 2014 engine");
-}
-
-/** Resolves `Content2014` for `options`, validating that all packs target `"2014"`. */
-export function contentFor2014(options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014): Content2014 {
-  if (options.rules !== undefined && options.rules !== "2014") {
-    throw new Error(`Unsupported rules edition for 2014 engine: ${String(options.rules)}`);
-  }
-  const hasPacks = Boolean(options.packs?.length);
-  const hasCustom = options.characterCustom !== undefined;
-  if (!hasPacks && !hasCustom) return getBuiltIn2014();
-  const seen = new Set<string>([SRD51_PACK]);
-  for (const pack of options.packs ?? []) validatePack2014(pack, seen);
-  if (options.characterCustom) {
-    validatePack2014(options.characterCustom, new Set<string>([SRD51_PACK]));
-  }
-  return {
-    packs: [getSrd51(), ...(options.packs ?? [])],
-    ...(options.characterCustom ? { characterCustom: options.characterCustom } : {}),
-  };
-}
-
-/** Returns the 2014 template for `options`, caching the built-in template lazily. */
-export function templateFor2014(options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014): Template<Built2014> {
-  const content = contentFor2014(options);
-  const builtIn = getBuiltIn2014();
-  if (content === builtIn) {
-    if (cachedBuiltInContent !== builtIn || !cachedBuiltInTemplate) {
-      cachedBuiltInContent = builtIn;
-      cachedBuiltInTemplate = createTemplate2014(builtIn);
-    }
-    return cachedBuiltInTemplate;
-  }
-  return createTemplate2014(content);
-}
-
 function contentForRecordType2014(type: RecordType2014, options: EvaluateOptions2014): Content2014 {
   const content = contentFor2014(options);
   return type === "monsters" ? withSrd51Monsters(content) : content;
@@ -104,9 +50,17 @@ export function listRecords2014<T extends RecordType2014>(type: T, options: Eval
   return recordsOf2014(contentForRecordType2014(type, options), type);
 }
 
-/** Looks up one 2014 record of `type` by bare DMV key `key`. */
-export function getRecord2014<T extends RecordType2014>(type: T, key: string, options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014): Records2014[T] | undefined {
-  return findRecord2014(contentForRecordType2014(type, options), type, key);
+/**
+ * Looks up one 2014 record of `type` by bare DMV key `key`. Two parents can each have a subrace or a subclass with the
+ * same key: `parentKey`, the key of the race or class, tells them apart.
+ */
+export function getRecord2014<T extends RecordType2014>(
+  type: T,
+  key: string,
+  options: EvaluateOptions2014 = DEFAULT_OPTIONS_2014,
+  parentKey?: string,
+): Records2014[T] | undefined {
+  return findRecord2014(contentForRecordType2014(type, options), type, key, parentKey);
 }
 
 /**

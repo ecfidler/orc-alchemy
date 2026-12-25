@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { Option, Selection } from "../core/template.ts";
 import { addClass, deselect, emptyCharacter, evaluate, getRecord, listRecords, select, setClassLevel, setValue } from "../facade.ts";
 import type { AbilityScores2014, Built2014, Entity2014 } from "./built.ts";
-import { templateFor2014 } from "./evaluate.ts";
+import { templateFor2014 } from "./options.ts";
 import { evaluateScaledAmount2014 } from "./resources.ts";
 import { setAbilityScores } from "./template.ts";
 

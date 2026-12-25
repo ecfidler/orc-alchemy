@@ -15,6 +15,7 @@ export type {
   SubclassRecord2014,
   SubraceRecord2014,
 } from "../format/srd51-schema.ts";
+export type { HomebrewPack2014 } from "../orcbrew/convert/index.ts";
 export { base2014, computeCoinWeight, computeEncumbranceStatus2014, computeGoldValue, normalizeCoins, RULES_2014 } from "./base-rules.ts";
 export {
   ABILITIES_2014,
@@ -195,15 +196,12 @@ export {
 } from "./equipment.ts";
 export {
   buildCharacter2014,
-  contentFor2014,
-  type EvaluateOptions2014,
   type Evaluation2014,
   evaluate2014,
   getRecord2014,
   listRecords2014,
   type MutationOptions2014,
   needsMonsters2014,
-  templateFor2014,
 } from "./evaluate.ts";
 export {
   buildBoonOption2014,
@@ -231,6 +229,7 @@ export {
   magicItemOptionsForList2014,
   resolveMagicItemWeight2014,
 } from "./magic-items.ts";
+export { contentFor2014, type EvaluateOptions2014, templateFor2014 } from "./options.ts";
 export {
   buildBackgroundOption2014,
   buildBreathWeaponModifiers2014,

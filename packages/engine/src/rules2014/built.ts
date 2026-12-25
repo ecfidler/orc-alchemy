@@ -22,7 +22,7 @@ import type {
   SpecialSpeedKind2014,
 } from "./constants.ts";
 import type { InventoryItem2014, ItemEntityValues2014, ItemUsesEntry2014 } from "./item-types.ts";
-import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
+import type { PendingFeature2014, PendingResource2014, PendingResourceOption2014, SlotCostTag2014 } from "./resources.ts";
 import type { PactSlots2014, SpellProgression2014 } from "./spell-slots.ts";
 
 export * from "./constants.ts";
@@ -452,7 +452,13 @@ export interface Built2014 {
   expertise: readonly Skill2014[];
   skillBonuses: Readonly<Record<Skill2014, number>>;
   passivePerception: number;
+  passiveInvestigation: number;
   toolProficiencies: readonly string[];
+  /** Each grant of a tool proficiency, also a second one of the same tool. */
+  toolGrants: readonly string[];
+  toolExpertise: readonly string[];
+  /** The grants of "proficiency, or expertise when another source gives the proficiency", such as "skill:stealth". */
+  proficiencyUpgrades: readonly string[];
   weaponProficiencies: readonly string[];
   armorProficiencies: readonly string[];
   languages: readonly string[];
@@ -476,6 +482,8 @@ export interface Built2014 {
   initiative: number;
   attacksPerAction: number;
   twoWeaponFighting: boolean;
+  /** Two-weapon fighting works with one-handed melee weapons that are not light. */
+  dualWieldOneHanded: boolean;
   weapons: readonly WeaponStats2014[];
   weaponDamageBonuses: Readonly<Record<string, number>>;
   unarmedAttacks: readonly UnarmedAttackEntry2014[];
@@ -490,6 +498,7 @@ export interface Built2014 {
   // Class mechanic accumulators (resolved by RULES_2014 / combat)
   pendingFeatures: readonly PendingFeature2014[];
   pendingResources: readonly PendingResource2014[];
+  pendingResourceOptions: readonly PendingResourceOption2014[];
   slotCostTags: readonly SlotCostTag2014[];
   hpPerLevelBonuses: readonly HpPerLevelBonus2014[];
   archeryBonus: number;

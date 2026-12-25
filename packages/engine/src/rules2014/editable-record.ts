@@ -3,7 +3,8 @@
 // built-in records).
 
 import type { RaceRecord2014, Records2014, SubraceRecord2014 } from "../format/srd51-schema.ts";
-import { type EvaluateOptions2014, getRecord2014 } from "./evaluate.ts";
+import { getRecord2014 } from "./evaluate.ts";
+import type { EvaluateOptions2014 } from "./options.ts";
 import { moveRefs2014 } from "./record-refs.ts";
 
 /** The record types that a player can copy and edit. */
@@ -26,15 +27,17 @@ function optionPath<T extends EditableRecordType2014>(type: T, record: Records20
  * there is none. In `characterCustom` under the same key, it takes the place of
  * the original. With `as`, the copy has that key and name and stands next to the
  * original. A race copy then names its original in `copyOf`, so it offers the
- * subraces of the original.
+ * subraces of the original. `parentKey` is the race of a subrace, for two
+ * races that have a subrace with the same key.
  */
 export function editableRecord2014<T extends EditableRecordType2014>(
   type: T,
   key: string,
   options?: EvaluateOptions2014,
   as?: EditableRecordIdentity2014,
+  parentKey?: string,
 ): Records2014[T] | undefined {
-  const record = getRecord2014(type, key, options);
+  const record = getRecord2014(type, key, options, parentKey);
   if (!record) return undefined;
   const copy = structuredClone(record);
   if (!as) return copy;

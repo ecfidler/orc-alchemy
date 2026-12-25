@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 import { Ability, Size, SkillKey } from "./schema.ts";
-import { DmvKey } from "./srd51-class-schema.ts";
+import { DmvKey } from "./srd51-class-parts-schema.ts";
 
 /** Six ability scores of a 2014 monster stat block (1..30). */
 export const MonsterAbilityScores2014Schema = z.strictObject({
@@ -29,14 +29,15 @@ export type MonsterHitPoints2014 = z.infer<typeof MonsterHitPoints2014Schema>;
 /** One trait, action, reaction, or legendary action entry on a 2014 monster. */
 export const MonsterEntry2014Schema = z.strictObject({
   name: z.string().min(1),
-  description: z.string().min(1),
+  /** Empty when a homebrew pack does not have it. */
+  description: z.string(),
   notes: z.string().min(1).optional(),
 });
 export type MonsterEntry2014 = z.infer<typeof MonsterEntry2014Schema>;
 
 /** Legendary action block on a 2014 monster. */
 export const MonsterLegendaryActions2014Schema = z.strictObject({
-  description: z.string().min(1),
+  description: z.string(),
   actions: z.array(MonsterEntry2014Schema).min(1),
 });
 export type MonsterLegendaryActions2014 = z.infer<typeof MonsterLegendaryActions2014Schema>;
@@ -48,11 +49,11 @@ export const MonsterRecord2014Schema = z.strictObject({
   size: Size,
   type: DmvKey,
   subtypes: z.array(z.string().min(1)).min(1).optional(),
-  alignment: z.string().min(1),
+  alignment: z.string(),
   armorClass: z.int().min(0),
   armorNotes: z.string().min(1).optional(),
   hitPoints: MonsterHitPoints2014Schema,
-  speed: z.string().min(1),
+  speed: z.string(),
   abilities: MonsterAbilityScores2014Schema,
   savingThrows: z.partialRecord(Ability, z.int()).optional(),
   skills: z.partialRecord(SkillKey, z.int()).optional(),

@@ -213,20 +213,26 @@ evaluate(entity, { rules: "2014", packs, characterCustom }): {
 
 At runtime, `Entity2014` is plain typed JSON with no Transit tags and no namespaced keywords. `importCharacter` converts legacy DMV Transit or EDN into `Entity2014` on entry, and `exportCharacter` emits clean JSON.
 
+Each entry of `packs`, and `characterCustom`, is a content pack or a stored `.orcbrew` pack: `{ format: "orcbrew", name, plugin }`. The engine converts the stored packs in memory, all together, and leaves them unchanged. It keeps the last few results by the identity of the `plugin` objects, so a caller must replace a changed plugin and not edit it in place. The same rule holds for a content pack given as a `Pack2014`: the engine identifies it by the pack object itself. `convertHomebrew` returns the issues of the conversion. `evaluate` does not.
+
 Scenarios:
 
 * **Given** a plain typed JSON `Entity2014` with no Transit tags, **when** `evaluate(entity, { rules: "2014" })` runs, **then** it returns `built`, `selections`, `problems`, and `contributions`.
 * **Given** an entity evaluated with an unknown `rules` value such as `"3.5e"`, **when** `evaluate()` runs, **then** it throws an error.
+* **Given** two calls of `evaluate()` with the same stored `.orcbrew` plugins in new pack objects, **when** the second call runs, **then** it converts no pack and builds no template.
 
 ## Content lists and on-demand monsters
 
 `listRecords`, `getRecord`, `contentFor`, `needsMonsters`, `loadMonsters`, and `isMonstersLoaded` work identically for `"2014"` (`srd51` and `srd51-monsters`) and `"2024"` (`srd52` and `srd52-monsters`). Each edition loads its own content chunk. A 2014 character loads no 2024 content, and a 2024 character loads no 2014 content.
+
+For 2014, `getRecord` and `editableRecord` take an optional parent key: the race of a subrace, or the class of a subclass. Two races can each have a subrace with the same key, and two classes a subclass, and the parent key says which one the caller wants. Precedence between the layers is by parent and key, so a pack replaces a built-in subrace only when both are the same.
 
 Scenarios:
 
 * **When** `getRecord("spells", "fireball", { rules: "2014" })` runs, **then** it returns the SRD 5.1 Fireball record with bare key `"fireball"`.
 * **Given** `"2014"` monsters are not yet loaded, **when** `loadMonsters("2014")` completes, **then** `isMonstersLoaded("2014")` is `true` and `listRecords("monsters", { rules: "2014" })` returns the SRD 5.1 monsters.
 * **When** `listRecords("classes", { rules: "2014" })` runs, **then** the loader loads only the `srd51` chunk and does not load `srd52`.
+* **Given** a pack with a subrace `"deep"` for the race `"dwarf"` and another `"deep"` for `"gnome"`, **when** `getRecord("subraces", "deep", options, "gnome")` runs, **then** it returns the subrace of the gnome.
 
 ## `Built2014`
 
@@ -237,7 +243,7 @@ Scenarios:
 | Identity | `name`, `race`, `subrace`, `size`, `creatureType`, `background`, `alignment`, `speed`, `speeds`, `darkvision`, and `originSwaps`, the Custom Origin picks. |
 | Abilities | `baseAbilities`, `abilityIncreases` (with provenance), `abilityMinimums`, `abilityMinimumBoosts`, `abilities`, `abilityModifiers`. Constants: `STANDARD_ARRAY` `[15, 14, 13, 12, 10, 8]`, 27-point buy (8 to 15), 4d6-drop-lowest, ASI cap 20, manual bounds 1 to 30. |
 | Classes, HP, and Hit Dice | `classes`, `classLevels`, `subclasses`, `totalLevel`, `proficiencyBonus`, `hitPointsPerLevel`, `classHitPoints`, `maxHitPoints`, `hitPointDice`. |
-| Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `toolProficiencies`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
+| Proficiencies and defenses | `savingThrowProficiencies`, `saveBonuses`, `skillProficiencies`, `expertise`, `skillBonuses`, `passivePerception`, `passiveInvestigation`, `toolProficiencies`, `toolExpertise`, `weaponProficiencies`, `armorProficiencies`, `languages`, `resistances`, `immunities`, `vulnerabilities`, `conditionImmunities`. |
 | Armor Class and attacks | `wornArmor`, `shield`, `armorClassOptions`, `armorClassFormula`, `baseArmorClass`, `armorClass` (with natural-armor formulas such as Lizardfolk `13 + DEX` and Tortle `17`), `initiative`, `attacksPerAction`, `weaponAttacks` (damage dice, versatile dice, off-hand/dual-wield, damage type, display name), `cantripAttacks`, `specialAttacks` (typed melee, ranged, and area geometry). |
 | Features and resources | `features` (`id`, `source`, `level`, `pickGroup`, `section`: `"action" | "bonus-action" | "reaction" | "trait"`, evaluated scaled `uses`); `resources` (7 SRD class resources, pack resources, shared pools, option costs, and slot-cost features). |
 | Spellcasting | `spellcasting` (ability, `saveDc`, `attackBonus`, `knownMode`: `"schedule" | "all" | "acquire"`, cantrips, known/spellbook/prepared spells, `alwaysPrepared`, `ritualOnly`, `atWill`, `invocationCost`, `castNote`); `innateSpells` (race and feat spells with `saveDc`, `attackBonus`, structured uses, cast notes); separate `spellSlots` (9 levels) and `pactSlots`. |
@@ -301,7 +307,8 @@ ORC-240 implements all 12 SRD 5.1 classes and their 12 SRD subclasses from level
   - Barbarian Rage, Bard Bardic Inspiration, Cleric and Paladin shared Channel Divinity.
   - Druid Wild Shape, Monk Ki, and Sorcerer Sorcery Points.
 - Resources support shared pools (`shared/<key>` takes the larger maximum across classes), option costs (`fixed`, `chosen`, `slot`), and slot-cost features (Paladin Divine Smite, Ranger Primeval Awareness).
-- `Built2014.features` carries `id`, `source`, `level`, `pickGroup`, and `section` (`"action" | "bonus-action" | "reaction" | "trait"`). It also carries evaluated scaled `uses` (`ability`, `proficiency`, `level`, and `table` with `"unlimited"`, `times`, `plus`, and `min`).
+- `Built2014.features` carries `id`, `source`, `level`, `pickGroup`, and `section` (`"action" | "bonus-action" | "reaction" | "trait"`). It also carries evaluated scaled `uses` (`ability`, `proficiency`, `level`, and `table` with `"unlimited"`, `times`, `plus`, and `min`). An amount that evaluates to 0 or less gives a feature with no `uses`.
+- A subclass can give the same selection at more than one level. The picks then share one `pickGroup`, and each picked feature has the lowest of those levels as its `level`.
 
 Scenarios:
 
@@ -309,6 +316,7 @@ Scenarios:
 * **Given** a level 20 Barbarian, **when** `evaluate()` runs, **then** the Rage resource has maximum `"unlimited"`.
 * **Given** a level 5 Paladin, **when** `evaluate()` runs, **then** Divine Smite appears as a slot-cost feature linked to spell slots rather than a counted pool.
 * **Given** a level 3 Champion Fighter with a Fighting Style, **when** `evaluate()` runs, **then** each feature carries `id`, `source`, `level`, `pickGroup`, and `section`.
+* **Given** a homebrew subclass that gives one selection at levels 3 and 7, **when** `evaluate()` runs for a level 7 character with both picks, **then** both picked features have `level: 3`.
 
 ## Races, subraces, backgrounds, feats, invocations, boons, and monsters
 
@@ -318,6 +326,7 @@ ORC-541 implements all remaining SRD 5.1 character options and lazy-loaded monst
 - Dragonborn Breath Weapon computes damage tiers (`2d6` at level 1, `3d6` at 6, `4d6` at 11, `5d6` at 16). It also computes save DC (`8 + CON + proficiency`) and `short-rest` recharge (ORC-495).
 - The Acolyte background provides structured choices for starting equipment, with a holy symbol choice.
 - The Grappler feat, all SRD 5.1 Eldritch Invocations with prerequisites, and all 3 Pact Boons (Chain, Blade, Tome).
+- The darkvision of a subrace replaces the darkvision of its race, even when it is shorter.
 - Lazy-loaded `srd51-monsters.json` for Wild Shape, Find Familiar, and compendium lookup.
 
 Scenarios:
@@ -325,6 +334,7 @@ Scenarios:
 * **Given** a level 11 Red Dragonborn with Constitution 14, **when** `evaluate()` runs, **then** Breath Weapon has `4d6` fire damage, save DC `14`, and `short-rest` recharge.
 * **Given** a Standard Human with base abilities `[10, 10, 10, 10, 10, 10]`, **when** `evaluate()` runs, **then** every final ability score is `11`.
 * **Given** a Warlock 3 with Pact of the Tome, **when** `evaluate()` runs, **then** Book of Ancient Secrets is available and Thirsting Blade has unmet prerequisites.
+* **Given** a race with darkvision 120 and a subrace with darkvision 60, **when** `evaluate()` runs, **then** `darkvision` is 60.
 * **Given** a Druid 2 before `loadMonsters("2014")` runs, **when** `needsMonsters(entity, { rules: "2014" })` runs, **then** it returns `true` and does not load `srd51-monsters.json`.
 
 ## Magic item charges, uses, and attunement
@@ -595,7 +605,7 @@ Settled reasons:
 - Converter fixes reach every stored pack on its next load.
 - This aligns with ORC-96 in [2024 content format](2024-content-format.md).
 
-Accepted cost: the codebase maintains two homebrew formats (one per edition). Load-time conversion may cache converted packs by pack ID and `updatedAt` if benchmarks show a need.
+Accepted cost: the codebase maintains two homebrew formats (one per edition). Load-time conversion caches its last few results, keyed by the identity of the plugin objects (see [`evaluate`](#evaluate)).
 
 Pack resources from ORC-476 stay under the four `orc-alchemy.content/*` keys (`resources`, `cost`, `pick-costs`, `amount`) in the stored pack.
 
@@ -625,10 +635,13 @@ Scenarios:
 ORC-241 implements the complete `.orcbrew` pipeline in `packages/engine/src/orcbrew/`:
 
 - **Cleaner**: The cleaner normalizes `drift-01` through `drift-10` and strips a UTF-8 BOM. It also applies patch D5 (`drift-11` `:choose 1` default on skill choices, `drift-12` bare ability keys in the five positions).
-- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402.
+- **Converter**: The converter supports the bounded `.orcbrew` vocabulary: 22 `:props` keys, 12 `level-modifier` types, 6 selection keys, and all 13 content types. It converts scaled feature uses, `orc-alchemy.content/*` resources and costs (ORC-476), `:disabled?`, `nameToKw`, and `KEYED_BY_NAME` records (`backgrounds`, `subraces`, `subclasses`, `invocations`, `boons`) for ORC-402. A stored pack can name the records of a content pack, as well as those of the SRD and of the other stored packs. The key of a record comes from these rules, which keep saved characters valid:
+  - A class has its key in the pack, even when its own `:key` is different.
+  - A race, a feat, a spell, or a language has its own `:key`. Without one, it has the key of its name.
+  - The spell choices of a spellcasting subclass are stored below the class of that subclass, such as `class/monk/<subclass>-spells-known`. The old engine puts them below the class whose spell list they use, unless the class is a fighter or a rogue.
 - **Single-pass parse and static validation**: The loader returns per-file pack IDs directly, which removes the ~90 ms double-parse in `packages/app/src/state/homebrew.ts`. It reports unknown or dangling weapon and reference keys as structured load issues rather than template crashes. This removes `unknown-weapons.ts` and trial `buildTemplate()` quarantine loops, and emits `backgroundKeyWarnings` statically.
 - **Conflict settlement**: The pipeline exports `internalCopies`, `settledBy`, and `applyResolutions` with batched rename inside `packages/engine`. This replaces `packages/app/src/engine/conflicts.ts`.
-- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. All Transit-JSON wire helpers stay inside `packages/engine` so `packages/app` uses plain TypeScript objects only.
+- **Export and Transit isolation**: `validateForExport` and `exportOrcbrew` / `orcbrewToEdn` emit valid EDN. The helpers for the stored Transit-JSON form have one home, `packages/engine`. The subpath `@orc-alchemy/engine/2014/orcbrew` exports them for the app files that read the stored shape, which ORC-536 keeps. The main entry point does not export them, and everything else in `packages/app` uses engine content and plain TypeScript objects.
 
 Scenarios:
 
@@ -636,6 +649,11 @@ Scenarios:
 * **Given** a subclass that names an unknown weapon `"laser-rifle"`, **when** the loader validates the pack, **then** it reports a load issue and loads the rest.
 * **Given** two packs that define the same spell key, **when** conflict settlement runs, **then** `applyResolutions` renames keys in one batch and updates internal references.
 * **Given** a `KEYED_BY_NAME` background whose name differs from its map key, **when** conversion runs, **then** lookup resolves consistently (ORC-402) and `backgroundKeyWarnings` reports the mismatch.
+* **Given** a pack with a class at the map key `:tester` whose own `:key` is `:other`, **when** conversion runs, **then** the class record has the key `tester`.
+* **Given** a pack with a race named "Fox Folk" that has no `:key`, **when** conversion runs, **then** the race record has the key `fox-folk`.
+* **Given** a monk subclass that casts spells from the cleric list, **when** the player picks its spells, **then** the picks are stored below `class/monk`.
+* **Given** a content pack with a class and a stored pack with a subclass of that class, **when** both convert, **then** the subclass loads and the reference check reports no issue.
+* **Given** a class with `:spellcasting` but no `:level-factor`, **when** conversion runs, **then** the class has no spells and the converter reports an issue.
 * **Given** a converted pack, **when** `exportOrcbrew` exports it to EDN, **then** the output parses back with all records and `orc-alchemy.content/*` keys intact.
 
 ## Legacy DMV character and magic-item import/export

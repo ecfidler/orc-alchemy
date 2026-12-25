@@ -16,12 +16,14 @@ import {
   readServerEdn,
 } from "@pubdoor/dmv";
 import { evaluate, loadSrd51 } from "../src/facade.ts";
+import type { OrcbrewPack2014 } from "../src/orcbrew/index.ts";
 import type { Entity2014 } from "../src/rules2014/built.ts";
 import type { Evaluation2014 } from "../src/rules2014/evaluate.ts";
 import { KNOWN_DIFFERENCE_DESCRIPTIONS, type KnownDifferenceCode } from "./diff-classify.ts";
 import { compareBuiltSheets, type FieldDiff, type SheetGroup, TRACKED_SHEET_FIELDS } from "./diff-compare.ts";
 import { transitToEntity2014 } from "./diff-transit.ts";
 import { DEFAULT_ORCBREW_DIR, loadOrcbrewPacks, REPO_ROOT, requireNextArg } from "./generate-corpus.ts";
+import { loadStoredPacks, type StoredPackCache } from "./stored-packs.ts";
 
 type SuiteName = "golden" | "legacy" | "corpus";
 type SuiteFilter = "all" | SuiteName;
@@ -96,7 +98,7 @@ export interface RunDiffReportOptions {
   magicItemsDir?: string;
   suite?: SuiteFilter;
   importEngine?: (raw: unknown, fixture: FixtureDescriptor) => Entity2014;
-  evaluateEngine?: (entity: Entity2014, fixture: FixtureDescriptor) => Evaluation2014;
+  evaluateEngine?: (entity: Entity2014, fixture: FixtureDescriptor, packs: readonly OrcbrewPack2014[]) => Evaluation2014;
 }
 
 const KNOWN_CODES = Object.keys(KNOWN_DIFFERENCE_DESCRIPTIONS) as KnownDifferenceCode[];
@@ -190,7 +192,8 @@ function evaluateFixtureOnEngine(
   rawStrict: unknown,
   fixture: FixtureDescriptor,
   importEngine: (raw: unknown, fixture: FixtureDescriptor) => Entity2014,
-  evaluateEngine: (entity: Entity2014, fixture: FixtureDescriptor) => Evaluation2014,
+  evaluateEngine: NonNullable<RunDiffReportOptions["evaluateEngine"]>,
+  readPacks: () => OrcbrewPack2014[],
 ): { ok: true; evaluation: Evaluation2014 } | { ok: false; error: CharacterError } {
   let entity: Entity2014;
   try {
@@ -200,7 +203,7 @@ function evaluateFixtureOnEngine(
   }
 
   try {
-    return { ok: true, evaluation: evaluateEngine(entity, fixture) };
+    return { ok: true, evaluation: evaluateEngine(entity, fixture, readPacks()) };
   } catch (err) {
     return { ok: false, error: { suite: fixture.suite, name: fixture.name, engine: "engine", stage: "evaluate", message: errorMessage(err) } };
   }
@@ -266,11 +269,12 @@ export function runDiffReport(options: RunDiffReportOptions = {}): DiffReportRes
   const orcbrewDir = options.orcbrewDir ?? DEFAULT_ORCBREW_DIR;
   const magicItemsDir = options.magicItemsDir ?? resolve(repoRoot, "fixtures/magic-items");
   const importEngine = options.importEngine ?? ((raw: unknown) => transitToEntity2014(raw));
-  const evaluateEngine = options.evaluateEngine ?? ((entity: Entity2014) => evaluate(entity, { rules: "2014" }));
+  const evaluateEngine = options.evaluateEngine ?? ((entity, _fixture, packs) => evaluate(entity, { rules: "2014", packs }));
 
   const fixtures = discoverFixtures({ repoRoot, corpusDir: options.corpusDir, suite: options.suite });
   const packCache = new Map<string, Record<string, object>>();
   const magicItemsCache = new Map<string, object[]>();
+  const storedCache: StoredPackCache = new Map();
 
   const suiteCounts: Record<SuiteName, number> = { golden: 0, legacy: 0, corpus: 0 };
   const characters: CharacterDiffReport[] = [];
@@ -294,7 +298,9 @@ export function runDiffReport(options: RunDiffReportOptions = {}): DiffReportRes
       continue;
     }
 
-    const engineRun = evaluateFixtureOnEngine(rawStrict, fixture, importEngine, evaluateEngine);
+    const engineRun = evaluateFixtureOnEngine(rawStrict, fixture, importEngine, evaluateEngine, () =>
+      loadStoredPacks(meta.orcbrew ?? [], orcbrewDir, storedCache),
+    );
     if (!engineRun.ok) {
       recordError(errors, characters, engineRun.error, meta.description);
       continue;

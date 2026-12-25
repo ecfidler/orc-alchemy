@@ -15,6 +15,7 @@ import type {
 } from "../format/srd51-schema.ts";
 import { type Built2014, MAX_CHARACTER_LEVEL_2014, m2014 } from "./built.ts";
 import { applyClassEffects2014, type EffectContext2014 } from "./class-effects.ts";
+import { levelMechanicsModifiers2014, pooledChoices2014, resourceOptionModifiers2014 } from "./class-mechanics.ts";
 import {
   asiOrFeatSelection2014,
   buildChoicePoolOptions2014,
@@ -29,7 +30,7 @@ import {
 } from "./class-selections.ts";
 import { type Content2014, findRecord2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { buildBoonOption2014, buildInvocationOption2014 } from "./invocation-builder.ts";
-import { addUnique2014, orderSelectionsByKeys2014, titleFromKey2014 } from "./pool-helpers.ts";
+import { addUnique2014, grantToolModifiers2014, orderSelectionsByKeys2014, titleFromKey2014 } from "./pool-helpers.ts";
 import type { PendingFeature2014, PendingResource2014, SlotCostTag2014 } from "./resources.ts";
 import type { SpellProgression2014 } from "./spell-slots.ts";
 import {
@@ -323,6 +324,8 @@ function buildSubclassOption(content: Content2014, classRecord: ClassRecord2014,
         grantMode: "fixed",
       }),
     ),
+    ...levelMechanicsModifiers2014(content, subclass, { classKey, choicePath: subPath, gateFor: gateForLevel }),
+    ...resourceOptionModifiers2014(classKey, subclass),
     ...(subclass.resources ?? []).map((spec) =>
       m2014.push("pendingResources", { classKey, subclassKey: subclass.key, source: subclass.name, spec } satisfies PendingResource2014, {
         ...gateForLevel(spec.level),
@@ -335,14 +338,14 @@ function buildSubclassOption(content: Content2014, classRecord: ClassRecord2014,
     ...scParts.modifiers,
   ];
   const selections: Selection<Built2014>[] = [
-    ...(subclass.features ?? [])
+    ...[...(subclass.features ?? []), ...(subclass.levelEffects ?? [])]
       .filter((f) => Boolean(f.effects?.expandedSpells?.length))
       .flatMap((f) => buildExpandedSpellSelections(content, classKey, classRecord.name, f.effects?.expandedSpells ?? [], f.level, spellSelKey, progression)),
     ...scParts.selections,
-    ...(subclass.choices ?? []).map((choice) => {
-      const joinsClassPool = choice.ref?.[0] === "class" && choice.ref[1] === classKey;
+    ...pooledChoices2014(subclass.choices ?? [], subPath).map(({ choice, pickLevel }) => {
+      const joinsClassPool = choice.ref?.length === 3 && choice.ref[0] === "class" && choice.ref[1] === classKey;
       const baseChoice = joinsClassPool ? classRecord.choices?.find((c) => c.selectionKey === choice.selectionKey) : undefined;
-      const effectiveChoice = baseChoice ? { ...choice, level: baseChoice.level } : choice;
+      const effectiveChoice = { ...choice, level: baseChoice?.level ?? pickLevel };
       return buildClassChoiceSelection2014(content, classKey, baseChoice ? classRecord.name : subclass.name, effectiveChoice, {
         subclassKey: baseChoice ? undefined : subclass.key,
         minClassLevel: choice.level > subclassLevel ? choice.level : undefined,
@@ -355,7 +358,7 @@ function buildSubclassOption(content: Content2014, classRecord: ClassRecord2014,
     key: subclass.key,
     name: subclass.name,
     ...(subclass.description ? { help: subclass.description } : {}),
-    grant: grantFor2014(content, subclass.key, "subclasses"),
+    grant: grantFor2014(content, subclass.key, "subclasses", undefined, { parentKey: classKey }),
     modifiers: mods,
     selections,
   });
@@ -420,8 +423,8 @@ function classProficiencyParts2014(
     ...(record.weaponProficiencies ?? []).map((w) =>
       addUnique2014("weaponProficiencies", w, { ...firstGate, name: `${record.name} Weapons`, grant: fixedGrant("Weapon Proficiencies", `weapon:${w}`) }),
     ),
-    ...(record.toolProficiencies ?? []).map((t) =>
-      addUnique2014("toolProficiencies", t, { ...firstGate, name: `${record.name} Tools`, grant: fixedGrant("Tool Proficiencies", `tool:${t}`) }),
+    ...(record.toolProficiencies ?? []).flatMap((t) =>
+      grantToolModifiers2014(t, { ...firstGate, name: `${record.name} Tools`, grant: fixedGrant("Tool Proficiencies", `tool:${t}`) }),
     ),
     ...(record.multiclassProficiencies?.armor ?? []).map((a) =>
       addUnique2014("armorProficiencies", a, { ...multiGate, name: `${record.name} Multiclass Armor`, grant: fixedGrant("Multiclass Armor", `armor:${a}`) }),
@@ -433,8 +436,8 @@ function classProficiencyParts2014(
         grant: fixedGrant("Multiclass Weapons", `weapon:${w}`),
       }),
     ),
-    ...(record.multiclassProficiencies?.tools ?? []).map((t) =>
-      addUnique2014("toolProficiencies", t, { ...multiGate, name: `${record.name} Multiclass Tools`, grant: fixedGrant("Multiclass Tools", `tool:${t}`) }),
+    ...(record.multiclassProficiencies?.tools ?? []).flatMap((t) =>
+      grantToolModifiers2014(t, { ...multiGate, name: `${record.name} Multiclass Tools`, grant: fixedGrant("Multiclass Tools", `tool:${t}`) }),
     ),
   ];
 
@@ -460,6 +463,12 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
   const asiSet = new Set(record.asiLevels ?? []);
   const choiceOpts = { spellSelectionKey: record.spellcasting?.spellSelectionKey, progression: record.spellcasting?.progression };
 
+  const choicesAt = (level: number, place: readonly string[]) =>
+    pooledChoices2014(
+      (record.choices ?? []).filter((choice) => choice.level === level && (level > 1 || choice.inLevel)),
+      place,
+    ).map(({ choice }) => buildClassChoiceSelection2014(content, record.key, record.name, choice, choiceOpts));
+
   const levelOptions: Option<Built2014>[] = Array.from({ length: MAX_CHARACTER_LEVEL_2014 }, (_, idx) => {
     const level = idx + 1;
     const levelPath = ["class", record.key, "levels", `level-${level}`];
@@ -476,14 +485,12 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
             grantMode: "fixed",
           }),
         ),
+      ...levelMechanicsModifiers2014(content, record, { classKey: record.key, choicePath: levelPath }, level),
       ...(record.resources ?? [])
         .filter((r) => r.level === level)
         .map((spec) => m2014.push("pendingResources", { classKey: record.key, source: record.name, spec } satisfies PendingResource2014, { name: spec.name })),
     ];
-    const levelChoices =
-      level >= 2
-        ? (record.choices ?? []).filter((c) => c.level === level).map((c) => buildClassChoiceSelection2014(content, record.key, record.name, c, choiceOpts))
-        : [];
+    const levelChoices = choicesAt(level, levelPath);
     const choiceKeys = new Set(levelChoices.map((c) => c.key));
     const levelSelections: Selection<Built2014>[] = [
       ...levelChoices,
@@ -496,7 +503,7 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
   });
 
   const level1Choices = (record.choices ?? [])
-    .filter((c) => c.level === 1)
+    .filter((c) => c.level === 1 && !c.inLevel)
     .map((c) => buildClassChoiceSelection2014(content, record.key, record.name, c, choiceOpts));
 
   const topSelections: Selection<Built2014>[] = [
@@ -527,6 +534,7 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
       m2014.put("hitDice", record.key, record.hitDie, { name: record.name }),
       ...profs.modifiers,
       ...(record.fixedStartingEquipment ? equipmentGrantModifiers2014(content, record.fixedStartingEquipment, firstGate) : []),
+      ...resourceOptionModifiers2014(record.key, record),
       ...(record.slotCostFeatures ?? []).map((featureName) =>
         m2014.push("slotCostTags", { classKey: record.key, featureName } satisfies SlotCostTag2014, { name: featureName }),
       ),

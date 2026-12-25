@@ -16,7 +16,7 @@ import {
   LevelStepSchema,
   StartingEquipmentChoice2014Schema,
   TOOL_CATEGORIES_2014,
-} from "./srd51-class-schema.ts";
+} from "./srd51-class-parts-schema.ts";
 
 // Compendium prose blocks, traits, and fact summaries (replaces app srd/*.json).
 
@@ -203,10 +203,23 @@ export const OriginOptionPool2014Schema = z.discriminatedUnion("kind", [
     categories: z.array(z.enum(TOOL_CATEGORIES_2014)).min(1).optional(),
     keys: z.array(DmvKey).min(1).optional(),
   }),
-  z.strictObject({ kind: z.literal("languages"), includeExotic: z.boolean().optional() }),
+  z.strictObject({
+    kind: z.literal("languages"),
+    includeExotic: z.boolean().optional(),
+    /** Only these languages. A key with no record gets a name made from the key. */
+    from: z.array(DmvKey).min(1).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal("weapons"),
+    from: z.array(DmvKey).min(1).optional(),
+    /** The option key is the key of the weapon's name, as in the weapon choice of a feat (Contract C3). */
+    keyedByName: z.boolean().optional(),
+  }),
   z.strictObject({
     kind: z.literal("asi"),
     from: z.array(Ability).min(1).optional(),
+    /** The pick also gives proficiency in the saving throw of the ability. */
+    savingThrow: z.boolean().optional(),
     amount: z.int().min(1).optional(),
     max: z.int().min(1).optional(),
   }),
@@ -218,6 +231,8 @@ export const OriginOptionPool2014Schema = z.discriminatedUnion("kind", [
     maxLevel: z.int().min(0).max(9).optional(),
     exactLevel: z.int().min(0).max(9).optional(),
     cantripsOnly: z.boolean().optional(),
+    /** Only spells with an attack roll. */
+    attackRoll: z.boolean().optional(),
     anyClass: z.boolean().optional(),
     atWill: z.boolean().optional(),
     ritualOnly: z.boolean().optional(),
@@ -247,6 +262,21 @@ const originMechanicsFields = {
   conditionImmunities: z.array(DmvKey).optional(),
   armorClassFormulas: z.array(ArmorClassFormula2014Schema).optional(),
   twoWeaponFighting: z.boolean().optional(),
+  speedBonus: z.int().optional(),
+  /** The special speeds that are equal to the walking speed. */
+  speedsEqualWalking: z.array(SpecialSpeedKind2014Schema).min(1).optional(),
+  initiativeBonus: z.int().optional(),
+  passivePerceptionBonus: z.int().optional(),
+  passiveInvestigationBonus: z.int().optional(),
+  /** The highest Dexterity modifier that medium armor adds to the AC. */
+  mediumArmorMaxDex: z.int().min(0).optional(),
+  /** Medium armor gives no disadvantage on Stealth checks. */
+  mediumArmorStealth: z.boolean().optional(),
+  /** Two-weapon fighting works with one-handed melee weapons that are not light. */
+  dualWieldOneHanded: z.boolean().optional(),
+  /** Proficiency, or expertise when another source gives the proficiency. */
+  skillProficiencyOrExpertise: z.array(SkillKey).optional(),
+  toolProficiencyOrExpertise: z.array(DmvKey).optional(),
   innateSpells: z.array(InnateSpellSpec2014Schema).optional(),
   cantripDamageBonuses: z.array(CantripDamageBonusSpec2014Schema).optional(),
   specialAttacks: z.array(SpecialAttackRecord2014Schema).optional(),
@@ -254,7 +284,7 @@ const originMechanicsFields = {
   features: z.array(OriginFeatureSpec2014Schema).optional(),
 };
 
-/** Shared mechanical fields accepted on races, subraces, feats, and nested origin options. */
+/** Shared mechanical fields accepted on races, subraces, feats, nested origin options, and the levels of a class or subclass. */
 export interface OriginMechanics2014 {
   size?: z.infer<typeof Size>;
   creatureType?: string;
@@ -275,12 +305,24 @@ export interface OriginMechanics2014 {
   conditionImmunities?: string[];
   armorClassFormulas?: z.infer<typeof ArmorClassFormula2014Schema>[];
   twoWeaponFighting?: boolean;
+  speedBonus?: number;
+  speedsEqualWalking?: z.infer<typeof SpecialSpeedKind2014Schema>[];
+  initiativeBonus?: number;
+  passivePerceptionBonus?: number;
+  passiveInvestigationBonus?: number;
+  mediumArmorMaxDex?: number;
+  mediumArmorStealth?: boolean;
+  dualWieldOneHanded?: boolean;
+  skillProficiencyOrExpertise?: z.infer<typeof SkillKey>[];
+  toolProficiencyOrExpertise?: string[];
   innateSpells?: InnateSpellSpecRecord2014[];
   cantripDamageBonuses?: CantripDamageBonusSpec2014[];
   specialAttacks?: SpecialAttackRecord2014[];
   breathWeapon?: BreathWeaponSpec2014;
   features?: OriginFeatureSpec2014[];
 }
+
+export const OriginMechanics2014Schema: z.ZodType<OriginMechanics2014> = z.strictObject(originMechanicsFields);
 
 export interface OriginOptionChoice2014 extends OriginMechanics2014 {
   key: string;
@@ -333,6 +375,9 @@ export const OriginChoiceSpec2014Schema: z.ZodType<OriginChoiceSpec2014> = z.laz
 
 // Top-level 2014 record schemas: Race, Subrace, Background, Feat, Invocation, Boon.
 
+/** The key of the item in its homebrew pack, when it is not the option key: the key of the name (ORC-402). */
+export const StoredKey2014Schema = DmvKey.optional();
+
 export const RaceRecord2014Schema = z.strictObject({
   key: DmvKey,
   name: z.string().min(1),
@@ -351,6 +396,7 @@ export type RaceRecord2014 = z.infer<typeof RaceRecord2014Schema>;
 
 export const SubraceRecord2014Schema = z.strictObject({
   key: DmvKey,
+  storedKey: StoredKey2014Schema,
   name: z.string().min(1),
   raceKey: DmvKey,
   description: z.string().optional(),
@@ -374,6 +420,7 @@ export type CoinsGrant2014 = z.infer<typeof CoinsGrant2014Schema>;
 
 export const BackgroundRecord2014Schema = z.strictObject({
   key: DmvKey,
+  storedKey: StoredKey2014Schema,
   name: z.string().min(1),
   description: z.string().optional(),
   blocks: z.array(ProseBlock2014Schema).min(1).optional(),
@@ -403,7 +450,8 @@ export const FeatPrereq2014Schema = z.strictObject({
     })
     .optional(),
   spellcasting: z.boolean().optional(),
-  armorProficiency: DmvKey.optional(),
+  /** One armor category, or more when the feat needs each of them. */
+  armorProficiency: z.union([DmvKey, z.array(DmvKey).min(1)]).optional(),
   race: z.array(DmvKey).min(1).optional(),
   class: z.array(DmvKey).min(1).optional(),
   minLevel: z.int().min(1).max(20).optional(),
@@ -432,6 +480,7 @@ export type InvocationPrereq2014 = z.infer<typeof InvocationPrereq2014Schema>;
 
 export const InvocationRecord2014Schema = z.strictObject({
   key: DmvKey,
+  storedKey: StoredKey2014Schema,
   name: z.string().min(1),
   description: z.string().optional(),
   blocks: z.array(ProseBlock2014Schema).min(1).optional(),
@@ -450,6 +499,7 @@ export type InvocationRecord2014 = z.infer<typeof InvocationRecord2014Schema>;
 
 export const BoonRecord2014Schema = z.strictObject({
   key: DmvKey,
+  storedKey: StoredKey2014Schema,
   name: z.string().min(1),
   description: z.string().optional(),
   blocks: z.array(ProseBlock2014Schema).min(1).optional(),

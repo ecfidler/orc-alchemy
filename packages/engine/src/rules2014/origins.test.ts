@@ -12,7 +12,7 @@ import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { type Pack2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Built2014, Entity2014 } from "./built.ts";
 import { CUSTOM_ORIGIN_TAG_2014 } from "./custom-origin.ts";
-import { templateFor2014 } from "./evaluate.ts";
+import { templateFor2014 } from "./options.ts";
 import { setAbilityScores } from "./template.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
