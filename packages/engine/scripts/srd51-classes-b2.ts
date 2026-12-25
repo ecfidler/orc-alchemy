@@ -89,7 +89,9 @@ export const PALADIN_CLASS: ClassRecord2014 = {
       "When you hit a creature with a melee weapon attack, you can expend one spell slot to deal 2d8 extra radiant damage for a 1st-level slot (+1d8 per level above 1st, max 5d8; +1d8 against undead or fiends).",
       { cost: slotCost },
     ),
-    feat(3, "Divine Health", "trait", "The divine magic flowing through you makes you immune to disease."),
+    feat(3, "Divine Health", "trait", "The divine magic flowing through you makes you immune to disease.", {
+      effects: { immunities: ["disease"] },
+    }),
     feat(5, "Extra Attack", "trait", "You can attack twice, instead of once, whenever you take the Attack action on your turn.", {
       effects: { attacksPerAction: 2 },
     }),

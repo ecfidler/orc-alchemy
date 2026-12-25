@@ -15,7 +15,7 @@ import { srdRaceRecord } from "./custom-race.ts";
 import { type Content, type ContentType, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { CUSTOM_BUILD_FAILURE, characterFile, checkCustom, exportBundle, readCharacterFile } from "./import.ts";
 import { exportOrcbrew } from "./orcbrew-export.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 import { fighter20 } from "./test-feats.ts";
 import { RACE_TYPE } from "./test-races.ts";
 
@@ -48,7 +48,7 @@ async function customized() {
   return { entity: race.entity, custom: race.custom };
 }
 
-const sheetOf = (record: CharacterRecord) => toSheet(engine().evaluate(record.entity, characterContent(SRD, record.custom)).built, record.entity);
+const sheetOfRecord = (record: CharacterRecord) => sheetOf(record.entity, characterContent(SRD, record.custom));
 
 /** Imports the file's text as the import page does, and gives each stored record and the file's failures. */
 async function importText(text: string) {
@@ -71,8 +71,8 @@ test("a character with a custom feat, background and race exports as version 2 a
   const [back] = records;
   expect(back).toEqual({ ...record, id: back.id, updatedAt: back.updatedAt });
   expect(back.id).not.toBe(record.id);
-  expect(sheetOf(back)).toEqual(sheetOf(record));
-  expect(sheetOf(back)).toMatchObject({ race: "Human (Custom)", background: "Acolyte (Custom)" });
+  expect(sheetOfRecord(back)).toEqual(sheetOfRecord(record));
+  expect(sheetOfRecord(back)).toMatchObject({ race: "Human (Custom)", background: "Acolyte (Custom)" });
 });
 
 test("a version 1 file imports, with no custom content", async () => {
@@ -105,7 +105,7 @@ test("the bundle carries each character's custom content and imports it back; a 
   const back = await importText(JSON.stringify(bundle));
   expect(back.failures).toEqual([]);
   expect(back.records).toEqual(records.map((r, i) => ({ ...r, id: back.records[i].id, updatedAt: back.records[i].updatedAt })));
-  expect(sheetOf(back.records[0])).toEqual(sheetOf(records[0]));
+  expect(sheetOfRecord(back.records[0])).toEqual(sheetOfRecord(records[0]));
 });
 
 test("an old version 1 bundle of bare entities still imports", async () => {

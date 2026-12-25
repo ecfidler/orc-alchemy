@@ -1,40 +1,22 @@
 // The Attacks box of the character sheet (docs/design/theme.md, "Attacks"): the weapon rows, then the attack cantrips
 // (ORC-497), the number of attacks and the special attacks.
 import { FramedBox } from "@orc-alchemy/ui";
-import { rollDisadvantage } from "../engine/conditions.ts";
-import type { Edition } from "../engine/edition.ts";
-import type { Sheet } from "../engine/sheet.ts";
+import type { CantripAttack, Sheet } from "../engine/sheet.ts";
 import { beamsNote, bonusStr, weaponNotes } from "../engine/sheet-text.ts";
-import { type CantripAttack, cantripAttacks, hasCasterCantrips } from "../engine/spell-attacks.ts";
-import { useSpellLookup } from "../state/spell-records.ts";
 import { Features } from "./EntrySection.tsx";
 import { abbr, DisadvantageMark, FieldList, Table, Tag, Td } from "./sheet-parts.tsx";
 
 /** A note after the damage of an attack: on its own line and muted under 720px. */
 const ATTACK_NOTE = "@max-[719px]:block @max-[719px]:text-xs @max-[719px]:text-ink-muted";
 
-/**
- * The Attacks box, or nothing when the character has no attack. A 2014 character that knows a cantrip through a caster
- * gets the rows of its attack cantrips when the SRD spells load. Only then does this box load the spells. The 2024 sheet
- * has no cantrip rows yet: its spells are not 2014 records.
- */
-export function AttacksBox({ sheet, edition }: { sheet: Sheet; edition: Edition }) {
-  const knowsCantrips = edition === "2014" && hasCasterCantrips(sheet.spellcasting);
-  return knowsCantrips ? <WithCantrips sheet={sheet} /> : <Attacks sheet={sheet} cantrips={[]} />;
-}
-
-function WithCantrips({ sheet }: { sheet: Sheet }) {
-  const lookup = useSpellLookup();
-  return <Attacks sheet={sheet} cantrips={cantripAttacks(sheet.spellcasting, sheet.totalLevel, lookup)} />;
-}
-
-function Attacks({ sheet, cantrips }: { sheet: Sheet; cantrips: CantripAttack[] }) {
-  // A 2024 attack has its damage dice. A 2014 attack has them when the sheet content has the weapon (ORC-105); until
-  // the content loads, and for a weapon with no dice, the cell shows the damage modifier. A cantrip has dice.
+/** The Attacks box, or nothing when the character has no attack. The 2024 sheet has no cantrip rows yet. */
+export function AttacksBox({ sheet }: { sheet: Sheet }) {
+  const cantrips = sheet.cantripAttacks;
+  // For a weapon with no damage dice, such as the Net, the cell shows the damage modifier. A cantrip has dice.
   const withDice = cantrips.length > 0 || sheet.weaponAttacks.some((weapon) => weapon.damage !== undefined);
   // A condition or exhaustion that gives disadvantage on attack rolls marks the To hit of each row (ORC-500). The cell
   // keeps the space of the mark, so the table does not change when it comes.
-  const attackDisadvantage = rollDisadvantage(sheet).attacks;
+  const attackDisadvantage = sheet.disadvantage.attacks;
   const weapons = sheet.weaponAttacks.length > 0;
   if (!weapons && cantrips.length === 0 && sheet.specialAttacks.length === 0) return null;
   return (

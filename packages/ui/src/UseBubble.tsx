@@ -49,6 +49,17 @@ export type UseBubbleProps = {
     | { uses?: never; pool?: never; unlimited?: never }
   );
 
+/** The facts of a bubble on one line, each value after its small label. An entry with no bubble can show its facts with it too. */
+export const FactLine = ({ facts }: { facts: readonly UseBubbleFact[] }) => (
+  <dl className="ui-use-bubble-facts">
+    {facts.map((fact) => (
+      <div key={fact.label}>
+        <dt>{fact.label}</dt> <dd>{fact.value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
 /** The count of uses of a bubble: its circles or its pool, 0 for none. */
 const totalOf = ({ uses, pool }: Pick<UseBubbleProps, "uses" | "pool">) => pool ?? uses ?? 0;
 
@@ -193,15 +204,7 @@ export function UseBubble({
         {(hasText || hasFacts) && (
           <div className="ui-use-bubble-body">
             {hasText && children}
-            {hasFacts && facts && (
-              <dl className="ui-use-bubble-facts">
-                {facts.map((fact) => (
-                  <div key={fact.label}>
-                    <dt>{fact.label}</dt> <dd>{fact.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            {hasFacts && facts && <FactLine facts={facts} />}
           </div>
         )}
         {(tagText !== undefined || pool !== undefined || unlimited || action !== undefined) && (

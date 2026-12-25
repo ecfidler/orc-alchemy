@@ -4,8 +4,9 @@
 // in engine/hit-points.ts.
 import { Button, FramedBox, Label, SlotCircles, SmallPopup } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
-import { DEATH_SAVE_RULES } from "../engine/condition-texts.ts";
-import { DEATH_SAVE_LIMIT, type DeathSaves } from "../engine/play.ts";
+import { deathSaveRules } from "../engine/conditions.ts";
+import type { DeathSaves } from "../engine/engine-2014.ts";
+import { DEATH_SAVE_LIMIT } from "../engine/play.ts";
 import { NARROW_TAPS } from "./sheet-parts.tsx";
 
 export interface DeathSavesBoxProps {
@@ -136,7 +137,7 @@ export function DeathSavesBox({ saves, deadOfExhaustion = false, onChange, class
         }
       >
         <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug text-pretty">
-          {DEATH_SAVE_RULES.map((rule) => (
+          {deathSaveRules().map((rule) => (
             <li key={rule}>{rule}</li>
           ))}
         </ul>

@@ -1,49 +1,4 @@
 {
-  "selectionLevels": [
-    {
-      "class": "fighter",
-      "selection": "fighting-style",
-      "level": 1
-    },
-    {
-      "class": "paladin",
-      "selection": "fighting-style",
-      "level": 2
-    },
-    {
-      "class": "ranger",
-      "selection": "fighting-style",
-      "level": 2
-    },
-    {
-      "class": "sorcerer",
-      "selection": "metamagic",
-      "level": 3
-    },
-    {
-      "class": "warlock",
-      "selection": "eldritch-invocations",
-      "level": 2
-    },
-    {
-      "class": "ranger",
-      "subclass": "hunter",
-      "selection": "defensive-tactics",
-      "level": 7
-    },
-    {
-      "class": "ranger",
-      "subclass": "hunter",
-      "selection": "multiattack",
-      "level": 11
-    },
-    {
-      "class": "ranger",
-      "subclass": "hunter",
-      "selection": "superior-hunters-defense",
-      "level": 15
-    }
-  ],
   "resources": [
     {
       "key": "rage",

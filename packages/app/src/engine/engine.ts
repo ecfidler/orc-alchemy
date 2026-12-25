@@ -16,6 +16,7 @@ import type {
   ValidationProblem,
 } from "@pubdoor/dmv";
 import { useMemo } from "react";
+import { loadEngine2014 } from "./engine-2014.ts";
 
 export type { Built2014, ContentType, Homebrew, MagicItems, ParsedOrcbrew, Rules, StrictEntity, ValidationProblem };
 
@@ -35,9 +36,9 @@ export type Engine = typeof Dmv;
 let loading: Promise<Engine> | undefined;
 let loaded: Engine | undefined;
 
-/** Loads the engine chunk once; later calls return the same promise. */
+/** Loads the engine of the builder, and the one of the sheet (engine-2014.ts), once; later calls return the same promise. */
 export function loadEngine(): Promise<Engine> {
-  loading ??= import("@pubdoor/dmv").then((mod) => (loaded = { ...mod, evaluate: keptEvaluate(mod.evaluate) }));
+  loading ??= Promise.all([import("@pubdoor/dmv"), loadEngine2014()]).then(([mod]) => (loaded = { ...mod, evaluate: keptEvaluate(mod.evaluate) }));
   return loading;
 }
 

@@ -109,6 +109,18 @@ export const layoutOf = (locator: Locator, skip?: string) =>
       });
   }, skip);
 
+/**
+ * Scrolls the open tab of the box Features & traits to its top. A click scrolls the tab when the control is out of view,
+ * so a comparison of two layouts of the box starts from the top each time.
+ */
+export const scrollBoxToTop = (page: Page) =>
+  page
+    .getByRole("group", { name: "Features & traits" })
+    .getByRole("tabpanel")
+    .evaluate((panel) => {
+      panel.scrollTop = 0;
+    });
+
 /** The parts of a layout that are above the box, and the left edge, top and width of the box: they never move. */
 export const aboveBox = (lines: string[]) => {
   const at = lines.findIndex((line) => line.startsWith("BOX"));

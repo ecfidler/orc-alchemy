@@ -71,8 +71,8 @@ export function spellChanges(before: Sheet, after: Sheet, lookup: SpellLookup | 
  */
 function newSpells(before: Sheet, after: Sheet) {
   const had = new Set(spellsOf(before).map(idOf));
-  const wasAlways = new Set(spellsOf(before).flatMap((s) => (s.alwaysPrepared ? [idOf(s)] : [])));
-  const always = spellsOf(after).filter((s) => s.alwaysPrepared && !wasAlways.has(idOf(s)));
+  const wasAlways = new Set(spellsOf(before).flatMap((s) => (s.prepareKind === "always" ? [idOf(s)] : [])));
+  const always = spellsOf(after).filter((s) => s.prepareKind === "always" && !wasAlways.has(idOf(s)));
   const listed = new Set(always.map(idOf));
   const added = spellsOf(after).filter((s) => !had.has(idOf(s)) && !listed.has(idOf(s)));
   const leveled = added.filter((s) => s.level > 0);

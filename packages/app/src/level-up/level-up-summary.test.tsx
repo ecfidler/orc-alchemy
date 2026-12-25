@@ -40,9 +40,9 @@ test("when a Bard 8 levels up to 9, then the line Skills says 18 scores increase
   expect(skills).toContain("Stealth +3 to +4");
 });
 
-test("when a Monk 4 levels up to 5, then Damage has Martial Arts with its old and new die, and Ki points has its count", async () => {
+test("when a Monk 4 levels up to 5, then Damage has the Unarmed Strike with its old and new die, and Ki points has its count", async () => {
   await summaryOf(hero("monk", 4));
-  expect(readLine("Damage")).toBe("Damage Martial Arts 1d4+2 to 1d6+2");
+  expect(readLine("Damage")).toBe("Damage Unarmed Strike 1d4+2 Bludgeoning to 1d6+2 Bludgeoning");
   expect(readLine("Ki points")).toBe("Ki points 4 to 5");
   expect(within(line("Ki points") as HTMLElement).queryByRole("button")).toBeNull();
 });

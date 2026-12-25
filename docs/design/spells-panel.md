@@ -4,7 +4,7 @@ title: Spells panel spec
 description: The settled design of the Spells panel on the character sheet - the popup with the spell list and the spell text, prepared spells, spent spell slots in the panel and on the sheet, Pact Magic slots, how a sheet change saves, the spell records, and the run order of the build tickets.
 tags: [design, sheet, spells]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-23T21:16:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-262/map-the-spells-panel
 sources:
   - id: orc-262
@@ -350,14 +350,16 @@ From top to bottom:
    prototype shows "Domain spell" in this place. Do not build that line:
    the prepare line says that the spell is always prepared.
 4. The cast note, as a line, with a capital first letter: "At will".
-5. The prepare line. See [Preparing spells](#preparing-spells).
-6. The facts in a grid of two columns: Casting time, Range, Duration and
+5. The use bubble, for a spell with uses of its own. See
+   [The uses of a spell](#the-uses-of-a-spell).
+6. The prepare line. See [Preparing spells](#preparing-spells).
+7. The facts in a grid of two columns: Casting time, Range, Duration and
    Components. Each label is in Inter caps above its value. A material
    text of more than 28 characters gives Components the full width.
    When three facts are left for the grid, as for a spell with a long
    material text, the grid has three columns where each can be 8.5rem
    wide, so no cell is empty. In a narrower box it has two.[^orc-414]
-7. The description.
+8. The description.
 
 The owner can also give the view a control beside the spell name. The
 panel gives the Cast control there, which the
@@ -395,6 +397,27 @@ hangs the bullet in the margin.
 When no spell is selected, the pane says "Select a spell to read it." At
 the open, the panel selects the first spell of the list, or the spell
 that the user clicked on the sheet.
+
+## The uses of a spell
+
+A spell with uses of its own, such as a Mystic Arcanum or a race spell,
+has the use bubble of the sheet in its spell view (ORC-543). The bubble
+has the name of the uses, its circles and its rest tag.
+
+* A click on a circle spends a use or gives it back, as on the sheet
+  ([Feature uses](sheet-interactivity.md#feature-uses)). The Cast control
+  spends the same use.
+* Where the sheet does not save play, as in the builder, the spell view
+  has no bubble.
+
+Scenarios:
+
+* **Given** a level 11 warlock with Circle of Death as Mystic Arcanum,
+  **when** the user selects the spell, **then** the bubble "Mystic
+  Arcanum" shows one circle and the tag "Long rest".
+* **When** the user clicks the circle, **then** the use is spent, and Cast
+  is disabled with "Mystic Arcanum has no use left."
+* **When** the user clicks the spent circle, **then** the use is back.
 
 ## On a phone
 
@@ -681,9 +704,8 @@ The record does not change, and the engine does not change.
   `~:orcpub.dnd.e5.spells/slots-used`. The value is a map of a level key
   (`~:orcpub.dnd.e5.spells/slots-1` to `slots-9`) to a set of slot
   positions from 0, for example `{"~#set":[0,2]}`.
-* `built` has only the slot totals. Read the spent slots from the strict
-  entity, with a reader beside `preparedSpells` in
-  `packages/app/src/engine/spells.ts`.
+* `built` has only the slot totals. The import of
+  `@orc-alchemy/engine` reads the spent slots from the strict entity.
 * For a level with `n` other slots and `p` pact slots, positions `0` to
   `n-1` are the other slots. Positions `n` to `n+p-1` are the pact
   slots.

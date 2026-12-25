@@ -5,13 +5,13 @@
 // through the engine's importCharacter, and each one written through its
 // exportCharacter. An envelope's custom content (ORC-137) is checked as
 // untrusted input before it is kept.
+
+import { moveOldUses } from "./character-2014.ts";
 import { BACKGROUND_TYPE, CONTENT_TYPES, magicItemKey, magicItemName, OPTION_PACK, tag, untag } from "./content.ts";
 import { CUSTOM_PACK, characterContent, hasCustomItems, pruneCustom } from "./custom.ts";
 import { type Content, engine, type Rules, type StrictEntity, type ValidationProblem } from "./engine.ts";
-import { importOldUsesSpent } from "./play.ts";
 import { missingContent, type UnresolvedKey } from "./reconcile.ts";
-import { toSheet } from "./sheet.ts";
-import { featureUses } from "./sheet-features.ts";
+import { sheetOf } from "./sheet.ts";
 import { SELECTIONS } from "./strict.ts";
 
 /**
@@ -389,7 +389,7 @@ export const CUSTOM_BUILD_FAILURE = "The custom options were left out: the app c
  * kept only for the options that the entity selects. The spent uses of the
  * old app's record become the counts of the play state here, one time,
  * because the amounts and units come from the built character
- * (importOldUsesSpent). Custom items can pass
+ * (moveOldUses). Custom items can pass
  * their validator and still stop the build: then the character imports
  * without its custom content, and customLeftOut is true. An entity that
  * does not build alone throws, as it does without custom content.
@@ -403,17 +403,18 @@ function importWithCustom(entity: unknown, content: Content | undefined, checked
   const imported = engine().importCharacter(entity);
   /**
    * The name, the unresolved keys and the entity with the spent uses of an
-   * old record (importOldUsesSpent), against the content. The entity
-   * replaces imported.entity. This builds the sheet too, as a save does, so
-   * it throws where a save would.
+   * old record (moveOldUses), against the content. The entity
+   * replaces imported.entity. This builds the character with the engine of
+   * the builder and the sheet with the other one, so it throws where the
+   * builder or a save would.
    */
   const checkAndMigrate = (withContent: Content | undefined) => {
     const { built } = engine().evaluate(imported.entity, withContent);
-    const sheet = toSheet(built, imported.entity);
+    sheetOf(imported.entity, withContent);
     return {
       name: built["character-name"] || null,
       unresolved: missingContent(imported.entity, withContent),
-      entity: importOldUsesSpent(engine(), imported.entity, featureUses(sheet)),
+      entity: moveOldUses(engine(), imported.entity, withContent),
     };
   };
   let custom = pruneCustom(imported.entity, checked);

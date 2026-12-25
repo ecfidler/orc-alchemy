@@ -51,7 +51,12 @@ export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFe
   };
 
   const found = levelPicks(choices, sources, texts);
-  const left = sheetFeatures.filter((feature) => !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)));
+  // The sheet has the heading of a choice with no pick, such as "Fighting Style". A choice of spells has a feature of its own.
+  const featureChoices = choices.filter(({ page, selection }) => page !== "spells" || isInvocations(selection));
+  const left = sheetFeatures.filter(
+    (feature) =>
+      !isOnlyChoice(feature, featureChoices, texts.srd?.subclassTitle) && !found.some((pick) => pick.text !== undefined && isFeatureOf(feature, pick)),
+  );
   // A pick shows one time: with its text, or else as its features with the text of the sheet, or else by its name alone.
   const picks = found.filter((pick) => pick.text !== undefined || !left.some((feature) => isFeatureOf(feature, pick)));
   const isOfClass = ({ source }: SheetFeature) => source.kind === "class" && source.key === classKey;
@@ -62,7 +67,7 @@ export function newFeatures(sheetFeatures: readonly SheetFeature[], frame: NewFe
     place: isOfClass(feature) ? srdPlace(isOfSubclass(feature) ? srd.ofSubclass : all, feature.name) : undefined,
   }));
   const shown = new Set(placed.flatMap(({ place }) => (place && !place.part ? [place.feature] : [])));
-  const gains = all.filter((feature) => feature.level === level && !shown.has(feature) && !isOnlyChoice(feature, choices, texts.srd?.subclassTitle));
+  const gains = all.filter((feature) => feature.level === level && !shown.has(feature) && !isOnlyChoice(feature, featureChoices, texts.srd?.subclassTitle));
   const partsOf = (of: SrdFeature) => placed.flatMap(({ place }) => (place?.feature === of && place.part ? [place.part] : []));
   const atPlace = (place: SrdPlace): Placed => ({
     name: place.feature.name,
@@ -127,7 +132,7 @@ function isFeatureOf({ name, source, group }: SheetFeature, { choice, option }: 
 }
 
 /** True for a feature of the class text that is only a choice: what the player picks shows in its place. */
-function isOnlyChoice({ name }: SrdFeature, choices: readonly LevelUpChoice[], subclassTitle: string | undefined): boolean {
+function isOnlyChoice({ name }: { name: string }, choices: readonly LevelUpChoice[], subclassTitle: string | undefined): boolean {
   const names = [...choices.map(({ selection }) => selection.name), subclassTitle ?? ""].map(plainName);
   return isChoiceName(name) || names.includes(plainName(name));
 }

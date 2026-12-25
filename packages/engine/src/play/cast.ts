@@ -17,6 +17,11 @@ export interface CastableSpell extends HigherLevelsText {
   level: number;
   concentration: boolean;
   ritual?: boolean;
+  /**
+   * Only the ways of this source: the key of a class, or the source of a spell that another record gives. Without it, the
+   * ways of all sources. A sheet with a row for each source of a spell needs it.
+   */
+  givenBy?: string;
 }
 
 /** A way to cast a spell. A way with 0 left shows why it is not there. */
@@ -68,9 +73,9 @@ function specialAccess(classKey: string, { spell, source, atWill, ritualOnly, us
   return uses ? { uses: [{ id: classSpellCountId(classKey, source, spell) }] } : {};
 }
 
-function classAccess2014(caster: ClassSpellcasting2014, key: string): AccessPart[] {
+function classAccess2014(caster: ClassSpellcasting2014, { key, level }: CastableSpell): AccessPart[] {
   const has = (list: readonly string[] | undefined) => list?.includes(key) === true;
-  if (has(caster.cantrips)) return [{ free: ["cantrip"] }];
+  if (has(caster.cantrips) || (level === 0 && caster.specialSpells.some(({ spell }) => spell === key))) return [{ free: ["cantrip"] }];
   const special = caster.specialSpells.filter(({ spell }) => spell === key).map((entry) => specialAccess(caster.classKey, entry));
   const known = has(caster.spells) || has(caster.spellbook);
   const ready = has(caster.alwaysPrepared) || (known && (caster.knownMode === "schedule" || has(caster.prepared)));
@@ -82,28 +87,35 @@ function classAccess2014(caster: ClassSpellcasting2014, key: string): AccessPart
   ];
 }
 
-function access2014({ spellcasting, innateSpells }: Built2014, { key, level }: CastableSpell): AccessPart[] {
+/** True for the source that the spell names, and for each source when it names none. */
+const isSource = ({ givenBy }: CastableSpell, of: string): boolean => givenBy === undefined || givenBy === of;
+
+function access2014({ spellcasting, innateSpells }: Built2014, castable: CastableSpell): AccessPart[] {
+  const { key, level } = castable;
   const innate = innateSpells
-    .filter(({ spell }) => spell === key)
+    .filter(({ spell, source }) => spell === key && isSource(castable, source))
     .map(({ source, atWill, ritualOnly, uses, castLevel }): AccessPart => {
       if (level === 0) return { free: ["cantrip"] };
       if (atWill) return { free: ["at-will"] };
       if (ritualOnly) return { free: ["ritual"] };
       return uses ? { uses: [{ id: innateSpellCountId(source, key), level: castLevel }] } : { slots: true };
     });
-  return [...spellcasting.flatMap((caster) => classAccess2014(caster, key)), ...innate];
+  const ofClasses = spellcasting.filter(({ classKey }) => isSource(castable, classKey)).flatMap((caster) => classAccess2014(caster, castable));
+  return [...ofClasses, ...innate];
 }
 
 /** In 2024 a prepared spell with the Ritual tag can be cast as a ritual (SRD 5.2.1 p104), and a granted spell with uses can use a slot too. */
-function access2024({ spellcasting, spells }: Built2024, { key, level, ritual }: CastableSpell): AccessPart[] {
+function access2024({ spellcasting, spells }: Built2024, castable: CastableSpell): AccessPart[] {
+  const { key, level, ritual } = castable;
   const prepared: AccessPart = level === 0 ? { free: ["cantrip"] } : { slots: true, ...(ritual ? { free: ["ritual"] } : {}) };
   const ofClasses = spellcasting.flatMap((caster): AccessPart[] => {
+    if (!isSource(castable, caster.class)) return [];
     if (caster.cantrips.some(({ spell }) => spell === key) || caster.prepared.some(({ spell }) => spell === key)) return [prepared];
     if (caster.spellbook?.ritualSpells.some(({ spell }) => spell === key)) return [{ free: ["ritual"], unprepared: true }];
     return caster.spellbook?.spells.some(({ spell }) => spell === key) ? [{ unprepared: true }] : [];
   });
   const granted = spells
-    .filter(({ spell }) => spell === key)
+    .filter(({ spell, source }) => spell === key && isSource(castable, source))
     .flatMap(({ source, atWill, uses }): AccessPart[] => [
       prepared,
       ...(atWill ? [{ free: ["at-will" as const] }] : []),
@@ -123,6 +135,7 @@ function accessOf({ rules, built }: PlayedCharacter, spell: CastableSpell): Spel
 }
 
 function usesWays(play: PlayState, character: PlayedCharacter, spell: CastableSpell, uses: SpellAccess["uses"]): CastWay[] {
+  if (uses.length === 0) return [];
   const counts = new Map(playCounts(character).map((count) => [count.id, count]));
   const pact = slotPools(play, character, spell.level).find(({ kind }) => kind === "pact");
   return uses.flatMap(({ id, level = spell.level, pactSlot = false }): CastWay[] => {

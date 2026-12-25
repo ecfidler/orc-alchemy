@@ -8,8 +8,8 @@ import {
   dawnBack,
   dawnChangesNothing,
   dawnReserve,
+  dawnRest,
   dawnStart,
-  dawnUses,
   longRest,
   longRestChangesNothing,
   longRestPicks,
@@ -62,12 +62,13 @@ export function LongRestDialog({ open, sheet, onCancel, onFinish, finalFocus }: 
  * back (RestUse.back): the spent count of a feature. Mount it again for each open.
  */
 export function DawnDialog({ open, sheet, onCancel, onFinish, finalFocus }: RestDialogProps) {
-  const [uses] = useState(() => dawnUses(sheet));
+  const [rest] = useState(() => dawnRest(sheet));
+  const { uses } = rest;
   const [fields, setFields] = useState<DawnFields>(() => dawnStart(uses));
   const back = dawnBack(fields);
   return (
     <RestDialog kind="dawn" open={open} onCancel={onCancel} finalFocus={finalFocus} onFinish={() => onFinish({ kind: "dawn", back })}>
-      <RestChanges nothing={dawnChangesNothing(uses, back)} reserve={dawnReserve(uses)}>
+      <RestChanges nothing={dawnChangesNothing(rest, back)} reserve={dawnReserve(uses)}>
         <DawnRows uses={uses} fields={fields} onChange={setFields} />
       </RestChanges>
     </RestDialog>

@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { loadEngine } from "../engine/engine.ts";
 import type { HitDiceAction, HitDie } from "../engine/hit-dice.ts";
 import { HitDiceBox, HitDiceRow, rollProblem } from "./HitDiceBox.tsx";
 
+beforeAll(() => loadEngine());
 afterEach(cleanup);
 
 const multiclass: HitDie[] = [

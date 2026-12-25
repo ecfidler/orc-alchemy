@@ -2,7 +2,7 @@
 // docs/design/sheet-interactivity.md "Feature uses").
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { showFeatures } from "./play-helpers.ts";
+import { scrollBoxToTop, showFeatures } from "./play-helpers.ts";
 
 /**
  * A cleric 6 / paladin 3 / rogue 1 / wizard 1: one Channel Divinity resource, shared by the cleric (2 uses) and the
@@ -38,8 +38,9 @@ async function poolAct(page: Page, amount: string, button: "Spend" | "Regain" | 
  * places are from the top left of the section, so a scroll of the page does not change them. The tabs of the box are
  * not parts: on a phone the tab row sticks below the flag tabs, so a scroll moves it in the section (ORC-481).
  */
-const layout = (page: Page) =>
-  features(page).evaluate((section) => {
+const layout = async (page: Page) => {
+  await scrollBoxToTop(page);
+  return features(page).evaluate((section) => {
     const origin = section.getBoundingClientRect();
     return [
       section,
@@ -49,6 +50,7 @@ const layout = (page: Page) =>
       return [x - origin.x, y - origin.y, width, height].map((n) => Math.round(n * 10) / 10).join(" ");
     });
   });
+};
 
 test("a click on a free circle spends the first free one, a click on a spent circle gives the last one back, and the count saves", async ({ page }) => {
   await openMulticlass(page);
@@ -134,7 +136,7 @@ test("a pool: minus and plus change the uses left by one; the popup spends, rega
 
 test("a turn feature has no circles and says Once per turn; the unit day says Dawn", async ({ page }) => {
   await openMulticlass(page);
-  await expect(bubble(page, "Sneak Attack").getByText("Once per turn")).toBeVisible();
+  await expect(bubble(page, "Sneak Attack").getByText("Once per turn", { exact: true })).toBeVisible();
   await expect(bubble(page, "Sneak Attack").locator(".ui-slot-circles")).toHaveCount(0);
   await expect(bubble(page, "Arcane Recovery").getByText("Dawn")).toBeVisible();
   await expect(circles(page, "Arcane Recovery")).toHaveAttribute("aria-valuetext", "0 of 1 spent");

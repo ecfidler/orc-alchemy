@@ -188,7 +188,7 @@ test("Finish writes all the changes at once and the status toast says so; Cancel
       ...moved,
       "~:orcpub.dnd.e5.character/current-hit-points": 62,
       "~:orc-alchemy.play/hit-dice-spent": { "~i10": 1, "~i8": 2 },
-      "~:orc-alchemy.play/spent": { "class/wizard/Arcane Recovery": 1 },
+      "~:orc-alchemy.play/spent": { "class/wizard/arcane-recovery": 1 },
       "~:orcpub.dnd.e5.spells/slots-used": { "~:orcpub.dnd.e5.spells/slots-1": { "~#set": [0] } },
     });
   // Arcane Recovery is spent: the next Short rest has no section for it.

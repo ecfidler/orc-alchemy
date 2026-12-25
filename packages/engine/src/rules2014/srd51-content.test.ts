@@ -212,6 +212,10 @@ describe("Contract C3 key preservation against _srd-baseline.template.json.gz", 
       expect(sortKeys(actual)).toEqual(sortKeys(expected));
     }
 
+    // An item with more than one base has its own name for each base.
+    const nameOf = (key: string) => SRD51.magicItems.find((m) => m.key === key)?.name;
+    expect(["longsword-1", "sun-blade-longsword"].map(nameOf)).toEqual(["Longsword +1", "Sun Blade, Longsword"]);
+    expect(new Set(SRD51.magicItems.map((m) => m.name)).size).toBeGreaterThan(790);
     expect(SRD51.magicItems).toHaveLength(799);
     for (const key of EXCLUDED_NON_SRD_MAGIC_ITEMS) {
       expect(SRD51.magicItems.some((m) => m.key === key)).toBe(false);

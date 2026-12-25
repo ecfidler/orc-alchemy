@@ -2,50 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import { equipPair, type ItemInfoOf, type ItemsContext, itemInfoOf, setWornPair, swapToast, wornPair } from "../items/equipped.ts";
-import { AC_MENU_TITLE, acBoxName, acMenu, acRowName, acShown } from "./ac-pick.ts";
+import { AC_MENU_TITLE, acBoxName, acMenu, acRowName } from "./ac-pick.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { acPick, setAcPick } from "./play.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 import { keyToName } from "./sheet-text.ts";
 import { srdList } from "./srd-lists.ts";
-
-// The rows of fighter-20: plate and a shield worn.
-const ROWS = [
-  { armor: "chain-mail", shield: "shield", ac: 18 },
-  { armor: "chain-mail", shield: null, ac: 16 },
-  { armor: "plate", shield: "shield", ac: 20 },
-  { armor: "plate", shield: null, ac: 18 },
-  { armor: null, shield: "shield", ac: 15 },
-  { armor: null, shield: null, ac: 13 },
-];
-const PLATE_SHIELD = { armor: "plate", shield: "shield" };
-
-test("the AC of the worn pair shows, and its row is worn and shown", () => {
-  expect(acShown(ROWS, PLATE_SHIELD, 13)).toEqual({ ac: 20, wornRow: 2, shownRow: 2 });
-  expect(acShown(ROWS, { armor: null, shield: null }, 13)).toEqual({ ac: 13, wornRow: 5, shownRow: 5 });
-});
-
-test("the best pair of wornPair shows with no tag worn, also when another row has a better AC; with no row, the AC with no armor shows", () => {
-  expect(acShown(ROWS, { armor: "chain-mail", shield: "shield", from: "best" }, 13)).toEqual({ ac: 18, wornRow: null, shownRow: 0 });
-  expect(acShown(ROWS.slice(0, 5), { armor: null, shield: null, from: "best" }, 13)).toEqual({ ac: 13, wornRow: null, shownRow: null });
-});
-
-test("with no worn pair, or a worn pair that is not in the table, the best AC shows, no row is worn, and the first row with that AC shows", () => {
-  expect(acShown(ROWS, null, 13)).toEqual({ ac: 20, wornRow: null, shownRow: 2 });
-  for (const worn of [
-    { armor: "leather", shield: null },
-    { armor: "plate", shield: "buckler" },
-    { armor: null, shield: "shield-of-faith" },
-  ])
-    expect(acShown(ROWS, worn, 13), JSON.stringify(worn)).toEqual({ ac: 20, wornRow: null, shownRow: 2 });
-  // An AC of the engine above each row: no row shows it.
-  expect(acShown(ROWS.slice(5), null, 15)).toEqual({ ac: 15, wornRow: null, shownRow: null });
-});
-
-test("with no rows, the AC of the engine shows", () => {
-  expect(acShown([], { armor: "plate", shield: null }, 12)).toEqual({ ac: 12, wornRow: null, shownRow: null });
-});
 
 const named = (key: string | null, name: string) => (key === null ? null : { key, name });
 const NAMED = [
@@ -111,7 +74,6 @@ describe("with the engine", () => {
     for (const key of ["worn-armor", "wielded-shield"]) delete strict[VALUES]![`~:orcpub.dnd.e5.character/${key}`];
     return strict;
   };
-  const sheetOf = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity);
   const checkedOf = (entity: StrictEntity) => acMenu(sheetOf(entity).armorClassOptions).checked;
   const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
   const nameOf = (_list: string, key: string) => keyToName(key);
@@ -121,7 +83,7 @@ describe("with the engine", () => {
     const sheet = sheetOf(entity);
     expect(sheet.armorClass).toBe(18);
     expect(sheet.armorClassOptions.filter((row) => row.worn || row.shown).map((row) => [acRowName(row), row.worn, row.shown])).toEqual([
-      ["Chain Mail + Shield", true, true],
+      ["Chain mail + Shield", true, true],
     ]);
     expect(checkedOf(entity)).toBe("chain-mail/shield");
     expect(wornPair(entity, engine().evaluate(entity).built)).toEqual({ armor: "chain-mail", shield: "shield", from: "ac-pick" });

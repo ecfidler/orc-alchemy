@@ -265,6 +265,31 @@ describe("a spell with its own uses", () => {
   });
 });
 
+describe("a spell of one source", () => {
+  const innate = { spell: "bane", spellLevel: 1, ability: "cha", source: "tiefling", saveDc: 13, attackBonus: 5 } as const;
+  const both = casting({ spells: ["bane"] }, { innateSpells: [{ ...innate, uses: { amount: 1, units: "orcpub.dnd.e5.units/long-rest" } }] as never });
+  const ways = (source?: string) => waysOf(playOf(both), both, { ...spell("bane"), givenBy: source });
+
+  it("has only the ways of that source: the class key, or the record that gives it", () => {
+    expect(ways("sorcerer")).toEqual(
+      ["slot 1", "slot 2", "slot 3", "slot 5"]
+        .map((name) => expect.stringContaining(name.replace("slot", "regular")))
+        .concat(expect.stringContaining("pact 2")),
+    );
+    expect(ways("tiefling")).toEqual(["uses innate/tiefling/bane at 1: 1 left"]);
+    expect(ways()).toEqual([...ways("tiefling"), ...ways("sorcerer")]);
+    expect(castEligibility(playOf(both), both, { ...spell("bane"), givenBy: "wizard" })).toEqual({ ways: [], refusal: "unknown" });
+  });
+});
+
+describe("a cantrip that a feature gives", () => {
+  it("is free, as a cantrip of the class list", () => {
+    const special = { spell: "guidance", spellLevel: 0, source: "class/warlock/pact-of-the-tome" } as unknown as ClassSpellcasting2014["specialSpells"][number];
+    const warlock = casting({ classKey: "warlock", specialSpells: [special] });
+    expect(waysOf(playOf(warlock), warlock, spell("guidance"))).toEqual(["free: cantrip"]);
+  });
+});
+
 describe("a feature with a slot cost", () => {
   it("spends a slot in the same way: Divine Smite", () => {
     const paladin = playedEntity(classCharacter2014({ paladin: 5 }));

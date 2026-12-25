@@ -10,7 +10,7 @@ import { afterEach, beforeAll } from "vitest";
 import { magicItemKey } from "../engine/content.ts";
 import { type Built2014, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { itemWeights, setCarried } from "../engine/equipment.ts";
-import { type Sheet, toSheet } from "../engine/sheet.ts";
+import { type Sheet, sheetOf } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { keyToName } from "../engine/sheet-text.ts";
 import { setSpentCounts } from "../engine/spent.ts";
@@ -72,7 +72,7 @@ export const inventoryFor = (entity: StrictEntity, built?: Built2014, magicItems
 /** The sheet of an entity with its item rows, as the sheet page gives it to the rests. */
 export function itemSheet(entity: StrictEntity): Sheet {
   const built = engine().evaluate(entity).built;
-  return sheetWithItems(toSheet(built, entity), inventoryFor(entity, built));
+  return sheetWithItems(sheetOf(entity), inventoryFor(entity, built));
 }
 
 /** The ids of the counts of the Staff of Fire and of the Wand of Web. */
@@ -132,7 +132,13 @@ function SheetPage({ initial, playOf, magicItems }: { initial: StrictEntity; pla
     statusItem: state.item,
     ...playOf({ state, built, inventory, set, refuse }),
   };
-  return <CharacterSheet sheet={sheetWithItems(toSheet(built, state.entity), inventory)} inventory={inventory} play={play ?? undefined} />;
+  return (
+    <CharacterSheet
+      sheet={sheetWithItems(sheetOf(state.entity, { homebrew: undefined, magicItems }), inventory)}
+      inventory={inventory}
+      play={play ?? undefined}
+    />
+  );
 }
 
 /** Shows the sheet page of an entity, with the play handlers of `playOf` and the homebrew magic items that are on. */

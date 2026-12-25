@@ -18,7 +18,7 @@ import {
 } from "./builder.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { newCharacter } from "./new-character.ts";
-import type { Spellcaster, Spellcasting } from "./sheet.ts";
+import type { Spellcasting } from "./sheet.ts";
 
 const fixturesDir = join(import.meta.dirname, "../../../../fixtures");
 const charactersDir = join(fixturesDir, "characters");
@@ -83,20 +83,9 @@ test("the Spells step is not empty when a class of the character prepares spells
   // A barbarian 1 has no spell to pick, so its Spells step is empty.
   const steps = stepsOf(engine().emptyCharacter());
   const spellsEmpty = (list: typeof steps) => list.find((s) => s.name === "Spells")!.empty;
-  const caster = (prepares: boolean): Spellcaster => ({
-    name: "Paladin",
-    ability: "cha",
-    saveDc: 11,
-    attackBonus: 3,
-    prepares,
-    canPrepare: prepares ? 2 : null,
-  });
-  const sheet = (prepares: boolean) => ({
-    spellcasting: { casters: [caster(prepares)], byLevel: [] } as unknown as Spellcasting,
-    classes: [{ name: "Paladin" }],
-  });
+  const sheet = (prepares: boolean) => ({ spellcasting: { prepareCounts: prepares ? [{ left: 2 }] : [] } as unknown as Spellcasting });
   expect(spellsEmpty(withSpellsToPrepare(steps, null))).toBe(true);
-  expect(spellsEmpty(withSpellsToPrepare(steps, { spellcasting: null, classes: [] }))).toBe(true);
+  expect(spellsEmpty(withSpellsToPrepare(steps, { spellcasting: null }))).toBe(true);
   expect(spellsEmpty(withSpellsToPrepare(steps, sheet(false)))).toBe(true);
   const prepared = withSpellsToPrepare(steps, sheet(true));
   expect(spellsEmpty(prepared)).toBe(false);

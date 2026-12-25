@@ -3,19 +3,10 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { characterFile, readCharacterFile } from "./import.ts";
-import { toSheet } from "./sheet.ts";
-import {
-  loadSpellContent,
-  pactSlots,
-  pactSlotsAt,
-  preparedSpells,
-  setPrepared,
-  setSpentSlots,
-  slotLayout,
-  slotPositions,
-  spellLevelOf,
-  spentSlots,
-} from "./spells.ts";
+import { slotsChange } from "./play-change.ts";
+import { sheetOf } from "./sheet.ts";
+import { loadSpellContent, preparedSpells, type SlotGroup, setPrepared, spellLevelOf } from "./spells.ts";
+import { afterActions } from "./test-play.ts";
 
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
 const readJson = (file: string) => JSON.parse(readFileSync(join(charactersDir, file), "utf8"));
@@ -137,7 +128,7 @@ test("a wizard 3 and cleric 2 has the slots of a level 5 caster", () => {
   entity = e.addLevel(entity, "cleric");
   const built = e.evaluate(entity).built;
   expect(built["spell-slots"]).toEqual({ "1": 4, "2": 3, "3": 2 });
-  const spellcasting = toSheet(built, entity).spellcasting!;
+  const spellcasting = sheetOf(entity).spellcasting!;
   expect(spellcasting.slots).toEqual([
     { level: 1, count: 4, spent: 0 },
     { level: 2, count: 3, spent: 0 },
@@ -180,10 +171,11 @@ const valuesOf = (entity: StrictEntity) => JSON.parse(JSON.stringify(entity))["~
 const storedSlots = (entity: StrictEntity) => valuesOf(entity)?.[`~:${SLOTS_USED}`];
 const legacyDir = join(import.meta.dirname, "../../../../fixtures/legacy");
 /** The spent slots of each level, as the sheet gives them. */
-const spentOf = (entity: StrictEntity) =>
-  toSheet(engine().evaluate(entity).built, entity).spellcasting!.slots.map(({ level, count, spent }) => [level, spent, count]);
-/** The slot groups of the sheet, which setSpentSlots takes. */
-const layoutOf = (entity: StrictEntity) => toSheet(engine().evaluate(entity).built, entity).spellcasting!;
+const spentOf = (entity: StrictEntity) => sheetOf(entity).spellcasting!.slots.map(({ level, count, spent }) => [level, spent, count]);
+/** The entity with the spent slots of one group, as the sheet writes them. */
+const spend = (entity: StrictEntity, group: SlotGroup, spent: number) => afterActions(entity, [slotsChange(group, spent)]);
+/** The slot groups of the sheet. */
+const layoutOf = (entity: StrictEntity) => sheetOf(entity).spellcasting!;
 /** The whole stored entity, with these spent slots in its values and nothing else changed; no slots-used key without them. */
 const withSlots = (entity: StrictEntity, slotsUsed?: object) => {
   const copy = JSON.parse(JSON.stringify(entity));
@@ -194,7 +186,6 @@ const withSlots = (entity: StrictEntity, slotsUsed?: object) => {
 };
 
 test("wizard-5: a spent slot is written as a clean set for each level, read back, and {} removes the key", () => {
-  const e = engine();
   const wizard: StrictEntity = readJson("wizard-5.strict.json");
   expect(storedSlots(wizard)).toBeUndefined();
   expect(spentOf(wizard)).toEqual([
@@ -202,10 +193,8 @@ test("wizard-5: a spent slot is written as a clean set for each level, read back
     [2, 0, 3],
     [3, 0, 2],
   ]);
-  const layout = layoutOf(wizard);
-
-  let entity = setSpentSlots(e, wizard, layout, 1, 2);
-  entity = setSpentSlots(e, entity, layout, 3, 1);
+  let entity = spend(wizard, 1, 2);
+  entity = spend(entity, 3, 1);
   // The whole record: the write changes only the spent slots.
   expect(entity).toEqual(withSlots(wizard, { [slotKey(1)]: { "~#set": [0, 1] }, [slotKey(3)]: { "~#set": [0] } }));
   expect(spentOf(entity)).toEqual([
@@ -214,16 +203,16 @@ test("wizard-5: a spent slot is written as a clean set for each level, read back
     [3, 1, 2],
   ]);
   // One less: the last position goes. A level with none is not written.
-  entity = setSpentSlots(e, entity, layout, 1, 1);
-  entity = setSpentSlots(e, entity, layout, 3, 0);
+  entity = spend(entity, 1, 1);
+  entity = spend(entity, 3, 0);
   expect(storedSlots(entity)).toEqual({ [slotKey(1)]: { "~#set": [0] } });
   // No spent slot at all: the value {} removes the key.
-  entity = setSpentSlots(e, entity, layout, 1, 0);
+  entity = spend(entity, 1, 0);
   expect(entity).toEqual(withSlots(wizard));
   expect(Object.hasOwn(valuesOf(entity), `~:${SLOTS_USED}`)).toBe(false);
   // The number stays between 0 and the total.
-  expect(storedSlots(setSpentSlots(e, wizard, layout, 2, 7))).toEqual({ [slotKey(2)]: { "~#set": [0, 1, 2] } });
-  expect(storedSlots(setSpentSlots(e, wizard, layout, 2, -1))).toBeUndefined();
+  expect(storedSlots(spend(wizard, 2, 7))).toEqual({ [slotKey(2)]: { "~#set": [0, 1, 2] } });
+  expect(storedSlots(spend(wizard, 2, -1))).toBeUndefined();
 });
 
 test("a stored position past the slot total does not show and is not counted, and a gap counts", () => {
@@ -240,9 +229,8 @@ test("a stored position past the slot total does not show and is not counted, an
     [2, 0, 3],
     [3, 1, 2],
   ]);
-  expect(spentSlots(slotPositions(entity), 3, 2)).toBe(1);
   // The next change writes clean sets, and leaves out what is past the totals.
-  expect(storedSlots(setSpentSlots(e, entity, layoutOf(entity), 2, 1))).toEqual({
+  expect(storedSlots(spend(entity, 2, 1))).toEqual({
     [slotKey(1)]: { "~#set": [0, 1] },
     [slotKey(2)]: { "~#set": [0] },
     [slotKey(3)]: { "~#set": [0] },
@@ -264,7 +252,7 @@ test("r3-slots-used-vectors: the vectors read as spent slots, and the next chang
   expect(storedSlots(imported)).toEqual({ "~i1": { "~#set": [1, 3] }, "~i2": { "~#set": [2] } });
   expect(spentOf(imported)).toEqual(spentOf(r3));
 
-  const changed = setSpentSlots(e, r3, layoutOf(r3), 1, 3);
+  const changed = spend(r3, 1, 3);
   expect(storedSlots(changed)).toEqual({ [slotKey(1)]: { "~#set": [0, 1, 2] }, [slotKey(2)]: { "~#set": [0] } });
   expect(spentOf(changed)).toEqual([
     [1, 3, 4],
@@ -274,10 +262,8 @@ test("r3-slots-used-vectors: the vectors read as spent slots, and the next chang
 });
 
 test("an export and an import keep the spent slots", () => {
-  const e = engine();
   const wizard: StrictEntity = readJson("wizard-5.strict.json");
-  const layout = layoutOf(wizard);
-  const entity = setSpentSlots(e, setSpentSlots(e, wizard, layout, 1, 3), layout, 2, 1);
+  const entity = spend(spend(wizard, 1, 3), 2, 1);
   const text = JSON.stringify(characterFile({ name: "Wizard", entity }));
   const [character] = readCharacterFile(text).characters;
   // The whole strict values of the imported entity are those of the exported one.
@@ -291,18 +277,6 @@ test("an export and an import keep the spent slots", () => {
 });
 
 // Pact Magic slots (ORC-283, docs/design/spells-panel.md "Pact Magic slots").
-
-/** The spec's table of pact slots: warlock levels, pact slots, slot level. */
-const PACT_TABLE: [levels: number[], count: number, slotLevel: number][] = [
-  [[1], 1, 1],
-  [[2], 2, 1],
-  [[3, 4], 2, 2],
-  [[5, 6], 2, 3],
-  [[7, 8], 2, 4],
-  [[9, 10], 2, 5],
-  [[11, 12, 13, 14, 15, 16], 3, 5],
-  [[17, 18, 19, 20], 4, 5],
-];
 
 /** A character of these classes and levels, with Charisma 15 for the multiclass rule, built by the builder's calls. */
 function buildClasses(classes: [key: string, level: number][], picks: [path: string[], keys: string[]][] = []): StrictEntity {
@@ -319,32 +293,6 @@ function buildClasses(classes: [key: string, level: number][], picks: [path: str
   for (const [path, keys] of picks) for (const key of keys) entity = e.select(entity, path, key);
   return entity;
 }
-
-test.each(PACT_TABLE)(
-  "warlock levels %j have %i pact slots of level %i, as the engine adds them",
-  (levels, count, slotLevel) => {
-    for (const level of levels) {
-      expect(pactSlotsAt(level)).toEqual({ count, slotLevel });
-      // The engine's slot total of a warlock with no other caster class is the pact slots.
-      const built = engine().evaluate(buildClasses([["warlock", level]])).built;
-      expect(built["spell-slots"]).toEqual({ [slotLevel]: count });
-      expect(pactSlots(built)).toEqual({ count, slotLevel });
-      expect(slotLayout(built)).toEqual({ slots: [], pact: { count, slotLevel } });
-    }
-  },
-  30_000,
-);
-
-test("no Pact Magic gives no pact slots", () => {
-  expect(pactSlotsAt(0)).toBeNull();
-  expect(pactSlotsAt(21)).toBeNull();
-  const wizard = readJson("wizard-5.expected.json");
-  expect(wizard["pact-magic?"]).toBeNull();
-  expect(pactSlots(wizard)).toBeNull();
-  expect(slotLayout(wizard).pact).toBeNull();
-  // Pact Magic with no warlock level, which the engine does not make: no pact slots.
-  expect(pactSlots({ "pact-magic?": true, levels: {} })).toBeNull();
-});
 
 /** A warlock 10 with sorcerer 9, with spells of each class, so that the sheet has a Spellcasting section. */
 const warlockSorcerer = () =>
@@ -381,7 +329,7 @@ test("a warlock 10 with sorcerer 9 has one other 5th-level slot and two pact slo
   expect(built["pact-magic?"]).toBe(true);
   expect(built.levels.warlock!["class-level"]).toBe(10);
   expect(built["spell-slots"]).toEqual({ "1": 4, "2": 3, "3": 3, "4": 3, "5": 3 });
-  const { slots, pact } = toSheet(built, entity).spellcasting!;
+  const { slots, pact } = sheetOf(entity).spellcasting!;
   expect(slots).toEqual([
     { level: 1, count: 4, spent: 0 },
     { level: 2, count: 3, spent: 0 },
@@ -393,14 +341,12 @@ test("a warlock 10 with sorcerer 9 has one other 5th-level slot and two pact slo
 }, 20_000);
 
 test("a spent pact slot and a spent other slot of the same level are written apart, and read back apart", () => {
-  const e = engine();
   const entity = warlockSorcerer();
-  const layout = layoutOf(entity);
   // One other 5th-level slot (position 0) and two pact slots (positions 1 and 2).
-  let changed = setSpentSlots(e, entity, layout, "pact", 1);
+  let changed = spend(entity, "pact", 1);
   expect(storedSlots(changed)).toEqual({ [slotKey(5)]: { "~#set": [1] } });
-  changed = setSpentSlots(e, changed, layout, 5, 1);
-  changed = setSpentSlots(e, changed, layout, 2, 2);
+  changed = spend(changed, 5, 1);
+  changed = spend(changed, 2, 2);
   // The whole record: the writes change only the spent slots.
   const expected = JSON.parse(JSON.stringify(entity));
   expected["~:orcpub.entity.strict/values"] = {
@@ -413,10 +359,10 @@ test("a spent pact slot and a spent other slot of the same level are written apa
   expect(pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
 
   // The pact slots and the other slot change apart: positions 0 to k - 1 and n to n + j - 1.
-  expect(storedSlots(setSpentSlots(e, changed, layout, 5, 0))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [1] } });
-  expect(storedSlots(setSpentSlots(e, changed, layout, "pact", 2))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
-  expect(storedSlots(setSpentSlots(e, changed, layout, "pact", 9))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
-  const none = setSpentSlots(e, setSpentSlots(e, setSpentSlots(e, changed, layout, "pact", 0), layout, 5, 0), layout, 2, 0);
+  expect(storedSlots(spend(changed, 5, 0))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [1] } });
+  expect(storedSlots(spend(changed, "pact", 2))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
+  expect(storedSlots(spend(changed, "pact", 9))).toEqual({ [slotKey(2)]: { "~#set": [0, 1] }, [slotKey(5)]: { "~#set": [0, 1, 2] } });
+  const none = spend(spend(spend(changed, "pact", 0), 5, 0), 2, 0);
   expect(storedSlots(none)).toBeUndefined();
 }, 20_000);
 
@@ -435,16 +381,15 @@ test("the pact slots are read from their range only: a gap counts, and a positio
 }, 20_000);
 
 test("warlock-10-drow: its pact slots are positions 0 and 1 of the 5th level, as it has no other 5th-level slot", () => {
-  const e = engine();
   const warlock: StrictEntity = readJson("warlock-10-drow.strict.json");
   const layout = layoutOf(warlock);
   expect(layout.slots).toEqual([]);
   expect(layout.pact).toEqual({ slotLevel: 5, count: 2, spent: 0 });
-  const changed = setSpentSlots(e, warlock, layout, "pact", 1);
+  const changed = spend(warlock, "pact", 1);
   const expected = JSON.parse(JSON.stringify(warlock));
   expected["~:orcpub.entity.strict/values"] = { ...expected["~:orcpub.entity.strict/values"], [`~:${SLOTS_USED}`]: { [slotKey(5)]: { "~#set": [0] } } };
   expect(JSON.parse(JSON.stringify(changed))).toEqual(expected);
   expect(layoutOf(changed).pact).toEqual({ slotLevel: 5, count: 2, spent: 1 });
   // A write of another group has none here: the pact slots stay.
-  expect(storedSlots(setSpentSlots(e, changed, layout, 5, 1))).toEqual({ [slotKey(5)]: { "~#set": [0] } });
+  expect(storedSlots(spend(changed, 5, 1))).toEqual({ [slotKey(5)]: { "~#set": [0] } });
 });

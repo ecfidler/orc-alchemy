@@ -1,34 +1,23 @@
 // The app-owned character sheet (ORC-48, rules option E). Components render
-// a Sheet and never read the engine's built character; toSheet is the one
-// adapter from the 2014 engine. A later engine needs a second adapter, not a
-// second sheet. Numbers stay numbers and components format them; only the
-// ready-to-print feature and attack text is formatted here.
-import type { AvailableSelection, Built2014, Inventory, StrictEntity } from "@pubdoor/dmv";
-import { acTableRows, isEquipped, weaponsInUse, wearableAcRows, wornPair } from "../items/equipped.ts";
+// a Sheet and never read the engine's built character; toSheet is the
+// adapter from the 2014 engine, and sheet-2024.ts the one from the 2024
+// engine. Numbers stay numbers and components format them; only the
+// ready-to-print attack text is formatted here.
 import type { InventoryItem } from "../items/inventory.ts";
 import type { Unlimited } from "../resources/amount.ts";
-import { type SheetResources, sheetWithResources } from "../resources/sheet-resources.ts";
-import { acShown } from "./ac-pick.ts";
-import { conditionsOf, shownMaxHitPoints, shownSpeeds } from "./conditions.ts";
-import { CUSTOM_VALUES, customItems } from "./equipment.ts";
+import { type SheetResources, sheetResources } from "../resources/sheet-resources.ts";
+import { type Character2014, characterOf } from "./character-2014.ts";
+import { type ConditionMenuEntry, type RollDisadvantage, speedAt, statusOf } from "./conditions.ts";
+import type { Content, StrictEntity } from "./engine.ts";
+import type { ActiveCondition, CastWay, DeathSaves, PrepareKind } from "./engine-2014.ts";
 import type { FeatureCost, FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
-import { type HitDie, hitDiceLeft, hitDiceTotals } from "./hit-dice.ts";
-import {
-  type Condition,
-  concentration,
-  conditions,
-  currentHitPoints,
-  type DeathSaves,
-  deathSaves,
-  exhaustion,
-  hitDiceSpent,
-  inspiration,
-  tempHitPoints,
-} from "./play.ts";
-import { type SheetContent, weaponDamage } from "./sheet-content.ts";
-import { toFeatureSections, toSpecialAttack } from "./sheet-features.ts";
+import { type HitDie, hitDiceOf } from "./hit-dice.ts";
+import { armorRows, cantripRows, speedsOf, weaponRows } from "./sheet-combat.ts";
+import { equipmentOf } from "./sheet-equipment.ts";
+import { toFeatureSections, toSpecialAttacks } from "./sheet-features-2014.ts";
+import { classNameOf, classRecordsOf, itemNameOf, languageNameOf, namedItem, originNameOf } from "./sheet-records.ts";
 import { toSpellcasting } from "./sheet-spellcasting.ts";
-import { ABILITIES, blankToNull, byName, keyToName, SKILLS, UNNAMED_ITEM } from "./sheet-text.ts";
+import { ABILITIES, blankToNull, byName, keyToName, SKILLS } from "./sheet-text.ts";
 import type { SlotGroup, SpentSlotGroups } from "./spells.ts";
 
 export type Ability = "str" | "dex" | "con" | "int" | "wis" | "cha";
@@ -81,7 +70,7 @@ export interface WeaponAttack extends Named {
   damageModifier: number;
   offHandDamageModifier: number | null;
   proficient: boolean;
-  /** The damage dice with the modifier and the damage type, such as "2d6+3 Slashing". 2014: only for a weapon whose dice the sheet content has. */
+  /** The damage dice with the modifier and the damage type, such as "2d6+3 Slashing". 2014: only for a weapon with a damage die. */
   damage?: string;
   /** 2014: the damage of a versatile weapon in two hands, such as "1d10+3". */
   versatileDamage?: string;
@@ -91,9 +80,21 @@ export interface WeaponAttack extends Named {
   mastery?: string;
 }
 
+/** A row of Attacks for a cantrip: the spell attack bonus, or the save and its DC, and the damage for the character level. */
+export interface CantripAttack extends Named {
+  /** The spell attack bonus of the source, for a cantrip with a spell attack roll; null for a save cantrip. */
+  attackBonus: number | null;
+  /** The save of the target and the spell save DC of the source, for a save cantrip; null for an attack roll. */
+  save: { ability: Ability; dc: number } | null;
+  /** The damage for the character level, such as "2d8 Radiant" or "1d10+4 Force". */
+  damage: string | null;
+  /** The number of beams, for a cantrip that makes more beams in place of more dice, such as Eldritch Blast. */
+  beams: number | null;
+}
+
 /** A feature, action, or special attack, ready to print. */
 export interface SheetFeature {
-  /** The identity of the feature, for example "class/cleric/Channel Divinity" (featureId in feature-path.ts). */
+  /** The identity of the feature: the id of the 2014 engine, for example "class/fighter/second-wind"; 2024: featureId in feature-path.ts. */
   id: string;
   /** The Feature source. */
   source: FeatureSource;
@@ -103,11 +104,13 @@ export interface SheetFeature {
   type: SheetFeatureType;
   /** The pick group of a pick, or the resource group of an option (resources/resources.ts), or none. */
   group?: SheetFeatureGroup;
-  /** What the feature spends, when it is an option with a cost (resources/resources.ts). The sheet mapping leaves it empty. */
+  /** What the feature spends, when it is an option with a cost (resources/sheet-resources.ts). */
   cost?: FeatureCost;
   name: string;
-  /** Summary or description, with the old sheet's usage parenthetical, sentence-cased. */
+  /** The text. 2014: Markdown, with the marks `[[type:key|text]]` of the content for a link. */
   text: string;
+  /** 2014: the values of the character that the text names only as a rule, such as the dice of Sneak Attack. */
+  facts?: readonly { label: string; value: string }[];
   /**
    * For a limited-use feature: how many uses and when they come back ("Short rest", "Dawn", "Once per turn"), or null for
    * no unit. The amount is 1 or more, or Unlimited (an app amount, ORC-476); with 0 or fewer uses a feature has no `uses`.
@@ -116,12 +119,11 @@ export interface SheetFeature {
     amount: number | Unlimited;
     recharge: string | null;
     /**
-     * The unit as built gives it, such as "orcpub.dnd.e5.units/long-rest", or null for none. A rest reads it. With
-     * `name`, it is the key of the spent count in a record saved before ORC-467 (play.ts featureUsesSpent); the
-     * spent count is now under the id of the feature (spent.ts).
+     * The unit of the recharge, such as "long-rest", or null for none; "day" is a dawn. A rest reads it. The spent
+     * count is under the id of the feature (spent.ts).
      */
     units: string | null;
-    /** The feature name as built gives it: the other part of the old key of the spent count. */
+    /** The name of what the uses are of: the feature. */
     name: string;
     /** The spent uses from the play state, from 0 to `amount`: a count above the amount reads as all spent. */
     spent: number;
@@ -153,23 +155,56 @@ export interface Spellcaster {
 }
 
 /**
- * A known spell. name is the name that the app makes from the key: a
- * component shows the name from the spell record (see spell-records.ts), and
- * this name only for a spell with no record.
+ * A known spell. A component shows the name from its spell record (see
+ * spell-records.ts), and `name` for a spell with no record there.
  */
 export interface KnownSpell extends Named {
   /** The class or race name it is known through. */
   source: string;
   ability: Ability;
-  /** Always prepared, such as a domain spell: it takes no place in the prepared count. */
-  alwaysPrepared: boolean;
+  /**
+   * How the spell takes part in preparing: "can-change" for a leveled spell of a class that prepares; "always" for one
+   * that is always prepared, such as a domain spell, which is not in the prepared count; "known" for a leveled spell of
+   * another source, such as a sorcerer or a race; and "cantrip".
+   */
+  prepareKind: PrepareKind;
+  /** The ways to cast the spell now, also those with nothing left (castEligibility of the engine). The 2024 sheet has none: it has no casts. */
+  ways: readonly CastWay[];
   /** Always prepared, or in the entity's prepared spells, for a class that prepares; never for a cantrip. */
   prepared: boolean;
   /**
-   * How the spell can be cast, such as "at will" or "ritual only": built's qualifier. null without one, and for
-   * a domain spell, whose qualifier "Domain" says only what alwaysPrepared says.
+   * How the spell can be cast, such as "at will", "ritual only" or "once per long rest"; null for a spell that is
+   * cast with the slots of its class.
    */
   castNote: string | null;
+  /** The uses of a spell with uses of its own, such as a Mystic Arcanum or the spell of a race. */
+  uses?: SpellUses;
+}
+
+/** The uses of a spell. The id of the count is the one of the spell, or the one of the invocation that gives it (spent.ts). */
+export interface SpellUses extends Omit<NonNullable<SheetFeature["uses"]>, "amount"> {
+  id: string;
+  amount: number;
+}
+
+/** The prepare count of one class that prepares: its prepared spells against its limit. */
+export interface PrepareCount {
+  /** The class name, for example "Cleric": the `source` of its spells. */
+  className: string;
+  /** The prepared spells of the class that count: not the always-prepared spells, and not the cantrips. */
+  prepared: number;
+  /** The spells that the class can prepare; null when the limit is not known. */
+  limit: number | null;
+  /** Under the limit, at it, over it, or "no-limit" for a class with no known limit, as some homebrew classes. */
+  state: "under" | "at" | "over" | "no-limit";
+  /** The number of spells to remove to come back to the limit: 0 unless the state is "over". */
+  remove: number;
+  /**
+   * The picks left of the class (ORC-504): the spells to prepare, or minus the spells to remove; null when the limit is
+   * not known. A class with fewer spells than its limit can prepare only those: a wizard with 1 spell in the spellbook
+   * and a limit of 3 has 1. The heading mark of the builder and the step rail read this number.
+   */
+  left: number | null;
 }
 
 /** Sets the spent slots of a group to `spent`: the other slots of a spell level (ORC-282), or the pact slots (ORC-283). */
@@ -188,6 +223,8 @@ export interface Spellcasting extends SpentSlotGroups {
   casters: Spellcaster[];
   /** Level 0 is cantrips. Spells sorted by key within a level; a component sorts them by the name it shows. */
   byLevel: { level: number; spells: KnownSpell[] }[];
+  /** The prepare count of each class that prepares, in the order of the classes. Empty on the 2024 sheet, which cannot prepare. */
+  prepareCounts: PrepareCount[];
   /** Class name to how it gets known spells; "all" when it knows its whole spell list, as a cleric. */
   knownModes: Record<string, string>;
   /** 2024: true when a rule blocks spellcasting, such as wearing armor without training (SRD 5.2.1 p92, p104). */
@@ -241,10 +278,12 @@ export interface Sheet {
   concentration: string | null;
   /** True when the character has inspiration (play state). No rest changes it (ORC-324). */
   inspiration: boolean;
-  /** The conditions that are set, in the order of the Add condition menu (play state). */
-  conditions: Condition[];
-  /** The conditions that the character is immune to with no qualifier, such as "poisoned". */
-  conditionImmune: Condition[];
+  /** The conditions that apply, in the order of the Add condition menu, then the automatic Unconscious of 0 hit points. */
+  conditions: readonly ActiveCondition[];
+  /** The entries of the Add condition menu. */
+  conditionMenu: ConditionMenuEntry[];
+  /** The causes of disadvantage on each kind of roll: the disadvantage marks (ORC-500). */
+  disadvantage: RollDisadvantage;
   /**
    * The hit dice by die size, the largest die first, with the dice left
    * (play state). Two classes with the same die size share one entry.
@@ -258,6 +297,8 @@ export interface Sheet {
 
   numberOfAttacks: number;
   weaponAttacks: WeaponAttack[];
+  /** The attack cantrips, by name. */
+  cantripAttacks: CantripAttack[];
   specialAttacks: SheetFeature[];
 
   resistances: string[];
@@ -277,6 +318,8 @@ export interface Sheet {
   features: { actions: SheetFeature[]; bonusActions: SheetFeature[]; reactions: SheetFeature[]; traits: SheetFeature[] };
   /** The resources of a 2014 character, with their spent counts (ORC-469). A sheet without them has no resource. */
   resources?: SheetResources;
+  /** 2014: the character of the engine. The rest dialogs read what a rest does to it (rest.ts). */
+  character?: Character2014;
   /**
    * The items with a count, with options or with Consumable, by name: the item rows of "Features & traits" (ORC-562).
    * sheetWithItems (items/sheet-items.ts) adds them on the sheet page. A sheet without an Inventory has none.
@@ -309,260 +352,148 @@ export interface Sheet {
   };
 }
 
-const EQUIPMENT_NS = "orcpub.dnd.e5.character.equipment/";
-
-/** The name of a content key: from the sheet content, or else the old app's name from the key. */
-type NameOf = (key: string) => string;
-
-const toItems = (nameOf: NameOf, ...inventories: Inventory[]): SheetItem[] =>
-  byName(
-    inventories.flatMap((inventory) =>
-      Object.entries(inventory ?? {}).map(([key, item]) => ({
-        key,
-        name: nameOf(key),
-        quantity: item[`${EQUIPMENT_NS}quantity`],
-        equipped: item[`${EQUIPMENT_NS}equipped?`] === true,
-      })),
-    ),
-  );
-
-/**
- * The custom items of an inventory list, "equipment" or "treasure", which the Equipment step of the builder adds
- * (ORC-121). The built character does not list them with the items of the content, so they come from the entity.
- * A custom item has no content key: its key is its place in the list.
- */
-const toCustomItems = (entity: StrictEntity, list: "equipment" | "treasure"): SheetItem[] =>
-  customItems(entity, CUSTOM_VALUES[list]).map((item, i) => ({
-    key: `${CUSTOM_VALUES[list]}:${i}`,
-    name: item.name.trim() || UNNAMED_ITEM,
-    quantity: item.quantity,
-    equipped: item.equipped,
+/** The classes of the character, in the order of the builder. */
+const classesOf = (character: Character2014): SheetClass[] =>
+  character.built.classes.map((key) => ({
+    key,
+    name: classNameOf(character, key),
+    level: character.built.classLevels[key] ?? 0,
+    hitDie: classRecordsOf(character, key).record?.hitDie ?? 0,
+    subclass: subclassNameOf(character, key),
   }));
 
-/** An entry of a resistance-like accessor of the built character, such as resistances: the value, and a qualifier or null. */
-export interface Resistance {
-  value: string;
-  qualifier?: string | null;
+function subclassNameOf(character: Character2014, classKey: string): string | null {
+  const key = character.built.subclasses[classKey];
+  return key === undefined ? null : (classRecordsOf(character, classKey).subclass?.name ?? keyToName(key));
 }
 
-/** The damage fields of a 2014 weapon attack: none for a weapon whose dice the sheet content does not have. */
-function weaponDamageOf(
-  content: SheetContent | null | undefined,
-  key: string,
-  modifier: number,
-  offHandModifier: number | null,
-): Pick<WeaponAttack, "damage" | "versatileDamage" | "offHandDamage"> {
-  const texts = weaponDamage(content?.weaponDice.get(key), modifier, offHandModifier);
-  if (texts === null) return {};
+/** The parts of the sheet that a play action changes, with the effects of the exhaustion and the conditions. */
+function playParts(character: Character2014) {
+  const { built, play } = character;
+  const status = statusOf(play, character);
   return {
-    damage: texts.damage,
-    ...(texts.versatileDamage !== null && { versatileDamage: texts.versatileDamage }),
-    ...(texts.offHandDamage !== null && { offHandDamage: texts.offHandDamage }),
+    ...status,
+    baseMaxHitPoints: built.maxHitPoints,
+    currentHitPoints: play.currentHp >= status.maxHitPoints ? null : play.currentHp,
+    tempHitPoints: play.tempHp,
+    deathSaves: { ...play.deathSaves },
+    inspiration: play.inspiration,
+    hitDice: hitDiceOf(play, character),
   };
 }
 
-type WeaponModifiers = NonNullable<NonNullable<Built2014["weapon-modifiers"]>[string]>;
-
-/** The damage modifier of a weapon in the off hand, or null when the character cannot fight with it in two hands. */
-const offHandModifier = (modifiers: WeaponModifiers) => (modifiers["dual-wield?"] ? modifiers["best-damage-off-hand"] : null);
-
-/** Resistance-like accessors hold { value, qualifier } entries: "fire", "magical-sleep (qualifier)". */
-const toResistances = (...lists: unknown[]) =>
-  lists.flatMap((list) => ((list as Resistance[] | null) ?? []).map(({ value, qualifier }) => keyToName(value) + (qualifier ? ` (${qualifier})` : "")));
-
-function toSpeeds(built: Built2014, itemName: NameOf): Speed[] {
-  const withArmor = built["speed-with-armor"];
-  const bonus = built["unarmored-speed-bonus"];
-  const base = built["base-land-speed"];
-  const unarmored = withArmor?.find((entry) => entry.armor === null)?.speed ?? base;
-  const speeds: Speed[] = [{ feet: unarmored + (bonus ?? 0), label: withArmor !== null || bonus !== null ? "unarmored" : null }];
-  if (withArmor !== null) {
-    for (const { armor, speed } of withArmor) {
-      if (armor !== null) speeds.push({ feet: speed, label: `${itemName(armor)} armor` });
-    }
-  } else if (bonus !== null) {
-    speeds.push({ feet: base, label: "armored" });
-  }
-  if (built["base-swimming-speed"] > 0) speeds.push({ feet: built["base-swimming-speed"], label: "swim" });
-  if (built["base-flying-speed"] > 0) speeds.push({ feet: built["base-flying-speed"], label: "fly" });
-  return speeds;
+function detailsOf({ entity }: Character2014): Pick<Sheet, "portrait" | "playerName" | "factionName" | "factionImage" | "xp" | "details"> {
+  const details = entity.values?.details ?? {};
+  return {
+    portrait: blankToNull(details.imageUrl),
+    playerName: blankToNull(details.playerName),
+    factionName: blankToNull(details.factionName),
+    factionImage: blankToNull(details.factionImageUrl),
+    xp: details.xps ?? null,
+    details: {
+      personalityTraits: [blankToNull(details.personalityTrait1), blankToNull(details.personalityTrait2)].filter((trait) => trait !== null),
+      ideals: blankToNull(details.ideals),
+      bonds: blankToNull(details.bonds),
+      flaws: blankToNull(details.flaws),
+      description: blankToNull(details.description),
+      age: blankToNull(details.age),
+      sex: blankToNull(details.sex),
+      height: blankToNull(details.height),
+      weight: blankToNull(details.weight),
+      hair: blankToNull(details.hair),
+      eyes: blankToNull(details.eyes),
+      skin: blankToNull(details.skin),
+      notes: blankToNull(details.notes),
+    },
+  };
 }
 
-/**
- * The built character as a Sheet. The entity it was built from gives what
- * built lacks: the prepared spells, the spent slots and the play state. The
- * sheet content gives the names of the items and languages and the damage
- * dice of the weapons (ORC-105); without it, a name is made from its key, as
- * the old app's kw-to-name does, and a weapon attack has no dice. The
- * selections of the evaluation name the pick groups (toFeatureSections).
- */
-export function toSheet(built: Built2014, entity: StrictEntity, content?: SheetContent | null, selections?: readonly AvailableSelection[]): Sheet {
-  const itemName: NameOf = (key) => content?.itemNames.get(key) ?? keyToName(key);
-  const languageName: NameOf = (key) => content?.languageNames.get(key) ?? keyToName(key);
-  const namedItem = (key: string): Named => ({ key, name: itemName(key) });
-  // The items of an inventory list with its custom items, in the order of the names.
-  const withCustomItems = (list: "equipment" | "treasure", inventory: Inventory) => byName([...toItems(itemName, inventory), ...toCustomItems(entity, list)]);
-  const abilityKey = (ability: Ability) => `orcpub.dnd.e5.character/${ability}` as const;
-  const skillProfs = built["skill-profs"] ?? {};
-  const expertise = built["skill-expertise"] ?? [];
-  // The types of the engine do not name this key.
-  const toolExpertise = (built["tool-expertise"] as string[] | null | undefined) ?? [];
-  // The rows of the table "AC by armor" and of the menu "Show AC for", without a removed armor or shield of a pick.
-  const acOptions = acTableRows(entity, built);
-  const inUse = weaponsInUse({ entity, built });
-  // As the old app: with no worn pair, the best combination; otherwise the worn one. The worn pair is the stored one, or
-  // else a stored AC pick of a saved character (inventory.md "How the app reads a saved character", ORC-557). The best
-  // pair is the one of wornPair, which leaves out the armor and shields that cannot be worn.
-  const pair = wornPair(entity, built);
-  const ac = acShown(acOptions, pair, built["armor-class"], wearableAcRows(entity, acOptions));
-  // An armor or a shield is equipped by the worn pair, not by the stored flag that the old app wrote (ORC-557).
-  const wornState = (list: "armor" | "magic-armor", items: SheetItem[]) =>
-    items.map((item) => ({ ...item, equipped: isEquipped({ entity, built }, list, item.key, pair) }));
-  const text = (key: string) => blankToNull(built[key]);
-  const classes = built.classes.map((key) => {
-    const levels = built.levels[key];
-    return {
-      key,
-      name: levels?.["class-name"] ?? keyToName(key),
-      level: levels?.["class-level"] ?? 0,
-      hitDie: levels?.["hit-die"] ?? 0,
-      subclass: levels?.["subclass-name"] ?? (levels?.subclass ? keyToName(levels.subclass) : null),
-    };
-  });
-  const hitDice = hitDiceTotals(classes);
-  const level = exhaustion(entity);
-  const maxHitPoints = shownMaxHitPoints(built["max-hit-points"], level);
-  const play = {
-    conditions: [...conditions(entity)],
-    currentHitPoints: currentHitPoints(entity, maxHitPoints),
-    deathSaves: deathSaves(entity),
-    exhaustion: level,
-  };
-  const speeds = shownSpeeds(toSpeeds(built, itemName), play);
-  const immunities = (built["condition-immunities"] as Resistance[] | null | undefined) ?? [];
+const ALL_WEAPONS: readonly string[] = ["simple", "martial"];
 
-  const sheet: Sheet = {
-    name: blankToNull(built["character-name"]),
-    portrait: text("image-url"),
-    playerName: text("player-name"),
-    factionName: text("faction-name"),
-    factionImage: text("faction-image-url"),
-    race: built.race,
-    subrace: built.subrace,
-    background: built.background,
-    alignment: text("alignment"),
+/** The proficiencies and the defenses, with the names of their records. */
+function proficienciesOf(character: Character2014) {
+  const { built } = character;
+  const expertise = new Set(built.toolExpertise);
+  // With the simple and the martial weapons, a proficiency with one weapon says nothing more.
+  const weapons = ALL_WEAPONS.every((group) => built.weaponProficiencies.includes(group)) ? ALL_WEAPONS : built.weaponProficiencies.toSorted();
+  return {
+    resistances: built.resistances.map(keyToName),
+    immunities: built.immunities.map(keyToName),
+    conditionImmunities: [
+      ...built.limitedConditionImmunities.map(({ condition, against }) => `${keyToName(condition)} (by ${against})`),
+      ...built.conditionImmunities.map(keyToName),
+    ],
+    vulnerabilities: built.vulnerabilities.map(keyToName),
+    languages: built.languages.map((key) => languageNameOf(character, key)).sort(),
+    tools: byName(
+      built.toolProficiencies.map((key) => ({
+        ...namedItem(character, key),
+        bonus: built.proficiencyBonus * (expertise.has(key) ? 2 : 1),
+        expertise: expertise.has(key),
+      })),
+    ),
+    weaponProficiencies: weapons.map((key) => itemNameOf(character, key)),
+    armorProficiencies: built.armorProficiencies.map(keyToName).sort(),
+  };
+}
+
+/** The 2014 character of the engine (character-2014.ts) as a Sheet. */
+export function toSheet(character: Character2014): Sheet {
+  const { built } = character;
+  const classes = classesOf(character);
+  const features = toFeatureSections(character);
+  const skills = {
+    bonuses: built.skillBonuses as Readonly<Record<string, number>>,
+    proficient: new Set<string>(built.skillProficiencies),
+    expertise: new Set<string>(built.expertise),
+  };
+  return {
+    ...detailsOf(character),
+    ...playParts(character),
+    ...proficienciesOf(character),
+    name: blankToNull(built.name),
+    race: originNameOf(character, "races", built.race),
+    subrace: originNameOf(character, "subraces", built.subrace),
+    background: originNameOf(character, "backgrounds", built.background),
+    alignment: blankToNull(built.alignment === null ? null : keyToName(built.alignment)),
     classes,
-    totalLevel: built["total-levels"],
-    xp: (built.xps as number | null | undefined) ?? null,
+    totalLevel: built.totalLevel,
 
     abilities: ABILITIES.map((ability) => ({
       ability,
-      score: built.abilities[abilityKey(ability)],
-      modifier: built["ability-bonuses"][abilityKey(ability)],
-      save: built["save-bonuses"][abilityKey(ability)],
-      saveProficient: built["saving-throws"].includes(abilityKey(ability)),
+      score: built.abilities[ability],
+      modifier: built.abilityModifiers[ability],
+      save: built.saveBonuses[ability],
+      saveProficient: built.savingThrowProficiencies.includes(ability),
     })),
-    proficiencyBonus: built["proficiency-bonus"],
+    proficiencyBonus: built.proficiencyBonus,
     initiative: built.initiative,
-    passivePerception: built["passive-perception"],
+    passivePerception: built.passivePerception,
     skills: SKILLS.map(([key, name, ability]) => ({
       key,
       name,
       ability,
-      bonus: built["skill-bonuses"][key] ?? 0,
-      proficient: key in skillProfs,
-      expertise: expertise.includes(key),
+      bonus: skills.bonuses[key] ?? 0,
+      proficient: skills.proficient.has(key),
+      expertise: skills.expertise.has(key),
     })),
 
-    armorClass: ac.ac,
-    armorClassOptions: acOptions.map(({ armor, shield, ac: value }, i) => ({
-      armor: armor === null ? null : namedItem(armor),
-      shield: shield === null ? null : namedItem(shield),
-      ac: value,
-      worn: i === ac.wornRow,
-      shown: i === ac.shownRow,
-    })),
-    maxHitPoints,
-    baseMaxHitPoints: built["max-hit-points"],
-    currentHitPoints: play.currentHitPoints,
-    tempHitPoints: tempHitPoints(entity),
-    deathSaves: play.deathSaves,
-    exhaustion: level,
-    concentration: concentration(entity),
-    inspiration: inspiration(entity),
-    conditions: play.conditions,
-    conditionImmune: conditionsOf(immunities.filter((immunity) => !immunity.qualifier).map((immunity) => immunity.value)),
-    hitDice: hitDiceLeft(hitDice, hitDiceSpent(entity, hitDice)),
-    speeds: speeds.speeds,
-    speedCause: speeds.cause,
-    darkvision: built.darkvision ?? 0,
+    ...armorRows(character),
+    speeds: speedsOf(character).map((speed) => ({ ...speed, feet: speedAt(character, speed.feet) })),
+    darkvision: built.darkvision,
 
-    numberOfAttacks: built["number-of-attacks"],
-    // The engine lists each carried weapon; the Attacks table lists only the equipped ones (inventory.md "Equipped").
-    weaponAttacks: byName(
-      Object.entries(built["weapon-modifiers"] ?? {}).flatMap(([key, modifiers]) => {
-        if (modifiers === null || !inUse.has(key)) return [];
-        const offHandDamageModifier = offHandModifier(modifiers);
-        return [
-          {
-            ...namedItem(key),
-            attackBonus: modifiers["best-attack"],
-            damageModifier: modifiers["best-damage"],
-            offHandDamageModifier,
-            proficient: modifiers["has-prof?"],
-            ...weaponDamageOf(content, key, modifiers["best-damage"], offHandDamageModifier),
-          },
-        ];
-      }),
-    ),
-    specialAttacks: byName((built.attacks ?? []).map((attack) => toSpecialAttack(attack, { levels: built.levels }))),
+    numberOfAttacks: built.attacksPerAction,
+    weaponAttacks: weaponRows(built),
+    cantripAttacks: cantripRows(built),
+    specialAttacks: toSpecialAttacks(character),
 
-    resistances: toResistances(built.resistances),
-    immunities: toResistances(built["damage-immunities"], built.immunities),
-    conditionImmunities: toResistances(built["condition-immunities"]),
-    vulnerabilities: toResistances(built["damage-vulnerabilities"]),
-
-    languages: (built.languages ?? []).map(languageName),
-    tools: byName(
-      Object.keys(built["tool-profs"] ?? {}).map((key) => ({
-        ...namedItem(key),
-        bonus: built["tool-bonus"]?.[key] ?? 0,
-        expertise: toolExpertise.includes(key),
-      })),
-    ),
-    weaponProficiencies: (built["weapon-profs"] ?? []).map(itemName),
-    armorProficiencies: (built["armor-profs"] ?? []).map(keyToName),
-
-    spellcasting: toSpellcasting(built, entity),
-
-    features: toFeatureSections(built, entity, selections),
-
-    equipment: {
-      weapons: toItems(itemName, built.weapons),
-      armor: wornState("armor", toItems(itemName, built.armor)),
-      magicItems: byName([
-        ...toItems(itemName, built["magic-weapons"], built["magic-items"]),
-        ...wornState("magic-armor", toItems(itemName, built["magic-armor"])),
-      ]),
-      other: withCustomItems("equipment", built.equipment),
-      treasure: withCustomItems("treasure", built.treasure),
-    },
-
-    details: {
-      personalityTraits: [text("personality-trait-1"), text("personality-trait-2")].filter((trait) => trait !== null),
-      ideals: text("ideals"),
-      bonds: text("bonds"),
-      flaws: text("flaws"),
-      description: text("description"),
-      age: text("age"),
-      sex: text("sex"),
-      height: text("height"),
-      weight: text("weight"),
-      hair: text("hair"),
-      eyes: text("eyes"),
-      skin: text("skin"),
-      notes: text("notes"),
-    },
+    spellcasting: toSpellcasting(character),
+    features,
+    resources: sheetResources(character, features),
+    character,
+    equipment: equipmentOf(character),
   };
-  return sheetWithResources(sheet, entity, built.levels, content?.packResources);
 }
+
+/** The sheet of a stored 2014 character, with its content (characterContent in custom.ts). */
+export const sheetOf = (entity: StrictEntity, content?: Content): Sheet => toSheet(characterOf(entity, content));

@@ -15,6 +15,7 @@ import {
   simpleWeaponSubchoice,
   weaponItem,
 } from "./srd51-classes-helpers.ts";
+import { KI_FACTS } from "./srd51-feature-facts.ts";
 
 // Fighter & Champion
 
@@ -302,7 +303,7 @@ export const MONK_CLASS: ClassRecord2014 = {
     ),
     feat(7, "Stillness of Mind", "action", "You can use your action to end one effect on yourself that is causing you to be charmed or frightened."),
     feat(10, "Purity of Body", "trait", "Your mastery of the ki flowing through you makes you immune to disease and poison.", {
-      effects: { immunities: ["poison"], conditionImmunities: ["poisoned"] },
+      effects: { immunities: ["poison", "disease"], conditionImmunities: ["poisoned"] },
     }),
     feat(
       13,
@@ -352,6 +353,7 @@ export const MONK_CLASS: ClassRecord2014 = {
       unit: { one: "ki point", many: "ki points" },
       amount: { kind: "level" },
       rest: [{ rest: "short", amount: "all" }],
+      facts: KI_FACTS,
       options: [
         { feature: "Flurry of Blows", cost: fixedCost(1) },
         { feature: "Patient Defense", cost: fixedCost(1) },

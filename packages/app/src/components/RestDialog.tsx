@@ -4,7 +4,8 @@
 // "This rest will change", and the rows of the Dawn list.
 import { Button, CurrentMax, Dialog, Label, NumberField } from "@orc-alchemy/ui";
 import { type ReactNode, type RefObject, useId } from "react";
-import { type DawnFields, dawnStop, REST_NAMES, type RestAction, type RestKind, type RestRow, type RestUse } from "../engine/rest.ts";
+import type { RestKind } from "../engine/engine-2014.ts";
+import { type DawnFields, REST_NAMES, type RestAction, type RestRow, type RestUse } from "../engine/rest.ts";
 import type { Sheet } from "../engine/sheet.ts";
 
 /** The props of each rest dialog. */
@@ -130,7 +131,7 @@ export function DawnRows({
     <ul className={`grid ${disabled ? "text-ink-muted" : ""}`}>
       {uses.map((use, i) => {
         const { id, name, spent, roll } = use;
-        const stop = dawnStop(use);
+        const stop = use.most;
         const describedBy = roll === undefined ? undefined : `${rollId}-${i}`;
         return (
           <li key={id} className={`${ROW} min-h-10`}>

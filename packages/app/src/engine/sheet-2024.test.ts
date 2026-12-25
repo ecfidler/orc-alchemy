@@ -132,7 +132,7 @@ describe("the edition of a character", () => {
     const entity = JSON.parse(readFileSync(join(import.meta.dirname, "ranger-20-evasion.strict.json"), "utf8"));
     const sheet = await loadSheet({}, entity);
     expect(sheet.classes.map((c) => [c.name, c.level])).toEqual([["Ranger", 20]]);
-    expect(sheet.weaponAttacks.every((attack) => attack.damage === undefined)).toBe(true);
+    expect(sheet.features.traits.map((f) => f.id)).toContain("class/ranger/favored-enemy");
   });
 });
 
@@ -213,11 +213,12 @@ describe("toSheet2024, the spell values (ORC-229)", () => {
       name: "Detect Magic",
       source: "Wizard",
       ability: "int",
-      alwaysPrepared: false,
+      prepareKind: "can-change",
+      ways: [],
       prepared: true,
       castNote: null,
     });
-    expect(level1?.[1]).toMatchObject({ source: "Elf", ability: "wis", alwaysPrepared: true, prepared: true, castNote: "1/Long rest" });
+    expect(level1?.[1]).toMatchObject({ source: "Elf", ability: "wis", prepareKind: "always", prepared: true, castNote: "1/Long rest" });
     expect(spellcasting?.byLevel[0].spells.map((s) => s.prepared)).toEqual([false, false]);
   });
 });
@@ -256,10 +257,10 @@ describe("toSheet2024, the golden Wizard at level 20 (ORC-254)", () => {
 
   test("shows Spell Mastery as At will and Signature Spells as 1/Short rest, Long rest", () => {
     const spell = (level: number, key: string) => sheet.spellcasting?.byLevel.find((g) => g.level === level)?.spells.find((s) => s.key === key);
-    expect(spell(1, "srd52:magic-missile")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "At will" });
-    expect(spell(2, "srd52:scorching-ray")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "At will" });
-    expect(spell(3, "srd52:fireball")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
-    expect(spell(3, "srd52:counterspell")).toMatchObject({ alwaysPrepared: true, prepared: true, castNote: "1/Short rest, Long rest" });
+    expect(spell(1, "srd52:magic-missile")).toMatchObject({ prepareKind: "always", prepared: true, castNote: "At will" });
+    expect(spell(2, "srd52:scorching-ray")).toMatchObject({ prepareKind: "always", prepared: true, castNote: "At will" });
+    expect(spell(3, "srd52:fireball")).toMatchObject({ prepareKind: "always", prepared: true, castNote: "1/Short rest, Long rest" });
+    expect(spell(3, "srd52:counterspell")).toMatchObject({ prepareKind: "always", prepared: true, castNote: "1/Short rest, Long rest" });
   });
 
   test("sets spellcasting.blocked only when wearing armor without training (ORC-438)", () => {

@@ -11,11 +11,15 @@ import { escapeKey, stored, unescapeKey } from "./play.ts";
 /** The key, as setValue takes it. */
 const CLOSED = "orc-alchemy.sheet/closed";
 
-/** The ids of the closed entries, in the order of the record. A value that is not a vector gives none, and an item that is not a string is left out. */
-export function closedIds(entity: StrictEntity): string[] {
+/**
+ * The ids of the closed entries, in the order of the record. A value that is not a vector gives none, and an item that is
+ * not a string is left out. `idOf` gives the id of the engine for an id of an older record (currentId of
+ * character-2014.ts); the next write stores it.
+ */
+export function closedIds(entity: StrictEntity, idOf: (id: string) => string = (id) => id): string[] {
   const value = stored(entity, CLOSED);
   if (!Array.isArray(value)) return [];
-  const ids = value.filter((id): id is string => typeof id === "string" && id !== "").map(unescapeKey);
+  const ids = value.filter((id): id is string => typeof id === "string" && id !== "").map((id) => idOf(unescapeKey(id)));
   return [...new Set(ids)];
 }
 

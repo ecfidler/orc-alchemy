@@ -56,7 +56,7 @@ test("previewFeature: the sheet section of the type, and the feature as the shee
       ...other("Undertow", "reaction"),
       name: "Undertow",
       text: "You pull.",
-      uses: { amount: 3, recharge: "Long rest", units: LONG.slice(2), name: "Undertow", spent: 0 },
+      uses: { amount: 3, recharge: "Long rest", units: "long-rest", name: "Undertow", spent: 0 },
     },
   });
   expect(previewFeature({ "~:name": "No Unit", "~:frequency": { "~:amount": 2 } }, numbers)).toEqual({

@@ -6,8 +6,7 @@
 import type { AvailableSelection, TemplateOption, TemplateSelection } from "@pubdoor/dmv";
 import { useMemo } from "react";
 import { buildTemplate, type Content } from "./engine.ts";
-import type { SheetClass, Spellcasting } from "./sheet.ts";
-import { prepareCounts } from "./spell-prepare.ts";
+import type { Spellcasting } from "./sheet.ts";
 
 export interface BuilderOption {
   key: string;
@@ -429,7 +428,7 @@ export function pickName(selection: BuilderSelection, path: string[]): string {
  */
 export function remainingByStep(steps: BuilderStep[], sheet: PrepareSheet | null = null): { toDo: number; tooMany: number }[] {
   const seen = new Set<BuilderSelection>();
-  const toPrepare = sheet?.spellcasting ? prepareCounts(sheet.spellcasting, sheet.classes).flatMap(({ left }) => (left === null ? [] : [left])) : [];
+  const toPrepare = (sheet?.spellcasting?.prepareCounts ?? []).flatMap(({ left }) => (left === null ? [] : [left]));
   return steps.map((step) => {
     const count = { toDo: 0, tooMany: 0 };
     if (step.name === "Spells")
@@ -461,14 +460,14 @@ export function openingStep(steps: BuilderStep[]): StepName {
 }
 
 /** What withSpellsToPrepare takes from the sheet. */
-type PrepareSheet = { spellcasting: Spellcasting | null; classes: Pick<SheetClass, "name">[] };
+type PrepareSheet = { spellcasting: Spellcasting | null };
 
 /**
  * The steps with the Spells step not empty when a class of the character prepares spells: the step then has spells
  * to prepare, even with no spell to pick (spec, "The step rail"). A step that changes is a copy; steps does not change.
  */
 export function withSpellsToPrepare(steps: BuilderStep[], sheet: PrepareSheet | null): BuilderStep[] {
-  const prepares = sheet?.spellcasting ? prepareCounts(sheet.spellcasting, sheet.classes).length > 0 : false;
+  const prepares = (sheet?.spellcasting?.prepareCounts.length ?? 0) > 0;
   return prepares ? steps.map((step) => (step.name === "Spells" && step.empty ? { ...step, empty: false } : step)) : steps;
 }
 

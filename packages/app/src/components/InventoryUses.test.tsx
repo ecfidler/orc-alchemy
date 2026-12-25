@@ -7,7 +7,8 @@ import { magicItem } from "../compendium/test-magic-items.ts";
 import { engine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, changeCustomItem, customItems } from "../engine/equipment.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
+import { spentCounts } from "../engine/spent.ts";
+import { withSpent } from "../engine/test-play.ts";
 import { allItemFacts, itemFacts, setItemFacts } from "../items/facts.ts";
 import { withHomebrewUses } from "../items/homebrew-uses.ts";
 import { customIdentity } from "../items/identity.ts";
@@ -25,7 +26,7 @@ const staffCount = `item/${STAFF}`;
 /** The play of the sheet page: the spends, Use, and the uses form write the change; Use and the back link have Undo. */
 function playOf({ state, set }: Page): Partial<SheetPlay> {
   const { revert } = state;
-  const spend = (id: string, spent: number) => setFeatureSpent(engine(), state.entity, [], id, spent);
+  const spend = (id: string, spent: number) => withSpent(state.entity, id, spent);
   return {
     onUndo: revert && (() => set(revert(state.entity))),
     onUses: (id, spent) => set(spend(id, spent)),
@@ -58,7 +59,7 @@ const withQuantity = (entity: StrictEntity, list: string, key: string, n: number
 /** The entity with a Staff of Fire, `spent` of its charges spent. */
 const withStaff = (spent = 0) => {
   const entity = withItem(fighter(), "magic-weapons", "staff-of-fire");
-  return spent > 0 ? setFeatureSpent(engine(), entity, [], staffCount, spent) : entity;
+  return spent > 0 ? withSpent(entity, staffCount, spent) : entity;
 };
 
 /** The quantity box of the panel without the quantity field: "Quantity2"; undefined while the uses form is open. */

@@ -6,8 +6,7 @@ import { afterEach, beforeAll, expect, test } from "vitest";
 import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine, type StrictEntity } from "../../engine/engine.ts";
 import { addFirstClass, newCharacter } from "../../engine/new-character.ts";
-import { toSheet } from "../../engine/sheet.ts";
-import { readPackResources } from "../../resources/pack-resources.ts";
+import { sheetOf } from "../../engine/sheet.ts";
 import { useHomebrew } from "../../state/homebrew.ts";
 import { HomebrewBuilder } from "../HomebrewBuilder.tsx";
 import { classBuilder } from "./ClassForm.tsx";
@@ -453,13 +452,7 @@ test("a resource that the class form saves shows on the sheet of a character of 
   const e = engine();
   let entity = addFirstClass(e, newCharacter(e), "tinkerer", { homebrew });
   for (let n = 2; n <= 5; n++) entity = e.addLevel(entity, "tinkerer", { homebrew }) as StrictEntity;
-  const { built, selections } = e.evaluate(entity, { homebrew });
-  const sheet = toSheet(
-    built,
-    entity,
-    { itemNames: new Map(), languageNames: new Map(), weaponDice: new Map(), packResources: readPackResources(homebrew) },
-    selections,
-  );
+  const sheet = sheetOf(entity, { homebrew });
   const focus = sheet.resources?.resources.find((r) => r.key === "focus");
   expect(focus).toMatchObject({ name: "Focus", classKey: "tinkerer", die: 8, unit: { one: "focus die", many: "focus dice" } });
   expect(focus?.count.amount).toBe(6);

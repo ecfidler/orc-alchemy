@@ -12,7 +12,7 @@ import type { BuilderSelection } from "../engine/builder.ts";
 import type { SpellRef } from "../engine/sheet.ts";
 import { classesWithoutSpells, noSpellsText } from "../engine/spell-feature.ts";
 import { isSpellSelection, levelHeading, type OptionSpell, optionSpellGroups, type SpellGroup } from "../engine/spell-list.ts";
-import { prepareCounts, prepareSpells } from "../engine/spell-prepare.ts";
+import { prepareSpells } from "../engine/spell-prepare.ts";
 import type { SpellLookup } from "../engine/spell-records.ts";
 import { setPrepared } from "../engine/spells.ts";
 import { useBuilderEvaluation } from "../state/builder-character.tsx";
@@ -238,7 +238,7 @@ export function PreparedSpells() {
   const [open, setOpen] = useState(false);
   const spellcasting = sheet?.spellcasting;
   if (!spellcasting) return null;
-  const counts = prepareCounts(spellcasting, sheet.classes);
+  const counts = spellcasting.prepareCounts;
   return (
     <>
       {counts.map((count) => {
@@ -260,8 +260,8 @@ export function PreparedSpells() {
                 <PrepareCountText count={count} withClass={false} />
               </p>
             )}
-            {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.kind === "can-change")} />}
-            {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.kind === "always")} hideEmpty />}
+            {spells && <PreparedNames label="Prepared" spells={spells.filter((spell) => spell.prepareKind === "can-change")} />}
+            {spells && <PreparedNames label="Always prepared" spells={spells.filter((spell) => spell.prepareKind === "always")} hideEmpty />}
           </section>
         );
       })}

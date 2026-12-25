@@ -27,35 +27,28 @@ import { ReviewUses } from "../components/ReviewUses.tsx";
 import { SpellsPanel } from "../components/SpellsPanel.tsx";
 import { OpenCharacterGaps } from "../components/UnresolvedContent.tsx";
 import { SPELLS_STEP, type StepName, stepFromUrl, stepHash } from "../engine/builder.ts";
-import type { CastAction } from "../engine/cast.ts";
-import { applyCast, applyCastUndo, applySlotCost, type CastUndo, sheetSlotLayout } from "../engine/cast-apply.ts";
+import { type CastUndo, castChange, slotCostChange, undoChange } from "../engine/cast.ts";
+import { characterOf, currentId } from "../engine/character-2014.ts";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
-import type { ConcentrationNote, ConditionAction } from "../engine/conditions.ts";
-import { applyConditions } from "../engine/conditions-apply.ts";
+import { type ConcentrationNote, conditionsChange } from "../engine/conditions.ts";
 import { EngineGate } from "../engine/EngineGate.tsx";
 import { engine } from "../engine/engine.ts";
-import type { HitDiceAction } from "../engine/hit-dice.ts";
-import { applyHitDice } from "../engine/hit-dice-apply.ts";
-import type { HitPointAction } from "../engine/hit-points.ts";
-import { applyHitPoints } from "../engine/hit-points-apply.ts";
+import { hitDiceChange } from "../engine/hit-dice.ts";
+import { hitPointsChange } from "../engine/hit-points.ts";
 import { type Organization, organization, setOrganization } from "../engine/organization.ts";
-import { type DeathSaves, setDeathSaves, setInspiration } from "../engine/play.ts";
-import type { RestAction } from "../engine/rest.ts";
-import { applyRest } from "../engine/rest-apply.ts";
+import { deathSavesChange, inspirationChange, slotsChange, usesChange } from "../engine/play-change.ts";
+import { restChange } from "../engine/rest.ts";
 import type { Sheet, SpellRef } from "../engine/sheet.ts";
-import { featureUses } from "../engine/sheet-features.ts";
-import { type SlotGroup, setPrepared, setSpentSlots } from "../engine/spells.ts";
-import { setFeatureSpent } from "../engine/spent.ts";
+import { type SlotGroup, setPrepared } from "../engine/spells.ts";
 import type { Inventory } from "../items/inventory.ts";
 import { itemHandlers } from "../items/item-handlers.ts";
 import { sheetWithItems } from "../items/sheet-items.ts";
 import { useInventory } from "../items/use-inventory.ts";
 import { SheetLevelUpButton } from "../level-up/LevelUpButton.tsx";
 import { useLevelUpNote } from "../level-up/level-up-note.ts";
-import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
 import { flushAutosave, readCharacter, useCharacter, useCharacterContent, useOpenCharacter } from "../state/character.ts";
 import { restorePacks } from "../state/homebrew.ts";
-import { changeWithStatus, type Said } from "../state/sheet-change.ts";
+import { changePlay } from "../state/sheet-change.ts";
 import { useStorage } from "../storage/characters.ts";
 
 type SheetRender = (id: string, sheet: Sheet) => ReactNode;
@@ -167,86 +160,9 @@ function OpenCharacter({ inventory, actions, children }: OpenCharacterProps) {
   );
 }
 
-/** Sets the spent slots of a group (a level's other slots, or the pact slots), as a sheet change: it saves at once (ORC-282). */
-function spendSlots(sheet: Sheet, group: SlotGroup, spent: number) {
-  const layout = sheetSlotLayout(sheet);
-  useCharacter.getState().sheetChange((entity) => setSpentSlots(engine(), entity, layout, group, spent));
-}
-
 /** Prepares a spell of a class, or stops preparing it, as a sheet change: it saves at once (ORC-287). */
 function prepareSpell(spell: SpellRef, prepared: boolean) {
   useCharacter.getState().sheetChange((entity) => setPrepared(engine(), entity, spell.source, spell.key, prepared));
-}
-
-/**
- * Applies an action of the Hit points popups as one sheet change, which
- * writes the hit points, the temporary hit points and the death saves
- * together (ORC-314). The rules read the play state of the record as it is
- * now, with the maximum of the engine, which exhaustion can halve. Returns
- * the text of the status toast.
- */
-function changeHitPoints(sheet: Sheet, action: HitPointAction): Said {
-  return changeWithStatus((entity) => applyHitPoints(engine(), entity, sheet.baseMaxHitPoints, action));
-}
-
-/**
- * Applies an action of the Hit dice popup as one sheet change, which writes
- * the spent hit dice and, for Spend, the hit points and the death saves
- * together (ORC-317). Returns the text of the status toast.
- */
-function changeHitDice(sheet: Sheet, action: HitDiceAction): string {
-  return changeWithStatus((entity) => applyHitDice(engine(), entity, sheet, action)).status;
-}
-
-/**
- * Applies an action of the Conditions and statuses box as one sheet change
- * (ORC-322). An exhaustion level of 4 can also write the hit points down
- * (ORC-323). Returns the text of the status toast.
- */
-function changeConditions(sheet: Sheet, action: ConditionAction): string {
-  return changeWithStatus((entity) => applyConditions(engine(), entity, sheet.baseMaxHitPoints, action)).status;
-}
-
-/**
- * Applies a rest that the user finished in its dialog as one sheet change,
- * which writes all its changes together (ORC-318). Returns the text of the
- * status toast.
- */
-function rest(sheet: Sheet, action: RestAction): string {
-  return changeWithStatus((entity) => applyRest(engine(), entity, sheet, action)).status;
-}
-
-/**
- * Casts a spell from the Spells panel as one sheet change, which spends the
- * slot and sets the concentration mark together (ORC-320). Returns the text
- * of the status toast, and what the cast changed for its Undo button (ORC-502).
- */
-function castSpell(sheet: Sheet, action: CastAction): Said {
-  return changeWithStatus((entity) => applyCast(engine(), entity, sheet, action));
-}
-
-/** Undoes the last cast as one sheet change (ORC-502). Returns the text of the status toast. */
-function undoCast(sheet: Sheet, undo: CastUndo): string {
-  return changeWithStatus((entity) => applyCastUndo(engine(), entity, sheet, undo)).status;
-}
-
-/** Writes the death save counts as a sheet change: it saves at once (ORC-315). */
-function changeDeathSaves(saves: DeathSaves) {
-  useCharacter.getState().sheetChange((entity) => setDeathSaves(engine(), entity, saves));
-}
-
-/** Sets inspiration or removes it as a sheet change: it saves at once (ORC-324). */
-function changeInspiration(on: boolean) {
-  useCharacter.getState().sheetChange((entity) => setInspiration(engine(), entity, on));
-}
-
-/**
- * Writes the spent uses of a feature or of a resource count by its id as a sheet change: it saves at once (ORC-316,
- * ORC-467, ORC-469). The features and the resource counts of the sheet are for the move of a record saved before
- * ORC-467 (spent.ts).
- */
-function changeUses(sheet: Sheet, id: string, spent: number) {
-  useCharacter.getState().sheetChange((entity) => setFeatureSpent(engine(), entity, sheetSpentFeatures(sheet), id, spent));
 }
 
 /** Writes the ids of the closed entries of "Features & traits": it saves with the character (ORC-473), and is a change of the view only (ORC-607). */
@@ -271,8 +187,11 @@ function SheetPage() {
   // The items of the character, for the Inventory popup (ORC-556).
   const inventory = useInventory();
   const content = useCharacterContent();
-  const closed = useMemo(() => (entity === null ? [] : closedIds(entity)), [entity]);
-  const organized = useMemo(() => (entity === null ? {} : organization(entity)), [entity]);
+  const { closed, organized } = useMemo(() => {
+    if (entity === null) return { closed: [], organized: {} };
+    const idOf = (id: string) => currentId(characterOf(entity, content), id);
+    return { closed: closedIds(entity, idOf), organized: organization(entity, idOf) };
+  }, [entity, content]);
   // Why an export failed shows under the action row, so the buttons of the row do not move. It belongs to the character it came from.
   const { id: openId } = useParams();
   const [exported, setExported] = useState<{ id: string; message: string | null } | null>(null);
@@ -303,9 +222,15 @@ function SheetPage() {
   const dropNote = () => setStatus((last) => ({ ...last, ...noUndo, note: undefined }));
   // A rest dialog covers the sheet: its status text hides, and the concentration note stays (ORC-486).
   const hideText = () => setStatus((last) => ({ ...last, ...noUndo, id: openId, text: "", key: last.key + 1, refused: false }));
-  const spend = (sheet: Sheet, group: SlotGroup, spent: number) => {
-    spendSlots(sheet, group, spent);
+  // The sheet and the Spells panel change the spent slots with this handler, so they show the same state (ORC-286).
+  const spendSlots = (group: SlotGroup, spent: number) => {
+    changePlay(slotsChange(group, spent));
     dropNote();
+  };
+  // The bubbles of the sheet and of the Spells panel change the spent uses with this handler (ORC-543).
+  const changeUses = (id: string, spent: number) => {
+    changePlay(usesChange(id, spent));
+    say("");
   };
   const levelUp = useLevelUpNote("sheetChangeWithCustom", say);
   return (
@@ -314,7 +239,7 @@ function SheetPage() {
       actions={(id, sheet) => (
         <>
           {/* The text of the last action hides when a rest dialog opens, so it does not cover Finish (ORC-486). */}
-          <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(rest(sheet, action))} onRefusal={refuse} />
+          <RestButton sheet={sheet} onOpen={hideText} onRest={(action) => say(changePlay(restChange(action)).status)} onRefusal={refuse} />
           <SheetLevelUpButton
             sheet={sheet}
             onOpen={hideText}
@@ -336,12 +261,11 @@ function SheetPage() {
         <>
           <ExportMessageLine message={exportMessage} className="mb-4" />
           <OpenCharacterGaps characterName={sheet.name ?? UNNAMED} />
-          {/* The sheet and the Spells panel change the spent slots with the same handler, so they show the same state (ORC-286). */}
           <CharacterSheet
             sheet={sheet}
             characterId={id}
             inventory={inventory}
-            onSpendSlots={(group, spent) => spend(sheet, group, spent)}
+            onSpendSlots={spendSlots}
             onOpenSpells={(at) => setSpells({ open: true, at })}
             play={{
               status: statusText,
@@ -349,7 +273,7 @@ function SheetPage() {
               statusRefused: status.refused,
               // The Undo of a change of an item has no text of its own: the item is back as it was.
               onUndo: castUndo
-                ? () => say(undoCast(sheet, castUndo))
+                ? () => say(changePlay(undoChange(castUndo)).status)
                 : itemUndo &&
                   (() => {
                     itemUndo();
@@ -360,29 +284,26 @@ function SheetPage() {
               levelUpNote: levelUp.note,
               onRefusal: refuse,
               onHitPoints: (action) => {
-                const { status: text, note } = changeHitPoints(sheet, action);
+                const { status: text, note } = changePlay(hitPointsChange(action));
                 say(text, { note });
               },
-              onHitDice: (action) => say(changeHitDice(sheet, action)),
+              onHitDice: (action) => say(changePlay(hitDiceChange(action)).status),
               // A change of the circles is the next action, so it takes the text of the last one away.
               onDeathSaves: (saves) => {
-                changeDeathSaves(saves);
+                changePlay(deathSavesChange(saves));
                 say("");
               },
-              onUses: (id, spent) => {
-                changeUses(sheet, id, spent);
-                say("");
-              },
+              onUses: changeUses,
               // A cost button spends from the count of its resource; from an Unlimited resource it only says so (ORC-469).
               // A slot cost spends one slot with the slot write of a cast (ORC-470).
               onCost: (cost) => {
-                if ("slot" in cost) return say(changeWithStatus((entity) => applySlotCost(engine(), entity, sheet, cost)).status);
-                if (cost.spent !== null) changeUses(sheet, cost.id, cost.spent);
+                if ("slot" in cost) return say(changePlay(slotCostChange(cost)).status);
+                if (cost.spent !== null) changePlay(usesChange(cost.id, cost.spent));
                 say(cost.status);
               },
-              onConditions: (action) => say(changeConditions(sheet, action)),
+              onConditions: (action) => say(changePlay(conditionsChange(action)).status),
               onInspiration: (on) => {
-                changeInspiration(on);
+                changePlay(inspirationChange(on));
                 say("");
               },
               ...itemHandlers(content, inventory, { say, refuse }),
@@ -402,14 +323,14 @@ function SheetPage() {
               classes={sheet.classes}
               at={spells.at}
               builderHref={`/build/${openId}#${stepHash(SPELLS_STEP)}`}
-              onSpendSlots={(group, spent) => spend(sheet, group, spent)}
+              onSpendSlots={spendSlots}
               onPrepare={prepareSpell}
+              onUses={changeUses}
               concentration={sheet.concentration}
               onCast={(action) => {
-                const { status: text, undo } = castSpell(sheet, action);
+                const { status: text, undo } = changePlay(castChange(action));
                 say(text, { undo });
               }}
-              uses={featureUses(sheet)}
             />
           )}
         </>

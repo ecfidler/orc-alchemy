@@ -1,7 +1,6 @@
 // The ability column of the character sheet: the ability boxes, inspiration, saves, skills and passive perception.
 import { type BoxToggleProps, FramedBox, PixelIcon, ShadedPanel, SmallBox, StatBox } from "@orc-alchemy/ui";
 import { type ReactNode, useState } from "react";
-import { rollDisadvantage } from "../engine/conditions.ts";
 import type { Ability, Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { ABILITY_NAMES, bonusStr } from "../engine/sheet-text.ts";
@@ -13,7 +12,7 @@ export type AbilityHighlight = ReturnType<typeof useAbilityHighlight>;
 /** The ability column. `play` and `highlight` make the ability boxes and the Inspiration box buttons. */
 export function AbilitiesBlock({ sheet, play, highlight }: { sheet: Sheet; play: SheetPlay | undefined; highlight: AbilityHighlight }) {
   // A condition or exhaustion gives a mark on each save and skill it gives disadvantage on (ORC-500).
-  const disadvantage = rollDisadvantage(sheet);
+  const { disadvantage } = sheet;
   return (
     <>
       <div className="grid grid-cols-[92px_minmax(0,1fr)] gap-2.5 @max-[719px]:grid-cols-1">

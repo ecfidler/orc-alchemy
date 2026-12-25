@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from "vitest";
 import { DESCRIPTION_FIELDS, setDescription, storedValue } from "./description.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { exportBundle, readCharacterFile } from "./import.ts";
-import { toSheet } from "./sheet.ts";
+import { sheetOf } from "./sheet.ts";
 
 beforeAll(() => loadEngine());
 
@@ -24,7 +24,7 @@ test("every description field round-trips through export and import, and shows o
   expect(strictValues(imported)["~:orcpub.dnd.e5.character/flaws"]).toBe("");
   expect(strictValues(imported)["~:orcpub.dnd.e5.character/xps"]).toBe(6500);
 
-  const sheet = toSheet(e.evaluate(imported).built, imported);
+  const sheet = sheetOf(imported);
   expect(sheet).toMatchObject({
     name: "The character-name",
     playerName: "The player-name",

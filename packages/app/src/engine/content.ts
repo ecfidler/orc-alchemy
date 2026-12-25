@@ -174,9 +174,6 @@ export const nameToKw = (name: string) => name.toLowerCase().replace(/'/g, "").r
 /** The content type of the backgrounds, whose option key comes from the name (optionKeyOf). */
 export const BACKGROUND_TYPE: ContentType = "orcpub.dnd.e5/backgrounds";
 
-/** The content type of the languages of a pack. */
-export const LANGUAGE_TYPE: ContentType = "orcpub.dnd.e5/languages";
-
 /** The namespace of the weapon fields of a weapon and of a magic weapon, such as "orcpub.dnd.e5.weapons/damage-die". */
 export const WEAPON_NS = "orcpub.dnd.e5.weapons/";
 

@@ -228,6 +228,7 @@ export const base2014: Base<Built2014> = {
   immunities: [],
   vulnerabilities: [],
   conditionImmunities: [],
+  limitedConditionImmunities: [],
 
   // Armor Class and attacks
   ...wornPairBase2014(),
@@ -295,6 +296,7 @@ export const base2014: Base<Built2014> = {
 
   // Class mechanic accumulators
   pendingFeatures: [],
+  pendingPickFacts: [],
   pendingResources: [],
   pendingResourceOptions: [],
   slotCostTags: [],
@@ -403,6 +405,7 @@ function allSaveAbilityBonus(q: Reader<Built2014>): number {
 
 const FEATURE_RESOLVE_DEPS = [
   "pendingFeatures",
+  "pendingPickFacts",
   "pendingResources",
   "pendingResourceOptions",
   "slotCostTags",
@@ -410,12 +413,14 @@ const FEATURE_RESOLVE_DEPS = [
   "totalLevel",
   "proficiencyBonus",
   "abilityModifiers",
+  "abilities",
 ] as const;
 
 function buildFeatureResolveInput(existingFeatures: readonly Feature2014[], q: Reader<Built2014>): ResolveFeaturesInput2014 {
   return {
     existingFeatures,
     pendingFeatures: q("pendingFeatures"),
+    pendingPickFacts: q("pendingPickFacts"),
     pendingResources: q("pendingResources"),
     pendingResourceOptions: q("pendingResourceOptions"),
     slotCostTags: q("slotCostTags"),
@@ -423,6 +428,7 @@ function buildFeatureResolveInput(existingFeatures: readonly Feature2014[], q: R
     totalLevel: q("totalLevel"),
     proficiencyBonus: q("proficiencyBonus"),
     abilityModifiers: q("abilityModifiers"),
+    abilities: q("abilities"),
   };
 }
 

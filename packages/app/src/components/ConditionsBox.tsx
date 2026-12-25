@@ -4,25 +4,25 @@
 // The Exhaustion token (ORC-323) comes after the condition tokens.
 import { FramedBox, Menu, SlotCircles, Token, Tokens } from "@orc-alchemy/ui";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { CONDITION_TEXTS } from "../engine/condition-texts.ts";
 import {
   type ConditionAction,
   concentrationLabel,
-  conditionMenu,
   conditionName,
+  conditionRules,
   EXHAUSTION,
   EXHAUSTION_NAME,
   exhaustionEffects,
   exhaustionValueText,
-  INCAPACITATING,
+  isIncapacitating,
   statusTokens,
 } from "../engine/conditions.ts";
-import { type Condition, EXHAUSTION_LIMIT } from "../engine/play.ts";
+import type { ConditionKey } from "../engine/engine-2014.ts";
+import { EXHAUSTION_LIMIT } from "../engine/play.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { useMarkName } from "../state/spell-records.ts";
 
 export interface ConditionsBoxProps {
-  sheet: Pick<Sheet, "concentration" | "conditions" | "conditionImmune" | "currentHitPoints" | "deathSaves" | "exhaustion">;
+  sheet: Pick<Sheet, "concentration" | "conditions" | "conditionMenu" | "exhaustion">;
   /** Applies an action of the box. Without it, as on a read-only sheet, the tokens have no X and there is no Add condition menu. */
   onAction?: (action: ConditionAction) => void;
   /** On a narrow sheet, the panel that gives a rule popup its width. */
@@ -40,10 +40,10 @@ export interface ConditionsBoxProps {
  * On a read-only sheet the box shows only when it has a token.
  */
 export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxProps) {
-  const [rule, setRule] = useState<Condition | typeof EXHAUSTION | null>(null);
+  const [rule, setRule] = useState<ConditionKey | typeof EXHAUSTION | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const tokens = statusTokens(sheet);
-  const menu = conditionMenu(sheet.conditions, sheet.conditionImmune, sheet.exhaustion);
+  const menu = sheet.conditionMenu;
   // When the circles take the level to 0, the token goes with the focus on it: the focus goes to "+ Add condition".
   const level = useRef(sheet.exhaustion);
   useLayoutEffect(() => {
@@ -77,13 +77,13 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
                 />
               ) : (
                 <Token
-                  key={`${token.condition}${token.auto ? "-auto" : ""}`}
+                  key={`${token.condition}${token.automatic ? "-auto" : ""}`}
                   label={conditionName(token.condition)}
                   size="small"
-                  groupName={token.auto ? `${conditionName(token.condition)}, 0 hit points` : conditionName(token.condition)}
-                  look={token.auto ? "dashed" : "plain"}
-                  note={token.auto ? "0 hit points" : undefined}
-                  className={INCAPACITATING.has(token.condition) ? "ui-touch-underline-open [border-width:2px]" : "ui-touch-underline-open"}
+                  groupName={token.automatic ? `${conditionName(token.condition)}, 0 hit points` : conditionName(token.condition)}
+                  look={token.automatic ? "dashed" : "plain"}
+                  note={token.automatic ? "0 hit points" : undefined}
+                  className={isIncapacitating(token.condition) ? "ui-touch-underline-open [border-width:2px]" : "ui-touch-underline-open"}
                   popup={{
                     open: rule === token.condition,
                     onOpenChange: (open) => setRule(open ? token.condition : null),
@@ -91,13 +91,13 @@ export function ConditionsBox({ sheet, onAction, popupWidthOf }: ConditionsBoxPr
                     widthOf: popupWidthOf,
                     children: (
                       <ul className="grid list-disc gap-1 pl-5 font-sans text-[13.5px] leading-snug text-pretty">
-                        {CONDITION_TEXTS[token.condition].map((point) => (
+                        {conditionRules(token.condition).map((point) => (
                           <li key={point}>{point}</li>
                         ))}
                       </ul>
                     ),
                   }}
-                  onRemove={!token.auto && onAction ? () => onAction({ kind: "remove", condition: token.condition }) : undefined}
+                  onRemove={!token.automatic && onAction ? () => onAction({ kind: "remove", condition: token.condition }) : undefined}
                 />
               ),
           )}

@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
+import { characterOf, currentId } from "./character-2014.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
 import { characterFile, exportBundle, readCharacterFile } from "./import.ts";
 import { type Organization, organization, setOrganization } from "./organization.ts";
@@ -74,4 +75,18 @@ test("an export and an import keep the organization", () => {
   for (const read of [readCharacterFile(JSON.stringify(characterFile({ entity }))), readCharacterFile(JSON.stringify(exportBundle([{ entity }], "test")))]) {
     expect(organization(read.characters[0].entity)).toEqual(FULL);
   }
+});
+
+test("the ids of an older record read as the ids of the engine, and an id that no feature has stays (ORC-543)", () => {
+  const written = setOrganization(engine(), cleric(), {
+    userTabs: [{ id: "user/1", name: "Combat", items: ["class/cleric/Channel Divinity: Turn Undead", "resource/paladin/lay-on-hands"] }],
+    orders: { "class/cleric": ["class/cleric/Destroy Undead", "class/gone/Old Feature"] },
+    optionOrders: { "resource/cleric/channel-divinity": ["class/cleric/Channel Divinity: Preserve Life"] },
+  });
+  const character = characterOf(written);
+  expect(organization(written, (id) => currentId(character, id))).toEqual({
+    userTabs: [{ id: "user/1", name: "Combat", items: ["class/cleric/channel-divinity-turn-undead", "resource/paladin/lay-on-hands"] }],
+    orders: { "class/cleric": ["class/cleric/destroy-undead", "class/gone/Old Feature"] },
+    optionOrders: { "resource/cleric/channel-divinity": ["subclass/cleric/life-domain/channel-divinity-preserve-life"] },
+  });
 });

@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { engine, loadEngine } from "../../engine/engine.ts";
-import { type SheetFeature, toSheet } from "../../engine/sheet.ts";
+import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
 import { FEATURE_SECTIONS } from "../../engine/sheet-features.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
@@ -34,12 +34,10 @@ const FEATURES: ItemRecord[] = [
   { "~:name": "Guardian Wave", "~:type": "~:reaction", "~:frequency": { "~:units": "~:orcpub.dnd.e5.units/minute", "~:amount": 1 } },
   { "~:name": "Each Turn", "~:frequency": { "~:units": "~:orcpub.dnd.e5.units/turn" } },
   { "~:name": "Hold Breath", "~:description": "You can hold your breath for 1 hour." },
-  // Shapes that the engine decides: two bases, no base, no unit, an ability that is not a keyword, an unknown ability.
+  // Shapes that the engine decides: two bases, no base, no unit.
   { "~:name": "Two Bases", "~:frequency": { "~:units": LONG, "~:amount": { "~:prof-bonus": true, "~:level": true } } },
   { "~:name": "No Base", "~:frequency": { "~:units": LONG, "~:amount": { "~:plus": 3 } } },
   { "~:name": "No Unit", "~:type": "~:action", "~:frequency": { "~:amount": 2 } },
-  { "~:name": "Number Ability", "~:frequency": { "~:units": LONG, "~:amount": { "~:ability": 3, "~:level": true, "~:min": null } } },
-  { "~:name": "Unknown Ability", "~:frequency": { "~:units": LONG, "~:amount": { "~:ability": "~:luck", "~:plus": 2 } } },
 ];
 const PACK = "Uses Preview";
 const homebrew = {
@@ -62,9 +60,9 @@ function exampleCharacter() {
     `$1${JSON.stringify(scores)}`,
   );
   const entity = JSON.parse(json);
-  const { built } = e.evaluate(entity, options);
-  expect([built["total-levels"], built["proficiency-bonus"], ...Object.values(built.abilities)]).toEqual([5, 3, 16, 16, 16, 16, 16, 16]);
-  return toSheet(built, entity);
+  const sheet = sheetOf(entity, options);
+  expect([sheet.totalLevel, sheet.proficiencyBonus, ...sheet.abilities.map((a) => a.score)]).toEqual([5, 3, 16, 16, 16, 16, 16, 16]);
+  return sheet;
 }
 
 /** A feature with no id, source or level: the parts that the preview and the sheet share (ORC-466). */
@@ -97,8 +95,6 @@ test("for each feature, the sheet's section and uses are the preview's", () => {
       "Two Bases",
       "No Base",
       "No Unit",
-      "Number Ability",
-      "Unknown Ability",
     ].map(uses),
   ).toEqual([
     { amount: 3, recharge: "Long rest" },
@@ -112,8 +108,6 @@ test("for each feature, the sheet's section and uses are the preview's", () => {
     { amount: 3, recharge: "Long rest" },
     { amount: 3, recharge: "Long rest" },
     { amount: 2, recharge: null },
-    { amount: 5, recharge: "Long rest" },
-    { amount: 2, recharge: "Long rest" },
   ]);
 });
 
@@ -166,7 +160,7 @@ test("the preview draws each feature as the sheet draws it, under the same headi
     // The same element on the sheet: the bubble or the plain feature with this name, under its heading.
     const onSheet = sheetFeatures
       .getAllByText(name, { selector: ".ui-use-bubble-title, b, .ui-chevron-button" })
-      .map((title) => title.closest(".ui-use-bubble, p")!);
+      .map((title) => title.closest(".ui-use-bubble, [data-closes]")!);
     expect(onSheet, name).toHaveLength(1);
     expect(html(onSheet[0]!), name).toBe(html(drawn));
     const sheetHeading = onSheet[0]!.parentElement!.previousElementSibling!;

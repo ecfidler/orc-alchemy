@@ -159,6 +159,12 @@ describe("the bases of a weapon and an armor", () => {
     const changed = one(stored("weapon", "Example", { ...subtypes("longsword"), [`${W}finesse?`]: true, [`${W}damage-die`]: 12 }));
     expect(changed.weapon).toMatchObject({ damage: { count: 1, die: 12, type: "slashing" }, properties: ["versatile", "finesse"] });
   });
+
+  it("the magical damage type of a weapon is its damage type on the sheet", () => {
+    const item = stored("weapon", "Frost Fang", { ...subtypes("longsword"), [`${M}magical-damage-type`]: "~:cold" });
+    expect(one(item)).toMatchObject({ magicalDamageType: "cold", weapon: { damage: { type: "slashing" } } });
+    expect(one(stored("ring", "Example", { [`${M}magical-damage-type`]: "~:cold" })).magicalDamageType).toBeUndefined();
+  });
 });
 
 describe("the modifiers give the fighter the sheet of the compiled engine", () => {

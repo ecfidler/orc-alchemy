@@ -54,19 +54,38 @@ type LookupKey = "key" | "storedKey";
 /** The race of a subrace, or the class of a subclass. */
 const parentOf = (record: { key: string; raceKey?: string; classKey?: string }): string | undefined => record.raceKey ?? record.classKey;
 
+type KeyedRecord = { key: string; storedKey?: string; raceKey?: string; classKey?: string };
+
+/** The records of each list by their lookup key. A build with large homebrew packs looks up thousands of records. */
+const recordIndexes = new WeakMap<readonly unknown[], Partial<Record<LookupKey, ReadonlyMap<string, readonly KeyedRecord[]>>>>();
+
+/** The records of a list with a key, in the order of the list. The list of a loaded pack does not change. */
+function recordsWithKey(records: readonly KeyedRecord[], key: string, by: LookupKey): readonly KeyedRecord[] {
+  let indexes = recordIndexes.get(records);
+  if (indexes === undefined) {
+    indexes = {};
+    recordIndexes.set(records, indexes);
+  }
+  indexes[by] ??= Map.groupBy(
+    records.filter((record) => record[by] !== undefined),
+    (record) => record[by] as string,
+  );
+  return indexes[by].get(key) ?? [];
+}
+
 function findInPack<T extends RecordType2014>(
   pack: Pack2014 | undefined,
   type: T,
   key: string,
   { by = "key", parentKey }: { by?: LookupKey; parentKey?: string } = {},
 ): Records2014[T] | undefined {
-  return (pack?.[type] as Records2014[T][] | undefined)?.find(
-    (record) => (record as Partial<Record<LookupKey, string>>)[by] === key && (parentKey === undefined || parentOf(record) === parentKey),
-  );
+  const records = pack?.[type] as readonly KeyedRecord[] | undefined;
+  if (records === undefined) return undefined;
+  return recordsWithKey(records, key, by).find((record) => parentKey === undefined || parentOf(record) === parentKey) as Records2014[T] | undefined;
 }
 
 function hasKeyInAnyType(pack: Pack2014, key: string): boolean {
-  return RECORD_TYPES_2014.some((type) => (pack[type] as readonly { key: string }[]).some((record) => record.key === key));
+  return RECORD_TYPES_2014.some((type) => findInPack(pack, type, key) !== undefined);
 }
 
 function splitPacks(packs: readonly Pack2014[]): { builtInPacks: Pack2014[]; userPacks: Pack2014[] } {
@@ -119,11 +138,26 @@ function identityOf(record: { key: string; raceKey?: string; classKey?: string }
   return `${parentOf(record) ?? ""}/${record.key}`;
 }
 
+/** The merged records of each content by type. A build reads the same lists many times. */
+const recordLists = new WeakMap<Content2014, Map<RecordType2014, readonly RecordEntry2014<RecordType2014>[]>>();
+
 /**
  * Returns every record of `type` in `content` with bare DMV keys.
  * Precedence deduplicates by bare key, and for a subrace or a subclass also by its race or class: `characterCustom` > last enabled user pack > built-in `srd51`.
  */
 export function recordsOf2014<T extends RecordType2014>(content: Content2014, type: T): RecordEntry2014<T>[] {
+  let lists = recordLists.get(content);
+  if (lists === undefined) {
+    lists = new Map();
+    recordLists.set(content, lists);
+  }
+  const known = lists.get(type) ?? mergedRecords(content, type);
+  lists.set(type, known);
+  // A copy, because a caller can sort its list.
+  return [...known] as RecordEntry2014<T>[];
+}
+
+function mergedRecords<T extends RecordType2014>(content: Content2014, type: T): RecordEntry2014<T>[] {
   const { builtInPacks, userPacks } = splitPacks(content.packs);
   const byKey = new Map<string, RecordEntry2014<T>>();
   const addPack = (pack: Pack2014) => {

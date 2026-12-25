@@ -8,39 +8,6 @@ export interface AcRow extends AcPick {
   ac: number;
 }
 
-/** What the Armor Class box and the table "AC by armor" show. */
-export interface AcShown {
-  /** The AC that the box shows: the AC of the worn pair, or the best AC. */
-  ac: number;
-  /** The index of the row of the worn pair, which has the tag "worn"; null when no row is worn. */
-  wornRow: number | null;
-  /** The index of the row whose AC shows, which has the "E" and bold text; null when no row has it. */
-  shownRow: number | null;
-}
-
-const samePair = (a: AcPick, b: AcPick) => a.armor === b.armor && a.shield === b.shield;
-
-/**
- * The AC that shows and the marks of the table. `worn` is the worn pair (wornPair of items/equipped.ts), null when no
- * pair is stored or picked. `baseAc` is the AC with no armor of the engine. As the old app: with no worn pair, or a worn
- * pair that is not in the table, the box shows the best AC, with no message. The row whose AC shows is the worn row, or
- * else the first row with that AC. A pair with `from: "best"` is the best pair of wornPair, which leaves out the rows
- * that cannot be worn: its row shows, with no tag "worn", and with no row, the AC with no armor shows. `wearable` are
- * the rows that can be worn (wearableAcRows of items/equipped.ts, the same objects as in `rows`): the best AC of a worn
- * pair that is not in the table comes from them only.
- */
-export function acShown(rows: readonly AcRow[], worn: (AcPick & { from?: string }) | null, baseAc: number, wearable: readonly AcRow[] = rows): AcShown {
-  if (worn?.from === "best") {
-    const index = rows.findIndex((row) => samePair(row, worn));
-    return { ac: index < 0 ? baseAc : rows[index]!.ac, wornRow: null, shownRow: index < 0 ? null : index };
-  }
-  const best = Math.max(baseAc, ...wearable.map((row) => row.ac));
-  const wornIndex = worn === null ? -1 : rows.findIndex((row) => samePair(row, worn));
-  const ac = wornIndex < 0 ? best : rows[wornIndex]!.ac;
-  const shownIndex = wornIndex >= 0 ? wornIndex : rows.findIndex((row) => row.ac === ac && wearable.includes(row));
-  return { ac, wornRow: wornIndex < 0 ? null : wornIndex, shownRow: shownIndex < 0 ? null : shownIndex };
-}
-
 /** A pair with the names of its items, as the sheet gives the rows of the table. */
 export interface NamedAcRow {
   armor: { key: string; name: string } | null;

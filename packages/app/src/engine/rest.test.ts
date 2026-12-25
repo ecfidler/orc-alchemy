@@ -2,20 +2,22 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vitest";
 import { FIRE, fighter as fighter20, inventoryTestHooks, itemSheet, WEB, withStaffAndWand } from "../components/test-inventory.tsx";
+import { setUsesByHand } from "../items/item-changes.ts";
+import { clericPaladin, singleClass, wizardDruid } from "../resources/test-characters.ts";
 import { engine, loadEngine, type StrictEntity } from "./engine.ts";
-import { setConcentration, setCurrentHitPoints, setDeathSaves, setExhaustion, setFeatureUsesSpent, setHitDiceSpent, setTempHitPoints } from "./play.ts";
+import type { Built2014 } from "./engine-2014.ts";
+import { setConcentration, setCurrentHitPoints, setDeathSaves, setExhaustion, setHitDiceSpent, setTempHitPoints } from "./play.ts";
+import { slotsChange } from "./play-change.ts";
 import {
-  arcaneRecoveryLimit,
   canPickSlot,
   canSpendDie,
   dawnBack,
   dawnChangesNothing,
   dawnReserve,
+  dawnRest,
   dawnStart,
-  dawnStop,
-  dawnUses,
-  hitDiceBack,
-  hitPointsAfter,
+  diceLeft,
+  healingOf,
   longRest,
   longRestChangesNothing,
   longRestPicks,
@@ -24,19 +26,18 @@ import {
   nothingChanges,
   type RestRow,
   restKinds,
-  type ShortRest,
+  type SpentDie,
   shortRest,
   shortRestPicks,
   shortRestRows,
   signed,
   slotLevelSum,
-  validBack,
-  validDice,
-  validSlotPicks,
+  withoutOtherPicks,
 } from "./rest.ts";
-import { type SheetFeature, toSheet } from "./sheet.ts";
-import { setSpentSlots, slotLayout } from "./spells.ts";
+import { type Sheet, sheetOf } from "./sheet.ts";
+import type { SlotGroup } from "./spells.ts";
 import { setSpentCounts } from "./spent.ts";
+import { afterActions, testCharacter, withOldSpent, withSpent } from "./test-play.ts";
 
 beforeAll(() => loadEngine());
 inventoryTestHooks();
@@ -48,17 +49,28 @@ const multiclass = () => read("../../e2e/cleric-6-paladin-3-rogue-1-wizard-1.str
 const wizardWarlock = () => read("../../e2e/wizard-3-warlock-2.strict.json");
 /** Wizard 5: 5 d6; slots of the 1st to the 3rd level. */
 const wizard5 = () => read("../../../../fixtures/characters/wizard-5.strict.json");
-/** Wizard 11: slots up to the 6th level. */
-const wizard11 = () => read("../../../../fixtures/characters/wizard-11.strict.json");
 /** Fighter 5: Second Wind and Action Surge, which come back at a rest; 40 of 54 hit points. */
 const fighter = () => read("../../../../fixtures/characters/fighter-5.strict.json");
 
-const built = (entity: StrictEntity) => engine().evaluate(entity).built;
-const sheetOf = (entity: StrictEntity) => toSheet(built(entity), entity);
-const spendSlots = (entity: StrictEntity, spent: [group: number | "pact", n: number][]) =>
-  spent.reduce((next, [group, n]) => setSpentSlots(engine(), next, slotLayout(built(entity)), group, n), entity as object);
+const ARCANE_RECOVERY = "class/wizard/arcane-recovery";
+const spendSlots = (entity: StrictEntity, spent: [group: SlotGroup, n: number][]) =>
+  afterActions(
+    entity,
+    spent.map(([group, n]) => slotsChange(group, n)),
+  );
 
-const NONE = { dice: [], arcaneRecovery: new Map() };
+/** The sheet of a character with these resources in place of its own ones, for the counts that no SRD character has. */
+function sheetWith(entity: StrictEntity, resources: (Pick<Built2014["resources"][number], "id" | "name" | "rest"> & { max: number; spent: number })[]): Sheet {
+  const sheet = sheetOf(entity);
+  const base = testCharacter().built;
+  const [resource] = sheetOf(singleClass("monk", 5, "way-of-the-open-hand")).character?.built.resources ?? [];
+  if (!resource) throw new Error("no resource");
+  const built = { ...(sheet.character?.built ?? base), resources: resources.map((r) => ({ ...resource, ...r, replaces: [] })) };
+  const spent = { ...sheet.character?.play.spent, ...Object.fromEntries(resources.map((r) => [r.id, r.spent])) };
+  return { ...sheet, resources: undefined, character: testCharacter({ ...sheet.character?.play, spent }, built) };
+}
+
+const NONE = { dice: [], recovered: new Map() };
 
 /** The rows without their keys. */
 const plain = (rows: RestRow[]) => rows.map(({ label, change }) => ({ label, change }));
@@ -69,74 +81,36 @@ test("the Rest menu has Short rest and Long rest, and Dawn only with one feature
   expect(restKinds(sheetOf(wizard5()))).toEqual(["short", "long", "dawn"]);
 });
 
-test("Arcane Recovery gives back slot levels up to half the wizard level, rounded up", () => {
-  expect([1, 2, 3, 4, 5, 11, 20].map(arcaneRecoveryLimit)).toEqual([1, 1, 2, 2, 3, 6, 10]);
-});
-
-test("a short rest reads the hit points, the dice, the pact slots and the spent uses of the features with the unit short-rest or rest by id", () => {
+test("a short rest reads the dice, the healing of a die and the spent uses of the features with the unit short-rest or rest by id", () => {
   const e = engine();
   let entity = setCurrentHitPoints(e, multiclass(), 50);
   entity = setHitDiceSpent(e, entity, new Map([[8, 2]]));
   // A record saved before ORC-467: the shared Channel Divinity count of the cleric (2 uses) and of the paladin (1 use)
   // reads the one count of the old key. The shared count gives one use, and the replaced engine features give none.
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/rest", "Channel Divinity", 2);
   // A use of the group long-rest does not come back.
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
+  entity = withOldSpent(entity, "orcpub.dnd.e5.units/long-rest", "Divine Sense", 1);
   const rest = shortRest(sheetOf(entity));
-  expect(rest).toEqual({
-    current: 50,
-    max: 91,
-    conModifier: 1,
-    dice: [
-      { die: 10, total: 3, left: 3 },
-      { die: 8, total: 7, left: 5 },
-      { die: 6, total: 1, left: 1 },
-    ],
-    pactSpent: 0,
-    uses: [{ id: "shared/channel-divinity", name: "Channel Divinity", spent: 2, back: 2 }],
-    arcaneRecovery: { id: "class/wizard/Arcane Recovery", limit: 1, slots: [] },
-  });
-});
-
-test("Arcane Recovery lists only spent slots that are not pact slots, of the 5th level or lower and not above the limit", () => {
-  // Wizard 3: the limit is 2. The 1st and the 2nd level can come back; the pact slots cannot.
-  const warlock = spendSlots(wizardWarlock(), [
-    [1, 3],
-    [2, 1],
-    ["pact", 2],
+  expect(rest.uses).toEqual([{ id: "shared/channel-divinity", name: "Channel Divinity", spent: 2, back: 2, most: 2 }]);
+  expect(rest.recoveries).toEqual([{ featureId: ARCANE_RECOVERY, name: "Arcane Recovery", limit: 1, slots: [] }]);
+  expect(diceLeft(rest, [{ die: 6, roll: 2 }])).toEqual([
+    { die: 10, total: 3, left: 3 },
+    { die: 8, total: 7, left: 5 },
+    { die: 6, total: 1, left: 0 },
   ]);
-  const rest = shortRest(sheetOf(warlock));
-  expect(rest.pactSpent).toBe(2);
-  expect(rest.arcaneRecovery).toEqual({
-    id: "class/wizard/Arcane Recovery",
-    limit: 2,
-    slots: [
-      { level: 1, spent: 3 },
-      { level: 2, spent: 1 },
-    ],
-  });
-  // Wizard 11: the limit is 6, but no slot of the 6th level comes back. A level with no spent slot is not listed.
-  const w11 = spendSlots(wizard11(), [
-    [1, 1],
-    [5, 1],
-    [6, 1],
-  ]);
-  expect(shortRest(sheetOf(w11)).arcaneRecovery?.slots).toEqual([
-    { level: 1, spent: 1 },
-    { level: 5, spent: 1 },
-  ]);
+  expect(healingOf(rest, { die: 8, roll: 5 })).toBe(6);
 });
 
 test("Arcane Recovery is not in a short rest when its use is spent, or without the feature", () => {
-  const e = engine();
-  const spent = setFeatureUsesSpent(e, wizard5(), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1);
-  expect(shortRest(sheetOf(spent)).arcaneRecovery).toBeNull();
-  expect(shortRest(sheetOf(fighter())).arcaneRecovery).toBeNull();
+  const spent = withSpent(wizard5(), ARCANE_RECOVERY, 1);
+  expect(shortRest(sheetOf(spent)).recoveries).toEqual([]);
+  expect(shortRest(sheetOf(fighter())).recoveries).toEqual([]);
 });
 
 test("the picks of Arcane Recovery: the sum of the levels stays at the limit or below, and only spent slots come back", () => {
   const recovery = {
-    id: "class/wizard/Arcane Recovery",
+    featureId: ARCANE_RECOVERY,
+    name: "Arcane Recovery",
     limit: 3,
     slots: [
       { level: 1, spent: 2 },
@@ -152,78 +126,20 @@ test("the picks of Arcane Recovery: the sum of the levels stays at the limit or 
   expect(canPickSlot(recovery, picks([1, 2]), 1)).toBe(false);
   expect(canPickSlot(recovery, picks(), 4)).toBe(false);
   expect(slotLevelSum(picks([1, 2], [3, 1]))).toBe(5);
-  // A pick past a limit is left out: the lowest level first.
-  expect([...validSlotPicks(recovery, picks([3, 1], [1, 5], [4, 1]))]).toEqual([[1, 2]]);
-  expect([...validSlotPicks(recovery, picks([2, 1], [1, 1]))]).toEqual([
-    [1, 1],
-    [2, 1],
-  ]);
-  expect([...validSlotPicks(null, picks([1, 1]))]).toEqual([]);
 });
 
-const rest = (current: number, dice: { die: number; total: number; left: number }[]): ShortRest => ({
-  current,
-  max: 44,
-  conModifier: 2,
-  dice,
-  pactSpent: 0,
-  uses: [],
-  arcaneRecovery: null,
-});
-
-test("hit dice heal the roll and the Constitution modifier, and stop at the maximum; no die can be spent at full hit points", () => {
-  const r = rest(30, [{ die: 10, total: 5, left: 2 }]);
-  expect(hitPointsAfter(r, [{ die: 10, roll: 4 }])).toBe(36);
-  expect(
-    hitPointsAfter(r, [
-      { die: 10, roll: 10 },
-      { die: 10, roll: 10 },
-    ]),
-  ).toBe(44);
-  expect(canSpendDie(r, [{ die: 10, roll: 4 }], 10)).toBe(true);
+test("the user can spend a die while one is left and the hit points after the spent dice are below the maximum", () => {
+  // The fighter 5 has 54 hit points and 5 d10.
+  const at = (hp: number, spent = 0) => shortRest(sheetOf(setHitDiceSpent(engine(), setCurrentHitPoints(engine(), fighter(), hp), new Map([[10, spent]]))));
+  const rolls = (...numbers: number[]): SpentDie[] => numbers.map((roll) => ({ die: 10, roll }));
+  expect(canSpendDie(at(20, 3), rolls(1), 10)).toBe(true);
   // No die left.
-  expect(
-    canSpendDie(
-      r,
-      [
-        { die: 10, roll: 1 },
-        { die: 10, roll: 1 },
-      ],
-      10,
-    ),
-  ).toBe(false);
-  // Full hit points.
-  expect(
-    canSpendDie(
-      r,
-      [
-        { die: 10, roll: 10 },
-        { die: 10, roll: 10 },
-      ],
-      10,
-    ),
-  ).toBe(false);
-  expect(canSpendDie(rest(44, [{ die: 10, total: 5, left: 5 }]), [], 10)).toBe(false);
-  // A die past full hit points, past the dice left, of a size that is not there, or with a roll that is not valid, is left out.
-  expect(
-    validDice(r, [
-      { die: 10, roll: 0 },
-      { die: 8, roll: 3 },
-      { die: 10, roll: 9 },
-      { die: 10, roll: 9 },
-      { die: 10, roll: 9 },
-    ]),
-  ).toEqual([
-    { die: 10, roll: 9 },
-    { die: 10, roll: 9 },
-  ]);
-  const almost = rest(40, [{ die: 10, total: 5, left: 5 }]);
-  expect(
-    validDice(almost, [
-      { die: 10, roll: 5 },
-      { die: 10, roll: 5 },
-    ]),
-  ).toEqual([{ die: 10, roll: 5 }]);
+  expect(canSpendDie(at(20, 3), rolls(1, 1), 10)).toBe(false);
+  // Full hit points, from the dice or from the start.
+  expect(canSpendDie(at(44), rolls(10), 10)).toBe(false);
+  expect(canSpendDie(shortRest(sheetOf(setCurrentHitPoints(engine(), fighter(), null))), [], 10)).toBe(false);
+  // A size that the character does not have.
+  expect(canSpendDie(at(20), [], 8)).toBe(false);
 });
 
 test("the rows of 'This rest will change' are a fixed set; counts have a sign and the hit points an arrow", () => {
@@ -248,7 +164,7 @@ test("the rows of 'This rest will change' are a fixed set; counts have a sign an
       { die: 8, roll: 2 },
       { die: 6, roll: 4 },
     ],
-    arcaneRecovery: new Map([[1, 1]]),
+    recovered: new Map([[ARCANE_RECOVERY, new Map([[1, 1]])]]),
   });
   expect(plain(picked)).toEqual([
     { label: "Hit points", change: "50 → 64 / 91" },
@@ -263,7 +179,7 @@ test("the rows of 'This rest will change' are a fixed set; counts have a sign an
 });
 
 test("a rested character has no row, and the pact slots have one row with all of them", () => {
-  expect(shortRestRows(shortRest(sheetOf(setFeatureUsesSpent(engine(), wizard5(), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1))), NONE)).toEqual([]);
+  expect(shortRestRows(shortRest(sheetOf(withSpent(wizard5(), ARCANE_RECOVERY, 1))), NONE)).toEqual([]);
   // Full hit points: no row for the hit points and the dice. The wizard has Arcane Recovery and no spent slot: only its use row.
   const warlock = spendSlots(wizardWarlock(), [["pact", 1]]);
   expect(plain(shortRestRows(shortRest(sheetOf(warlock)), NONE))).toEqual([
@@ -272,70 +188,61 @@ test("a rested character has no row, and the pact slots have one row with all of
   ]);
 });
 
+test("Natural Recovery of the druid recovers slots as Arcane Recovery does, with its own name", () => {
+  const druid = spendSlots(singleClass("druid", 5, "circle-of-the-land"), [
+    [1, 2],
+    [2, 1],
+  ]);
+  const rest = shortRest(sheetOf(druid));
+  const [recovery] = rest.recoveries;
+  expect(recovery).toEqual({
+    featureId: "subclass/druid/circle-of-the-land/natural-recovery",
+    name: "Natural Recovery",
+    limit: 3,
+    slots: [
+      { level: 1, spent: 2 },
+      { level: 2, spent: 1 },
+    ],
+  });
+  const recovered = new Map([[recovery!.featureId, new Map([[2, 1]])]]);
+  expect(plain(shortRestRows(rest, { dice: [], recovered }))).toEqual([
+    { label: "1st-level slots", change: null },
+    { label: "2nd-level slots", change: "+1" },
+    { label: "Natural Recovery", change: "−1" },
+  ]);
+});
+
+test("a wizard with Circle of the Land has both recoveries, and a slot that one gives back is not there for the other", () => {
+  const both = spendSlots(wizardDruid(), [[1, 1]]);
+  const rest = shortRest(sheetOf(both));
+  expect(rest.recoveries.map(({ name }) => name)).toEqual(["Arcane Recovery", "Natural Recovery"]);
+  const [arcane, natural] = rest.recoveries;
+  const recovered = new Map([[arcane!.featureId, new Map([[1, 1]])]]);
+  expect(canPickSlot(withoutOtherPicks(natural!, new Map()), new Map(), 1)).toBe(true);
+  expect(canPickSlot(withoutOtherPicks(natural!, recovered), new Map(), 1)).toBe(false);
+  expect(plain(shortRestRows(rest, { dice: [], recovered }))).toEqual([
+    { label: "1st-level slots", change: "+1" },
+    { label: "Arcane Recovery", change: "−1" },
+    { label: "Natural Recovery", change: null },
+  ]);
+});
+
 test("signed counts use the minus sign U+2212", () => {
   expect([signed(2), signed(0), signed(-1)]).toEqual(["+2", "+0", "−1"]);
 });
 
-/** A feature with uses, spent or not, for a sheet made by hand. Its id is "other/<name>" without `id`. */
-const feature = (name: string, unit: string, amount: number, spent: number, id = `other/${name}`): SheetFeature => ({
-  id,
-  source: { kind: "other" },
-  level: null,
-  type: "none",
-  name,
-  text: "",
-  uses: { amount, recharge: null, units: `orcpub.dnd.e5.units/${unit}`, name, spent },
-});
-
-/** A sheet with these features in its traits. */
-const withTraits = (entity: StrictEntity, traits: SheetFeature[]) => {
-  const sheet = sheetOf(entity);
-  return { ...sheet, features: { ...sheet.features, traits } };
-};
-
-test("two features with the same name give two rows, each with its own id", () => {
-  const sheet = withTraits(fighter(), [feature("Second Wind", "short-rest", 1, 1), feature("Second Wind", "rest", 1, 1, "class/fighter/Second Wind")]);
+test("two uses with the same name give two rows, each with its own id", () => {
+  const back = { name: "Second Wind", max: 1, spent: 1, rest: [{ rest: "short", amount: "all" }] } as const;
+  const sheet = sheetWith(fighter(), [
+    { id: "other/Second Wind", ...back },
+    { id: "class/fighter/second-wind-2", ...back },
+  ]);
   const rows = shortRestRows(shortRest(sheet), NONE).filter((row) => row.label === "Second Wind");
   expect(rows.map((row) => row.change)).toEqual(["+1", "+1"]);
   expect(new Set(rows.map((row) => row.key)).size).toBe(2);
   // The keys of a long rest are also unique.
   const long = longRestRows(longRest(sheet), { ate: true });
   expect(new Set(long.map((row) => row.key)).size).toBe(long.length);
-});
-
-test("a long rest gives back half the hit dice, rounded down and at least 1, the largest die first, and only spent dice", () => {
-  // Wizard 3 / warlock 2: 2 d8 and 3 d6, so 2 dice come back; the d8 first.
-  expect(
-    hitDiceBack([
-      { die: 8, total: 2, left: 0 },
-      { die: 6, total: 3, left: 0 },
-    ]),
-  ).toEqual([{ die: 8, back: 2 }]);
-  // One d8 is spent: it comes back, then one d6.
-  expect(
-    hitDiceBack([
-      { die: 8, total: 2, left: 1 },
-      { die: 6, total: 3, left: 0 },
-    ]),
-  ).toEqual([
-    { die: 8, back: 1 },
-    { die: 6, back: 1 },
-  ]);
-  // The order of the input does not count: the largest die comes back first.
-  expect(
-    hitDiceBack([
-      { die: 6, total: 3, left: 0 },
-      { die: 10, total: 1, left: 0 },
-    ]),
-  ).toEqual([
-    { die: 10, back: 1 },
-    { die: 6, back: 1 },
-  ]);
-  // Level 1: half of 1 rounded down is 0, so 1 comes back. Level 3: 1 comes back.
-  expect(hitDiceBack([{ die: 10, total: 1, left: 0 }])).toEqual([{ die: 10, back: 1 }]);
-  expect(hitDiceBack([{ die: 10, total: 3, left: 0 }])).toEqual([{ die: 10, back: 1 }]);
-  // No die is spent: none comes back.
-  expect(hitDiceBack([{ die: 10, total: 4, left: 4 }])).toEqual([]);
 });
 
 /** Wizard 3 / warlock 2 after a hard day: each value that a long rest changes, and the values that it must not change. */
@@ -354,7 +261,7 @@ function tired() {
       [6, 3],
     ]),
   );
-  entity = setFeatureUsesSpent(e, entity, "orcpub.dnd.e5.units/day", "Arcane Recovery", 1);
+  entity = withSpent(entity, ARCANE_RECOVERY, 1);
   return spendSlots(entity, [
     [1, 2],
     [2, 1],
@@ -363,33 +270,33 @@ function tired() {
 }
 
 test("a long rest reads each value that it changes, and lists them in a fixed set of rows", () => {
-  const sheet = withTraits(tired(), [
-    ...sheetOf(tired()).features.traits,
-    feature("Action Surge", "short-rest", 1, 1),
-    feature("Channel Divinity", "rest", 2, 2),
-    feature("Divine Sense", "long-rest", 3, 1),
-    feature("Bardic Inspiration", "long-rest", 3, 0),
-    feature("Rage of the round", "round", 1, 1),
-    feature("Wand of Magic Missiles", "day", 7, 3),
+  const resource = (name: string, max: number, spent: number, rest: "short" | "long" | "dawn" | null) => ({
+    id: `other/${name}`,
+    name,
+    max,
+    spent,
+    rest: rest ? [{ rest, amount: "all" as const }] : [],
+  });
+  const sheet = sheetWith(tired(), [
+    resource("Action Surge", 1, 1, "short"),
+    resource("Divine Sense", 3, 1, "long"),
+    resource("Bardic Inspiration", 3, 0, "long"),
+    resource("Rage of the round", 1, 1, null),
+    resource("Wand of Magic Missiles", 7, 3, "dawn"),
   ]);
   const rest = longRest(sheet);
-  expect(rest.dice).toEqual([
-    { die: 8, back: 1 },
-    { die: 6, back: 1 },
-  ]);
   expect(rest.dawn.map(({ name, spent }) => [name, spent])).toEqual([
     ["Arcane Recovery", 1],
     ["Wand of Magic Missiles", 3],
   ]);
   const rows = (ate: boolean) => longRestRows(rest, { ate }).map(({ label, change }) => [label, change]);
   expect(rows(true)).toEqual([
-    ["Hit points", "3 → 11 / 11"],
+    ["Hit points", "3 → 29 / 29"],
     ["Temporary hit points", "4 → 0"],
     ["1st-level slots", "+2"],
     ["2nd-level slots", "+1"],
     ["Pact Magic slots", "+2"],
     ["Action Surge", "+1"],
-    ["Channel Divinity", "+2"],
     ["Divine Sense", "+1"],
     ["Hit dice (d8)", "+1"],
     ["Hit dice (d6)", "+1"],
@@ -403,54 +310,40 @@ test("a long rest reads each value that it changes, and lists them in a fixed se
   expect(longRestPicks(rest)).toBe(true);
 });
 
-test("the Dawn list: each use of the group day, spent or not; the fields start at the spent count and stop at it", () => {
-  const sheet = withTraits(fighter(), [feature("Wand", "day", 7, 3), feature("Cape", "day", 1, 0), feature("Boots", "long-rest", 1, 1)]);
-  const uses = dawnUses(sheet);
-  expect(uses.map(({ name, spent }) => [name, spent])).toEqual([
-    ["Wand", 3],
-    ["Cape", 0],
+/** A fighter with two uses that come back at dawn: the Wand with 3 of 7 spent, and the Cape with none spent. */
+const wandAndCape = () =>
+  sheetWith(fighter(), [
+    { id: "other/Wand", name: "Wand", max: 7, spent: 3, rest: [{ rest: "dawn", amount: "all" }] },
+    { id: "other/Cape", name: "Cape", max: 1, spent: 0, rest: [{ rest: "dawn", amount: "all" }] },
+    { id: "other/Boots", name: "Boots", max: 1, spent: 1, rest: [{ rest: "long", amount: "all" }] },
   ]);
-  const [wand, cape] = uses.map((u) => u.id);
+
+test("the Dawn list has each use that comes back at dawn, spent or not; the fields start at the spent count and stop at it", () => {
+  const { uses } = dawnRest(wandAndCape());
+  expect(uses.map(({ name, spent, most }) => [name, spent, most])).toEqual([
+    ["Wand", 3, 3],
+    ["Cape", 0, 0],
+  ]);
   expect([...dawnStart(uses)]).toEqual([
-    [wand, 3],
-    [cape, 0],
+    ["other/Wand", 3],
+    ["other/Cape", 0],
   ]);
-  // Above the spent count stops at it; 0, a number below 0 and a key of no use give nothing back.
-  expect([...validBack(uses, new Map([[wand ?? "", 9]]))]).toEqual([[wand, 3]]);
-  expect([
-    ...validBack(
-      uses,
-      new Map([
-        [wand ?? "", 0],
-        [cape ?? "", 1],
-        ["other", 2],
-      ]),
-    ),
-  ]).toEqual([]);
-  expect([...validBack(uses, new Map([[wand ?? "", -2]]))]).toEqual([]);
 });
 
 test("the Dawn dialog: an empty field gives back 0; it changes nothing with no use back; it keeps the line's space only with a spent use", () => {
-  const sheet = withTraits(fighter(), [feature("Wand", "day", 7, 3), feature("Cape", "day", 1, 0)]);
-  const uses = dawnUses(sheet);
-  const [wand = "", cape = ""] = uses.map((u) => u.id);
-  expect([
-    ...dawnBack(
-      new Map([
-        [wand, null],
-        [cape, 1],
-      ]),
-    ),
-  ]).toEqual([
-    [wand, 0],
-    [cape, 1],
+  const rest = dawnRest(wandAndCape());
+  const { uses } = rest;
+  const empty = new Map([["other/Wand", null]]);
+  expect([...dawnBack(new Map([...empty, ["other/Cape", 1]]))]).toEqual([
+    ["other/Wand", 0],
+    ["other/Cape", 1],
   ]);
-  expect(dawnChangesNothing(uses, dawnStart(uses))).toBe(false);
-  expect(dawnChangesNothing(uses, dawnBack(new Map([[wand, null]])))).toBe(true);
+  expect(dawnChangesNothing(rest, dawnStart(uses))).toBe(false);
+  expect(dawnChangesNothing(rest, dawnBack(empty))).toBe(true);
   // Cape is not spent, so a number for it gives nothing back.
-  expect(dawnChangesNothing(uses, new Map([[cape, 1]]))).toBe(true);
+  expect(dawnChangesNothing(rest, new Map([...dawnBack(empty), ["other/Cape", 1]]))).toBe(true);
   expect(dawnReserve(uses)).toBe(true);
-  expect(dawnReserve(uses.filter((u) => u.id === cape))).toBe(false);
+  expect(dawnReserve(uses.filter((u) => u.name === "Cape"))).toBe(false);
   expect(dawnReserve([])).toBe(false);
 });
 
@@ -462,13 +355,11 @@ test("a rest that changes nothing says so: a rested long rest, one with its chec
   expect(longRestChangesNothing(rested, { ate: true, dawn: true, back: new Map() })).toBe(true);
   expect(longRestPicks(rested)).toBe(false);
   // Exhaustion and a spent Dawn use: something changes only with a checkbox on and a number above 0.
-  const wizard = longRest(
-    sheetOf(setFeatureUsesSpent(e, setExhaustion(e, setCurrentHitPoints(e, wizard5(), null), 1), "orcpub.dnd.e5.units/day", "Arcane Recovery", 1)),
-  );
+  const wizard = longRest(sheetOf(withSpent(setExhaustion(e, setCurrentHitPoints(e, wizard5(), null), 1), ARCANE_RECOVERY, 1)));
   const back = dawnStart(wizard.dawn);
   expect(longRestChangesNothing(wizard, { ate: true, dawn: false, back })).toBe(false);
   expect(longRestChangesNothing(wizard, { ate: false, dawn: true, back })).toBe(false);
-  expect(longRestChangesNothing(wizard, { ate: false, dawn: true, back: new Map() })).toBe(true);
+  expect(longRestChangesNothing(wizard, { ate: false, dawn: true, back: dawnBack(new Map([[ARCANE_RECOVERY, null]])) })).toBe(true);
   expect(longRestChangesNothing(wizard, { ate: false, dawn: false, back })).toBe(true);
   // The dialog keeps the space of the line only when the picks can take the rest to nothing and back.
   expect(longRestReserve(wizard)).toBe(true);
@@ -481,9 +372,7 @@ test("a rest that changes nothing says so: a rested long rest, one with its chec
   expect(nothingChanges(short)).toBe(true);
   expect(shortRestPicks(shortRest(sheetOf(setCurrentHitPoints(e, fighter(), 10))))).toBe(true);
   // Channel Divinity always comes back, so the line is never needed.
-  expect(
-    shortRestPicks(shortRest(sheetOf(setFeatureUsesSpent(e, setCurrentHitPoints(e, multiclass(), 10), "orcpub.dnd.e5.units/rest", "Channel Divinity", 1)))),
-  ).toBe(false);
+  expect(shortRestPicks(shortRest(sheetOf(withSpent(setCurrentHitPoints(e, multiclass(), 10), "shared/channel-divinity", 1))))).toBe(false);
 });
 
 test("the Long rest row Hit points goes to the maximum after the rest: 'Ate and drank' from level 4 to 3 shows the full maximum (ORC-323)", () => {
@@ -493,7 +382,6 @@ test("the Long rest row Hit points goes to the maximum after the rest: 'Ate and 
   const row = (rest: ReturnType<typeof longRest>, ate: boolean) => longRestRows(rest, { ate }).find((r) => r.key === "hit points")?.change;
   // At level 4 with full hit points, the sheet shows the halved maximum.
   const four = longRest(sheetOf(setExhaustion(e, wizard5(), 4)));
-  expect(four).toMatchObject({ current: half, baseMax: full, exhaustion: 4 });
   expect(row(four, true)).toBe(`${half} → ${full} / ${full}`);
   // "Ate and drank" off: the row stays, with no change.
   expect(row(four, false)).toBeNull();
@@ -522,40 +410,69 @@ test("at 0 hit points a long rest has no note and no block: the usual rows, and 
   }
 });
 
-test("the uses of the items have their rows after the features; the Dawn field of an item starts at the highest roll and stops at the spent count (ORC-563)", () => {
-  const plainSheet = itemSheet(withStaffAndWand([FIRE, 7], [WEB, 2]));
-  const sheet = {
-    ...plainSheet,
-    features: { ...plainSheet.features, traits: [feature("Cape", "day", 1, 1), feature("Boots", "long-rest", 1, 1)] },
-  };
-  const uses = dawnUses(sheet);
-  expect(uses.map(({ name, spent, back, roll }) => [name, spent, back, roll])).toEqual([
-    ["Cape", 1, 1, undefined],
-    ["Staff Of Fire", 7, 7, "1d6 + 4"],
-    ["Wand Of Web", 2, 2, "1d6 + 1"],
+test("the Dawn list has the uses of the items; the Dawn field of an item starts at the highest roll (ORC-563)", () => {
+  const entity = withStaffAndWand([FIRE, 9], [WEB, 2]);
+  const dawnOnly = setUsesByHand(engine(), entity, "magic-weapons/staff-of-fire", {
+    uses: { amount: 10, recharge: "dawn", recover: "1d6 + 1" },
+    consumable: undefined,
+  });
+  const { uses } = dawnRest(itemSheet(dawnOnly));
+  expect(uses.map(({ name, spent, back, most, roll }) => [name, spent, back, most, roll])).toEqual([
+    ["Staff Of Fire", 9, 7, 9, "1d6 + 1"],
+    ["Wand Of Web", 2, 2, 2, "1d6 + 1"],
   ]);
-  expect(longRest(sheet).dawn).toEqual(uses);
+  expect(longRest(itemSheet(dawnOnly)).dawn).toEqual(uses);
   // A Dawn use is not a row of the long rest.
-  expect(longRest(sheet).uses.map((use) => use.name)).toEqual(["Boots"]);
-  // A field above its start and below the spent count is valid; above the spent count it stops there.
-  const more = uses.map((use) => (use.id === FIRE ? { ...use, back: 5 } : use));
-  expect(validBack(more, new Map([[FIRE, 6]])).get(FIRE)).toBe(6);
-  expect(validBack(more, new Map([[FIRE, 9]])).get(FIRE)).toBe(7);
-  expect(more.map(dawnStop)).toEqual([1, 7, 2]);
+  expect(longRest(itemSheet(dawnOnly)).uses.map((use) => use.id)).not.toContain(FIRE);
 });
 
 test("a roll of an item that gives back 0 keeps its Dawn field while a use is spent, and has the row 'No change' at a rest (ORC-563)", () => {
-  const zero = { id: FIRE, name: "Staff", spent: 3, back: 0, stop: 3, roll: "1d4 − 4" };
-  expect(dawnReserve([zero])).toBe(true);
-  expect(dawnChangesNothing([zero], dawnStart([zero]))).toBe(true);
-  expect(dawnChangesNothing([zero], new Map([[FIRE, 1]]))).toBe(false);
-  expect(dawnReserve([{ ...zero, spent: 0, stop: 0 }])).toBe(false);
-  const rested = longRest(sheetOf(setCurrentHitPoints(engine(), fighter(), null)));
-  expect(longRestReserve({ ...rested, dawn: [zero] })).toBe(true);
-  expect(plain(longRestRows({ ...rested, uses: [zero] }, { ate: true }))).toEqual([{ label: "Staff", change: null }]);
+  const byHand = (recharge: string, spent = 3) =>
+    itemSheet(
+      setUsesByHand(engine(), withStaffAndWand([FIRE, spent]), "magic-weapons/staff-of-fire", {
+        uses: { amount: 10, recharge, recover: "1d4 − 4" },
+        consumable: undefined,
+      }),
+    );
+  const staff = (sheet: Sheet) => {
+    const rest = dawnRest(sheet);
+    return { ...rest, uses: rest.uses.filter(({ id }) => id === FIRE) };
+  };
+  const zero = staff(byHand("dawn"));
+  expect(dawnReserve(zero.uses)).toBe(true);
+  expect(dawnChangesNothing(zero, dawnStart(zero.uses))).toBe(true);
+  expect(dawnChangesNothing(zero, new Map([[FIRE, 1]]))).toBe(false);
+  expect(dawnReserve(staff(byHand("dawn", 0)).uses)).toBe(false);
+  expect(longRestReserve(longRest(byHand("dawn")))).toBe(true);
+  expect(longRestRows(longRest(byHand("long-rest")), { ate: true })).toContainEqual({ key: `use ${FIRE}`, label: "Staff Of Fire", change: null });
 });
 
 test("the Rest menu has Dawn when only an item has Dawn uses, spent or not (ORC-563)", () => {
   expect(restKinds(sheetOf(fighter20()))).toEqual(["short", "long"]);
   expect(restKinds(itemSheet(withStaffAndWand()))).toEqual(["short", "long", "dawn"]);
+});
+
+// The resources (ORC-471, features-and-traits.md "Rests").
+
+/** The rows of the uses of a rest, as label and change. */
+const useRows = (rows: RestRow[]) => rows.filter((row) => row.key.startsWith("use ")).map(({ label, change }) => [label, change]);
+
+test("a resource has the row of its rule at each rest: a sorcerer 20 gets 4 sorcery points at a short rest and all at a long rest", () => {
+  const sheet = (level: number) => sheetOf(withSpent(singleClass("sorcerer", level, "draconic-bloodline"), "resource/sorcerer/sorcery-points", 10));
+  expect(useRows(shortRestRows(shortRest(sheet(20)), NONE))).toEqual([["Sorcery Points", "+4"]]);
+  expect(useRows(longRestRows(longRest(sheet(20)), { ate: true }))).toEqual([["Sorcery Points", "+10"]]);
+  expect(useRows(shortRestRows(shortRest(sheet(19)), NONE))).toEqual([]);
+});
+
+test("a cleric and paladin sees one Channel Divinity row, by the shared count", () => {
+  const sheet = sheetOf(withSpent(clericPaladin(), "shared/channel-divinity", 2));
+  expect(useRows(shortRestRows(shortRest(sheet), NONE))).toEqual([["Channel Divinity", "+2"]]);
+  expect(useRows(longRestRows(longRest(sheet), { ate: true }))).toEqual([["Channel Divinity", "+2"]]);
+});
+
+test("a resource with a dawn rule has a field in the Dawn list that starts at its number and stops at it", () => {
+  const dawn = (spent: number) => sheetWith(fighter(), [{ id: "other/Points", name: "Points", max: 20, spent, rest: [{ rest: "dawn", amount: 3 }] }]);
+  expect(restKinds(dawn(10))).toEqual(["short", "long", "dawn"]);
+  expect(dawnRest(dawn(10)).uses).toEqual([{ id: "other/Points", name: "Points", spent: 10, back: 3, most: 3 }]);
+  expect([dawn(2), dawn(0)].map((sheet) => dawnRest(sheet).uses[0]?.back)).toEqual([2, 0]);
 });

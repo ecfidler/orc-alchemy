@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T00:24:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -79,8 +79,8 @@ at the top of the right column of the sheet.
   Breath Weapon and Relentless Endurance their uses. Ki and Font of
   Inspiration get their uses from the resource data of the app (see the
   [Features and traits spec](features-and-traits.md)). The race spells
-  gap stays in ORC-494, and this document names the place that waits for
-  it.
+  of the tiefling and the drow have uses of their own (ORC-494): see
+  [A spell with its own uses](#a-spell-with-its-own-uses).
 
 # General rules
 
@@ -207,8 +207,9 @@ owns.[^orc-296] The engine keeps a key that it does not know. It keeps it
 through `setValue`, `evaluate`, `addLevel`, `removeLevel`, export and
 import.
 
-* `built` does not report these keys. Read them from the strict entity,
-  as `packages/app/src/engine/spells.ts` reads the spent slots.
+* `built` does not report these keys. The import of
+  `@orc-alchemy/engine` reads them from the strict entity, with the spent
+  slots.
 * Write with `setValue(entity, "<full key>", value)`. The key needs its
   full namespace.
 * The engine removes `null` and each empty collection. It keeps `0` and
@@ -231,11 +232,16 @@ import.
 Spent spell slots stay under `orcpub.dnd.e5.spells/slots-used`, as
 [The record](spells-panel.md#the-record) of the Spells panel spec says.
 
-**Readers and writers.** One module, `packages/app/src/engine/play.ts`,
-reads and writes these keys. The spent uses are the exception:
-`packages/app/src/engine/spent.ts` reads and writes them. A reader
-accepts a value that is not valid and gives the empty state for it. A
-count above its limit reads as the limit. A writer writes the empty
+**Readers and writers.** The import of `@orc-alchemy/engine` reads these
+keys and gives the play state of the character. The rules of each action
+are in `packages/engine/src/play`: a function takes the play state and
+gives the new one. `packages/app/src/engine/play-change.ts` runs the
+action and stores its result in the strict entity as one sheet change.
+The writers of the keys are in `packages/app/src/engine/`: `play.ts`,
+`spent.ts` for the spent uses, and `spells.ts` for the slots.
+
+A reader accepts a value that is not valid and gives the empty state for
+it. A count above its limit reads as the limit. A writer writes the empty
 state as the table says, so that the record stays small.
 
 **Spent uses.** The key of the map is the id of the feature as a
@@ -563,13 +569,18 @@ The dialog is one page with three sections.
 * The note of a roll that is not valid shows as a refusal in the status
   toast, above the dialog. The section has no note line (ORC-486).
 
-**Arcane Recovery**
+**Arcane Recovery and Natural Recovery**
 
-* The section shows when the character has the feature Arcane Recovery
-  and its use is not spent.
+* The section shows when the character has the feature and its use is not
+  spent. Its heading is the name of the feature. A wizard has Arcane
+  Recovery, and a druid of the Circle of the Land has Natural Recovery
+  (ORC-543).
+* A character with both features has both sections. Each one has its own
+  use and its own limit. A slot that one section gives back is not there
+  to pick in the other.
 * The user picks spent slots to get back. The sum of their levels is at
-  most half the wizard level, rounded up. No slot is of 6th level or
-  higher.
+  most half the level of the class, rounded up. No slot is of 6th level
+  or higher.
 * Only other slots count. Pact slots come back with the rest.
 * When the user picks one slot or more, Finish gives the slots back and
   spends the use.
@@ -584,9 +595,21 @@ The dialog is one page with three sections.
   gets no Bardic Inspiration, and a bard 5 gets all.
 * Each spent use of the groups `short-rest` and `rest`, by feature name,
   with its signed count.
-* One row for each slot level that Arcane Recovery can give back, and
-  one row for the use of Arcane Recovery. These rows show only with the
-  Arcane Recovery section.
+* One row for each slot level that a recovery can give back, and one row
+  for the use of each recovery. These rows show only with the section of
+  a recovery.
+
+Scenarios:
+
+* **Given** a level 11 druid of the Circle of the Land with a spent slot,
+  **when** the Short rest dialog opens, **then** the section "Natural
+  Recovery" says "Pick spent slots to get back, with 6 slot levels or
+  fewer in all. This spends Natural Recovery."
+* **Given** a wizard and druid with both features and one spent slot,
+  **when** the user picks the slot in Arcane Recovery, **then** the slot
+  cannot be picked in Natural Recovery.
+* **Given** Natural Recovery with its use spent, **when** the Short rest
+  dialog opens, **then** the section does not show.
 
 ## Long rest
 
@@ -598,9 +621,8 @@ The dialog lists these changes.
   [The hit point maximum](#the-hit-point-maximum).
 * Temporary hit points go to 0.
 * All spell slots come back, Pact Magic slots also.
-* Each spent resource count comes back by its long rest rule. A
-  resource with a short rest rule and no long rest rule gets its short
-  rest rule.
+* Each spent resource count comes back by its long rest rule or its
+  short rest rule, whichever gives back more.
 * Each spent use of the groups `short-rest`, `rest` and `long-rest`
   comes back, also the uses of an item with a short rest or a long rest
   recharge.
@@ -760,13 +782,13 @@ block.
 Some spells come from a feature that has uses. The cast note names it.
 
 * **Mystic Arcanum.** A spell with the cast note "uses Mystic Arcanum"
-  casts with one use of the feature Mystic Arcanum. The link is the cast
-  note, not a list of spell names, so a pack spell works. The app
-  accepts two casts of the same spell. The hint says "Spends Mystic
+  casts with the use of that spell. Each arcanum has one use of its
+  own, so a second cast must wait for a long rest, and the other arcana
+  keep their uses (ORC-542). A pack spell works too. The hint says "Spends Mystic
   Arcanum (1 of 1 left)." With no use left, Cast is disabled, and the
   hint says "Mystic Arcanum has no use left."
-* **Invocation spells.** Six spells cast with a pact slot and one use
-  of an invocation. The app keeps a small table for them:
+* **Invocation spells.** Seven spells cast with a pact slot and one use
+  of an invocation. The engine gives the link:
 
   | Spell key | Feature |
   |---|---|
@@ -776,10 +798,9 @@ Some spells come from a feature that has uses. The cast note names it.
   | `bestow-curse` | Eldritch Invocation: Sign of Ill Omen |
   | `bane` | Eldritch Invocation: Thief of Five Fates |
   | `conjure-elemental` | Eldritch Invocation: Minions of Chaos |
+  | `slow` | Eldritch Invocation: Mire the Mind |
 
-  The table applies when the known spell has a cast note that starts
-  with "once per". The ticket that builds this checks each key and name
-  against the engine. The hint says "Spends Thief of Five Fates (1 left)
+  The hint says "Spends Thief of Five Fates (1 left)
   and a pact slot (5th, 2 left)." Cast is disabled when the use or the
   slot is not there. With no use left, the hint says "Thief of Five
   Fates has no use left." With no pact slot left, it says "No pact slot
@@ -791,13 +812,15 @@ Some spells come from a feature that has uses. The cast note names it.
   note, not "at will" and not a ritual cast, has no control and no line.
 * **The hint** of a cast with a use keeps the height of two lines,
   because the hint of an invocation spell wraps.
-* **Race spells (ORC-494).** The engine gives no cast note for the four
-  race spells of the tiefling and the drow. They cast with a slot until
-  ORC-494.
+* **Race spells (ORC-494).** The race spells of the tiefling and the
+  drow that have uses cast with their own use, one for each spell, and
+  never with a slot. The hint says "Spends Tiefling (1 of 1 left)." A
+  character who also knows the spell from a class casts that one with a
+  slot.
 
 A cast that spends a use changes the same count that the use bubble on
 the sheet shows. The status toast names the use with the uses left, as
-it names a slot: "Cast Circle of Death. Mystic Arcanum −1 (3 left)."
+it names a slot: "Cast Circle of Death. Mystic Arcanum −1 (0 left)."
 For an invocation spell it also names the pact slot: "Cast Bane at 5th
 level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
 
@@ -835,6 +858,8 @@ level. Thief of Five Fates −1 (0 left), Pact slots −1 (3 left)."
   Bless", with an X that removes it.
 * A long rest clears the mark. Damage clears it only when the hit points
   go to 0 (see [The concentration note](#the-concentration-note)).
+* A condition that makes the character incapacitated also clears the
+  mark, and so does exhaustion level 6 (SRD 5.1).
 * The mark stays when the spell is no longer a known spell. The token
   then shows the name that the app makes from the key.
 
@@ -848,9 +873,8 @@ the toast of the cast (ORC-487).[^orc-502]
 
 * While the status toast shows the text of a cast, it has an **Undo**
   button. This is also true after the Concentrate button.
-* Undo writes back what the cast changed, as it was before the cast:
-  the spent slots of its group, the spent uses of its feature, and the
-  concentration mark. The mark is the old spell, or no mark.
+* Undo puts back the whole play state from before the cast: the spent
+  slots, the spent uses, and the concentration mark. The mark is the old spell, or no mark.
 * The undo is one sheet change, and it saves as one.
 * After the undo, the toast says what it did: "Cast of Bless undone."
   After the Concentrate button: "Concentration on Guidance undone." That
@@ -927,7 +951,9 @@ button, and shows the box only when it has a token.
   token that the app adds.
 * No rest changes the conditions.
 * **The status toast** after each action: "Poisoned added.", "Poisoned
-  removed.", "Concentration on Bless ended."
+  removed.", "Concentration on Bless ended." When a condition or
+  exhaustion level 6 ends the concentration, the text has both parts:
+  "Stunned added. Concentration on Bless ended."
 
 ## Exhaustion
 
@@ -1016,8 +1042,8 @@ The app applies these effects. It rounds down to a whole number, with no
   * The mark moves no other part of the sheet. On a save or a skill line,
     the text gives the mark its space, and a long line truncates the end
     of its text. The "To hit" cell of a row of Attacks always keeps the
-    space of the mark. The engine table is `DISADVANTAGE_TABLE` in
-    `packages/app/src/engine/conditions.ts`.
+    space of the mark. The engine has the table in
+    `packages/engine/src/play/conditions.ts`.
 
 # Inspiration
 
@@ -1229,7 +1255,6 @@ test for the rule [No layout shift](#no-layout-shift).
 * A limit of one long rest in 24 hours.
 * The fit to the 2024 engine: a 2024 character has no play controls from
   this project.
-* The engine gap of ORC-494: the race spells of the tiefling and the drow.
 * Backward compatibility with the old app.
 
 [^orc-295]: Map: Sheet interactivity, <https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity>

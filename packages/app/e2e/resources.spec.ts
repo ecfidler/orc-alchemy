@@ -8,7 +8,7 @@
 // Devotion, the Fiend), each with the standard scores of 15 and a character name.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { layoutOf, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
+import { layoutOf, openWithValues, scrollBoxToTop, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -31,7 +31,10 @@ const cost = (page: Page, option: string) => features(page).getByRole("button", 
  * name of the open tab of the tab row (ORC-472) takes no space, and its box of 0 is at the top left of the page: it is
  * left out too.
  */
-const boxLayout = (page: Page) => layoutOf(features(page), "[data-base-ui-focus-guard], span[aria-owns], [hidden]");
+const boxLayout = async (page: Page) => {
+  await scrollBoxToTop(page);
+  return layoutOf(features(page), "[data-base-ui-focus-guard], span[aria-owns], [hidden]");
+};
 
 test("a monk 20 spends ki points from the buttons of its options; the Ki count changes and saves", async ({ page }) => {
   await open(page, MONK);

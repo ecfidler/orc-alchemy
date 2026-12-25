@@ -57,6 +57,9 @@ function readOrders(value: unknown): Record<string, string[]> {
   return Object.fromEntries(Object.entries(value).map(([key, ids]) => [unescapeKey(key), readIds(ids)]));
 }
 
+const withIds = (orders: Record<string, string[]>, idOf: (id: string) => string) =>
+  Object.fromEntries(Object.entries(orders).map(([key, ids]) => [key, ids.map(idOf)]));
+
 /** The user tabs: a map with a string id and a string name. Another value is left out, and so is a second tab with the same id. */
 function readUserTabs(value: unknown): UserTab[] {
   if (!Array.isArray(value)) return [];
@@ -96,16 +99,19 @@ function clean(organization: Organization): Organization {
   return Object.keys(kept).length > 0 && nextTab !== undefined ? { ...kept, nextTab } : kept;
 }
 
-/** The organization of a character, without its empty parts. A value that is not valid reads as the layout of the app. */
-export function organization(entity: StrictEntity): Organization {
+/**
+ * The organization of a character, without its empty parts. A value that is not valid reads as the layout of the app.
+ * `idOf` gives the id of the engine for an id of an older record (currentId of character-2014.ts); the next write stores it.
+ */
+export function organization(entity: StrictEntity, idOf: (id: string) => string = (id) => id): Organization {
   const value = stored(entity, ORGANIZATION);
   if (!isMap(value)) return {};
   return clean({
     tabRow: readIds(value[TAB_ROW]),
     hidden: readIds(value[HIDDEN]),
-    userTabs: readUserTabs(value[USER_TABS]),
-    orders: readOrders(value[ORDERS]),
-    optionOrders: readOrders(value[OPTION_ORDERS]),
+    userTabs: readUserTabs(value[USER_TABS]).map((tab) => (tab.items ? { ...tab, items: tab.items.map(idOf) } : tab)),
+    orders: withIds(readOrders(value[ORDERS]), idOf),
+    optionOrders: withIds(readOrders(value[OPTION_ORDERS]), idOf),
     nextTab: readNextTab(value[NEXT_TAB]),
   });
 }

@@ -1,6 +1,7 @@
 // The tests of the ability column of the character sheet. Each test renders the whole sheet.
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
+import { statusFields } from "../engine/test-play.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
 import { playMocks, sheet, sheetTestHooks } from "./test-sheet.ts";
 
@@ -92,15 +93,15 @@ const marks = (part: HTMLElement) =>
     .map((mark) => mark.getAttribute("aria-label"));
 
 test("a condition or exhaustion marks each save and skill that it gives disadvantage on, with its causes as the name (ORC-500)", () => {
-  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, conditions: ["restrained"] }} />);
+  const { rerender } = render(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["restrained"] }) }} />);
   const saves = screen.getByRole("group", { name: "Saving Throws" });
   const skills = screen.getByRole("group", { name: "Skills" });
   expect(marks(saves)).toEqual(["Disadvantage: Restrained"]);
   expect(within(saves).getByRole("img", { name: "Disadvantage: Restrained" }).closest("li")?.textContent).toMatch(/Dexterity/);
   expect(marks(skills)).toEqual([]);
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["poisoned"], exhaustion: 3 }} />);
+  rerender(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["poisoned"], exhaustion: 3 }) }} />);
   expect(marks(saves)).toEqual(Array(6).fill("Disadvantage: Exhaustion"));
   expect(marks(skills)).toEqual(sheet.skills.map(() => "Disadvantage: Poisoned, Exhaustion"));
-  rerender(<CharacterSheet sheet={{ ...sheet, conditions: ["charmed"], exhaustion: 0 }} />);
+  rerender(<CharacterSheet sheet={{ ...sheet, ...statusFields({ conditions: ["charmed"], exhaustion: 0 }) }} />);
   expect(document.querySelectorAll("[data-disadvantage]")).toHaveLength(0);
 });

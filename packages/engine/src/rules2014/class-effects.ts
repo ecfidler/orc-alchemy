@@ -67,7 +67,7 @@ function applyCombatEffects(
   return mods;
 }
 
-function applyGrantAndDefenseEffects(
+function applyGrantEffects(
   content: Content2014,
   classKey: string,
   sourceName: string,
@@ -99,17 +99,25 @@ function applyGrantAndDefenseEffects(
       ),
     );
   }
-  for (const save of effects.savingThrowProficiencies ?? []) mods.push(addUnique2014("savingThrowProficiencies", save, base));
   for (const armor of effects.armorProficiencies ?? []) mods.push(addUnique2014("armorProficiencies", armor, { ...base, grant: grantFor(`armor:${armor}`) }));
   for (const weapon of effects.weaponProficiencies ?? [])
     mods.push(addUnique2014("weaponProficiencies", weapon, { ...base, grant: grantFor(`weapon:${weapon}`) }));
   for (const tool of effects.toolProficiencies ?? []) mods.push(...grantToolModifiers2014(tool, { ...base, grant: grantFor(`tool:${tool}`) }));
   for (const skill of effects.skillProficiencies ?? []) mods.push(...grantSkillModifiers2014(skill, { ...base, grant: grantFor(`skill:${skill}`) }));
   for (const lang of effects.languages ?? []) mods.push(addUnique2014("languages", lang, { ...base, grant: grantFor(`language:${lang}`) }));
-  for (const res of effects.resistances ?? []) mods.push(addUnique2014("resistances", res, base));
-  for (const imm of effects.immunities ?? []) mods.push(addUnique2014("immunities", imm, base));
-  for (const cond of effects.conditionImmunities ?? []) mods.push(addUnique2014("conditionImmunities", cond, base));
   return mods;
+}
+
+/** The effects that add to a set of the character and that no grant records. */
+function applySetEffects(effects: ClassEffectSpec2014, base: ModifierOptions<Built2014>): Modifier<Built2014>[] {
+  return [
+    ...(effects.savingThrowProficiencies ?? []).map((save) => addUnique2014("savingThrowProficiencies", save, base)),
+    ...(effects.toolExpertise ?? []).map((tool) => addUnique2014("toolExpertise", tool, base)),
+    ...(effects.resistances ?? []).map((resistance) => addUnique2014("resistances", resistance, base)),
+    ...(effects.immunities ?? []).map((immunity) => addUnique2014("immunities", immunity, base)),
+    ...(effects.conditionImmunities ?? []).map((condition) => addUnique2014("conditionImmunities", condition, base)),
+    ...(effects.limitedConditionImmunities ?? []).map((immunity) => m2014.push("limitedConditionImmunities", immunity, base)),
+  ];
 }
 
 function applySpellEffects(
@@ -121,7 +129,7 @@ function applySpellEffects(
 ): Modifier<Built2014>[] {
   return [
     ...(alwaysPreparedSpells?.length ? [alwaysPreparedSpellsModifier2014(content, classKey, alwaysPreparedSpells, sourceName, base)] : []),
-    ...(knownSpells?.length ? [knownSpellsModifier2014(content, classKey, knownSpells, base)] : []),
+    ...(knownSpells?.length ? [knownSpellsModifier2014(content, classKey, knownSpells, sourceName, base)] : []),
   ];
 }
 
@@ -137,7 +145,8 @@ export function applyClassEffects2014(
   const base: ModifierOptions<Built2014> = { ...extra?.gate, name: sourceName };
   return [
     ...applyCombatEffects(classKey, sourceName, effects, base, extra?.featureId),
-    ...applyGrantAndDefenseEffects(content, classKey, sourceName, effects, choicePath, base, extra),
+    ...applyGrantEffects(content, classKey, sourceName, effects, choicePath, base, extra),
+    ...applySetEffects(effects, base),
     ...applySpellEffects(content, classKey, sourceName, effects, base),
   ];
 }

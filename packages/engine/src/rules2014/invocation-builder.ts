@@ -145,6 +145,7 @@ export function buildInvocationOption2014(
     level: ctx.choice.level,
     pickGroup: ctx.choice.pickGroup ?? ctx.choice.selectionKey,
     section: record.section ?? "trait",
+    ...(record.facts ? { facts: record.facts } : {}),
   };
   const mods: Modifier<Built2014>[] = [m2014.push("pendingFeatures", feature, { ...ctx.gate, name: record.name })];
 

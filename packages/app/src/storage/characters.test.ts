@@ -1,9 +1,9 @@
 import "fake-indexeddb/auto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Built2014 } from "@pubdoor/dmv";
-import { expect, test, vi } from "vitest";
-import { toSheet } from "../engine/sheet.ts";
+import { beforeAll, expect, test, vi } from "vitest";
+import { loadEngine } from "../engine/engine.ts";
+import { sheetOf as sheetOfEntity } from "../engine/sheet.ts";
 import {
   type CharacterRecord,
   customHash,
@@ -19,9 +19,10 @@ import {
   useStorage,
 } from "./characters.ts";
 
-// expected.json is evaluate(strict).built, so these tests need no engine.
+beforeAll(() => loadEngine());
+
 const charactersDir = join(import.meta.dirname, "../../../../fixtures/characters");
-const sheetOf = (name: string) => toSheet(JSON.parse(readFileSync(join(charactersDir, `${name}.expected.json`), "utf8")) as Built2014, {});
+const sheetOf = (name: string) => sheetOfEntity(JSON.parse(readFileSync(join(charactersDir, `${name}.strict.json`), "utf8")));
 
 const record = (id: string, name: string | null): CharacterRecord => ({
   format: "dmv-character",

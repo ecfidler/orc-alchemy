@@ -52,24 +52,22 @@ test("given a long text, when the Summary opens, then it ends with … and Show 
 test("given a class text file that does not load, when the Summary opens, then each new feature has the text of the sheet", async () => {
   vi.mocked(loadSrdClass).mockRejectedValue(new Error("offline"));
   await summaryOf(hero("rogue", 4));
-  expect(read(feature("New features", "Uncanny Dodge"))).toMatch(/^Uncanny Dodge ?Halve the damage from an attacker you can see/);
+  expect(read(feature("New features", "Uncanny Dodge"))).toMatch(/^Uncanny Dodge ?Starting at 5th level, when an attacker that you can see hits you/);
 });
 
-test("when a Rogue 4 levels up to 5, then the sentence of Sneak Attack has 2d6 struck out and 3d6 in bold", async () => {
+test("when a Rogue 4 levels up to 5, then the extra damage of Sneak Attack has 2d6 struck out and 3d6 in bold", async () => {
   await summaryOf(hero("rogue", 4));
   const sneakAttack = feature("Features that scale", "Sneak Attack");
   expect(sneakAttack.querySelector("s")!.textContent).toBe("2d6");
   expect(sneakAttack.querySelector("b")!.textContent).toBe("3d6");
-  expect(read(sneakAttack)).toContain("from 2d6 to 3d6");
+  expect(read(sneakAttack)).toContain("Extra damage from 2d6 to 3d6");
 });
 
-test("given a sentence that only loses a word, then the word is struck out and a screen reader does not read it", () => {
-  const pieces = [
-    { kind: "same" as const, text: "Move up to 10 ft." },
-    { kind: "change" as const, old: " slowly", new: null },
-  ];
-  render(<ScaledFeatures features={[{ feature: { id: "step", name: "Step" } as ScaledFeature["feature"], pieces }]} />);
-  expect(screen.getByText("slowly").getAttribute("aria-hidden")).toBe("true");
+test("given a fact that the level gives, then it shows in bold with no old value", () => {
+  const feature = { id: "step", name: "Step" } as ScaledFeature["feature"];
+  render(<ScaledFeatures features={[{ feature, facts: [{ label: "Radius", old: null, new: "30 ft." }] }]} />);
+  expect(screen.getByText("30 ft.").tagName).toBe("B");
+  expect(document.querySelector("s")).toBeNull();
 });
 
 test("when a Monk 4 levels up to 5, then Ki points is in Numbers and not in Features that scale", async () => {

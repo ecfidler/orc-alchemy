@@ -108,7 +108,9 @@ describe("a Short Rest", () => {
     expect(rested).toMatchObject({ slotsSpent: { regular: { 1: 3, 2: 1, 3: 2 } }, spent: { [ARCANE_RECOVERY]: 1 } });
     expect(slotRecoveries(rested, wizard)).toEqual([]);
     expect(shortRest(rested, wizard, { slotRecovery: { [ARCANE_RECOVERY]: { 1: 1 } } })).toEqual(rested);
-    expect(longRest(rested, wizard, ATE).spent).toEqual({});
+    // The use is once a day: a long rest without dawn keeps it.
+    expect(longRest(rested, wizard, ATE).spent).toEqual({ [ARCANE_RECOVERY]: 1 });
+    expect(longRest(rested, wizard, { ...ATE, dawn: true }).spent).toEqual({});
   });
 
   it("recovers no slot of level 6 or higher, and no Pact Magic slot", () => {
@@ -150,7 +152,7 @@ describe("a Short Rest", () => {
     const rested = shortRest(play, character, { slotRecovery: { [featureId]: { 1: 1 } } });
     expect(rested).toMatchObject({ slotsSpent: { regular: {} }, spent: { [featureId]: 1 } });
     expect(shortRest(rested, character).spent).toEqual({ [featureId]: 1 });
-    expect(longRest(rested, character, ATE).spent).toEqual({});
+    expect(longRest(rested, character, { ...ATE, dawn: true }).spent).toEqual({});
   });
 
   it("gives back a part of a count by the rules of its class level", () => {
@@ -186,7 +188,7 @@ describe("a Long Rest", () => {
   };
 
   it("restores the character, and keeps the conditions and Inspiration", () => {
-    expect(longRest(playOf(wizard, used), wizard, ATE)).toEqual(
+    expect(longRest(playOf(wizard, used), wizard, { ...ATE, dawn: true })).toEqual(
       playOf(wizard, { conditions: ["poisoned"], inspiration: true, exhaustion: 1, spent: { unknown: 1 } }),
     );
   });

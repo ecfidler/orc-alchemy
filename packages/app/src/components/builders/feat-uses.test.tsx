@@ -15,7 +15,7 @@ import { itemAt } from "../../engine/content.ts";
 import { engine, loadEngine } from "../../engine/engine.ts";
 import type { SheetFeatureType } from "../../engine/feature-identity.ts";
 import { exportOrcbrew } from "../../engine/orcbrew-export.ts";
-import { type SheetFeature, toSheet } from "../../engine/sheet.ts";
+import { type SheetFeature, sheetOf } from "../../engine/sheet.ts";
 import { exampleNumbers, previewFeature } from "../../engine/uses-preview.ts";
 import { orcbrewHomebrew, useHomebrew } from "../../state/homebrew.ts";
 import { CharacterSheet } from "../CharacterSheet.tsx";
@@ -105,7 +105,12 @@ const SELECTIONS = "~:orcpub.entity.strict/selections";
  * as in the fork's golden scaled-uses character.
  */
 /** The id, the Feature source, the level and the type of a feature of the feat `key` on the sheet (ORC-466). */
-const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({ id: `feat/${key}/${name}`, source: { kind: "feat", key }, level: null, type });
+const ofFeat = (key: string, name: string, type: SheetFeatureType) => ({
+  id: name === "Stormcaller" || name === "Sea Legs" ? `feat/${key}` : `feat/${key}/${name.toLowerCase().replaceAll(" ", "-")}`,
+  source: { kind: "feat", key },
+  level: null,
+  type,
+});
 
 /** The preview of a stored feature with no id, source or level: the preview has no option path, so it has the source "other". */
 const withoutSource = ({ section, feature: { id, source, level, ...shown } }: { section: string; feature: SheetFeature }) => ({ section, feature: shown });
@@ -123,9 +128,9 @@ function sheetWithFeat(homebrew: Record<string, object>, key: string, levels: nu
       { "~:orcpub.entity.strict/key": "~:feats", "~:orcpub.entity.strict/options": [{ "~:orcpub.entity.strict/key": `~:${key}` }] },
     ],
   };
-  const { built } = e.evaluate(character, options);
-  expect(built["total-levels"]).toBe(levels);
-  return toSheet(built, character);
+  const sheet = sheetOf(character, options);
+  expect(sheet.totalLevel).toBe(levels);
+  return sheet;
 }
 
 test("the form shows Interactivity of the feat and Features last, and stores :type, :frequency and :traits on the feat", async () => {
@@ -146,7 +151,7 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
       ...ofFeat("stormcaller", "Stormcaller", "action"),
       name: "Stormcaller",
       text: "You call a gust of wind.",
-      uses: { amount: 3, recharge: "Long rest", units: "orcpub.dnd.e5.units/long-rest", name: "Stormcaller", spent: 0 },
+      uses: { amount: 3, recharge: "Long rest", units: "long-rest", name: "Stormcaller", spent: 0 },
     },
   ]);
   expect(sheet.features.traits.filter((f) => f.name === "Steady Footing")).toEqual([
@@ -158,7 +163,7 @@ test("a feat with 3 uses for each long rest shows one bubble, on the feat's own 
       ...ofFeat("stormcaller", "Rolling Gait", "bonus action"),
       name: "Rolling Gait",
       text: "You take the Dash action.",
-      uses: { amount: 3, recharge: "Short rest", units: "orcpub.dnd.e5.units/short-rest", name: "Rolling Gait", spent: 0 },
+      uses: { amount: 3, recharge: "Short rest", units: "short-rest", name: "Rolling Gait", spent: 0 },
     },
   ]);
   expect(all.filter((f) => ["Stormcaller", "Steady Footing", "Rolling Gait"].includes(f.name))).toHaveLength(3);

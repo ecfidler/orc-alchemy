@@ -8,8 +8,8 @@ import { acMenu } from "../engine/ac-pick.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { addNamedCustomItem, attunedItems, customItems, hand, removeStoredItem, setCarried, storedItems, writeWornPair } from "../engine/equipment.ts";
 import { acPick, setAcPick } from "../engine/play.ts";
-import { toSheet } from "../engine/sheet.ts";
-import { setFeatureSpent, spentCounts } from "../engine/spent.ts";
+import { sheetOf } from "../engine/sheet.ts";
+import { setSpentCounts, spentCounts } from "../engine/spent.ts";
 import { srdList } from "../engine/srd-lists.ts";
 import {
   attunedText,
@@ -51,7 +51,7 @@ const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine()
 /** The keys of the rows of the Attacks table: the sheet lists only the weapons in use (ORC-557). */
 const attackNames = (entity: StrictEntity) => {
   const ctx = ctxOf(entity);
-  const keys = toSheet(ctx.built, entity).weaponAttacks.map((attack) => attack.key);
+  const keys = sheetOf(entity).weaponAttacks.map((attack) => attack.key);
   expect(new Set(keys)).toEqual(weaponsInUse(ctx));
   return keys;
 };
@@ -168,17 +168,17 @@ test("an Armor of Resistance that is not equipped gives no resistance; attuned, 
   entity = setEquipped(e, ctxOf(entity), "armor", "plate", true).entity;
   expect(storedItems(entity, "magic-armor")[0]!.equipped).toBe(false);
   expect(isEquipped(ctxOf(entity), "magic-armor", AOR)).toBe(false);
-  expect(toSheet(ctxOf(entity).built, entity).resistances).toEqual([]);
+  expect(sheetOf(entity).resistances).toEqual([]);
   // It needs attunement, so Equip attunes it.
   const attuned = setEquipped(e, ctxOf(entity), "magic-armor", AOR, true);
   expect(attuned.replaced).toEqual({ list: "armor", key: "plate" });
   expect(hand(attuned.entity, "worn-armor")).toBe(AOR);
   expect(attunedItems(attuned.entity)).toEqual(["amulet-of-health", AOR]);
-  expect(toSheet(ctxOf(attuned.entity).built, attuned.entity).resistances).toEqual(["Acid"]);
+  expect(sheetOf(attuned.entity).resistances).toEqual(["Acid"]);
   const ended = setAttunedItem(e, ctxOf(attuned.entity), "magic-armor", AOR, false).entity;
   expect(hand(ended, "worn-armor")).toBe("none");
   expect(attunedItems(ended)).toEqual(["amulet-of-health"]);
-  expect(toSheet(ctxOf(ended).built, ended).resistances).toEqual([]);
+  expect(sheetOf(ended).resistances).toEqual([]);
 });
 
 test("a magic shield goes in the shield of the pair, and its flag follows its equipped state", () => {
@@ -193,17 +193,10 @@ test("a magic shield goes in the shield of the pair, and its flag follows its eq
   expect(storedItems(off.entity, "magic-armor")[0]!.equipped).toBe(false);
 });
 
-test("a stored pair that is not in the table shows the best AC of the rows that can be worn, not of a Shield +1 with its flag off", () => {
+test("a stored armor that the character does not carry is the worn armor, with a row of its own", () => {
   const e = engine();
-  const flagOff = setEquipped(e, ctxOf(e.addInventoryItem(fighter(), "magic-armor", "shield-1")), "armor", "shield", true).entity;
-  expect(storedItems(flagOff, "magic-armor")[0]!.equipped).toBe(false);
-  const stale = writeWornPair(e, flagOff, { armor: "leather", shield: null });
-  const sheet = toSheet(ctxOf(stale).built, stale);
-  const rowAc = (shield: string) => sheet.armorClassOptions.find((row) => row.armor?.key === "plate" && row.shield?.key === shield)!.ac;
-  // The engine lists the Shield +1 whatever its flag; the box shows the best AC without it.
-  expect(rowAc("shield-1")).toBeGreaterThan(rowAc("shield"));
-  expect(sheet.armorClass).toBe(rowAc("shield"));
-  expect(sheet.armorClassOptions.find((row) => row.shown)).toMatchObject({ armor: { key: "plate" }, shield: { key: "shield" }, worn: false });
+  const sheet = sheetOf(writeWornPair(e, fighter(), { armor: "leather", shield: null }));
+  expect(sheet.armorClassOptions.find((row) => row.shown)).toMatchObject({ armor: { key: "leather" }, shield: null, ac: sheet.armorClass, worn: true });
 });
 
 /** fighter-20 with the magic items, each stored and not equipped. */
@@ -242,7 +235,7 @@ test("a saved Ring of Protection with its flag on that the list does not name is
   expect(attunedItems(entity)).toEqual(["amulet-of-health"]);
   const ctx = ctxOf(entity);
   expect(attunement(ctx).keys).toEqual(["amulet-of-health", "ring-of-protection"]);
-  expect(toSheet(ctx.built, entity).armorClass).toBe(toSheet(ctxOf(fighter()).built, fighter()).armorClass + 1);
+  expect(sheetOf(entity).armorClass).toBe(sheetOf(fighter()).armorClass + 1);
   const next = setEquipped(e, ctx, "weapons", "longsword", false).entity;
   expect(attunedItems(next)).toEqual(["amulet-of-health", "ring-of-protection"]);
 });
@@ -267,7 +260,7 @@ test("a saved Armor of Resistance with its flag on beside worn Plate is attuned 
   expect(isEquipped(ctx, "magic-armor", AOR)).toBe(true);
   expect(isEquipped(ctx, "armor", "plate")).toBe(true);
   expect(attunement(ctx).keys).toEqual(["amulet-of-health", AOR]);
-  expect(toSheet(ctx.built, entity).resistances).toEqual(["Acid"]);
+  expect(sheetOf(entity).resistances).toEqual(["Acid"]);
   // To equip Chain mail takes off the other armor, and the flag of the magic armor goes off.
   const swapped = setEquipped(e, ctx, "armor", "chain-mail", true);
   expect(swapped.replaced).toEqual({ list: "armor", key: "plate" });
@@ -275,7 +268,7 @@ test("a saved Armor of Resistance with its flag on beside worn Plate is attuned 
   expect(isEquipped(ctxOf(swapped.entity), "magic-armor", AOR)).toBe(false);
   expect(attunement(ctxOf(swapped.entity)).keys).toEqual(["amulet-of-health"]);
   expect(attunedItems(swapped.entity)).toEqual(["amulet-of-health"]);
-  expect(toSheet(ctxOf(swapped.entity).built, swapped.entity).resistances).toEqual([]);
+  expect(sheetOf(swapped.entity).resistances).toEqual([]);
   // To end the attunement of the flagged armor that is not in the pair turns its flag off and keeps the pair.
   const ended = setAttunedItem(e, ctx, "magic-armor", AOR, false);
   expect(ended.replaced).toBeNull();
@@ -287,7 +280,7 @@ test("a saved Armor of Resistance with its flag on beside worn Plate is attuned 
 test("a removed weapon of a pick is not equipped and leaves the Attacks table; its notes go with it, its spent count stays, and Undo brings them back", () => {
   const e = engine();
   let entity: StrictEntity = changeItemFacts(e, fighter(), "weapons/handaxe", { notes: "Thrown", consumable: true, picked: { equipped: false } });
-  entity = setFeatureSpent(e, entity, [], "item/weapons/handaxe", 1);
+  entity = setSpentCounts(e, entity, new Map([["item/weapons/handaxe", 1]])) as StrictEntity;
   const removed = removePickedItem(e, entity, "weapons", "handaxe");
   expect(removed.identity).toBe("weapons/handaxe");
   expect(removed.facts).toEqual({ notes: "Thrown", consumable: true, picked: { equipped: false } });
@@ -314,7 +307,7 @@ test("a removed armor of a pick leaves the best pair and the AC pick, and is not
   expect(wornPair(removed, ctxOf(removed).built)).toEqual({ armor: null, shield: "shield", from: "best" });
   expect(isEquipped(ctxOf(removed), "armor", "chain-mail")).toBe(false);
   // The removed armor leaves the table "AC by armor" and the menu "Show AC for".
-  const rows = toSheet(ctxOf(removed).built, removed).armorClassOptions;
+  const rows = sheetOf(removed).armorClassOptions;
   expect(rows.some((row) => row.armor?.key === "chain-mail")).toBe(false);
   expect(acMenu(rows).entries.map((entry) => entry.value)).not.toContain("chain-mail/shield");
   expect(acMenu(rows).entries.map((entry) => entry.value)).toContain("/shield");
@@ -367,7 +360,7 @@ test("with nothing stored, the Armor Class box shows the best pair that can be w
   const e = engine();
   const entity = setCarried(e.addInventoryItem(unworn(), "magic-armor", "shield-1"), "magic-armor", "shield-1", false);
   const ctx = ctxOf(entity);
-  const sheet = toSheet(ctx.built, entity);
+  const sheet = sheetOf(entity);
   const shown = sheet.armorClassOptions.filter((option) => option.shown);
   expect(shown.map((option) => [option.armor?.key, option.shield?.key, option.worn])).toEqual([["plate", "shield", false]]);
   const plateShield = ctx.built["armor-class-with-armor"]?.find((row) => row.armor === "plate" && row.shield === "shield");
@@ -380,8 +373,7 @@ test("with nothing stored, the Armor Class box shows the best pair that can be w
 test("the sheet reads the equipped armor from the worn pair, not from the stored flag: a pick of Chain mail equips it on the sheet", () => {
   const e = engine();
   const entity = setWornPair(e, ctxOf(fighter()), { armor: "chain-mail", shield: null }).entity;
-  const ctx = ctxOf(entity);
-  const sheet = toSheet(ctx.built, entity);
+  const sheet = sheetOf(entity);
   const equipped = sheet.equipment.armor.filter((item) => item.equipped).map((item) => item.key);
   expect(equipped).toEqual(["chain-mail"]);
 });
@@ -390,7 +382,7 @@ test("the remove of a stored magic item ends its attunement and takes its facts;
   const e = engine();
   const identity = "other-magic-items/amulet-of-health";
   let entity: StrictEntity = changeItemFacts(e, fighter(), identity, { notes: "From the dragon" });
-  entity = setFeatureSpent(e, entity, [], `item/${identity}`, 1);
+  entity = setSpentCounts(e, entity, new Map([[`item/${identity}`, 1]])) as StrictEntity;
   const removed = removeStoredItem(e, entity, "other-magic-items", "amulet-of-health");
   expect(removed.facts).toEqual({ notes: "From the dragon" });
   expect(storedItems(removed.entity, "other-magic-items")).toEqual([]);

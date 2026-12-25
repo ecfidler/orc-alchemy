@@ -10,11 +10,11 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { closedIds, setClosedIds } from "../engine/closed.ts";
 import { engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
 import { organization, setOrganization } from "../engine/organization.ts";
+import { sheetOf } from "../engine/sheet.ts";
 import { toSheet2024 } from "../engine/sheet-2024.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
-import { setFeatureSpent } from "../engine/spent.ts";
-import { sheetSpentFeatures } from "../resources/sheet-resources.ts";
-import { clericPaladin, monk20, sheetOf } from "../resources/test-characters.ts";
+import { withSpent } from "../engine/test-play.ts";
+import { clericPaladin, monk20 } from "../resources/test-characters.ts";
 import { packCharacter, packSheetOf } from "../resources/test-resource-pack.ts";
 import { FEATURES_TAB_KEY } from "../state/features-tab.ts";
 import { CharacterSheet } from "./CharacterSheet.tsx";
@@ -38,7 +38,7 @@ let record: StrictEntity | null = null;
 function PlaySheet({ start, characterId }: { start: StrictEntity; characterId?: string }) {
   const [entity, setEntity] = useState(start);
   record = entity;
-  const write = (id: string, spent: number) => setEntity((now) => setFeatureSpent(engine(), now, sheetSpentFeatures(sheetOf(now)), id, spent));
+  const write = (id: string, spent: number) => setEntity((now) => withSpent(now, id, spent));
   const play: SheetPlay = {
     ...playMocks(),
     onUses: write,
@@ -156,7 +156,7 @@ test("an entry closed in one tab is closed in each tab, and a closed group shows
   // A new character has all open.
   expect(chevrons().every((name) => name.endsWith(", open"))).toBe(true);
   click(panel().getByRole("button", { name: "Flurry of Blows, open" }));
-  expect(closedNow()).toEqual(["class/monk/Flurry of Blows"]);
+  expect(closedNow()).toEqual(["class/monk/flurry-of-blows"]);
   // A closed entry keeps its name and its cost button, and has no text.
   expect(panel().getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeTruthy();
 
@@ -172,7 +172,7 @@ test("an entry closed in one tab is closed in each tab, and a closed group shows
   expect(panel().getByRole("button", { name: "Ki, 20 of 20 ki points left" })).toBeTruthy();
   expect(panel().queryByText("ki points")).toBeNull();
   expect(panel().queryByText("Flurry of Blows")).toBeNull();
-  expect(closedNow()).toEqual(["class/monk/Flurry of Blows", "resource/monk/ki"]);
+  expect(closedNow()).toEqual(["class/monk/flurry-of-blows", "resource/monk/ki"]);
   // The Ki bubble of the All tab has the id of the count, which is the id of the resource.
   click(box().getByRole("tab", { name: "All" }));
   expect(panel().getByRole("button", { name: "Ki, closed" })).toBeTruthy();
@@ -188,7 +188,7 @@ test("Close all closes each entry, group and option; a click on a heading then s
   // The options show, each closed: its name and its cost button, and no text.
   expect(panel().getByRole("button", { name: "Flurry of Blows, closed" })).toBeTruthy();
   expect(panel().getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeTruthy();
-  expect(closedNow()).toContain("class/monk/Flurry of Blows");
+  expect(closedNow()).toContain("class/monk/flurry-of-blows");
   click(box().getByRole("button", { name: "Open all" }));
   expect(closedNow()).toEqual([]);
   expect(chevrons().every((name) => name.endsWith(", open"))).toBe(true);
@@ -251,7 +251,7 @@ test("an arrow moves a row and saves the full order of the tab at once; the stat
   expect(rowNames(panel().getByRole("list", { name: "Ki" }))).toEqual([options[1], options[0], ...options.slice(2)]);
   expect(statusLine()).toBe(`${options[0]} moved down: place 2 of ${options.length}.`);
   expect(organization(record as StrictEntity).optionOrders?.["resource/monk/ki"]?.slice(0, 2)).toEqual(
-    [options[1], options[0]].map((name) => `class/monk/${name}`),
+    [options[1], options[0]].map((name) => `class/monk/${name.toLowerCase().replaceAll(" ", "-")}`),
   );
 
   click(box().getByRole("button", { name: "Done" }));

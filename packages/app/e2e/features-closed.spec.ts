@@ -31,14 +31,14 @@ const rect = (page: Page, selector: string) =>
 
 test("a closed entry stays closed after a reload, in the All tab and in its class tab", async ({ page }) => {
   await openWithValues(page, MONK);
-  const text = panel(page).getByText("spend 1 ki to make 2 unarmed strikes", { exact: false });
+  const text = panel(page).getByText("you can spend 1 ki point to make two unarmed strikes", { exact: false });
   await expect(text.first()).toBeVisible();
   await chevron(page, "Flurry of Blows", "open").click();
   await expect(chevron(page, "Flurry of Blows", "closed")).toBeVisible();
   await expect(text).toHaveCount(0);
   // A closed entry keeps its cost button.
   await expect(panel(page).getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeVisible();
-  await expect.poll(() => closedIds(page)).toEqual(["class/monk/Flurry of Blows"]);
+  await expect.poll(() => closedIds(page)).toEqual(["class/monk/flurry-of-blows"]);
 
   await page.reload();
   await expect(chevron(page, "Flurry of Blows", "closed")).toBeVisible();
@@ -67,7 +67,7 @@ test("Close all closes each entry, group and option; a click on a group heading 
   await expect(flurry).toBeVisible();
   await expect(flurry.getByRole("button", { name: /^Flurry of Blows: spend/ })).toBeVisible();
   expect((await flurry.boundingBox())?.height).toBeLessThan(40);
-  await expect.poll(async () => ((await closedIds(page)) as string[] | undefined)?.includes("class/monk/Flurry of Blows")).toBe(true);
+  await expect.poll(async () => ((await closedIds(page)) as string[] | undefined)?.includes("class/monk/flurry-of-blows")).toBe(true);
   // In the All tab each entry is closed too; Ki, which the click opened, is open in each tab.
   await boxTab(page, "All").click();
   await expect(chevron(page, "Ki", "open")).toBeVisible();

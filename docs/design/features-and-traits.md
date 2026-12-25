@@ -4,7 +4,7 @@ title: Features and traits spec
 description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-24T01:00:53Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -136,6 +136,87 @@ them. The 2014 mapping and the 2024 mapping fill the same fields.
 | `type` | Action, bonus action, reaction, or none. |
 | `group` | The resource or the selection of the feature, or none. See [Groups](#groups). |
 | `cost` | What the feature spends, when it is an option with a cost. |
+| `facts` | The values of the feature for this character, or none. See [The facts of a feature](#the-facts-of-a-feature). |
+
+## The text of a feature
+
+The text of an SRD feature is the full text of the SRD, as Markdown from
+the 2014 engine (ORC-543). The sheet shows it as the Compendium does, with
+paragraphs, headings, lists and tables.
+
+* A mark of a link to another record, such as a spell, shows as plain
+  text. The sheet has no links in a feature text.
+* A text of more than 460 characters is cut at the last space before 380
+  characters and ends with "…". The headings and the cells of a table
+  count too. The button "Show all" under it opens the rest, and "Show
+  less" cuts it again. The accessible name has the feature: "Show all of
+  Rage". The Summary of a level up uses the same part
+  ([New features](level-up.md#new-features)).
+* A text with no Markdown and no blank line, as most homebrew has, shows
+  as it was written, with its line breaks. It gets a capital first letter
+  and a full stop at the end. The preview of a homebrew form shows the
+  same text.
+* The text does not change with the level. The numbers of the character
+  are in the facts.
+
+Scenarios:
+
+* **Given** a level 3 barbarian, **when** the sheet opens, **then** Rage
+  shows its list as a list, and no "#", "|", "**" or "[[" shows.
+* **Given** a feature text of 900 characters, **when** the user clicks
+  "Show all", **then** the full text shows and the button says "Show
+  less".
+* **Given** a homebrew feature with the text "a pool of healing",
+  **when** the sheet opens, **then** its text is "A pool of healing."
+* **Given** a homebrew text with the word "long_name" and a line break,
+  **when** the sheet opens, **then** the underscore shows and the line
+  break stays.
+
+## The facts of a feature
+
+A feature whose rules give a number for this character shows it as a
+fact: a label with its value, on one line under the text, as the facts of
+a resource (ORC-543). Sneak Attack shows "Extra damage 6d6", and Turn
+Undead shows "Save DC 15".
+
+* The facts come from the engine
+  ([2014 engine § The facts of a feature](2014-engine.md#the-facts-of-a-feature)).
+  The app computes none.
+* An entry, an option and a use bubble show their facts. When they are
+  closed, they hide them.
+* A feature that depends on a pick names the pick as a fact: the
+  favored enemies and the favored terrains of a ranger, and the land of a
+  Circle of the Land druid.
+* A homebrew feature has no facts.
+
+Scenarios:
+
+* **Given** a level 11 rogue, **when** the sheet opens, **then** Sneak
+  Attack has the fact "Extra damage" with "6d6".
+* **Given** a level 5 fighter, **when** the user closes Extra Attack,
+  **then** its text and the fact "Attacks" do not show.
+
+## The entries left out
+
+The sheet leaves out a feature that only announces a choice or a rule
+that shows in another place (ORC-543):
+
+* Ability Score Improvement, Additional Fighting Style and Expertise;
+* the feature that names the choice of the subclass, such as Martial
+  Archetype;
+* Spellcasting and Pact Magic, when the class has its entry in the box
+  Spellcasting;
+* the heading of a choice, such as Fighting Style, when the group of its
+  picks shows on the sheet.
+
+A feature with uses or a cost always shows.
+
+Scenarios:
+
+* **Given** a level 4 Champion, **when** the sheet opens, **then** Features
+  & traits has no "Ability Score Improvement" and no "Martial Archetype".
+* **Given** a level 1 wizard, **when** the sheet opens, **then** Features &
+  traits has no "Spellcasting".
 
 ## The option path
 
@@ -186,23 +267,25 @@ The first key of the path gives the kind of the Feature source.
 
 ## The id of a feature
 
-The app makes the id. The engine gives no key.
+The 2014 engine gives the id, from the keys of the records (ORC-543). The
+last part is the key of the feature.
 
 | Kind | Id | Example |
 |---|---|---|
-| Class | `class/<class key>/<name>` | `class/cleric/Channel Divinity` |
-| Feat | `feat/<feat key>/<name>` | `feat/grappler/Grappler` |
-| Race | `race/<name>` | `race/Darkvision` |
-| Background | `background/<name>` | `background/Shelter of the Faithful` |
-| Item | `other/<name>` | `other/Alchemy Jug` |
-| Other | `other/<name>` | A feature with no option path |
+| Class | `class/<class key>/<key>` | `class/cleric/channel-divinity` |
+| Invocation | `class/warlock/invocation/<key>` | `class/warlock/invocation/agonizing-blast` |
+| Subclass | `subclass/<class key>/<subclass key>/<key>` | `subclass/wizard/school-of-evocation/empowered-evocation` |
+| Feat | `feat/<feat key>/<key>` | `feat/grappler/pin` |
+| Race | `race/<race key>/<key>` | `race/tiefling/hellish-resistance` |
+| Subrace | `subrace/<race key>/<subrace key>/<key>` | `subrace/dwarf/hill-dwarf/dwarven-toughness` |
+| Background | `background/<background key>/<key>` | `background/acolyte/shelter-of-the-faithful` |
 
-* The name is the full name that the engine gives, with its capitals.
-* The id of a race or a background has no key, because the Customize
-  dialog changes the key of a race.
-* An entry of an item keeps the id form of Other. Thus its spent count and
-  its closed state stay in a record from before the kind Item. Its place
-  stays only in a user tab, because each app tab has an order of its own.
+* A record from before the cutover has the older ids, made of the full
+  name: `class/cleric/Channel Divinity`, `race/Darkvision`,
+  `other/Alchemy Jug`. The app reads such an id as the id of the engine
+  (`featureIdOf`), in the closed entries and in the organization. The
+  next write stores the new id. An older id that maps to nothing stays as
+  it is.
 * Two features of one character with the same id share their state: the
   spent count, the closed state and the place.
 * A pack feature that gets a new name is a new feature. It loses its
@@ -331,8 +414,9 @@ the engine.
   feature. The feature does not show as an entry.
 * Sorcerous Restoration is only the second rest rule of Sorcery Points.
   The engine has no entry for it, and the project adds none.
-* Each other feature with a count keeps its use bubble. Mystic Arcanum,
-  Signature Spells, Divine Intervention, Relentless Rage and Overchannel
+* Each other feature with a count keeps its use bubble. Mystic Arcanum
+  has no count of its own: each arcanum has its use on the spell
+  (ORC-542). Signature Spells, Divine Intervention, Relentless Rage and Overchannel
   do not change.
 
 **The shared count.** The Channel Divinity records of the cleric and of
@@ -452,8 +536,7 @@ shows an error for these cases.
 
 These shapes stay in the text of the feature in the first version.
 
-* One use for each picked spell (Mystic Arcanum, Signature Spells).
-  Mystic Arcanum keeps its one count of today.
+* One use for each picked spell (Signature Spells).
 * A counter that goes up with no maximum (Relentless Rage, Overchannel).
 * A recharge that depends on a result (Divine Intervention).
 * An amount that comes back on an event, for example initiative. The
@@ -622,9 +705,8 @@ dialogs of the
 * **A short rest** applies each short rest rule of a resource whose
   start level is at or below the class level. The rule gives back all, or
   its number, and never more than the spent count.
-* **A long rest** applies the long rest rule in the same way. A resource
-  with a short rest rule and no long rest rule gets its short rest rule
-  at a long rest.
+* **A long rest** applies the long rest rule or the short rest rule of a
+  resource, whichever gives back more.
 * **Dawn recharge** applies each dawn rule. The Dawn recharge dialog has
   one number field, "Regain", for a resource, as for a plain use.
 * A resource has one row in the list "This rest will change", with its

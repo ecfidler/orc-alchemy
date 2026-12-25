@@ -247,6 +247,7 @@ export {
   DEFAULT_RESOURCE_UNIT_2014,
   evaluateScaledAmount2014,
   type PendingFeature2014,
+  type PendingPickFact2014,
   type PendingResource2014,
   primaryRecharge2014,
   type ResolvedFeaturesAndResources2014,
