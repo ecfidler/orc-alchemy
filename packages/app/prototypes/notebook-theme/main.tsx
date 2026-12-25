@@ -5,6 +5,7 @@ import "./pages.css";
 import { mountPrototype, type PrototypeDefinition } from "../kit/index.ts";
 import { Drawer } from "./Drawer.tsx";
 import { CharactersPage, HomePage } from "./HomePage.tsx";
+import { LoadingPage, NewIconsPage } from "./NewIcons.tsx";
 import { rounds } from "./round.ts";
 import { SheetPage } from "./SheetPage.tsx";
 
@@ -70,6 +71,18 @@ const definition: PrototypeDefinition = {
           label: "The drawer",
           note: "Each element alone, with the one job that it would have. Try the stickers, the stamp and the slots.",
           render: () => <Drawer />,
+        },
+        {
+          id: "icons",
+          label: "New icons",
+          note: "55 new icons on the grid of the app icons: 22 for the major arcana, and 33 things and creatures. See them as stickers, in ink, or at the real size of 16 pixels.",
+          render: () => <NewIconsPage />,
+        },
+        {
+          id: "loading",
+          label: "Pencil loading bar",
+          note: "The pencil icon draws the line that is in its own sprite. It moves in whole pixels, so it stays a pixel drawing.",
+          render: () => <LoadingPage />,
         },
       ],
     },

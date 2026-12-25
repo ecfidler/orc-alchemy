@@ -575,49 +575,185 @@
   font: 13px var(--font-sans);
   color: var(--ink-muted);
 }
-.pencil-load {
+/* The pencil icon as a loading bar: the pencil moves in whole pixels of the drawing, and the line grows with its tip. */
+.pencil-bar {
   position: relative;
   display: block;
-  width: 170px;
-  height: 44px;
+  flex: none;
+  width: calc((var(--travel) + 16) * var(--px));
+  height: calc(16 * var(--px));
+  color: var(--ink);
 }
-.pencil-load::before {
-  content: "";
+.pencil-bar-line {
   position: absolute;
-  inset: auto 0 2px;
-  height: 7px;
-  background: var(--pencil);
-  -webkit-mask: var(--wobble) 0 0 / 170px 100% no-repeat;
-  mask: var(--wobble) 0 0 / 170px 100% no-repeat;
-  animation: draw 2.4s linear infinite;
+  bottom: 0;
+  left: calc(11 * var(--px));
+  width: calc((var(--at) + 4) * var(--px));
+  height: var(--px);
+  background: currentColor;
+  opacity: 0.75;
 }
-.pencil-load .ui-icon {
+.pencil-bar-pencil {
   position: absolute;
-  bottom: 4px;
-  left: 164px;
-  width: 32px;
-  height: 32px;
+  top: 0;
+  left: calc(var(--at) * var(--px));
+}
+.pencil-bar-pencil .ui-icon {
+  display: block;
+  width: calc(16 * var(--px));
+  height: calc(15 * var(--px));
   margin: 0;
-  scale: -1 1;
-  animation: write 2.4s linear infinite;
 }
-@keyframes draw {
+.pencil-bar[data-state="loop"] .pencil-bar-line {
+  animation: pencil-line 3s infinite;
+}
+.pencil-bar[data-state="loop"] .pencil-bar-pencil {
+  animation: pencil-move 3s infinite;
+}
+.pencil-bar:not([data-state="done"]) .pencil-bar-pencil .ui-icon {
+  animation: pencil-press 0.34s steps(1) infinite;
+}
+@keyframes pencil-line {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  85%,
-  to {
+    width: calc(4 * var(--px));
     clip-path: inset(0);
+    animation-timing-function: var(--steps);
+  }
+  70%,
+  82% {
+    width: calc((var(--travel) + 4) * var(--px));
+    clip-path: inset(0);
+    animation-timing-function: var(--steps);
+  }
+  to {
+    width: calc((var(--travel) + 4) * var(--px));
+    clip-path: inset(0 0 0 100%);
   }
 }
-@keyframes write {
+@keyframes pencil-move {
   from {
-    left: -4px;
+    left: 0;
+    animation-timing-function: var(--steps);
   }
-  85%,
+  70%,
+  82% {
+    left: calc(var(--travel) * var(--px));
+    animation-timing-function: var(--steps);
+  }
   to {
-    left: 164px;
+    left: 0;
   }
+}
+@keyframes pencil-press {
+  50% {
+    margin-top: calc(-1 * var(--px));
+  }
+}
+.loading-page {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 56px 12px;
+  font-size: 19px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+}
+
+/* The page of the new icons. */
+.icon-looks {
+  justify-self: start;
+  margin: 0;
+}
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(104px, 30%), 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.icon-grid button {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 6px 10px;
+  font: 500 14px / 1.25 var(--font-sans);
+  color: var(--ink);
+  text-align: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.icon-grid button:hover .icon-name {
+  text-decoration: underline;
+}
+.icon-grid button[aria-pressed="true"] {
+  outline: 2px dashed var(--info);
+  outline-offset: -2px;
+}
+.icon-grid .icon-sticker {
+  --icon: 48px;
+}
+.icon-plain .ui-icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+}
+.icon-grid[data-look="small"] .icon-plain .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+.icon-name small {
+  display: block;
+  font: 13px var(--font-serif);
+  color: var(--ink-muted);
+}
+.icon-about {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.icon-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+  width: 100%;
+  padding-top: 14px;
+}
+.icon-try-side {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 18px;
+  min-width: 0;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.swatches legend {
+  padding: 0 0 8px;
+  font-size: 19px;
+  font-weight: 560;
+}
+.swatches button {
+  width: 40px;
+  height: 40px;
+  background: radial-gradient(circle, var(--dot) 0 6px, transparent 6.5px), var(--swatch);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: var(--sticker-lift);
+  cursor: pointer;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px dashed var(--info);
+  outline-offset: 2px;
 }
 .die {
   position: relative;

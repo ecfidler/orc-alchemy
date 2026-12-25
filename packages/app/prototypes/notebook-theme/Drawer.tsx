@@ -3,11 +3,12 @@ import { Button, PixelIcon, type PixelIconName } from "@orc-alchemy/ui";
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useProtoState } from "../kit/index.ts";
 import { Clip, IconSticker, NotebookPage, Photo } from "./Page.tsx";
+import { PencilLoader } from "./PencilLoader.tsx";
 import { ABILITY_INK, CLASSES, DAMAGE, inkVars, type Mix, PRESETS } from "./stationery.ts";
 
 const MIX: Mix = { ...PRESETS.pencils, on: ["damage", "scribble"], who: "wizard" };
 
-function Part({ title, job, wide = false, children }: { title: string; job: ReactNode; wide?: boolean; children: ReactNode }) {
+export function Part({ title, job, wide = false, children }: { title: string; job: ReactNode; wide?: boolean; children: ReactNode }) {
   return (
     <section className={wide ? "part wide" : "part"}>
       <h2>{title}</h2>
@@ -129,6 +130,15 @@ const STICKER_CHOICES: [string, string][] = [
   ["note", "bard"],
   ["sparkles", "sorcerer"],
   ["moon", "warlock"],
+  ["potion", "sorcerer"],
+  ["magnifier", "paladin"],
+  ["question", "wizard"],
+  ["exclamation", "barbarian"],
+  ["skull", "rogue"],
+  ["cat", "rogue"],
+  ["mushroom", "barbarian"],
+  ["death", "rogue"],
+  ["world", "druid"],
 ];
 const FIRST: Placed[] = [
   { id: 1, icon: "star", ink: "cleric", x: 16, y: 32, tilt: -10 },
@@ -137,7 +147,7 @@ const FIRST: Placed[] = [
 ];
 
 /** The novelty: stickers that the player puts where they like. A drag moves one, and the arrow keys do the same. */
-function StickerPage() {
+export function StickerPage({ chosen }: { chosen?: [string, string] }) {
   const [placed, setPlaced] = useProtoState("placed", FIRST);
   const [picked, setPicked] = useProtoState<number | null>("picked", null);
   const page = useRef<HTMLDivElement>(null);
@@ -155,31 +165,39 @@ function StickerPage() {
     setPicked(id);
   };
   const face = (icon: string, ink: string, size: number) =>
-    icon === "star" ? (
-      <span className="star" style={{ width: size, height: size }} />
-    ) : (
-      <IconSticker icon={icon as PixelIconName} ink={ink} size={size} tilt={0} />
-    );
+    icon === "star" ? <span className="star" style={{ width: size, height: size }} /> : <IconSticker icon={icon} ink={ink} size={size} tilt={0} />;
   return (
     <Part
       wide
-      title="Stickers"
-      job="A state that you put on and peel off: a condition, inspiration as a gold star, the class of a character. The page below is the novelty: stickers that a player puts on their own sheet."
+      title={chosen ? "On a page" : "Stickers"}
+      job={
+        chosen
+          ? "Add the icon that you chose, in the color that you chose. Drag it, turn it, or peel it off."
+          : "A state that you put on and peel off: a condition, inspiration as a gold star, the class of a character. The page below is the novelty: stickers that a player puts on their own sheet."
+      }
     >
-      <div className="sticker-samples">
-        {["Poisoned", "Frightened", "Prone", "Blinded", "Charmed", "Paralyzed", "Exhaustion", "Concentrating: Bless"].map((name, i) => (
-          <span key={name} className="sticker" data-token={name.toLowerCase().replace(/[^a-z]+/g, "-")} style={{ rotate: `${i % 2 ? 1.6 : -1.8}deg` }}>
-            {name}
-          </span>
-        ))}
-      </div>
-      <div className="sticker-tray">
-        {STICKER_CHOICES.map((choice) => (
-          <button key={choice[0]} type="button" aria-label={`Add a ${choice[0]} sticker`} onClick={() => add(choice)}>
-            {face(choice[0], choice[1], 44)}
-          </button>
-        ))}
-      </div>
+      {chosen ? (
+        <Button icon="plus" onClick={() => add(chosen)}>
+          Add this sticker
+        </Button>
+      ) : (
+        <>
+          <div className="sticker-samples">
+            {["Poisoned", "Frightened", "Prone", "Blinded", "Charmed", "Paralyzed", "Exhaustion", "Concentrating: Bless"].map((name, i) => (
+              <span key={name} className="sticker" data-token={name.toLowerCase().replace(/[^a-z]+/g, "-")} style={{ rotate: `${i % 2 ? 1.6 : -1.8}deg` }}>
+                {name}
+              </span>
+            ))}
+          </div>
+          <div className="sticker-tray">
+            {STICKER_CHOICES.map((choice) => (
+              <button key={choice[0]} type="button" aria-label={`Add a ${choice[0]} sticker`} onClick={() => add(choice)}>
+                {face(choice[0], choice[1], 44)}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div ref={page} className="sticker-page">
         {placed.map((sticker) => (
           <button
@@ -220,7 +238,7 @@ function StickerPage() {
         >
           Peel off
         </Button>
-        <span className="text-[15px] text-ink-muted">Click a sticker to add it, then drag it.</span>
+        {!chosen && <span className="text-[15px] text-ink-muted">Click a sticker to add it, then drag it.</span>}
       </div>
     </Part>
   );
@@ -291,9 +309,7 @@ function Motion() {
     >
       <div key={run} className="motion">
         <div>
-          <span className="pencil-load">
-            <PixelIcon name="pencil" />
-          </span>
+          <PencilLoader travel={60} scale={2} />
           <small>Loading a page</small>
         </div>
         <div>

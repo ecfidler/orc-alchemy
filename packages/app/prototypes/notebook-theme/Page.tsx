@@ -2,6 +2,7 @@
 import { type FlagColor, FlagTab, FlagTabs, PixelIcon, type PixelIconName, Shell } from "@orc-alchemy/ui";
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from "react";
 import { Potion } from "../../src/components/Potion.tsx";
+import { StickerIcon } from "./StickerIcon.tsx";
 import { ABILITY_INK, CLASSES, DAMAGE, inkVars, type Mix } from "./stationery.ts";
 
 const TABS: { label: string; short?: string; color: FlagColor; to?: string }[] = [
@@ -67,12 +68,12 @@ export function NotebookPage({ mix, current, children }: { mix: Mix; current?: s
 const SHORT: Record<string, string> = { wizard: "Fimble", barbarian: "Korga", cleric: "Ilsa" };
 
 /** An instant photo: the pixel icon of the class stands in for a portrait. */
-export function Photo({ name, ink, clip = false, className = "" }: { name: string; ink: string; clip?: boolean; className?: string }) {
+export function Photo({ name, ink, icon, clip = false, className = "" }: { name: string; ink: string; icon?: string; clip?: boolean; className?: string }) {
   return (
     <figure className={`photo ${className}`} style={inkVars(ink)}>
       {clip && <Clip />}
       <div>
-        <PixelIcon name={CLASSES[ink].icon as PixelIconName} />
+        <StickerIcon name={icon ?? CLASSES[ink].icon} />
       </div>
       <figcaption>{name}</figcaption>
     </figure>
@@ -103,10 +104,10 @@ export function Clip({ style }: { style?: CSSProperties }) {
 }
 
 /** A die-cut sticker with a pixel icon. */
-export function IconSticker({ icon, ink, size = 40, tilt = -6 }: { icon: PixelIconName; ink: string; size?: number; tilt?: number }) {
+export function IconSticker({ icon, ink, size = 40, tilt = -6 }: { icon: string; ink: string; size?: number; tilt?: number }) {
   return (
     <span className="icon-sticker" style={{ ...inkVars(ink), "--size": `${size}px`, rotate: `${tilt}deg` } as CSSProperties} aria-hidden="true">
-      <PixelIcon name={icon} />
+      <StickerIcon name={icon} />
     </span>
   );
 }
