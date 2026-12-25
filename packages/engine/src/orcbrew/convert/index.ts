@@ -139,7 +139,8 @@ function readItems(place: ItemPlace, stored: StoredValue): PackItem[] {
 const itemsOf = ({ id, name, plugin }: OrcbrewPack2014 & { id: string }, issues: ConvertIssue[]): PackItem[] =>
   isStoredMap(plugin) ? CONTENT_TYPES.flatMap(({ type }) => readItems({ pack: id, packName: name, type, issues }, plugin[tag(type)] ?? null)) : [];
 
-function emptyPack({ id }: Source): Pack2014 {
+/** A content pack with no records. */
+export function emptyPack({ id }: { id: string }): Pack2014 {
   const lists = Object.fromEntries(RECORD_TYPES_2014.map((type) => [type, []])) as unknown as { [T in RecordType2014]: Pack2014[T] };
   return { format: FORMAT, version: CURRENT_VERSION, rules: "2014", pack: { id, name: id }, ...lists, exhaustionLevels: [], deathSaveRules: [] };
 }

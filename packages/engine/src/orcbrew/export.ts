@@ -11,11 +11,10 @@ import { CONTENT_TYPES, isContentKey, isQualifiedKey, packEntries, unqualify } f
 import { plainKey, plainValue, prStr } from "./display.ts";
 import { fillMissingFields, isBlank, missingFields } from "./fill.ts";
 import {
-  collectionItems,
+  anyItems,
   type Homebrew,
   isStoredMap,
   isStoredText,
-  listItems,
   type StoredMap,
   type StoredPlugin,
   type StoredValue,
@@ -114,7 +113,7 @@ function packsOf(homebrew: Homebrew, pack: string | undefined): Homebrew {
 /** How many traits have no name. An entry of a map counts as a trait without one, as in the compiled engine. */
 function unnamedTraits(traits: StoredValue | undefined): number {
   if (isStoredMap(traits)) return Object.keys(traits).length;
-  const items = collectionItems(traits) ?? listItems(traits) ?? [];
+  const items = anyItems(traits) ?? [];
   return items.filter((trait) => !isStoredMap(trait) || isBlank(trait["~:name"])).length;
 }
 

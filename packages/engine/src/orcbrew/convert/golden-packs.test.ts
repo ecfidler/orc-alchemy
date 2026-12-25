@@ -6,12 +6,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compareBuiltSheets } from "../../../scripts/diff-compare.ts";
-import { transitToEntity2014 } from "../../../scripts/diff-transit.ts";
 import { loadStoredPacks } from "../../../scripts/stored-packs.ts";
 import { addClass, emptyCharacter, evaluate, getRecord, listRecords, select, setClassLevel } from "../../facade.ts";
 import type { Entity2014 } from "../../rules2014/built.ts";
 import { disabledInFile, itemsAt, optionKeyOf } from "../content.ts";
 import { isStoredMap, type StoredMap, untag } from "../stored.ts";
+import { transitToEntity2014 } from "../strict-entity.ts";
 import { HAS_PRIVATE, PRIVATE } from "../testing.ts";
 import { OTHER_FIELDS } from "./testing.ts";
 

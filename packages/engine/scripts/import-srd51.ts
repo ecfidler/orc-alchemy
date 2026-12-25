@@ -20,6 +20,7 @@ import {
   type TreasureRecord2014,
   type WeaponRecord2014,
 } from "../src/format/srd51-schema.ts";
+import { parseDmvWeight } from "../src/orcbrew/dmv-weight.ts";
 import { COIN_GP, type CoinType } from "../src/rules2014/constants.ts";
 import {
   ABILITIES_2014,
@@ -56,7 +57,7 @@ import { SRD51_ATTRIBUTION, writeSrd51MonstersPack } from "./srd51-monsters.ts";
 import { buildSrd51Origins } from "./srd51-origins.ts";
 import { SRD51_SPELL_CLASSES } from "./srd51-spell-classes.ts";
 import { convertSpells } from "./srd51-spells.ts";
-import { parseDmvWeight, SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
+import { SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
 const ENGINE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(ENGINE_DIR, "../..");

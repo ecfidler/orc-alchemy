@@ -18,7 +18,16 @@ import { addCoins, setCoins, subtractCoins } from "./rules2014/equipment.ts";
 import { buildCharacter2014, type Evaluation2014, evaluate2014, getRecord2014, listRecords2014, needsMonsters2014 } from "./rules2014/evaluate.ts";
 import { itemOptionSpentId, itemSpentId } from "./rules2014/item-facts.ts";
 import { type SuggestedItemUses, suggestItemUses } from "./rules2014/item-uses-suggestions.ts";
-import { addClass2014, deselect2014, previewChange2014, removeClass2014, replaceClass2014, select2014, setClassLevel2014 } from "./rules2014/lifecycle.ts";
+import {
+  addClass2014,
+  autofill2014,
+  deselect2014,
+  previewChange2014,
+  removeClass2014,
+  replaceClass2014,
+  select2014,
+  setClassLevel2014,
+} from "./rules2014/lifecycle.ts";
 import { contentFor2014, type EvaluateOptions2014 } from "./rules2014/options.ts";
 import { getPreparedSpells, preparedSpellCount2014, setPreparedSpells, togglePreparedSpell } from "./rules2014/spell-helpers.ts";
 import { multiclassCasterLevel2014, PACT_SLOTS_2014, pactSlots2014, SCHEDULES, SUBCLASS_SPELL_LEVELS, spellSlots2014 } from "./rules2014/spell-slots.ts";
@@ -28,6 +37,8 @@ import { setAbilityScores } from "./rules2014/template.ts";
 import type { Built2024 } from "./rules2024/built.ts";
 import type { Content } from "./rules2024/content.ts";
 import {
+  type AutofillOptions2024,
+  autofill as autofill2024,
   buildCharacter as buildCharacter2024,
   contentFor as contentFor2024,
   deselect as deselect2024,
@@ -212,6 +223,20 @@ export function deselect(entity: Entity2014 | Entity2024, path: Path, optionKey:
   const edition = resolveEdition(options.rules);
   if (edition === "2014") return deselect2014(entity as Entity2014, path, optionKey, options as FacadeOptions2014);
   return deselect2024(entity as Entity2024, path, optionKey, options as EvaluateOptions2024);
+}
+
+/**
+ * Completes the open selections of a character at random for `options.rules` (defaults to `"2024"`). The same seed and the
+ * same entity give the same character, and no choice of the entity changes. A 2014 character with no race, class,
+ * background or alignment gets one.
+ */
+export function autofill(entity: Entity2014, options: FacadeOptions2014 & { seed: number }): Entity2014;
+export function autofill(entity: Entity2024, options: AutofillOptions2024): Entity2024;
+export function autofill(entity: Entity2014 | Entity2024, options: EvaluateOptions & { seed: number }): Entity2014 | Entity2024;
+export function autofill(entity: Entity2014 | Entity2024, options: EvaluateOptions & { seed: number }): Entity2014 | Entity2024 {
+  const edition = resolveEdition(options.rules ?? "2024");
+  if (edition === "2014") return autofill2014(entity as Entity2014, options as FacadeOptions2014 & { seed: number });
+  return autofill2024(entity as Entity2024, options as AutofillOptions2024);
 }
 
 /** Adds `classKey` at level 1 under `options.rules` (defaults to `"2024"`). */

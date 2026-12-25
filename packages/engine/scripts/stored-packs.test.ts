@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../src/facade.ts";
 import { runDiffReport } from "./diff-report.ts";
-import { loadStoredPacks, type StoredPackCache } from "./stored-packs.ts";
+import { loadMagicItemPack, loadStoredPacks, type StoredPackCache } from "./stored-packs.ts";
 
 describe("loadStoredPacks", () => {
   it("gives the packs in the order of the files, and the same packs from the cache", () => {
@@ -18,15 +18,31 @@ describe("loadStoredPacks", () => {
   });
 });
 
+it("loadMagicItemPack gives the same pack from the cache", () => {
+  const dir = new URL("../../../fixtures/magic-items/", import.meta.url).pathname;
+  const cache = new Map();
+  const pack = loadMagicItemPack("custom-items.edn", dir, cache);
+  expect(pack.magicItems).toHaveLength(8);
+  expect(loadMagicItemPack("custom-items.edn", dir, cache)).toBe(pack);
+});
+
 it("the report gives each character its packs", () => {
   const packsOf: Record<string, string[]> = {};
   const report = runDiffReport({
     suite: "golden",
     evaluateEngine: (entity, { name }, packs) => {
-      packsOf[name] = packs.map((pack) => pack.name);
+      packsOf[name] = packs.map((pack) => (pack.format === "orcbrew" ? pack.name : pack.pack.id));
       return evaluate(entity, { rules: "2014", packs });
     },
   });
-  expect(packsOf).toMatchObject({ "barbarian-5": [], "ironwrought-artificer-3": ["duplicate-external-b"], "warlock-10-drow": ["warlock-test-content"] });
+  expect(packsOf).toMatchObject({
+    "barbarian-5": [],
+    "ironwrought-artificer-3": ["duplicate-external-b"],
+    "warlock-10-drow": ["warlock-test-content"],
+    "fighter-5-custom-magic-items": ["custom-magic-items"],
+  });
+  const fighter = report.characters.find(({ name }) => name === "fighter-5-custom-magic-items");
+  const fields = fighter?.diffs.map(({ field }) => field);
+  for (const field of ["abilities", "armorClass", "walk", "saveBonuses", "skillBonuses"]) expect(fields).not.toContain(field);
   expect(report.errors).toEqual([]);
 });

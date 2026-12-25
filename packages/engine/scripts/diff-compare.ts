@@ -6,6 +6,7 @@ import dmvArmorList from "@pubdoor/dmv/content/armor.json" with { type: "json" }
 import dmvEquipmentList from "@pubdoor/dmv/content/equipment.json" with { type: "json" };
 import dmvMagicItemsList from "@pubdoor/dmv/content/magic-items.json" with { type: "json" };
 import dmvWeaponsList from "@pubdoor/dmv/content/weapons.json" with { type: "json" };
+import { parseDmvWeight } from "../src/orcbrew/dmv-weight.ts";
 import { ABILITIES_2014, COIN_KEYS, COINS_PER_POUND, type Built2014 as EngineBuilt2014, SKILLS_2014 } from "../src/rules2014/built.ts";
 import { isDuelingWeapon2014 } from "../src/rules2014/combat.ts";
 import {
@@ -17,7 +18,7 @@ import {
   type ProjectedWeaponAttack,
   sortedUnique,
 } from "./diff-classify.ts";
-import { parseDmvWeight, SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
+import { SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
 type ProjectedSpellModifier = { ability: string; saveDc: number; attackBonus: number };
 type ProjectedResource = { name: string; max: number | "unlimited"; recharge: string };

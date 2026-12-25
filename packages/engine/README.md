@@ -35,9 +35,20 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
 - `orcbrew/` is the pipeline of the 2014 homebrew packs (ORC-241): it reads,
   checks and writes `.orcbrew` files, settles key conflicts, and prunes the
   custom content of a character. The packs stay in their stored form, and
-  `orcbrew/convert/` makes engine records from them in memory. The main
-  entry point exports the pipeline, and the subpath `./2014/orcbrew` also
-  exports the helpers for the stored form.
+  `orcbrew/convert/` makes engine records from them in memory, also from the
+  custom magic items of the old app.
+  - `import-character.ts` and `character-file.ts` import and export a 2014
+    character (ORC-242). The `strict-*.ts` files read the strict entity of the
+    old app, `spent-ids.ts` gives its spent uses the ids of this engine, and
+    `removed-items.ts` makes custom items from the magic items that the SRD 5.1
+    does not have.
+  - `record-validators.ts` checks one record, and `character-custom.ts` checks
+    the custom content of a character.
+  - The main entry point exports the pipeline alone. The subpath
+    `./2014/orcbrew` also exports the import and export of characters and
+    magic items, the two checks, and the helpers for the stored form.
+- `play/` is the play state of a 2014 character: `state.ts` has its shape and
+  its first value, and `limits.ts` limits each count to what the character has.
 - `format/` is the content format for both editions:
   - `schema.ts` (Zod 4) and `load.ts` validate and upgrade 2024 packs;
     `keys.ts` is the 2024 reference key scheme. The spec is
@@ -70,6 +81,8 @@ Use `bun run test`, not `bun test`, which runs Bun's own test runner.
     ORC-495).
   - `custom-origin.ts` makes the Custom Origin slots of a race, and
     `editable-record.ts` copies a record for `characterCustom` (ORC-139).
+  - `starting-equipment.ts` puts the fixed starting equipment and coins of a
+    class and a background in the item lists of the entity (ORC-619).
   - `equipment.ts` and `magic-items.ts` convert armor, weapons, gear,
     treasure, magic items, and attunement gating.
   - `item-types.ts` and `item-facts.ts` read what the entity stores of its
