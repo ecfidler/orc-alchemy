@@ -12,6 +12,7 @@ import {
   type ItemFactsMap2014,
   type ItemValue2014,
   type Size2014,
+  type StartingOwner2014,
 } from "../src/rules2014/built.ts";
 import { parseDmvWeight } from "./srd51-weights.ts";
 
@@ -94,11 +95,17 @@ function convertAbilityScoreMap(raw: Record<string, unknown>): Record<string, nu
   return out;
 }
 
+/** The starting mark of an item, which DMV keeps as one flag for the class and one for the background. */
+function startingMark(normalized: Record<string, unknown>): { starting?: StartingOwner2014 } {
+  if (normalized["class-starting-equipment?"] === true) return { starting: "class" };
+  return normalized["background-starting-equipment?"] === true ? { starting: "background" } : {};
+}
+
 /** An item with its quantity and DMV's `equipped?` flag. A missing flag is off, as the app and DMV read it. */
 function convertItemValue(raw: Record<string, unknown>): ItemValue2014 {
   const normalized = normalizeRecordKeys(raw);
   const quantity = parseQuantityValue(normalized.quantity, 1, 0);
-  return { quantity, equipped: normalized["equipped?"] === true };
+  return { quantity, equipped: normalized["equipped?"] === true, ...startingMark(normalized) };
 }
 
 function extractOptionValue(normalized: Record<string, unknown>, selectionKey: string): OptionValue | undefined {
@@ -207,6 +214,7 @@ function convertCustomItems(raw: unknown, type: CustomItemType2014): CustomItemI
       quantity,
       ...(typeof equippedRaw === "boolean" ? { equipped: equippedRaw } : {}),
       ...(weight !== undefined ? { weight } : {}),
+      ...startingMark(normalized),
     });
   }
   return items;

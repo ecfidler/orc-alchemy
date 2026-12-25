@@ -98,7 +98,7 @@ describe("rules2014 equipment weight, carrying capacity, encumbrance, and coinag
 
     expect(() => subtractCoins(entity, { gp: 6 })).toThrow(MutationError);
     // Original entity and all coin types remain unchanged.
-    expect(entity.values?.coins).toEqual({ cp: 10, sp: 100, ep: 2, gp: 5, pp: 10 });
+    expect(evaluate2014(entity).built.coins).toEqual({ cp: 10, sp: 100, ep: 2, gp: 5, pp: 10 });
 
     expect(() => setCoins(entity, { cp: -1 })).toThrow(MutationError);
     expect(() => addCoins(entity, { gp: -5 })).toThrow(MutationError);
@@ -106,7 +106,7 @@ describe("rules2014 equipment weight, carrying capacity, encumbrance, and coinag
 
     const added = addCoins(entity, { gp: 3, sp: 5 });
     const spent = subtractCoins(added, { gp: 8 });
-    expect(spent.values?.coins).toEqual({ cp: 10, sp: 105, ep: 2, gp: 0, pp: 10 });
+    expect(evaluate2014(spent).built.coins).toEqual({ cp: 10, sp: 105, ep: 2, gp: 0, pp: 10 });
 
     // Gold value: 10*0.01 + 105*0.1 + 2*0.5 + 0*1 + 10*10 = 0.1 + 10.5 + 1 + 100 = 111.6 gp.
     expect(COIN_GP).toEqual({ cp: 0.01, sp: 0.1, ep: 0.5, gp: 1, pp: 10 });

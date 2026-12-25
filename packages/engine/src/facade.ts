@@ -23,6 +23,7 @@ import { contentFor2014, type EvaluateOptions2014 } from "./rules2014/options.ts
 import { getPreparedSpells, preparedSpellCount2014, setPreparedSpells, togglePreparedSpell } from "./rules2014/spell-helpers.ts";
 import { multiclassCasterLevel2014, PACT_SLOTS_2014, pactSlots2014, SCHEDULES, SUBCLASS_SPELL_LEVELS, spellSlots2014 } from "./rules2014/spell-slots.ts";
 import { mysticArcanumSelection2014 } from "./rules2014/spellcasting.ts";
+import { setItemQuantity } from "./rules2014/starting-equipment.ts";
 import { setAbilityScores } from "./rules2014/template.ts";
 import type { Built2024 } from "./rules2024/built.ts";
 import type { Content } from "./rules2024/content.ts";
@@ -330,6 +331,7 @@ export {
   type SuggestedItemUses,
   setAbilityScores,
   setCoins,
+  setItemQuantity,
   setPreparedSpells,
   spellSlots2014,
   srd51Catalogs,

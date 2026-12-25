@@ -21,7 +21,6 @@ import {
   buildChoicePoolOptions2014,
   buildStartingEquipmentSelections2014,
   classMulticlassPrereqs2014,
-  equipmentGrantModifiers2014,
   type FeatOptionBuilder2014,
   hitPointsSelection2014,
   levelHitPointsModifier2014,
@@ -455,7 +454,6 @@ function classProficiencyParts2014(
 
 /** Builds the complete Contract C3 `Option<Built2014>` for a 2014 class record (levels 1..20, subclasses, choices, resources, equipment, spellcasting). */
 export function buildClassOption2014(content: Content2014, record: ClassRecord2014, buildFeatOption: FeatOptionBuilder2014): Option<Built2014> {
-  const firstGate: ModifierOptions<Built2014> = { deps: ["classes"], when: (q) => q("classes")[0] === record.key };
   const profs = classProficiencyParts2014(content, record);
   const spellParts = record.spellcasting ? buildClassSpellcastingParts2014(content, record.key, record.name, record.spellcasting) : undefined;
   const subclassSel = buildSubclassSelection2014(content, record);
@@ -533,7 +531,6 @@ export function buildClassOption2014(content: Content2014, record: ClassRecord20
       m2014.push("classes", record.key, { name: record.name }),
       m2014.put("hitDice", record.key, record.hitDie, { name: record.name }),
       ...profs.modifiers,
-      ...(record.fixedStartingEquipment ? equipmentGrantModifiers2014(content, record.fixedStartingEquipment, firstGate) : []),
       ...resourceOptionModifiers2014(record.key, record),
       ...(record.slotCostFeatures ?? []).map((featureName) =>
         m2014.push("slotCostTags", { classKey: record.key, featureName } satisfies SlotCostTag2014, { name: featureName }),

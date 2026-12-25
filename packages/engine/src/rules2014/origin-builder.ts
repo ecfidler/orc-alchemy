@@ -6,10 +6,9 @@
 
 import type { Modifier, ModifierOptions } from "../core/modifiers.ts";
 import { nameToKey, type Option, option, type Prereq, type Selection, selection } from "../core/template.ts";
-import type { BackgroundRecord2014, CoinsGrant2014, FeatPrereq2014, FeatRecord2014, RaceRecord2014, SubraceRecord2014 } from "../format/srd51-schema.ts";
-import { normalizeCoins } from "./base-rules.ts";
-import { type Ability2014, type Built2014, COIN_KEYS, m2014, type Skill2014 } from "./built.ts";
-import { ABILITY_NAMES_2014, buildStartingEquipmentChoice2014, equipmentGrantModifiers2014, type FeatOptionBuilder2014 } from "./class-selections.ts";
+import type { BackgroundRecord2014, FeatPrereq2014, FeatRecord2014, RaceRecord2014, SubraceRecord2014 } from "../format/srd51-schema.ts";
+import { type Ability2014, type Built2014, m2014, type Skill2014 } from "./built.ts";
+import { ABILITY_NAMES_2014, buildStartingEquipmentChoice2014, type FeatOptionBuilder2014 } from "./class-selections.ts";
 import { type Content2014, grantFor2014, recordsOf2014 } from "./content.ts";
 import { nestedOriginContext2014, type OriginSlotScope2014, originSlotSelections2014 } from "./custom-origin.ts";
 import { proseBlocksToText2014 } from "./invocation-builder.ts";
@@ -115,21 +114,6 @@ export function buildRaceOption2014(content: Content2014, record: RaceRecord2014
   });
 }
 
-function addCoinsModifier(coins: CoinsGrant2014, name: string): Modifier<Built2014> {
-  return m2014.update(
-    "coins",
-    (cur) => {
-      const next = normalizeCoins(cur);
-      for (const coin of COIN_KEYS) {
-        const delta = coins[coin];
-        if (delta) next[coin] += delta;
-      }
-      return next;
-    },
-    { name },
-  );
-}
-
 function replacementSkillSelection(ctx: OriginContext2014, duplicateSkill: Skill2014): Selection<Built2014> {
   const options = skillPoolOptions2014({
     content: ctx.content,
@@ -190,8 +174,6 @@ export function buildBackgroundOption2014(content: Content2014, record: Backgrou
       ),
     );
   }
-  if (record.fixedStartingEquipment?.length) mods.push(...equipmentGrantModifiers2014(content, record.fixedStartingEquipment));
-  if (record.coins) mods.push(addCoinsModifier(record.coins, record.name));
 
   const selections: Selection<Built2014>[] = [
     ...(record.skillProficiencies ?? []).map((skill) => replacementSkillSelection(ctx, skill)),

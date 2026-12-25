@@ -33,7 +33,6 @@ export type { FeatureCost2014, PactSlots2014, ResourceUnit2014, RestRule2014, Sh
 export interface EntityValues2014 extends ItemEntityValues2014 {
   name?: string;
   hitPointsMethod?: HitPointsMethod2014;
-  coins?: Partial<Coins>;
   /** Direct prepared spell keys per class (ORC-120). */
   preparedSpells?: Readonly<Record<string, readonly string[]>>;
 }
