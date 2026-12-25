@@ -152,13 +152,10 @@ function namesOf({ choices = [], features = [], levelEffects = [] }: Row, classN
   return { choices: named.filter((choice) => !isNamed(choice)), features: [...shown, ...attacks.filter((a) => !isKnown(a))] };
 }
 
-/** The first level with spell slots of a class whose record does not say it. */
-const FIRST_SPELL_LEVEL = { full: 1, half: 2, third: 3, pact: 1 };
-
 /** The name of the spell feature of a class whose features do not have it, as in a pack. */
 function spellFeature({ spellcasting, features = [] }: ClassRecord): Named[] {
   if (spellcasting === undefined || features.some(({ name }) => name === "Spellcasting" || name === "Pact Magic")) return [];
-  const { progression, startLevel = FIRST_SPELL_LEVEL[progression] } = spellcasting;
+  const { progression, startLevel = engine2014().spellcastingStartLevel(progression) } = spellcasting;
   return [{ level: startLevel, name: progression === "pact" ? "Pact Magic" : "Spellcasting" }];
 }
 

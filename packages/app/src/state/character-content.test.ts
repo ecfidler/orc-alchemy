@@ -149,8 +149,10 @@ const CUSTOM_FEAT = { [FEATS]: { "~:skill-expert-custom": customFeat() } };
 const CUSTOM_RACE = { [RACES]: { "~:gnome-custom": { "~:key": "~:gnome-custom", "~:name": "Gnome Custom", "~:option-pack": CUSTOM_PACK, "~:speed": 30 } } };
 const PLAIN: Content = { homebrew: undefined };
 const optionsWith = (custom: object) => optionsOf(characterContent(PLAIN, custom));
-const selectFeat = (entity: Entity2014) => engine2014().select(entity, ["feats"], "skill-expert-custom", optionsWith(CUSTOM_FEAT));
-const deselectFeat = (entity: Entity2014) => engine2014().deselect(entity, ["feats"], "skill-expert-custom", optionsWith(CUSTOM_FEAT));
+/** The feat selection of the Warlock of the fixture that has no pick. */
+const LEVEL_8_FEATS = ["class", "warlock", "levels", "level-8", "asi-or-feat", "feat", "feats"];
+const selectFeat = (entity: Entity2014) => engine2014().select(entity, LEVEL_8_FEATS, "skill-expert-custom", optionsWith(CUSTOM_FEAT));
+const deselectFeat = (entity: Entity2014) => engine2014().clearChoice(entity, LEVEL_8_FEATS, "skill-expert-custom", optionsWith(CUSTOM_FEAT));
 
 /** Stores a new character with this custom content, changed by mutate, through the open character and autosave. */
 async function addWithCustom(character: { entity: Entity2014 }, custom: object, mutate: (e: Entity2014) => Entity2014 = (e) => e) {
@@ -163,7 +165,7 @@ async function addWithCustom(character: { entity: Entity2014 }, custom: object, 
 
 test("a character's custom feat is in its feat list and builds; another character neither lists it nor builds with it", async () => {
   const { result } = renderHook(() => useOpenCharacter());
-  const feats = () => result.current.selections!.find((s) => s.path.join() === "feats");
+  const feats = () => result.current.selections!.find((s) => s.path.join() === LEVEL_8_FEATS.join());
   const featOptions = () => feats()?.options.map((o) => o.name);
   const featNames = () =>
     Object.values(result.current.sheet!.features)

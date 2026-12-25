@@ -6,7 +6,7 @@ import type { StrictOption } from "../core/entity.ts";
 import { optionsAt } from "../core/entity.ts";
 import { addClass2014, type Entity2014, emptyCharacter2014, evaluate2014, select2014, setClassLevel2014 } from "../rules2014/index.ts";
 import { importCharacter } from "./import-character.ts";
-import { placeRootFeats } from "./strict-feats.ts";
+import { placeMarkedFeats, placeRootFeats, UNPLACED_FEATS } from "./strict-feats.ts";
 import { readStrict } from "./testing.ts";
 
 const OPTS = { rules: "2014" } as const;
@@ -60,6 +60,44 @@ describe("placeRootFeats", () => {
     expect(featsAt(withLevel, LEVEL_4)).toEqual(["grappler"]);
     expect(feats(withLevel)).toEqual(["lost-feat"]);
     expect(feats(placeRootFeats(human(fighter([], [{ key: "grappler" }])), OPTS))).toEqual(["grappler"]);
+  });
+});
+
+describe("placeMarkedFeats", () => {
+  // The levels of a class that no content has give no selection, thus the feats stay at the root.
+  const lostClass = (entity: Entity2014): Entity2014 => JSON.parse(JSON.stringify(entity).replace('"key":"fighter"', '"key":"lost-class"'));
+  const backAgain = (entity: Entity2014): Entity2014 => JSON.parse(JSON.stringify(entity).replace('"key":"lost-class"', '"key":"fighter"'));
+  const FEATS = [{ key: "grappler" }, { key: "lost-feat" }];
+
+  it("places the marked feats when each class has a record again, and takes the mark away", () => {
+    const source = fighter([LEVEL_4], FEATS);
+    const converted = placeRootFeats({ ...lostClass(source), values: { ...source.values, other: { "orc-alchemy.sheet/closed": ["a"] } } }, OPTS);
+    expect(rootFeats(converted)).toEqual(["grappler", "lost-feat"]);
+    expect(converted.values?.other).toEqual({ "orc-alchemy.sheet/closed": ["a"], [UNPLACED_FEATS]: ["grappler", "lost-feat"] });
+    expect(placeMarkedFeats(converted, OPTS)).toBe(converted);
+
+    const placed = placeMarkedFeats(backAgain(converted), OPTS);
+    expect(featsAt(placed, LEVEL_4)).toEqual(["grappler"]);
+    expect(rootFeats(placed)).toEqual(["lost-feat"]);
+    expect(placed.values?.other).toEqual({ "orc-alchemy.sheet/closed": ["a"] });
+    expect(placeMarkedFeats(placed, OPTS)).toBe(placed);
+  });
+
+  it("places only the marked feats", () => {
+    const entity = fighter([LEVEL_4, LEVEL_6], FEATS);
+    const placed = placeMarkedFeats({ ...entity, values: { ...entity.values, other: { [UNPLACED_FEATS]: ["lost-feat"] } } }, OPTS);
+    expect(featsAt(placed, LEVEL_4)).toEqual(["lost-feat"]);
+    expect(featsAt(placed, LEVEL_6)).toEqual([]);
+    expect(rootFeats(placed)).toEqual(["grappler"]);
+    expect(placed.values).toEqual(entity.values);
+  });
+
+  it("leaves a feat at the root with no mark, also with an open selection", () => {
+    // The conversion of a character with each class puts no mark on the feat that the player had beyond the rules.
+    const converted = placeRootFeats(fighter([], [{ key: "grappler" }]), OPTS);
+    expect(converted.values?.other).toBeUndefined();
+    const opened = select2014(converted, LEVEL_4, "feat", OPTS);
+    expect(placeMarkedFeats(opened, OPTS)).toBe(opened);
   });
 });
 

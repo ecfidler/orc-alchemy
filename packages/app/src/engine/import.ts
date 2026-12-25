@@ -6,6 +6,7 @@
 // custom content (ORC-137), and each one written through its
 // exportCharacter. The texts are in import-texts.ts.
 
+import type * as Orcbrew from "@orc-alchemy/engine/2014/orcbrew";
 import type { SavedCharacter } from "./character-2014.ts";
 import { optionsOf } from "./character-2014.ts";
 import { closedIds, setClosedIds } from "./closed.ts";
@@ -127,6 +128,8 @@ function importOne(value: unknown, content: Content | undefined): CharacterFile 
     const name = character.name ?? "Unnamed character";
     return { characters: [character], failures: issues.map((issue) => `${name}: ${importIssueText(issue)}`) };
   } catch (error) {
+    // The text for the user does not name the damaged part. The message of the engine has its path.
+    if (error instanceof engine2014().CharacterImportError && error.code === "damaged-character") console.error(error.message);
     throw new Error(importErrorText(error), { cause: error });
   }
 }
@@ -153,6 +156,12 @@ export function convertOldCharacter({ entity, custom }: { entity: unknown; custo
   if (issues.length > 0) console.warn("The stored character changed in its new form:", issues.map(importIssueText));
   return { entity: character.entity, play: character.play, ...(character.custom && { custom: character.custom }) };
 }
+
+/** The mark of the engine for the feats that a conversion could not place. A constant here, because the app reads it before the engine loads. */
+const UNPLACED_FEATS: typeof Orcbrew.UNPLACED_FEATS = "orc-alchemy.content/unplaced-feats";
+
+/** True for a converted character with feats to place when each of its classes has a record (placeMarkedFeats of the engine). */
+export const hasUnplacedFeats = ({ values }: Entity2014): boolean => values?.other?.[UNPLACED_FEATS] !== undefined;
 
 /**
  * A bundle's character values. A string entry is the raw text of an old

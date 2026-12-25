@@ -108,7 +108,7 @@ function addClassWithTemplate(template: Template<Built2014>, buildEntity: Strict
   }
   const withClass = core.select(template, buildEntity, ["class"], classKey);
   const withLevel1 = core.select(template, withClass, ["class", classKey, "levels"], "level-1");
-  return core.cascadeCleanup(template, buildEntity, withLevel1);
+  return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), withLevel1);
 }
 
 /** Adds `classKey` at level 1, enforcing `MAX_CHARACTER_LEVEL_2014`. */
@@ -143,13 +143,13 @@ function setClassLevelWithTemplate(
     for (let target = current + 1; target <= level; target += 1) {
       next = core.select(template, next, levelsPath, `level-${target}`);
     }
-    return core.cascadeCleanup(template, buildEntity, next);
+    return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), next);
   }
 
   for (let i = currentLevels.length - 1; i >= level; i -= 1) {
     next = removeOption(next, levelsPath, currentLevels[i].key);
   }
-  return core.cascadeCleanup(template, buildEntity, next);
+  return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), next);
 }
 
 /** Raises or lowers the level of `classKey` in one call. */
@@ -162,6 +162,7 @@ function replaceClassWithTemplate(
   buildEntity: StrictEntity<Built2014>,
   fromClassKey: string,
   toClassKey: string,
+  level?: number,
 ): StrictEntity<Built2014> {
   const chosenClasses = optionsAt(buildEntity, ["class"]);
   const fromIndex = chosenClasses.findIndex((o) => o.key === fromClassKey);
@@ -182,7 +183,7 @@ function replaceClassWithTemplate(
   }
 
   const prevLevelCount = optionsAt(buildEntity, ["class", fromClassKey, "levels"]).length;
-  const targetLevel = Math.max(1, Math.min(MAX_CHARACTER_LEVEL_2014, prevLevelCount));
+  const targetLevel = level ?? Math.max(1, Math.min(MAX_CHARACTER_LEVEL_2014, prevLevelCount));
   const levels: StrictOption[] = Array.from({ length: targetLevel }, (_, i) => ({ key: `level-${i + 1}` }));
   const replacement: StrictOption = { key: toClassKey, selections: [{ key: "levels", options: levels }] };
 
@@ -190,17 +191,18 @@ function replaceClassWithTemplate(
     ...buildEntity,
     selections: replaceClassOptionInPlace(buildEntity.selections, fromIndex, replacement),
   };
-  return core.cascadeCleanup(template, buildEntity, replaced);
+  return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), replaced);
 }
 
-/** Replaces `fromClassKey` with `toClassKey` in place, keeping level count and other classes intact. */
+/** Replaces `fromClassKey` with `toClassKey` in place. It keeps the level count, or gives the class `level`. The other classes stay. */
 export function replaceClass2014(
   entity: Entity2014,
   fromClassKey: string,
   toClassKey: string,
   options: MutationOptions2014 = DEFAULT_OPTIONS_2014,
+  level?: number,
 ): Entity2014 {
-  return mutate(entity, options, (template, current) => replaceClassWithTemplate(template, current, fromClassKey, toClassKey));
+  return mutate(entity, options, (template, current) => replaceClassWithTemplate(template, current, fromClassKey, toClassKey, level));
 }
 
 function removeClassWithTemplate(template: Template<Built2014>, buildEntity: StrictEntity<Built2014>, classKey: string): StrictEntity<Built2014> {
@@ -208,7 +210,7 @@ function removeClassWithTemplate(template: Template<Built2014>, buildEntity: Str
     throw new MutationError(`Class "${classKey}" is not chosen`);
   }
   const removed = removeOption(buildEntity, ["class"], classKey);
-  return core.cascadeCleanup(template, buildEntity, removed);
+  return core.cascadeCleanup(template, core.cleanupStart(template, buildEntity), removed);
 }
 
 /** Removes `classKey` and all its nested selections from `entity`. */

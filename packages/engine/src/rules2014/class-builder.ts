@@ -88,7 +88,7 @@ function buildExplicitPrereqs(ctx: ChoiceCtx, opt: ClassOptionChoice2014): Prere
     prereqs.push({
       label: `${ctx.sourceName} level ${req}`,
       canChoose: (b) => (b.classLevels[ctx.classKey] ?? 0) >= req,
-      failure: { code: "class-level", label: `${ctx.sourceName} level ${req}`, minimum: req },
+      failure: { code: "class-level", names: [ctx.sourceName], minimum: req },
     });
   }
   if (opt.prereqClass !== undefined) {
@@ -96,7 +96,7 @@ function buildExplicitPrereqs(ctx: ChoiceCtx, opt: ClassOptionChoice2014): Prere
     prereqs.push({
       label: `Class ${titleFromKey2014(req)}`,
       canChoose: (b) => b.classes.includes(req),
-      failure: { code: "class", label: `Class ${titleFromKey2014(req)}`, required: req },
+      failure: { code: "class", required: req, names: [titleFromKey2014(req)] },
     });
   }
   if (opt.prereqSubclass !== undefined) {
@@ -104,7 +104,7 @@ function buildExplicitPrereqs(ctx: ChoiceCtx, opt: ClassOptionChoice2014): Prere
     prereqs.push({
       label: `Subclass ${titleFromKey2014(req)}`,
       canChoose: (b) => Object.values(b.subclasses).includes(req),
-      failure: { code: "subclass", label: `Subclass ${titleFromKey2014(req)}`, required: req },
+      failure: { code: "subclass", required: req, names: [titleFromKey2014(req)] },
     });
   }
   return prereqs;

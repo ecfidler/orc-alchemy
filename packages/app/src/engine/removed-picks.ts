@@ -114,18 +114,6 @@ function attempt(change: () => Entity2014): Entity2014 | null {
   }
 }
 
-/** The paths of the picks that the entity has and `after` does not. A pick that the entity has two times is there two times. */
-function picksLost(entity: Entity2014, after: Entity2014): string[][] {
-  const { flattenOptions } = engine2014();
-  const left = new Map<string, number>();
-  for (const { path } of flattenOptions(after)) left.set(pathKey(path), (left.get(pathKey(path)) ?? 0) + 1);
-  return flattenOptions(entity).flatMap(({ path }) => {
-    const count = left.get(pathKey(path)) ?? 0;
-    left.set(pathKey(path), count - 1);
-    return count > 0 ? [] : [path];
-  });
-}
-
 /** Each skill, tool and language that the character has with no pick, as "{kind}:{key}". */
 function fixedGrants({ entity, content }: ChangeInput): Set<string> {
   const { skillProficiencies = [], toolProficiencies = [], languages = [] } = evaluationOf(entity, content).contributions;
@@ -232,7 +220,7 @@ export function rowsOf(paths: string[][], steps: BuilderStep[], own: string | nu
  *   on Proficiencies or a class's starting equipment on Equipment. The option itself, a class's levels and the hit
  *   points of a level do not count;
  * * in a selection of more than one source that then has more picks than its max, such as the languages of a race and a
- *   background, the last picks over the max. With no source left, each of its picks (ORC-354);
+ *   background, the last picks over the max, as many as the change adds. With no source left, each of its picks (ORC-354);
  * * a skill, a tool or a language that the new option gives as fixed, and that the player picked (`collisions`).
  *
  * The fixed starting items of the old class or background go too, with their facts (ORC-565). The question lists them
@@ -260,7 +248,7 @@ export function planChange(input: ChangeInput, change: PickChange): ChangePlan &
 
   const made = () => mutate(entity, options, change);
   const after = attempt(made);
-  const lostPicks = after === null ? [] : picksLost(entity, after).filter(counts);
+  const lostPicks = after === null ? [] : engine2014().removedPicks(entity, after).filter(counts);
   const given = after === null || lostPicks.length === 0 ? new Set<string>() : fixedGrants({ entity: after, content });
   const isCollision = (path: string[]) => given.has(`${proficiencyKind(nodeOf(path)!)}:${path.at(-1)}`);
   const collisions = lostPicks.filter(isCollision);

@@ -68,11 +68,19 @@ const reason = (unmet: PrereqFailure[], extra: Partial<BuilderSelection> = {}) =
 
 test("the reason texts", () => {
   expect(reason([{ code: "ability-minimum", ability: "str", minimum: 13, label: "Strength 13 or higher" }])).toBe("It needs STR 13 or higher.");
-  expect(reason([{ code: "proficiency", label: "Proficiency with Medium armor" }])).toBe("It needs proficiency with medium armor.");
+  expect(reason([{ code: "proficiency", names: ["medium armor"], label: "Proficiency with Medium armor" }])).toBe("It needs proficiency with medium armor.");
   expect(reason([{ code: "already-taken", label: "Grappler" }], { tags: ["feats"] })).toBe("You already have this feat.");
   expect(reason([{ code: "already-proficient", label: "Insight" }], { tags: ["skill-profs"] })).toBe("You already have this skill.");
   expect(reason([{ code: "already-known", label: "Sleep" }], { tags: ["spells"] })).toBe("You already know this spell.");
-  expect(reason([{ code: "class-level", minimum: 5, label: "Warlock level 5" }])).toBe("You must have at least 5 warlock levels.");
+  expect(reason([{ code: "class-level", minimum: 5, names: ["Warlock"], label: "Warlock level 5" }])).toBe("You must have at least 5 warlock levels.");
+  expect(reason([{ code: "already-expert", names: ["Stealth"], label: "" }])).toBe("You already have expertise in Stealth.");
+  expect(reason([{ code: "expertise-proficiency", names: ["Thieves' Tools"], label: "" }])).toBe("It needs proficiency in Thieves' Tools.");
+  expect(reason([{ code: "spellcaster", label: "" }])).toBe("It needs the ability to cast at least one spell.");
+  expect(reason([{ code: "level", minimum: 4, label: "" }])).toBe("It needs character level 4.");
+  expect(reason([{ code: "class", names: ["Bard", "Paladin"], label: "" }])).toBe("It needs the class Bard or Paladin.");
+  expect(reason([{ code: "subclass", names: ["Champion"], label: "" }])).toBe("It needs the subclass Champion.");
+  expect(reason([{ code: "pact-boon", names: ["Pact of the Blade"], label: "" }])).toBe("You must have Pact Boon: Pact of the Blade.");
+  expect(reason([{ code: "spell-known", names: ["Eldritch Blast"], label: "" }])).toBe("You must know the eldritch blast cantrip.");
   expect(fromText(["Acolyte"])).toBe("From Acolyte");
   expect(fromText(["Acolyte", "Half-Elf"])).toBe("From Acolyte and Half-Elf");
   expect(notAvailableText("It needs Strength 13.")).toBe("Not available. It needs Strength 13.");
@@ -83,7 +91,7 @@ test("the reasons of more than one prerequisite: what it needs first, and then e
     reason([
       { code: "ability-minimum", ability: "str", minimum: 13, label: "Strength 13 or higher" },
       { code: "ability-minimum", ability: "dex", minimum: 13, label: "Dexterity 13 or higher" },
-      { code: "race", label: "Race: Elf" },
+      { code: "race", names: ["Elf"], label: "Race: Elf" },
     ]),
   ).toBe("It needs STR 13 or higher and DEX 13 or higher. Elf Only.");
 });

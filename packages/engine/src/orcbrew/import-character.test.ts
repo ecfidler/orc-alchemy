@@ -158,6 +158,24 @@ describe("the quirks of old records", () => {
     expect(preparedOf("Artificer (Any Pack)")).toEqual({ artificer: ["alarm"] });
   });
 
+  it("R2: gives a name that no class has to the one class that no content has", () => {
+    const preparedOf = (classes: string[], name: string) => {
+      const strict = readStrict("legacy", "r8-unresolved-keys");
+      const options = classes.map((key) => ({ "~:orcpub.entity.strict/key": `~:${key}` }));
+      const entity = {
+        ...strict,
+        "~:orcpub.entity.strict/selections": [{ "~:orcpub.entity.strict/key": "~:class", "~:orcpub.entity.strict/options": options }],
+      };
+      const value = [{ "~:class-name": name, "~:prepared-spells": ["~:alarm"] }];
+      return importCharacter(withValues(entity, { "prepared-spells-by-class": value })).entity.values?.preparedSpells;
+    };
+    expect(preparedOf(["wizard", "tinkerer-2"], "Tinkerer (Any Pack)")).toEqual({ "tinkerer-2": ["alarm"] });
+    expect(preparedOf(["tinkerer-2", "gone"], "Tinkerer")).toEqual({ tinkerer: ["alarm"] });
+    expect(preparedOf(["wizard"], "Tinkerer")).toEqual({ tinkerer: ["alarm"] });
+    // A class of the content that the character does not have now.
+    expect(preparedOf(["tinkerer-2"], "Cleric")).toEqual({ cleric: ["alarm"] });
+  });
+
   it("R3: reads the spent slots from vectors with integer keys", () => {
     expect(legacy("r3-slots-used-vectors").play.slotsSpent).toEqual({ regular: { 1: 2, 2: 1 }, pact: 0 });
   });

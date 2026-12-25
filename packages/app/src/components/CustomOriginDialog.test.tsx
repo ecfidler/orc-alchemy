@@ -1,11 +1,12 @@
 // Custom Origin (ORC-138): the fixed last row of the race list (ORC-348), the guided dialog on a draft of the character,
 // the save of the swaps, and Edit custom origin, which opens the dialog with the swaps.
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import "fake-indexeddb/auto";
 import { optionNames, pickOption } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, test } from "vitest";
 import { loadEngine } from "../engine/engine.ts";
-import { type Entity2014, engine2014 } from "../engine/engine-2014.ts";
+import type { Entity2014 } from "../engine/engine-2014.ts";
 import { withPicks } from "../engine/test-characters.ts";
 import { fighter20 } from "../engine/test-feats.ts";
 import { TAGGED_RACES, withHillDwarf } from "../engine/test-races.ts";
@@ -33,8 +34,7 @@ const raceSection = () => section("Race");
 
 /** The paths of the picks of the race: the race, and what the character picks under it. */
 const race = () =>
-  engine2014()
-    .flattenOptions(useCharacter.getState().entity!)
+  flattenOptions(useCharacter.getState().entity!)
     .map(({ path }) => path.join("/"))
     .filter((path) => path.startsWith("race/"));
 const swaps = () => evaluate().built.originSwaps.map(({ from, to }) => `${from} to ${to}`);
@@ -259,15 +259,13 @@ test("Human gives a bonus to each ability, so there is nothing to move; its one 
   );
   expect(within(dialog).queryByRole("combobox", { name: /bonus/ })).toBeNull();
   expect(within(dialog).getByRole("group", { name: "Proficiencies" })).toHaveTextContent("Human gives no skill, tool or weapon proficiency.");
-  // fighter-20 is a Human, so he keeps his picks, and no line names one but the language that the Human gives already.
+  // fighter-20 is a Human, so he keeps his picks, and no line names one.
   expect(within(dialog).getByRole("combobox", { name: "Subrace" })).toHaveTextContent("Illuskan");
   expect(within(dialog).queryAllByRole("note")).toHaveLength(1);
   // Without the subrace, the line names its pick.
   await pickOption(within(dialog).getByRole("combobox", { name: "Subrace" }), "No subrace");
   await waitFor(() => expect(within(dialog).getByRole("combobox", { name: "Subrace" })).toHaveTextContent("No subrace"));
-  await waitFor(() =>
-    expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent("Save removes these picks of the character: Subrace (Illuskan), Languages (Common)."),
-  );
+  await waitFor(() => expect(within(dialog).getAllByRole("note")[1]).toHaveTextContent("Save removes these picks of the character: Subrace (Illuskan)."));
   await swap(dialog, "Change language Common", "Dwarvish");
   expect(save(dialog).disabled).toBe(false);
 });

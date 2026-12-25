@@ -106,14 +106,21 @@ function toPendingFeature(ctx: OriginContext2014, spec: OriginFeatureSpec2014): 
   };
 }
 
+/** The parts of a breath weapon with a default. A choice whose options give the weapon has only these. */
+export function breathWeaponOf2014({ key, name, dcAbility, die, tiers, recharge }: Partial<BreathWeaponSpec2014> = {}) {
+  return {
+    key: key ?? "breath-weapon",
+    name: name ?? "Breath Weapon",
+    dcAbility: dcAbility ?? "con",
+    die: die ?? 6,
+    tiers: tiers ?? DEFAULT_BREATH_TIERS_2014,
+    recharge: recharge ?? "short-rest",
+  };
+}
+
 /** Compiles a dynamic level-scaled breath weapon into both an area `SpecialAttack2014` and an action `Feature2014` (ORC-495). */
 export function buildBreathWeaponModifiers2014(raceKey: string, spec: BreathWeaponSpec2014): Modifier<Built2014>[] {
-  const key = spec.key ?? "breath-weapon";
-  const name = spec.name ?? "Breath Weapon";
-  const dcAbility = spec.dcAbility ?? "con";
-  const die = spec.die ?? 6;
-  const tiers = spec.tiers ?? DEFAULT_BREATH_TIERS_2014;
-  const recharge = spec.recharge ?? "short-rest";
+  const { key, name, dcAbility, die, tiers, recharge } = breathWeaponOf2014(spec);
   const shapeText =
     spec.area.shape === "line" && spec.area.width ? `${spec.area.width} by ${spec.area.size} ft. line` : `${spec.area.size} ft. ${spec.area.shape}`;
   const text =

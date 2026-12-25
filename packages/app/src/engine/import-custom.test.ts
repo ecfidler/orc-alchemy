@@ -185,7 +185,10 @@ test("the import keeps valid custom items, and leaves out the rest with a reason
   };
   expect(await read(undefined)).toEqual({ custom: undefined, failures: [] });
   expect(await read(custom)).toEqual({ custom, failures: [] });
-  expect(await read([1])).toEqual({ custom: undefined, failures: ["Ser Aldric: The custom options were left out: they are not a map."] });
+  expect(await read([1])).toEqual({
+    custom: undefined,
+    failures: ["Ser Aldric: The custom options were left out, because the file has them in a form that the app cannot read."],
+  });
   expect(
     await read({
       [FEATS]: { "~:grappler-custom": { ...grappler, "~:option-pack": "Feat Pack" }, "~:no-name": { "~:key": "~:no-name" }, "~:text": "nope" },
@@ -197,8 +200,8 @@ test("the import keeps valid custom items, and leaves out the rest with a reason
     custom: { [FEATS]: { "~:grappler-custom": { ...grappler, "~:option-pack": "Feat Pack" } } },
     failures: [
       "Ser Aldric: The custom feat no-name was left out: name is missing.",
-      "Ser Aldric: The custom feat text was left out: it is not an item.",
-      "Ser Aldric: The custom races were left out: they are not a map.",
+      "Ser Aldric: The custom feat text was left out, because the file has it in a form that the app cannot read.",
+      "Ser Aldric: The custom races were left out, because the file has them in a form that the app cannot read.",
       "Ser Aldric: The custom options of the type disabled? were left out: the app has no such content type.",
     ],
   });
@@ -238,8 +241,8 @@ test("the import leaves out an item whose key is not its map key, but not a back
   const { characters, failures } = readCharacterFile(text);
   expect(characters[0].custom).toEqual({ [`~:${BACKGROUND_TYPE}`]: { "~:acolyte-custom-": acolyte } });
   expect(failures).toEqual([
-    "Ser Aldric: The custom feat Grappler (Custom) was left out: its key is not its map key.",
-    "Ser Aldric: The custom race Human (Custom) was left out: its key is not its map key.",
+    "Ser Aldric: The custom feat Grappler (Custom) was left out, because the file has it in a form that the app cannot read.",
+    "Ser Aldric: The custom race Human (Custom) was left out, because the file has it in a form that the app cannot read.",
   ]);
 });
 
@@ -260,18 +263,18 @@ test("each change of an import has its text", () => {
     importIssueText({ reason: "converted-item", type: "other-magic-items", key: "driftglobe", id: "driftglobe", name: "Driftglobe" } as never),
     importIssueText({ reason: "unknown-feature-uses", name: "Rage" } as never),
     importIssueText({ reason: "homebrew-selection", path: ["class", "fighter", "skill-proficiency"] }),
-    importIssueText({ reason: "custom-item-fields", name: "Lamp", fields: ["color", "weight"] }),
+    importIssueText({ reason: "custom-item-fields", name: "Lamp", fields: ["color", "damageType", "orcpub.dnd.e5/magical-ac-bonus", "equipped?"] }),
     importIssueText({ reason: "custom-item-fields", name: "", fields: ["name"] }),
     importErrorText(new CharacterImportError("damaged-character", "x", { path: ["entity", "selections", 0] } as never)),
     importErrorText(new CharacterImportError("does-not-build", "x")),
   ]).toEqual([
     CUSTOM_BUILD_FAILURE,
-    "The item Driftglobe is now a custom item, because the SRD 5.1 does not have it.",
+    "Driftglobe is now a custom item, because it is not in the SRD 5.1 rules.",
     "The spent uses of Rage were left out, because the character does not have this feature.",
-    "Dungeon Master's Vault let this character pick more than the rules allow in Skill Proficiency. The extra picks stay, and the builder counts them as too many.",
-    "These fields of the custom item Lamp were left out, because the app cannot use them: color, weight.",
-    "These fields of the custom item without a name were left out, because the app cannot use them: name.",
-    "This character is damaged at entity / selections / 0, so the app cannot import it",
-    "The app cannot build this character, so it cannot import it",
+    "Skill Proficiency has more picks than the rules allow. They all stay, and the builder shows how many to remove.",
+    "Some details of the custom item Lamp were left out, because the app has no place for them: color, damage type, magical ac bonus, equipped.",
+    "Some details of a custom item with no name were left out, because the app has no place for them: name.",
+    "This character file is damaged, so the app cannot import it. Export the character again, then import the new file.",
+    "The app cannot work out the sheet of this character, so it did not import it. Export the character again, then import the new file.",
   ]);
 });

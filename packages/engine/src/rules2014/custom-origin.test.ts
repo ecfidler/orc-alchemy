@@ -18,6 +18,7 @@ import { CURRENT_VERSION, FORMAT } from "../format/schema.ts";
 import { type Pack2014, type RaceRecord2014, RECORD_TYPES_2014 } from "../format/srd51-schema.ts";
 import type { AbilityScores2014, Entity2014 } from "./built.ts";
 import { pruneCharacterCustom2014 } from "./content.ts";
+import { isOriginSlotKey2014, originValueOf2014 } from "./custom-origin.ts";
 import { clearChoice2014 } from "./lifecycle.ts";
 import { setAbilityScores } from "./template.ts";
 
@@ -79,6 +80,7 @@ describe("the slots of a race", () => {
       name: "Dexterity +2",
       kind: "custom-origin",
       tags: ["custom-origin"],
+      slot: { kind: "ability", value: "dex", amount: 2 },
       actualPath: ["race", "elf", "custom-origin-ability-dex"],
       min: 0,
       max: 1,
@@ -453,4 +455,13 @@ describe("the rest of the character", () => {
     expect(contributions.abilityIncreases?.[0].grant).toMatchObject({ layer: "characterCustom", recordKey: "elf" });
     expect(pruneCharacterCustom2014(entity, characterCustom as never)).toBe(characterCustom);
   });
+});
+
+it("reads the value of an option of a slot: a weapon slot also takes a tool", () => {
+  expect([originValueOf2014("weapon", "longsword"), originValueOf2014("weapon", "tool:smiths-tools"), originValueOf2014("language", "orc")]).toEqual([
+    { kind: "weapon", value: "longsword" },
+    { kind: "tool", value: "smiths-tools" },
+    { kind: "language", value: "orc" },
+  ]);
+  expect(["custom-origin-language-orc", "subrace"].map(isOriginSlotKey2014)).toEqual([true, false]);
 });

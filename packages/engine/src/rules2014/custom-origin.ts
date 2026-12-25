@@ -30,6 +30,18 @@ import {
 
 export const CUSTOM_ORIGIN_TAG_2014 = "custom-origin";
 
+/** A record key has no ":", so the prefix keeps a tool among the options of a weapon slot apart from a weapon with the same key. */
+const TOOL_PREFIX = "tool:";
+
+/** True for the key of the selection of a slot, in a path of the entity. */
+export const isOriginSlotKey2014 = (key: string) => key.startsWith(`${CUSTOM_ORIGIN_TAG_2014}-`);
+
+/** The kind and the key of the value that an option gives in a slot of the kind: a weapon slot also takes a tool. */
+export const originValueOf2014 = (slotKind: OriginSlotKind2014, optionKey: string): { kind: OriginSlotKind2014; value: string } =>
+  slotKind === "weapon" && optionKey.startsWith(TOOL_PREFIX)
+    ? { kind: "tool", value: optionKey.slice(TOOL_PREFIX.length) }
+    : { kind: slotKind, value: optionKey };
+
 /** The slots that a builder makes under one race, subrace or option. A context without it has no slots. */
 export interface OriginSlotScope2014 {
   /** The abilities that the fixed increases above this place hold. */
@@ -210,8 +222,7 @@ function slotOptions(ctx: OriginContext2014, slot: OriginSlot2014): Option<Built
   if (slot.kind === "skill") return swaps(skillPoolOptions2014(poolCtx), "skill");
   const tools = toolPoolOptions2014(poolCtx, {});
   if (slot.kind === "tool") return swaps(tools, "tool");
-  // A record key has no ":", so the prefix keeps a tool apart from a weapon with the same key.
-  return [...swaps(weaponPoolOptions2014(poolCtx), "weapon"), ...swaps(tools, "tool", "tool:")];
+  return [...swaps(weaponPoolOptions2014(poolCtx), "weapon"), ...swaps(tools, "tool", TOOL_PREFIX)];
 }
 
 function slotSelection(ctx: OriginContext2014, slot: OriginSlot2014): Selection<Built2014> {
@@ -221,6 +232,7 @@ function slotSelection(ctx: OriginContext2014, slot: OriginSlot2014): Selection<
     name: slot.name,
     kind: CUSTOM_ORIGIN_TAG_2014,
     tags: [CUSTOM_ORIGIN_TAG_2014],
+    slot: { kind: slot.kind, value: slot.value, ...(slot.amount !== undefined ? { amount: slot.amount } : {}) },
     min: 0,
     max: 1,
     // One evaluation reads the options of an active selection many times, so they are made once.

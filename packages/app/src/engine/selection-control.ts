@@ -22,9 +22,6 @@ export const SEARCH_ABOVE = 20;
  */
 export const picksMany = (selection: BuilderSelection) => selection.max === null || selection.max > 1;
 
-/** The options of the selection. MainPick.tsx and the Level up popup still read them through this function. */
-export const shownOptions = (selection: BuilderSelection) => selection.options;
-
 /**
  * The control of a selection: cards to MAX_CARDS options, then a picker for more than one pick, or a list for one pick.
  * The caller keeps the first kind while the step is open, so a change of the number of options does not change the
@@ -56,42 +53,45 @@ export const notAvailableText = (reason: string) => `Not available. ${reason}`;
 /** What an option needs ("proficiency in Acrobatics", after "It needs"), or a text that is a sentence of its own, with no full stop. */
 type Reason = { needs: string } | { text: string };
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
 /** The nouns of a value that the character has already, by the kind of the selection. */
 const HELD: Record<string, string> = { feat: "feat", invocation: "invocation", skill: "skill", tool: "tool", language: "language" };
 
-/** The reason of one prerequisite that the character does not meet. The engine gives a code with facts, and a label that names them. */
+/** The reason of one prerequisite that the character does not meet. The engine gives a code with facts, and a label for a prerequisite with no sentence here. */
 function reasonOf(failure: PrereqFailure, selection: BuilderSelection): Reason {
-  const { code, label, ability, minimum, required, maxLevel } = failure;
+  const { code, label, ability, minimum, required, names = [], maxLevel } = failure;
+  const named = names.join(" or ");
   switch (code) {
     case "already-known":
     case "already-proficient":
     case "already-taken": {
-      if (/^Not already expert in /.test(label)) return { text: `You already have expertise in ${label.replace(/^Not already expert in /, "")}` };
       const kind = proficiencyKind(selection) ?? (selection.tags.includes("feats") ? "feat" : selection.kind);
       return code === "already-known" && kind !== "language"
         ? { text: "You already know this spell" }
         : { text: `You already have this ${HELD[kind] ?? "option"}` };
     }
+    case "already-expert":
+      return { text: `You already have expertise in ${named}` };
     case "ability-minimum":
       return { needs: required === undefined && ability !== undefined ? `${ability.toUpperCase()} ${minimum} or higher` : label };
     case "proficiency":
-      return { needs: lowerFirst(label).replace(/ \w+ armor$/, (armor) => armor.toLowerCase()) };
+      return { needs: `proficiency with ${named}` };
+    case "expertise-proficiency":
+      return { needs: `proficiency in ${named}` };
     case "spellcaster":
+      return { needs: "the ability to cast at least one spell" };
     case "level":
-      return { needs: lowerFirst(label) };
+      return { needs: `character level ${minimum}` };
     case "class":
     case "subclass":
-      return { needs: `the ${code} ${label.replace(/^(Class|Subclass):? /, "")}` };
+      return { needs: `the ${code} ${named}` };
     case "race":
-      return { text: `${label.replace(/^Race: /, "")} Only` };
+      return { text: `${named} Only` };
     case "class-level":
-      return { text: `You must have at least ${minimum} ${label.replace(/ level \d+$/, "").toLowerCase()} levels` };
+      return { text: `You must have at least ${minimum} ${named.toLowerCase()} levels` };
     case "pact-boon":
-      return { text: `You must have Pact Boon: ${label.replace(/ feature$/, "")}` };
+      return { text: `You must have Pact Boon: ${named}` };
     case "spell-known":
-      return { text: `You must know the ${label.toLowerCase()}` };
+      return { text: `You must know the ${named.toLowerCase()} cantrip` };
     case "spellbook":
       return { needs: "the spell in your spellbook" };
     case "max-level":

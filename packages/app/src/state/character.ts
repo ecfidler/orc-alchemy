@@ -3,11 +3,11 @@
 // derived from them (engine/character-2014.ts).
 import { useMemo } from "react";
 import { create } from "zustand";
-import { evaluationOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
+import { evaluationOf, optionsOf, type PlayedEntity, type SavedCharacter } from "../engine/character-2014.ts";
 import { characterContent, pruneCustom } from "../engine/custom.ts";
 import { type Content, loadEngine } from "../engine/engine.ts";
 import { type Entity2014, engine2014, type StoredPlay } from "../engine/engine-2014.ts";
-import { convertOldCharacter, FILE_VERSION } from "../engine/import.ts";
+import { convertOldCharacter, FILE_VERSION, hasUnplacedFeats } from "../engine/import.ts";
 import { sameJson } from "../engine/same-json.ts";
 import { sheetOf } from "../engine/sheet.ts";
 import { remapChoice, type UnresolvedChoice, unresolvedChoices } from "../engine/unresolved.ts";
@@ -19,6 +19,7 @@ import {
   getCharacter,
   getDraft,
   isOldCharacter,
+  keepOldDraft,
   type OldCharacter,
   type StoredRecord,
   saveCharacter,
@@ -163,15 +164,23 @@ export function useCharacterBuild(entity: Entity2014 | null, content: Content, p
   return { built: evaluation?.built ?? null, selections: evaluation?.selections ?? null, contributions: evaluation?.contributions ?? null, sheet };
 }
 
+/** True for a character that the engine must change when the app reads it (currentForm): one of version 1 or 2, or one with feats that its conversion could not place. */
+const isConverted = (stored: SavedCharacter | OldCharacter) => isOldCharacter(stored) || hasUnplacedFeats(stored.entity);
+
 /**
  * The character of a record or of a draft in the form of the app: one of
  * version 1 or 2 is converted with the loaded packs, and its record stays
- * as it is until the next save. Throws when it does not convert. Needs the
- * engine loaded.
+ * as it is until the next save. A feat that the conversion could not place,
+ * because the pack of a class was off, goes to its place when each class has
+ * its record (placeMarkedFeats). Throws when it does not convert. Needs the
+ * engine loaded, but not for a character with nothing to change (isConverted).
  */
 function currentForm(stored: SavedCharacter | OldCharacter): SavedCharacter {
   if (isOldCharacter(stored)) return convertOldCharacter(stored, useHomebrew.getState().content);
-  const { entity, play, custom } = stored;
+  const { play, custom } = stored;
+  const entity = isConverted(stored)
+    ? engine2014().placeMarkedFeats(stored.entity, optionsOf(characterContent(useHomebrew.getState().content, custom)))
+    : stored.entity;
   return { entity, play, ...(custom && { custom }) };
 }
 
@@ -291,15 +300,18 @@ export async function refreshSummaries(summaries: CharacterSummary[], isCurrent:
 /**
  * Reads a stored character to open with load: its draft, which is dirty, if
  * it has one, or else its record, each with its custom content. One of
- * version 1 or 2 is converted, after the engine and the packs load. Null
- * when there is no such character. Throws when it does not convert.
+ * version 1 or 2 is converted, after the engine and the packs load. A draft
+ * of version 1 or 2 is also kept (keepOldDraft), because the next draft takes its place. Null
+ * when there is no such character. Throws when it does not convert, or when the draft cannot be kept.
  */
 export async function readCharacter(id: string): Promise<{ character: SavedCharacter; dirty: boolean } | null> {
   const [record, draft] = await Promise.all([getCharacter(id), getDraft(id)]);
   if (record === undefined) return null;
   const stored = draft ?? record;
-  if (isOldCharacter(stored)) await Promise.all([loadEngine(), restorePacks()]);
-  return { character: currentForm(stored), dirty: draft !== undefined };
+  if (isConverted(stored)) await Promise.all([loadEngine(), restorePacks()]);
+  const character = currentForm(stored);
+  if (draft && isOldCharacter(draft)) await keepOldDraft(record, draft);
+  return { character, dirty: draft !== undefined };
 }
 
 /** Deletes a stored character, and closes it if it is open. */

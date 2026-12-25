@@ -1,4 +1,5 @@
 // The play state after a level up (ORC-599, docs/design/level-up.md "What happens in play").
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import { beforeAll, expect, test } from "vitest";
 import { STANDARD_SCORES, setBaseScores } from "./abilities.ts";
 import { characterOf, evaluationOf, optionsOf, type PlayedEntity } from "./character-2014.ts";
@@ -9,6 +10,7 @@ import { levelUpEnd } from "./level-up-end.ts";
 import { pickReplacement, replacementLists } from "./level-up-replacement.ts";
 import { sheetOf } from "./sheet.ts";
 import { type SlotGroup, setPrepared } from "./spells.ts";
+import { strictCharacter } from "./test-characters.ts";
 import { character, levelUp, type Picks, played, stateOf, withClassAt } from "./test-level-up.ts";
 import { playOf, spendSlots, withPlay } from "./test-play.ts";
 
@@ -142,4 +144,10 @@ test("the rest of the play state stays, also the mark on Faerie Fire when the le
   // No damage and no spent slot: the draft as it is.
   expect(end).toEqual({ entity: draft.entity, play });
   expect(engine2014().getPreparedSpells(end.entity, "bard")).toEqual(["faerie-fire"]);
+});
+
+test("a Warlock 10 whose pack is off keeps each spell at the end of a level up", () => {
+  const start = strictCharacter("warlock-10-drow");
+  const after = new Set(flattenOptions(next(start, "warlock").entity).map(({ path }) => path.join("/")));
+  expect(flattenOptions(start.entity).filter(({ path }) => !after.has(path.join("/")))).toEqual([]);
 });

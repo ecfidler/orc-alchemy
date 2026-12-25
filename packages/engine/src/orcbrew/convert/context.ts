@@ -47,16 +47,23 @@ export interface ConvertContext {
 /** The key of a copy that names its original: `{:orc-alchemy.content/copy-of :elf}`. */
 export const COPY_OF = "~:orc-alchemy.content/copy-of";
 
+/** The key of a copy that names the pack of its original. The copy of an option of the content has none. */
+export const COPY_OF_PACK = "~:orc-alchemy.content/copy-of-pack";
+
 /** What a copy comes from: the key, and the record of a content pack. A stored item has none, because the copy has each of its fields. */
 export interface Original {
   key: string;
   record?: AnyRecord2014;
 }
 
-/** The first original of a copy: the original of a copy is its original too. */
+/**
+ * The first original of a copy: the original of a copy is its original too. For an original of a stored pack
+ * (`COPY_OF_PACK`), only the key: with that pack off, a record of another source with the key is not the original.
+ */
 function findOriginal(items: readonly PackItem[], content: Content2014, copy: PackItem): Original | undefined {
   const seen = new Set<string>([copy.key]);
   let key = asKey(copy.data[COPY_OF]);
+  if (key !== undefined && copy.data[COPY_OF_PACK] !== undefined) return { key };
   while (key !== undefined && !seen.has(key)) {
     seen.add(key);
     const named = key;

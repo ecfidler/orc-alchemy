@@ -3,8 +3,8 @@
 
 import type { Built2014 } from "@pubdoor/dmv";
 import { beforeAll, describe, expect, test } from "vitest";
+import { type LevelColumn, subclassChoice, trialCharacter } from "../engine/class-steps.ts";
 import { buildTemplate, engine, loadEngine, type StrictEntity } from "../engine/engine.ts";
-import { type LevelColumn, subclassChoice, trialCharacter } from "./class-steps.ts";
 import { loadSrd, makeIndex, TYPES, type TypeWord } from "./index.ts";
 import { loadSrdClass, MARKED_LINK, SRD_CLASS_KEYS, type SrdClass } from "./srd-text.ts";
 

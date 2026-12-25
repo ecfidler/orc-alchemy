@@ -60,33 +60,22 @@ export interface OriginSlot {
   options: OriginChoice[];
 }
 
-/** The key of a slot, custom-origin-{kind}-{value}. A second increase of one ability has its number at the end. */
-const SLOT_KEY = /^custom-origin-(ability|language|skill|tool|weapon)-(.+)$/;
-/** The key of a tool among the options of a weapon slot. */
-const TOOL_PREFIX = "tool:";
-
 const isRaceIncrease = ({ grant, amount }: Built2014["abilityIncreases"][number]) =>
   (grant?.recordType === "races" || grant?.recordType === "subraces") && amount > 0;
 
 /** The slots of the race of the character: those of the race first, then those of its subrace and of the picks under it. */
 export function originSlots({ selections, built }: Pick<CharacterBuild, "selections" | "built">): OriginSlot[] {
+  const { originValueOf } = engine2014();
   const byDepth = [...selections].sort((a, b) => a.actualPath.length - b.actualPath.length);
-  return byDepth.flatMap(({ key, name, actualPath, selected, options }): OriginSlot[] => {
-    const match = SLOT_KEY.exec(key);
-    if (match === null) return [];
-    const kind = match[1] as OriginKind;
+  return byDepth.flatMap(({ slot, name, actualPath, selected, options }): OriginSlot[] => {
+    if (slot === undefined) return [];
+    const { value, amount } = slot;
+    const kind = slot.kind as OriginKind;
     const isAbility = kind === "ability";
-    const value = isAbility ? match[2].slice(0, 3) : match[2];
     const race: OriginChoice = { key: value, name: isAbility ? ABILITY_NAMES[value as Ability] : name, kind, value };
     const id = actualPath.join("/");
     const choices = options.map((option) => {
-      const isTool = kind === "weapon" && option.key.startsWith(TOOL_PREFIX);
-      const choice: OriginChoice = {
-        key: option.key,
-        name: option.name,
-        kind: isTool ? "tool" : kind,
-        value: isTool ? option.key.slice(TOOL_PREFIX.length) : option.key,
-      };
+      const choice: OriginChoice = { key: option.key, name: option.name, ...originValueOf(kind, option.key) };
       return { choice, isPicked: selected.includes(option.key), offered: option.available };
     });
     const now = choices.find(({ isPicked }) => isPicked)?.choice ?? race;
@@ -95,7 +84,7 @@ export function originSlots({ selections, built }: Pick<CharacterBuild, "selecti
       {
         path: actualPath,
         kind,
-        ...(isAbility && { amount: Number(/\+(\d+)$/.exec(name)?.[1] ?? 0) }),
+        ...(amount !== undefined && { amount }),
         race,
         now,
         options: [...(isTaken ? [] : [race]), ...choices.flatMap(({ choice, isPicked, offered }) => (isPicked || offered ? [choice] : []))],
@@ -144,10 +133,7 @@ export function withSubrace(entity: Entity2014, subrace: string | null, options:
  * pick is not listed.
  */
 export function lostPicks(before: Entity2014, after: Entity2014): string[][] {
-  const { flattenOptions } = engine2014();
-  const left = new Set(flattenOptions(after).map(({ path }) => path.join("/")));
-  const lost = flattenOptions(before)
-    .map(({ path }) => [...path])
-    .filter((path) => !left.has(path.join("/")) && !(path.length === 2 && path[0] === "race") && !path.some((key) => SLOT_KEY.test(key)));
-  return lost.filter((path) => !lost.some((other) => other.length < path.length && other.every((key, i) => path[i] === key)));
+  const { isOriginSlotKey, removedPicks, topPicks } = engine2014();
+  const isShown = (path: string[]) => (path.length === 2 && path[0] === "race") || path.some(isOriginSlotKey);
+  return topPicks(removedPicks(before, after).filter((path) => !isShown(path)));
 }

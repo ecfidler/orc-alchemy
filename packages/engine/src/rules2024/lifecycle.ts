@@ -37,7 +37,7 @@ export function addClass(entity: Entity2024, classKey: string, options: Mutation
   }
   const withClass = core.select(template, entity, ["class"], classKey);
   const withLevel1 = core.select(template, withClass, ["class", classKey, "levels"], "level-1");
-  return core.cascadeCleanup(template, entity, withLevel1);
+  return core.cascadeCleanup(template, core.cleanupStart(template, entity), withLevel1);
 }
 
 /**
@@ -69,13 +69,13 @@ export function setClassLevel(entity: Entity2024, classKey: string, level: numbe
     for (let target = current + 1; target <= level; target += 1) {
       next = core.select(template, next, levelsPath, `level-${target}`);
     }
-    return core.cascadeCleanup(template, entity, next);
+    return core.cascadeCleanup(template, core.cleanupStart(template, entity), next);
   }
 
   for (let i = currentLevels.length - 1; i >= level; i -= 1) {
     next = removeOption(next, levelsPath, currentLevels[i].key);
   }
-  return core.cascadeCleanup(template, entity, next);
+  return core.cascadeCleanup(template, core.cleanupStart(template, entity), next);
 }
 
 /**
@@ -117,7 +117,7 @@ export function replaceClass(entity: Entity2024, fromClassKey: string, toClassKe
     ...entity,
     selections: replaceClassOptionInPlace(entity.selections, fromIndex, replacement),
   };
-  return core.cascadeCleanup(template, entity, replaced);
+  return core.cascadeCleanup(template, core.cleanupStart(template, entity), replaced);
 }
 
 /** Removes `classKey` and all its levels, subclass, starting equipment, and nested choices. */
@@ -127,7 +127,7 @@ export function removeClass(entity: Entity2024, classKey: string, options: Mutat
   }
   const template = templateFor(options);
   const removed = removeOption(entity, ["class"], classKey);
-  return core.cascadeCleanup(template, entity, removed);
+  return core.cascadeCleanup(template, core.cleanupStart(template, entity), removed);
 }
 
 /**

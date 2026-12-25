@@ -204,7 +204,7 @@ character carries each item of the Inventory.[^orc-523]
 
 * **Weapons.** A weapon is equipped when it is in use. Any number of
   weapons can be equipped. The Attacks table lists only the equipped
-  weapons. The stored flag `equipped?` of the weapon holds the state.
+  weapons. The stored flag `equipped` of the weapon holds the state.
 * **Armor and shield.** The equipped armor and the equipped shield are
   the worn pair, stored as `wornArmor` and `wieldedShield`. A
   character has one equipped armor and one equipped shield at most. To
@@ -242,9 +242,9 @@ An item that needs attunement has one control, Attune, in place of
 Equip. Attuned is the equipped state of such an item: it changes the
 sheet and counts in the attunement limit of 3.[^orc-523] [^orc-531]
 
-* Attune sets the stored flag `equipped?` and adds the item to
-  `attuned-magic-items`. The end of an attunement clears the two. The
-  2014 port reads the stored flag as the attunement too (ORC-571).
+* Attune sets the stored flag `equipped` and adds the item to
+  `values.attunedItems`. The end of an attunement clears the two. The
+  engine reads the stored flag as the attunement too (ORC-571).
 * A weapon or an armor that needs attunement is in use only when it is
   attuned.
 * **Past the limit.** Attune always works. When more than 3 items are
@@ -254,7 +254,7 @@ sheet and counts in the attunement limit of 3.[^orc-523] [^orc-531]
   owner's words: "allow a user to attune to more than the max number of
   magical items but still note that it's more than they should have."
 * **A saved character.** An item that needs attunement, with its stored
-  flag on, counts as attuned, also when `attuned-magic-items` does not
+  flag on, counts as attuned, also when `values.attunedItems` does not
   name it. The sheet keeps its values. The stored list follows the flags
   at the next change of the user.
 
@@ -535,12 +535,11 @@ holds it, and no Compendium page shows it.
 * The type line of the panel says "Custom item, gear" or "Custom item,
   treasure".
 * Two custom items can have one name. Each has its own id.
-* **The stored shape.** The custom item stays an element of the engine
-  vector `custom-equipment` (Gear) or `custom-treasure` (Treasure), with
-  its name, its quantity and its id. Thus an export and the old app
-  still show the name and the quantity. The other fields are in the
-  facts of the item. A change of the type moves the element to the other
-  vector, and the id stays.
+* **The stored shape.** Each custom item is an element of the list
+  `values.customItems`, with its name, its quantity, its id and its
+  `type`: `gear` (also with no `type`) or `treasure`. The other fields
+  are in the facts of the item. A change of the type changes `type`, and
+  the id and the place in the list stay.
 * A new custom item is written with the quantity 1. A custom item with
   only a name comes back from the engine with the quantity 0.
 * **The writers keep the id.** The app writes each change of a custom
@@ -1260,8 +1259,9 @@ type ItemFacts = {
 
 # The engine release
 
-The changes come with the 2014 port (ORC-571), not with a release of
-`@pubdoor/dmv`. The app gets them at the cutover (ORC-543).
+The changes came with the 2014 port (ORC-571), not with a release of
+`@pubdoor/dmv`. The builder and the sheet have them, because they run on
+the port (ORC-543).
 
 * **Dueling**: the +2 to damage applies to each one-handed melee weapon,
   with no condition on the hands. The two-handed damage of a versatile

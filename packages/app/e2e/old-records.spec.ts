@@ -90,7 +90,7 @@ async function sheetValues(page: Page) {
   };
 }
 
-test("an old record and its draft open on the sheet; the first save writes version 3 and keeps the old record, and a reload shows the same values", async ({
+test("an old record and its draft open on the sheet; the first save writes version 3 and keeps the old record and draft, and a reload shows the same values", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -115,7 +115,7 @@ test("an old record and its draft open on the sheet; the first save writes versi
       legacyId: "17",
       play: { currentHp: 35, slotsSpent: { regular: { 1: 2 }, pact: 0 }, concentration: "bless", conditions: ["prone"] },
     });
-  expect(await stored(page, "old-characters")).toEqual(RECORD);
+  expect(await stored(page, "old-characters")).toEqual({ ...RECORD, draft: DRAFT });
   await expect.poll(() => stored(page, "drafts")).toBeNull();
 
   const saved = await sheetValues(page);
@@ -125,5 +125,5 @@ test("an old record and its draft open on the sheet; the first save writes versi
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Ilsa Brightwater" })).toBeVisible();
   expect(await sheetValues(page)).toEqual(saved);
-  expect(await stored(page, "old-characters")).toEqual(RECORD);
+  expect(await stored(page, "old-characters")).toEqual({ ...RECORD, draft: DRAFT });
 });

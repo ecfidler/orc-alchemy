@@ -1,14 +1,14 @@
 // The parts of the Compendium entry of a pack class that need an engine (ORC-397, docs/design/compendium.md "The level
 // table"): the proficiencies and the level table. They come from the old engine, `@pubdoor/dmv`, by a trial character
 // at each level from 1 to 20. The module stays until the Compendium reads the records of the engine
-// (../engine/class-detail.ts).
+// (class-detail.ts).
 
 import type { Built2014, TemplateOption, TemplateSelection } from "@pubdoor/dmv";
-import { levelOfKey } from "../engine/builder.ts";
-import { armorWeaponsText, type ClassFeatureRow } from "../engine/class-detail.ts";
-import { buildTemplate, type Content, type Engine, type StrictEntity } from "../engine/engine.ts";
-import { countWord, type DetailFact } from "../engine/origin-detail.ts";
-import { ABILITIES, ABILITY_NAMES, abilityOfKey, keyToName, SKILLS } from "../engine/sheet-text.ts";
+import { levelOfKey } from "./builder.ts";
+import { armorWeaponsText, type ClassFeatureRow } from "./class-detail.ts";
+import { buildTemplate, type Content, type Engine, type StrictEntity } from "./engine.ts";
+import { countWord, type DetailFact } from "./origin-detail.ts";
+import { ABILITIES, ABILITY_NAMES, abilityOfKey, keyToName, SKILLS } from "./sheet-text.ts";
 
 /** What the parts read: the engine and the content that the trial character builds against. */
 export interface ClassInput {

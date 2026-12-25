@@ -3,6 +3,7 @@
 // dialog, and the save that writes the copy into the character's custom
 // content and selects it.
 // The background tests are in CustomizeDialogBackground.test.tsx.
+import { flattenOptions } from "@orc-alchemy/engine/2014";
 import "fake-indexeddb/auto";
 import { answerConfirmDialog, pickFromPicker, removeToken } from "@orc-alchemy/ui/testing";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -17,7 +18,7 @@ import { DEEP_SYLVAR, RACE_PACK, RACE_PACKS, SYLVAR, TAGGED_RACES, TAGGED_SUBRAC
 import { useCharacter } from "../state/character.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 import { Builder } from "./Builder.tsx";
-import { COPY_OF, closed, contentNow, dialogNamed, evaluate, field, picksAt, save } from "./test-customize-dialog.ts";
+import { COPY_OF, COPY_OF_PACK, closed, contentNow, dialogNamed, evaluate, field, picksAt, save } from "./test-customize-dialog.ts";
 import { withSheetPanel } from "./test-sheet-panel.ts";
 
 beforeAll(() => loadEngine());
@@ -98,6 +99,7 @@ test("Customize on a pack feat makes '<Name> (Custom)', selects it, and keeps th
         "~:key": "~:skill-expert-custom",
         "~:name": "Skill Expert (Custom)",
         [COPY_OF]: "~:skill-expert",
+        [COPY_OF_PACK]: FEAT_PACK,
         "~:option-pack": CUSTOM_PACK,
       },
     },
@@ -228,6 +230,7 @@ test("a copy that the character no longer selects does not block its name: Custo
         "~:key": "~:skill-expert-custom",
         "~:name": "Skill Expert (Custom)",
         [COPY_OF]: "~:skill-expert",
+        [COPY_OF_PACK]: FEAT_PACK,
         "~:description": "A new copy.",
         "~:option-pack": CUSTOM_PACK,
       },
@@ -251,8 +254,7 @@ async function openRace(entity: Entity2014 = fighter20()) {
 }
 /** The paths of the picks of the race: the race, and what the character picks under it. */
 const race = () =>
-  engine2014()
-    .flattenOptions(useCharacter.getState().entity!)
+  flattenOptions(useCharacter.getState().entity!)
     .map(({ path }) => path.join("/"))
     .filter((path) => path.startsWith("race/"));
 /** The entity with the race and its picks under the key of the copy. */
@@ -263,7 +265,14 @@ const withCopy = (entity: Entity2014, key: string): Entity2014 => ({
 const ORIGIN_NOTE =
   'The optional rule "Customizing Your Origin" in Tasha\'s Cauldron of Everything (page 8) lets a character move the race\'s ability score increases to other abilities, and change its languages and proficiencies for others. Make those changes here. Skill, weapon and tool proficiencies are in the "+ Add a modifier" list.';
 
-const SYLVAR_COPY = { ...SYLVAR, "~:key": "~:sylvar-custom", "~:name": "Sylvar (Custom)", "~:option-pack": CUSTOM_PACK, [COPY_OF]: "~:sylvar" };
+const SYLVAR_COPY = {
+  ...SYLVAR,
+  "~:key": "~:sylvar-custom",
+  "~:name": "Sylvar (Custom)",
+  "~:option-pack": CUSTOM_PACK,
+  [COPY_OF]: "~:sylvar",
+  [COPY_OF_PACK]: RACE_PACK,
+};
 
 test("Customize on a pack race makes '<Name> (Custom)', selects it, and the sheet shows its ability bonuses, speed, languages and the feature with its uses", async () => {
   const lines = await openRace(withSylvar());
@@ -332,16 +341,29 @@ test("Customize on the SRD race opens a form with its name and description, and 
   expect(built.abilities).toEqual(before.abilities);
 });
 
-test("a pick that the save removes is on a line before Save: the language that the race gives already", async () => {
+test("Customize with no edits leaves a spent use of the race spent", async () => {
+  const picks: [string[], string][] = [
+    [["race"], "dragonborn"],
+    [["race", "dragonborn", "draconic-ancestry"], "red"],
+  ];
+  const lines = await openRace(withPicks({ entity: fighter20() }, picks).entity);
+  act(() => useCharacter.getState().updateWithPlay(({ play }) => ({ play: { ...play, spent: { "race/dragonborn/breath-weapon": 1 } } })));
+  fireEvent.click(within(lines).getByRole("button", { name: "Customize Dragonborn" }));
+  fireEvent.click(save(await dialogNamed("Customize Dragonborn")));
+  await closed();
+  expect(race()[0]).toBe("race/dragonborn-custom");
+  expect(useCharacter.getState().play?.spent).toEqual({ "race/dragonborn-custom/breath-weapon": 1 });
+});
+
+test("a pick of a language that the race gives already stays, and no line names it", async () => {
   const lines = await openRace();
   expect(picksAt(["languages"])).toContain("common");
   fireEvent.click(within(lines).getByRole("button", { name: "Customize Human" }));
   const dialog = await dialogNamed("Customize Human");
-  expect(removedLines(dialog)).toHaveLength(1);
-  expect(removedLines(dialog)[0]).toContain("Common");
+  expect(removedLines(dialog)).toEqual([]);
   fireEvent.click(save(dialog));
   await closed();
-  expect(picksAt(["languages"])).not.toContain("common");
+  expect(picksAt(["languages"])).toContain("common");
   expect(evaluate().built.languages).toContain("common");
 });
 

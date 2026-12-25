@@ -4,9 +4,12 @@
 // with `custom` as the content of the character (characterContent). Other
 // characters never see it.
 import { optionsOf } from "./character-2014.ts";
+import { closedIds, setClosedIds } from "./closed.ts";
 import { BACKGROUND_TYPE, disabledInFile, isMap, itemAt, itemsAt, nameToKw, OPTION_PACK, optionKeyOf, tag, withItem, withoutItem } from "./content.ts";
 import type { Content, ContentType } from "./engine.ts";
-import { type Entity2014, engine2014, type StoredPlugin } from "./engine-2014.ts";
+import { type Entity2014, engine2014, type StoredPlay, type StoredPlugin } from "./engine-2014.ts";
+import { organization, setOrganization } from "./organization.ts";
+import { sameJson } from "./same-json.ts";
 
 /** The reserved pack name of a character's custom content. An imported or saved pack cannot have it. */
 export const CUSTOM_PACK = "Custom (this character)";
@@ -135,10 +138,10 @@ export type CopiedType = keyof typeof COPIED_TYPES;
 /**
  * The item that the form of a new copy of the option opens with: the pack item, or the stored form of an SRD record,
  * with the name of a copy. It names its original, so the engine gives the copy what the stored form cannot hold, such as
- * the tool of the Dwarf. A copy of a copy names the first original. Undefined when no content has the option.
+ * the tool of the Dwarf. The copy of a pack item also names the pack. A copy of a copy names the first original. Undefined when no content has the option.
  */
 export function newCopy(content: Content, contentType: CopiedType, key: string, name: string): Record<string, unknown> | undefined {
-  const { COPY_OF, contentFor2014, getRecord, storedRecordOf } = engine2014();
+  const { COPY_OF, COPY_OF_PACK, contentFor2014, getRecord, storedRecordOf } = engine2014();
   const origin = optionOrigin(content.homebrew, content.custom, contentType, key);
   let item: Record<string, unknown>;
   if (origin.from !== "built-in") item = formRecord(origin.item);
@@ -149,7 +152,8 @@ export function newCopy(content: Content, contentType: CopiedType, key: string, 
     if (record === undefined) return undefined;
     item = storedRecordOf(type, record, contentFor2014(options));
   }
-  return { ...item, [COPY_OF]: item[COPY_OF] ?? tag(key), [tag("name")]: customName(name) };
+  const original = item[COPY_OF] === undefined ? { [COPY_OF]: tag(key), ...(origin.from === "pack" && { [COPY_OF_PACK]: origin.pack }) } : {};
+  return { ...item, ...original, [tag("name")]: customName(name) };
 }
 
 export interface Customization {
@@ -189,12 +193,14 @@ export interface SavedCopy {
    * ["background", "sage", "tool-proficiency-artisans-tools", "smiths-tools"]. A pick under a listed pick is not listed.
    */
   removed: string[][];
+  /** The id that the copy gives to a feature or a count of the option that it replaces. The spent uses need it (withCopiedIds). */
+  idOf: (id: string) => string;
 }
 
 /**
  * Saves a copy in one change. It writes the item into custom under its content type, with the key of its name and with
  * CUSTOM_PACK as its option source, and the option at the path becomes the copy (pickCopy of the engine): its picks stay,
- * but for those that the copy does not offer. An edit with replacedKey replaces that item. content is what the character
+ * but for those that the copy does not offer. The closed entries and the organization of the sheet stay too. An edit with replacedKey replaces that item. content is what the character
  * builds against, without custom. The dialog's Save stores the result, and its line of removed picks shows `removed`
  * before Save. Throws if the name gives no key.
  */
@@ -206,5 +212,20 @@ export function saveCopy(entity: Entity2014, custom: object | undefined, content
   const next = withItem(without, type, tag(key), stored);
   const withCopy = characterContent(content, next);
   const picked = engine2014().pickCopy(entity, path, key, optionsOf(characterContent(content, custom)), optionsOf(withCopy));
-  return { ...picked, custom: next, key, content: withCopy };
+  const idOf = engine2014().copiedId(path, key);
+  return { ...picked, entity: withSheetIds(picked.entity, idOf), custom: next, key, content: withCopy, idOf };
 }
+
+/** The entity with other ids for its closed entries and for the entries of its organization. */
+function withSheetIds(entity: Entity2014, idOf: (id: string) => string): Entity2014 {
+  const closed = closedIds(entity);
+  const next = closed.some((id) => idOf(id) !== id) ? setClosedIds(entity, closed.map(idOf)) : entity;
+  const [now, moved] = [organization(next), organization(next, idOf)];
+  return sameJson(now, moved) ? next : setOrganization(next, moved);
+}
+
+/** The play state after a copy took the place of an option (SavedCopy.idOf): the spent uses stay spent. */
+export const withCopiedIds = (play: StoredPlay, idOf: (id: string) => string): StoredPlay => ({
+  ...play,
+  spent: Object.fromEntries(Object.entries(play.spent).map(([id, count]) => [idOf(id), count])),
+});
