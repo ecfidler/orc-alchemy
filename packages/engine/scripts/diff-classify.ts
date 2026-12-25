@@ -2,6 +2,7 @@
 // field (ORC-239).
 
 import type { SheetGroup } from "./diff-compare.ts";
+import { ACCEPTED_DIFFERENCE_DESCRIPTIONS } from "./diff-explain.ts";
 
 export const KNOWN_DIFFERENCE_DESCRIPTIONS = {
   "ORC-277": "SRD 5.1 spell fixes (tsunami, heroes-feast, rewritten spells, structured cantrip attacks)",
@@ -11,6 +12,7 @@ export const KNOWN_DIFFERENCE_DESCRIPTIONS = {
   "ORC-528": "Item weight fixes missing from @pubdoor/dmv (Shield 6 lb. and 33 tools/instruments)",
   "ORC-571": "Item decisions of the Inventory (Dueling on each melee weapon that is not two-handed, weight of a custom item from its facts)",
   "tie-break-first-use": "Tie-breaking by first use (identical values in different order)",
+  ...ACCEPTED_DIFFERENCE_DESCRIPTIONS,
 } as const;
 
 export type KnownDifferenceCode = keyof typeof KNOWN_DIFFERENCE_DESCRIPTIONS;

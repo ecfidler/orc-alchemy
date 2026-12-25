@@ -18,6 +18,7 @@ import {
   type ProjectedWeaponAttack,
   sortedUnique,
 } from "./diff-classify.ts";
+import { ACCEPTED_DIFFERENCE_DESCRIPTIONS, type DmvItems, explainDifference } from "./diff-explain.ts";
 import { SRD51_MISSING_ARMOR_WEIGHTS, SRD51_MISSING_EQUIPMENT_WEIGHTS } from "./srd51-weights.ts";
 
 type ProjectedSpellModifier = { ability: string; saveDc: number; attackBonus: number };
@@ -347,6 +348,8 @@ function projectEngineSpells(engine: EngineBuilt2014): { spellsKnown: ProjectedS
     const source = normalizeSourceName(sc.classKey);
     mods[source] = { ability: sc.ability, saveDc: sc.saveDc, attackBonus: sc.attackBonus };
     for (const key of [...sc.cantrips, ...sc.spells, ...sc.alwaysPrepared, ...sc.ritualOnly, ...sc.atWill]) add(source, key);
+    // The spells of an invocation and of Mystic Arcanum, which DMV lists with the spells of the Warlock.
+    for (const special of sc.specialSpells) add(source, special.spell);
   }
   for (const innate of engine.innateSpells) {
     const source = normalizeSourceName(innate.source);
@@ -363,6 +366,13 @@ function projectEngineResources(engine: EngineBuilt2014): ProjectedResource[] {
   for (const feat of engine.features) {
     if (feat.uses && !byName.has(feat.name)) byName.set(feat.name, { name: feat.name, max: feat.uses.amount, recharge: feat.uses.recharge });
   }
+  // DMV puts the use of an invocation spell on the invocation, and one count for all arcanum spells on Mystic Arcanum.
+  const specials = engine.spellcasting.flatMap((sc) => sc.specialSpells);
+  for (const { uses, invocationCost } of specials) {
+    if (uses && invocationCost) byName.set(invocationCost.featureName, { name: invocationCost.featureName, max: uses.amount, recharge: uses.recharge });
+  }
+  const arcana = specials.filter((special) => special.mysticArcanumLevel !== undefined);
+  if (arcana.length > 0) byName.set("Mystic Arcanum", { name: "Mystic Arcanum", max: arcana.length, recharge: "long-rest" });
   return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -477,12 +487,20 @@ export function compareBuiltSheets(dmv: DmvBuilt2014, engine: EngineBuilt2014): 
   const projectedDmv = projectDmvSheet(dmv);
   const projectedEngine = projectEngineSheet(engine);
   const context = extractKnownDiffContext(dmv, engine);
+  const otherWeightDelta = context.expectedMissingWeightDelta + context.customWeightDelta;
+  const carried = [dmv.equipment, dmv.weapons] as (Record<string, unknown> | undefined)[];
+  const dmvItems: DmvItems = {
+    quantityOf: (key) => carried.reduce((sum, items) => sum + (items && key in items ? readInventoryQty(items[key]) : 0), 0),
+    weightOf: (key) => DMV_EQUIPMENT_WEIGHTS.get(key) ?? DMV_WEAPON_WEIGHTS.get(key) ?? 0,
+  };
   const diffs: FieldDiff[] = [];
   for (const { group, field } of TRACKED_SHEET_FIELDS) {
     const dmvValue = projectedDmv[field];
     const engineValue = projectedEngine[field];
     if (JSON.stringify(dmvValue) === JSON.stringify(engineValue)) continue;
-    const intentional = classifyKnownDifference({ group, field, dmv: dmvValue, engine: engineValue }, context);
+    const known = classifyKnownDifference({ group, field, dmv: dmvValue, engine: engineValue }, context);
+    const accepted = known ? undefined : explainDifference({ field, dmv: projectedDmv, engine: projectedEngine, built: engine, otherWeightDelta, dmvItems });
+    const intentional = known ?? (accepted && { code: accepted, reason: `${ACCEPTED_DIFFERENCE_DESCRIPTIONS[accepted]}.` });
     diffs.push({ group, field, dmv: dmvValue, engine: engineValue, ...(intentional ? { intentional } : {}) });
   }
   return diffs;

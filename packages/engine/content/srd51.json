@@ -27691,8 +27691,7 @@
             "amount": {
               "kind": "ability",
               "ability": "cha",
-              "plus": 1,
-              "min": 1
+              "plus": 1
             },
             "recharge": "long-rest"
           }
@@ -29381,7 +29380,12 @@
                     },
                     {
                       "key": "construct",
-                      "name": "construct"
+                      "name": "construct",
+                      "effects": {
+                        "languages": [
+                          "modron"
+                        ]
+                      }
                     },
                     {
                       "key": "elemental",
@@ -29513,19 +29517,39 @@
                     },
                     {
                       "key": "troglodyte",
-                      "name": "troglodyte"
+                      "name": "troglodyte",
+                      "effects": {
+                        "languages": [
+                          "troglodyte"
+                        ]
+                      }
                     },
                     {
                       "key": "bugbear",
-                      "name": "bugbear"
+                      "name": "bugbear",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "orc",
-                      "name": "orc"
+                      "name": "orc",
+                      "effects": {
+                        "languages": [
+                          "orc"
+                        ]
+                      }
                     },
                     {
                       "key": "kobold",
-                      "name": "kobold"
+                      "name": "kobold",
+                      "effects": {
+                        "languages": [
+                          "draconic"
+                        ]
+                      }
                     },
                     {
                       "key": "gnoll",
@@ -29570,39 +29594,84 @@
                     },
                     {
                       "key": "githyanki",
-                      "name": "githyanki"
+                      "name": "githyanki",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "gitzerai",
-                      "name": "gitzerai"
+                      "name": "gitzerai",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "hobgoblin",
-                      "name": "hobgoblin"
+                      "name": "hobgoblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "thri-kreen",
-                      "name": "thri kreen"
+                      "name": "thri kreen",
+                      "effects": {
+                        "languages": [
+                          "thri-kreen"
+                        ]
+                      }
                     },
                     {
                       "key": "merfolk",
-                      "name": "merfolk"
+                      "name": "merfolk",
+                      "effects": {
+                        "languages": [
+                          "aquan"
+                        ]
+                      }
                     },
                     {
                       "key": "koa-toa",
-                      "name": "koa toa"
+                      "name": "koa toa",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "bullywug",
-                      "name": "bullywug"
+                      "name": "bullywug",
+                      "effects": {
+                        "languages": [
+                          "bullywug"
+                        ]
+                      }
                     },
                     {
                       "key": "grimlock",
-                      "name": "grimlock"
+                      "name": "grimlock",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "goblin",
-                      "name": "goblin"
+                      "name": "goblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "lizardfolk",
@@ -30821,7 +30890,12 @@
                     },
                     {
                       "key": "construct",
-                      "name": "construct"
+                      "name": "construct",
+                      "effects": {
+                        "languages": [
+                          "modron"
+                        ]
+                      }
                     },
                     {
                       "key": "elemental",
@@ -30953,19 +31027,39 @@
                     },
                     {
                       "key": "troglodyte",
-                      "name": "troglodyte"
+                      "name": "troglodyte",
+                      "effects": {
+                        "languages": [
+                          "troglodyte"
+                        ]
+                      }
                     },
                     {
                       "key": "bugbear",
-                      "name": "bugbear"
+                      "name": "bugbear",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "orc",
-                      "name": "orc"
+                      "name": "orc",
+                      "effects": {
+                        "languages": [
+                          "orc"
+                        ]
+                      }
                     },
                     {
                       "key": "kobold",
-                      "name": "kobold"
+                      "name": "kobold",
+                      "effects": {
+                        "languages": [
+                          "draconic"
+                        ]
+                      }
                     },
                     {
                       "key": "gnoll",
@@ -31010,39 +31104,84 @@
                     },
                     {
                       "key": "githyanki",
-                      "name": "githyanki"
+                      "name": "githyanki",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "gitzerai",
-                      "name": "gitzerai"
+                      "name": "gitzerai",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "hobgoblin",
-                      "name": "hobgoblin"
+                      "name": "hobgoblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "thri-kreen",
-                      "name": "thri kreen"
+                      "name": "thri kreen",
+                      "effects": {
+                        "languages": [
+                          "thri-kreen"
+                        ]
+                      }
                     },
                     {
                       "key": "merfolk",
-                      "name": "merfolk"
+                      "name": "merfolk",
+                      "effects": {
+                        "languages": [
+                          "aquan"
+                        ]
+                      }
                     },
                     {
                       "key": "koa-toa",
-                      "name": "koa toa"
+                      "name": "koa toa",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "bullywug",
-                      "name": "bullywug"
+                      "name": "bullywug",
+                      "effects": {
+                        "languages": [
+                          "bullywug"
+                        ]
+                      }
                     },
                     {
                       "key": "grimlock",
-                      "name": "grimlock"
+                      "name": "grimlock",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "goblin",
-                      "name": "goblin"
+                      "name": "goblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "lizardfolk",
@@ -32258,7 +32397,12 @@
                     },
                     {
                       "key": "construct",
-                      "name": "construct"
+                      "name": "construct",
+                      "effects": {
+                        "languages": [
+                          "modron"
+                        ]
+                      }
                     },
                     {
                       "key": "elemental",
@@ -32390,19 +32534,39 @@
                     },
                     {
                       "key": "troglodyte",
-                      "name": "troglodyte"
+                      "name": "troglodyte",
+                      "effects": {
+                        "languages": [
+                          "troglodyte"
+                        ]
+                      }
                     },
                     {
                       "key": "bugbear",
-                      "name": "bugbear"
+                      "name": "bugbear",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "orc",
-                      "name": "orc"
+                      "name": "orc",
+                      "effects": {
+                        "languages": [
+                          "orc"
+                        ]
+                      }
                     },
                     {
                       "key": "kobold",
-                      "name": "kobold"
+                      "name": "kobold",
+                      "effects": {
+                        "languages": [
+                          "draconic"
+                        ]
+                      }
                     },
                     {
                       "key": "gnoll",
@@ -32447,39 +32611,84 @@
                     },
                     {
                       "key": "githyanki",
-                      "name": "githyanki"
+                      "name": "githyanki",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "gitzerai",
-                      "name": "gitzerai"
+                      "name": "gitzerai",
+                      "effects": {
+                        "languages": [
+                          "gith"
+                        ]
+                      }
                     },
                     {
                       "key": "hobgoblin",
-                      "name": "hobgoblin"
+                      "name": "hobgoblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "thri-kreen",
-                      "name": "thri kreen"
+                      "name": "thri kreen",
+                      "effects": {
+                        "languages": [
+                          "thri-kreen"
+                        ]
+                      }
                     },
                     {
                       "key": "merfolk",
-                      "name": "merfolk"
+                      "name": "merfolk",
+                      "effects": {
+                        "languages": [
+                          "aquan"
+                        ]
+                      }
                     },
                     {
                       "key": "koa-toa",
-                      "name": "koa toa"
+                      "name": "koa toa",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "bullywug",
-                      "name": "bullywug"
+                      "name": "bullywug",
+                      "effects": {
+                        "languages": [
+                          "bullywug"
+                        ]
+                      }
                     },
                     {
                       "key": "grimlock",
-                      "name": "grimlock"
+                      "name": "grimlock",
+                      "effects": {
+                        "languages": [
+                          "undercommon"
+                        ]
+                      }
                     },
                     {
                       "key": "goblin",
-                      "name": "goblin"
+                      "name": "goblin",
+                      "effects": {
+                        "languages": [
+                          "goblin"
+                        ]
+                      }
                     },
                     {
                       "key": "lizardfolk",
