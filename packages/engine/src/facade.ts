@@ -34,6 +34,7 @@ import { multiclassCasterLevel2014, PACT_SLOTS_2014, pactSlots2014, SCHEDULES, S
 import { mysticArcanumSelection2014 } from "./rules2014/spellcasting.ts";
 import { setItemQuantity } from "./rules2014/starting-equipment.ts";
 import { setAbilityScores } from "./rules2014/template.ts";
+import { setWornPair } from "./rules2014/worn-pair.ts";
 import type { Built2024 } from "./rules2024/built.ts";
 import type { Content } from "./rules2024/content.ts";
 import {
@@ -358,6 +359,7 @@ export {
   setCoins,
   setItemQuantity,
   setPreparedSpells,
+  setWornPair,
   spellSlots2014,
   srd51Catalogs,
   subtractCoins,

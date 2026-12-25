@@ -15,7 +15,7 @@ import { type CharacterSource, readCharacterSource } from "./character-file.ts";
 import { CharacterImportError } from "./import-error.ts";
 import { pruneStoredCustom } from "./prune.ts";
 import { type ConvertedItem, convertRemovedItems } from "./removed-items.ts";
-import { countOfUses, type SpentCount, spentById, spentCountsOf, usesAsStored } from "./spent-ids.ts";
+import { countOfUses, type SpentCount, spentById, spentCountsOf, usesAsStored, withArcanumUses } from "./spent-ids.ts";
 import { isStoredMap, isStoredText, type StoredMap, type StoredPlugin, tag, textOf } from "./stored.ts";
 import { type StrictEntityIssue, transitToEntity2014 } from "./strict-entity.ts";
 import { type StoredPlay, storedPlayOf } from "./strict-play.ts";
@@ -125,7 +125,7 @@ function playOfRecord(stored: StoredPlay, built: Built2014, counts: readonly Spe
   const { spent, notFound } = spentById(uses, counts);
   const slotsSpent = slotsSpentOf(slots, built, hasClasses);
   return {
-    play: { ...same, currentHp: currentHp ?? initialPlayState(built).currentHp, spent, slotsSpent },
+    play: { ...same, currentHp: currentHp ?? initialPlayState(built).currentHp, spent: withArcanumUses(spent, built), slotsSpent },
     other: uses.by === "name" && notFound.length > 0 ? { [uses.key]: usesAsStored(notFound) } : {},
     issues: notFound.map((named) => {
       const count = countOfUses(named);

@@ -4,9 +4,10 @@
 // Spec: docs/design/2014-engine.md ("Play-state schema" and "Legacy DMV
 // character and magic-item import/export").
 
+import { classSpellCountId, ownCountFeatures2014, playCounts } from "../play/counts.ts";
 import type { Built2014 } from "../rules2014/built.ts";
 import { type Content2014, findRecord2014 } from "../rules2014/content.ts";
-import { identityOf, itemCountId2014 } from "../rules2014/item-facts.ts";
+import { itemCountId2014 } from "../rules2014/item-facts.ts";
 import { REMOVED_ITEMS } from "./removed-items.ts";
 import type { NamedUses, StoredUses } from "./strict-play.ts";
 
@@ -44,23 +45,20 @@ const INVOCATION_PREFIX = "Eldritch Invocation: ";
 
 /** The features that are not one of the resources, each with its uses. */
 function featureCounts(built: Built2014): SpentCount[] {
-  const replaced = new Set(built.resources.flatMap((resource) => resource.replaces));
   // An invocation that casts a spell has its uses on the spell.
   const costs = new Map(
     built.spellcasting.flatMap((c) => c.specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : []))),
   );
-  return built.features
-    .filter(({ id }) => !replaced.has(id))
-    .map(({ id, name, uses = costs.get(id) }) => {
-      const [prefix = "", owner = "", part] = id.split("/");
-      return {
-        id,
-        kind: KIND_OF_PREFIX[prefix] ?? "other",
-        owners: [owner],
-        names: part === "invocation" ? [name, `${INVOCATION_PREFIX}${name}`] : [name],
-        ...uses,
-      };
-    });
+  return ownCountFeatures2014(built).map(({ id, name, uses = costs.get(id) }) => {
+    const [prefix = "", owner = "", part] = id.split("/");
+    return {
+      id,
+      kind: KIND_OF_PREFIX[prefix] ?? "other",
+      owners: [owner],
+      names: part === "invocation" ? [name, `${INVOCATION_PREFIX}${name}`] : [name],
+      ...uses,
+    };
+  });
 }
 
 /** The resources. The old app gave one id to a resource and one to the feature with its text, such as Ki. */
@@ -83,21 +81,22 @@ const OLD_ITEM_NAMES: Readonly<Record<string, string>> = { "cloak-of-arachnida":
 
 /** The counts of the items: each one of the row, and those of the options with their own uses. */
 function itemCounts(built: Built2014, content: Content2014): SpentCount[] {
-  const quantities = new Map(built.inventory.map((row) => [itemCountId2014(identityOf(row)), row.quantity]));
+  const amounts = new Map(playCounts({ rules: "2014", built }).map(({ id, amount }) => [id, amount]));
   return built.itemUses.flatMap(({ id, key, name, uses, optionIds }) => {
-    // A row with no copies shows no count, and its spent count stays.
-    const quantity = quantities.get(id) || undefined;
-    const amountOf = (amount: number | undefined) => (amount === undefined || quantity === undefined ? undefined : amount * quantity);
     // Only the count of these items was a feature of the old engine.
     const wasFeature = findRecord2014(content, "magicItems", key)?.replacesEngineFeatures !== undefined;
     const names = wasFeature ? [OLD_ITEM_NAMES[key] ?? name.split(", ")[0]] : [];
     const item = { kind: "other", owners: [], isItem: true } as const;
     return [
-      { ...item, id, names, amount: amountOf(uses?.amount), recharge: uses?.recharge },
-      ...(uses?.options ?? []).map((option, i) => ({ ...item, id: optionIds[i] ?? "", names: [], amount: amountOf(option.uses?.amount) })),
+      { ...item, id, names, amount: amounts.get(id), recharge: uses?.recharge },
+      ...(uses?.options ?? []).map((_, i) => ({ ...item, id: optionIds[i] ?? "", names: [], amount: amounts.get(optionIds[i] ?? "") })),
     ];
   });
 }
+
+/** The counts of the spells with their own uses. The old engine had none of them. */
+const spellCounts = (built: Built2014): SpentCount[] =>
+  playCounts({ rules: "2014", built }).flatMap(({ id, kind, amount }) => (kind === "spell" ? [{ id, kind: "other", owners: [], names: [], amount }] : []));
 
 /** The items that only the old engine has. convertRemovedItems moves their counts to custom items. */
 const removedItemCounts = (): SpentCount[] =>
@@ -105,7 +104,7 @@ const removedItemCounts = (): SpentCount[] =>
 
 /** Each count that the character can spend, and each feature that can have an old count. */
 export function spentCountsOf(built: Built2014, content: Content2014, heldItems: ReadonlySet<string>): SpentCount[] {
-  const counts = [...resourceCounts(built), ...featureCounts(built), ...itemCounts(built, content)];
+  const counts = [...resourceCounts(built), ...featureCounts(built), ...spellCounts(built), ...itemCounts(built, content)];
   const known = new Set(counts.map(({ id }) => id));
   return [...counts, ...removedItemCounts().filter(({ id }) => !known.has(id) && heldItems.has(id))];
 }
@@ -181,6 +180,22 @@ export function spentById(uses: StoredUses, counts: readonly SpentCount[]): Spen
     }
   }
   return { spent, notFound };
+}
+
+/**
+ * The old app had one count for the feature Mystic Arcanum, and each arcanum spell has a use of its own. The old count
+ * does not say which spells are cast, so it goes to the first ones, the lowest level first.
+ */
+export function withArcanumUses(spent: Readonly<Record<string, number>>, built: Built2014): Record<string, number> {
+  return built.spellcasting.reduce<Record<string, number>>((next, { classKey, specialSpells }) => {
+    const featureId = `class/${classKey}/mystic-arcanum`;
+    const { [featureId]: count = 0, ...others } = next;
+    const arcana = specialSpells
+      .filter((entry) => entry.mysticArcanumLevel !== undefined)
+      .sort((a, b) => (a.mysticArcanumLevel ?? 0) - (b.mysticArcanumLevel ?? 0));
+    if (count === 0 || arcana.length === 0) return next;
+    return { ...others, ...Object.fromEntries(arcana.slice(0, count).map(({ source, spell }) => [classSpellCountId(classKey, source, spell), 1])) };
+  }, spent);
 }
 
 /** The count of the uses. One number of the old app is a spent circle or the uses that are left, so its count is not known. */
