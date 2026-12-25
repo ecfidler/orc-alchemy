@@ -1,10 +1,12 @@
-// PROTOTYPE, throwaway: the new sticker icons (Ethan, 2026-12-24). The major arcana have a second round in arcana-full.ts.
+// PROTOTYPE, throwaway: the new sticker icons (Ethan, 2026-12-24). The major arcana have a second round in arcana-full.ts
+// and a third in arcana-third.ts.
 // Here each icon is a drawing of 7 by 7 blocks. A block is 2 pixels,
 // and the edge above and the shadow below make it 16 pixels, as in the sprite sheet of the app icons.
 
 import { FULL } from "./arcana-full.ts";
+import { THIRD } from "./arcana-third.ts";
 
-export type NewIcon = { id: string; name: string; ink: string; grid: string; number?: string; about?: string; first?: boolean };
+export type NewIcon = { id: string; name: string; ink: string; grid: string; number?: string; about?: string; round?: 1 | 2 };
 
 /** One icon for each card of the major arcana. */
 export const ARCANA: NewIcon[] = [
@@ -14,7 +16,7 @@ export const ARCANA: NewIcon[] = [
     number: "0",
     ink: "sorcerer",
     grid: ".XX.XX. X.XXX.X X.XXX.X .XXXXX. .X.X.X. .XXXXX. ..XXX..",
-    about: "A jester's hood with three bells",
+    about: "A jester's hood with bells",
   },
   {
     id: "magician",
@@ -38,7 +40,7 @@ export const ARCANA: NewIcon[] = [
     number: "III",
     ink: "bard",
     grid: "..XXX.. .X...X. .X...X. ..XXX.. ...X... .XXXXX. ...X...",
-    about: "The sign of Venus under her crown",
+    about: "The sign of Venus",
   },
   { id: "emperor", name: "The Emperor", number: "IV", ink: "cleric", grid: "X..X..X X.XXX.X XXXXXXX XXXXXXX XXXXXXX ....... XXXXXXX", about: "His crown" },
   {
@@ -47,7 +49,7 @@ export const ARCANA: NewIcon[] = [
     number: "V",
     ink: "warlock",
     grid: "...X... .XXXXX. ...X... XXXXXXX ...X... ...X... ...X...",
-    about: "His staff with three crossbars",
+    about: "His staff with two crossbars",
   },
   {
     id: "lovers",
@@ -55,7 +57,7 @@ export const ARCANA: NewIcon[] = [
     number: "VI",
     ink: "bard",
     grid: ".X.X... XXXXX.. XXX.X.X .X.XXXX ...XXXX ....XX. .......",
-    about: "Two hearts, one over the other",
+    about: "Two hearts",
   },
   {
     id: "chariot",
@@ -82,7 +84,7 @@ export const ARCANA: NewIcon[] = [
     number: "XII",
     ink: "monk",
     grid: "...X... ...X... .XXXXX. ...X... ...X... ..X.X.. ..XXX..",
-    about: "A man who hangs from one foot",
+    about: "A man who hangs upside down",
   },
   { id: "death", name: "Death", number: "XIII", ink: "rogue", grid: ".XXXX.X XX..XXX X....X. ....X.. ...X... ..X.... .X.....", about: "The scythe" },
   {
@@ -181,19 +183,33 @@ export const THINGS: NewIcon[] = [
   { id: "hourglass", name: "Hourglass", ink: "pack", grid: "XXXXXXX .X...X. ..X.X.. ...X... ..XXX.. .XXXXX. XXXXXXX" },
 ];
 
-/** The first round of the arcana, to compare. Its ids end in "-1". */
-export const FIRST_ARCANA: NewIcon[] = ARCANA.map(({ about: _, ...icon }) => ({ ...icon, id: `${icon.id}-1`, first: true }));
+/** An earlier round of the arcana, to compare. Its ids end in the number of the round. */
+const earlier = (round: 1 | 2): NewIcon[] => ARCANA.map(({ about: _, ...icon }) => ({ ...icon, id: `${icon.id}-${round}`, round }));
+export const ROUNDS = { 1: earlier(1), 2: earlier(2), 3: ARCANA };
 
-export const NEW_ICONS: Record<string, NewIcon> = Object.fromEntries([...ARCANA, ...FIRST_ARCANA, ...THINGS].map((icon) => [icon.id, icon]));
+export const NEW_ICONS: Record<string, NewIcon> = Object.fromEntries([...ROUNDS[1], ...ROUNDS[2], ...ARCANA, ...THINGS].map((icon) => [icon.id, icon]));
 
-/** The pixels of an icon: the second round where there is one, else the drawing of blocks. */
-export const rowsFor = (icon: NewIcon): readonly string[] => FULL[icon.id] ?? rowsOf(icon.grid);
+/** The 16 rows of an icon, in its round. */
+export function rowsFor(icon: NewIcon): readonly string[] {
+  if (icon.round === 2) return FULL[icon.id.slice(0, -2)];
+  if (Object.hasOwn(THIRD, icon.id)) return withEdge(["", ...THIRD[icon.id].map((row) => `.${row}.`), ""]);
+  return rowsOf(icon.grid);
+}
 
-/** The 16 rows of an icon: "#" is the shape, "+" the edge above it, "o" the shadow below it. The same form as PIXEL_ICONS. */
-function rowsOf(grid: string): string[] {
-  const blocks = grid.split(" ");
-  const full = (x: number, y: number) => blocks[(y - 1) >> 1]?.[(x - 1) >> 1] === "X" && x > 0 && y > 0;
+/** Adds the edge above the shape and the shadow below it. The same form as PIXEL_ICONS: "#" the shape, "+" the edge, "o" the shadow. */
+function withEdge(rows: readonly string[]): string[] {
+  const full = (x: number, y: number) => rows[y]?.[x] === "#";
   return Array.from({ length: 16 }, (_, y) =>
     Array.from({ length: 16 }, (_, x) => (full(x, y) ? "#" : full(x, y + 1) ? "+" : full(x, y - 1) ? "o" : ".")).join(""),
+  );
+}
+
+/** The rows of a drawing of 7 by 7 blocks. */
+function rowsOf(grid: string): string[] {
+  const blocks = grid.split(" ");
+  return withEdge(
+    Array.from({ length: 16 }, (_, y) =>
+      Array.from({ length: 16 }, (_, x) => (x > 0 && y > 0 && blocks[(y - 1) >> 1]?.[(x - 1) >> 1] === "X" ? "#" : ".")).join(""),
+    ),
   );
 }

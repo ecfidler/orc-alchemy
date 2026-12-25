@@ -5,7 +5,7 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { useProtoState } from "../kit/index.ts";
 import { DieLoader } from "./DieLoader.tsx";
 import { Part, StickerPage } from "./Drawer.tsx";
-import { ARCANA, FIRST_ARCANA, NEW_ICONS, type NewIcon, THINGS } from "./new-icons.ts";
+import { NEW_ICONS, type NewIcon, ROUNDS, THINGS } from "./new-icons.ts";
 import { IconSticker, NotebookPage, Photo } from "./Page.tsx";
 import { PencilLoader } from "./PencilLoader.tsx";
 import { StickerIcon } from "./StickerIcon.tsx";
@@ -21,7 +21,7 @@ type Look = (typeof LOOKS)[number][0];
 
 export function NewIconsPage() {
   const [look, setLook] = useProtoState<Look>("look", "sticker");
-  const [round, setRound] = useProtoState<1 | 2>("round", 2);
+  const [round, setRound] = useProtoState<1 | 2 | 3>("arcana-round", 3);
   const [picked, setPicked] = useProtoState("icon", "death");
   const [ink, setInk] = useProtoState("ink", NEW_ICONS.death.ink);
   const grid = (icons: NewIcon[]) => (
@@ -37,7 +37,7 @@ export function NewIconsPage() {
             }}
           >
             {look === "sticker" ? (
-              <IconSticker icon={icon.id} ink={icon.ink} size={icon.number && !icon.first ? 76 : 68} tilt={(icon.id.length % 5) * 3 - 6} />
+              <IconSticker icon={icon.id} ink={icon.ink} size={icon.number && icon.round !== 1 ? 76 : 68} tilt={(icon.id.length % 5) * 3 - 6} />
             ) : (
               <span className="icon-plain">
                 <StickerIcon name={icon.id} />
@@ -68,16 +68,16 @@ export function NewIconsPage() {
         <Part
           wide
           title="Major arcana"
-          job="One icon for each of the 22 cards. The second round has no edge and no shadow, as the sparkles icon does, so the drawing has all of the 16 by 16 pixels."
+          job="One icon for each of the 22 cards. Round 3 is simpler: a drawing of 14 by 14 pixels, with the edge and the shadow of the app icons."
         >
           <span className="mixer-inline icon-looks">
-            {([2, 1] as const).map((id) => (
+            {([3, 2, 1] as const).map((id) => (
               <button key={id} type="button" aria-pressed={round === id} onClick={() => setRound(id)}>
-                {id === 2 ? "Second round" : "First round"}
+                Round {id}
               </button>
             ))}
           </span>
-          {grid(round === 2 ? ARCANA : FIRST_ARCANA)}
+          {grid(ROUNDS[round])}
         </Part>
         <Part wide title="Things and creatures" job="For a homebrew class, or for a player who wants something other than the class icon.">
           {grid(THINGS)}
