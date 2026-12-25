@@ -412,10 +412,10 @@ test("Customize on a race names a language and a skill that the form adds and th
 
   const pick = (scope: HTMLElement, add: string, names: string[]) => pickFromPicker(within(scope).getByRole("button", { name: add }), names);
   await pick(group("Languages"), "Add a language", ["Elvish", "Dwarvish"]);
-  expect(sign()).toEqual(["The character has this from another pick also: Elvish. It counts only once."]);
+  expect(sign()).toEqual(["The character has this from another pick also: Elvish."]);
   await pick(dialog, "Add a modifier", ["Skill Proficiencies"]);
   await pick(group("Skill Proficiencies"), "Add a skill", ["Insight", "Stealth"]);
-  expect(sign()).toEqual(["The character has these from another pick also: Elvish, Insight. They count only once."]);
+  expect(sign()).toEqual(["The character has these from another pick also: Elvish, Insight."]);
   // A class gives the group "martial", so the group gets a line, with its name in the form.
   await pick(dialog, "Add a modifier", ["Weapon Proficiencies"]);
   await pick(group("Weapon Proficiencies"), "Add a weapon", ["All martial weapons"]);

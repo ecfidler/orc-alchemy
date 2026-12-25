@@ -39,7 +39,7 @@ export function useRecord(contentType: ContentType, key: string): Record<string,
 /**
  * The detail of an option: its name as a heading (in the panel only: the title of a modal names it), the pack as
  * "From {pack}", the description, the facts as a definition list, and the traits, each with its name in bold. The
- * children show after them, such as the second paragraph of the Custom Origin row. `icon` shows at the left of the
+ * children show after them, such as the text of a feat. `icon` shows at the left of the
  * description, such as the icon of a class.
  */
 export function OptionDetailView({

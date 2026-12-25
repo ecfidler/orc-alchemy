@@ -42,12 +42,8 @@ import { OptionDetailView } from "./OptionDetail.tsx";
 /** The value of the Subrace select for no subrace. A subrace key is the key of a name, which has no space. */
 const NO_SUBRACE = "no subrace";
 
-/** What the panel of the Custom Origin row says a custom origin is (docs/design/character-builder.md, "Custom Origin"). */
-const ROW_TEXT =
-  "Choose a race for this character. Move its ability score increases, and swap its languages and proficiencies for others. The race keeps its other traits and choices.";
-
-/** The detail of the Custom Origin row: ROW_TEXT as its description, with no facts and no traits. */
-const ROW_DETAIL: OptionDetail = { description: ROW_TEXT, facts: [], traits: [] };
+/** The detail of the Custom Origin row (docs/design/character-builder.md, "Custom Origin"): one line, with no facts and no traits. */
+const ROW_DETAIL: OptionDetail = { description: "A custom origin is not saved to your homebrew content.", facts: [], traits: [] };
 
 /** A list of more than this many options has a search field (docs/design/homebrew-forms.md, "Picker"). */
 const SEARCH_FROM = 20;
@@ -400,11 +396,7 @@ export function useCustomOrigin(selection: BuilderSelection): CustomOriginParts 
   const row: MainPickRow = {
     label: "Custom Origin",
     icon: "plus",
-    detail: (place) => (
-      <OptionDetailView name="Custom Origin" detail={ROW_DETAIL} place={place}>
-        <p className="text-[16px]">A custom origin is not saved to your homebrew content.</p>
-      </OptionDetailView>
-    ),
+    detail: (place) => <OptionDetailView name="Custom Origin" detail={ROW_DETAIL} place={place} />,
     action: startButton,
   };
 
