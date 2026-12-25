@@ -1,6 +1,6 @@
 // The facts of the SRD 5.1 (2014) class features (ORC-543): the values that the level, an ability modifier or the
 // proficiency bonus gives, which the prose names only as a rule or as a column of the class table. A fact that a
-// resource of the class already has is not here. Spec: docs/design/2014-engine.md ("The facts of a feature").
+// resource of the class already has is not here, and neither is a constant that the prose gives. Spec: docs/design/2014-engine.md ("The facts of a feature").
 
 import type { ClassChoiceSpec2014, ClassFeatureSpec2014, ClassOptionChoice2014, FactNumber2014, ResourceFact2014 } from "../src/format/srd51-class-schema.ts";
 
@@ -19,9 +19,8 @@ const halfLevel: FactNumber2014 = { level: 0.5, roundUp: true };
 const extraDamage = (ability: Ability, min?: number) => counted("Extra damage", "{+n}", { abilities: [ability], ...(min === undefined ? {} : { min }) });
 const extraJump = (ability: Ability) => counted("Extra jump distance", "{n} ft.", { abilities: [ability], min: 0 });
 
-const TWO_ATTACKS = steps("Attacks", { 5: "2" });
 const AURA_RADIUS = steps("Radius", { 1: "10 ft.", 18: "30 ft." });
-const SLOT_RECOVERY = counted("Combined slot levels", "{n}", halfLevel);
+const SLOT_RECOVERY = counted("Max slot levels to recover", "{n}", halfLevel);
 
 /** The facts by the name of the feature, or of the option of a choice. */
 type FactsByName = Readonly<Record<string, readonly ResourceFact2014[]>>;
@@ -29,8 +28,6 @@ type FactsByName = Readonly<Record<string, readonly ResourceFact2014[]>>;
 /** By the key of the class or the subclass. */
 const FEATURE_FACTS: Readonly<Record<string, FactsByName>> = {
   barbarian: {
-    "Extra Attack": [TWO_ATTACKS],
-    "Fast Movement": [steps("Speed bonus", { 5: "+10 ft." })],
     "Brutal Critical": [steps("Extra critical dice", { 9: "1", 13: "2", 17: "3" })],
     "Indomitable Might": [counted("Minimum Strength check", "{n}", { score: "str" })],
   },
@@ -44,7 +41,7 @@ const FEATURE_FACTS: Readonly<Record<string, FactsByName>> = {
     "Destroy Undead": [steps("Max CR", { 5: "1/2", 8: "1", 11: "2", 14: "3", 17: "4" })],
     "Divine Intervention": [
       {
-        label: "Chance",
+        label: "Chance of success",
         steps: [
           { from: 10, value: "{n}%" },
           { from: 20, value: "100%" },
@@ -82,7 +79,6 @@ const FEATURE_FACTS: Readonly<Record<string, FactsByName>> = {
     "Unarmored Movement": [steps("Speed bonus", { 2: "+10 ft.", 6: "+15 ft.", 10: "+20 ft.", 14: "+25 ft.", 18: "+30 ft." })],
     "Deflect Missiles": [counted("Damage reduction", "1d10{+n}", { level: 1, abilities: ["dex"] })],
     "Slow Fall": [counted("Damage reduction", "{n}", { level: 5 })],
-    "Extra Attack": [TWO_ATTACKS],
     "Stunning Strike": [saveDc("wis")],
   },
   "way-of-the-open-hand": {
@@ -92,18 +88,15 @@ const FEATURE_FACTS: Readonly<Record<string, FactsByName>> = {
     "Quivering Palm": [saveDc("wis"), counted("Duration", "{n} days", { level: 1 })],
   },
   paladin: {
-    "Extra Attack": [TWO_ATTACKS],
     "Aura of Protection": [counted("Saving throw bonus", "{+n}", { abilities: ["cha"], min: 1 }), AURA_RADIUS],
     "Aura of Courage": [AURA_RADIUS],
-    "Improved Divine Smite": [steps("Extra damage", { 11: "1d8" })],
   },
   "oath-of-devotion": {
     "Channel Divinity: Sacred Weapon": [counted("Attack bonus", "{+n}", { abilities: ["cha"], min: 1 })],
     "Channel Divinity: Turn the Unholy": [saveDc("cha")],
     "Aura of Devotion": [AURA_RADIUS],
   },
-  ranger: { "Extra Attack": [TWO_ATTACKS], "Foe Slayer": [counted("Attack or damage bonus", "{+n}", { abilities: ["wis"] })] },
-  hunter: { "Colossus Slayer": [steps("Extra damage", { 3: "1d8" })] },
+  ranger: { "Foe Slayer": [counted("Attack or damage bonus", "{+n}", { abilities: ["wis"] })] },
   rogue: { "Sneak Attack": [{ label: "Extra damage", steps: [{ from: 1, value: "{n}d6" }], number: halfLevel }] },
   thief: { "Second-Story Work": [extraJump("dex")] },
   sorcerer: {

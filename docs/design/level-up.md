@@ -4,7 +4,7 @@ title: Level up spec
 description: The settled design of Level up - the button on the sheet and in each class block of the builder, the popup with a page for each kind of choice, hit points, the replacement of a known spell or an invocation, the Summary with everything that changes on the sheet, the note with Undo, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, builder, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-581/map-level-up-wizard
 sources:
   - id: orc-581
@@ -76,8 +76,9 @@ mark**, **Play state** and **Sheet change**.
 In this document, the **popup** is the Level up popup, and a **page** is
 one page of the popup. The **draft** is the character with the new level
 and the picks made so far. The **new level** is the level that the popup
-adds. The **engine** is `@pubdoor/dmv`, and the **port** is the 2014 rules
-port in `packages/engine`, whose spec is the
+adds. The **engine** is `@pubdoor/dmv`, which makes the draft and its
+choices. The **port** is the 2014 rules port in `packages/engine`, which
+builds the sheets that the Summary compares. Its spec is the
 [2014 engine spec](2014-engine.md).
 
 # Scope

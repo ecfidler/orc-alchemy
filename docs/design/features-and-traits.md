@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Features and traits spec
-description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, the engine release that gives each feature its option path, what 2024 needs, and the run order of the build tickets.
+description: The settled design of the Features & traits box of the character sheet - resources with options and costs, groups of options, the tabs by Feature source, closed entries, the box that scrolls, the organization that the user makes, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-446/map-features-and-traits
 sources:
   - id: orc-446
@@ -80,9 +80,9 @@ also defines **Use bubble**, **Uses**, **Interactivity**, **Play state**,
 In this document, an **entry** is a feature entry. The **box** is the
 Features & traits box of the sheet. A **pick** is an option that the
 player picked in a selection of the builder, for example one Eldritch
-Invocation. The **engine** is `@pubdoor/dmv`. The engine field
-`option-path` has the word "option" in the sense of the builder: one
-choice of a selection.
+Invocation. The **engine** is the 2014 engine of `packages/engine`, which
+builds the sheet of a 2014 character
+([2014 engine spec](2014-engine.md)).
 
 # Scope
 
@@ -92,8 +92,6 @@ choice of a selection.
 * The first build has resources for the 12 SRD classes with their SRD
   subclasses, and for the classes and subclasses of a pack. A feat or a
   race cannot hold a resource or spend from one.
-* The engine changes in one release. See
-  [The engine release](#the-engine-release).
 * The builder preview and each other read-only sheet show the box with
   its tabs. Their controls change nothing in the record. The box there
   has no footer.
@@ -179,6 +177,9 @@ fact: a label with its value, on one line under the text, as the facts of
 a resource (ORC-543). Sneak Attack shows "Extra damage 6d6", and Turn
 Undead shows "Save DC 15".
 
+* A value that is the same at each level and for each character is not a
+  fact. The text gives it. A paladin thus has no fact "Attacks" on Extra
+  Attack, and a fighter has one, because it grows from 2 to 4.
 * The facts come from the engine
   ([2014 engine § The facts of a feature](2014-engine.md#the-facts-of-a-feature)).
   The app computes none.
@@ -195,6 +196,10 @@ Scenarios:
   Attack has the fact "Extra damage" with "6d6".
 * **Given** a level 5 fighter, **when** the user closes Extra Attack,
   **then** its text and the fact "Attacks" do not show.
+* **Given** a level 10 cleric, **when** the sheet opens, **then** Divine
+  Intervention has the fact "Chance of success" with "10%".
+* **Given** a level 5 wizard, **when** the sheet opens, **then** Arcane
+  Recovery has the fact "Max slot levels to recover" with "3".
 
 ## The entries left out
 
@@ -218,52 +223,26 @@ Scenarios:
 * **Given** a level 1 wizard, **when** the sheet opens, **then** Features &
   traits has no "Spellcasting".
 
-## The option path
-
-The engine writes the path of the option that gave a feature, in the
-field `option-path` of each feature of the four lists (`traits`,
-`actions`, `bonus-actions`, `reactions`).[^orc-461] The path is a list of
-keys.
-
-| Feature | Path |
-|---|---|
-| A class feature on the class | `class, fighter` |
-| A class feature of a level | `class, fighter, levels, level-2` |
-| A subclass feature | `class, wizard, levels, level-2, arcane-tradition, school-of-evocation` |
-| A pick | `class, warlock, eldritch-invocations, agonizing-blast` |
-| A pick below a level | `class, warlock, levels, level-3, pact-boon, pact-of-the-tome` |
-| A pick below a subclass | `class, ranger, levels, level-3, ranger-archetype, hunter, hunters-prey, colossus-slayer` |
-| A race feature, a subrace feature | `race, elf` and `race, elf, subrace, dark-elf-drow-` |
-| A background feature | `background, acolyte` |
-| A feat | `feats, keen-mind` |
-| A magic item | `other-magic-items, alchemy-jug` |
-
-A pack and the custom content of one character give paths of the same
-forms. One module of the app reads the path. No other code reads it.
-
 ## The Feature source
 
-The first key of the path gives the kind of the Feature source.
+The start of the id of a feature gives the kind of its Feature source.
 
-| First key | Kind | Key of the source |
+| Start of the id | Kind | Key of the source |
 |---|---|---|
-| `class` | Class | The second key of the path, the class key |
-| `race` | Race | None |
+| `class/<class key>` | Class | The class key |
+| `subclass/<class key>/<subclass key>` | Class | The class key |
+| `race` or `subrace` | Race | None |
 | `background` | Background | None |
-| `feats` | Feat | The second key of the path, the feat key |
-| `magic-weapons`, `magic-armor` or `other-magic-items` | Item | The identity of the item: the list and the key of the path, for example `other-magic-items/boots-of-levitation` |
-| Each other key, or no path | Other | None |
+| `feat/<feat key>` | Feat | The feat key |
+| Another start, when an item of the inventory gives the feature | Item | The identity of the item, for example `other-magic-items/boots-of-levitation` |
+| Another start | Other | None |
 
-* A subclass feature has the kind Class and the key of its class. The
-  subclass key is equal to the subclass of that class in `built`. The
-  source keeps it as a second value, which no id uses.
-* A subrace feature has the kind Race.
+* The source of a subclass feature keeps the subclass key as a second
+  value.
 * A feat has the kind Feat, also when a class level or a race gave the
   pick, and when it is a custom feat.
-* A feature of a magic item has the kind Item. Its entry is in the
-  Items tab
+* The entry of a magic item is in the Items tab
   ([Inventory § The entries of an item](inventory.md#the-entries-of-an-item)).
-* The new Breath Weapon action of the engine release has the kind Race.
 
 ## The id of a feature
 
@@ -298,27 +277,14 @@ own. See [Groups](#groups).
 
 ## The level of a feature
 
-The order of a class tab needs the level of each class feature. The app
-takes the first of these that gives a value.[^orc-461]
+The order of a class tab needs the level of each class feature. The
+engine gives it: the level of the class or subclass record that has the
+feature.
 
-1. The `level` field of the feature. A pack feature always has it.
-2. For a pick, the level of its selection in the SRD data of the app
-   (see [The SRD resources](#the-srd-resources)).
-3. The level in the path. It is the `level-N` key nearest to the end.
-4. Level 1, when the feature is on the class option (`class, <key>`).
-
-A feature of a different kind, and a pick of a pack selection that is on
-the class option, have no level.
-
-* Rule 3 gives a wrong level for 8 SRD subclass features, because the
-  path has the level of the subclass pick. The engine release adds a
-  `level` to them: Channel Divinity: Preserve Life, Nature's Ward,
-  Survivor, Aura of Devotion, Holy Nimbus, Elemental Affinity, Dragon
-  Wings and Draconic Presence.
-* The SRD data of the app holds the level of these selections: Fighting
-  Style (fighter 1, paladin 2, ranger 2), Metamagic (3), Eldritch
-  Invocations (2), Defensive Tactics (7), Multiattack (11) and Superior
-  Hunter's Defense (15).
+* A pick has the level of its selection. When a class gives the
+  selection at more than one level, as Metamagic at 3, 10 and 17, each
+  pick has the lowest of them.
+* A feature of a race, a background, a feat or an item has no level.
 
 ## The 2024 mapping
 
@@ -347,7 +313,7 @@ each other count with no options stay a plain use.[^orc-450]
 | Part | Rule |
 |---|---|
 | Key | Unique in its class, for example `ki` in the class `monk`. The key does not change when the name changes. |
-| Name and text | A pack resource has its own. An SRD resource takes them from the engine feature that it replaces. |
+| Name and text | A pack resource has its own. An SRD resource has a name in its record, and takes its text from the feature that it replaces. |
 | Unit name | The name of one unit and of more than one: "ki point" and "ki points". With no unit name, the unit is "use" and "uses". |
 | Level | The class level that gives the resource. |
 | Amount | A number, an ability modifier, a level times a number, the proficiency bonus times a number, or a table by level. A value of the table is a number or Unlimited. |
@@ -356,10 +322,11 @@ each other count with no options stay a plain use.[^orc-450]
 | Facts by level | A list of facts. A fact has a label and a short value for each level step, for example "Max CR" with "1/4", "1/2" and "1". Optional. |
 | Options | The features and the picks that the resource lists. A resource with no option is permitted. |
 
-One function of the app computes the amount, the die and the facts of a
-resource. Its inputs are the class level, the ability modifiers and the
-proficiency bonus of the built character. The level is the level of the
-class of the resource. The engine does no work for a resource.
+The engine computes the amount, the die, the facts and the rest rules of
+each resource of the character, SRD or pack (`Built2014.resources`). The
+inputs are the class level, the ability modifiers and the proficiency
+bonus. The level is the level of the class of the resource. The app adds
+the heading and the group (`resources/sheet-resources.ts`).
 
 ## An option and its cost
 
@@ -386,13 +353,10 @@ resource lists.
 
 ## The SRD resources
 
-The app holds the resource data of the SRD classes in one data file,
-`packages/app/src/resources/srd-resources.json`.[^orc-452] The file has
-one record for each resource, in the shape of
+The SRD 5.1 content of the engine has one record for each resource, in
+its class, in the shape of
 [The parts of a resource](#the-parts-of-a-resource). A record also names
-the engine feature that it replaces, by its Feature source and its engine
-name. It names each option in the same way. A record uses the spelling of
-the engine.
+the feature that it replaces and its options.
 
 | Resource | Amount, rest rules, die and facts | Options with a cost | Options with no cost |
 |---|---|---|---|
@@ -401,19 +365,17 @@ the engine.
 | Channel Divinity (cleric) | 1, 2, 3 uses at levels 2, 6, 18. Short rest. Shared count. | Turn Undead 1, Preserve Life 1 | Destroy Undead |
 | Channel Divinity (paladin) | 1 use. Short rest. Shared count. | Sacred Weapon 1, Turn the Unholy 1 | None |
 | Wild Shape (druid) | 2 uses, Unlimited at 20. Short rest. Facts: the maximum CR, the speed limit, the duration. | None in the SRD | Archdruid, Beast Spells |
-| Ki (monk) | Points equal to the monk level. Short rest. | Flurry of Blows 1, Patient Defense 1, Step of the Wind 1, Deflect Missiles 1, Stunning Strike 1, Diamond Soul 1, Quivering Palm 3, Empty Body: Invisibility 4, Empty Body: Astral Projection 8 | Perfect Self |
+| Ki (monk) | Points equal to the monk level. Short rest. Fact: the save DC. | Flurry of Blows 1, Patient Defense 1, Step of the Wind 1, Deflect Missiles 1, Stunning Strike 1, Diamond Soul 1, Quivering Palm 3, Empty Body: Invisibility 4, Empty Body: Astral Projection 8 | Perfect Self |
 | Sorcery Points (sorcerer) | Points equal to the sorcerer level. Long rest, and short rest (4) from level 20. | The Metamagic picks with their costs (Twinned Spell: the player chooses), Elemental Affinity 1, Draconic Presence 5, Flexible Casting (the player chooses) | None |
 
-* The file also lists the two features with a slot cost, and the levels
-  of the selections of
-  [The level of a feature](#the-level-of-a-feature).
+* The class records also name the two features with a slot cost.
 * A record can list all the picks of one selection as its options, with
   a cost for each pick. The Sorcery Points record lists Metamagic so.
-* **An SRD resource shows when the built character has the engine
-  feature that the record names.** The resource takes the place of that
-  feature. The feature does not show as an entry.
-* Sorcerous Restoration is only the second rest rule of Sorcery Points.
-  The engine has no entry for it, and the project adds none.
+* **An SRD resource shows when the class has the level of the record.**
+  The resource takes the place of the feature that the record names. The
+  feature does not show as an entry.
+* Sorcerous Restoration is the second rest rule of Sorcery Points. It is
+  also an entry with its text, and it has no uses.
 * Each other feature with a count keeps its use bubble. Mystic Arcanum
   has no count of its own: each arcanum has its use on the spell
   (ORC-542). Signature Spells, Divine Intervention, Relentless Rage and Overchannel
@@ -426,10 +388,16 @@ its own group with its own options, and a use in one group shows in the
 other. Only the SRD data can name a shared count. The forms have no field
 for it.
 
-**The test.** A test builds each SRD class at each level from 1 to 20,
-as `srd-classes.test.ts` does for the Compendium. It fails when a record
-names a feature that the engine does not give at that level. It also
-fails when a count differs from the SRD value that the test file holds.
+**The test.** `srd-resources.test.ts` builds each SRD class at each level
+from 1 to 20. It fails when a count, a die, a fact or a rest rule on the
+sheet differs from the SRD value that the test file holds.
+
+**The data of the homebrew forms.** The homebrew forms still read the
+resources of the SRD classes from a file of the app,
+`packages/app/src/resources/srd-resources.json`.[^orc-452] The sheet does
+not read it. The same test checks its options and costs against the
+engine. The file goes with part 3 of the cutover
+([2014 engine § Front-end workarounds removed at cutover](2014-engine.md#front-end-workarounds-removed-at-cutover)).
 
 ## A resource in a pack
 
@@ -554,10 +522,11 @@ are two kinds.[^orc-451]
 | Resource group | The resource control | The options of the resource | `resource/<class key>/<resource key>` |
 | Pick group | The name of the selection, with no text | The picks of one selection of one class | `pick/<class key>/<selection key>` |
 
-* **A pick.** A feature is a pick when its path, after the class, the
-  `levels, level-N` pairs and the subclass, ends with a selection key and
-  an option key. Only a feature of the kind Class is a pick. The name of
-  the selection comes from the selections of the evaluation.
+* **A pick.** A feature is a pick when the engine gives it a `pickGroup`,
+  or when an option of a choice in the class or subclass record gives it
+  and the class has a feature with the key of that choice. Only a feature
+  of the kind Class is a pick. The name of the group is the name of the
+  choice.
 * **A fixed option joins a group only when a resource lists it.** A
   fixed feature with no resource is a plain entry.
 * **An entry is in one group.** When a resource lists the picks of a
@@ -572,11 +541,9 @@ are two kinds.[^orc-451]
   They are two plain entries. A cleric and paladin has two Channel
   Divinity groups.
 * A Champion of level 10 has a second Fighting Style pick (Additional
-  Fighting Style). It is in the same selection as the first pick: the
-  selection of the Champion refers to the Fighting Style selection of the
-  class, and the engine keeps the two picks at one path. Both picks have
-  the path `class, fighter, fighting-style, <option key>`. They are in one
-  pick group, `pick/fighter/fighting-style`, and have level 1.[^orc-466]
+  Fighting Style). It is in the same selection as the first pick. Both
+  picks are in one pick group, `pick/fighter/fighting-style`, and have
+  level 1.[^orc-466]
 * The 2024 mapping makes no group.
 
 **The short name.** Below its heading, an option shows a short name. The
@@ -1119,7 +1086,7 @@ gets its own count, under its id.[^orc-459]
   no recharge in it.
 * The import of an old record
   ([Feature uses](sheet-interactivity.md#feature-uses), "Old records")
-  keeps its rule. It writes the old key, and the read above applies.
+  writes the counts by id under `orc-alchemy.play/spent`.
 * Two features with the same name in two classes now have two counts.
   The Channel Divinity of a cleric and paladin keeps one count, through
   the shared count of the SRD data.
@@ -1158,35 +1125,6 @@ Homebrew forms spec.
 * [Review uses page](homebrew-forms.md#review-uses-page): the resource
   row, the option row, the row that replaces a plain use, and the row of
   a selection.
-
-# The engine release
-
-One release of `@pubdoor/dmv`, a new minor version, has three
-changes.[^orc-461] [^orc-452]
-
-1. **The option path.** `collect-modifiers-2` writes the path on each
-   modifier of an option. `apply-modifiers` compares each of the four
-   lists before and after a modifier, and writes `:option-path` on each
-   map that is new and has no path. ORC-464 names the place of the patch
-   file of the trial.
-   The type `Feature` gets `"option-path"?: string[]`.
-2. **The `level` of 8 subclass features**, as
-   [The level of a feature](#the-level-of-a-feature) lists them.
-3. **The plain-use fixes of ORC-307**: Relentless Endurance, the Breath
-   Weapon action, Natural Recovery, Hurl Through Hell, Cleansing Touch,
-   Chains of Carceri, three Hunter picks and two names.
-
-* The 25 `expected.json` files of the fixtures change only by the new
-  field and by the fixes. The fixture scripts need `lein`, which the
-  cloud does not have. They run on the machine of the owner.
-* The owner publishes the release. Then one pull request in orc-alchemy
-  changes the pin, copies the fixtures again and writes the lockfile with
-  Bun 1.0.14.
-* After the pin, Breath Weapon shows in two places: the attack line in
-  the Attacks box, and the new action with its use bubble in the box.
-* Ki, Font of Inspiration, Unlimited for Rage and Wild Shape, Sorcerous
-  Restoration and the cost of Quivering Palm need no engine change. The
-  resource data of the app covers them.
 
 # On a phone
 
@@ -1435,7 +1373,6 @@ the rule "No layout shift".
 [^orc-457]: Prototype the tabs, the groups, closed entries and the box that scrolls, <https://linear.app/orc-alchemy/issue/ORC-457>
 [^orc-459]: How the app gets the source and the group of a feature: more builds in the app, or an engine patch, <https://linear.app/orc-alchemy/issue/ORC-459>
 [^orc-460]: Prototype the Resource section of the class and subclass forms, <https://linear.app/orc-alchemy/issue/ORC-460>
-[^orc-461]: Try the engine patch that writes the option path on each feature, <https://linear.app/orc-alchemy/issue/ORC-461>
 [^orc-462]: Check the suggested uses of today against the packs, and list the rule fixes, <https://linear.app/orc-alchemy/issue/ORC-462>
 [^orc-463]: Prototype how the user organizes: the order, user tabs, hidden tabs and Reset, <https://linear.app/orc-alchemy/issue/ORC-463>
 [^orc-466]: Give each feature on the sheet a Feature source, an id, a level, a type and a pick group, <https://linear.app/orc-alchemy/issue/ORC-466>

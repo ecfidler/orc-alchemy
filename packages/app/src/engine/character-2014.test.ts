@@ -9,16 +9,12 @@ import { characterContent, saveCopy } from "./custom.ts";
 import { srdRaceRecord } from "./custom-race.ts";
 import { type Content, engine, type Homebrew, loadEngine, type StrictEntity } from "./engine.ts";
 import { engine2014, type PlayState } from "./engine-2014.ts";
+import { withOldSpent, withStored } from "./test-play.ts";
 import { RACE_TYPE, withHillDwarf, wizard1 } from "./test-races.ts";
 
 const fixtures = join(import.meta.dirname, "../../../../fixtures");
 const text = (file: string) => readFileSync(join(fixtures, file), "utf8");
 const strictOf = (name: string): StrictEntity => JSON.parse(text(`characters/${name}.strict.json`));
-const VALUES = "~:orcpub.entity.strict/values";
-type Values = Record<string, unknown>;
-const valuesOf = (entity: StrictEntity) => ((entity as unknown as Record<string, object>)[VALUES] ?? {}) as Values;
-const withValues = (entity: StrictEntity, values: Values) =>
-  ({ ...(entity as object), [VALUES]: { ...valuesOf(entity), ...values } }) as unknown as StrictEntity;
 
 /** The hit points in the record: undefined for full hit points. */
 const storedHitPoints = (entity: StrictEntity) => strictValues(entity)["~:orcpub.dnd.e5.character/current-hit-points"];
@@ -73,18 +69,19 @@ describe("the play state that withPlay writes is the play state that characterOf
     const rested: PlayState = { ...play, currentHp: read.built.maxHitPoints, spent: {}, slotsSpent: { regular: {}, pact: 0 }, hitDiceSpent: {}, exhaustion: 0 };
     const back = withPlay(engine(), written, rested, read);
     expect(characterOf(back, content).play).toEqual(rested);
-    expect(storedHitPoints(back)).toBeUndefined();
+    // With a missing race or feat, the maximum is not known, and full hit points are a number. With no class there is no maximum.
+    expect(storedHitPoints(back)).toBe(read.hasLimits || read.built.maxHitPoints === 0 ? undefined : read.built.maxHitPoints);
     // No write changes the entity that it starts from.
     expect(JSON.stringify(entity)).toBe(before);
   });
 });
 
 test("withPlay writes only the keys whose value changes, and gives the same entity when none does", () => {
-  const entity = withValues(strictOf("fighter-20"), { "~:orc-alchemy.play/ac-pick": { "~:armor": "~:plate" } });
+  const entity = withStored(strictOf("fighter-20"), "orc-alchemy.play/ac-pick", { "~:armor": "~:plate" });
   const character = characterOf(entity);
   expect(withPlay(engine(), entity, { ...character.play }, character)).toBe(entity);
   const hurt = withPlay(engine(), entity, { ...character.play, tempHp: 4 }, character);
-  expect(valuesOf(hurt)).toEqual({ ...valuesOf(entity), "~:orc-alchemy.play/temp-hit-points": 4 });
+  expect(strictValues(hurt)).toEqual({ ...strictValues(entity), "~:orc-alchemy.play/temp-hit-points": 4 });
 });
 
 test("full hit points have no number, and the maximum that exhaustion halves has one", () => {
@@ -103,13 +100,11 @@ test("full hit points have no number, and the maximum that exhaustion halves has
 });
 
 test("the spent counts are written by the ids of the engine, and the old key goes", () => {
-  const old = withValues(strictOf("fighter-20"), {
-    "~:orc-alchemy.play/uses-spent": { "~:orcpub.dnd.e5.units/rest": { "Action Surge": 1 } },
-  });
+  const old = withOldSpent(strictOf("fighter-20"), "orcpub.dnd.e5.units/rest", "Action Surge", 1);
   const character = characterOf(old);
   expect(character.play.spent).toEqual({ "class/fighter/action-surge": 1 });
   const spent = { ...character.play.spent, "class/fighter/second-wind": 1 };
-  const values = valuesOf(withPlay(engine(), old, { ...character.play, spent }, character));
+  const values = strictValues(withPlay(engine(), old, { ...character.play, spent }, character));
   expect(values["~:orc-alchemy.play/spent"]).toEqual(spent);
   expect(values).not.toHaveProperty("~:orc-alchemy.play/uses-spent");
 });

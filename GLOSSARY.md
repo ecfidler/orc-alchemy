@@ -63,9 +63,15 @@ _Avoid_: Simple use, basic use, counter
 **Resource**:
 A count or a pool of a class or a subclass, together with the options that
 spend from it, for example Ki or Channel Divinity. It has a name for one
-unit, an amount and rest rules, and it can have a die and facts by level.
+unit, an amount and rest rules, and it can have a die and facts.
 On the sheet it is a group with a count.
 _Avoid_: Pool (a pool is a count above 8), tracker, class resource, counter
+
+**Fact**:
+A label with a value that a feature or a resource gives this character, for
+example "Extra damage 6d6" or "Max CR 1/2". It changes with the level or
+with a number of the character. A value that never changes is in the text.
+_Avoid_: Stat, detail, property
 
 **Cost**:
 What a feature spends when the player uses it: a number of units of a
@@ -207,6 +213,12 @@ _Avoid_: Edit (the builder edits), quick edit, sheet edit
 A spell slot that the character has used and that a rest gives back. A
 filled circle shows it, or a filled diamond for a Pact Magic slot.
 _Avoid_: Used slot, expended slot, slots-used (the stored key only)
+
+**Slot recovery**:
+A feature that gives back spent slots at a short rest, up to a number of
+slot levels, one time until it recharges: Arcane Recovery or Natural
+Recovery.
+_Avoid_: Slot regain, recharge (of a slot)
 
 **Prepare count**:
 The number of spells that a class has prepared and its limit, for example

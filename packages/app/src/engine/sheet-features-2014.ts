@@ -1,28 +1,29 @@
 // The features of the 2014 sheet, from the character of the new engine (character-2014.ts): their identity, their uses,
 // the entries that the sheet leaves out, and the special attacks (docs/design/features-and-traits.md).
 import type { Character2014 } from "./character-2014.ts";
-import type { Built2014, Feature2014 } from "./engine-2014.ts";
+import { type Built2014, engine2014, type Feature2014 } from "./engine-2014.ts";
 import type { FeatureSource, SheetFeatureGroup, SheetFeatureType } from "./feature-identity.ts";
+import { pickGroup } from "./feature-path.ts";
 import type { Sheet, SheetFeature } from "./sheet.ts";
-import { type FeatureSection, recharge, type SheetUses } from "./sheet-features.ts";
+import { type FeatureSection, recharge, type SheetUses, TYPE_OF_SECTION } from "./sheet-features.ts";
 import { classRecordsOf } from "./sheet-records.ts";
 import { bonusStr, byName, featureText, keyToName, nameOf, sentence } from "./sheet-text.ts";
 
-/** The section and the type of the features of each section of the engine. */
-const SECTIONS: Record<Feature2014["section"], { section: FeatureSection; type: SheetFeatureType }> = {
-  action: { section: "actions", type: "action" },
-  "bonus-action": { section: "bonusActions", type: "bonus action" },
-  reaction: { section: "reactions", type: "reaction" },
-  trait: { section: "traits", type: "none" },
+/** The section of the sheet for each section of the engine. */
+const SECTIONS: Record<Feature2014["section"], FeatureSection> = {
+  action: "actions",
+  "bonus-action": "bonusActions",
+  reaction: "reactions",
+  trait: "traits",
 };
 
 /** The type of the feature that a resource replaces, or none. */
-export const featureTypeOf = (feature: Feature2014 | undefined): SheetFeatureType => (feature ? SECTIONS[feature.section].type : "none");
+export const featureTypeOf = (feature: Feature2014 | undefined): SheetFeatureType => (feature ? TYPE_OF_SECTION[SECTIONS[feature.section]] : "none");
 
 /** The last part of an id: the key of the feature in its record. */
 const keyOf = (id: string) => id.slice(id.lastIndexOf("/") + 1);
 /** The class key of the id of a class or a subclass feature: `class/<class key>/…`, `subclass/<class key>/<subclass key>/…`. */
-const classKeyOf = (id: string) => (/^(?:sub)?class\//.test(id) ? id.split("/")[1] : undefined);
+export const classKeyOf = (id: string) => (/^(?:sub)?class\//.test(id) ? id.split("/")[1] : undefined);
 
 /** The Feature source that an id of the engine gives. A feature of a magic item has the key of its item as the source. */
 function sourceOf({ id, source }: Pick<Feature2014, "id" | "source">, { inventory }: Built2014): FeatureSource {
@@ -123,9 +124,10 @@ function featureRules(character: Character2014): FeatureRules {
 
   const groupOf = (feature: Feature2014): SheetFeatureGroup | undefined => {
     const classKey = classKeyOf(feature.id);
-    const choice = classKey === undefined ? undefined : choiceOf(classKey, feature);
+    if (classKey === undefined) return undefined;
+    const choice = choiceOf(classKey, feature);
     if (choice === undefined || (feature.pickGroup === undefined && !hasHeading(feature, choice.key))) return undefined;
-    return { kind: "pick", id: `pick/${classKey}/${choice.key}`, key: choice.key, name: choice.name };
+    return pickGroup(classKey, choice);
   };
   const headings = new Set(
     built.features.flatMap((feature) => {
@@ -164,20 +166,16 @@ function featureRules(character: Character2014): FeatureRules {
 export function toFeatureSections(character: Character2014): Sheet["features"] {
   const { built, play } = character;
   const { groupOf, isShown, levelOf } = featureRules(character);
-  const costs = new Map(
-    built.spellcasting.flatMap(({ specialSpells }) =>
-      specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : [])),
-    ),
-  );
+  const invocationUses = engine2014().invocationUses2014(built);
   const toFeature = (feature: Feature2014): SheetFeature => {
-    const { id, facts, uses = costs.get(id) } = feature;
+    const { id, facts, uses = invocationUses.get(id) } = feature;
     const source = sourceOf(feature, built);
     const group = groupOf(feature);
     return {
       id,
       source,
       level: levelOf(feature),
-      type: SECTIONS[feature.section].type,
+      type: featureTypeOf(feature),
       ...(group && { group }),
       name: nameOf(feature),
       text: featureText(feature.text),
@@ -186,7 +184,7 @@ export function toFeatureSections(character: Character2014): Sheet["features"] {
     };
   };
   const shown = built.features.filter(isShown);
-  const list = (section: FeatureSection) => byName(shown.filter((feature) => SECTIONS[feature.section].section === section).map(toFeature));
+  const list = (section: FeatureSection) => byName(shown.filter((feature) => SECTIONS[feature.section] === section).map(toFeature));
   return { actions: list("actions"), bonusActions: list("bonusActions"), reactions: list("reactions"), traits: list("traits") };
 }
 

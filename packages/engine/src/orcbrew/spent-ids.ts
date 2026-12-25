@@ -4,7 +4,7 @@
 // Spec: docs/design/2014-engine.md ("Play-state schema" and "Legacy DMV
 // character and magic-item import/export").
 
-import { classSpellCountId, ownCountFeatures2014, playCounts } from "../play/counts.ts";
+import { classSpellCountId, invocationUses2014, ownCountFeatures2014, playCounts } from "../play/counts.ts";
 import type { Built2014, Feature2014 } from "../rules2014/built.ts";
 import { type Content2014, findRecord2014 } from "../rules2014/content.ts";
 import { itemCountId2014 } from "../rules2014/item-facts.ts";
@@ -59,11 +59,8 @@ function oldNamesOf({ id, name, pickGroup }: Pick<Feature2014, "id" | "name" | "
 
 /** The features that are not one of the resources, each with its uses. */
 function featureCounts(built: Built2014): SpentCount[] {
-  // An invocation that casts a spell has its uses on the spell.
-  const costs = new Map(
-    built.spellcasting.flatMap((c) => c.specialSpells.flatMap(({ invocationCost: cost }) => (cost ? [[cost.featureId, cost.uses] as const] : []))),
-  );
-  return ownCountFeatures2014(built).map(({ id, name, pickGroup, uses = costs.get(id) }) => {
+  const invocationUses = invocationUses2014(built);
+  return ownCountFeatures2014(built).map(({ id, name, pickGroup, uses = invocationUses.get(id) }) => {
     const [prefix = "", owner = ""] = id.split("/");
     return {
       id,

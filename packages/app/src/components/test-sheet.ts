@@ -9,6 +9,7 @@ import { NO_DISADVANTAGE } from "../engine/conditions.ts";
 import { engine, type Homebrew, loadEngine } from "../engine/engine.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import { loadSpellContent } from "../engine/spells.ts";
+import { VALUES } from "../engine/strict.ts";
 import { useHomebrew } from "../state/homebrew.ts";
 
 /** Adds the hooks of a sheet test file: the SRD spells load first, and each test ends with a clean page and state. */
@@ -152,7 +153,6 @@ export const orcbrewOf = (name: string): Homebrew => engine().parseOrcbrew(fixtu
 export const expectedOf = (name: string) => fixture(`${name}.expected.json`);
 export const strictOf = (name: string) => fixture(`${name}.strict.json`);
 
-const VALUES = "~:orcpub.entity.strict/values";
 /**
  * The entity with no worn pair stored, and with the stored AC pick `pick` of a character saved before ORC-557; undefined
  * for no pick.

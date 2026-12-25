@@ -4,7 +4,7 @@ title: Inventory spec
 description: The settled design of the items of a character - the Equipment box of the sheet with the equipped items first, the Inventory popup with its list, item panel and list to add from, equipped and attuned, the custom item, item notes, the uses of an item and their source, consumable items, the Items tab of Features & traits, weight, carrying capacity and coins, the record, what 2024 needs, and the run order of the build tickets.
 tags: [design, sheet, play-state, homebrew, compendium]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T06:36:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-519/map-items-panel-redesign
 sources:
   - id: orc-519
@@ -94,9 +94,9 @@ defines **Interactivity**, **Uses**, **Option**, **Use bubble**, **Resource**, *
 
 In this document, the **box** is the Equipment box of the sheet. The
 **popup** is the Inventory popup. The **panel** is the item panel of the
-popup. The **engine** is `@pubdoor/dmv`, which builds a 2014 character
-today. The **port** is the 2014 rules port in `packages/engine`, whose
-spec is the [2014 engine spec](2014-engine.md).
+popup. The **engine** is `@pubdoor/dmv`, which the Inventory still uses
+for a 2014 character. The **port** is the 2014 rules port in
+`packages/engine`, which builds the sheet. Its spec is the [2014 engine spec](2014-engine.md).
 
 The **identity** of an item is a term of this spec only. See
 [The identity of an item](#the-identity-of-an-item).
@@ -1149,8 +1149,8 @@ while its item is equipped.[^orc-527]
   is later work.
 * **The 25 entries with no count** move from the Other tab to the Items
   tab. Their Feature source has the kind Item, and its key is the
-  identity of the item. The option path of the entry gives it: the first
-  key is a magic item list.
+  identity of the item
+  ([Features and traits § The Feature source](features-and-traits.md#the-feature-source)).
 
 # Rests and Dawn
 
@@ -1364,8 +1364,8 @@ document:
 
 * § The app tabs: the tab Items, after Feats, before Other.
 * § The All tab: a sixth section "Items", after Resources.
-* § The Feature source: the kind Item, for an entry whose path starts
-  with a magic item list. The line "A feature of a magic item has the
+* § The Feature source: the kind Item, for an entry that a magic item
+  gives. The line "A feature of a magic item has the
   kind Other" goes.
 * § The status toast: the toast of a cost button of an item has the name
   of the item first, and the unit "charge".

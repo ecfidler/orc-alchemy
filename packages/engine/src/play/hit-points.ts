@@ -4,7 +4,7 @@
 
 import type { PlayedCharacter } from "./character.ts";
 import { concentrationSaveDc } from "./concentration.ts";
-import { currentHitPoints, isDead, maxHitPointsAt } from "./conditions.ts";
+import { currentHitPoints, hasHitPoints, isDead, maxHitPointsAt } from "./conditions.ts";
 import { wholeNumber } from "./numbers.ts";
 import { type DeathSaves, MAX_DEATH_SAVES, NO_DEATH_SAVES, type PlayState } from "./state.ts";
 
@@ -41,8 +41,8 @@ function damageOutcome(
   const current = currentHitPoints(play, character);
   const max = maxHitPointsAt(character, play.exhaustion);
   if (left === 0 || left < current) return { outcome: "hurt", deathSaves };
-  if (isDead(play)) return { outcome: "hurt", deathSaves };
-  if (max > 0 && left - current >= max) return { outcome: "instant-death", deathSaves: { successes: 0, failures: MAX_DEATH_SAVES } };
+  if (isDead(play) || !hasHitPoints(character)) return { outcome: "hurt", deathSaves };
+  if (left - current >= max) return { outcome: "instant-death", deathSaves: { successes: 0, failures: MAX_DEATH_SAVES } };
   if (current > 0) return { outcome: "down", deathSaves };
   const failures = Math.min(MAX_DEATH_SAVES, deathSaves.failures + (critical ? 2 : 1));
   const stable = deathSaves.successes >= MAX_DEATH_SAVES;
@@ -58,9 +58,9 @@ export function damage(play: PlayState, amount: number, character: PlayedCharact
   const fromTemp = Math.min(play.tempHp, hit);
   const left = hit - fromTemp;
   const { outcome, deathSaves } = damageOutcome(play, left, critical, character);
-  const currentHp = left === 0 ? play.currentHp : Math.max(0, currentHitPoints(play, character) - left);
+  const currentHp = left === 0 || !hasHitPoints(character) ? play.currentHp : Math.max(0, currentHitPoints(play, character) - left);
   const spell = play.concentration;
-  const ends = currentHp === 0;
+  const ends = hasHitPoints(character) && currentHp === 0;
   return {
     play: { ...play, currentHp, tempHp: play.tempHp - fromTemp, deathSaves, concentration: ends ? null : spell },
     outcome,
@@ -77,8 +77,9 @@ export function heal(play: PlayState, amount: number, character: PlayedCharacter
   return setHitPoints(play, currentHitPoints(play, character) + healed, character);
 }
 
-/** Sets the hit points, at most to the maximum. Above 0 clears the death saves, and 0 ends concentration. */
+/** Sets the hit points, at most to the maximum. Above 0 clears the death saves, and 0 ends concentration. A character with no maximum does not change. */
 export function setHitPoints(play: PlayState, amount: number, character: PlayedCharacter): PlayState {
+  if (!hasHitPoints(character)) return play;
   const currentHp = Math.min(maxHitPointsAt(character, play.exhaustion), wholeNumber(amount));
   return currentHp > 0 ? { ...play, currentHp, deathSaves: NO_DEATH_SAVES } : { ...play, currentHp, concentration: null };
 }

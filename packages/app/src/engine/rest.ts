@@ -203,8 +203,8 @@ const slotsRow = (level: number, change: number): RestRow => ({ key: `slots ${le
 const pactRows = ({ slotsSpent: { pact } }: PlayState): RestRow[] => (pact > 0 ? [{ key: "pact slots", label: "Pact Magic slots", change: signed(pact) }] : []);
 
 /** The change of the dice left of a size, and of the slots left of a level. */
-const diceChange = (before: PlayState, after: PlayState, die: number) => (before.hitDiceSpent[dieName(die)] ?? 0) - (after.hitDiceSpent[dieName(die)] ?? 0);
-const slotsChange = (before: PlayState, after: PlayState, level: number) => (before.slotsSpent.regular[level] ?? 0) - (after.slotsSpent.regular[level] ?? 0);
+const diceBack = (before: PlayState, after: PlayState, die: number) => (before.hitDiceSpent[dieName(die)] ?? 0) - (after.hitDiceSpent[dieName(die)] ?? 0);
+const slotsBack = (before: PlayState, after: PlayState, level: number) => (before.slotsSpent.regular[level] ?? 0) - (after.slotsSpent.regular[level] ?? 0);
 
 /**
  * The rows of the list "This rest will change" of a Short rest. The set of
@@ -225,12 +225,12 @@ export function shortRestRows(rest: ShortRest, picks: ShortRestPicks): RestRow[]
     ...(canHeal(rest)
       ? [
           { key: "hit points", label: "Hit points", change: healed ? `${arrow(currentOf(character), after.currentHp)} / ${maxOf(play, character)}` : null },
-          ...hitDiceOf(play, character).flatMap(({ die, left }) => (left > 0 ? [hitDiceRow(die, diceChange(play, after, die))] : [])),
+          ...hitDiceOf(play, character).flatMap(({ die, left }) => (left > 0 ? [hitDiceRow(die, diceBack(play, after, die))] : [])),
         ]
       : []),
     ...pactRows(play),
     ...rest.uses.map(useRow),
-    ...levels.map((level) => slotsRow(level, slotsChange(play, after, level))),
+    ...levels.map((level) => slotsRow(level, slotsBack(play, after, level))),
     ...recoveries.map((recovery) => ({ key: `recovery ${recovery.featureId}`, label: recovery.name, change: isSpent(recovery) ? signed(-1) : null })),
   ];
 }
@@ -319,11 +319,11 @@ export function longRestRows(rest: LongRest, { ate }: Pick<LongRestPicks, "ate">
         ]
       : []),
     ...(play.tempHp > 0 ? [{ key: "temp hit points", label: "Temporary hit points", change: arrow(play.tempHp, after.tempHp) }] : []),
-    ...character.built.spellSlots.map((_, i) => slotsRow(i + 1, slotsChange(play, after, i + 1))).filter(({ change }) => change !== null),
+    ...character.built.spellSlots.map((_, i) => slotsRow(i + 1, slotsBack(play, after, i + 1))).filter(({ change }) => change !== null),
     ...pactRows(play),
     ...rest.uses.map(useRow),
     ...hitDiceOf(play, character)
-      .map(({ die }) => hitDiceRow(die, diceChange(play, after, die)))
+      .map(({ die }) => hitDiceRow(die, diceBack(play, after, die)))
       .filter(({ change }) => change !== null),
     ...(successes > 0 || failures > 0 ? [{ key: "death saves", label: "Death saves", change: "cleared" }] : []),
     ...(play.concentration !== null ? [{ key: "concentration", label: "Concentration", change: "cleared" }] : []),
@@ -360,4 +360,4 @@ function afterRest(play: PlayState, character: Character2014, action: RestAction
 /** A rest that the user finished, with all its changes together. */
 export const restChange =
   (action: RestAction): PlayAction =>
-  (play, character) => ({ play: afterRest(play, character, action), status: `${REST_NAMES[action.kind]} finished.` });
+  (play, character) => ({ play: afterRest(play, character, action), status: `${REST_NAMES[action.kind]} finished.`, clearsSlots: action.kind === "long" });

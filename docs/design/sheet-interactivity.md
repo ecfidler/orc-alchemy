@@ -4,7 +4,7 @@ title: Sheet interactivity spec
 description: The settled design of the play controls on the character sheet - hit points, temporary hit points and death saves, hit dice, recorded feature uses, the Rest button with Short rest, Long rest and Dawn, the Cast button of the spell view, the concentration mark, conditions, exhaustion, inspiration, the Show AC for menu and the ability highlight - with the record of the play state and the run order of the build tickets.
 tags: [design, sheet, play-state]
 status: stable
-generated: { by: claude-code/agent, at: 2026-12-25T09:00:00Z }
+generated: { by: claude-code/agent, at: 2026-12-25T09:12:00Z }
 resource: https://linear.app/orc-alchemy/issue/ORC-295/map-sheet-interactivity
 sources:
   - id: orc-295
@@ -70,16 +70,19 @@ at the top of the right column of the sheet.
 
 # Scope
 
-* This document is for a 2014 character, which the engine `@pubdoor/dmv`
-  builds. A 2024 character keeps the sheet of today.
+* This document is for a 2014 character. The 2014 engine of
+  `packages/engine` builds its sheet
+  ([2014 engine spec](2014-engine.md)). A 2024 character keeps the sheet of today.
 * The builder preview shows the play state, but its controls cannot
   change. The preview has no Rest button. Its Hit points box has no
   Temporary part, and it has no Death saves box (ORC-245).
-* This project does not change the engine. Engine 0.6.0 (ORC-307) gives
-  Breath Weapon and Relentless Endurance their uses. Ki and Font of
-  Inspiration get their uses from the resource data of the app (see the
-  [Features and traits spec](features-and-traits.md)). The race spells
-  of the tiefling and the drow have uses of their own (ORC-494): see
+* The engine gives each count of the sheet: the uses of a feature, such
+  as Breath Weapon and Relentless Endurance, and the resources, such as
+  Ki. Font of Inspiration has no count: it adds the short rest to Bardic
+  Inspiration (see the
+  [Features and traits spec](features-and-traits.md#the-srd-resources)).
+  The race spells of the tiefling and the drow have uses of their own
+  (ORC-494): see
   [A spell with its own uses](#a-spell-with-its-own-uses).
 
 # General rules
@@ -242,10 +245,21 @@ The writers of the keys are in `packages/app/src/engine/`: `play.ts`,
 
 A reader accepts a value that is not valid and gives the empty state for
 it. A count above its limit reads as the limit. A writer writes the empty
-state as the table says, so that the record stays small.
+state as the table says, so that the record stays small. It writes only
+the counts that the action changed. Each other stored count stays, also
+one above its limit or one of a class that is not there. A long rest
+gives back every spell slot, so it clears the slots of each level.
+
+Scenarios:
+
+* **Given** a level 11 fighter with a stored count of 3 for Second Wind,
+  **when** the user spends Action Surge, **then** the stored count of
+  Second Wind is still 3.
+* **Given** a spent d6 of a class whose pack is off, **when** the user
+  regains a d10, **then** the record still has the spent d6.
 
 **Spent uses.** The key of the map is the id of the feature as a
-string, for example `"class/cleric/Channel Divinity"`.
+string, for example `"class/fighter/second-wind"`.
 [The record](features-and-traits.md#the-record) of the Features and
 traits spec gives the ids. The reader keeps an id that no feature has
 now.
@@ -328,6 +342,9 @@ vulnerability. The app does not apply them.
   and stops at the maximum.
 * When the result is the maximum, the app writes `null`, which is full.
 * Heal clears the two death save counts.
+* Healing 0 hit points changes nothing, and the death save counts stay.
+  SRD 5.1 clears them when the character regains any hit points. The
+  status toast says "0 healed."
 
 **Set HP** writes the amount as the current hit points. An amount above
 the maximum writes `null`. An amount above 0 clears the death save
@@ -383,6 +400,10 @@ that shows.
 * The app writes `null` (full) only at the engine value. At a halved
   maximum, Heal, Set HP and a rest write the number, so that the hit
   points do not come back when the level goes down.[^orc-323]
+* When a class of the character is missing, for example because its pack
+  is off, the maximum is too low. The app then never writes `null`.
+  With no class at all the maximum is 0, and no action changes the hit
+  points.
 
 # Death saves
 
@@ -484,10 +505,9 @@ and an ink slash on a spent circle. The app now records the spent uses.
 * **Old records.** The old app keeps spent uses under
   `orcpub.dnd.e5.character/features-used`, as strings of the form
   `"<name>-<i>"`. When the app imports a character that has this key and
-  no `uses-spent` key, it makes the counts from the strings one time.
-  It writes them under the old key of spent uses,
-  `orc-alchemy.play/uses-spent`, and the read of
-  [The record](#the-record) applies. For a feature with fewer than 5
+  no spent counts of this app, it makes the counts from the strings one
+  time. It writes them by id under `orc-alchemy.play/spent`, as
+  [The record](#the-record) says. For a feature with fewer than 5
   uses, the count is the number of its strings. For a feature with 5
   uses or more, the string holds the uses left. The app does not change
   `features-used` and does not read it again.
@@ -986,6 +1006,9 @@ The app applies these effects. It rounds down to a whole number, with no
 * **Level 4.** When the level goes to 4, the app writes the current hit
   points down to the new maximum, if they are higher. They do not come
   back when the level goes down.
+* **Other levels.** A change that does not take the level from below 4 to
+  4 or more does not write the hit points. A character with a missing
+  class shows a maximum that is too low, and its stored number stays.
 * **Level 6.** The hit points and the death save circles do not change.
   A lower level removes the "Dead" label.
 * The popup that a hover opens closes when the mouse leaves the token,
@@ -996,6 +1019,15 @@ The app applies these effects. It rounds down to a whole number, with no
 * **The status toast** after each change: "Exhaustion added.",
   "Exhaustion removed.", "Exhaustion 1 → 2.". When level 4 writes the
   hit points down: "Exhaustion 3 → 4, hit points 30 → 22."
+
+Scenarios:
+
+* **Given** 30 of 45 hit points at exhaustion level 3, **when** the user
+  sets level 4, **then** the hit points are 22 and the toast says
+  "Exhaustion 3 → 4, hit points 30 → 22."
+* **Given** a fighter 3 and wizard 2 with 35 stored hit points and the
+  pack of the wizard off, so that the maximum shows as 28, **when** the
+  user adds Exhaustion, **then** the record still has 35.
 
 ## Marks on the sheet
 

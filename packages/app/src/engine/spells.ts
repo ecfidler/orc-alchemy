@@ -4,8 +4,9 @@
 // slots apart (ORC-283), read from and written to the strict entity. Only
 // this file knows their Transit keys.
 import { useEffect, useState } from "react";
-import { asSet, setItems, strictValues, tag, untag } from "./content.ts";
+import { asSet, isMap, setItems, strictValues, tag, untag } from "./content.ts";
 import type { Built2014, Engine, StrictEntity } from "./engine.ts";
+import type { Built2014 as Rules2014 } from "./engine-2014.ts";
 import type { SpellRecord } from "./spell-records.ts";
 import { srdList } from "./srd-lists.ts";
 
@@ -116,7 +117,7 @@ export function setPrepared(e: Engine, entity: StrictEntity, className: string, 
 // Pact Magic slots (ORC-283) are in the same totals, and in the same set as
 // the other slots of their level: for a level with n other slots and p pact
 // slots, the positions 0 to n - 1 are the other slots, and n to n + p - 1
-// the pact slots. Only slotRanges knows these positions.
+// the pact slots. Only setSpentSlots knows these positions.
 
 /** The number of slots of one spell level. */
 export interface SlotTotal {
@@ -130,36 +131,8 @@ export interface PactSlots {
   count: number;
 }
 
-/**
- * The slots of a character, in their groups: the other slots of each level,
- * and the pact slots apart. A level whose slots are all pact slots is not in
- * `slots`.
- */
-export interface SlotLayout {
-  slots: SlotTotal[];
-  pact: PactSlots | null;
-}
-
 /** A group of slots: the other slots of a spell level, or the pact slots. */
 export type SlotGroup = number | "pact";
-
-/** The positions of one slot group in the stored set of its level: `from` to `from + count - 1`. */
-interface SlotRange {
-  group: SlotGroup;
-  level: number;
-  from: number;
-  count: number;
-}
-
-/** The positions of each slot group. The pact slots come after the other slots of their level. */
-function slotRanges({ slots, pact }: SlotLayout): SlotRange[] {
-  const ranges: SlotRange[] = slots.map(({ level, count }) => ({ group: level, level, from: 0, count }));
-  if (pact) {
-    const others = slots.find(({ level }) => level === pact.slotLevel)?.count ?? 0;
-    ranges.push({ group: "pact", level: pact.slotLevel, from: others, count: pact.count });
-  }
-  return ranges;
-}
 
 const SLOTS_USED = "orcpub.dnd.e5.spells/slots-used";
 const slotLevelKey = (level: number) => tag(`orcpub.dnd.e5.spells/slots-${level}`);
@@ -175,12 +148,20 @@ export interface SpentSlotGroups {
   pact: (PactSlots & { spent: number }) | null;
 }
 
-/**
- * Writes the spent slots, as level to stored positions. The value replaces
- * the full map, so give each level. A level with no positions is left out;
- * with none at all the value is {}, which removes the key.
- */
-function writeSlotPositions(e: Engine, entity: StrictEntity, positions: Map<number, number[]>) {
+/** The stored positions of each level. A level can be a set or a vector, and its key a keyword or an integer, as in old records. */
+function slotPositions(entity: StrictEntity): Map<number, number[]> {
+  const value = strictValues(entity)[tag(SLOTS_USED)];
+  const positions = new Map<number, number[]>();
+  for (const [key, stored] of Object.entries(isMap(value) ? value : {})) {
+    const level = Number(/(?:slots-|~i)([1-9])$/.exec(key)?.[1]);
+    const list = (Array.isArray(stored) ? stored : setItems(stored)).filter((n) => Number.isInteger(n) && n >= 0) as number[];
+    if (level > 0) positions.set(level, [...new Set([...(positions.get(level) ?? []), ...list])]);
+  }
+  return positions;
+}
+
+/** Writes the stored positions of each level. A level with none is left out; with none at all the value is {}, which removes the key. */
+function writeSlotPositions(e: Engine, entity: StrictEntity, positions: ReadonlyMap<number, readonly number[]>) {
   const value = Object.fromEntries(
     [...positions]
       .filter(([, list]) => list.length > 0)
@@ -190,23 +171,31 @@ function writeSlotPositions(e: Engine, entity: StrictEntity, positions: Map<numb
   return e.setValue(entity, SLOTS_USED, value);
 }
 
-const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);
+/** The entity with no spent slot. */
+export const clearSpentSlots = (e: Engine, entity: StrictEntity) => writeSlotPositions(e, entity, new Map());
 
 /**
- * Sets the number of spent slots of each group: the other slots of a level,
- * or the pact slots. `layout` gives the groups (withPlay of character-2014.ts). A group
- * that is not in `spent` has none spent. Each group is written as a clean
+ * Sets the number of spent slots of some groups: the other slots of a level,
+ * or the pact slots. A group that is not in `spent` keeps its stored
+ * positions, also those past its slots. A group in it is written as a clean
  * range from its first position: for k spent other slots and j spent pact
  * slots of a level with n other slots, the positions 0 to k - 1 and n to
- * n + j - 1. Thus a stored position past the slots, a gap, a vector or an
- * integer key goes. Each number is kept between 0 and the slots of its
- * group.
+ * n + j - 1. `built` gives n and the level of the pact slots.
  */
-export function setAllSpentSlots(e: Engine, entity: StrictEntity, layout: SlotLayout, spent: ReadonlyMap<SlotGroup, number>) {
-  const written = new Map<number, number[]>();
-  for (const { group, level, from, count } of slotRanges(layout)) {
-    const k = Math.max(0, Math.min(spent.get(group) ?? 0, count));
-    written.set(level, [...(written.get(level) ?? []), ...range(from, k)]);
+export function setSpentSlots(
+  e: Engine,
+  entity: StrictEntity,
+  { spellSlots, pactSlots }: Pick<Rules2014, "spellSlots" | "pactSlots">,
+  spent: ReadonlyMap<SlotGroup, number>,
+) {
+  const positions = slotPositions(entity);
+  for (const [group, count] of spent) {
+    const level = group === "pact" ? pactSlots?.level : group;
+    if (level === undefined) continue;
+    const others = level === pactSlots?.level ? (spellSlots[level - 1] ?? 0) : Number.POSITIVE_INFINITY;
+    const [from, end] = group === "pact" ? [others, others + (pactSlots?.count ?? 0)] : [0, others];
+    const kept = (positions.get(level) ?? []).filter((position) => position < from || position >= end);
+    positions.set(level, [...kept, ...Array.from({ length: Math.min(count, end - from) }, (_, i) => from + i)]);
   }
-  return writeSlotPositions(e, entity, written);
+  return writeSlotPositions(e, entity, positions);
 }

@@ -121,6 +121,16 @@ export const scrollBoxToTop = (page: Page) =>
       panel.scrollTop = 0;
     });
 
+/**
+ * The place and size of each part of the box Features & traits, from the top of its open tab. An open popup adds its focus
+ * guards and the span that owns its portal next to its button: they take no space, and are left out. So is the hidden
+ * name of the open tab, whose box of 0 is at the top left of the page.
+ */
+export const boxLayout = async (page: Page) => {
+  await scrollBoxToTop(page);
+  return layoutOf(page.getByRole("group", { name: "Features & traits" }), "[data-base-ui-focus-guard], span[aria-owns], [hidden]");
+};
+
 /** The parts of a layout that are above the box, and the left edge, top and width of the box: they never move. */
 export const aboveBox = (lines: string[]) => {
   const at = lines.findIndex((line) => line.startsWith("BOX"));

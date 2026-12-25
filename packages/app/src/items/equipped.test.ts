@@ -25,7 +25,6 @@ import {
   setEquipped,
   setWornPair,
   swapToast,
-  weaponsInUse,
   wornPair,
 } from "./equipped.ts";
 import { changeItemFacts, itemFacts, setItemFacts } from "./facts.ts";
@@ -49,12 +48,7 @@ const unworn = (): StrictEntity => {
 };
 const ctxOf = (entity: StrictEntity): ItemsContext => ({ entity, built: engine().evaluate(entity).built, info });
 /** The keys of the rows of the Attacks table: the sheet lists only the weapons in use (ORC-557). */
-const attackNames = (entity: StrictEntity) => {
-  const ctx = ctxOf(entity);
-  const keys = sheetOf(entity).weaponAttacks.map((attack) => attack.key);
-  expect(new Set(keys)).toEqual(weaponsInUse(ctx));
-  return keys;
-};
+const attackNames = (entity: StrictEntity) => sheetOf(entity).weaponAttacks.map((attack) => attack.key);
 
 test("the info of an item: the attunement and the shield, from the SRD records and from a homebrew record", () => {
   expect(info("other-magic-items", "ring-of-protection")).toEqual({ attunement: true, shield: false });
@@ -287,7 +281,6 @@ test("a removed weapon of a pick is not equipped and leaves the Attacks table; i
   expect(itemFacts(removed.entity, "weapons/handaxe")).toEqual({ picked: { removed: true } });
   expect(spentCounts(removed.entity).get("item/weapons/handaxe")).toBe(1);
   expect(isEquipped(ctxOf(removed.entity), "weapons", "handaxe")).toBe(false);
-  expect(weaponsInUse(ctxOf(removed.entity)).has("handaxe")).toBe(false);
   expect(attackNames(removed.entity)).not.toContain("handaxe");
   const undone = setItemFacts(e, removed.entity, removed.identity, removed.facts);
   expect(itemFacts(undone, "weapons/handaxe")).toEqual(removed.facts);

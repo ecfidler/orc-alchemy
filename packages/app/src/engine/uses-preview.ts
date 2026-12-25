@@ -67,5 +67,5 @@ export function previewFeature(trait: TransitMap, numbers: AmountNumbers): Previ
   };
   const amount = readAmount(trait[AMOUNT_KEY]);
   const feature = toSheetFeature(built);
-  return { section: sectionOf(type), feature: amount ? withAppAmount(feature, amount, numbers, () => 0) : feature };
+  return { section: sectionOf(type), feature: amount ? withAppAmount(feature, amount, numbers) : feature };
 }

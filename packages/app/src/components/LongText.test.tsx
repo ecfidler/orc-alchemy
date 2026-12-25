@@ -6,7 +6,8 @@ afterEach(cleanup);
 
 test("a plain text shows as it is, with its line breaks", () => {
   const { container } = render(<SheetText name="Deep Reserves" text={"A pool of_healing.\nRoll 1d4 | 1d6."} />);
-  expect(container.innerHTML).toBe("A pool of_healing.\nRoll 1d4 | 1d6.");
+  expect(container.textContent).toBe("A pool of_healing.\nRoll 1d4 | 1d6.");
+  expect(container.firstElementChild!.className).toBe("whitespace-pre-line");
 });
 
 test("Markdown shows as blocks, and a link as plain text", () => {
@@ -22,6 +23,7 @@ test("a text of more than 460 characters is cut at the last space before 380, an
   const { container } = render(<SheetText name="Ki" text={text} />);
   const cut = container.querySelector("p")!.textContent!;
   expect(cut).toBe(`${"word ".repeat(76).trim()}…`);
+  expect(container.querySelector("p")!.className).toBe("whitespace-pre-line");
   fireEvent.click(screen.getByRole("button", { name: "Show all of Ki", expanded: false }));
   expect(container.textContent).toContain("end.");
   fireEvent.click(screen.getByRole("button", { name: "Show less of Ki", expanded: true }));

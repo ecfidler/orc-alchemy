@@ -2,8 +2,7 @@
 import { ShadedPanel } from "@orc-alchemy/ui";
 import { useRef } from "react";
 import { AC_MENU_TITLE, acBoxName, acMenu } from "../engine/ac-pick.ts";
-import { DEAD_CAUSE, maxCaption } from "../engine/conditions.ts";
-import { EXHAUSTION_LIMIT } from "../engine/play.ts";
+import { DEAD_CAUSE, isDeadOfExhaustion, maxCaption } from "../engine/conditions.ts";
 import type { Sheet } from "../engine/sheet.ts";
 import type { SheetPlay } from "../engine/sheet-play.ts";
 import { bonusStr } from "../engine/sheet-text.ts";
@@ -96,7 +95,7 @@ export function VitalsPanel({ sheet, preview, narrow, play }: { sheet: Sheet; pr
           {!preview && (
             <DeathSavesBox
               saves={sheet.deathSaves}
-              deadOfExhaustion={sheet.exhaustion >= EXHAUSTION_LIMIT}
+              deadOfExhaustion={isDeadOfExhaustion(sheet)}
               onChange={play?.onDeathSaves}
               narrow={narrow}
               popupWidthOf={narrow ? vitals : null}

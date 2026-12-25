@@ -109,7 +109,7 @@ export function RestChanges({ rows = [], nothing, reserve, children }: { rows?: 
 /**
  * The rows of the Dawn list: each resource with a dawn rule, each feature
  * with Dawn uses and each item with Dawn uses, with a number field for the
- * uses that come back, from 0 to the stop of the use (dawnStop: the spent
+ * uses that come back, from 0 to the most of the use (RestUse.most: the spent
  * count of a plain use and of a roll, or the number that comes back). The
  * roll of an item is beside its field, and the name wraps.
  * A row with nothing to give back says "No change" and has no field. With `disabled`, the

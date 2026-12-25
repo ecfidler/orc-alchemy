@@ -172,7 +172,12 @@ export function toSheetFeature({ name: ownName, description, type, frequency }: 
 }
 
 /** The type of the features of each section. */
-const TYPE_OF_SECTION: Record<FeatureSection, SheetFeatureType> = { actions: "action", bonusActions: "bonus action", reactions: "reaction", traits: "none" };
+export const TYPE_OF_SECTION: Record<FeatureSection, SheetFeatureType> = {
+  actions: "action",
+  bonusActions: "bonus action",
+  reactions: "reaction",
+  traits: "none",
+};
 
 /** The features of the four sections of the sheet, in the order of the sheet: actions, bonus actions, reactions, traits. */
 export function allFeatures(features: Sheet["features"]): SheetFeature[] {

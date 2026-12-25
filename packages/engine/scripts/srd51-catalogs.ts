@@ -1,6 +1,6 @@
 // Curated SRD 5.1 reference catalogs and rules prose for srd51.json.
 // Replaces hardcoded lists in packages/app/src/components/builders/*.tsx
-// and packages/app/src/engine/{condition-texts,sheet-text}.ts.
+// and packages/app/src/engine/sheet-text.ts.
 
 import type { ExhaustionLevel2014, Records2014, ToolCategory2014 } from "../src/format/srd51-schema.ts";
 import { SRD51_TOOL_COSTS } from "./srd51-costs.ts";

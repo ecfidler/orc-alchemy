@@ -20,6 +20,15 @@ export const conditionRules = (condition: ConditionKey): readonly string[] => ru
 /** The rules of the death saves, one sentence each. */
 export const deathSaveRules = (): readonly string[] => ruleTexts().deathSaveRules;
 
+/** The highest count of successes and of failures of the death saves. */
+export const deathSaveLimit = (): number => engine2014().MAX_DEATH_SAVES;
+
+/** The highest exhaustion level: death. */
+export const exhaustionLimit = (): number => engine2014().MAX_EXHAUSTION;
+
+/** True for a character that is dead of exhaustion, whatever its death saves are. */
+export const isDeadOfExhaustion = ({ exhaustion }: Pick<Sheet, "exhaustion">): boolean => exhaustion >= exhaustionLimit();
+
 /** True for a condition that makes a character incapacitated. Its token has a 2px border (ORC-486). */
 export const isIncapacitating = (condition: ConditionKey): boolean => engine2014().INCAPACITATING.has(condition);
 
@@ -168,7 +177,9 @@ export type ConditionAction =
  * The status text after a change of the exhaustion level: "Exhaustion added.", "Exhaustion removed.", "Exhaustion 1 → 2."
  * With the hit points that level 4 took down: "Exhaustion 3 → 4, hit points 30 → 22."
  */
-function exhaustionStatus({ exhaustion: from, currentHp: hpFrom }: PlayState, { exhaustion: to, currentHp: hpTo }: PlayState): string {
+function exhaustionStatus(before: PlayState, after: PlayState, character: Character2014): string {
+  const [from, to] = [before.exhaustion, after.exhaustion];
+  const [hpFrom, hpTo] = [before, after].map((play) => engine2014().playValues(play, character).currentHitPoints) as [number, number];
   if (from === 0) return `${EXHAUSTION_NAME} added.`;
   if (to === 0) return `${EXHAUSTION_NAME} removed.`;
   return `${EXHAUSTION_NAME} ${from} → ${to}${hpTo < hpFrom ? `, hit points ${hpFrom} → ${hpTo}` : ""}.`;
@@ -185,7 +196,7 @@ export const conditionsChange =
         return changed(engine.endConcentration(play), endedText(action.name));
       case "exhaustion": {
         const next = engine.setExhaustion(play, action.level, character);
-        return changed(next, exhaustionStatus(play, next) + concentrationEnded(play, next, character));
+        return changed(next, exhaustionStatus(play, next, character) + concentrationEnded(play, next, character));
       }
       case "add": {
         const next = engine.addCondition(play, action.condition);

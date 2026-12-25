@@ -3,11 +3,11 @@
 // of the play state in @orc-alchemy/engine. The actions with a text are in the files of their controls: conditions.ts,
 // hit-points.ts, hit-dice.ts, rest.ts and cast.ts.
 import type { CastUndo } from "./cast.ts";
-import { type Character2014, characterOf, withPlay } from "./character-2014.ts";
+import { type Character2014, characterOf, playedCountId, withPlay } from "./character-2014.ts";
 import type { ConcentrationNote } from "./conditions.ts";
 import type { Content, Engine, StrictEntity } from "./engine.ts";
 import { type DeathSaves, engine2014, type PlayState } from "./engine-2014.ts";
-import type { SlotGroup } from "./spells.ts";
+import { clearSpentSlots, type SlotGroup } from "./spells.ts";
 
 /** What an action gives: the next play state, the text of the status toast, the concentration note, and the undo of a cast. */
 export interface PlayChange {
@@ -16,6 +16,8 @@ export interface PlayChange {
   status: string;
   note?: ConcentrationNote;
   undo?: CastUndo;
+  /** The action gives back each slot, also the stored ones past the slots of the character. */
+  clearsSlots?: boolean;
 }
 
 /** An action of the sheet: what it makes of the play state of a character. */
@@ -27,10 +29,11 @@ export function applyPlay(
   entity: StrictEntity,
   content: Content | undefined,
   action: PlayAction,
-): { entity: StrictEntity } & Omit<PlayChange, "play"> {
+): { entity: StrictEntity } & Omit<PlayChange, "play" | "clearsSlots"> {
   const character = characterOf(entity, content);
-  const { play, ...said } = action(character.play, character);
-  return { entity: withPlay(e, entity, play, character), ...said };
+  const { play, clearsSlots, ...said } = action(character.play, character);
+  const start = clearsSlots ? (clearSpentSlots(e, entity) as StrictEntity) : entity;
+  return { entity: withPlay(e, start, play, character), ...said };
 }
 
 /** Sets the two counts of the death saves (ORC-315). */
@@ -43,13 +46,13 @@ export const inspirationChange =
   (inspiration: boolean): PlayAction =>
   (play) => ({ play: { ...play, inspiration }, status: "" });
 
-/** Sets the spent uses of a feature, a resource, an item or a spell by the id of its count (ORC-316, ORC-467, ORC-469). */
+/** Sets the spent uses of a feature, a resource, an item or a spell by the id of its count in the record (ORC-316, ORC-467, ORC-469). */
 export const usesChange =
   (id: string, spent: number): PlayAction =>
   (play, character) => {
     const count = engine2014()
       .playCounts(character)
-      .find((c) => c.id === id);
+      .find((c) => c.id === playedCountId(character, id));
     return { play: count ? engine2014().setSpent(play, count, spent) : play, status: "" };
   };
 

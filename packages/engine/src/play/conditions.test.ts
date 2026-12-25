@@ -78,6 +78,15 @@ describe("exhaustion", () => {
     expect(setExhaustion(play, 4, frail)).toEqual({ ...play, exhaustion: 4, currentHp: 0, concentration: null });
   });
 
+  it("does not change the hit points when the maximum does not go down, or is not known", () => {
+    const above = playOf(old, { currentHp: 60 });
+    expect(setExhaustion(above, 1, old).currentHp).toBe(60);
+    expect(setExhaustion(above, 4, old).currentHp).toBe(22);
+    const none = played2014({ maxHitPoints: 0 });
+    const play = playOf(none, { currentHp: 35, concentration: "bless" });
+    expect(setExhaustion(play, 4, none)).toEqual({ ...play, exhaustion: 4 });
+  });
+
   it("stays from 0 to 6, and the same level changes nothing", () => {
     const play = playOf(old, { exhaustion: 1 });
     expect(setExhaustion(play, 9, old).exhaustion).toBe(6);

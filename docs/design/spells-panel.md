@@ -741,7 +741,7 @@ slots are free. The builder changes nothing in the spent slots. After a
 level-up changes `n`, one spent slot can change its type between pact
 and other. This is a known small error. When a level-up moves Pact
 Magic to a higher slot level, the spent pact slots of the old level are
-past the slots: they do not show, and the next change removes them. The
+past the slots: they do not show, and a long rest removes them. The
 Level up popup does not have this error: it keeps the kind of each spent
 slot ([Level up spec](level-up.md#spent-slots-uses-and-hit-dice)). The
 level control of the builder has it until the 2014 port stores pact slots

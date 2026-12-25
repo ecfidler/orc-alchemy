@@ -142,16 +142,17 @@ describe("a Short Rest", () => {
   });
 
   it.each([
-    ["2014 Wizard", wizard, ARCANE_RECOVERY, 3],
-    ["2014 Circle of the Land", playedEntity(classCharacter2014({ druid: 6 })), "subclass/druid/circle-of-the-land/natural-recovery", 3],
-    ["2024 Wizard", playedEntity2024(classCharacter2024("srd52:wizard", 5)), "srd52:wizard/arcane-recovery", 3],
-    ["2024 Circle of the Land", playedEntity2024(classCharacter2024("srd52:druid", 6)), "srd52:circle-of-the-land/natural-recovery", 3],
-  ] as const)("finds the slot recovery of a %s from the built character", (_, character, featureId, limit) => {
+    ["2014 Wizard", wizard, ARCANE_RECOVERY, "dawn"],
+    ["2014 Circle of the Land", playedEntity(classCharacter2014({ druid: 6 })), "subclass/druid/circle-of-the-land/natural-recovery", "long rest"],
+    ["2024 Wizard", playedEntity2024(classCharacter2024("srd52:wizard", 5)), "srd52:wizard/arcane-recovery", "long rest"],
+    ["2024 Circle of the Land", playedEntity2024(classCharacter2024("srd52:druid", 6)), "srd52:circle-of-the-land/natural-recovery", "long rest"],
+  ] as const)("finds the slot recovery of a %s from the built character", (_, character, featureId, recharge) => {
     const play = playOf(character, { slotsSpent: { regular: { 1: 1 }, pact: 0 } });
-    expect(slotRecoveries(play, character)).toEqual([{ featureId, limit, slots: [{ level: 1, spent: 1 }] }]);
+    expect(slotRecoveries(play, character)).toEqual([{ featureId, limit: 3, slots: [{ level: 1, spent: 1 }] }]);
     const rested = shortRest(play, character, { slotRecovery: { [featureId]: { 1: 1 } } });
     expect(rested).toMatchObject({ slotsSpent: { regular: {} }, spent: { [featureId]: 1 } });
     expect(shortRest(rested, character).spent).toEqual({ [featureId]: 1 });
+    expect(longRest(rested, character, ATE).spent).toEqual(recharge === "dawn" ? { [featureId]: 1 } : {});
     expect(longRest(rested, character, { ...ATE, dawn: true }).spent).toEqual({});
   });
 

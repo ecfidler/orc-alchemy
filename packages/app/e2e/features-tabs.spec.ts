@@ -7,7 +7,7 @@
 // background, so it has no Race tab and no Background tab.
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { layoutOf, openWithValues, scrollBoxToTop, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
+import { boxLayout, openWithValues, showFeatures, statusLine, storedValues } from "./play-helpers.ts";
 
 const file = (name: string) => join(import.meta.dirname, `${name}.strict.json`);
 const MONK = file("monk-20");
@@ -23,14 +23,6 @@ const features = (page: Page) => page.getByRole("group", { name: "Features & tra
 const tabRow = (page: Page) => features(page).getByRole("tablist", { name: "Features & traits" });
 const boxTab = (page: Page, name: string) => tabRow(page).getByRole("tab", { name, exact: true });
 const panel = (page: Page) => features(page).getByRole("tabpanel");
-/**
- * The place and size of each part of the box. The focus guards and the portal span of an open popup are left out, and
- * so is the hidden name of the open tab: it takes no space, and its box of 0 is at the top left of the page.
- */
-const boxLayout = async (page: Page) => {
-  await scrollBoxToTop(page);
-  return layoutOf(features(page), "[data-base-ui-focus-guard], span[aria-owns], [hidden]");
-};
 
 test("a cleric 6 / paladin 4 has the tabs All, Cleric and Paladin; the open tab stays after a reload and the record does not change", async ({ page }) => {
   await open(page, CLERIC_PALADIN);

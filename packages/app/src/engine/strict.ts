@@ -1,3 +1,6 @@
+// The strict entity as the app reads it (src/cljc/orcpub/entity/strict.cljc in the fork): its Transit-JSON keys, the
+// parse of an entity that is a text, and the walk of its selections and options. The modules that read or change the
+// entity's tree take the keys from here.
 import { tag } from "./content.ts";
 import type { StrictEntity } from "./engine.ts";
 
